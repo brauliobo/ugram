@@ -51,13 +51,15 @@ export class AppSelection extends EventListenerBase {
         super(false);
         this.selectedMids = new Map();
         this.isSelecting = false;
+        this.nativeTextSelection = undefined;
         this.onMouseDown = (e) => {
             // console.log('selection mousedown', e);
             const element = findUpClassName(e.target, this.targetLookupClassName);
             if (e.button !== 0) {
                 return;
             }
-            if (this.verifyTarget && !this.verifyTarget(e, element)) {
+            const textSelectionContainer = this.getTextSelectionContainer(e.target, element);
+            if (this.verifyTarget && !this.verifyTarget(e, element) && !textSelectionContainer) {
                 return;
             }
             // The drag-end `mouseup` and the post-drag click-swallow must land on whichever window the app is
@@ -67,6 +69,12 @@ export class AppSelection extends EventListenerBase {
             const activeDocument = activeWindow.document;
             const seen = new Map();
             let selecting;
+            const nativeTextAnchor = !this.isSelecting && textSelectionContainer ? {
+                element,
+                textElement: textSelectionContainer
+            } : undefined;
+            this.nativeTextSelection = nativeTextAnchor;
+            let convertedNativeTextSelection = !nativeTextAnchor;
             // * the first element the drag has actually processed — everything belonging to its selection
             // * unit is not a second element
             let dragAnchor;
@@ -135,9 +143,47 @@ export class AppSelection extends EventListenerBase {
                     }
                 }
             };
+            const convertNativeTextSelection = (currentElement) => {
+                if (!nativeTextAnchor || convertedNativeTextSelection) {
+                    return;
+                }
+                convertedNativeTextSelection = true;
+                this.nativeTextSelection = undefined;
+                cancelSelection();
+                document.body.classList.add('no-select');
+                if (nativeTextAnchor.element === currentElement || this.isSameSelectionUnit(nativeTextAnchor.element, currentElement)) {
+                    this.toggleByElement(nativeTextAnchor.element);
+                    return;
+                }
+                processElement(nativeTextAnchor.element);
+                if (currentElement) {
+                    processElement(currentElement);
+                }
+            };
             // const foundTargets: Map<HTMLElement, true> = new Map();
             let canceledSelection = false;
             const onMouseMove = (e) => {
+                const element = this.getElementFromTarget(e.target);
+                let convertedOnThisMove = false;
+                if (!convertedNativeTextSelection) {
+                    const sameSelectionUnit = !element ||
+                        element === nativeTextAnchor.element ||
+                        this.isSameSelectionUnit(nativeTextAnchor.element, element);
+                    if (!sameSelectionUnit) {
+                        convertNativeTextSelection(element);
+                        convertedOnThisMove = true;
+                    }
+                    else if (this.getNativeTextSelectionState(nativeTextAnchor.textElement) === 'complete') {
+                        convertNativeTextSelection(nativeTextAnchor.element);
+                        convertedOnThisMove = true;
+                    }
+                    if (!convertedNativeTextSelection) {
+                        return;
+                    }
+                }
+                if (convertedOnThisMove) {
+                    return;
+                }
                 if (!canceledSelection) {
                     cancelSelection();
                     canceledSelection = true;
@@ -154,7 +200,6 @@ export class AppSelection extends EventListenerBase {
                 } */
                 /* if(foundTargets.has(e.target as HTMLElement)) return;
                 foundTargets.set(e.target as HTMLElement, true); */
-                const element = this.getElementFromTarget(e.target);
                 if (!element) {
                     // console.error('found no bubble', e);
                     return;
@@ -167,14 +212,21 @@ export class AppSelection extends EventListenerBase {
                 processElement(element);
             };
             const onMouseUp = (e) => {
+                if (!convertedNativeTextSelection && nativeTextAnchor) {
+                    if (this.getNativeTextSelectionState(nativeTextAnchor.textElement) === 'complete') {
+                        convertNativeTextSelection(nativeTextAnchor.element);
+                    }
+                    this.nativeTextSelection = undefined;
+                }
                 document.body.classList.remove('no-select');
-                if (seen.size) {
+                if (seen.size || convertedNativeTextSelection && nativeTextAnchor) {
                     attachClickEvent(activeWindow, cancelEvent, { capture: true, once: true, passive: false });
                 }
                 this.listenerSetter.removeManual(this.listenElement, 'mousemove', onMouseMove);
-                // bubblesContainer.classList.remove('no-select');
-                // ! CANCEL USER SELECTION !
-                cancelSelection();
+                if (seen.size || convertedNativeTextSelection && nativeTextAnchor) {
+                    // ! CANCEL USER SELECTION !
+                    cancelSelection();
+                }
             };
             const documentListenerOptions = { once: true };
             this.listenerSetter.add(this.listenElement)('mousemove', onMouseMove);
@@ -186,6 +238,7 @@ export class AppSelection extends EventListenerBase {
                 this.doNotAnimate = true;
             (_a = this.onCancelSelection) === null || _a === void 0 ? void 0 : _a.call(this);
             this.selectedMids.clear();
+            this.nativeTextSelection = undefined;
             this.toggleSelection();
             cancelSelection();
             if (doNotAnimate)
@@ -193,6 +246,39 @@ export class AppSelection extends EventListenerBase {
         };
         safeAssign(this, options);
         this.navigationType = 'multiselect-' + randomLong();
+    }
+    getTextSelectionContainer(target, element) {
+        if (!target || !element) {
+            return;
+        }
+        const targetElement = target.nodeType === 1 ? target : target.parentElement;
+        const textElement = targetElement === null || targetElement === void 0 ? void 0 : targetElement.closest('.message');
+        if (!textElement || !element.contains(textElement) || !textElement.textContent.trim()) {
+            return;
+        }
+        if (targetElement.closest('a, button, input, textarea, select, [role="button"], .attachment, .document, audio-element, .reaction, .bubble-beside-button, .bubble-hover-reaction, .time')) {
+            return;
+        }
+        return textElement;
+    }
+    isTextSelectionTarget(target, element) {
+        return !!this.getTextSelectionContainer(target, element);
+    }
+    getNativeTextSelectionState(textElement) {
+        const selection = getAppWindow().getSelection && getAppWindow().getSelection();
+        if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) {
+            return 'none';
+        }
+        const range = selection.getRangeAt(0);
+        const containsBoundary = (container) => container === textElement || textElement.contains(container);
+        if (!containsBoundary(range.startContainer) || !containsBoundary(range.endContainer)) {
+            return 'outside';
+        }
+        const fullRange = textElement.ownerDocument.createRange();
+        fullRange.selectNodeContents(textElement);
+        const isComplete = range.cloneContents().textContent === fullRange.cloneContents().textContent &&
+            range.toString().trim() === textElement.textContent.trim();
+        return isComplete ? 'complete' : 'partial';
     }
     attachListeners(listenElement, listenerSetter) {
         if (this.listenElement) {
@@ -627,6 +713,7 @@ export default class ChatSelection extends AppSelection {
                 // LEFT BUTTON
                 // проверка внизу нужна для того, чтобы не активировать селект если target потомок .bubble
                 const bad = !this.selectedMids.size &&
+                    !this.isTextSelectionTarget(e.target, target) &&
                     !e.target.classList.contains('bubble') &&
                     !e.target.classList.contains('document-selection') &&
                     target;
@@ -636,7 +723,8 @@ export default class ChatSelection extends AppSelection {
                 const bad = e.target !== element &&
                     !e.target.classList.contains('document-selection') &&
                     selecting === undefined &&
-                    !this.selectedMids.size;
+                    !this.selectedMids.size &&
+                    !this.nativeTextSelection;
                 return !bad;
             },
             verifyTouchLongPress: () => !this.chat.input.recording,

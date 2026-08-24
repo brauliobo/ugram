@@ -180,3 +180,92 @@ describe('chat album pointer drag selection', () => {
         expect(selection.getSelectedMids()).toEqual([102, 103, 104]);
     }));
 });
+
+describe('chat native text selection handoff', () => {
+    afterEach(() => {
+        window.getSelection().removeAllRanges();
+        document.body.replaceChildren();
+        document.body.className = '';
+    });
+    const createHarness = () => {
+        const peerId = 1..toPeerId(false);
+        const root = document.createElement('div');
+        root.classList.add('bubbles-inner');
+        const createBubble = (mid, top, value) => {
+            const bubble = document.createElement('div');
+            bubble.classList.add('bubble');
+            bubble.dataset.mid = '' + mid;
+            bubble.dataset.peerId = String(peerId);
+            bubble.getBoundingClientRect = () => rect(top);
+            const message = document.createElement('div');
+            message.classList.add('message');
+            message.append(value);
+            bubble.append(message);
+            root.append(bubble);
+            return {bubble, message};
+        };
+        const first = createBubble(201, 100, 'first message text');
+        const second = createBubble(202, 160, 'second message text');
+        document.body.append(root);
+        const bubbles = {
+            getBubbleGroupedItems: (bubble) => Array.from(bubble.querySelectorAll('.grouped-item')),
+            getRenderedHistory: () => [],
+            skippedMids: new Set(),
+            getBubble: vi.fn()
+        };
+        const input = {
+            center: vi.fn().mockResolvedValue(undefined),
+            chatInput: document.createElement('div'),
+            inputContainer: document.createElement('div')
+        };
+        const chat = {input, bubbles};
+        const managers = {
+            appMessagesManager: {
+                cantForwardDeleteMids: vi.fn().mockResolvedValue({
+                    cantForward: false,
+                    cantDelete: false
+                })
+            }
+        };
+        const selection = new ChatSelection(chat, bubbles, input, managers);
+        selection.attachListeners(root, new ListenerSetter());
+        return {first, second, root, selection};
+    };
+    const setTextSelection = (element, start, end) => {
+        const textNode = element.firstChild;
+        const range = document.createRange();
+        range.setStart(textNode, start);
+        range.setEnd(textNode, end);
+        const nativeSelection = window.getSelection();
+        nativeSelection.removeAllRanges();
+        nativeSelection.addRange(range);
+    };
+    it('keeps partial text selection native and selects a complete message', async () => {
+        const {first, selection} = createHarness();
+        first.message.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0}));
+        setTextSelection(first.message, 0, 5);
+        first.message.dispatchEvent(new MouseEvent('mousemove', {bubbles: true}));
+        document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+        expect(selection.getSelectedMids()).toEqual([]);
+        expect(window.getSelection().toString()).toBe('first');
+
+        const completeHarness = createHarness();
+        completeHarness.first.message.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0}));
+        setTextSelection(completeHarness.first.message, 0, completeHarness.first.message.textContent.length);
+        completeHarness.first.message.dispatchEvent(new MouseEvent('mousemove', {bubbles: true}));
+        document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+        await flushPromises();
+        expect(completeHarness.selection.getSelectedMids()).toEqual([201]);
+        expect(window.getSelection().toString()).toBe('');
+    });
+    it('converts a text drag crossing message boundaries into an inclusive range', async () => {
+        const {first, second, selection} = createHarness();
+        first.message.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0}));
+        setTextSelection(first.message, 0, first.message.textContent.length);
+        second.message.dispatchEvent(new MouseEvent('mousemove', {bubbles: true}));
+        document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+        await flushPromises();
+        expect(selection.getSelectedMids()).toEqual([201, 202]);
+        expect(window.getSelection().toString()).toBe('');
+    });
+});
