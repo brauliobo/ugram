@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import {createSignal} from 'solid-js';
-import {render} from 'solid-js/web';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import type {AppTheme, StateSettings} from '@config/state';
-import type {BaseTheme} from '@layer';
-import ChatThemesPicker from '@components/chatThemesPicker';
+import type {Theme} from '@layer';
+import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import type {AccentPreset} from '@config/themePresets';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
@@ -37,12 +34,6 @@ import {
   type GeneralTimeFormat
 } from '@components/vueTabs/generalSettingsModel';
 
-type ThemeViewState = {
-  id: string,
-  name: AppTheme['name'],
-  baseTheme: BaseTheme['_']
-};
-
 const props = defineProps<{
   tab: VueTabBridge,
   openChatBackground: () => void,
@@ -56,13 +47,10 @@ const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const themeVersion = ref(0);
 const now = ref(new Date());
-const themePickerHost = ref<HTMLDivElement>();
 const accentPickerHost = ref<HTMLDivElement>();
 let cancelTimeUpdates: (() => void) | undefined;
-let themePickerDispose: (() => void) | undefined;
-let setSolidThemeState: ((state: ThemeViewState) => void) | undefined;
 
-function readThemeState(): ThemeViewState {
+function readThemeState() {
   const theme = themeController.getTheme();
   return {
     id: String(theme.id ?? ''),
@@ -70,8 +58,6 @@ function readThemeState(): ThemeViewState {
     baseTheme: themeController.getBaseThemeForName(theme.name)
   };
 }
-
-const initialThemeState = readThemeState();
 
 settingsAdapter.subscribe(({settings: nextSettings}) => {
   settings.value = nextSettings;
@@ -82,16 +68,13 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 
 subscribeToRootScopeEvent('theme_changed', () => {
-  const nextState = readThemeState();
   themeVersion.value += 1;
-  setSolidThemeState?.(nextState);
   queueMicrotask(centerAccentSelection);
 }, lifecycle);
 
 onBeforeUnmount(() => {
   lifecycle.dispose();
   cancelTimeUpdates?.();
-  themePickerDispose?.();
 });
 
 const isRTL = computed(() => {
@@ -162,6 +145,10 @@ function resetAccentPreset() {
   void themeController.resetActiveTheme();
 }
 
+function applyTheme(theme: Theme) {
+  void themeController.applyNewTheme(theme);
+}
+
 function centerAccentSelection() {
   const container = accentPickerHost.value;
   const active = container?.querySelector<HTMLElement>('.accent-circle--active');
@@ -183,27 +170,6 @@ onMounted(() => {
   });
 
   void ChatBackgroundStore.preloadWallPapers(rootScope.managers, appDownloadManager);
-
-  const host = themePickerHost.value;
-  if(!host) {
-    return;
-  }
-
-  themePickerDispose = render(() => {
-    const [selectedId, setSelectedId] = createSignal(initialThemeState.id);
-    const [baseTheme, setBaseTheme] = createSignal(initialThemeState.baseTheme);
-    setSolidThemeState = (state) => {
-      setSelectedId(state.id);
-      setBaseTheme(state.baseTheme);
-    };
-
-    return ChatThemesPicker({
-      selectedId,
-      baseTheme,
-      onSelect: (theme) => void themeController.applyNewTheme(theme),
-      recenterOnBaseChange: true
-    });
-  }, host);
 });
 </script>
 
@@ -235,7 +201,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('ColorTheme') }}
-          div(data-testid="general-theme-picker" ref="themePickerHost")
+          ChatThemesPicker(data-testid="general-theme-picker" :selected-id="currentThemeState.id" :base-theme="currentThemeState.baseTheme" :recenter-on-base-change="true" @select="applyTheme")
           form.general-theme-variants(style="margin-top: .5rem")
             label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_THEME_VARIANTS" :key="option.value" :data-testid="option.testId")
               .row-title-row.row-row

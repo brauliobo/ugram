@@ -53,7 +53,11 @@ test('migrated general settings persist representative controls without runtime 
   await expect(generalTab.locator(`input[name="general-time-format"][value="${nextTimeFormat}"]`)).toBeChecked();
   await expect(timeOptions).toHaveCount(2);
 
-  await expect(generalTab.getByTestId('general-theme-picker')).toBeVisible();
+  const themePicker = generalTab.getByTestId('general-theme-picker');
+  await expect(themePicker).toBeVisible();
+  await expect(generalTab.locator('.chat-themes-picker')).toBeVisible();
+  await expect(themePicker.locator('.theme-container')).not.toHaveCount(0);
+  await expect(themePicker.locator('.theme-container.active')).toHaveCount(1);
   await expect(generalTab.getByTestId('general-chat-background')).toBeVisible();
   await expect(generalTab.getByTestId('general-power-saving')).toBeVisible();
 
