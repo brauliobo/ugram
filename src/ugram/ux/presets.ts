@@ -109,12 +109,12 @@ export const UGRAM_UX_PRESETS: Record<UgramUxPresetId, UgramUxPreset> = {
       '--ugram-ux-shell-pane-radius':     '16px',
       '--ugram-ux-shell-reading-width':   '696px',
       '--ugram-ux-shell-font-family':     '-apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif',
-      '--ugram-ux-shell-background':      'light-dark(#f3f5f7, #111a24)',
-      '--ugram-ux-shell-sidebar-surface': 'light-dark(#e9edf2, #172330)',
-      '--ugram-ux-shell-detail-surface':  'light-dark(#f3f5f7, #101820)',
-      '--ugram-ux-shell-divider':         'light-dark(rgba(0, 0, 0, .12), rgba(255, 255, 255, .09))',
-      '--ugram-ux-shell-hover-surface':   'light-dark(rgba(0, 0, 0, .05), rgba(255, 255, 255, .06))',
-      '--ugram-ux-shell-selected-surface': 'light-dark(rgba(10, 132, 255, .12), rgba(10, 132, 255, .22))'
+      '--ugram-ux-shell-background':      'var(--background-color)',
+      '--ugram-ux-shell-sidebar-surface': 'var(--surface-color)',
+      '--ugram-ux-shell-detail-surface':  'var(--background-color)',
+      '--ugram-ux-shell-divider':         'var(--border-color)',
+      '--ugram-ux-shell-hover-surface':   'rgba(var(--primary-color-rgb), .08)',
+      '--ugram-ux-shell-selected-surface': 'rgba(var(--primary-color-rgb), .14)'
     }
   },
   tdesktop: {
