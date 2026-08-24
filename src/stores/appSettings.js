@@ -4,6 +4,7 @@ import rootScope from '@lib/rootScope';
 import { joinDeepPath } from '@helpers/object/setDeepProperty';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import { MOUNT_CLASS_TO } from '@config/debug';
+import { registerAppSettingsSource } from '@lib/appSettingsContract';
 const [appSettings, _setAppSettings] = createRoot(() => createStore({}));
 let silent = false;
 const setAppSettings = (...args) => {
@@ -28,5 +29,9 @@ const setAppSettingsSilent = (...args) => {
     silent = false;
 };
 const useAppSettings = () => [appSettings, setAppSettings];
+registerAppSettingsSource({
+    get: () => unwrap(appSettings),
+    set: setAppSettings
+});
 export { appSettings, useAppSettings, setAppSettings, setAppSettingsSilent };
 MOUNT_CLASS_TO && (MOUNT_CLASS_TO.useAppSettings = useAppSettings);
