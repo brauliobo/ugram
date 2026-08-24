@@ -1,0 +1,366 @@
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import partition from '@helpers/array/partition';
+import assumeType from '@helpers/assumeType';
+import { formatDate } from '@helpers/date';
+import htmlToDocumentFragment from '@helpers/dom/htmlToDocumentFragment';
+import { getRestrictionReason } from '@helpers/restrictions';
+import limitSymbols from '@helpers/string/limitSymbols';
+import isMessageRestricted from '@appManagers/utils/messages/isMessageRestricted';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+import I18n, { i18n, UNSUPPORTED_LANG_PACK_KEY } from '@lib/langPack';
+import { SERVICE_PEER_ID, VERIFICATION_CODES_BOT_ID } from '@appManagers/constants';
+import parseEntities from '@lib/richTextProcessor/parseEntities';
+import sortEntities from '@lib/richTextProcessor/sortEntities';
+import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
+import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
+import wrapRichText from '@lib/richTextProcessor/wrapRichText';
+import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
+import rootScope from '@lib/rootScope';
+import Icon from '@components/icon';
+import TranslatableMessage from '@components/translatableMessage';
+import wrapMessageActionTextNew from '@components/wrappers/messageActionTextNew';
+import { wrapMessageGiveawayResults } from '@components/wrappers/messageActionTextNewUnsafe';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import { flattenRichMessageSummary } from '@lib/richMessage';
+export default function wrapMessageForReply(options) {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a, _b, _c, _d;
+        (_a = options.text) !== null && _a !== void 0 ? _a : (options.text = options.message.message);
+        const { message, usingMids, plain, withoutMediaType } = options;
+        const parts = [];
+        let hasGroupedKey = false;
+        const addPart = (langKey, part, args) => {
+            if (langKey) {
+                if (part === undefined && hasGroupedKey) {
+                    return;
+                }
+                part = plain ? I18n.format(langKey, true, args) : i18n(langKey, args);
+            }
+            if (plain) {
+                parts.push(part);
+            }
+            else {
+                const el = document.createElement('span');
+                el.append(part); // * every rich part is already a node — a string here is plain text, never markup
+                parts.push(el);
+            }
+        };
+        const managers = options.managers || rootScope.managers;
+        const appMessagesManager = managers.appMessagesManager;
+        const getMyId = () => options.managers ? options.managers.rootScope.getMyId() : rootScope.myId;
+        const isRestricted = isMessageRestricted(message);
+        const isSelfDestructingMedia = !!((_b = message.media) === null || _b === void 0 ? void 0 : _b.ttl_seconds);
+        const someRichTextOptions = Object.assign(Object.assign({}, options), { noLinebreaks: true, noLinks: true, noTextFormat: true });
+        let entities = (_c = message.totalEntities) !== null && _c !== void 0 ? _c : message.entities;
+        const applyRichMessageSummary = () => {
+            const richMessage = message.rich_message;
+            if (!richMessage) {
+                return false;
+            }
+            const summary = flattenRichMessageSummary(richMessage);
+            options.text = summary.text;
+            entities = summary.entities;
+            return true;
+        };
+        if (message.media && !isRestricted) {
+            assumeType(message);
+            let usingFullGrouped = true;
+            if (message.grouped_id) {
+                if (usingMids) {
+                    const mids = yield appMessagesManager.getMidsByMessage(message);
+                    if (usingMids.length === mids.length) {
+                        for (const mid of mids) {
+                            if (!usingMids.includes(mid)) {
+                                usingFullGrouped = false;
+                                break;
+                            }
+                        }
+                    }
+                    else {
+                        usingFullGrouped = false;
+                    }
+                }
+                if (usingFullGrouped) {
+                    const groupedText = yield appMessagesManager.getGroupedText(message.grouped_id);
+                    options.text = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.message) || '';
+                    entities = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.totalEntities) || [];
+                    if (!withoutMediaType) {
+                        addPart('AttachAlbum');
+                        hasGroupedKey = true;
+                    }
+                }
+            }
+            else {
+                usingFullGrouped = false;
+            }
+            function addSelfDestructingMediaPart(langPackKeyPart, media) {
+                return __awaiter(this, void 0, void 0, function* () {
+                    const { out } = message.pFlags;
+                    addPart(`SelfDestructingOnMobile.${langPackKeyPart}${!media ? '.Expired' : (out ? '.You' : '')}`, undefined, [!out && (yield wrapPeerTitle({ peerId: message.fromId }))]);
+                    options.text = '';
+                    entities = [];
+                });
+            }
+            let i = 1;
+            if ((!usingFullGrouped && !withoutMediaType) || !options.text || isSelfDestructingMedia) {
+                const media = message.media;
+                switch (media === null || media === void 0 ? void 0 : media._) {
+                    case 'messageMediaPhoto':
+                        if (isSelfDestructingMedia) {
+                            yield addSelfDestructingMediaPart('Photo', media.photo);
+                        }
+                        else {
+                            addPart('AttachPhoto');
+                        }
+                        break;
+                    case 'messageMediaDice':
+                        addPart(undefined, plain ? media.emoticon : wrapEmojiText(media.emoticon));
+                        break;
+                    case 'messageMediaVenue': {
+                        options.text = media.title;
+                        addPart('AttachLocation');
+                        break;
+                    }
+                    case 'messageMediaGeo':
+                        addPart('AttachLocation');
+                        break;
+                    case 'messageMediaGeoLive':
+                        addPart('AttachLiveLocation');
+                        break;
+                    case 'messageMediaPoll':
+                        const pre = '📊' + ' ';
+                        if (plain) {
+                            const f = pre + media.poll.question.text;
+                            addPart(undefined, f);
+                        }
+                        else {
+                            const textWithEntities = wrapTextWithEntities(media.poll.question);
+                            const fragment = wrapRichText(textWithEntities.text, Object.assign(Object.assign({}, someRichTextOptions), { entities: textWithEntities.entities }));
+                            fragment.prepend(wrapEmojiText(pre));
+                            addPart(undefined, fragment);
+                        }
+                        break;
+                    case 'messageMediaContact':
+                        addPart('AttachContact');
+                        break;
+                    case 'messageMediaGame': {
+                        const f = '🎮' + ' ' + media.game.title;
+                        addPart(undefined, plain ? f : wrapEmojiText(f));
+                        break;
+                    }
+                    case 'messageMediaDocument': {
+                        const document = media.document;
+                        if ((document === null || document === void 0 ? void 0 : document.type) === 'video' || media.pFlags.video) {
+                            if (isSelfDestructingMedia) {
+                                yield addSelfDestructingMediaPart('Video', document);
+                            }
+                            else {
+                                addPart('AttachVideo');
+                            }
+                        }
+                        else if ((document === null || document === void 0 ? void 0 : document.type) === 'voice' || media.pFlags.voice) {
+                            if (isSelfDestructingMedia) {
+                                yield addSelfDestructingMediaPart('Voice', document);
+                            }
+                            else {
+                                addPart('AttachAudio');
+                            }
+                        }
+                        else if ((document === null || document === void 0 ? void 0 : document.type) === 'round' || media.pFlags.round) {
+                            if (isSelfDestructingMedia) {
+                                yield addSelfDestructingMediaPart('Round', document);
+                            }
+                            else {
+                                addPart('AttachRound');
+                            }
+                        }
+                        else if (document.type === 'gif') {
+                            addPart('AttachGif');
+                        }
+                        else if (document.type === 'sticker') {
+                            const i = parts.length;
+                            if (document.stickerEmojiRaw) {
+                                const f = document.stickerEmojiRaw + ' ';
+                                addPart(undefined, plain ? f : wrapEmojiText(f));
+                            }
+                            addPart('AttachSticker');
+                            // will combine two parts into one
+                            const p = parts.splice(i, 2);
+                            if (plain)
+                                parts.push(p[0] + (p[1] ? p[1] : ''));
+                            else {
+                                const span = window.document.createElement('span');
+                                span.append(...p);
+                                parts.push(span);
+                            }
+                            options.text = '';
+                        }
+                        else if (document.type === 'audio') {
+                            const attribute = document.attributes.find((attribute) => attribute._ === 'documentAttributeAudio' && (attribute.title || attribute.performer));
+                            const f = '🎵' + ' ' + (attribute ? [attribute.title, attribute.performer].filter(Boolean).join(' - ') : document.file_name);
+                            addPart(undefined, plain ? f : wrapEmojiText(f));
+                        }
+                        else {
+                            addPart(undefined, plain ? document.file_name : wrapEmojiText(document.file_name));
+                        }
+                        break;
+                    }
+                    case 'messageMediaInvoice': {
+                        if (((_d = media.extended_media) === null || _d === void 0 ? void 0 : _d._) === 'messageExtendedMediaPreview') {
+                            addPart(undefined, plain ? media.description : wrapEmojiText(media.description));
+                        }
+                        else {
+                            addPart(undefined, plain ? media.title : wrapEmojiText(media.title));
+                        }
+                        break;
+                    }
+                    case 'messageMediaUnsupported': {
+                        if (applyRichMessageSummary()) {
+                            break;
+                        }
+                        addPart(UNSUPPORTED_LANG_PACK_KEY);
+                        break;
+                    }
+                    case 'messageMediaStory': {
+                        if (media.pFlags.via_mention) {
+                            const storyPeerId = getPeerId(media.peer);
+                            const isMyStory = storyPeerId === (yield getMyId());
+                            addPart(isMyStory ? 'StoryMentionYou' : 'StoryMention', undefined, [yield wrapPeerTitle({ peerId: isMyStory ? message.peerId : storyPeerId, plainText: plain })]);
+                        }
+                        else {
+                            addPart('Story');
+                        }
+                        break;
+                    }
+                    // @ts-ignore
+                    case 'inputMediaWebPage':
+                    case 'messageMediaPhotoExternal':
+                    case 'messageMediaDocumentExternal':
+                    case 'messageMediaWebPage': {
+                        break;
+                    }
+                    case 'messageMediaGiveaway': {
+                        const date = formatDate(new Date(media.until_date * 1000));
+                        addPart('Giveaway.ToBeSelectedFull', undefined, [i18n('Giveaway.ToBeSelected', [media.quantity, plain ? date.textContent : date])]);
+                        break;
+                    }
+                    case 'messageMediaGiveawayResults': {
+                        const { langPackKey, args } = wrapMessageGiveawayResults(media, plain);
+                        addPart(langPackKey, undefined, args);
+                        break;
+                    }
+                    case 'messageMediaPaidMedia': {
+                        const extendedMedia = media.extended_media;
+                        const [photos, videos] = partition(extendedMedia, (media) => {
+                            if (media._ === 'messageExtendedMediaPreview') {
+                                return media.video_duration === undefined;
+                            }
+                            return media.media._ === 'messageMediaPhoto';
+                        });
+                        if (!plain) {
+                            i += 2;
+                            addPart(undefined, Icon('star', 'xtr-icon'));
+                            addPart(undefined, ' ');
+                        }
+                        const length = photos.length + videos.length;
+                        if (length < 2) {
+                            addPart(photos.length ? 'AttachPhoto' : 'AttachVideo');
+                            break;
+                        }
+                        addPart(photos.length && videos.length ? 'Media' : photos.length ? 'Photos' : 'Videos', undefined, [length]);
+                        break;
+                    }
+                    case 'messageMediaToDo': {
+                        addPart(undefined, plain ? media.todo.title.text : wrapEmojiText(media.todo.title.text, false, media.todo.title.entities));
+                        break;
+                    }
+                    default:
+                        if (applyRichMessageSummary()) {
+                            break;
+                        }
+                        addPart(UNSUPPORTED_LANG_PACK_KEY);
+                        options.text = '';
+                        // messageText += media._;
+                        // /////appMessagesManager.log.warn('Got unknown media type!', message);
+                        break;
+                }
+            }
+            const length = parts.length;
+            for (; i < length; i += 2) {
+                parts.splice(i, 0, ', ');
+            }
+            if (options.text && length) {
+                parts.push(', ');
+            }
+        }
+        if (message.action) {
+            const actionWrapped = yield wrapMessageActionTextNew(Object.assign(Object.assign({}, options), { noLinks: true, noTextFormat: true }));
+            if (actionWrapped) {
+                addPart(undefined, actionWrapped);
+            }
+        }
+        if (isRestricted) {
+            options.text = getRestrictionReason(message.restriction_reason).text;
+            entities = [];
+        }
+        if (options.text) {
+            options.text = limitSymbols(options.text, 100);
+            entities !== null && entities !== void 0 ? entities : (entities = parseEntities(options.text));
+            if (plain) {
+                parts.push(wrapPlainText(options.text, entities));
+            }
+            else {
+                // let entities = parseEntities(text.replace(/\n/g, ' '));
+                const messagePeerId = message.peerId;
+                const shouldHideCode = [SERVICE_PEER_ID, VERIFICATION_CODES_BOT_ID].includes(messagePeerId);
+                const codeRegex = messagePeerId === SERVICE_PEER_ID ? /[\d\-]{5,7}/ : /[\d\-]{3,8}/;
+                if (shouldHideCode &&
+                    message.fromId === message.peerId) {
+                    const match = options.text.match(codeRegex);
+                    if (match) {
+                        entities = entities.slice();
+                        entities.push({
+                            _: 'messageEntitySpoiler',
+                            offset: match.index,
+                            length: match[0].length
+                        });
+                        sortEntities(entities);
+                    }
+                }
+                let what;
+                if (options.canTranslate) {
+                    what = TranslatableMessage({
+                        peerId: message.peerId,
+                        message: message,
+                        richTextOptions: someRichTextOptions,
+                        middleware: options.middleware,
+                        onTextWithEntities: (textWithEntities) => {
+                            return Object.assign(Object.assign({}, textWithEntities), { text: limitSymbols(textWithEntities.text, 100) });
+                        }
+                    });
+                }
+                else {
+                    what = wrapRichText(options.text, Object.assign(Object.assign({}, someRichTextOptions), { entities }));
+                    what = htmlToDocumentFragment(what);
+                }
+                parts.push(what);
+            }
+        }
+        if (plain) {
+            return parts.join('');
+        }
+        else {
+            const fragment = document.createDocumentFragment();
+            fragment.append(...parts);
+            return fragment;
+        }
+    });
+}

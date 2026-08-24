@@ -1,0 +1,31 @@
+import { onCleanup, onMount } from 'solid-js';
+import createMiddleware from '@helpers/solid/createMiddleware';
+import wrapSticker from '@components/wrappers/sticker';
+import { useMediaEditorContext } from '@components/mediaEditor/context';
+import { ResizableContainer } from '@components/mediaEditor/canvas/resizableLayers';
+export default function StickerLayerContent(props) {
+    const { editorState, canImageResultInGIF } = useMediaEditorContext();
+    let container;
+    onMount(() => {
+        const middleware = createMiddleware();
+        wrapSticker({
+            div: container,
+            doc: props.layer.sticker,
+            group: 'none',
+            width: 500,
+            height: 500,
+            play: canImageResultInGIF,
+            loop: canImageResultInGIF,
+            withThumb: false,
+            middleware: middleware.get()
+        });
+        editorState.stickersLayersInfo[props.layer.id] = { container };
+        onCleanup(() => {
+            middleware.destroy();
+        });
+    });
+    const children = (<div ref={container} class="media-editor__sticker-layer-content"/>); // Needs to be rendered here for hot reload to work properly
+    return (<ResizableContainer layer={props.layer}>
+      {children}
+    </ResizableContainer>);
+}
