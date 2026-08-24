@@ -94,7 +94,7 @@ import parseUriParams from '@helpers/string/parseUriParams';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import findUpTag from '@helpers/dom/findUpTag';
 import showForwardPopup from '@components/popups/forward';
-import {AppBackgroundTab} from '@components/sidebarLeft/tabs/background';
+import {AppBackgroundTab} from '@components/vueTabs/chatBackgroundModel';
 import partition from '@helpers/array/partition';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import liteMode, {LiteModeKey} from '@helpers/liteMode';

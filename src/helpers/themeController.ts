@@ -2,7 +2,7 @@ import type {AppTheme, AppThemeSettings} from '@config/state';
 import type {AccentPreset} from '@config/themePresets';
 import type {BaseTheme, Theme, ThemeSettings} from '@layer';
 import {blendWallpaperForTinted, presetThemeId, presetToThemeSettings} from '@config/themePresets';
-import type {AppBackgroundTab} from '@components/sidebarLeft/tabs/background';
+import type {AppBackgroundTab} from '@components/vueTabs/chatBackgroundModel';
 import type {AppChatBackground} from '@components/chat/bubbles/chatBackground';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {IS_APPLE_MOBILE} from '@environment/userAgent';

@@ -31,6 +31,7 @@ import type {AppChatFull} from '@appManagers/appProfileManager';
 import type {SettingsNavigationActions, SettingsOverviewTabBridge} from '@components/vueTabs/settingsModel';
 import type {PrivacyExceptionPickerOptions} from '@components/privacySectionModel';
 import type {PrivacyLeafTabId, PrivacyTabBridge} from '@components/vueTabs/privacyTabsModel';
+import type {ChatBackgroundTabBridge} from '@components/vueTabs/chatBackgroundModel';
 
 
 export const AppPasscodeLockTab =
@@ -222,9 +223,25 @@ export const AppGeneralSettingsTab =
 
 
 export const AppChatBackgroundTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'ChatBackground',
-    getComponentModule: () => import('../sidebarLeft/tabs/background')
+    getComponentModule: () => import('../vueTabs/ChatBackgroundSettingsTab.vue'),
+    getComponentProps: function() {
+      const tab: ChatBackgroundTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        listenerSetter: this.listenerSetter
+      };
+
+      return {
+        tab,
+        openColor: () => this.slider.createTab(AppBackgroundColorTab).open()
+      };
+    }
   });
 
 
@@ -423,9 +440,22 @@ export const AppNewChannelTab =
 
 
 export const AppBackgroundColorTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'SetColor',
-    getComponentModule: () => import('../sidebarLeft/tabs/backgroundColor')
+    getComponentModule: () => import('../vueTabs/BackgroundColorSettingsTab.vue'),
+    getComponentProps: function() {
+      const tab: ChatBackgroundTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        listenerSetter: this.listenerSetter
+      };
+
+      return {tab};
+    }
   });
 
 

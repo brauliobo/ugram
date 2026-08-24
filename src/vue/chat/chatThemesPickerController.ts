@@ -1,5 +1,5 @@
 import {ScrollableX} from '@components/scrollable';
-import {AppBackgroundTab} from '@components/sidebarLeft/tabs/background';
+import {AppBackgroundTab} from '@components/vueTabs/chatBackgroundModel';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
