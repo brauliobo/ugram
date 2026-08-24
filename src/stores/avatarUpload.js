@@ -1,38 +1,81 @@
-import { createRoot, createSignal } from 'solid-js';
-const [map, setMap] = createRoot(() => createSignal(new Map()));
-export const avatarUploads = map;
-export function getAvatarUpload(peerId) {
-    return map().get(peerId);
-}
-function setEntry(peerId, entry) {
-    setMap((prev) => {
-        const next = new Map(prev);
-        if (entry)
-            next.set(peerId, entry);
-        else
-            next.delete(peerId);
-        return next;
+import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+
+export function createAvatarUploadStore() {
+  const uploadsSource = createObservableSnapshot(new Map());
+  const avatarUploads = createSnapshotAccessor(uploadsSource);
+
+  const getAvatarUpload = (peerId) => avatarUploads().get(peerId);
+  const setEntry = (peerId, entry) => {
+    uploadsSource.setSnapshot((previous) => {
+      const next = new Map(previous);
+      if(entry) {
+        next.set(peerId, entry);
+      }
+      else {
+        next.delete(peerId);
+      }
+
+      return next;
     });
-}
-// Register a profile-photo upload. `file` is the JPEG (always present); `video`
-// is the optional MP4. The bigger of the two (video, if any) drives the visible
-// progress; cancelling aborts BOTH.
-export function trackAvatarUpload(peerId, promises) {
-    var _a, _b, _c, _d;
+  };
+
+  const clearEntry = (peerId, entry) => {
+    if(getAvatarUpload(peerId) === entry) {
+      setEntry(peerId, null);
+    }
+  };
+
+  // Register a profile-photo upload. `file` is the JPEG (always present); `video`
+  // is the optional MP4. The bigger of the two (video, if any) drives the visible
+  // progress; cancelling aborts both without taking ownership of preview URLs.
+  const trackAvatarUpload = (peerId, promises) => {
     const progressSource = promises.video || promises.file;
-    if (!progressSource)
+    if(!progressSource) {
+      return;
+    }
+
+    const uploads = [...new Set([promises.file, promises.video].filter(Boolean))];
+    const originalCancels = uploads
+    .map((promise) => promise.cancel?.bind(promise))
+    .filter(Boolean);
+    const originalProgressCancel = progressSource.cancel;
+    let cancelled = false;
+    const cancel = () => {
+      if(cancelled) {
         return;
-    // Capture the ORIGINAL cancels before overriding — progressSource is one of
-    // these promises, so reading its cancel after the override would recurse.
-    const fileCancel = (_b = (_a = promises.file) === null || _a === void 0 ? void 0 : _a.cancel) === null || _b === void 0 ? void 0 : _b.bind(promises.file);
-    const videoCancel = (_d = (_c = promises.video) === null || _c === void 0 ? void 0 : _c.cancel) === null || _d === void 0 ? void 0 : _d.bind(promises.video);
-    // ProgressivePreloader.onClick calls promise.cancel() — make it abort both.
-    progressSource.cancel = () => {
-        fileCancel === null || fileCancel === void 0 ? void 0 : fileCancel();
-        videoCancel === null || videoCancel === void 0 ? void 0 : videoCancel();
+      }
+
+      cancelled = true;
+      originalCancels.forEach((cancelUpload) => cancelUpload());
     };
-    setEntry(peerId, { promise: progressSource });
-    Promise.all([promises.file, promises.video].filter(Boolean))
-        .catch(() => { })
-        .finally(() => setEntry(peerId, null));
+
+    // ProgressivePreloader calls cancel() on the progress promise. Keep that exact
+    // promise identity so its progress listeners and any caller-owned preview URL
+    // remain valid while routing cancellation to every upload in the pair.
+    progressSource.cancel = cancel;
+    const entry = {promise: progressSource};
+    setEntry(peerId, entry);
+
+    void Promise.allSettled(uploads).then(() => {
+      if(progressSource.cancel === cancel) {
+        progressSource.cancel = originalProgressCancel;
+      }
+
+      clearEntry(peerId, entry);
+    });
+
+    return entry;
+  };
+
+  return {
+    avatarUploads,
+    getAvatarUpload,
+    trackAvatarUpload
+  };
 }
+
+const avatarUploadStore = createAvatarUploadStore();
+
+export const avatarUploads = avatarUploadStore.avatarUploads;
+export const getAvatarUpload = avatarUploadStore.getAvatarUpload;
+export const trackAvatarUpload = avatarUploadStore.trackAvatarUpload;

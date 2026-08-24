@@ -551,18 +551,18 @@ class PeerProfileAvatars {
     // ring centered on the avatar.
     watchAvatarUpload() {
         const middleware = this.middlewareHelper.get();
-        createRoot((dispose) => {
-            middleware.onDestroy(() => {
-                dispose();
+        const syncUploadProgress = () => {
+            const entry = avatarUploads().get(this.peerId);
+            if(entry)
+                this.showUploadProgress(entry.promise);
+            else
                 this.hideUploadProgress();
-            });
-            createEffect(() => {
-                const entry = avatarUploads().get(this.peerId);
-                if (entry)
-                    this.showUploadProgress(entry.promise);
-                else
-                    this.hideUploadProgress();
-            });
+        };
+        const unsubscribe = avatarUploads.subscribe(syncUploadProgress);
+        syncUploadProgress();
+        middleware.onDestroy(() => {
+            unsubscribe();
+            this.hideUploadProgress();
         });
     }
     showUploadProgress(promise) {
