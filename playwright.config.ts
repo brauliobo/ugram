@@ -8,6 +8,9 @@ import {defineConfig, devices} from '@playwright/test';
 // against the actual dev server in a real browser. Lottie renders without login (the login page
 // itself plays .tgs animations), so a plain HTTP Vite preview is enough - no auth/seed needed.
 const PORT = 8099;
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${PORT}/`;
+const WEB_SERVER_COMMAND = process.env.PLAYWRIGHT_WEB_SERVER_COMMAND || `pnpm exec vite --port ${PORT} --strictPort`;
+
 
 export default defineConfig({
   testDir: './e2e',
@@ -16,15 +19,17 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list']],
   use: {
-    baseURL: `http://localhost:${PORT}/`,
+    baseURL: BASE_URL,
+    ignoreHTTPSErrors: true, // self-signed dev certs when the dev server runs over https
     headless: true,
     viewport: {width: 800, height: 600}
   },
   projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}],
   webServer: {
-    command: `pnpm exec vite --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/`,
+    command: WEB_SERVER_COMMAND,
+    url: BASE_URL,
     env: {TWEB_PREVIEW: '1'},
+    ignoreHTTPSErrors: true,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000
   }

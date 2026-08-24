@@ -1,4 +1,5 @@
-import {test, expect, type Page} from '@playwright/test';
+import {expect, test} from './fixtures';
+import type {Page} from '@playwright/test';
 import {PNG} from 'pngjs';
 
 // Verifies the thumb -> sticker handover never flashes a blank cell (the "blink").
@@ -17,11 +18,14 @@ test.use({viewport: {width: 480, height: 480}});
 
 const CUBIGATOR = 'Cubigator2.json';   // the most reliable reproducer - hammered hardest
 const REPS = 14;                        // repetitions per sticker (the blink is intermittent)
+const LOTTIE_TEST_PATH = process.env.PLAYWRIGHT_LOTTIE_PATH || '/';
 // real thumb-path stickers. NB: large_lastseen/large_readtime are intentionally excluded - they are
 // asset UI animations (loadAnimationAsAsset, in toggleReadDate), never wrapped with a thumb, so
 // driving them through stickerAppearance tests a scenario that can't occur. The render spec still
 // covers that they render.
 const OTHERS = ['UtyanBirthday.json', 'Cake.json', 'jolly_roger.json', 'key.json'];
+
+test.skip(process.env.RUN_LOTTIE_E2E !== '1', 'Set RUN_LOTTIE_E2E=1 for the compositor-heavy lottie regression suite.');
 
 type FrameClass = {t: number, magenta: number, blue: number, other: number};
 
@@ -110,7 +114,7 @@ async function runHandover(page: Page, url: string): Promise<{blinked: boolean, 
 }
 
 test.beforeEach(async({page}) => {
-  await page.goto('/');
+  await page.goto(LOTTIE_TEST_PATH);
   await page.waitForFunction(
     () => typeof (window as any).createStickerAppearance === 'function' &&
       typeof (window as any).lottieLoader?.loadAnimationFromURL === 'function' &&

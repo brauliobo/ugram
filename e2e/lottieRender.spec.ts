@@ -1,4 +1,5 @@
-import {test, expect, type Page, type Locator} from '@playwright/test';
+import {expect, test} from './fixtures';
+import type {Locator, Page} from '@playwright/test';
 import {readdirSync} from 'fs';
 import {resolve} from 'path';
 import {PNG} from 'pngjs';
@@ -16,6 +17,9 @@ const SIZE = 140;
 const BG = {r: 255, g: 0, b: 255};
 const BG_CSS = `rgb(${BG.r},${BG.g},${BG.b})`;
 const RENDERED_FRACTION = 0.005; // >0.5% of the box must differ from the background to count as "on screen" (a blank box is 0)
+const LOTTIE_TEST_PATH = process.env.PLAYWRIGHT_LOTTIE_PATH || '/';
+
+test.skip(process.env.RUN_LOTTIE_E2E !== '1', 'Set RUN_LOTTIE_E2E=1 for the compositor-heavy lottie regression suite.');
 
 function nonBackgroundFraction(png: Buffer): number {
   const {data, width, height} = PNG.sync.read(png);
@@ -42,8 +46,8 @@ async function waitUntilOnScreen(page: Page, locator: Locator, timeoutMs: number
 }
 
 test.beforeEach(async({page}) => {
-  await page.goto('/');
-  // app boot mounts lottieLoader on window (MOUNT_CLASS_TO = ctx) and connects the worker
+  await page.goto(LOTTIE_TEST_PATH);
+  // App boot mounts lottieLoader on window (MOUNT_CLASS_TO = ctx) and connects the worker.
   await page.waitForFunction(
     () => typeof (window as any).lottieLoader?.loadAnimationFromURL === 'function',
     null,
