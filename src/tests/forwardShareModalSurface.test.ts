@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 const pickerSource = readFileSync(resolve(process.cwd(), 'src/components/popups/pickUser.tsx'), 'utf8');
 const forwardSource = readFileSync(resolve(process.cwd(), 'src/components/popups/forward.tsx'), 'utf8');
 const styleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/popups/_forward.scss'), 'utf8');
+const selectionSource = readFileSync(resolve(process.cwd(), 'src/components/popups/forwardShareSelection.ts'), 'utf8');
 
 describe('tdesktop-style share and forward surface', () => {
   it('composes the tdesktop share surface from a search row, folders, and a recipient grid', () => {
@@ -20,17 +21,27 @@ describe('tdesktop-style share and forward surface', () => {
     expect(forwardSource).toContain('titleLangKey: \'ShareTo\'');
     expect(forwardSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
     expect(forwardSource).toContain('multiSelect: \'enabled\'');
+    expect(forwardSource).toContain('useTopics: false');
     expect(forwardSource).toContain('chatRightsActions');
     expect(forwardSource).toContain('canCopyLink');
+    expect(forwardSource).toContain('getForwardFooterMode');
     expect(forwardSource).toContain('i18n(\'CopyShareLink\')');
   });
 
   it('uses a four-column circular recipient grid and hides folder filters when there is no second category', () => {
     expect(styleSource).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');
     expect(styleSource).toContain('.selector-recipient-grid-avatar');
+    expect(styleSource).toContain('.selector-recipient-grid-avatar-container');
+    expect(styleSource).toContain('bottom: -.25rem');
     expect(styleSource).toContain('border-radius: 50%');
     expect(styleSource).toContain(':not(:has(.menu-horizontal-div-item + .menu-horizontal-div-item))');
     expect(styleSource).toContain('.popup-forward-footer');
     expect(styleSource).toContain('background-color: var(--background-color)');
+  });
+
+  it('keeps topic navigation behind an explicit picker option', () => {
+    expect(pickerSource).toContain('shouldOpenForumTopicSelector');
+    expect(selectionSource).toContain('!!options.useTopics');
+    expect(selectionSource).toContain('options.isForum');
   });
 });

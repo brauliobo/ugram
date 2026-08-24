@@ -20,6 +20,13 @@ test('renders the tdesktop-style forward/share surface with its connected region
   await expect(recipient.locator('input[type="checkbox"]')).not.toBeChecked();
   await recipient.click();
   await expect(recipient.locator('input[type="checkbox"]')).toBeChecked();
+  await expect(recipient.locator('.selector-recipient-grid-selection')).toBeVisible();
+  await expect(recipient).toHaveAttribute('aria-pressed', 'true');
+  await expect(modal.getByRole('button', {name: /Send/i})).toBeVisible();
+  await recipient.click();
+  await expect(recipient.locator('input[type="checkbox"]')).not.toBeChecked();
+  await expect(recipient.locator('.selector-recipient-grid-selection')).not.toBeVisible();
+  await expect(recipient).toHaveAttribute('aria-pressed', 'false');
   await expect(modal).toBeVisible();
 
   expect(runtimeErrors).toEqual([]);

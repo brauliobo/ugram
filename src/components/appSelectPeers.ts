@@ -1186,8 +1186,12 @@ export default class AppSelectPeers {
       card.classList.add('row', 'selector-recipient-grid-card');
       card.dataset.peerId = key as any as string;
       card.setAttribute('role', 'button');
+      card.setAttribute('aria-pressed', String(this.selected.has(key)));
       card.tabIndex = 0;
       this.list.append(card);
+
+      const avatarContainer = document.createElement('div');
+      avatarContainer.classList.add('selector-recipient-grid-avatar-container');
 
       const avatar = avatarNew({
         peerId,
@@ -1199,15 +1203,20 @@ export default class AppSelectPeers {
         middleware
       });
       avatar.node.classList.add('selector-recipient-grid-avatar');
-      card.append(avatar.node);
+      avatarContainer.append(avatar.node);
+
+      if(this.multiSelect !== 'disabled') {
+        const checkbox = this.checkbox(this.selected.has(key));
+        checkbox.classList.add('selector-recipient-grid-selection');
+        avatarContainer.append(checkbox);
+      }
+
+      card.append(avatarContainer);
 
       const title = await wrapPeerTitle({peerId, dialog: true});
       title.classList.add('selector-recipient-grid-title');
       card.append(title);
 
-      if(this.multiSelect !== 'disabled') {
-        card.append(this.checkbox(this.selected.has(key)));
-      }
       await avatar.readyThumbPromise;
     }));
   }
@@ -1322,7 +1331,13 @@ export default class AppSelectPeers {
   public toggleElementCheckboxByKey(key: PeerId | string, checked?: boolean) {
     const checkboxes = this.findCheckboxes(key);
     const value = checked === undefined ? undefined : checked;
-    checkboxes.forEach((checkbox) => checkbox.checked = value ?? !checkbox.checked);
+    checkboxes.forEach((checkbox) => {
+      checkbox.checked = value ?? !checkbox.checked;
+      const card = checkbox.closest<HTMLElement>('.selector-recipient-grid-card');
+      if(card) {
+        card.setAttribute('aria-pressed', String(checkbox.checked));
+      }
+    });
   }
 
   public addBatch(values: any[]) {

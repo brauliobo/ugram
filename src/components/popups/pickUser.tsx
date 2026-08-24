@@ -35,6 +35,7 @@ import {Accessor, createSignal, JSX, Show, untrack, useContext} from 'solid-js';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import {AppManagers} from '@lib/managers';
 import {REAL_FOLDERS} from '@lib/appManagers/constants';
+import {shouldOpenForumTopicSelector} from '@components/popups/forwardShareSelection';
 
 type PopupPickUserSelectedItem = {
   peerId: PeerId,
@@ -446,23 +447,25 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
         options.onChange?.(length, changes);
       },
       onSelect: async(peerId, adding, e) => {
-        let _isMonoforum = false;
-        if(
-          options.useTopics &&
-          e.isTrusted &&
-          (
-            apiManagerProxy.isForum(peerId) ||
-            apiManagerProxy.isBotforum(peerId) ||
-            (_isMonoforum = (
-              await managers.appPeersManager.canManageDirectMessages(peerId) &&
-              await managers.appPeersManager.isMonoforum(peerId)
-            ))
-          )
-        ) {
+        if(!options.useTopics || !e.isTrusted) {
+          return;
+        }
+
+        const isForum = apiManagerProxy.isForum(peerId);
+        const isBotforum = apiManagerProxy.isBotforum(peerId);
+        const isMonoforum = !isForum && !isBotforum &&
+          await managers.appPeersManager.canManageDirectMessages(peerId) &&
+          await managers.appPeersManager.isMonoforum(peerId);
+        if(shouldOpenForumTopicSelector({
+          useTopics: options.useTopics,
+          isForum,
+          isBotforum,
+          isMonoforum
+        })) {
           createForumSelector({
             peerId,
             placeholder: options.placeholder,
-            isMonoforum: _isMonoforum
+            isMonoforum
           });
           return false;
         }

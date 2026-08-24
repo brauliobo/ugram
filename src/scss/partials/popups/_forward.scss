@@ -250,6 +250,13 @@
       border-radius: 50%;
     }
 
+    .selector-recipient-grid-avatar-container {
+      position: relative;
+      width: 4.5rem;
+      height: 4.5rem;
+      flex: 0 0 4.5rem;
+    }
+
     .selector-recipient-grid-title {
       display: block;
       width: 100%;
@@ -265,14 +272,17 @@
       -webkit-line-clamp: 2;
     }
 
-    .selector-recipient-grid-card > .checkbox-field {
-      top: calc(var(--section-padding-inline) / 4) !important;
-      inset-inline-end: calc(var(--section-padding-inline) / 4) !important;
+    .selector-recipient-grid-selection.checkbox-field {
+      position: absolute;
+      z-index: 1;
+      inset-inline-end: -.25rem !important;
+      bottom: -.25rem !important;
+      top: auto !important;
       opacity: 0;
       transform: none !important;
     }
 
-    .selector-recipient-grid-card:has(input:checked) > .checkbox-field {
+    .selector-recipient-grid-card:has(input:checked) .selector-recipient-grid-selection {
       opacity: 1;
     }
   }

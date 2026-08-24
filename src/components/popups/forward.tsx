@@ -25,6 +25,7 @@ import SendMenu from '@components/chat/sendContextMenu';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
 import {getMiddleware} from '@helpers/middleware';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
+import {getForwardFooterMode} from '@components/popups/forwardShareSelection';
 
 async function resolveChatRightsActions(peerIdMids: {[fromPeerId: PeerId]: number[]}): Promise<ChatRights[]> {
   const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
@@ -97,6 +98,8 @@ export default async function showForwardPopup(
   noTopics?: boolean,
   onClose?: () => void
 ) {
+  // Keep the positional argument for callers that pass an onClose callback.
+  void noTopics;
   const chatRightsActions = peerIdMids ? await resolveChatRightsActions(peerIdMids) : [];
   if(!chatRightsActions.length) {
     chatRightsActions.push('send_plain');
@@ -372,7 +375,9 @@ export default async function showForwardPopup(
     placeholder: 'ShareModal.Search.ForwardPlaceholder',
     chatRightsActions,
     selfPresence: 'ChatYourSelf',
-    useTopics: !noTopics,
+    // Forwarding selects the parent forum as a recipient. Do not open a topic
+    // picker here or send before the batch is confirmed.
+    useTopics: false,
     titleLangKey: 'ShareTo',
     showTopPeers: IS_TOUCH_SUPPORTED,
     recipientGrid: !IS_TOUCH_SUPPORTED,
@@ -392,8 +397,13 @@ export default async function showForwardPopup(
     footer: () => {
       const hasMessage = () => !!starsState.store.messageLength;
       const hasSelection = () => !!starsState.store.selectedPeers.length;
-      const showCopyLink = () => canCopyLink && !hasSelection() && !hasMessage();
-      const isFooterHidden = () => !hasSelection() && !canCopyLink && !hasMessage();
+      const footerMode = () => getForwardFooterMode({
+        canCopyLink,
+        hasSelection: hasSelection(),
+        hasMessage: hasMessage()
+      });
+      const showCopyLink = () => footerMode() === 'copy-link';
+      const isFooterHidden = () => footerMode() === 'hidden';
       return (
         <div class={classNames('popup-forward-footer-content', isFooterHidden() && 'is-hidden')}>
           <Animated type="cross-fade" itemClass="popup-forward-footer-item">
