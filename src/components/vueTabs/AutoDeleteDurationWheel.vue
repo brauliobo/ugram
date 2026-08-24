@@ -87,7 +87,7 @@ function scrollToIndex(index: number) {
   if(!element) return;
 
   const top = index * optionSize;
-  if(element.scrollTo) element.scrollTo({top, behavior: 'smooth'});
+  if(element.scrollTo) element.scrollTo({top, behavior: 'auto'});
   else element.scrollTop = top;
 }
 
