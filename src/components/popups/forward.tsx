@@ -1,4 +1,5 @@
 import type {ChatRights} from '@appManagers/appChatsManager';
+import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import flatten from '@helpers/array/flatten';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
@@ -367,13 +368,14 @@ export default async function showForwardPopup(
       starsState.set('selectedPeers', peerIds);
       updateSendMenuPeerParams();
     },
-    multiSelect: 'hidden',
+    multiSelect: 'enabled',
     placeholder: 'ShareModal.Search.ForwardPlaceholder',
     chatRightsActions,
     selfPresence: 'ChatYourSelf',
     useTopics: !noTopics,
     titleLangKey: 'ShareTo',
-    recipientGrid: true,
+    showTopPeers: IS_TOUCH_SUPPORTED,
+    recipientGrid: !IS_TOUCH_SUPPORTED,
     ...(useIsFrozen() && {
       getMoreCustom: async() => {
         const appConfig = useAppConfig();
@@ -387,10 +389,11 @@ export default async function showForwardPopup(
       noSearch: true,
       headerLangPackKey: 'Forward'
     }),
-    footer: ({multiSelect}) => {
+    footer: () => {
       const hasMessage = () => !!starsState.store.messageLength;
-      const showCopyLink = () => canCopyLink && multiSelect() === 'hidden' && !hasMessage();
-      const isFooterHidden = () => !canCopyLink && multiSelect() === 'hidden' && !hasMessage();
+      const hasSelection = () => !!starsState.store.selectedPeers.length;
+      const showCopyLink = () => canCopyLink && !hasSelection() && !hasMessage();
+      const isFooterHidden = () => !hasSelection() && !canCopyLink && !hasMessage();
       return (
         <div class={classNames('popup-forward-footer-content', isFooterHidden() && 'is-hidden')}>
           <Animated type="cross-fade" itemClass="popup-forward-footer-item">

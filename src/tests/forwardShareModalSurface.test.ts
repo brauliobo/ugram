@@ -13,12 +13,13 @@ describe('tdesktop-style share and forward surface', () => {
     expect(pickerSource).toContain('} else if(options.recipientGrid)');
     expect(pickerSource).toContain('selector.section.container.dataset.testid = \'forward-share-recipient-list\'');
     expect(pickerSource).toContain('recipientGrid?: boolean');
-    expect(pickerSource).toContain('recipientGrid: true');
+    expect(pickerSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
   });
 
   it('keeps forwarding and copy-link semantics on the existing manager-backed picker', () => {
     expect(forwardSource).toContain('titleLangKey: \'ShareTo\'');
-    expect(forwardSource).toContain('recipientGrid: true');
+    expect(forwardSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
+    expect(forwardSource).toContain('multiSelect: \'enabled\'');
     expect(forwardSource).toContain('chatRightsActions');
     expect(forwardSource).toContain('canCopyLink');
     expect(forwardSource).toContain('i18n(\'CopyShareLink\')');

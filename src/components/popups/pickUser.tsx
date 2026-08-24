@@ -484,6 +484,7 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
       noSearch: options.noSearch
     });
     selector.container.classList.add('tabs-tab');
+    selector.container.classList.toggle('recipient-grid', !!options.recipientGrid);
     selector.selectorSearch.section.container.dataset.testid = 'forward-share-search';
     selector.section.container.dataset.testid = 'forward-share-recipient-list';
 
@@ -730,7 +731,8 @@ export function showSharingPickerPopup(options: {
   options.selfPresence ??= 'ChatYourSelf';
   return showPickUserPopup({
     titleLangKey: 'ShareWith',
-    recipientGrid: true,
+    showTopPeers: IS_TOUCH_SUPPORTED,
+    recipientGrid: !IS_TOUCH_SUPPORTED,
     // Default the floating footer button's label to "Send" — without this the
     // PopupElement.FooterButton renders as an empty purple bar in multi-select
     // mode (single-select callers complete via row click and never see it).

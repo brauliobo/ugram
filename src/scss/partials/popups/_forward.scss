@@ -196,7 +196,7 @@
     padding-bottom: 0;
   }
 
-  .selector-list-section-container {
+  .selector.recipient-grid .selector-list-section-container {
     min-height: 0;
     margin: 0;
     overflow: hidden;
@@ -212,18 +212,19 @@
     .chatlist {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: .25rem .125rem;
+      grid-auto-rows: 7.5rem;
+      gap: calc(var(--section-padding-inline) / 4) calc(var(--section-padding-inline) / 8);
       align-content: start;
-      padding: .75rem .5rem 1rem;
+      padding: var(--section-padding-inline) var(--section-padding-inline) var(--section-padding-bottom);
     }
 
     .selector-recipient-grid-card {
       min-width: 0;
-      min-height: 7.25rem;
+      min-height: 7.5rem;
       align-items: center;
       justify-content: flex-start;
-      padding: .375rem .125rem .5rem;
-      border-radius: .75rem;
+      padding: calc(var(--section-padding-inline) / 4) calc(var(--section-padding-inline) / 8) calc(var(--section-padding-inline) / 2);
+      border-radius: $border-radius-medium;
       color: var(--primary-text-color);
       cursor: pointer;
       text-align: center;
@@ -252,18 +253,21 @@
     .selector-recipient-grid-title {
       display: block;
       width: 100%;
-      margin-top: .375rem;
+      height: calc(var(--line-height-18) * 2);
+      margin-top: calc(var(--section-padding-inline) / 4);
       overflow: hidden;
-      padding-inline: .125rem;
+      padding-inline: calc(var(--section-padding-inline) / 8);
       font-size: var(--font-size-14);
       line-height: var(--line-height-18);
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      text-align: center;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
     }
 
     .selector-recipient-grid-card > .checkbox-field {
-      top: .375rem !important;
-      inset-inline-end: .375rem !important;
+      top: calc(var(--section-padding-inline) / 4) !important;
+      inset-inline-end: calc(var(--section-padding-inline) / 4) !important;
       opacity: 0;
       transform: none !important;
     }
@@ -273,7 +277,7 @@
     }
   }
 
-  .selector-scrollable {
+  .selector.recipient-grid .selector-scrollable {
     min-height: 0;
     padding-bottom: 0;
   }
@@ -313,7 +317,7 @@
       border-radius: 0;
     }
 
-    .selector-list-section-container .chatlist {
+    .selector.recipient-grid .selector-list-section-container .chatlist {
       padding-inline: .25rem;
     }
 
