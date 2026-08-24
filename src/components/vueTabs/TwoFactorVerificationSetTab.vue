@@ -1,36 +1,24 @@
-<script setup lang="ts">
-import {onMounted, ref} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import {createI18nAdapter} from '@/vue/adapters';
-import type {
-  TwoFactorNavigation,
-  TwoFactorSetPayload,
-  TwoFactorTabBridge,
-  TwoFactorVisualOptions
-} from '@components/vueTabs/twoFactorAuthModel';
+<script setup>import { onMounted, ref } from 'vue';
+import { createI18nAdapter } from '@/vue/adapters';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
-
-const props = defineProps<{
-  tab: TwoFactorTabBridge,
-  payload: TwoFactorSetPayload,
-  navigation: TwoFactorNavigation
-} & TwoFactorVisualOptions>();
-
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    navigation: { type: Object, required: true },
+    staticVisuals: { type: Boolean, required: false }
+});
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const caption = (): LangPackKey => props.payload.messageFor === 'password' ?
-  'TwoStepVerificationPasswordSetInfo' : 'TwoStepVerificationEmailSetInfo';
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+const caption = () => props.payload.messageFor === 'password' ?
+    'TwoStepVerificationPasswordSetInfo' : 'TwoStepVerificationEmailSetInfo';
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
 onMounted(() => {
-  void props.navigation.sliceToSettings(props.tab);
-});
-</script>
+    void props.navigation.sliceToSettings(props.tab);
+});</script>
 
 <template lang="pug">
 TwoFactorSection(:tab="props.tab" variant="two-step-verification-set" :caption="caption()" test-id="two-factor-set")

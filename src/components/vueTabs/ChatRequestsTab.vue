@@ -1,103 +1,84 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import {formatDate} from '@helpers/date';
+<script setup>import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { formatDate } from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
-import type {ChatRequestsManager, ChatRequestsNavigation, ChatRequestsSnapshot, ChatRequestsTabBridge} from '@components/vueTabs/chatRequestsModel';
-import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-
-const props = defineProps<{
-  tab: ChatRequestsTabBridge,
-  chatId: ChatId,
-  managers?: ChatRequestsManager,
-  navigation?: ChatRequestsNavigation
-}>();
-
+import { createChatRequestsController } from '@components/vueTabs/chatRequestsModel';
+import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    chatId: { type: [String, Number], required: true },
+    managers: { type: Object, required: false },
+    navigation: { type: Object, required: false }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const managerAccess = props.managers ? undefined : createManagerAccess();
 const managers = props.managers || {
-  appChatInvitesManager: managerAccess!.get('appChatInvitesManager'),
-  appChatsManager: managerAccess!.get('appChatsManager')
+    appChatInvitesManager: managerAccess.get('appChatInvitesManager'),
+    appChatsManager: managerAccess.get('appChatsManager')
 };
-const snapshot = ref<ChatRequestsSnapshot>({
-  rows: [],
-  isLoading: false,
-  isEnd: false,
-  query: ''
+const snapshot = ref({
+    rows: [],
+    isLoading: false,
+    isEnd: false,
+    query: ''
 });
 const search = ref('');
 const isBroadcast = ref(false);
 const languageVersion = ref(0);
-let unsubscribe: (() => void) | undefined;
-
+let unsubscribe;
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
-function t(key: LangPackKey, args?: Parameters<typeof i18nAdapter.t>[1]) {
-  languageVersion.value;
-  return i18nAdapter.t(key, args);
+function t(key, args) {
+    languageVersion.value;
+    return i18nAdapter.t(key, args);
 }
-
-function requestedAt(timestamp: number) {
-  return t('RequestedToJoinAt', [formatDate(new Date(timestamp * 1000), {withTime: true, shortMonth: true})]);
+function requestedAt(timestamp) {
+    return t('RequestedToJoinAt', [formatDate(new Date(timestamp * 1000), { withTime: true, shortMonth: true })]);
 }
-
-function openPeer(peerId: PeerId) {
-  if(props.navigation) {
-    void props.navigation.openPeer(peerId);
-    return;
-  }
-
-  void import('@lib/appImManager').then(({default: appImManager}) => {
-    appImManager.setInnerPeer({peerId});
-  });
+function openPeer(peerId) {
+    if (props.navigation) {
+        void props.navigation.openPeer(peerId);
+        return;
+    }
+    void import('@lib/appImManager').then(({ default: appImManager }) => {
+        appImManager.setInnerPeer({ peerId });
+    });
 }
-
-function toggleRequest(peerId: PeerId, approved: boolean) {
-  void controller.toggleRequest(peerId, approved);
+function toggleRequest(peerId, approved) {
+    void controller.toggleRequest(peerId, approved);
 }
-
 const controller = createChatRequestsController({
-  chatId: props.chatId,
-  managers,
-  onError: (error) => console.error('chat requests error', error)
+    chatId: props.chatId,
+    managers,
+    onError: (error) => console.error('chat requests error', error)
 });
-
 onMounted(() => {
-  props.tab.container.classList.add('edit-peer-container', 'chat-members-container', 'chat-requests-container');
-  props.tab.title.replaceChildren(document.createTextNode(t('MemberRequests')));
-  unsubscribe = controller.subscribe((nextSnapshot) => {
-    snapshot.value = nextSnapshot;
-  });
-
-  const onClose = () => {
-    props.tab.eventListener.dispatchEvent('finish', controller.getChangedLength());
-  };
-  props.tab.eventListener.addEventListener('close', onClose, {once: true});
-  lifecycle.onDispose(() => props.tab.eventListener.removeEventListener('close', onClose));
-
-  void managers.appChatsManager.isBroadcast(props.chatId).then((value) => {
-    if(lifecycle.disposed) return;
-
-    isBroadcast.value = value;
-    props.tab.title.replaceChildren(document.createTextNode(t(value ? 'SubscribeRequests' : 'MemberRequests')));
-  });
-
-  void controller.load();
+    props.tab.container.classList.add('edit-peer-container', 'chat-members-container', 'chat-requests-container');
+    props.tab.title.replaceChildren(document.createTextNode(t('MemberRequests')));
+    unsubscribe = controller.subscribe((nextSnapshot) => {
+        snapshot.value = nextSnapshot;
+    });
+    const onClose = () => {
+        props.tab.eventListener.dispatchEvent('finish', controller.getChangedLength());
+    };
+    props.tab.eventListener.addEventListener('close', onClose, { once: true });
+    lifecycle.onDispose(() => props.tab.eventListener.removeEventListener('close', onClose));
+    void managers.appChatsManager.isBroadcast(props.chatId).then((value) => {
+        if (lifecycle.disposed)
+            return;
+        isBroadcast.value = value;
+        props.tab.title.replaceChildren(document.createTextNode(t(value ? 'SubscribeRequests' : 'MemberRequests')));
+    });
+    void controller.load();
 });
-
 onBeforeUnmount(() => {
-  unsubscribe?.();
-  controller.dispose();
-  props.tab.container.classList.remove('edit-peer-container', 'chat-members-container', 'chat-requests-container');
-  lifecycle.dispose();
+    unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
+    controller.dispose();
+    props.tab.container.classList.remove('edit-peer-container', 'chat-members-container', 'chat-requests-container');
+    lifecycle.dispose();
 });
-
-const actionLabel = computed(() => isBroadcast.value ? 'AddToChannel' : 'AddToGroup');
-</script>
+const actionLabel = computed(() => isBroadcast.value ? 'AddToChannel' : 'AddToGroup');</script>
 
 <template lang="pug">
 div.chat-requests-tab(data-testid="chat-requests-tab")

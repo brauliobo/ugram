@@ -1,168 +1,144 @@
-<script setup lang="ts">
-import {nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance} from 'vue';
-
-export type AutoDeleteDurationWheelOption = {
-  value: number,
-  label: string
-};
-
-const props = defineProps<{
-  value: number,
-  options: readonly AutoDeleteDurationWheelOption[]
-}>();
-
-const emit = defineEmits<{
-  change: [value: number]
-}>();
-
+<script setup>import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+const props = defineProps({
+    value: { type: Number, required: true },
+    options: { type: Array, required: true }
+});
+const emit = defineEmits(["change"]);
 const optionSize = 40;
 const snapTimeout = 250;
 const generousDiffError = 0.1;
-const scrollable = ref<HTMLDivElement>();
-const optionElements = ref<(HTMLElement | undefined)[]>([]);
+const scrollable = ref();
+const optionElements = ref([]);
 let initialized = false;
 let dragged = false;
 let pointerStartY = 0;
-let snapTimeoutId: number | undefined;
-
-function optionRef(index: number) {
-  return (element: Element | ComponentPublicInstance | null) => {
-    optionElements.value[index] = element instanceof HTMLElement ? element : undefined;
-  };
+let snapTimeoutId;
+function optionRef(index) {
+    return (element) => {
+        optionElements.value[index] = element instanceof HTMLElement ? element : undefined;
+    };
 }
-
-function getCenterDiff(index: number) {
-  const element = scrollable.value;
-  const height = element?.clientHeight || optionSize * 5;
-  const scrollTop = element?.scrollTop || 0;
-  return height / 2 + scrollTop - (index + 2.5) * optionSize;
+function getCenterDiff(index) {
+    const element = scrollable.value;
+    const height = (element === null || element === void 0 ? void 0 : element.clientHeight) || optionSize * 5;
+    const scrollTop = (element === null || element === void 0 ? void 0 : element.scrollTop) || 0;
+    return height / 2 + scrollTop - (index + 2.5) * optionSize;
 }
-
 function getClosestIndex() {
-  let closestIndex = 0;
-  let closestDiff = Infinity;
-
-  props.options.forEach((_option, index) => {
-    const diff = Math.abs(getCenterDiff(index));
-    if(diff < closestDiff) {
-      closestIndex = index;
-      closestDiff = diff;
-    }
-  });
-
-  return {closestIndex, closestDiff};
+    let closestIndex = 0;
+    let closestDiff = Infinity;
+    props.options.forEach((_option, index) => {
+        const diff = Math.abs(getCenterDiff(index));
+        if (diff < closestDiff) {
+            closestIndex = index;
+            closestDiff = diff;
+        }
+    });
+    return { closestIndex, closestDiff };
 }
-
 function updateVisuals(emitChange = true) {
-  const element = scrollable.value;
-  if(!element || !props.options.length) return;
-
-  const height = element.clientHeight || optionSize * 5;
-  const {closestIndex} = getClosestIndex();
-
-  optionElements.value.forEach((optionElement, index) => {
-    if(!optionElement) return;
-
-    const diffSigned = getCenterDiff(index);
-    const distance = Math.abs(diffSigned / height * 2);
-    optionElement.classList.toggle('auto-delete-duration-wheel-option-hidden', distance > 1);
-
-    if(distance <= 1) {
-      optionElement.style.setProperty('--current-dist', `${distance}`);
-      optionElement.style.setProperty('--current-dist-sign', `${Math.sign(diffSigned)}`);
-    } else {
-      optionElement.style.removeProperty('--current-dist');
-      optionElement.style.removeProperty('--current-dist-sign');
+    var _a;
+    const element = scrollable.value;
+    if (!element || !props.options.length)
+        return;
+    const height = element.clientHeight || optionSize * 5;
+    const { closestIndex } = getClosestIndex();
+    optionElements.value.forEach((optionElement, index) => {
+        if (!optionElement)
+            return;
+        const diffSigned = getCenterDiff(index);
+        const distance = Math.abs(diffSigned / height * 2);
+        optionElement.classList.toggle('auto-delete-duration-wheel-option-hidden', distance > 1);
+        if (distance <= 1) {
+            optionElement.style.setProperty('--current-dist', `${distance}`);
+            optionElement.style.setProperty('--current-dist-sign', `${Math.sign(diffSigned)}`);
+        }
+        else {
+            optionElement.style.removeProperty('--current-dist');
+            optionElement.style.removeProperty('--current-dist-sign');
+        }
+    });
+    if (emitChange && initialized) {
+        const value = (_a = props.options[closestIndex]) === null || _a === void 0 ? void 0 : _a.value;
+        if (value !== undefined && value !== props.value)
+            emit('change', value);
     }
-  });
-
-  if(emitChange && initialized) {
-    const value = props.options[closestIndex]?.value;
-    if(value !== undefined && value !== props.value) emit('change', value);
-  }
 }
-
-function scrollToIndex(index: number) {
-  const element = scrollable.value;
-  if(!element) return;
-
-  const top = index * optionSize;
-  if(element.scrollTo) element.scrollTo({top, behavior: 'auto'});
-  else element.scrollTop = top;
+function scrollToIndex(index) {
+    const element = scrollable.value;
+    if (!element)
+        return;
+    const top = index * optionSize;
+    if (element.scrollTo)
+        element.scrollTo({ top, behavior: 'auto' });
+    else
+        element.scrollTop = top;
 }
-
 function snapClosestToCenter() {
-  const {closestIndex, closestDiff} = getClosestIndex();
-  if(closestDiff > generousDiffError) scrollToIndex(closestIndex);
+    const { closestIndex, closestDiff } = getClosestIndex();
+    if (closestDiff > generousDiffError)
+        scrollToIndex(closestIndex);
 }
-
 function scheduleSnap() {
-  if(snapTimeoutId !== undefined) window.clearTimeout(snapTimeoutId);
-  snapTimeoutId = window.setTimeout(() => {
-    snapTimeoutId = undefined;
-    snapClosestToCenter();
-  }, snapTimeout);
+    if (snapTimeoutId !== undefined)
+        window.clearTimeout(snapTimeoutId);
+    snapTimeoutId = window.setTimeout(() => {
+        snapTimeoutId = undefined;
+        snapClosestToCenter();
+    }, snapTimeout);
 }
-
 function onScroll() {
-  updateVisuals();
-  scheduleSnap();
+    updateVisuals();
+    scheduleSnap();
 }
-
-function onOptionClick(index: number) {
-  if(dragged) return;
-
-  const option = props.options[index];
-  if(!option) return;
-
-  emit('change', option.value);
-  scrollToIndex(index);
+function onOptionClick(index) {
+    if (dragged)
+        return;
+    const option = props.options[index];
+    if (!option)
+        return;
+    emit('change', option.value);
+    scrollToIndex(index);
 }
-
-function onPointerDown(event: PointerEvent) {
-  pointerStartY = event.clientY;
-  dragged = false;
-}
-
-function onPointerMove(event: PointerEvent) {
-  if(Math.abs(event.clientY - pointerStartY) > 10) dragged = true;
-}
-
-function onPointerUp() {
-  window.setTimeout(() => {
+function onPointerDown(event) {
+    pointerStartY = event.clientY;
     dragged = false;
-  }, 0);
 }
-
+function onPointerMove(event) {
+    if (Math.abs(event.clientY - pointerStartY) > 10)
+        dragged = true;
+}
+function onPointerUp() {
+    window.setTimeout(() => {
+        dragged = false;
+    }, 0);
+}
 function setInitialPosition() {
-  const element = scrollable.value;
-  if(!element) return;
-
-  const index = Math.max(0, props.options.findIndex((option) => option.value === props.value));
-  element.scrollTop = index * optionSize;
-  initialized = true;
-  updateVisuals(false);
+    const element = scrollable.value;
+    if (!element)
+        return;
+    const index = Math.max(0, props.options.findIndex((option) => option.value === props.value));
+    element.scrollTop = index * optionSize;
+    initialized = true;
+    updateVisuals(false);
 }
-
 onMounted(() => {
-  void nextTick(setInitialPosition);
+    void nextTick(setInitialPosition);
 });
-
 watch(() => props.options.map((option) => option.value).join(','), () => {
-  void nextTick(setInitialPosition);
+    void nextTick(setInitialPosition);
 });
-
 watch(() => props.value, (value) => {
-  if(!initialized) return;
-
-  const index = props.options.findIndex((option) => option.value === value);
-  if(index >= 0 && scrollable.value) scrollToIndex(index);
+    if (!initialized)
+        return;
+    const index = props.options.findIndex((option) => option.value === value);
+    if (index >= 0 && scrollable.value)
+        scrollToIndex(index);
 });
-
 onBeforeUnmount(() => {
-  if(snapTimeoutId !== undefined) window.clearTimeout(snapTimeoutId);
-});
-</script>
+    if (snapTimeoutId !== undefined)
+        window.clearTimeout(snapTimeoutId);
+});</script>
 
 <template lang="pug">
 div.auto-delete-duration-wheel(:style="{'--option-size': optionSize + 'px'}" data-testid="auto-delete-duration-wheel")

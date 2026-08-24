@@ -1,245 +1,198 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import type {PropType} from 'vue';
-import type {InputPrivacyKey, InputPrivacyRule} from '@layer';
-import type {FormatterArguments, LangPackKey} from '@lib/langPack';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
-import PrivacySectionController, {
-  type PrivacyExceptionKey,
-  type PrivacySectionCaption,
-  type PrivacySectionManager,
-  type PrivacySectionSnapshot
-} from '@components/privacySectionModel';
-import {copyTextToClipboard} from '@helpers/clipboard';
-import {getIconContent} from '@components/icon';
-import {toastNew} from '@components/toast';
+import PrivacySectionController from '@components/privacySectionModel';
+import { copyTextToClipboard } from '@helpers/clipboard';
+import { getIconContent } from '@components/icon';
+import { toastNew } from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import rootScope from '@lib/rootScope';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  createManagerAccess,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
-import {
-  getPrivacyLeafTabDefinition,
-  type PrivacyLeafSectionDefinition,
-  type PrivacyLeafTabId,
-  type PrivacyTabBridge
-} from '@components/vueTabs/privacyTabsModel';
-
+import { createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
+import { getPrivacyLeafTabDefinition } from '@components/vueTabs/privacyTabsModel';
 const props = defineProps({
-  tab: {type: Object as PropType<PrivacyTabBridge>, required: true},
-  tabId: {type: String as PropType<PrivacyLeafTabId>, required: true},
-  managers: {type: Object as PropType<PrivacySectionManager>, required: false}
+    tab: { type: Object, required: true },
+    tabId: { type: String, required: true },
+    managers: { type: Object, required: false }
 });
-
-type PrivacySectionView = {
-  definition: PrivacyLeafSectionDefinition,
-  controller: PrivacySectionController<PrivacySectionCaption>,
-  state: PrivacySectionSnapshot<PrivacySectionCaption>,
-  hidden: boolean,
-  unsubscribe: () => void
-};
-
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const managerAccess = createManagerAccess();
 const usersManager = managerAccess.get('appUsersManager');
-const sections = ref<PrivacySectionView[]>([]);
+const sections = ref([]);
 const languageVersion = ref(0);
 const isReady = ref(false);
-let appliedClass: string | undefined;
-
-const exceptionKeys: PrivacyExceptionKey[] = ['disallow', 'allow'];
-const exceptionIcons: Record<PrivacyExceptionKey, Icon> = {
-  disallow: 'deleteuser',
-  allow: 'adduser'
+let appliedClass;
+const exceptionKeys = ['disallow', 'allow'];
+const exceptionIcons = {
+    disallow: 'deleteuser',
+    allow: 'adduser'
 };
-
 const premiumSource = {
-  get: () => rootScope.getPremium(),
-  subscribe: (listener: (premium: boolean) => void) =>
-    subscribeToRootScopeEvent('premium_toggle', listener, lifecycle)
+    get: () => rootScope.getPremium(),
+    subscribe: (listener) => subscribeToRootScopeEvent('premium_toggle', listener, lifecycle)
 };
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
 const isRTL = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.getSnapshot().isRTL;
+    languageVersion.value;
+    return i18nAdapter.getSnapshot().isRTL;
 });
-
-function t(key: LangPackKey, args?: FormatterArguments) {
-  languageVersion.value;
-  return i18nAdapter.t(key, args);
+function t(key, args) {
+    languageVersion.value;
+    return i18nAdapter.t(key, args);
 }
-
-function createManagerBridge(): PrivacySectionManager {
-  if(props.managers) return props.managers;
-
-  const privacyManager = managerAccess.get('appPrivacyManager');
-  const usersManager = managerAccess.get('appUsersManager');
-  return {
-    getPrivacy: (inputKey: InputPrivacyKey['_']) => privacyManager.getPrivacy(inputKey),
-    setPrivacy: (inputKey: InputPrivacyKey['_'], rules: InputPrivacyRule[]) => privacyManager.setPrivacy(inputKey, rules),
-    getUserInput: (userId: UserId) => usersManager.getUserInput(userId)
-  };
+function createManagerBridge() {
+    if (props.managers)
+        return props.managers;
+    const privacyManager = managerAccess.get('appPrivacyManager');
+    const usersManager = managerAccess.get('appUsersManager');
+    return {
+        getPrivacy: (inputKey) => privacyManager.getPrivacy(inputKey),
+        setPrivacy: (inputKey, rules) => privacyManager.setPrivacy(inputKey, rules),
+        getUserInput: (userId) => usersManager.getUserInput(userId)
+    };
 }
-
-async function buildSections() {
-  let phoneNumber: string | undefined;
-  if(props.tabId === 'phoneNumber') {
-    const self = await usersManager.getSelf();
-    if(lifecycle.disposed) return;
-    phoneNumber = '+' + self.phone;
-  }
-
-  const definition = getPrivacyLeafTabDefinition(props.tabId, phoneNumber);
-  appliedClass = definition.className;
-  props.tab.container.classList.add(definition.className);
-
-  const managerBridge = createManagerBridge();
-  let addedByPhoneController: PrivacySectionController<PrivacySectionCaption> | undefined;
-  const views: PrivacySectionView[] = [];
-
-  definition.sections.forEach((sectionDefinition, index) => {
-    const onRadioChange = props.tabId === 'phoneNumber' && index === 0 ? (type: PrivacyType) => {
-      addedByPhoneController?.setType(PrivacyType.Everybody, true);
-      const addedByPhone = views[1];
-      if(addedByPhone) {
-        addedByPhone.hidden = type !== PrivacyType.Nobody;
-        sections.value = [...sections.value];
-      }
-    } : undefined;
-    const controller = new PrivacySectionController({
-      ...sectionDefinition,
-      onRadioChange,
-      managers: managerBridge,
-      premium: premiumSource
+function buildSections() {
+    return __awaiter(this, void 0, void 0, function* () {
+        let phoneNumber;
+        if (props.tabId === 'phoneNumber') {
+            const self = yield usersManager.getSelf();
+            if (lifecycle.disposed)
+                return;
+            phoneNumber = '+' + self.phone;
+        }
+        const definition = getPrivacyLeafTabDefinition(props.tabId, phoneNumber);
+        appliedClass = definition.className;
+        props.tab.container.classList.add(definition.className);
+        const managerBridge = createManagerBridge();
+        let addedByPhoneController;
+        const views = [];
+        definition.sections.forEach((sectionDefinition, index) => {
+            const onRadioChange = props.tabId === 'phoneNumber' && index === 0 ? (type) => {
+                addedByPhoneController === null || addedByPhoneController === void 0 ? void 0 : addedByPhoneController.setType(PrivacyType.Everybody, true);
+                const addedByPhone = views[1];
+                if (addedByPhone) {
+                    addedByPhone.hidden = type !== PrivacyType.Nobody;
+                    sections.value = [...sections.value];
+                }
+            } : undefined;
+            const controller = new PrivacySectionController(Object.assign(Object.assign({}, sectionDefinition), { onRadioChange, managers: managerBridge, premium: premiumSource }));
+            if (props.tabId === 'phoneNumber' && index === 1) {
+                addedByPhoneController = controller;
+            }
+            views.push({
+                definition: sectionDefinition,
+                controller,
+                state: controller.getSnapshot(),
+                hidden: false,
+                unsubscribe: () => { }
+            });
+        });
+        sections.value = views;
+        views.forEach((view) => {
+            view.unsubscribe = view.controller.subscribe((state) => {
+                view.state = state;
+                sections.value = [...sections.value];
+            });
+        });
+        yield Promise.all(views.map(({ controller }) => controller.ready));
+        if (lifecycle.disposed)
+            return;
+        if (props.tabId === 'phoneNumber') {
+            const addedByPhone = views[1];
+            if (addedByPhone) {
+                addedByPhone.controller.setType(PrivacyType.Everybody, true);
+                addedByPhone.hidden = views[0].state.type !== PrivacyType.Nobody;
+                sections.value = [...sections.value];
+            }
+        }
+        isReady.value = true;
     });
-    if(props.tabId === 'phoneNumber' && index === 1) {
-      addedByPhoneController = controller;
+}
+function selectOption(view, type) {
+    if (view.state.locked && type !== PrivacyType.Everybody) {
+        showPremiumError(view.definition.premiumError);
+        return;
     }
-
-    views.push({
-      definition: sectionDefinition,
-      controller,
-      state: controller.getSnapshot(),
-      hidden: false,
-      unsubscribe: () => {}
+    view.controller.setType(type);
+}
+function showPremiumError(langPackKey) {
+    toastNew({
+        langPackKey,
+        langPackArguments: [anchorCallback(() => {
+                void import('@components/popups/premium').then(({ default: PopupPremium }) => {
+                    PopupPremium.show();
+                });
+            })]
     });
-  });
-
-  sections.value = views;
-  views.forEach((view) => {
-    view.unsubscribe = view.controller.subscribe((state) => {
-      view.state = state;
-      sections.value = [...sections.value];
+}
+function openException(view, key) {
+    return __awaiter(this, void 0, void 0, function* () {
+        yield view.controller.ready;
+        if (lifecycle.disposed)
+            return;
+        const exception = view.controller.getSnapshot().exceptions[key];
+        if (!exception.visible)
+            return;
+        const selection = view.controller.getExceptionSelection(key);
+        props.tab.openException({
+            title: view.definition.exceptionTexts[key === 'allow' ? 1 : 0],
+            selectedPeerIds: selection.peerIds,
+            selectedExtras: selection.extras,
+            onSelected: (peerIds, extras) => view.controller.setExceptionSelection(key, peerIds, extras)
+        });
     });
-  });
-
-  await Promise.all(views.map(({controller}) => controller.ready));
-  if(lifecycle.disposed) return;
-
-  if(props.tabId === 'phoneNumber') {
-    const addedByPhone = views[1];
-    if(addedByPhone) {
-      addedByPhone.controller.setType(PrivacyType.Everybody, true);
-      addedByPhone.hidden = views[0].state.type !== PrivacyType.Nobody;
-      sections.value = [...sections.value];
-    }
-  }
-
-  isReady.value = true;
 }
-
-function selectOption(view: PrivacySectionView, type: PrivacyType) {
-  if(view.state.locked && type !== PrivacyType.Everybody) {
-    showPremiumError(view.definition.premiumError);
-    return;
-  }
-
-  view.controller.setType(type);
+function summaryText(view, key) {
+    const parts = view.state.exceptions[key].summary;
+    const delimiter = t('AutoDownloadSettings.Delimeter');
+    return parts.map(({ key: langPackKey, args }) => t(langPackKey, args)).join(delimiter);
 }
-
-function showPremiumError(langPackKey?: LangPackKey) {
-  toastNew({
-    langPackKey,
-    langPackArguments: [anchorCallback(() => {
-      void import('@components/popups/premium').then(({default: PopupPremium}) => {
-        PopupPremium.show();
-      });
-    })]
-  });
+function isPremiumCaption(caption) {
+    return !!caption && typeof caption !== 'string' && caption.kind === 'premium';
 }
-
-async function openException(view: PrivacySectionView, key: PrivacyExceptionKey) {
-  await view.controller.ready;
-  if(lifecycle.disposed) return;
-
-  const exception = view.controller.getSnapshot().exceptions[key];
-  if(!exception.visible) return;
-
-  const selection = view.controller.getExceptionSelection(key);
-  props.tab.openException({
-    title: view.definition.exceptionTexts[key === 'allow' ? 1 : 0],
-    selectedPeerIds: selection.peerIds,
-    selectedExtras: selection.extras,
-    onSelected: (peerIds, extras) => view.controller.setExceptionSelection(key, peerIds, extras)
-  });
+function isPhoneCaption(caption) {
+    return !!caption && typeof caption !== 'string' && caption.kind === 'phone';
 }
-
-function summaryText(view: PrivacySectionView, key: PrivacyExceptionKey) {
-  const parts = view.state.exceptions[key].summary;
-  const delimiter = t('AutoDownloadSettings.Delimeter');
-  return parts.map(({key: langPackKey, args}) => t(langPackKey, args)).join(delimiter);
+function richCaptionParts(caption) {
+    return isPremiumCaption(caption) ? t(caption.key).split('\n\n') : [];
 }
-
-function isPremiumCaption(caption: PrivacySectionCaption | undefined): caption is {kind: 'premium', key: LangPackKey} {
-  return !!caption && typeof caption !== 'string' && caption.kind === 'premium';
+function plainCaption(caption) {
+    if (!caption || typeof caption !== 'string')
+        return '';
+    return t(caption);
 }
-
-function isPhoneCaption(caption: PrivacySectionCaption | undefined): caption is {kind: 'phone', phone: string} {
-  return !!caption && typeof caption !== 'string' && caption.kind === 'phone';
+function phoneCaptionValue(caption) {
+    return isPhoneCaption(caption) ? caption.phone : '';
 }
-
-function richCaptionParts(caption: PrivacySectionCaption) {
-  return isPremiumCaption(caption) ? t(caption.key).split('\n\n') : [];
+function copyPhoneLink(phone) {
+    const link = 'https://t.me/' + phone;
+    void copyTextToClipboard(link);
+    toastNew({ langPackKey: 'LinkCopied' });
 }
-
-function plainCaption(caption: PrivacySectionCaption) {
-  if(!caption || typeof caption !== 'string') return '';
-  return t(caption);
-}
-
-function phoneCaptionValue(caption: PrivacySectionCaption) {
-  return isPhoneCaption(caption) ? caption.phone : '';
-}
-
-function copyPhoneLink(phone: string) {
-  const link = 'https://t.me/' + phone;
-  void copyTextToClipboard(link);
-  toastNew({langPackKey: 'LinkCopied'});
-}
-
 onMounted(() => {
-  props.tab.container.classList.add('privacy-tab');
-  void buildSections();
+    props.tab.container.classList.add('privacy-tab');
+    void buildSections();
 });
-
 onBeforeUnmount(() => {
-  sections.value.forEach((view) => {
-    view.unsubscribe();
-    void view.controller.destroy();
-  });
-  props.tab.container.classList.remove('privacy-tab');
-  if(appliedClass) props.tab.container.classList.remove(appliedClass);
-  lifecycle.dispose();
-});
-</script>
+    sections.value.forEach((view) => {
+        view.unsubscribe();
+        void view.controller.destroy();
+    });
+    props.tab.container.classList.remove('privacy-tab');
+    if (appliedClass)
+        props.tab.container.classList.remove(appliedClass);
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.privacy-tab-content(

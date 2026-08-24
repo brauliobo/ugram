@@ -1,69 +1,47 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
-import type {
-  UgramForwardMode,
-  UgramSettings,
-  UgramShadowHideRule,
-  UgramTranslationProvider,
-  UgramUXDensity,
-  UgramUXMotion,
-  UgramUXPresetId
-} from '@config/state';
-import type {LangPackKey} from '@lib/langPack';
-import {toastNew} from '@components/toast';
-import {
-  createAdapterLifecycle,
-  createAppSettingsAdapter,
-  createI18nAdapter,
-  createManagerAccess
-} from '@/vue/adapters';
-import {createShadowHideRule, exportShadowHideRules, importShadowHideRules} from '@/ugram/features/shadowHide';
-
-type RadioOption<Value extends string> = {
-  value: Value,
-  langKey: LangPackKey,
-  testId: string
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
 };
-
-type ShadowHideRuleView = Readonly<UgramShadowHideRule>;
-
-const UX_PRESET_OPTIONS: RadioOption<UgramUXPresetId>[] = [
-  {value: 'swift', langKey: 'Ugram.UX.Preset.Swift', testId: 'ugram-ux-preset-swift'},
-  {value: 'tdesktop', langKey: 'Ugram.UX.Preset.TDesktop', testId: 'ugram-ux-preset-tdesktop'},
-  {value: 'compact', langKey: 'Ugram.UX.Preset.Compact', testId: 'ugram-ux-preset-compact'},
-  {value: 'touch', langKey: 'Ugram.UX.Preset.Touch', testId: 'ugram-ux-preset-touch'},
-  {value: 'webk', langKey: 'Ugram.UX.Preset.WebK', testId: 'ugram-ux-preset-webk'}
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { toastNew } from '@components/toast';
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import { createShadowHideRule, exportShadowHideRules, importShadowHideRules } from '@/ugram/features/shadowHide';
+const UX_PRESET_OPTIONS = [
+    { value: 'swift', langKey: 'Ugram.UX.Preset.Swift', testId: 'ugram-ux-preset-swift' },
+    { value: 'tdesktop', langKey: 'Ugram.UX.Preset.TDesktop', testId: 'ugram-ux-preset-tdesktop' },
+    { value: 'compact', langKey: 'Ugram.UX.Preset.Compact', testId: 'ugram-ux-preset-compact' },
+    { value: 'touch', langKey: 'Ugram.UX.Preset.Touch', testId: 'ugram-ux-preset-touch' },
+    { value: 'webk', langKey: 'Ugram.UX.Preset.WebK', testId: 'ugram-ux-preset-webk' }
 ];
-
-const UX_DENSITY_OPTIONS: RadioOption<UgramUXDensity>[] = [
-  {value: 'balanced', langKey: 'Ugram.UX.Density.Balanced', testId: 'ugram-ux-density-balanced'},
-  {value: 'compact', langKey: 'Ugram.UX.Density.Compact', testId: 'ugram-ux-density-compact'},
-  {value: 'comfortable', langKey: 'Ugram.UX.Density.Comfortable', testId: 'ugram-ux-density-comfortable'}
+const UX_DENSITY_OPTIONS = [
+    { value: 'balanced', langKey: 'Ugram.UX.Density.Balanced', testId: 'ugram-ux-density-balanced' },
+    { value: 'compact', langKey: 'Ugram.UX.Density.Compact', testId: 'ugram-ux-density-compact' },
+    { value: 'comfortable', langKey: 'Ugram.UX.Density.Comfortable', testId: 'ugram-ux-density-comfortable' }
 ];
-
-const UX_MOTION_OPTIONS: RadioOption<UgramUXMotion>[] = [
-  {value: 'expressive', langKey: 'Ugram.UX.Motion.Expressive', testId: 'ugram-ux-motion-expressive'},
-  {value: 'balanced', langKey: 'Ugram.UX.Motion.Balanced', testId: 'ugram-ux-motion-balanced'},
-  {value: 'reduced', langKey: 'Ugram.UX.Motion.Reduced', testId: 'ugram-ux-motion-reduced'}
+const UX_MOTION_OPTIONS = [
+    { value: 'expressive', langKey: 'Ugram.UX.Motion.Expressive', testId: 'ugram-ux-motion-expressive' },
+    { value: 'balanced', langKey: 'Ugram.UX.Motion.Balanced', testId: 'ugram-ux-motion-balanced' },
+    { value: 'reduced', langKey: 'Ugram.UX.Motion.Reduced', testId: 'ugram-ux-motion-reduced' }
 ];
-
-const FORWARD_OPTIONS: RadioOption<UgramForwardMode>[] = [
-  {value: 'default', langKey: 'Ugram.MessageTools.Forward.Default', testId: 'ugram-forward-default'},
-  {value: 'hideSender', langKey: 'Ugram.MessageTools.Forward.HideSender', testId: 'ugram-forward-hide-sender'},
-  {value: 'dropCaptions', langKey: 'Ugram.MessageTools.Forward.DropCaptions', testId: 'ugram-forward-drop-captions'}
+const FORWARD_OPTIONS = [
+    { value: 'default', langKey: 'Ugram.MessageTools.Forward.Default', testId: 'ugram-forward-default' },
+    { value: 'hideSender', langKey: 'Ugram.MessageTools.Forward.HideSender', testId: 'ugram-forward-hide-sender' },
+    { value: 'dropCaptions', langKey: 'Ugram.MessageTools.Forward.DropCaptions', testId: 'ugram-forward-drop-captions' }
 ];
-
-const TRANSLATION_OPTIONS: RadioOption<UgramTranslationProvider>[] = [
-  {value: 'telegram', langKey: 'Ugram.MessageTools.Translation.Telegram', testId: 'ugram-translation-telegram'},
-  {value: 'local', langKey: 'Ugram.MessageTools.Translation.Local', testId: 'ugram-translation-local'}
+const TRANSLATION_OPTIONS = [
+    { value: 'telegram', langKey: 'Ugram.MessageTools.Translation.Telegram', testId: 'ugram-translation-telegram' },
+    { value: 'local', langKey: 'Ugram.MessageTools.Translation.Local', testId: 'ugram-translation-local' }
 ];
-
-const RETENTION_OPTIONS: Array<{value: 7 | 30 | 90, langKey: LangPackKey, testId: string}> = [
-  {value: 7, langKey: 'Ugram.History.Retention.7', testId: 'ugram-history-retention-7'},
-  {value: 30, langKey: 'Ugram.History.Retention.30', testId: 'ugram-history-retention-30'},
-  {value: 90, langKey: 'Ugram.History.Retention.90', testId: 'ugram-history-retention-90'}
+const RETENTION_OPTIONS = [
+    { value: 7, langKey: 'Ugram.History.Retention.7', testId: 'ugram-history-retention-7' },
+    { value: 30, langKey: 'Ugram.History.Retention.30', testId: 'ugram-history-retention-30' },
+    { value: 90, langKey: 'Ugram.History.Retention.90', testId: 'ugram-history-retention-90' }
 ];
-
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const managerAccess = createManagerAccess();
@@ -71,115 +49,94 @@ const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const draftRule = ref('');
 const languageVersion = ref(0);
-
-settingsAdapter.subscribe(({settings: nextSettings}) => {
-  settings.value = nextSettings;
+settingsAdapter.subscribe(({ settings: nextSettings }) => {
+    settings.value = nextSettings;
 }, lifecycle);
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
 onBeforeUnmount(() => lifecycle.dispose());
-
 const ugram = computed(() => settings.value.ugram);
 const languageCode = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.getSnapshot().languageCode;
+    languageVersion.value;
+    return i18nAdapter.getSnapshot().languageCode;
 });
 const isRTL = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.getSnapshot().isRTL;
+    languageVersion.value;
+    return i18nAdapter.getSnapshot().isRTL;
 });
-
-function t(key: LangPackKey) {
-  return i18nAdapter.t(key);
+function t(key) {
+    return i18nAdapter.t(key);
 }
-
-function setUgramSetting(path: string[], value: unknown) {
-  void settingsAdapter.setPath(['ugram', ...path], value);
-  settings.value = settingsAdapter.getSnapshot();
+function setUgramSetting(path, value) {
+    void settingsAdapter.setPath(['ugram', ...path], value);
+    settings.value = settingsAdapter.getSnapshot();
 }
-
-function setGhostMode(key: keyof UgramSettings['ghostMode'], value: boolean) {
-  setUgramSetting(['ghostMode', key], value);
+function setGhostMode(key, value) {
+    setUgramSetting(['ghostMode', key], value);
 }
-
-function setHistory(key: keyof UgramSettings['history'], value: boolean | number) {
-  setUgramSetting(['history', key], value);
+function setHistory(key, value) {
+    setUgramSetting(['history', key], value);
 }
-
-function setFiltersEnabled(value: boolean) {
-  setUgramSetting(['filters', 'enabled'], value);
+function setFiltersEnabled(value) {
+    setUgramSetting(['filters', 'enabled'], value);
 }
-
-function setFilterRules(rules: ReadonlyArray<ShadowHideRuleView>) {
-  setUgramSetting(['filters', 'rules'], rules.map((rule) => ({...rule})));
+function setFilterRules(rules) {
+    setUgramSetting(['filters', 'rules'], rules.map((rule) => (Object.assign({}, rule))));
 }
-
-function setAppearance(key: keyof UgramSettings['appearance'], value: boolean) {
-  setUgramSetting(['appearance', key], value);
+function setAppearance(key, value) {
+    setUgramSetting(['appearance', key], value);
 }
-
-function setMessageTool(key: keyof UgramSettings['messageTools'], value: UgramForwardMode | UgramTranslationProvider) {
-  setUgramSetting(['messageTools', key], value);
+function setMessageTool(key, value) {
+    setUgramSetting(['messageTools', key], value);
 }
-
-function setUx(key: keyof UgramSettings['ux'], value: UgramUXPresetId | UgramUXDensity | UgramUXMotion) {
-  setUgramSetting(['ux', key], value);
+function setUx(key, value) {
+    setUgramSetting(['ux', key], value);
 }
-
-function getChecked(event: Event) {
-  return (event.currentTarget as HTMLInputElement).checked;
+function getChecked(event) {
+    return event.currentTarget.checked;
 }
-
 function addShadowHideRule() {
-  const rule = createShadowHideRule(draftRule.value.trim());
-  if(!rule) {
-    toastNew({langPackKey: 'Ugram.Filters.InvalidRule'});
-    return;
-  }
-
-  setFilterRules([...ugram.value.filters.rules, rule]);
-  draftRule.value = '';
-}
-
-function setRuleEnabled(rule: ShadowHideRuleView, enabled: boolean) {
-  setFilterRules(ugram.value.filters.rules.map((item) => item.id === rule.id ? {...item, enabled} : item));
-}
-
-function clearHistory() {
-  void managerAccess.get('appUgramManager').clearRecords().then(() => {
-    toastNew({langPackKey: 'Ugram.History.Cleared'});
-  });
-}
-
-function exportRules() {
-  const rules = ugram.value.filters.rules.map((rule) => ({...rule}));
-  const blob = new Blob([exportShadowHideRules(rules)], {type: 'application/json'});
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = 'ugram-shadow-hide.json';
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
-function importRules() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'application/json';
-  input.onchange = async() => {
-    const text = await input.files?.[0]?.text();
-    if(!text) {
-      return;
+    const rule = createShadowHideRule(draftRule.value.trim());
+    if (!rule) {
+        toastNew({ langPackKey: 'Ugram.Filters.InvalidRule' });
+        return;
     }
-
-    setFilterRules(importShadowHideRules(text));
-  };
-  input.click();
+    setFilterRules([...ugram.value.filters.rules, rule]);
+    draftRule.value = '';
 }
-</script>
+function setRuleEnabled(rule, enabled) {
+    setFilterRules(ugram.value.filters.rules.map((item) => item.id === rule.id ? Object.assign(Object.assign({}, item), { enabled }) : item));
+}
+function clearHistory() {
+    void managerAccess.get('appUgramManager').clearRecords().then(() => {
+        toastNew({ langPackKey: 'Ugram.History.Cleared' });
+    });
+}
+function exportRules() {
+    const rules = ugram.value.filters.rules.map((rule) => (Object.assign({}, rule)));
+    const blob = new Blob([exportShadowHideRules(rules)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'ugram-shadow-hide.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+}
+function importRules() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = () => __awaiter(this, void 0, void 0, function* () {
+        var _a, _b;
+        const text = yield ((_b = (_a = input.files) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.text());
+        if (!text) {
+            return;
+        }
+        setFilterRules(importShadowHideRules(text));
+    });
+    input.click();
+}</script>
 
 <template lang="pug">
 div.ugram-settings(data-testid="ugram-settings" :data-language="languageCode" :dir="isRTL ? 'rtl' : 'ltr'")

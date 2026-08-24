@@ -1,30 +1,22 @@
-<script setup lang="ts">
-import {computed} from 'vue';
+<script setup>import { computed } from 'vue';
 import styles from '@components/codeInputField.module.scss';
-
-const props = defineProps<{
-  modelValue: string,
-  length: number,
-  error?: boolean,
-  disabled?: boolean,
-  testId?: string
-}>();
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string],
-  fill: [value: string]
-}>();
-
-const digits = computed(() => Array.from({length: props.length}, (_, index) => props.modelValue[index] || ''));
-
-function onInput(event: Event) {
-  const input = event.currentTarget as HTMLInputElement;
-  const value = input.value.replace(/\D/g, '').slice(0, props.length);
-  input.value = value;
-  emit('update:modelValue', value);
-  if(value.length === props.length) emit('fill', value);
-}
-</script>
+const props = defineProps({
+    modelValue: { type: String, required: true },
+    length: { type: Number, required: true },
+    error: { type: Boolean, required: false },
+    disabled: { type: Boolean, required: false },
+    testId: { type: String, required: false }
+});
+const emit = defineEmits(["update:modelValue", "fill"]);
+const digits = computed(() => Array.from({ length: props.length }, (_, index) => props.modelValue[index] || ''));
+function onInput(event) {
+    const input = event.currentTarget;
+    const value = input.value.replace(/\D/g, '').slice(0, props.length);
+    input.value = value;
+    emit('update:modelValue', value);
+    if (value.length === props.length)
+        emit('fill', value);
+}</script>
 
 <template lang="pug">
 div(:class="[styles.wrap, props.error && styles.error, props.disabled && styles.disabled]" :data-testid="props.testId")

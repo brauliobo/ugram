@@ -1,73 +1,58 @@
-<script setup lang="ts">
-import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import {getIconContent} from '@components/icon';
-import type {AdminLog} from '@appManagers/appChatsManager';
+<script setup>import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { getIconContent } from '@components/icon';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/logEntry.module.scss';
-import type {
-  AdminRecentActionsBridge,
-  AdminRecentActionsRenderedEntry
-} from '@components/vueTabs/adminRecentActionsBridge';
-
-const props = defineProps<{
-  channelId: ChatId,
-  log: AdminLog,
-  entry: AdminRecentActionsRenderedEntry,
-  expanded: boolean,
-  bridge: AdminRecentActionsBridge
-}>();
-
-const emit = defineEmits<{
-  toggle: []
-}>();
-
-const peerTitleHost = ref<HTMLDivElement>();
-const messageHost = ref<HTMLDivElement>();
-const expandedHost = ref<HTMLDivElement>();
-const dateHost = ref<HTMLDivElement>();
-let peerTitleCleanup: (() => void) | undefined;
-let messageCleanup: (() => void) | undefined;
-let expandedCleanup: (() => void) | undefined;
-
+const props = defineProps({
+    channelId: { type: [String, Number], required: true },
+    log: { type: Object, required: true },
+    entry: { type: Object, required: true },
+    expanded: { type: Boolean, required: true },
+    bridge: { type: Object, required: true }
+});
+const emit = defineEmits(["toggle"]);
+const peerTitleHost = ref();
+const messageHost = ref();
+const expandedHost = ref();
+const dateHost = ref();
+let peerTitleCleanup;
+let messageCleanup;
+let expandedCleanup;
 function renderMessage() {
-  if(!messageHost.value) return;
-  messageCleanup?.();
-  messageCleanup = props.entry.renderMessage(messageHost.value);
+    if (!messageHost.value)
+        return;
+    messageCleanup === null || messageCleanup === void 0 ? void 0 : messageCleanup();
+    messageCleanup = props.entry.renderMessage(messageHost.value);
 }
-
 function renderExpandedContent() {
-  expandedCleanup?.();
-  expandedCleanup = undefined;
-  if(!props.expanded || !props.entry.renderExpandableContent || !expandedHost.value) return;
-  expandedCleanup = props.entry.renderExpandableContent(expandedHost.value);
+    expandedCleanup === null || expandedCleanup === void 0 ? void 0 : expandedCleanup();
+    expandedCleanup = undefined;
+    if (!props.expanded || !props.entry.renderExpandableContent || !expandedHost.value)
+        return;
+    expandedCleanup = props.entry.renderExpandableContent(expandedHost.value);
 }
-
 watch(() => props.expanded, () => void nextTick(renderExpandedContent));
-
-function onEntryClick(event: MouseEvent) {
-  if((event.target as HTMLElement).closest('.interactable')) return;
-  emit('toggle');
+function onEntryClick(event) {
+    if (event.target.closest('.interactable'))
+        return;
+    emit('toggle');
 }
-
-function onPeerTitleClick(event: MouseEvent) {
-  event.stopPropagation();
-  void props.bridge.onParticipantClick(props.channelId, props.log.user_id.toPeerId());
+function onPeerTitleClick(event) {
+    event.stopPropagation();
+    void props.bridge.onParticipantClick(props.channelId, props.log.user_id.toPeerId());
 }
-
 onMounted(() => {
-  if(peerTitleHost.value) {
-    peerTitleCleanup = props.bridge.renderPeerTitle(peerTitleHost.value, props.log.user_id.toPeerId());
-  }
-  renderMessage();
-  renderExpandedContent();
-  if(dateHost.value) dateHost.value.append(props.bridge.formatDate(new Date(props.log.date * 1000)));
+    if (peerTitleHost.value) {
+        peerTitleCleanup = props.bridge.renderPeerTitle(peerTitleHost.value, props.log.user_id.toPeerId());
+    }
+    renderMessage();
+    renderExpandedContent();
+    if (dateHost.value)
+        dateHost.value.append(props.bridge.formatDate(new Date(props.log.date * 1000)));
 });
-
 onBeforeUnmount(() => {
-  peerTitleCleanup?.();
-  messageCleanup?.();
-  expandedCleanup?.();
-});
-</script>
+    peerTitleCleanup === null || peerTitleCleanup === void 0 ? void 0 : peerTitleCleanup();
+    messageCleanup === null || messageCleanup === void 0 ? void 0 : messageCleanup();
+    expandedCleanup === null || expandedCleanup === void 0 ? void 0 : expandedCleanup();
+});</script>
 
 <template lang="pug">
 div(

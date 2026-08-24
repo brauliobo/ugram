@@ -1,225 +1,224 @@
-<script setup lang="ts">
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import type {DialogFilter} from '@layer';
-import {getIconContent} from '@components/icon';
-import {toastNew} from '@components/toast';
-import {copyTextToClipboard} from '@helpers/clipboard';
-import type {InputFieldEmoji} from '@components/inputFieldEmoji';
-import type {MyDialogFilter} from '@lib/storages/filters';
-import type {LangPackKey} from '@lib/langPack';
-import type {IncludedChatsFilter, IncludedChatsType} from '@components/vueTabs/includedChatsModel';
-import {
-  createEditFolderController,
-  type EditFolderController,
-  type EditFolderNavigation,
-  type EditFolderPayload,
-  type EditFolderSnapshot,
-  type EditFolderTabBridge
-} from '@components/vueTabs/editFolderModel';
-import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
-import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-
-const props = defineProps<{
-  tab: EditFolderTabBridge,
-  payload: EditFolderPayload,
-  navigation: EditFolderNavigation,
-  deleteFolder: (filterId: number) => MaybePromise<void>
-}>();
-
-const INCLUDE_CATEGORIES: Array<{key: string, icon: Icon, text: LangPackKey}> = [
-  {key: 'contacts', icon: 'newprivate', text: 'ChatList.Filter.Contacts'},
-  {key: 'non_contacts', icon: 'noncontacts', text: 'ChatList.Filter.NonContacts'},
-  {key: 'groups', icon: 'group', text: 'ChatList.Filter.Groups'},
-  {key: 'broadcasts', icon: 'channel', text: 'ChatList.Filter.Channels'},
-  {key: 'bots', icon: 'bots', text: 'ChatList.Filter.Bots'}
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var _a;
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { getIconContent } from '@components/icon';
+import { toastNew } from '@components/toast';
+import { copyTextToClipboard } from '@helpers/clipboard';
+import { createEditFolderController } from '@components/vueTabs/editFolderModel';
+import { mountLegacyAnimation } from '@components/vueTabs/legacyAnimation';
+import { createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    navigation: { type: Object, required: true },
+    deleteFolder: { type: Function, required: true }
+});
+const INCLUDE_CATEGORIES = [
+    { key: 'contacts', icon: 'newprivate', text: 'ChatList.Filter.Contacts' },
+    { key: 'non_contacts', icon: 'noncontacts', text: 'ChatList.Filter.NonContacts' },
+    { key: 'groups', icon: 'group', text: 'ChatList.Filter.Groups' },
+    { key: 'broadcasts', icon: 'channel', text: 'ChatList.Filter.Channels' },
+    { key: 'bots', icon: 'bots', text: 'ChatList.Filter.Bots' }
 ];
-
-const EXCLUDE_CATEGORIES: Array<{key: string, icon: Icon, text: LangPackKey}> = [
-  {key: 'exclude_muted', icon: 'mute', text: 'ChatList.Filter.MutedChats'},
-  {key: 'exclude_archived', icon: 'archive', text: 'ChatList.Filter.Archive'},
-  {key: 'exclude_read', icon: 'readchats', text: 'ChatList.Filter.ReadChats'}
+const EXCLUDE_CATEGORIES = [
+    { key: 'exclude_muted', icon: 'mute', text: 'ChatList.Filter.MutedChats' },
+    { key: 'exclude_archived', icon: 'archive', text: 'ChatList.Filter.Archive' },
+    { key: 'exclude_read', icon: 'readchats', text: 'ChatList.Filter.ReadChats' }
 ];
-
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref<EditFolderSnapshot>({
-  filter: props.payload.initFilter || {
-    _: 'dialogFilter',
-    id: 0,
-    title: {_: 'textWithEntities', text: '', entities: []},
-    pFlags: {},
-    pinned_peers: [],
-    include_peers: [],
-    exclude_peers: [],
-    pinnedPeerIds: [],
-    includePeerIds: [],
-    excludePeerIds: []
-  },
-  originalFilter: props.payload.initFilter || {} as EditFolderSnapshot['originalFilter'],
-  isReady: false,
-  isNew: !props.payload.initFilter?.id,
-  isDirty: false,
-  isSaving: false,
-  isDeleting: false,
-  includeCategoryKeys: [],
-  excludeCategoryKeys: [],
-  excludedPeersVisible: true,
-  invites: [],
-  inviteLimit: 0,
-  invitePremiumLimit: 0,
-  validationError: undefined
+const snapshot = ref({
+    filter: props.payload.initFilter || {
+        _: 'dialogFilter',
+        id: 0,
+        title: { _: 'textWithEntities', text: '', entities: [] },
+        pFlags: {},
+        pinned_peers: [],
+        include_peers: [],
+        exclude_peers: [],
+        pinnedPeerIds: [],
+        includePeerIds: [],
+        excludePeerIds: []
+    },
+    originalFilter: props.payload.initFilter || {},
+    isReady: false,
+    isNew: !((_a = props.payload.initFilter) === null || _a === void 0 ? void 0 : _a.id),
+    isDirty: false,
+    isSaving: false,
+    isDeleting: false,
+    includeCategoryKeys: [],
+    excludeCategoryKeys: [],
+    excludedPeersVisible: true,
+    invites: [],
+    inviteLimit: 0,
+    invitePremiumLimit: 0,
+    validationError: undefined
 });
-const stickerContainer = ref<HTMLDivElement>();
-const nameInputHost = ref<HTMLDivElement>();
-let animationCleanup: (() => void) | undefined;
-let controller: EditFolderController;
-let nameInput: InputFieldEmoji | undefined;
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+const stickerContainer = ref();
+const nameInputHost = ref();
+let animationCleanup;
+let controller;
+let nameInput;
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function isActive(key: string) {
-  languageVersion.value;
-  return snapshot.value.filter.pFlags?.[key as keyof typeof snapshot.value.filter.pFlags] === true;
+function isActive(key) {
+    var _a;
+    languageVersion.value;
+    return ((_a = snapshot.value.filter.pFlags) === null || _a === void 0 ? void 0 : _a[key]) === true;
 }
-
-function validationToast(error: EditFolderSnapshot['validationError']) {
-  if(error === 'name') toastNew({langPackKey: 'SharedFolder.Toast.NeedName'});
-  else if(error === 'include') toastNew({langPackKey: 'EditFolder.Toast.ChooseChat'});
-  else if(error === 'types') toastNew({langPackKey: 'SharedFolder.Toast.NoTypes'});
-  else if(error === 'excluded') toastNew({langPackKey: 'SharedFolder.Toast.NoExcluded'});
+function validationToast(error) {
+    if (error === 'name')
+        toastNew({ langPackKey: 'SharedFolder.Toast.NeedName' });
+    else if (error === 'include')
+        toastNew({ langPackKey: 'EditFolder.Toast.ChooseChat' });
+    else if (error === 'types')
+        toastNew({ langPackKey: 'SharedFolder.Toast.NoTypes' });
+    else if (error === 'excluded')
+        toastNew({ langPackKey: 'SharedFolder.Toast.NoExcluded' });
 }
-
-async function showChatlistLimit() {
-  const {default: showLimitPopup} = await import('@components/popups/limit');
-  showLimitPopup('chatlistInvites');
-}
-
-function updateTitleFromInput() {
-  if(nameInput) controller.setTitleValue(nameInput.richValue);
-}
-
-function toggleCategory(key: string) {
-  controller.toggleCategory(key);
-}
-
-function openIncluded(type: IncludedChatsType) {
-  const filter = snapshot.value.filter as IncludedChatsFilter;
-  void props.navigation.openIncludedChats(filter, type, (nextFilter) => controller.setFilter(nextFilter));
-}
-
-function openSharedFolder(invite?: typeof snapshot.value.invites[number]) {
-  void props.navigation.openSharedFolder(snapshot.value.filter as DialogFilter.dialogFilterChatlist, invite);
-}
-
-async function save() {
-  const saved = await controller.save();
-  if(!saved) validationToast(snapshot.value.validationError);
-  else props.tab.close();
-}
-
-async function deleteFolder() {
-  await controller.deleteFolder();
-  props.tab.close();
-}
-
-async function createInvite() {
-  if(snapshot.value.invites.length >= snapshot.value.inviteLimit) {
-    void showChatlistLimit();
-    return;
-  }
-  const invite = await controller.createInvite();
-  if(!invite) {
-    if(snapshot.value.validationError === undefined && snapshot.value.invites.length >= snapshot.value.inviteLimit) {
-      void showChatlistLimit();
-    } else {
-      validationToast(snapshot.value.validationError);
-    }
-    return;
-  }
-  openSharedFolder(invite);
-}
-
-async function deleteInvite(invite: typeof snapshot.value.invites[number]) {
-  await controller.deleteInvite(invite);
-}
-
-async function initialize() {
-  await controller.load();
-  if(lifecycle.disposed) return;
-
-  await nextTick();
-
-  if(nameInputHost.value) {
-    const {InputFieldEmoji} = await import('@components/inputFieldEmoji');
-    nameInput = new InputFieldEmoji({label: 'FilterNameHint', maxLength: 12});
-    nameInput.container.classList.add('input-wrapper', 'folder-name-field');
-    nameInput.setRichOriginalValue(controller.getSnapshot().filter.title);
-    nameInput.input.dataset.testid = 'edit-folder-name';
-    nameInput.input.setAttribute('aria-label', t('FilterNameHint'));
-    nameInput.input.addEventListener('input', updateTitleFromInput);
-    nameInputHost.value.append(nameInput.container);
-  }
-
-  if(!stickerContainer.value) return;
-
-  try {
-    animationCleanup = await mountLegacyAnimation({
-      animationData: props.payload.animationData,
-      container: stickerContainer.value,
-      isDisposed: () => lifecycle.disposed,
-      loop: false,
-      autoplay: false,
-      width: 86,
-      height: 86
+function showChatlistLimit() {
+    return __awaiter(this, void 0, void 0, function* () {
+        const { default: showLimitPopup } = yield import('@components/popups/limit');
+        showLimitPopup('chatlistInvites');
     });
-  } catch(error) {
-    if(!lifecycle.disposed) console.error('edit folder animation error', error);
-  }
 }
-
+function updateTitleFromInput() {
+    if (nameInput)
+        controller.setTitleValue(nameInput.richValue);
+}
+function toggleCategory(key) {
+    controller.toggleCategory(key);
+}
+function openIncluded(type) {
+    const filter = snapshot.value.filter;
+    void props.navigation.openIncludedChats(filter, type, (nextFilter) => controller.setFilter(nextFilter));
+}
+function openSharedFolder(invite) {
+    void props.navigation.openSharedFolder(snapshot.value.filter, invite);
+}
+function save() {
+    return __awaiter(this, void 0, void 0, function* () {
+        const saved = yield controller.save();
+        if (!saved)
+            validationToast(snapshot.value.validationError);
+        else
+            props.tab.close();
+    });
+}
+function deleteFolder() {
+    return __awaiter(this, void 0, void 0, function* () {
+        yield controller.deleteFolder();
+        props.tab.close();
+    });
+}
+function createInvite() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (snapshot.value.invites.length >= snapshot.value.inviteLimit) {
+            void showChatlistLimit();
+            return;
+        }
+        const invite = yield controller.createInvite();
+        if (!invite) {
+            if (snapshot.value.validationError === undefined && snapshot.value.invites.length >= snapshot.value.inviteLimit) {
+                void showChatlistLimit();
+            }
+            else {
+                validationToast(snapshot.value.validationError);
+            }
+            return;
+        }
+        openSharedFolder(invite);
+    });
+}
+function deleteInvite(invite) {
+    return __awaiter(this, void 0, void 0, function* () {
+        yield controller.deleteInvite(invite);
+    });
+}
+function initialize() {
+    return __awaiter(this, void 0, void 0, function* () {
+        yield controller.load();
+        if (lifecycle.disposed)
+            return;
+        yield nextTick();
+        if (nameInputHost.value) {
+            const { InputFieldEmoji } = yield import('@components/inputFieldEmoji');
+            nameInput = new InputFieldEmoji({ label: 'FilterNameHint', maxLength: 12 });
+            nameInput.container.classList.add('input-wrapper', 'folder-name-field');
+            nameInput.setRichOriginalValue(controller.getSnapshot().filter.title);
+            nameInput.input.dataset.testid = 'edit-folder-name';
+            nameInput.input.setAttribute('aria-label', t('FilterNameHint'));
+            nameInput.input.addEventListener('input', updateTitleFromInput);
+            nameInputHost.value.append(nameInput.container);
+        }
+        if (!stickerContainer.value)
+            return;
+        try {
+            animationCleanup = yield mountLegacyAnimation({
+                animationData: props.payload.animationData,
+                container: stickerContainer.value,
+                isDisposed: () => lifecycle.disposed,
+                loop: false,
+                autoplay: false,
+                width: 86,
+                height: 86
+            });
+        }
+        catch (error) {
+            if (!lifecycle.disposed)
+                console.error('edit folder animation error', error);
+        }
+    });
+}
 watch(() => [snapshot.value.isReady, snapshot.value.isNew, languageVersion.value], () => {
-  if(!snapshot.value.isReady) return;
-  props.tab.title.replaceChildren(t(snapshot.value.isNew ? 'FilterNew' : 'FilterHeaderEdit'));
-}, {immediate: true});
-
+    if (!snapshot.value.isReady)
+        return;
+    props.tab.title.replaceChildren(t(snapshot.value.isNew ? 'FilterNew' : 'FilterHeaderEdit'));
+}, { immediate: true });
 onMounted(() => {
-  props.tab.container.classList.add('edit-folder-container');
-  controller = createEditFolderController({
-    payload: props.payload,
-    managers: props.tab.managers,
-    deleteFolder: props.deleteFolder
-  });
-  snapshot.value = controller.getSnapshot();
-  lifecycle.onDispose(controller.subscribe((nextSnapshot) => {
-    snapshot.value = nextSnapshot;
-  }));
-  subscribeToRootScopeEvent('filter_update', (filter) => {
-    if(controller.getSnapshot().filter.id !== filter.id) return;
-    controller.setFilter(filter as MyDialogFilter);
-    if(nameInput) nameInput.richValue = filter.title;
-  }, lifecycle);
-  i18nAdapter.subscribe(() => {
-    languageVersion.value++;
-  }, lifecycle);
-  void initialize().catch((error) => console.error('edit folder initialization error', error));
+    props.tab.container.classList.add('edit-folder-container');
+    controller = createEditFolderController({
+        payload: props.payload,
+        managers: props.tab.managers,
+        deleteFolder: props.deleteFolder
+    });
+    snapshot.value = controller.getSnapshot();
+    lifecycle.onDispose(controller.subscribe((nextSnapshot) => {
+        snapshot.value = nextSnapshot;
+    }));
+    subscribeToRootScopeEvent('filter_update', (filter) => {
+        if (controller.getSnapshot().filter.id !== filter.id)
+            return;
+        controller.setFilter(filter);
+        if (nameInput)
+            nameInput.richValue = filter.title;
+    }, lifecycle);
+    i18nAdapter.subscribe(() => {
+        languageVersion.value++;
+    }, lifecycle);
+    void initialize().catch((error) => console.error('edit folder initialization error', error));
 });
-
 onBeforeUnmount(() => {
-  props.tab.container.classList.remove('edit-folder-container');
-  animationCleanup?.();
-  nameInput?.input.removeEventListener('input', updateTitleFromInput);
-  nameInput?.cleanup();
-  nameInput?.container.remove();
-  lifecycle.dispose();
-  controller?.dispose();
+    props.tab.container.classList.remove('edit-folder-container');
+    animationCleanup === null || animationCleanup === void 0 ? void 0 : animationCleanup();
+    nameInput === null || nameInput === void 0 ? void 0 : nameInput.input.removeEventListener('input', updateTitleFromInput);
+    nameInput === null || nameInput === void 0 ? void 0 : nameInput.cleanup();
+    nameInput === null || nameInput === void 0 ? void 0 : nameInput.container.remove();
+    lifecycle.dispose();
+    controller === null || controller === void 0 ? void 0 : controller.dispose();
 });
-
-const includePeerCount = computed(() => snapshot.value.filter.includePeerIds?.length || snapshot.value.filter.include_peers?.length || 0);
-</script>
+const includePeerCount = computed(() => { var _a, _b; return ((_a = snapshot.value.filter.includePeerIds) === null || _a === void 0 ? void 0 : _a.length) || ((_b = snapshot.value.filter.include_peers) === null || _b === void 0 ? void 0 : _b.length) || 0; });</script>
 
 <template lang="pug">
 div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady" :data-mode="snapshot.isNew ? 'create' : 'edit'")

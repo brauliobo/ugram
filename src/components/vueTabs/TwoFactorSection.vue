@@ -1,33 +1,24 @@
-<script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref} from 'vue';
-import type {FormatterArguments, LangPackKey} from '@lib/langPack';
-import {createI18nAdapter} from '@/vue/adapters';
-import type {TwoFactorTabBridge} from '@components/vueTabs/twoFactorAuthModel';
-import {mountTwoFactorTab} from '@components/vueTabs/twoFactorAuthModel';
-
-const props = defineProps<{
-  tab: TwoFactorTabBridge,
-  variant: string,
-  caption?: LangPackKey,
-  captionArgs?: FormatterArguments,
-  testId?: string
-}>();
-
+<script setup>import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { createI18nAdapter } from '@/vue/adapters';
+import { mountTwoFactorTab } from '@components/vueTabs/twoFactorAuthModel';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    variant: { type: String, required: true },
+    caption: { type: null, required: false },
+    captionArgs: { type: Array, required: false },
+    testId: { type: String, required: false }
+});
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-let cleanup: (() => void) | undefined;
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key, props.captionArgs);
+let cleanup;
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key, props.captionArgs);
 }
-
 onMounted(() => {
-  cleanup = mountTwoFactorTab(props.tab, props.variant);
+    cleanup = mountTwoFactorTab(props.tab, props.variant);
 });
-
-onBeforeUnmount(() => cleanup?.());
-</script>
+onBeforeUnmount(() => cleanup === null || cleanup === void 0 ? void 0 : cleanup());</script>
 
 <template lang="pug">
 div.two-factor-section(:data-testid="props.testId")

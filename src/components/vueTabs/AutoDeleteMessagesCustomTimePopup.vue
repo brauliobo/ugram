@@ -1,51 +1,38 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, ref} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import AutoDeleteDurationWheel, {type AutoDeleteDurationWheelOption} from '@components/vueTabs/AutoDeleteDurationWheel.vue';
-import {
-  createCustomAutoDeleteOptions,
-  getAutoDeleteOptionLabel
-} from '@components/vueTabs/autoDeleteMessagesModel';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-
-const props = defineProps<{
-  initialPeriod: number,
-  descriptionLangKey: LangPackKey,
-  onChange: (period: number) => void
-}>();
-
+<script setup>import { computed, onBeforeUnmount, ref } from 'vue';
+import AutoDeleteDurationWheel from '@components/vueTabs/AutoDeleteDurationWheel.vue';
+import { createCustomAutoDeleteOptions, getAutoDeleteOptionLabel } from '@components/vueTabs/autoDeleteMessagesModel';
+import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+const props = defineProps({
+    initialPeriod: { type: Number, required: true },
+    descriptionLangKey: { type: null, required: true },
+    onChange: { type: Function, required: true }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const period = ref(props.initialPeriod || 0);
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-const options = computed<AutoDeleteDurationWheelOption[]>(() => [
-  {
-    value: 0,
-    label: t('Never')
-  },
-  ...createCustomAutoDeleteOptions().map((option) => ({
-    value: option.value,
-    label: getAutoDeleteOptionLabel(option, t('Never'))
-  }))
+const options = computed(() => [
+    {
+        value: 0,
+        label: t('Never')
+    },
+    ...createCustomAutoDeleteOptions().map((option) => ({
+        value: option.value,
+        label: getAutoDeleteOptionLabel(option, t('Never'))
+    }))
 ]);
-
-function onWheelChange(value: number) {
-  period.value = value;
-  props.onChange(value);
+function onWheelChange(value) {
+    period.value = value;
+    props.onChange(value);
 }
-
-onBeforeUnmount(() => lifecycle.dispose());
-</script>
+onBeforeUnmount(() => lifecycle.dispose());</script>
 
 <template lang="pug">
 div.auto-delete-custom-time-content(data-testid="auto-delete-custom-time-content")

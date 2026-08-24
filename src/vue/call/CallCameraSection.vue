@@ -1,83 +1,62 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
-import type {AppSettingsAdapter} from '@/vue/adapters';
-import {
-  createAdapterLifecycle,
-  createAppSettingsAdapter,
-  createI18nAdapter
-} from '@/vue/adapters';
+<script setup>import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
-import {
-  createCallCameraSectionController,
-  createCallCameraSectionState,
-  type CallCameraSectionController,
-  type CallCameraSectionMediaDevices
-} from '@components/call/callCameraSectionController';
-import type {LangPackKey} from '@lib/langPack';
+import { createCallCameraSectionController, createCallCameraSectionState } from '@components/call/callCameraSectionController';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
-import {showCallDevicePicker, type CallDevicePicker} from '@/vue/call/callDevicePicker';
-
+import { showCallDevicePicker } from '@/vue/call/callDevicePicker';
 import '@components/call/settingsPopup.scss';
-
-const props = defineProps<{
-  settingsAdapter?: AppSettingsAdapter,
-  mediaDevices?: CallCameraSectionMediaDevices,
-  applyDeviceToActiveCall?: typeof applyDeviceToActiveCall,
-  showDevicePicker?: CallDevicePicker
-}>();
-
+const props = defineProps({
+    settingsAdapter: { type: Object, required: false },
+    mediaDevices: { type: Object, required: false },
+    applyDeviceToActiveCall: { type: null, required: false },
+    showDevicePicker: { type: Function, required: false }
+});
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const state = reactive(createCallCameraSectionState(settingsAdapter.getSnapshot()));
 const languageVersion = ref(0);
-const videoElement = ref<HTMLVideoElement>();
-
-const controller: CallCameraSectionController = createCallCameraSectionController({
-  state,
-  settingsAdapter,
-  mediaDevices: props.mediaDevices,
-  lifecycle,
-  applyDeviceToActiveCall: props.applyDeviceToActiveCall
+const videoElement = ref();
+const controller = createCallCameraSectionController({
+    state,
+    settingsAdapter,
+    mediaDevices: props.mediaDevices,
+    lifecycle,
+    applyDeviceToActiveCall: props.applyDeviceToActiveCall
 });
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
 const cameraLabel = computed(() => controller.getDeviceLabel(t('CallSettings.DeviceDefault')));
-const isMirrored = computed(() => shouldMirrorVideoTrack(
-  state.previewStream?.getVideoTracks()[0]
-));
-
+const isMirrored = computed(() => {
+    var _a;
+    return shouldMirrorVideoTrack((_a = state.previewStream) === null || _a === void 0 ? void 0 : _a.getVideoTracks()[0]);
+});
 function openCameraPicker() {
-  showCallDevicePicker({
-    kind: 'videoinput',
-    currentId: state.cameraId,
-    titleLangKey: 'CallSettings.Camera',
-    onPick: (deviceId) => controller.setCamera(deviceId),
-    onStaleCurrentId: () => controller.clearCamera()
-  }, props.showDevicePicker);
+    showCallDevicePicker({
+        kind: 'videoinput',
+        currentId: state.cameraId,
+        titleLangKey: 'CallSettings.Camera',
+        onPick: (deviceId) => controller.setCamera(deviceId),
+        onStaleCurrentId: () => controller.clearCamera()
+    }, props.showDevicePicker);
 }
-
 onMounted(() => {
-  controller.start();
+    controller.start();
 });
-
 onBeforeUnmount(() => {
-  controller.dispose();
-  if(videoElement.value) videoElement.value.srcObject = null;
+    controller.dispose();
+    if (videoElement.value)
+        videoElement.value.srcObject = null;
 });
-
 watch(() => state.previewStream, (stream) => {
-  if(videoElement.value) videoElement.value.srcObject = stream || null;
-}, {immediate: true});
-</script>
+    if (videoElement.value)
+        videoElement.value.srcObject = stream || null;
+}, { immediate: true });</script>
 
 <template lang="pug">
 div.call-camera-section(data-testid="call-camera-section")

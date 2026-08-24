@@ -1,58 +1,50 @@
-<script setup lang="ts">
-import {onBeforeUnmount, ref} from 'vue';
-
+<script setup>import { onBeforeUnmount, ref } from 'vue';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import showTooltip from '@components/tooltip';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import {i18n} from '@lib/langPack';
-
-const props = defineProps<{
-  button: HTMLButtonElement,
-  onLock?: (iconWrapper: HTMLElement) => void
-}>();
-
-const iconWrapper = ref<HTMLSpanElement>();
-let tooltipShowTimeout: number | undefined;
-let closeTooltip: (() => void) | undefined;
-
+import { i18n } from '@lib/langPack';
+const props = defineProps({
+    button: { type: null, required: true },
+    onLock: { type: Function, required: false }
+});
+const iconWrapper = ref();
+let tooltipShowTimeout;
+let closeTooltip;
 function clearTooltip() {
-  window.clearTimeout(tooltipShowTimeout);
-  tooltipShowTimeout = undefined;
-  closeTooltip?.();
-  closeTooltip = undefined;
+    window.clearTimeout(tooltipShowTimeout);
+    tooltipShowTimeout = undefined;
+    closeTooltip === null || closeTooltip === void 0 ? void 0 : closeTooltip();
+    closeTooltip = undefined;
 }
-
 function showLockTooltip() {
-  clearTooltip();
-  tooltipShowTimeout = window.setTimeout(() => {
-    const tooltip = showTooltip({
-      element: props.button,
-      mountOn: props.button.parentElement,
-      vertical: 'bottom',
-      textElement: i18n('PasscodeLock.TapToLock'),
-      onClose: () => {},
-      lighter: true
-    });
-    closeTooltip = tooltip.close;
-  }, 500);
+    clearTooltip();
+    tooltipShowTimeout = window.setTimeout(() => {
+        const tooltip = showTooltip({
+            element: props.button,
+            mountOn: props.button.parentElement,
+            vertical: 'bottom',
+            textElement: i18n('PasscodeLock.TapToLock'),
+            onClose: () => { },
+            lighter: true
+        });
+        closeTooltip = tooltip.close;
+    }, 500);
 }
-
 function lock() {
-  const icon = iconWrapper.value;
-  if(!icon) return;
-
-  if(props.onLock) {
-    props.onLock(icon);
-  } else {
-    PasscodeLockScreenController.lock(icon, () => {
-      apiManagerProxy.lock();
-      clearTooltip();
-    });
-  }
+    const icon = iconWrapper.value;
+    if (!icon)
+        return;
+    if (props.onLock) {
+        props.onLock(icon);
+    }
+    else {
+        PasscodeLockScreenController.lock(icon, () => {
+            apiManagerProxy.lock();
+            clearTooltip();
+        });
+    }
 }
-
-onBeforeUnmount(clearTooltip);
-</script>
+onBeforeUnmount(clearTooltip);</script>
 
 <template lang="pug">
 span.sidebar-lock-button-icon(

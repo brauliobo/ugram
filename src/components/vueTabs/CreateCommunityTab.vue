@@ -1,144 +1,117 @@
-<script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import type {AvatarEditPayload} from '@components/avatarEdit';
+<script setup>import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AvatarEdit from '@components/avatarEdit';
-import type {CommunityAddMode} from '@appManagers/utils/communities/communityAddMode';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import type {
-  CommunityCreateController,
-  CommunityCreateDraft,
-  CommunityChatSettingsPayload,
-  CommunityManagementManagers,
-  CommunityManagementTabBridge,
-  CommunityNavigation,
-  CreateCommunityPayload
-} from '@components/vueTabs/communityManagementModel';
-import {createCommunityCreateController} from '@components/vueTabs/communityManagementModel';
-import type {CommunityManagementBridge} from '@components/vueTabs/communityManagementBridge';
-
-const props = defineProps<{
-  tab: CommunityManagementTabBridge,
-  payload: CreateCommunityPayload,
-  managers: CommunityManagementManagers,
-  bridge: CommunityManagementBridge,
-  navigation: CommunityNavigation,
-  notify?: (key: 'Community.RequestSent' | 'Community.Created' | 'Error.AnError') => void
-}>();
-
+import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import { createCommunityCreateController } from '@components/vueTabs/communityManagementModel';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    managers: { type: Object, required: true },
+    bridge: { type: Object, required: true },
+    navigation: { type: Object, required: true },
+    notify: { type: Function, required: false }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const title = ref('');
-const mode = ref<CommunityAddMode>('all');
-const sourceVisibility = ref<'visible' | 'hidden'>('visible');
+const mode = ref('all');
+const sourceVisibility = ref('visible');
 const hasAvatarPreview = ref(false);
-const uploadAvatar = ref<AvatarEditPayload>();
-const avatarHost = ref<HTMLDivElement>();
-const sourceHost = ref<HTMLDivElement>();
+const uploadAvatar = ref();
+const avatarHost = ref();
+const sourceHost = ref();
 const modeRadioName = `community-mode-${Math.random().toString(36).slice(2)}`;
-let avatarCleanup: (() => void) | undefined;
-let sourceCleanup: (() => void) | undefined;
-let controller: CommunityCreateController;
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+let avatarCleanup;
+let sourceCleanup;
+let controller;
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function notify(key: 'Community.RequestSent' | 'Community.Created' | 'Error.AnError') {
-  if(props.notify) {
-    props.notify(key);
-    return;
-  }
-  void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: key}));
+function notify(key) {
+    if (props.notify) {
+        props.notify(key);
+        return;
+    }
+    void import('@components/toast').then(({ toastNew }) => toastNew({ langPackKey: key }));
 }
-
 function renderAvatarEditor() {
-  avatarCleanup?.();
-  if(!avatarHost.value) return;
-  avatarCleanup = props.bridge.renderAvatarEditor({
-    target: avatarHost.value,
-    avatarEdit,
-    peerId: props.payload.peerId,
-    title: title.value || t('Community.Title'),
-    hasPreview: hasAvatarPreview.value
-  });
+    avatarCleanup === null || avatarCleanup === void 0 ? void 0 : avatarCleanup();
+    if (!avatarHost.value)
+        return;
+    avatarCleanup = props.bridge.renderAvatarEditor({
+        target: avatarHost.value,
+        avatarEdit,
+        peerId: props.payload.peerId,
+        title: title.value || t('Community.Title'),
+        hasPreview: hasAvatarPreview.value
+    });
 }
-
 function renderSourcePeer() {
-  sourceCleanup?.();
-  if(!sourceHost.value) return;
-  sourceCleanup = props.bridge.renderPeerList({
-    target: sourceHost.value,
-    props: {
-      items: [props.payload.peerId],
-      middleware: props.tab.middleware,
-      getPeerId: (peerId) => peerId,
-      onClick: openVisibility
-    }
-  });
+    sourceCleanup === null || sourceCleanup === void 0 ? void 0 : sourceCleanup();
+    if (!sourceHost.value)
+        return;
+    sourceCleanup = props.bridge.renderPeerList({
+        target: sourceHost.value,
+        props: {
+            items: [props.payload.peerId],
+            middleware: props.tab.middleware,
+            getPeerId: (peerId) => peerId,
+            onClick: openVisibility
+        }
+    });
 }
-
 function openVisibility() {
-  const options: CommunityChatSettingsPayload = {
-    peerId: props.payload.peerId,
-    initialVisibility: sourceVisibility.value,
-    onSave: (next) => {
-      sourceVisibility.value = next;
-    }
-  };
-  void props.navigation.openCommunityChatSettings?.(options);
+    var _a, _b;
+    const options = {
+        peerId: props.payload.peerId,
+        initialVisibility: sourceVisibility.value,
+        onSave: (next) => {
+            sourceVisibility.value = next;
+        }
+    };
+    void ((_b = (_a = props.navigation).openCommunityChatSettings) === null || _b === void 0 ? void 0 : _b.call(_a, options));
 }
-
 function submit() {
-  if(!controller) return;
-  const draft: CommunityCreateDraft = {
-    title: title.value,
-    visibility: sourceVisibility.value,
-    mode: mode.value,
-    hasAvatarPreview: hasAvatarPreview.value
-  };
-  void controller.submit(draft, uploadAvatar.value);
+    if (!controller)
+        return;
+    const draft = {
+        title: title.value,
+        visibility: sourceVisibility.value,
+        mode: mode.value,
+        hasAvatarPreview: hasAvatarPreview.value
+    };
+    void controller.submit(draft, uploadAvatar.value);
 }
-
 const avatarEdit = new AvatarEdit((payload) => {
-  uploadAvatar.value = payload;
-  hasAvatarPreview.value = true;
+    uploadAvatar.value = payload;
+    hasAvatarPreview.value = true;
 });
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
 watch([title, hasAvatarPreview], renderAvatarEditor);
-
 onMounted(() => {
-  controller = createCommunityCreateController({
-    peerId: props.payload.peerId,
-    managers: {
-      ...props.managers.appCommunitiesManager,
-      appChatsManager: props.managers.appChatsManager
-    },
-    isAlive: () => props.tab.middleware(),
-    openEditCommunity: (communityId) => props.navigation.openEditCommunity?.(communityId),
-    createEditCommunityTab: props.navigation.createEditCommunityTab,
-    sliceToEditChat: props.navigation.sliceToEditChat,
-    notify,
-    onError: (error) => console.error('create community error', error)
-  });
-  renderAvatarEditor();
-  renderSourcePeer();
+    controller = createCommunityCreateController({
+        peerId: props.payload.peerId,
+        managers: Object.assign(Object.assign({}, props.managers.appCommunitiesManager), { appChatsManager: props.managers.appChatsManager }),
+        isAlive: () => props.tab.middleware(),
+        openEditCommunity: (communityId) => { var _a, _b; return (_b = (_a = props.navigation).openEditCommunity) === null || _b === void 0 ? void 0 : _b.call(_a, communityId); },
+        createEditCommunityTab: props.navigation.createEditCommunityTab,
+        sliceToEditChat: props.navigation.sliceToEditChat,
+        notify,
+        onError: (error) => console.error('create community error', error)
+    });
+    renderAvatarEditor();
+    renderSourcePeer();
 });
-
 onBeforeUnmount(() => {
-  avatarCleanup?.();
-  sourceCleanup?.();
-  avatarEdit.clear();
-  controller?.dispose();
-  lifecycle.dispose();
-});
-</script>
+    avatarCleanup === null || avatarCleanup === void 0 ? void 0 : avatarCleanup();
+    sourceCleanup === null || sourceCleanup === void 0 ? void 0 : sourceCleanup();
+    avatarEdit.clear();
+    controller === null || controller === void 0 ? void 0 : controller.dispose();
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.community-create-tab(data-testid="community-create-tab")

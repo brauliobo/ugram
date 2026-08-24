@@ -1,42 +1,32 @@
-<script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref} from 'vue';
-import type {ChatBackgroundTabBridge} from '@components/vueTabs/chatBackgroundModel';
-import {
-  BACKGROUND_COLORS,
-  createBackgroundColorController
-} from '@components/vueTabs/chatBackgroundModel';
-
-const props = defineProps<{
-  tab: ChatBackgroundTabBridge
-}>();
-
-const colorPickerHost = ref<HTMLDivElement>();
-const gridHost = ref<HTMLDivElement>();
-const activeColor = ref<string>();
-let controller: ReturnType<typeof createBackgroundColorController> | undefined;
-
+<script setup>import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { BACKGROUND_COLORS, createBackgroundColorController } from '@components/vueTabs/chatBackgroundModel';
+const props = defineProps({
+    tab: { type: Object, required: true }
+});
+const colorPickerHost = ref();
+const gridHost = ref();
+const activeColor = ref();
+let controller;
 onMounted(() => {
-  if(!colorPickerHost.value || !gridHost.value) return;
-  controller = createBackgroundColorController({
-    tab: props.tab,
-    colorPickerHost: colorPickerHost.value,
-    grid: gridHost.value,
-    onActiveColorChange: (color) => {
-      activeColor.value = color;
-    }
-  });
-  controller.mount();
+    if (!colorPickerHost.value || !gridHost.value)
+        return;
+    controller = createBackgroundColorController({
+        tab: props.tab,
+        colorPickerHost: colorPickerHost.value,
+        grid: gridHost.value,
+        onActiveColorChange: (color) => {
+            activeColor.value = color;
+        }
+    });
+    controller.mount();
 });
-
 onBeforeUnmount(() => {
-  controller?.dispose();
-  controller = undefined;
+    controller === null || controller === void 0 ? void 0 : controller.dispose();
+    controller = undefined;
 });
-
-function selectColor(color: string) {
-  controller?.selectColor(color.toLowerCase());
-}
-</script>
+function selectColor(color) {
+    controller === null || controller === void 0 ? void 0 : controller.selectColor(color.toLowerCase());
+}</script>
 
 <template lang="pug">
 div.background-color-settings(data-testid="background-color-settings")

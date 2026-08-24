@@ -1,45 +1,29 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import type {Theme} from '@layer';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
-import type {AccentPreset} from '@config/themePresets';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
 import eachMinute from '@helpers/eachMinute';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import themeController from '@helpers/themeController';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
-import {getIconContent} from '@components/icon';
+import { getIconContent } from '@components/icon';
 import rootScope from '@lib/rootScope';
-import type {LangPackKey} from '@lib/langPack';
-import {
-  createAdapterLifecycle,
-  createAppSettingsAdapter,
-  createI18nAdapter,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
-import type {VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
-import {
-  GENERAL_DISTANCE_UNITS,
-  GENERAL_TEXT_SIZE_MAX,
-  GENERAL_TEXT_SIZE_MIN,
-  GENERAL_THEME_VARIANTS,
-  GENERAL_TIME_FORMATS,
-  formatTimePreview,
-  getAccentCircleStyle,
-  getAccentPickerState,
-  getLiteModeStatusKey,
-  getTextSizeProgress,
-  type GeneralThemeVariant,
-  type GeneralTimeFormat
-} from '@components/vueTabs/generalSettingsModel';
-
-const props = defineProps<{
-  tab: VueTabBridge,
-  openChatBackground: () => void,
-  openPowerSaving: () => void
-}>();
-
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
+import { GENERAL_DISTANCE_UNITS, GENERAL_TEXT_SIZE_MAX, GENERAL_TEXT_SIZE_MIN, GENERAL_THEME_VARIANTS, GENERAL_TIME_FORMATS, formatTimePreview, getAccentCircleStyle, getAccentPickerState, getLiteModeStatusKey, getTextSizeProgress } from '@components/vueTabs/generalSettingsModel';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    openChatBackground: { type: Function, required: true },
+    openPowerSaving: { type: Function, required: true }
+});
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -47,131 +31,106 @@ const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const themeVersion = ref(0);
 const now = ref(new Date());
-const accentPickerHost = ref<HTMLDivElement>();
-let cancelTimeUpdates: (() => void) | undefined;
-
+const accentPickerHost = ref();
+let cancelTimeUpdates;
 function readThemeState() {
-  const theme = themeController.getTheme();
-  return {
-    id: String(theme.id ?? ''),
-    name: theme.name,
-    baseTheme: themeController.getBaseThemeForName(theme.name)
-  };
+    var _a;
+    const theme = themeController.getTheme();
+    return {
+        id: String((_a = theme.id) !== null && _a !== void 0 ? _a : ''),
+        name: theme.name,
+        baseTheme: themeController.getBaseThemeForName(theme.name)
+    };
 }
-
-settingsAdapter.subscribe(({settings: nextSettings}) => {
-  settings.value = nextSettings;
+settingsAdapter.subscribe(({ settings: nextSettings }) => {
+    settings.value = nextSettings;
 }, lifecycle);
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
 subscribeToRootScopeEvent('theme_changed', () => {
-  themeVersion.value += 1;
-  queueMicrotask(centerAccentSelection);
+    themeVersion.value += 1;
+    queueMicrotask(centerAccentSelection);
 }, lifecycle);
-
 onBeforeUnmount(() => {
-  lifecycle.dispose();
-  cancelTimeUpdates?.();
+    lifecycle.dispose();
+    cancelTimeUpdates === null || cancelTimeUpdates === void 0 ? void 0 : cancelTimeUpdates();
 });
-
 const isRTL = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.getSnapshot().isRTL;
+    languageVersion.value;
+    return i18nAdapter.getSnapshot().isRTL;
 });
-
 const currentThemeState = computed(() => {
-  themeVersion.value;
-  return readThemeState();
+    themeVersion.value;
+    return readThemeState();
 });
-
-const accentState = computed(() => getAccentPickerState(
-  {id: currentThemeState.value.id},
-  currentThemeState.value.baseTheme
-));
-
+const accentState = computed(() => getAccentPickerState({ id: currentThemeState.value.id }, currentThemeState.value.baseTheme));
 const isTinted = computed(() => {
-  themeVersion.value;
-  return themeController.getResolvedThemeName() === 'tinted';
+    themeVersion.value;
+    return themeController.getResolvedThemeName() === 'tinted';
 });
-
 const textSizeProgress = computed(() => getTextSizeProgress(settings.value.messagesTextSize));
 const liteModeStatus = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.t(getLiteModeStatusKey(!!settings.value.liteMode.all));
+    languageVersion.value;
+    return i18nAdapter.t(getLiteModeStatusKey(!!settings.value.liteMode.all));
 });
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function setSetting(path: readonly string[], value: unknown) {
-  void settingsAdapter.setPath(path, value);
-  settings.value = settingsAdapter.getSnapshot();
+function setSetting(path, value) {
+    void settingsAdapter.setPath(path, value);
+    settings.value = settingsAdapter.getSnapshot();
 }
-
-function setTextSizeFromEvent(event: Event) {
-  const input = event.currentTarget as HTMLInputElement;
-  setSetting(['messagesTextSize'], input.valueAsNumber);
+function setTextSizeFromEvent(event) {
+    const input = event.currentTarget;
+    setSetting(['messagesTextSize'], input.valueAsNumber);
 }
-
-async function setThemeVariant(value: GeneralThemeVariant) {
-  const persistence = settingsAdapter.setPath(['theme'], value);
-  settings.value = settingsAdapter.getSnapshot();
-  await persistence;
-  rootScope.dispatchEvent('theme_change');
+function setThemeVariant(value) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const persistence = settingsAdapter.setPath(['theme'], value);
+        settings.value = settingsAdapter.getSnapshot();
+        yield persistence;
+        rootScope.dispatchEvent('theme_change');
+    });
 }
-
-function timePreview(format: GeneralTimeFormat) {
-  return formatTimePreview(now.value, format);
+function timePreview(format) {
+    return formatTimePreview(now.value, format);
 }
-
 function openChatBackground() {
-  props.openChatBackground();
+    props.openChatBackground();
 }
-
 function openPowerSaving() {
-  props.openPowerSaving();
+    props.openPowerSaving();
 }
-
-function applyAccentPreset(preset: AccentPreset) {
-  void themeController.applyAccentPreset(preset);
+function applyAccentPreset(preset) {
+    void themeController.applyAccentPreset(preset);
 }
-
 function resetAccentPreset() {
-  void themeController.resetActiveTheme();
+    void themeController.resetActiveTheme();
 }
-
-function applyTheme(theme: Theme) {
-  void themeController.applyNewTheme(theme);
+function applyTheme(theme) {
+    void themeController.applyNewTheme(theme);
 }
-
 function centerAccentSelection() {
-  const container = accentPickerHost.value;
-  const active = container?.querySelector<HTMLElement>('.accent-circle--active');
-  if(!container || !active) {
-    return;
-  }
-
-  fastSmoothScroll({
-    element: active,
-    container,
-    axis: 'x',
-    position: 'center'
-  });
+    const container = accentPickerHost.value;
+    const active = container === null || container === void 0 ? void 0 : container.querySelector('.accent-circle--active');
+    if (!container || !active) {
+        return;
+    }
+    fastSmoothScroll({
+        element: active,
+        container,
+        axis: 'x',
+        position: 'center'
+    });
 }
-
 onMounted(() => {
-  cancelTimeUpdates = eachMinute(() => {
-    now.value = new Date();
-  });
-
-  void ChatBackgroundStore.preloadWallPapers(rootScope.managers, appDownloadManager);
-});
-</script>
+    cancelTimeUpdates = eachMinute(() => {
+        now.value = new Date();
+    });
+    void ChatBackgroundStore.preloadWallPapers(rootScope.managers, appDownloadManager);
+});</script>
 
 <template lang="pug">
 div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'")

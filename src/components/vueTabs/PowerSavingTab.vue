@@ -1,116 +1,82 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
-import {toastNew} from '@components/toast';
-import {
-  POWER_SAVING_OPTIONS,
-  isPowerSavingOptionChecked,
-  updatePowerSavingOption
-} from '@components/sidebarLeft/tabs/powerSavingModel';
-import type {
-  LiteModeSettings,
-  PowerSavingOption
-} from '@components/sidebarLeft/tabs/powerSavingModel';
-import {
-  createAdapterLifecycle,
-  createAppSettingsAdapter,
-  createI18nAdapter
-} from '@/vue/adapters';
-
+<script setup>import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { toastNew } from '@components/toast';
+import { POWER_SAVING_OPTIONS, isPowerSavingOptionChecked, updatePowerSavingOption } from '@components/sidebarLeft/tabs/powerSavingModel';
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
-const expandedKeys = ref<PowerSavingOption['key'][]>([]);
+const expandedKeys = ref([]);
 const featureOptions = POWER_SAVING_OPTIONS.filter((option) => option.key !== 'all');
-
-settingsAdapter.subscribe(({settings: nextSettings}) => {
-  settings.value = nextSettings;
+settingsAdapter.subscribe(({ settings: nextSettings }) => {
+    settings.value = nextSettings;
 }, lifecycle);
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
 onBeforeUnmount(() => lifecycle.dispose());
-
 const liteMode = computed(() => settings.value.liteMode);
-
-function t(key: Parameters<typeof i18nAdapter.t>[0]) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function isChecked(option: PowerSavingOption) {
-  return isPowerSavingOptionChecked(liteMode.value, option);
+function isChecked(option) {
+    return isPowerSavingOptionChecked(liteMode.value, option);
 }
-
-function isDisabled(option: PowerSavingOption) {
-  return option.key !== 'all' && liteMode.value.all;
+function isDisabled(option) {
+    return option.key !== 'all' && liteMode.value.all;
 }
-
-function isExpanded(key: PowerSavingOption['key']) {
-  return expandedKeys.value.includes(key);
+function isExpanded(key) {
+    return expandedKeys.value.includes(key);
 }
-
-function toggleExpanded(key: PowerSavingOption['key']) {
-  expandedKeys.value = isExpanded(key) ?
-    expandedKeys.value.filter((expandedKey) => expandedKey !== key) :
-    [...expandedKeys.value, key];
+function toggleExpanded(key) {
+    expandedKeys.value = isExpanded(key) ?
+        expandedKeys.value.filter((expandedKey) => expandedKey !== key) :
+        [...expandedKeys.value, key];
 }
-
-function getNestedCounter(option: PowerSavingOption) {
-  const nested = option.nested || [];
-  const checked = nested.filter((nestedOption) => isChecked(nestedOption)).length;
-  return `${checked}/${nested.length}`;
+function getNestedCounter(option) {
+    const nested = option.nested || [];
+    const checked = nested.filter((nestedOption) => isChecked(nestedOption)).length;
+    return `${checked}/${nested.length}`;
 }
-
-function getChecked(event: Event) {
-  return (event.currentTarget as HTMLInputElement).checked;
+function getChecked(event) {
+    return event.currentTarget.checked;
 }
-
-function persistLiteMode(nextLiteMode: LiteModeSettings) {
-  void settingsAdapter.set('liteMode', nextLiteMode);
-  settings.value = settingsAdapter.getSnapshot();
+function persistLiteMode(nextLiteMode) {
+    void settingsAdapter.set('liteMode', nextLiteMode);
+    settings.value = settingsAdapter.getSnapshot();
 }
-
 function showDisableAlert() {
-  toastNew({langPackKey: 'LiteMode.DisableAlert'});
+    toastNew({ langPackKey: 'LiteMode.DisableAlert' });
 }
-
-function handleOptionClick(event: MouseEvent, option: PowerSavingOption) {
-  if(option.key === 'all') {
-    return;
-  }
-
-  const target = event.target;
-  const isCheckboxClick = target instanceof HTMLElement && !!target.closest('.checkbox-field');
-  if(isDisabled(option)) {
-    event.preventDefault();
-    showDisableAlert();
-    return;
-  }
-
-  if(option.nested && isCheckboxClick) {
-    event.preventDefault();
-    persistLiteMode(updatePowerSavingOption(liteMode.value, option, !isChecked(option)));
-    return;
-  }
-
-  if(option.nested) {
-    toggleExpanded(option.key);
-  }
+function handleOptionClick(event, option) {
+    if (option.key === 'all') {
+        return;
+    }
+    const target = event.target;
+    const isCheckboxClick = target instanceof HTMLElement && !!target.closest('.checkbox-field');
+    if (isDisabled(option)) {
+        event.preventDefault();
+        showDisableAlert();
+        return;
+    }
+    if (option.nested && isCheckboxClick) {
+        event.preventDefault();
+        persistLiteMode(updatePowerSavingOption(liteMode.value, option, !isChecked(option)));
+        return;
+    }
+    if (option.nested) {
+        toggleExpanded(option.key);
+    }
 }
-
-function handleOptionChange(option: PowerSavingOption, event: Event) {
-  if(isDisabled(option)) {
-    showDisableAlert();
-    return;
-  }
-
-  persistLiteMode(updatePowerSavingOption(liteMode.value, option, getChecked(event)));
-}
-</script>
+function handleOptionChange(option, event) {
+    if (isDisabled(option)) {
+        showDisableAlert();
+        return;
+    }
+    persistLiteMode(updatePowerSavingOption(liteMode.value, option, getChecked(event)));
+}</script>
 
 <template lang="pug">
 form.power-saving-form(data-testid="power-saving-root")

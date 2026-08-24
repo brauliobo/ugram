@@ -1,170 +1,170 @@
-<script setup lang="ts">
-import {onBeforeUnmount, onMounted, reactive, ref, type ComponentPublicInstance} from 'vue';
-import type {StickerSet, StickerSetCovered} from '@layer';
-import type {MyDocument} from '@appManagers/appDocsManager';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
-import {
-  filterStickerSets,
-  getStickerSetButtonState,
-  type StickersManagers,
-  type StickersNavigation,
-  type StickersRenderSticker,
-  type StickersTabBridge
-} from '@components/vueTabs/stickersModel';
-
-const props = defineProps<{
-  tab: StickersTabBridge,
-  managers?: StickersManagers,
-  navigation?: StickersNavigation,
-  renderSticker?: StickersRenderSticker
-}>();
-
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
+import { filterStickerSets, getStickerSetButtonState } from '@components/vueTabs/stickersModel';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    managers: { type: Object, required: false },
+    navigation: { type: Object, required: false },
+    renderSticker: { type: Function, required: false }
+});
 const manager = props.managers || createManagerAccess().get('appStickersManager');
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const query = ref('');
-const sets = ref<StickerSet.stickerSet[]>([]);
-const documents = reactive<Record<string, MyDocument[]>>({});
-const installed = reactive<Record<string, boolean>>({});
-const stickerHosts = new Map<string, HTMLElement[]>();
+const sets = ref([]);
+const documents = reactive({});
+const installed = reactive({});
+const stickerHosts = new Map();
 let disposed = false;
 let renderSticker = props.renderSticker;
-
-function t(key: Parameters<typeof i18nAdapter.t>[0]) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function setKey(set: StickerSet.stickerSet) {
-  return String(set.id);
+function setKey(set) {
+    return String(set.id);
 }
-
-function setStickerHost(key: string, index: number, element: Element | ComponentPublicInstance | null) {
-  if(!(element instanceof HTMLElement)) return;
-  const hosts = stickerHosts.get(key) || [];
-  hosts[index] = element;
-  stickerHosts.set(key, hosts);
-  renderSetDocuments(key);
+function setStickerHost(key, index, element) {
+    if (!(element instanceof HTMLElement))
+        return;
+    const hosts = stickerHosts.get(key) || [];
+    hosts[index] = element;
+    stickerHosts.set(key, hosts);
+    renderSetDocuments(key);
 }
-
-async function getRenderer() {
-  if(renderSticker) return renderSticker;
-
-  const [{default: LazyLoadQueue}, {default: wrapSticker}] = await Promise.all([
-    import('@components/lazyLoadQueue'),
-    import('@components/wrappers/sticker')
-  ]);
-  const lazyLoadQueue = new LazyLoadQueue();
-  renderSticker = (document, element) => {
-    wrapSticker({
-      doc: document,
-      div: element,
-      lazyLoadQueue,
-      group: 'STICKERS-SEARCH',
-      play: true,
-      loop: true,
-      width: 68,
-      height: 68,
-      withLock: true
+function getRenderer() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (renderSticker)
+            return renderSticker;
+        const [{ default: LazyLoadQueue }, { default: wrapSticker }] = yield Promise.all([
+            import('@components/lazyLoadQueue'),
+            import('@components/wrappers/sticker')
+        ]);
+        const lazyLoadQueue = new LazyLoadQueue();
+        renderSticker = (document, element) => {
+            wrapSticker({
+                doc: document,
+                div: element,
+                lazyLoadQueue,
+                group: 'STICKERS-SEARCH',
+                play: true,
+                loop: true,
+                width: 68,
+                height: 68,
+                withLock: true
+            });
+        };
+        return renderSticker;
     });
-  };
-  return renderSticker;
 }
-
-function renderSetDocuments(key: string) {
-  const docs = documents[key];
-  const hosts = stickerHosts.get(key);
-  if(!docs || !hosts) return;
-
-  void getRenderer().then((renderer) => {
-    if(disposed) return;
-    docs.slice(0, hosts.length).forEach((document, index) => {
-      const host = hosts[index];
-      if(host && !host.childNodes.length) void renderer(document, host);
+function renderSetDocuments(key) {
+    const docs = documents[key];
+    const hosts = stickerHosts.get(key);
+    if (!docs || !hosts)
+        return;
+    void getRenderer().then((renderer) => {
+        if (disposed)
+            return;
+        docs.slice(0, hosts.length).forEach((document, index) => {
+            const host = hosts[index];
+            if (host && !host.childNodes.length)
+                void renderer(document, host);
+        });
     });
-  });
 }
-
-async function loadSetDocuments(set: StickerSet.stickerSet) {
-  const full = await manager.getStickerSet(getStickerSetInputById(set));
-  if(disposed) return;
-
-  const key = setKey(set);
-  documents[key] = full.documents.filter((document) => document._ === 'document') as MyDocument[];
-  installed[key] = !!full.set.installed_date;
-  renderSetDocuments(key);
+function loadSetDocuments(set) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const full = yield manager.getStickerSet(getStickerSetInputById(set));
+        if (disposed)
+            return;
+        const key = setKey(set);
+        documents[key] = full.documents.filter((document) => document._ === 'document');
+        installed[key] = !!full.set.installed_date;
+        renderSetDocuments(key);
+    });
 }
-
-async function loadSets(nextQuery = query.value) {
-  query.value = nextQuery;
-  const coveredSets: StickerSetCovered[] = nextQuery ?
-    await manager.searchStickerSets(nextQuery, false) :
-    await manager.getFeaturedStickers();
-  if(disposed || query.value !== nextQuery) return;
-
-  sets.value = filterStickerSets(coveredSets, nextQuery);
-  sets.value.forEach((set) => {
-    const key = setKey(set);
-    installed[key] = !!set.installed_date;
-    void loadSetDocuments(set).catch((error) => console.error('load sticker set error', error));
-  });
+function loadSets() {
+    return __awaiter(this, arguments, void 0, function* (nextQuery = query.value) {
+        query.value = nextQuery;
+        const coveredSets = nextQuery ?
+            yield manager.searchStickerSets(nextQuery, false) :
+            yield manager.getFeaturedStickers();
+        if (disposed || query.value !== nextQuery)
+            return;
+        sets.value = filterStickerSets(coveredSets, nextQuery);
+        sets.value.forEach((set) => {
+            const key = setKey(set);
+            installed[key] = !!set.installed_date;
+            void loadSetDocuments(set).catch((error) => console.error('load sticker set error', error));
+        });
+    });
 }
-
-function stickerCount(set: StickerSet.stickerSet) {
-  return Math.min(5, set.count);
+function stickerCount(set) {
+    return Math.min(5, set.count);
 }
-
-function buttonLabel(set: StickerSet.stickerSet) {
-  return installed[setKey(set)] ? 'Stickers.SearchAdded' : getStickerSetButtonState(set).label;
+function buttonLabel(set) {
+    return installed[setKey(set)] ? 'Stickers.SearchAdded' : getStickerSetButtonState(set).label;
 }
-
-async function installSet(set: StickerSet.stickerSet) {
-  const full = await manager.getStickerSet(getStickerSetInputById(set));
-  const changed = await manager.toggleStickerSet(full.set);
-  if(changed) installed[setKey(set)] = !!full.set.installed_date;
+function installSet(set) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const full = yield manager.getStickerSet(getStickerSetInputById(set));
+        const changed = yield manager.toggleStickerSet(full.set);
+        if (changed)
+            installed[setKey(set)] = !!full.set.installed_date;
+    });
 }
-
-async function openSet(set: StickerSet.stickerSet) {
-  if(props.navigation?.openSet) {
-    await props.navigation.openSet(set);
-    return;
-  }
-
-  const {default: showStickersPopup} = await import('@components/popups/stickers');
-  showStickersPopup(getStickerSetInputById(set));
+function openSet(set) {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a;
+        if ((_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openSet) {
+            yield props.navigation.openSet(set);
+            return;
+        }
+        const { default: showStickersPopup } = yield import('@components/popups/stickers');
+        showStickersPopup(getStickerSetInputById(set));
+    });
 }
-
-async function onStickerClick(document: DocId, event: MouseEvent) {
-  if(!props.navigation) return;
-  const target = event.currentTarget as HTMLElement;
-  const sent = await props.navigation.sendDocument(document, target);
-  const closeAfterSend = typeof props.navigation.closeAfterSend === 'function' ?
-    await props.navigation.closeAfterSend() :
-    props.navigation.closeAfterSend;
-  if(sent && closeAfterSend) await props.navigation.closeSidebar();
+function onStickerClick(document, event) {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!props.navigation)
+            return;
+        const target = event.currentTarget;
+        const sent = yield props.navigation.sendDocument(document, target);
+        const closeAfterSend = typeof props.navigation.closeAfterSend === 'function' ?
+            yield props.navigation.closeAfterSend() :
+            props.navigation.closeAfterSend;
+        if (sent && closeAfterSend)
+            yield props.navigation.closeSidebar();
+    });
 }
-
 onMounted(() => {
-  props.tab.container.id = 'stickers-container';
-  props.tab.container.classList.add('chatlist-container');
-  void props.navigation?.ensureSidebarOpen();
-  void loadSets().catch((error) => console.error('load stickers error', error));
+    var _a;
+    props.tab.container.id = 'stickers-container';
+    props.tab.container.classList.add('chatlist-container');
+    void ((_a = props.navigation) === null || _a === void 0 ? void 0 : _a.ensureSidebarOpen());
+    void loadSets().catch((error) => console.error('load stickers error', error));
 });
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
 onBeforeUnmount(() => {
-  disposed = true;
-  sets.value = [];
-  stickerHosts.clear();
-  props.tab.container.classList.remove('chatlist-container');
-  lifecycle.dispose();
-});
-</script>
+    disposed = true;
+    sets.value = [];
+    stickerHosts.clear();
+    props.tab.container.classList.remove('chatlist-container');
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.stickers-tab(data-testid="stickers-tab")

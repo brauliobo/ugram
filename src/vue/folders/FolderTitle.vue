@@ -1,27 +1,18 @@
-<script setup lang="ts">
-import {onMounted, ref, watch} from 'vue';
-import type {TextWithEntities} from '@layer';
+<script setup>import { onMounted, ref, watch } from 'vue';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
-import type {Middleware} from '@helpers/middleware';
-
-const props = withDefaults(defineProps<{
-  title: TextWithEntities,
-  middleware: Middleware,
-  textColor?: string
-}>(), {
-  textColor: 'primary-text-color'
+const props = defineProps({
+    title: { type: Object, required: true },
+    middleware: { type: [Function, Object], required: true },
+    textColor: { type: String, required: false, default: 'primary-text-color' }
 });
-
-const host = ref<HTMLSpanElement>();
-
+const host = ref();
 function renderTitle() {
-  if(!host.value) return;
-  host.value.replaceChildren(wrapFolderTitle(props.title, props.middleware, true, {textColor: props.textColor}));
+    if (!host.value)
+        return;
+    host.value.replaceChildren(wrapFolderTitle(props.title, props.middleware, true, { textColor: props.textColor }));
 }
-
-watch(() => [props.title, props.textColor], renderTitle, {deep: true});
-onMounted(renderTitle);
-</script>
+watch(() => [props.title, props.textColor], renderTitle, { deep: true });
+onMounted(renderTitle);</script>
 
 <template lang="pug">
 span(ref="host") {{ props.title.text }}

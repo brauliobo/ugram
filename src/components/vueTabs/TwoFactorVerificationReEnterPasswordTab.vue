@@ -1,52 +1,36 @@
-<script setup lang="ts">
-import {onMounted, ref} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import {createI18nAdapter} from '@/vue/adapters';
-import type {
-  TwoFactorManagers,
-  TwoFactorNavigation,
-  TwoFactorReEnterPasswordPayload,
-  TwoFactorTabBridge,
-  TwoFactorVisualOptions
-} from '@components/vueTabs/twoFactorAuthModel';
-import {
-  validateTwoFactorPasswordConfirmation
-} from '@components/vueTabs/twoFactorAuthModel';
+<script setup>import { onMounted, ref } from 'vue';
+import { createI18nAdapter } from '@/vue/adapters';
+import { validateTwoFactorPasswordConfirmation } from '@components/vueTabs/twoFactorAuthModel';
 import TwoFactorPasswordInput from '@components/vueTabs/TwoFactorPasswordInput.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
-
-const props = defineProps<{
-  tab: TwoFactorTabBridge,
-  payload: TwoFactorReEnterPasswordPayload,
-  navigation: TwoFactorNavigation
-} & TwoFactorVisualOptions>();
-
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    navigation: { type: Object, required: true },
+    staticVisuals: { type: Boolean, required: false }
+});
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const password = ref('');
 const error = ref(false);
-const input = ref<{focus: () => void}>();
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+const input = ref();
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
 function submit() {
-  error.value = !validateTwoFactorPasswordConfirmation(props.payload.newPassword || '', password.value);
-  if(error.value) return;
-
-  void props.navigation.openHint({
-    state: props.payload.state,
-    plainPassword: props.payload.plainPassword,
-    newPassword: props.payload.newPassword
-  });
+    error.value = !validateTwoFactorPasswordConfirmation(props.payload.newPassword || '', password.value);
+    if (error.value)
+        return;
+    void props.navigation.openHint({
+        state: props.payload.state,
+        plainPassword: props.payload.plainPassword,
+        newPassword: props.payload.newPassword
+    });
 }
-
 onMounted(() => {
-  window.setTimeout(() => input.value?.focus(), 0);
-});
-</script>
+    window.setTimeout(() => { var _a; return (_a = input.value) === null || _a === void 0 ? void 0 : _a.focus(); }, 0);
+});</script>
 
 <template lang="pug">
 TwoFactorSection(:tab="props.tab" variant="two-step-verification-enter-password two-step-verification-re-enter-password" test-id="two-factor-re-enter-password")

@@ -1,60 +1,44 @@
-<script setup lang="ts">
-import {onMounted, ref} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import {toastNew} from '@components/toast';
-import {createI18nAdapter} from '@/vue/adapters';
-import type {
-  TwoFactorHintPayload,
-  TwoFactorNavigation,
-  TwoFactorTabBridge,
-  TwoFactorToast,
-  TwoFactorVisualOptions
-} from '@components/vueTabs/twoFactorAuthModel';
-import {validateTwoFactorHint} from '@components/vueTabs/twoFactorAuthModel';
+<script setup>import { onMounted, ref } from 'vue';
+import { toastNew } from '@components/toast';
+import { createI18nAdapter } from '@/vue/adapters';
+import { validateTwoFactorHint } from '@components/vueTabs/twoFactorAuthModel';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
-
-const props = defineProps<{
-  tab: TwoFactorTabBridge,
-  payload: TwoFactorHintPayload,
-  navigation: TwoFactorNavigation,
-  onToast?: TwoFactorToast
-} & TwoFactorVisualOptions>();
-
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    navigation: { type: Object, required: true },
+    onToast: { type: Function, required: false },
+    staticVisuals: { type: Boolean, required: false }
+});
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const hint = ref('');
-const input = ref<HTMLInputElement>();
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+const input = ref();
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function showToast(key: LangPackKey) {
-  (props.onToast || ((nextKey) => toastNew({langPackKey: nextKey})))(key);
+function showToast(key) {
+    (props.onToast || ((nextKey) => toastNew({ langPackKey: nextKey })))(key);
 }
-
-function openEmail(saveHint: boolean) {
-  const nextHint = saveHint ? hint.value : undefined;
-  if(!validateTwoFactorHint(nextHint || '', props.payload.newPassword || '')) {
-    showToast('PasswordAsHintError');
-    return;
-  }
-
-  void props.navigation.openEmail({
-    state: props.payload.state,
-    plainPassword: props.payload.plainPassword,
-    newPassword: props.payload.newPassword,
-    hint: nextHint,
-    justSetPasssword: true
-  });
+function openEmail(saveHint) {
+    const nextHint = saveHint ? hint.value : undefined;
+    if (!validateTwoFactorHint(nextHint || '', props.payload.newPassword || '')) {
+        showToast('PasswordAsHintError');
+        return;
+    }
+    void props.navigation.openEmail({
+        state: props.payload.state,
+        plainPassword: props.payload.plainPassword,
+        newPassword: props.payload.newPassword,
+        hint: nextHint,
+        justSetPasssword: true
+    });
 }
-
 onMounted(() => {
-  window.setTimeout(() => input.value?.focus(), 0);
-});
-</script>
+    window.setTimeout(() => { var _a; return (_a = input.value) === null || _a === void 0 ? void 0 : _a.focus(); }, 0);
+});</script>
 
 <template lang="pug">
 TwoFactorSection(:tab="props.tab" variant="two-step-verification-hint" test-id="two-factor-hint")

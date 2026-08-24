@@ -1,9 +1,7 @@
-<script setup lang="ts">
-import {computed} from 'vue';
-import type {VideoRecordingPanelState} from '@components/chat/recording/videoRecordingPanel';
-
-const props = defineProps<{state: VideoRecordingPanelState}>();
-
+<script setup>import { computed } from 'vue';
+const props = defineProps({
+    state: { type: Object, required: true }
+});
 const STAGE_SIZE = 360;
 const STROKE_WIDTH = 3.5;
 const radius = STAGE_SIZE / 2 - STROKE_WIDTH * 2;
@@ -12,10 +10,9 @@ const state = props.state;
 const progress = computed(() => Math.max(0, Math.min(1, state.progress || 0)));
 const dashoffset = computed(() => circumference * (1 - progress.value));
 const ringStyle = computed(() => ({
-  strokeDasharray: `${circumference} ${circumference}`,
-  strokeDashoffset: '' + dashoffset.value
-}));
-</script>
+    strokeDasharray: `${circumference} ${circumference}`,
+    strokeDashoffset: '' + dashoffset.value
+}));</script>
 
 <template lang="pug">
 div.video-recording-stage(:class="{'video-recording-stage--recording': state.mode === 'recording', 'video-recording-stage--paused': state.mode === 'paused', 'video-recording-stage--playing': state.playing}")

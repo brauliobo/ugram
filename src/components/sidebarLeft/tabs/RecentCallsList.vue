@@ -1,9 +1,8 @@
-<script setup lang="ts">
-import type {Message} from '@layer';
-import RecentCallRow from '@components/sidebarLeft/tabs/RecentCallRow.vue';
-
-defineProps<{messages: Message[], onRedial: (message: Message) => void}>();
-</script>
+<script setup>import RecentCallRow from '@components/sidebarLeft/tabs/RecentCallRow.vue';
+defineProps({
+    messages: { type: Array, required: true },
+    onRedial: { type: Function, required: true }
+});</script>
 
 <template lang="pug">
 div.calls-list(data-testid="recent-calls-list")

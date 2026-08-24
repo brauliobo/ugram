@@ -1,30 +1,24 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef} from 'vue';
-import type {FormatterArguments, LangPackKey} from '@lib/langPack';
-import {DURATION_LANG_KEYS} from '@components/wrappers/wrapDuration';
-import {getIconContent} from '@components/icon';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
+import { DURATION_LANG_KEYS } from '@components/wrappers/wrapDuration';
+import { getIconContent } from '@components/icon';
 import confirmationPopup from '@components/confirmationPopup';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import styles from '@components/sidebarLeft/tabs/dataAndStorage/storageQuota.module.scss';
-import {
-  cacheTimeOptions,
-  formatCacheSize,
-  getCacheSizeOptions,
-  getInitialCacheSizeIdx,
-  getInitialCacheTimeIdx
-} from '@components/vueTabs/storageQuotaModel';
-import type {StorageQuotaControls} from '@components/vueTabs/storageQuotaModel';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
-import {
-  createStorageQuotaController,
-  type StorageQuotaConfirmationArgs,
-  type StorageQuotaState
-} from '@/vue/settings/storageQuotaController';
-
-const props = defineProps<{
-  controlsRef?: (controls: StorageQuotaControls) => void
-}>();
-
+import { cacheTimeOptions, formatCacheSize, getCacheSizeOptions, getInitialCacheSizeIdx, getInitialCacheTimeIdx } from '@components/vueTabs/storageQuotaModel';
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
+import { createStorageQuotaController } from '@/vue/settings/storageQuotaController';
+const props = defineProps({
+    controlsRef: { type: Function, required: false }
+});
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -33,134 +27,132 @@ const languageVersion = ref(0);
 const cacheSizeOptions = getCacheSizeOptions();
 const cacheTimeIdx = ref(0);
 const cacheSizeIdx = ref(0);
-const quotaState = shallowRef<StorageQuotaState>({
-  cachedFilesSizes: {status: 'loading'},
-  cachedVideoStreamChunksSize: {status: 'loading'}
+const quotaState = shallowRef({
+    cachedFilesSizes: { status: 'loading' },
+    cachedVideoStreamChunksSize: { status: 'loading' }
 });
-const pending = reactive({cachedFiles: false, streamChunks: false, all: false});
+const pending = reactive({ cachedFiles: false, streamChunks: false, all: false });
 const storageQuotaButtonClass = styles.Button;
-
-settingsAdapter.subscribe(({settings: nextSettings}) => {
-  settings.value = nextSettings;
+settingsAdapter.subscribe(({ settings: nextSettings }) => {
+    settings.value = nextSettings;
 }, lifecycle);
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
-function t(key: LangPackKey, args?: FormatterArguments) {
-  languageVersion.value;
-  return i18nAdapter.t(key, args);
+function t(key, args) {
+    languageVersion.value;
+    return i18nAdapter.t(key, args);
 }
-
 const controller = createStorageQuotaController({
-  confirm: async(args: StorageQuotaConfirmationArgs) => {
-    try {
-      await confirmationPopup({
-        ...args,
-        button: {langKey: 'StorageQuota.Clear'}
-      });
-      return true;
-    } catch{
-      return false;
-    }
-  },
-  clearCacheStoragesByNames: (names) => apiManagerProxy.clearCacheStoragesByNames(names)
+    confirm: (args) => __awaiter(void 0, void 0, void 0, function* () {
+        try {
+            yield confirmationPopup(Object.assign(Object.assign({}, args), { button: { langKey: 'StorageQuota.Clear' } }));
+            return true;
+        }
+        catch (_a) {
+            return false;
+        }
+    }),
+    clearCacheStoragesByNames: (names) => apiManagerProxy.clearCacheStoragesByNames(names)
 });
-
 const unsubscribeQuota = controller.subscribe((nextState) => {
-  quotaState.value = nextState;
+    quotaState.value = nextState;
 });
-
 const isRTL = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.getSnapshot().isRTL;
+    languageVersion.value;
+    return i18nAdapter.getSnapshot().isRTL;
 });
-
 const cacheTimeProgress = computed(() => cacheTimeOptions.length > 1 ? cacheTimeIdx.value / (cacheTimeOptions.length - 1) * 100 : 0);
 const cacheSizeProgress = computed(() => cacheSizeOptions.length > 1 ? cacheSizeIdx.value / (cacheSizeOptions.length - 1) * 100 : 0);
-
-function getCacheTimeLabel(index: number) {
-  const option = cacheTimeOptions[index] || cacheTimeOptions[0];
-  return i18nAdapter.t(DURATION_LANG_KEYS[option.type], [option.duration]);
+function getCacheTimeLabel(index) {
+    const option = cacheTimeOptions[index] || cacheTimeOptions[0];
+    return i18nAdapter.t(DURATION_LANG_KEYS[option.type], [option.duration]);
 }
-
-function getCacheSizeLabel(index: number) {
-  const value = cacheSizeOptions[index] ?? cacheSizeOptions[cacheSizeOptions.length - 1];
-  return value ? formatCacheSize(value) : t('StorageQuota.CacheSizeLimitAuto');
+function getCacheSizeLabel(index) {
+    var _a;
+    const value = (_a = cacheSizeOptions[index]) !== null && _a !== void 0 ? _a : cacheSizeOptions[cacheSizeOptions.length - 1];
+    return value ? formatCacheSize(value) : t('StorageQuota.CacheSizeLimitAuto');
 }
-
-function getSizeText(status: 'loading' | 'ready' | 'error', value: number | undefined) {
-  if(status === 'loading') return t('Loading');
-  if(status === 'error') return t('StorageQuota.FailedToCalculate');
-  return formatCacheSize(value || 0);
+function getSizeText(status, value) {
+    if (status === 'loading')
+        return t('Loading');
+    if (status === 'error')
+        return t('StorageQuota.FailedToCalculate');
+    return formatCacheSize(value || 0);
 }
-
-function getFilesCategorySize(category: 'images' | 'videos' | 'stickers' | 'other') {
-  return quotaState.value.cachedFilesSizes.value?.collectedSizeByTypes[category];
+function getFilesCategorySize(category) {
+    var _a;
+    return (_a = quotaState.value.cachedFilesSizes.value) === null || _a === void 0 ? void 0 : _a.collectedSizeByTypes[category];
 }
-
-function setCacheTimeIndex(event: Event) {
-  cacheTimeIdx.value = (event.currentTarget as HTMLInputElement).valueAsNumber;
+function setCacheTimeIndex(event) {
+    cacheTimeIdx.value = event.currentTarget.valueAsNumber;
 }
-
-function setCacheSizeIndex(event: Event) {
-  cacheSizeIdx.value = (event.currentTarget as HTMLInputElement).valueAsNumber;
+function setCacheSizeIndex(event) {
+    cacheSizeIdx.value = event.currentTarget.valueAsNumber;
 }
-
-async function saveCacheSettings() {
-  const cacheTTL = cacheTimeOptions[cacheTimeIdx.value]?.value;
-  const cacheSize = cacheSizeOptions[cacheSizeIdx.value];
-  await Promise.all([
-    cacheTTL !== undefined && cacheTTL !== settings.value.cacheTTL ? settingsAdapter.set('cacheTTL', cacheTTL) : Promise.resolve(),
-    cacheSize !== undefined && cacheSize !== settings.value.cacheSize ? settingsAdapter.set('cacheSize', cacheSize) : Promise.resolve()
-  ]);
+function saveCacheSettings() {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a;
+        const cacheTTL = (_a = cacheTimeOptions[cacheTimeIdx.value]) === null || _a === void 0 ? void 0 : _a.value;
+        const cacheSize = cacheSizeOptions[cacheSizeIdx.value];
+        yield Promise.all([
+            cacheTTL !== undefined && cacheTTL !== settings.value.cacheTTL ? settingsAdapter.set('cacheTTL', cacheTTL) : Promise.resolve(),
+            cacheSize !== undefined && cacheSize !== settings.value.cacheSize ? settingsAdapter.set('cacheSize', cacheSize) : Promise.resolve()
+        ]);
+    });
 }
-
-async function clearCachedFiles() {
-  if(pending.cachedFiles) return;
-  pending.cachedFiles = true;
-  try {
-    await controller.clearCachedFiles();
-  } finally {
-    pending.cachedFiles = false;
-  }
+function clearCachedFiles() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (pending.cachedFiles)
+            return;
+        pending.cachedFiles = true;
+        try {
+            yield controller.clearCachedFiles();
+        }
+        finally {
+            pending.cachedFiles = false;
+        }
+    });
 }
-
-async function clearCachedStreamChunks() {
-  if(pending.streamChunks) return;
-  pending.streamChunks = true;
-  try {
-    await controller.clearCachedVideoStreamChunks();
-  } finally {
-    pending.streamChunks = false;
-  }
+function clearCachedStreamChunks() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (pending.streamChunks)
+            return;
+        pending.streamChunks = true;
+        try {
+            yield controller.clearCachedVideoStreamChunks();
+        }
+        finally {
+            pending.streamChunks = false;
+        }
+    });
 }
-
-async function clearAllCachedData() {
-  if(pending.all) return;
-  pending.all = true;
-  try {
-    await controller.clearAllCachedData();
-  } finally {
-    pending.all = false;
-  }
+function clearAllCachedData() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (pending.all)
+            return;
+        pending.all = true;
+        try {
+            yield controller.clearAllCachedData();
+        }
+        finally {
+            pending.all = false;
+        }
+    });
 }
-
 onMounted(() => {
-  cacheTimeIdx.value = getInitialCacheTimeIdx(settings.value.cacheTTL);
-  cacheSizeIdx.value = getInitialCacheSizeIdx(settings.value.cacheSize, cacheSizeOptions);
-  props.controlsRef?.({save: saveCacheSettings});
-  void controller.load();
+    var _a;
+    cacheTimeIdx.value = getInitialCacheTimeIdx(settings.value.cacheTTL);
+    cacheSizeIdx.value = getInitialCacheSizeIdx(settings.value.cacheSize, cacheSizeOptions);
+    (_a = props.controlsRef) === null || _a === void 0 ? void 0 : _a.call(props, { save: saveCacheSettings });
+    void controller.load();
 });
-
 onBeforeUnmount(() => {
-  void saveCacheSettings();
-  unsubscribeQuota();
-  controller.dispose();
-  lifecycle.dispose();
-});
-</script>
+    void saveCacheSettings();
+    unsubscribeQuota();
+    controller.dispose();
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.storage-quota-settings(data-testid="data-storage-storage-quota" :dir="isRTL ? 'rtl' : 'ltr'")

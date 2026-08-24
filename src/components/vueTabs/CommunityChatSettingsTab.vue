@@ -1,135 +1,129 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import type {Chat, User} from '@layer';
-import type {LangPackKey} from '@lib/langPack';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import type {
-  CommunityChatSettingsPayload,
-  CommunityManagementManagers,
-  CommunityManagementTabBridge,
-  CommunityNavigation
-} from '@components/vueTabs/communityManagementModel';
-import {
-  getCommunityPeerPresentation,
-  saveCommunityChatSettings
-} from '@components/vueTabs/communityManagementModel';
-import type {CommunityManagementBridge} from '@components/vueTabs/communityManagementBridge';
-
-const props = defineProps<{
-  tab: CommunityManagementTabBridge,
-  payload: CommunityChatSettingsPayload,
-  managers: CommunityManagementManagers,
-  bridge: CommunityManagementBridge,
-  navigation: CommunityNavigation,
-  peer?: Chat | User,
-  confirmSuggestion?: (suggestionKey: 'Community.AddBotConfirm' | 'Community.AddChannelConfirm' | 'Community.AddGroupConfirm') => Promise<boolean>,
-  showPeersLimit?: (limit: number, isBot: boolean) => void,
-  notify?: (key: 'Community.RequestSent' | 'Community.BotAdded' | 'Community.ChannelAdded' | 'Community.GroupAdded' | 'Error.AnError') => void
-}>();
-
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import { getCommunityPeerPresentation, saveCommunityChatSettings } from '@components/vueTabs/communityManagementModel';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    managers: { type: Object, required: true },
+    bridge: { type: Object, required: true },
+    navigation: { type: Object, required: true },
+    peer: { type: Object, required: false },
+    confirmSuggestion: { type: Function, required: false },
+    showPeersLimit: { type: Function, required: false },
+    notify: { type: Function, required: false }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const visibility = ref<'visible' | 'hidden'>(props.payload.initialVisibility || 'visible');
+const visibility = ref(props.payload.initialVisibility || 'visible');
 const saving = ref(false);
-const peerHost = ref<HTMLDivElement>();
-let peerCleanup: (() => void) | undefined;
-
+const peerHost = ref();
+let peerCleanup;
 const presentation = computed(() => getCommunityPeerPresentation(props.peer));
 const mode = computed(() => props.payload.mode || 'settings');
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function notify(key: 'Community.RequestSent' | 'Community.BotAdded' | 'Community.ChannelAdded' | 'Community.GroupAdded' | 'Error.AnError') {
-  if(props.notify) {
-    props.notify(key);
-    return;
-  }
-  void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: key}));
-}
-
-async function confirmSuggestion(suggestionKey: 'Community.AddBotConfirm' | 'Community.AddChannelConfirm' | 'Community.AddGroupConfirm') {
-  if(props.confirmSuggestion) return props.confirmSuggestion(suggestionKey);
-  try {
-    const {default: confirmationPopup} = await import('@components/confirmationPopup');
-    await confirmationPopup({
-      titleLangKey: 'Community.AddTo',
-      descriptionLangKey: suggestionKey,
-      button: {langKey: 'Add'}
-    });
-    return true;
-  } catch{
-    return false;
-  }
-}
-
-function showPeersLimit(limit: number, isBot: boolean) {
-  if(props.showPeersLimit) {
-    props.showPeersLimit(limit, isBot);
-    return;
-  }
-  void import('@components/toast').then(({toastNew}) => toastNew({
-    langPackKey: isBot ? 'Community.BotPeersLimit' : 'Community.PeersLimit',
-    langPackArguments: [limit]
-  }));
-}
-
-function renderPeer() {
-  peerCleanup?.();
-  if(!peerHost.value) return;
-  peerCleanup = props.bridge.renderPeerList({
-    target: peerHost.value,
-    props: {
-      items: [props.payload.peerId],
-      middleware: props.tab.middleware,
-      getPeerId: (peerId) => peerId
+function notify(key) {
+    if (props.notify) {
+        props.notify(key);
+        return;
     }
-  });
+    void import('@components/toast').then(({ toastNew }) => toastNew({ langPackKey: key }));
 }
-
-async function save() {
-  if(saving.value) return;
-  saving.value = true;
-  try {
-    await saveCommunityChatSettings({
-      communityId: props.payload.communityId,
-      peerId: props.payload.peerId,
-      mode: mode.value,
-      visibility: visibility.value,
-      onSave: props.payload.onSave,
-      canManageLinkedPeers: (communityId) => props.managers.appCommunitiesManager.canManageLinkedPeers(communityId),
-      togglePeerLink: (options) => props.managers.appCommunitiesManager.togglePeerLink(options),
-      getPeersLimit: (isBot) => props.managers.appCommunitiesManager.getPeersLimit(isBot),
-      confirmSuggestion,
-      suggestionKey: presentation.value.suggestionKey,
-      showPeersLimit,
-      returnToEditChat: props.payload.returnToEditChat,
-      returnToEditCommunity: props.payload.returnToEditCommunity,
-      closeTo: props.navigation.closeTo,
-      close: () => props.tab.close(),
-      notify,
-      addedKey: presentation.value.addedKey
+function confirmSuggestion(suggestionKey) {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (props.confirmSuggestion)
+            return props.confirmSuggestion(suggestionKey);
+        try {
+            const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+            yield confirmationPopup({
+                titleLangKey: 'Community.AddTo',
+                descriptionLangKey: suggestionKey,
+                button: { langKey: 'Add' }
+            });
+            return true;
+        }
+        catch (_a) {
+            return false;
+        }
     });
-  } catch(error) {
-    console.error('save community chat settings error', error);
-  } finally {
-    saving.value = false;
-  }
 }
-
+function showPeersLimit(limit, isBot) {
+    if (props.showPeersLimit) {
+        props.showPeersLimit(limit, isBot);
+        return;
+    }
+    void import('@components/toast').then(({ toastNew }) => toastNew({
+        langPackKey: isBot ? 'Community.BotPeersLimit' : 'Community.PeersLimit',
+        langPackArguments: [limit]
+    }));
+}
+function renderPeer() {
+    peerCleanup === null || peerCleanup === void 0 ? void 0 : peerCleanup();
+    if (!peerHost.value)
+        return;
+    peerCleanup = props.bridge.renderPeerList({
+        target: peerHost.value,
+        props: {
+            items: [props.payload.peerId],
+            middleware: props.tab.middleware,
+            getPeerId: (peerId) => peerId
+        }
+    });
+}
+function save() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (saving.value)
+            return;
+        saving.value = true;
+        try {
+            yield saveCommunityChatSettings({
+                communityId: props.payload.communityId,
+                peerId: props.payload.peerId,
+                mode: mode.value,
+                visibility: visibility.value,
+                onSave: props.payload.onSave,
+                canManageLinkedPeers: (communityId) => props.managers.appCommunitiesManager.canManageLinkedPeers(communityId),
+                togglePeerLink: (options) => props.managers.appCommunitiesManager.togglePeerLink(options),
+                getPeersLimit: (isBot) => props.managers.appCommunitiesManager.getPeersLimit(isBot),
+                confirmSuggestion,
+                suggestionKey: presentation.value.suggestionKey,
+                showPeersLimit,
+                returnToEditChat: props.payload.returnToEditChat,
+                returnToEditCommunity: props.payload.returnToEditCommunity,
+                closeTo: props.navigation.closeTo,
+                close: () => props.tab.close(),
+                notify,
+                addedKey: presentation.value.addedKey
+            });
+        }
+        catch (error) {
+            console.error('save community chat settings error', error);
+        }
+        finally {
+            saving.value = false;
+        }
+    });
+}
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
 onMounted(renderPeer);
 onBeforeUnmount(() => {
-  peerCleanup?.();
-  lifecycle.dispose();
-});
-</script>
+    peerCleanup === null || peerCleanup === void 0 ? void 0 : peerCleanup();
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.community-chat-settings-tab(data-testid="community-chat-settings-tab")

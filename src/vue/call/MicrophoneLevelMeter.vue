@@ -1,28 +1,20 @@
-<script setup lang="ts">
-import {onBeforeUnmount, ref, watch} from 'vue';
-import {
-  createMicrophoneLevelMeterController,
-  type MicrophoneLevelMeterOptions
-} from '@/vue/call/microphoneLevelMeterController';
-
-const props = defineProps<{options: MicrophoneLevelMeterOptions}>();
+<script setup>import { onBeforeUnmount, ref, watch } from 'vue';
+import { createMicrophoneLevelMeterController } from '@/vue/call/microphoneLevelMeterController';
+const props = defineProps({
+    options: { type: Object, required: true }
+});
 const options = props.options;
-
 const amplitude = ref(0);
-const error = ref<string>();
+const error = ref();
 const controller = createMicrophoneLevelMeterController({
-  setAmplitude: (value) => amplitude.value = value,
-  setError: (value) => error.value = value
+    setAmplitude: (value) => amplitude.value = value,
+    setError: (value) => error.value = value
 });
-
 void controller.start(options.deviceId);
-
 watch(() => options.deviceId, (deviceId) => {
-  void controller.start(deviceId);
+    void controller.start(deviceId);
 });
-
-onBeforeUnmount(() => controller.dispose());
-</script>
+onBeforeUnmount(() => controller.dispose());</script>
 
 <template lang="pug">
 div.microphone-level-meter(data-testid="microphone-level-meter" :style="{height: (options.height ?? 8) + 'px'}" :title="error || undefined")

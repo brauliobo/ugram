@@ -1,63 +1,46 @@
-<script setup lang="ts">
-import {onBeforeUnmount, ref} from 'vue';
-import type {Middleware} from '@helpers/middleware';
-import {formatDateAccordingToTodayNew} from '@helpers/date';
-import type {ActiveSessionRow as ActiveSessionRowState, ActiveWebSessionRow} from '@components/vueTabs/activeSessionsModel';
+<script setup>import { onBeforeUnmount, ref } from 'vue';
+import { formatDateAccordingToTodayNew } from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-
-type SessionRowState = ActiveSessionRowState | ActiveWebSessionRow;
-
-const props = defineProps<{
-  row: SessionRowState,
-  middleware: Middleware,
-  avatarSize?: number
-}>();
-
-const emit = defineEmits<{
-  activate: [row: SessionRowState],
-  contextmenu: [event: MouseEvent, row: SessionRowState]
-}>();
-
+import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+const props = defineProps({
+    row: { type: Object, required: true },
+    middleware: { type: [Function, Object], required: true },
+    avatarSize: { type: Number, required: false }
+});
+const emit = defineEmits(["activate", "contextmenu"]);
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
-function t(key: Parameters<typeof i18nAdapter.t>[0]) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function handleKeydown(event: KeyboardEvent) {
-  if(!props.row.interactive || (event.key !== 'Enter' && event.key !== ' ')) return;
-
-  event.preventDefault();
-  emit('activate', props.row);
+function handleKeydown(event) {
+    if (!props.row.interactive || (event.key !== 'Enter' && event.key !== ' '))
+        return;
+    event.preventDefault();
+    emit('activate', props.row);
 }
-
 function handleClick() {
-  if(!props.row.interactive || ('disabled' in props.row && props.row.disabled)) return;
-  emit('activate', props.row);
+    if (!props.row.interactive || ('disabled' in props.row && props.row.disabled))
+        return;
+    emit('activate', props.row);
 }
-
 function rowTestId() {
-  if(props.row.kind === 'web') return 'active-web-session-row';
-  return props.row.current ? 'active-session-current' : 'active-session-row';
+    if (props.row.kind === 'web')
+        return 'active-web-session-row';
+    return props.row.current ? 'active-session-current' : 'active-session-row';
 }
-
-function dateText(timestamp: number | undefined) {
-  return timestamp ? formatDateAccordingToTodayNew(new Date(timestamp * 1000)).textContent || '' : '';
+function dateText(timestamp) {
+    return timestamp ? formatDateAccordingToTodayNew(new Date(timestamp * 1000)).textContent || '' : '';
 }
-
 onBeforeUnmount(() => {
-  lifecycle.dispose();
-});
-</script>
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.row.row-clickable.hover-effect.session-row.row-with-padding(

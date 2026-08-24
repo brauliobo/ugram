@@ -1,122 +1,107 @@
-<script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref} from 'vue';
-import type {Middleware} from '@helpers/middleware';
-import type {WebAuthorization} from '@layer';
-import type {LangPackKey} from '@lib/langPack';
-import wrapPeerTitle from '@components/wrappers/peerTitle';
-import {getIconContent} from '@components/icon';
-import {toastNew} from '@components/toast';
-import type {VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
-import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
-import {
-  createActiveWebSessionsController,
-  type ActiveWebSessionsController,
-  type ActiveWebSessionsManagers,
-  type ActiveWebSessionsSnapshot
-} from '@components/vueTabs/activeWebSessionsController';
-import type {ActiveWebSessionRow} from '@components/vueTabs/activeSessionsModel';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {createManagerAccess} from '@/vue/adapters/managers';
-
-export type ActiveWebSessionsTabBridge = VueTabBridge & {
-  container: HTMLElement,
-  middleware: Middleware
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
 };
-
-const props = defineProps<{
-  tab: ActiveWebSessionsTabBridge,
-  authorizations: WebAuthorization[],
-  managers?: ActiveWebSessionsManagers
-}>();
-
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import { getIconContent } from '@components/icon';
+import { toastNew } from '@components/toast';
+import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
+import { createActiveWebSessionsController } from '@components/vueTabs/activeWebSessionsController';
+import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import { createManagerAccess } from '@/vue/adapters/managers';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    authorizations: { type: Array, required: true },
+    managers: { type: Object, required: false }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref<ActiveWebSessionsSnapshot>({rows: [], isResetting: false});
-let unsubscribe: (() => void) | undefined;
-let controller: ActiveWebSessionsController;
-
+const snapshot = ref({ rows: [], isResetting: false });
+let unsubscribe;
+let controller;
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
 function showError() {
-  toastNew({langPackKey: 'Error.AnError'});
+    toastNew({ langPackKey: 'Error.AnError' });
 }
-
-async function confirmAndTerminateAll() {
-  const {default: confirmationPopup} = await import('@components/confirmationPopup');
-  if(lifecycle.disposed) return;
-
-  try {
-    await confirmationPopup({
-      descriptionLangKey: 'AreYouSureWebSessions',
-      button: {
-        langKey: 'Disconnect',
-        isDanger: true
-      }
+function confirmAndTerminateAll() {
+    return __awaiter(this, void 0, void 0, function* () {
+        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+        if (lifecycle.disposed)
+            return;
+        try {
+            yield confirmationPopup({
+                descriptionLangKey: 'AreYouSureWebSessions',
+                button: {
+                    langKey: 'Disconnect',
+                    isDanger: true
+                }
+            });
+        }
+        catch (_a) {
+            return;
+        }
+        void controller.terminateAll();
     });
-  } catch{
-    return;
-  }
-
-  void controller.terminateAll();
 }
-
-async function confirmAndTerminate(row: ActiveWebSessionRow) {
-  const peerTitle = await wrapPeerTitle({peerId: row.peerId});
-  if(lifecycle.disposed) return;
-
-  const {default: confirmationPopup} = await import('@components/confirmationPopup');
-
-  try {
-    await confirmationPopup({
-      descriptionLangKey: 'TerminateWebSessionText',
-      descriptionLangArgs: [peerTitle],
-      button: {
-        langKey: 'Disconnect',
-        isDanger: true
-      }
+function confirmAndTerminate(row) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const peerTitle = yield wrapPeerTitle({ peerId: row.peerId });
+        if (lifecycle.disposed)
+            return;
+        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+        try {
+            yield confirmationPopup({
+                descriptionLangKey: 'TerminateWebSessionText',
+                descriptionLangArgs: [peerTitle],
+                button: {
+                    langKey: 'Disconnect',
+                    isDanger: true
+                }
+            });
+        }
+        catch (_a) {
+            return;
+        }
+        void controller.terminate(row);
     });
-  } catch{
-    return;
-  }
-
-  void controller.terminate(row);
 }
-
-function activateRow(row: ActiveWebSessionRow) {
-  void confirmAndTerminate(row);
+function activateRow(row) {
+    void confirmAndTerminate(row);
 }
-
 onMounted(() => {
-  props.tab.container.classList.add('active-sessions-container');
-  const managerAccess = props.managers ? undefined : createManagerAccess();
-  controller = createActiveWebSessionsController({
-    authorizations: props.authorizations,
-    managers: props.managers || {
-      seamlessLoginManager: managerAccess!.get('appSeamlessLoginManager')
-    },
-    onClose: props.tab.close,
-    onError: showError
-  });
-  unsubscribe = controller.subscribe((nextSnapshot) => {
-    snapshot.value = nextSnapshot;
-  });
+    props.tab.container.classList.add('active-sessions-container');
+    const managerAccess = props.managers ? undefined : createManagerAccess();
+    controller = createActiveWebSessionsController({
+        authorizations: props.authorizations,
+        managers: props.managers || {
+            seamlessLoginManager: managerAccess.get('appSeamlessLoginManager')
+        },
+        onClose: props.tab.close,
+        onError: showError
+    });
+    unsubscribe = controller.subscribe((nextSnapshot) => {
+        snapshot.value = nextSnapshot;
+    });
 });
-
 onBeforeUnmount(() => {
-  unsubscribe?.();
-  controller?.dispose();
-  props.tab.container.classList.remove('active-sessions-container');
-  lifecycle.dispose();
-});
-</script>
+    unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
+    controller === null || controller === void 0 ? void 0 : controller.dispose();
+    props.tab.container.classList.remove('active-sessions-container');
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.active-web-sessions-settings(data-testid="active-web-sessions-settings")

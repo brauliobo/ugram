@@ -1,87 +1,83 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, type Ref} from 'vue';
-import {getIconContent} from '@components/icon';
-import type {TranslationModel, TranslationModelState} from '@components/chat/translationModel';
-
-const props = defineProps<{
-  model: TranslationModel,
-  hidden: Ref<boolean>,
-  onVisibleChange: (visible: boolean) => void
-}>();
-
-const root = ref<HTMLDivElement>();
-const state = ref<TranslationModelState>(props.model.getState());
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { getIconContent } from '@components/icon';
+const props = defineProps({
+    model: { type: Object, required: true },
+    hidden: { type: Object, required: true },
+    onVisibleChange: { type: Function, required: true }
+});
+const root = ref();
+const state = ref(props.model.getState());
 const menuOpen = ref(false);
-let unsubscribe: (() => void) | undefined;
-
+let unsubscribe;
 const isHidden = computed(() => props.hidden.value);
 const translateIcon = getIconContent('premium_translate');
 const menuIcon = getIconContent('more');
 const languageIcon = getIconContent('premium_translate');
 const doNotTranslateIcon = getIconContent('hand');
 const hideIcon = getIconContent('crossround');
-
-function applyState(nextState: TranslationModelState) {
-  state.value = nextState;
-  props.onVisibleChange(nextState.visible);
+function applyState(nextState) {
+    state.value = nextState;
+    props.onVisibleChange(nextState.visible);
 }
-
 function closeMenu() {
-  menuOpen.value = false;
+    menuOpen.value = false;
 }
-
 function toggleMenu() {
-  menuOpen.value = !menuOpen.value;
+    menuOpen.value = !menuOpen.value;
 }
-
 function toggleTranslation() {
-  void props.model.toggleTranslation();
+    void props.model.toggleTranslation();
 }
-
-async function selectLanguage() {
-  closeMenu();
-  try {
-    await props.model.selectLanguage();
-  } catch{
-    // Closing the existing picker is a normal cancellation.
-  }
+function selectLanguage() {
+    return __awaiter(this, void 0, void 0, function* () {
+        closeMenu();
+        try {
+            yield props.model.selectLanguage();
+        }
+        catch (_a) {
+            // Closing the existing picker is a normal cancellation.
+        }
+    });
 }
-
 function addDoNotTranslate() {
-  closeMenu();
-  void props.model.addDoNotTranslate();
+    closeMenu();
+    void props.model.addDoNotTranslate();
 }
-
 function hide() {
-  closeMenu();
-  void props.model.hide();
-}
-
-function onDocumentPointerDown(event: PointerEvent) {
-  if(!root.value?.contains(event.target as Node)) {
     closeMenu();
-  }
+    void props.model.hide();
 }
-
-function onDocumentKeydown(event: KeyboardEvent) {
-  if(event.key === 'Escape') {
-    closeMenu();
-  }
+function onDocumentPointerDown(event) {
+    var _a;
+    if (!((_a = root.value) === null || _a === void 0 ? void 0 : _a.contains(event.target))) {
+        closeMenu();
+    }
 }
-
+function onDocumentKeydown(event) {
+    if (event.key === 'Escape') {
+        closeMenu();
+    }
+}
 onMounted(() => {
-  unsubscribe = props.model.subscribe(applyState);
-  applyState(props.model.getState());
-  document.addEventListener('pointerdown', onDocumentPointerDown, true);
-  document.addEventListener('keydown', onDocumentKeydown);
+    unsubscribe = props.model.subscribe(applyState);
+    applyState(props.model.getState());
+    document.addEventListener('pointerdown', onDocumentPointerDown, true);
+    document.addEventListener('keydown', onDocumentKeydown);
 });
-
 onBeforeUnmount(() => {
-  unsubscribe?.();
-  document.removeEventListener('pointerdown', onDocumentPointerDown, true);
-  document.removeEventListener('keydown', onDocumentKeydown);
-});
-</script>
+    unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
+    document.removeEventListener('pointerdown', onDocumentPointerDown, true);
+    document.removeEventListener('keydown', onDocumentKeydown);
+});</script>
 
 <template lang="pug">
 div.pinned-container.pinned-translation(

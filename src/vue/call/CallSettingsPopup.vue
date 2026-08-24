@@ -1,173 +1,144 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
-import type {AppSettingsAdapter, RootScopeEventSource} from '@/vue/adapters';
-import {
-  createAdapterLifecycle,
-  createAppSettingsAdapter,
-  createI18nAdapter
-} from '@/vue/adapters';
-import type {LangPackKey} from '@lib/langPack';
-import {getIconContent} from '@components/icon';
-import {toastNew} from '@components/toast';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
+import { getIconContent } from '@components/icon';
+import { toastNew } from '@components/toast';
 import rootScope from '@lib/rootScope';
-import {IS_NOISE_SUPPRESSION_SUPPORTED} from '@lib/calls/p2P/utils';
+import { IS_NOISE_SUPPRESSION_SUPPORTED } from '@lib/calls/p2P/utils';
 import CallCameraSection from '@/vue/call/CallCameraSection.vue';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
-import type {MicrophoneLevelMeterOptions} from '@/vue/call/microphoneLevelMeterController';
-import {showCallDevicePicker, type CallDevicePicker} from '@/vue/call/callDevicePicker';
-import {
-  createCallSettingsController,
-  createCallSettingsState,
-  type CallSettingsController,
-  type CallSettingsMediaDevices,
-  type CallSettingsPopupOptions,
-  type ToggleGroupCallSettings
-} from '@components/call/callSettingsController';
-
+import { showCallDevicePicker } from '@/vue/call/callDevicePicker';
+import { createCallSettingsController, createCallSettingsState } from '@components/call/callSettingsController';
 import '@components/call/settingsPopup.scss';
-
-const props = defineProps<{
-  options: CallSettingsPopupOptions,
-  onClose: () => void,
-  settingsAdapter?: AppSettingsAdapter,
-  eventSource?: RootScopeEventSource,
-  mediaDevices?: CallSettingsMediaDevices,
-  toggleGroupCallSettings?: ToggleGroupCallSettings,
-  showDevicePicker?: CallDevicePicker
-}>();
-
+const props = defineProps({
+    options: { type: Object, required: true },
+    onClose: { type: Function, required: true },
+    settingsAdapter: { type: Object, required: false },
+    eventSource: { type: Object, required: false },
+    mediaDevices: { type: Object, required: false },
+    toggleGroupCallSettings: { type: Function, required: false },
+    showDevicePicker: { type: Function, required: false }
+});
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const state = reactive(createCallSettingsState(props.options, settingsAdapter.getSnapshot()));
 const languageVersion = ref(0);
-const microphoneMeterOptions = reactive<MicrophoneLevelMeterOptions>({
-  deviceId: state.microphoneId || undefined
+const microphoneMeterOptions = reactive({
+    deviceId: state.microphoneId || undefined
 });
-
-const controller: CallSettingsController = createCallSettingsController({
-  options: props.options,
-  state,
-  settingsAdapter,
-  eventSource: props.eventSource || rootScope,
-  mediaDevices: props.mediaDevices,
-  lifecycle,
-  toggleGroupCallSettings: props.toggleGroupCallSettings || (
-    (id, settings) => rootScope.managers.appGroupCallsManager.toggleGroupCallSettings(id, settings)
-  )
+const controller = createCallSettingsController({
+    options: props.options,
+    state,
+    settingsAdapter,
+    eventSource: props.eventSource || rootScope,
+    mediaDevices: props.mediaDevices,
+    lifecycle,
+    toggleGroupCallSettings: props.toggleGroupCallSettings || ((id, settings) => rootScope.managers.appGroupCallsManager.toggleGroupCallSettings(id, settings))
 });
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function getChecked(event: Event) {
-  return (event.currentTarget as HTMLInputElement).checked;
+function getChecked(event) {
+    return event.currentTarget.checked;
 }
-
 const isGroupCall = computed(() => props.options.mode === 'groupCall');
 const canManage = computed(() => props.options.mode === 'groupCall' && props.options.canManage);
-const speakerLabel = computed(() => controller.getDeviceLabel(
-  'audiooutput',
-  state.speakerId,
-  t('CallSettings.DeviceDefault')
-));
-const microphoneLabel = computed(() => controller.getDeviceLabel(
-  'audioinput',
-  state.microphoneId,
-  t('CallSettings.DeviceDefault')
-));
-
+const speakerLabel = computed(() => controller.getDeviceLabel('audiooutput', state.speakerId, t('CallSettings.DeviceDefault')));
+const microphoneLabel = computed(() => controller.getDeviceLabel('audioinput', state.microphoneId, t('CallSettings.DeviceDefault')));
 function openSpeakerPicker() {
-  showCallDevicePicker({
-    kind: 'audiooutput',
-    currentId: state.speakerId,
-    titleLangKey: 'CallSettings.Speakers',
-    onPick: (deviceId) => controller.setDevice('speaker', deviceId),
-    onStaleCurrentId: () => controller.clearDevice('speaker')
-  }, props.showDevicePicker);
+    showCallDevicePicker({
+        kind: 'audiooutput',
+        currentId: state.speakerId,
+        titleLangKey: 'CallSettings.Speakers',
+        onPick: (deviceId) => controller.setDevice('speaker', deviceId),
+        onStaleCurrentId: () => controller.clearDevice('speaker')
+    }, props.showDevicePicker);
 }
-
 function openMicrophonePicker() {
-  showCallDevicePicker({
-    kind: 'audioinput',
-    currentId: state.microphoneId,
-    titleLangKey: 'CallSettings.Microphone',
-    onPick: (deviceId) => controller.setDevice('microphone', deviceId),
-    onStaleCurrentId: () => controller.clearDevice('microphone')
-  }, props.showDevicePicker);
+    showCallDevicePicker({
+        kind: 'audioinput',
+        currentId: state.microphoneId,
+        titleLangKey: 'CallSettings.Microphone',
+        onPick: (deviceId) => controller.setDevice('microphone', deviceId),
+        onStaleCurrentId: () => controller.clearDevice('microphone')
+    }, props.showDevicePicker);
 }
-
-async function shareInviteLink() {
-  if(props.options.mode !== 'groupCall') return;
-
-  const {instance} = props.options;
-  const {appGroupCallsManager, appProfileManager} = rootScope.managers;
-  let link: string;
-  try {
-    link = await appGroupCallsManager.exportGroupCallInvite(instance.id, true);
-  } catch(error) {
-    try {
-      link = await appProfileManager.getChatInviteLink(instance.chatId);
-    } catch(fallbackError) {
-      console.error('share invite: both exports failed', error, fallbackError);
-      toastNew({langPackKey: 'Error.AnError'});
-      return;
-    }
-  }
-
-  const {default: shareUrlToPeers} = await import('@components/popups/shareUrl');
-  shareUrlToPeers({
-    url: link,
-    multiSelect: true,
-    toastKey: 'InviteLinkSentSingle',
-    toastKeyForMany: 'InviteLinkSentMany'
-  });
-}
-
-function endCall() {
-  if(props.options.mode === 'groupCall') {
-    const {instance} = props.options;
-    if(canManage.value) {
-      props.onClose();
-      void import('@components/confirmationPopup').then(({default: confirmationPopup}) => confirmationPopup({
-        titleLangKey: 'VoiceChat.End.Title',
-        descriptionLangKey: 'VoiceChat.End.Text',
-        className: 'popup-end-video-chat',
-        checkbox: {text: 'VoiceChat.End.Third'},
-        button: {
-          langKey: 'VoiceChat.End.OK',
-          isDanger: true
+function shareInviteLink() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (props.options.mode !== 'groupCall')
+            return;
+        const { instance } = props.options;
+        const { appGroupCallsManager, appProfileManager } = rootScope.managers;
+        let link;
+        try {
+            link = yield appGroupCallsManager.exportGroupCallInvite(instance.id, true);
         }
-      })).then((discard) => {
-        instance.hangUp(!!discard);
-      }).catch(() => {});
-    } else {
-      instance.hangUp(false);
-      props.onClose();
-    }
-    return;
-  }
-
-  props.options.instance.hangUp('phoneCallDiscardReasonHangup');
-  props.onClose();
+        catch (error) {
+            try {
+                link = yield appProfileManager.getChatInviteLink(instance.chatId);
+            }
+            catch (fallbackError) {
+                console.error('share invite: both exports failed', error, fallbackError);
+                toastNew({ langPackKey: 'Error.AnError' });
+                return;
+            }
+        }
+        const { default: shareUrlToPeers } = yield import('@components/popups/shareUrl');
+        shareUrlToPeers({
+            url: link,
+            multiSelect: true,
+            toastKey: 'InviteLinkSentSingle',
+            toastKeyForMany: 'InviteLinkSentMany'
+        });
+    });
 }
-
+function endCall() {
+    if (props.options.mode === 'groupCall') {
+        const { instance } = props.options;
+        if (canManage.value) {
+            props.onClose();
+            void import('@components/confirmationPopup').then(({ default: confirmationPopup }) => confirmationPopup({
+                titleLangKey: 'VoiceChat.End.Title',
+                descriptionLangKey: 'VoiceChat.End.Text',
+                className: 'popup-end-video-chat',
+                checkbox: { text: 'VoiceChat.End.Third' },
+                button: {
+                    langKey: 'VoiceChat.End.OK',
+                    isDanger: true
+                }
+            })).then((discard) => {
+                instance.hangUp(!!discard);
+            }).catch(() => { });
+        }
+        else {
+            instance.hangUp(false);
+            props.onClose();
+        }
+        return;
+    }
+    props.options.instance.hangUp('phoneCallDiscardReasonHangup');
+    props.onClose();
+}
 onMounted(() => {
-  controller.start();
+    controller.start();
 });
-
 onBeforeUnmount(() => controller.dispose());
-
 watch(() => state.microphoneId, (deviceId) => {
-  microphoneMeterOptions.deviceId = deviceId || undefined;
-});
-</script>
+    microphoneMeterOptions.deviceId = deviceId || undefined;
+});</script>
 
 <template lang="pug">
 div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="isGroupCall ? 'group' : 'p2p'")

@@ -1,245 +1,206 @@
-<script setup lang="ts">
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import type {GlobalPrivacySettings} from '@layer';
-import I18n, {type FormatterArguments, type LangPackKey} from '@lib/langPack';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var _a;
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import I18n from '@lib/langPack';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import {getIconContent, default as Icon} from '@components/icon';
-import {hideToast, toastNew} from '@components/toast';
+import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
+import { getIconContent, default as Icon } from '@components/icon';
+import { hideToast, toastNew } from '@components/toast';
 import staticRadioStyles from '@components/staticRadio.module.scss';
 import styles from '@components/sidebarLeft/tabs/privacy/messages/starsRangeInput.module.scss';
-import type {ConfirmationPopupRejectReason} from '@components/confirmationPopup';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
+import { createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
 import rootScope from '@lib/rootScope';
-import {
-  calculateStarsCommissionAndWithdrawalPrice,
-  DEFAULT_STARS_AMOUNT,
-  getStarsRangeState,
-  MessagesPrivacyController,
-  MessagesPrivacyOption,
-  type MessagesPrivacyAppConfig,
-  type MessagesPrivacyManagers,
-  type MessagesPrivacySnapshot,
-  type MessagesPrivacyTabBridge,
-  totalStars,
-  totalUnits,
-  unitsToStars
-} from '@components/vueTabs/privacyMessagesModel';
-import {createMessagesPrivacyManagers} from '@components/vueTabs/privacyMessagesController';
-
-const props = withDefaults(defineProps<{
-  tab: MessagesPrivacyTabBridge,
-  managers?: MessagesPrivacyManagers,
-  premium?: boolean,
-  appConfig?: MessagesPrivacyAppConfig
-}>(), {
-  managers: undefined,
-  premium: undefined,
-  appConfig: undefined
+import { calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars } from '@components/vueTabs/privacyMessagesModel';
+import { createMessagesPrivacyManagers } from '@components/vueTabs/privacyMessagesController';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    managers: { type: Object, required: false, default: undefined },
+    premium: { type: Boolean, required: false, default: undefined },
+    appConfig: { type: Object, required: false, default: undefined }
 });
-
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const managers = props.managers || createMessagesPrivacyManagers();
-const isPremium = ref(props.premium ?? rootScope.getPremium());
-const appConfig = shallowRef<MessagesPrivacyAppConfig>(props.appConfig || {});
+const isPremium = ref((_a = props.premium) !== null && _a !== void 0 ? _a : rootScope.getPremium());
+const appConfig = shallowRef(props.appConfig || {});
 const controller = new MessagesPrivacyController({
-  managers,
-  isPremium: isPremium.value,
-  onSaved: props.tab.onSaved,
-  close: () => props.tab.close()
+    managers,
+    isPremium: isPremium.value,
+    onSaved: props.tab.onSaved,
+    close: () => props.tab.close()
 });
-const snapshot = ref<MessagesPrivacySnapshot>(controller.getSnapshot());
+const snapshot = ref(controller.getSnapshot());
 const languageVersion = ref(0);
-const optionCaptionHost = ref<HTMLDivElement>();
+const optionCaptionHost = ref();
 const isRTL = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.getSnapshot().isRTL;
+    languageVersion.value;
+    return i18nAdapter.getSnapshot().isRTL;
 });
-const starsRange = computed(() =>
-  getStarsRangeState(snapshot.value.draft.stars || DEFAULT_STARS_AMOUNT)
-);
+const starsRange = computed(() => getStarsRangeState(snapshot.value.draft.stars || DEFAULT_STARS_AMOUNT));
 const starsRangeStyle = computed(() => ({
-  '--normalized': starsRange.value.normalized,
-  '--w': starsRange.value.normalized * 100 + '%'
+    '--normalized': starsRange.value.normalized,
+    '--w': starsRange.value.normalized * 100 + '%'
 }));
-const paidPrice = computed(() => calculateStarsCommissionAndWithdrawalPrice(
-  snapshot.value.draft.stars || DEFAULT_STARS_AMOUNT,
-  appConfig.value
-));
+const paidPrice = computed(() => calculateStarsCommissionAndWithdrawalPrice(snapshot.value.draft.stars || DEFAULT_STARS_AMOUNT, appConfig.value));
 const chosenPeersLabel = computed(() => {
-  languageVersion.value;
-  if(!snapshot.value.draft.chosenPeers.length) return i18nAdapter.t('PrivacySettingsController.AddUsers');
-
-  const users = snapshot.value.draft.chosenPeers.filter((peerId) => peerId.isUser()).length;
-  const chats = snapshot.value.draft.chosenPeers.filter((peerId) => peerId.isAnyChat()).length;
-  const labels = [
-    users ? i18nAdapter.t('Users', [users]) : undefined,
-    chats ? i18nAdapter.t('Chats', [chats]) : undefined
-  ].filter((label): label is string => !!label);
-
-  return labels.length === 2 ?
-    labels[0] + I18n.format('AutoDownloadSettings.LastDelimeter', true) + labels[1] :
-    labels[0];
+    languageVersion.value;
+    if (!snapshot.value.draft.chosenPeers.length)
+        return i18nAdapter.t('PrivacySettingsController.AddUsers');
+    const users = snapshot.value.draft.chosenPeers.filter((peerId) => peerId.isUser()).length;
+    const chats = snapshot.value.draft.chosenPeers.filter((peerId) => peerId.isAnyChat()).length;
+    const labels = [
+        users ? i18nAdapter.t('Users', [users]) : undefined,
+        chats ? i18nAdapter.t('Chats', [chats]) : undefined
+    ].filter((label) => !!label);
+    return labels.length === 2 ?
+        labels[0] + I18n.format('AutoDownloadSettings.LastDelimeter', true) + labels[1] :
+        labels[0];
 });
-
 const unsubscribeController = controller.subscribe((nextSnapshot) => {
-  snapshot.value = nextSnapshot;
+    snapshot.value = nextSnapshot;
 });
-
-let saveButton: HTMLButtonElement | undefined;
-
-function t(key: LangPackKey, args?: FormatterArguments) {
-  languageVersion.value;
-  return i18nAdapter.t(key, args);
+let saveButton;
+function t(key, args) {
+    languageVersion.value;
+    return i18nAdapter.t(key, args);
 }
-
-function showPremiumPopup(feature?: 'message_privacy') {
-  void import('@components/popups/premium').then(({default: PopupPremium}) => {
-    PopupPremium.show(feature ? {feature} : {});
-  });
+function showPremiumPopup(feature) {
+    void import('@components/popups/premium').then(({ default: PopupPremium }) => {
+        PopupPremium.show(feature ? { feature } : {});
+    });
 }
-
 function showPremiumError() {
-  toastNew({
-    langPackKey: 'PrivacySettings.Messages.PremiumError',
-    langPackArguments: [anchorCallback(() => {
-      hideToast();
-      showPremiumPopup('message_privacy');
-    })]
-  });
+    toastNew({
+        langPackKey: 'PrivacySettings.Messages.PremiumError',
+        langPackArguments: [anchorCallback(() => {
+                hideToast();
+                showPremiumPopup('message_privacy');
+            })]
+    });
 }
-
 function renderOptionCaption() {
-  const host = optionCaptionHost.value;
-  if(!host || !snapshot.value.ready) return;
-
-  const content = snapshot.value.isPaid ?
-    I18n.format('PaidMessages.ChargeForMessagesDescription', false) :
-    I18n.format('Privacy.MessagesInfo', false, [anchorCallback(() => showPremiumPopup())]);
-  host.replaceChildren(...content as (Node | string)[]);
+    const host = optionCaptionHost.value;
+    if (!host || !snapshot.value.ready)
+        return;
+    const content = snapshot.value.isPaid ?
+        I18n.format('PaidMessages.ChargeForMessagesDescription', false) :
+        I18n.format('Privacy.MessagesInfo', false, [anchorCallback(() => showPremiumPopup())]);
+    host.replaceChildren(...content);
 }
-
-function selectOption(option: MessagesPrivacyOption) {
-  if(!controller.setOption(option)) showPremiumError();
+function selectOption(option) {
+    if (!controller.setOption(option))
+        showPremiumError();
 }
-
-function setStarsFromEvent(event: Event) {
-  const units = (event.currentTarget as HTMLInputElement).valueAsNumber;
-  controller.setStars(unitsToStars(units));
+function setStarsFromEvent(event) {
+    const units = event.currentTarget.valueAsNumber;
+    controller.setStars(unitsToStars(units));
 }
-
 function openExceptions() {
-  if(!snapshot.value.ready || !snapshot.value.isPaid) return;
-
-  props.tab.openException({
-    title: 'PaidMessages.RemoveFee',
-    selectedPeerIds: [...snapshot.value.draft.chosenPeers],
-    selectedExtras: new Set,
-    onSelected: (peerIds) => controller.setChosenPeers(peerIds)
-  });
+    if (!snapshot.value.ready || !snapshot.value.isPaid)
+        return;
+    props.tab.openException({
+        title: 'PaidMessages.RemoveFee',
+        selectedPeerIds: [...snapshot.value.draft.chosenPeers],
+        selectedExtras: new Set,
+        onSelected: (peerIds) => controller.setChosenPeers(peerIds)
+    });
 }
-
 function updateSaveButton() {
-  if(!saveButton) return;
-
-  saveButton.classList.toggle('hide', !snapshot.value.hasChanges);
-  saveButton.disabled = snapshot.value.saving;
-  saveButton.setAttribute('aria-label', t('Save'));
+    if (!saveButton)
+        return;
+    saveButton.classList.toggle('hide', !snapshot.value.hasChanges);
+    saveButton.disabled = snapshot.value.saving;
+    saveButton.setAttribute('aria-label', t('Save'));
 }
-
-async function confirmClose() {
-  if(!snapshot.value.hasChanges) return;
-
-  const saveButtonOptions = {langKey: 'Save' as const};
-  try {
-    const {default: confirmationPopup} = await import('@components/confirmationPopup');
-    await confirmationPopup({
-      titleLangKey: 'UnsavedChanges',
-      descriptionLangKey: 'UnsavedChangesDescription.Privacy',
-      button: saveButtonOptions,
-      buttons: [
-        saveButtonOptions,
-        {isCancel: true, langKey: 'Discard'}
-      ],
-      rejectWithReason: true
+function confirmClose() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!snapshot.value.hasChanges)
+            return;
+        const saveButtonOptions = { langKey: 'Save' };
+        try {
+            const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+            yield confirmationPopup({
+                titleLangKey: 'UnsavedChanges',
+                descriptionLangKey: 'UnsavedChangesDescription.Privacy',
+                button: saveButtonOptions,
+                buttons: [
+                    saveButtonOptions,
+                    { isCancel: true, langKey: 'Discard' }
+                ],
+                rejectWithReason: true
+            });
+        }
+        catch (reason) {
+            const rejectReason = reason;
+            if (rejectReason === 'closed')
+                throw new Error();
+            return;
+        }
+        yield controller.save();
+        return true;
     });
-  } catch(reason) {
-    const rejectReason = reason as ConfirmationPopupRejectReason;
-    if(rejectReason === 'closed') throw new Error();
-    return;
-  }
-
-  await controller.save();
-  return true;
 }
-
-function animateOpacity(element: Element, from: number, to: number, duration: number) {
-  return element.animate({opacity: [from, to]}, {duration}).finished.then(() => {});
+function animateOpacity(element, from, to, duration) {
+    return element.animate({ opacity: [from, to] }, { duration }).finished.then(() => { });
 }
-
-function onPaidEnter(element: Element, done: () => void) {
-  element.animate({opacity: [0, 1]}, {duration: 120}).finished.then(() => done());
+function onPaidEnter(element, done) {
+    element.animate({ opacity: [0, 1] }, { duration: 120 }).finished.then(() => done());
 }
-
-function onPaidLeave(element: Element, done: () => void) {
-  void animateOpacity(element, 1, 0, 120).then(() => done());
+function onPaidLeave(element, done) {
+    void animateOpacity(element, 1, 0, 120).then(() => done());
 }
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
-  void nextTick(renderOptionCaption);
+    languageVersion.value++;
+    void nextTick(renderOptionCaption);
 }, lifecycle);
-
 subscribeToRootScopeEvent('premium_toggle', (value) => {
-  isPremium.value = value;
-  controller.setPremium(value);
+    isPremium.value = value;
+    controller.setPremium(value);
 }, lifecycle);
-
 watch([
-  () => snapshot.value.hasChanges,
-  () => snapshot.value.saving,
-  () => languageVersion.value
-], updateSaveButton, {immediate: true});
+    () => snapshot.value.hasChanges,
+    () => snapshot.value.saving,
+    () => languageVersion.value
+], updateSaveButton, { immediate: true });
 watch([
-  () => snapshot.value.ready,
-  () => snapshot.value.isPaid,
-  () => languageVersion.value
+    () => snapshot.value.ready,
+    () => snapshot.value.isPaid,
+    () => languageVersion.value
 ], () => void nextTick(renderOptionCaption));
-
 onMounted(() => {
-  props.tab.container.classList.add('privacy-tab', 'privacy-messages');
-
-  saveButton = document.createElement('button');
-  saveButton.type = 'button';
-  saveButton.className = 'btn-icon blue';
-  saveButton.dataset.testid = 'privacy-messages-save';
-  saveButton.append(Icon('check'));
-  saveButton.addEventListener('click', () => void controller.save());
-  props.tab.header.append(saveButton);
-  props.tab.setConfirmationGuard(confirmClose);
-  updateSaveButton();
-
-  if(!props.appConfig && managers.getAppConfig) {
-    void Promise.resolve(managers.getAppConfig()).then((nextConfig) => {
-      if(!lifecycle.disposed) appConfig.value = nextConfig || {};
-    });
-  }
+    props.tab.container.classList.add('privacy-tab', 'privacy-messages');
+    saveButton = document.createElement('button');
+    saveButton.type = 'button';
+    saveButton.className = 'btn-icon blue';
+    saveButton.dataset.testid = 'privacy-messages-save';
+    saveButton.append(Icon('check'));
+    saveButton.addEventListener('click', () => void controller.save());
+    props.tab.header.append(saveButton);
+    props.tab.setConfirmationGuard(confirmClose);
+    updateSaveButton();
+    if (!props.appConfig && managers.getAppConfig) {
+        void Promise.resolve(managers.getAppConfig()).then((nextConfig) => {
+            if (!lifecycle.disposed)
+                appConfig.value = nextConfig || {};
+        });
+    }
 });
-
 onBeforeUnmount(() => {
-  props.tab.setConfirmationGuard();
-  saveButton?.remove();
-  unsubscribeController();
-  controller.destroy();
-  lifecycle.dispose();
-  props.tab.container.classList.remove('privacy-tab', 'privacy-messages');
-});
-</script>
+    props.tab.setConfirmationGuard();
+    saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
+    unsubscribeController();
+    controller.destroy();
+    lifecycle.dispose();
+    props.tab.container.classList.remove('privacy-tab', 'privacy-messages');
+});</script>
 
 <template lang="pug">
 div.privacy-tab-content.privacy-messages-content(

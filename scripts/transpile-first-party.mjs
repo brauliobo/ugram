@@ -108,7 +108,7 @@ function formatDiagnostic(diagnostic, sourceFile, filePath) {
   };
 }
 
-export function transpileSource(source, filePath) {
+export function transpileSource(source, filePath, compilerOptions = {}) {
   const sourceFile = ts.createSourceFile(
     filePath,
     source,
@@ -117,7 +117,7 @@ export function transpileSource(source, filePath) {
     filePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   );
   const result = ts.transpileModule(source, {
-    compilerOptions: TRANSPILE_OPTIONS,
+    compilerOptions: {...TRANSPILE_OPTIONS, ...compilerOptions},
     fileName: filePath,
     reportDiagnostics: true
   });

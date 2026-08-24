@@ -1,22 +1,27 @@
-<script setup lang="ts">
-import {onMounted, onUnmounted, ref} from 'vue';
-
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { onMounted, onUnmounted, ref } from 'vue';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
-import {IS_MOBILE_SAFARI} from '@environment/userAgent';
+import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import loadFonts from '@helpers/dom/loadFonts';
-import {doubleRaf} from '@helpers/schedulers';
+import { doubleRaf } from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import themeController from '@helpers/themeController';
-import {getIconContent} from '@components/icon';
-import {changeAccount} from '@lib/accounts/changeAccount';
-import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
-import {getValidatedAccount} from '@lib/accounts/getValidatedAccount';
+import { getIconContent } from '@components/icon';
+import { changeAccount } from '@lib/accounts/changeAccount';
+import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
+import { getValidatedAccount } from '@lib/accounts/getValidatedAccount';
 import sessionStorage from '@lib/sessionStorage';
-
-import {bootstrapIm} from '@/pages/bootstrapIm';
-import {navigateAuth, subscribeAuthNavigation} from '@/pages/authFlow';
+import { bootstrapIm } from '@/pages/bootstrapIm';
+import { navigateAuth, subscribeAuthNavigation } from '@/pages/authFlow';
 import styles from '@/pages/authFlow.module.scss';
-import type {CardSpec} from '@/pages/authFlow';
 import AuthCodeCard from '@/vue/auth/AuthCodeCard.vue';
 import EmailRecoverCard from '@/vue/auth/EmailRecoverCard.vue';
 import PasswordCard from '@/vue/auth/PasswordCard.vue';
@@ -24,91 +29,87 @@ import SignImportCard from '@/vue/auth/SignImportCard.vue';
 import SignInCard from '@/vue/auth/SignInCard.vue';
 import SignQRCard from '@/vue/auth/SignQRCard.vue';
 import SignUpCard from '@/vue/auth/SignUpCard.vue';
-
-const props = defineProps<{
-  initialCard: CardSpec
-}>();
-
-const card = ref<CardSpec>(props.initialCard);
-const hostEl = ref<HTMLDivElement | null>(null);
-const hostOpacity = ref<string | number>(0);
+const props = defineProps({
+    initialCard: { type: null, required: true }
+});
+const card = ref(props.initialCard);
+const hostEl = ref(null);
+const hostOpacity = ref(0);
 const showBackButton = getCurrentAccount() !== 1;
 const backIcon = getIconContent('back');
 const themeIcon = getIconContent('darkmode_filled');
-
-let unsubscribeNavigation: (() => void) | undefined;
-
-function navigate(spec: CardSpec) {
-  navigateAuth(spec);
+let unsubscribeNavigation;
+function navigate(spec) {
+    navigateAuth(spec);
 }
-
-async function back() {
-  await sessionStorage.set({should_animate_main: 1});
-  const previousAccount = getValidatedAccount(await sessionStorage.get('previous_account'));
-  await sessionStorage.delete('previous_account');
-
-  const host = hostEl.value;
-  if(host) {
-    host.classList.add(styles.hostExit);
-    await doubleRaf();
-    host.classList.add(styles.hostExiting);
-    await pause(200);
-  }
-
-  changeAccount(previousAccount);
+function back() {
+    return __awaiter(this, void 0, void 0, function* () {
+        yield sessionStorage.set({ should_animate_main: 1 });
+        const previousAccount = getValidatedAccount(yield sessionStorage.get('previous_account'));
+        yield sessionStorage.delete('previous_account');
+        const host = hostEl.value;
+        if (host) {
+            host.classList.add(styles.hostExit);
+            yield doubleRaf();
+            host.classList.add(styles.hostExiting);
+            yield pause(200);
+        }
+        changeAccount(previousAccount);
+    });
 }
-
-async function toIm() {
-  hostEl.value?.classList.add(styles.leaving);
-  await bootstrapIm();
+function toIm() {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a;
+        (_a = hostEl.value) === null || _a === void 0 ? void 0 : _a.classList.add(styles.leaving);
+        yield bootstrapIm();
+    });
 }
-
-function toggleTheme(event: MouseEvent) {
-  const target = event.currentTarget as HTMLElement;
-  const icon = target.querySelector('.tgico') ?? target;
-  const rect = icon.getBoundingClientRect();
-  themeController.switchTheme(undefined, {
-    x: rect.left + rect.width / 2,
-    y: rect.top + rect.height / 2
-  });
+function toggleTheme(event) {
+    var _a;
+    const target = event.currentTarget;
+    const icon = (_a = target.querySelector('.tgico')) !== null && _a !== void 0 ? _a : target;
+    const rect = icon.getBoundingClientRect();
+    themeController.switchTheme(undefined, {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2
+    });
 }
-
-async function runEnterSequence() {
-  const fontsPromise = loadFonts();
-  const shouldAnimate = await sessionStorage.get('should_animate_auth');
-  const host = hostEl.value;
-  if(!host) return;
-
-  if(shouldAnimate) {
-    await sessionStorage.delete('should_animate_auth');
-    host.classList.add(styles.hostEnter);
-  }
-
-  await fontsPromise;
-  if(!hostEl.value) return;
-  host.style.opacity = '';
-  hostOpacity.value = '';
-
-  if(!shouldAnimate) return;
-
-  await pause(20);
-  await doubleRaf();
-  if(!hostEl.value) return;
-  host.classList.add(styles.hostEntering);
-  await pause(1000);
-  if(!hostEl.value) return;
-  host.classList.remove(styles.hostEnter, styles.hostEntering);
+function runEnterSequence() {
+    return __awaiter(this, void 0, void 0, function* () {
+        const fontsPromise = loadFonts();
+        const shouldAnimate = yield sessionStorage.get('should_animate_auth');
+        const host = hostEl.value;
+        if (!host)
+            return;
+        if (shouldAnimate) {
+            yield sessionStorage.delete('should_animate_auth');
+            host.classList.add(styles.hostEnter);
+        }
+        yield fontsPromise;
+        if (!hostEl.value)
+            return;
+        host.style.opacity = '';
+        hostOpacity.value = '';
+        if (!shouldAnimate)
+            return;
+        yield pause(20);
+        yield doubleRaf();
+        if (!hostEl.value)
+            return;
+        host.classList.add(styles.hostEntering);
+        yield pause(1000);
+        if (!hostEl.value)
+            return;
+        host.classList.remove(styles.hostEnter, styles.hostEntering);
+    });
 }
-
 onMounted(() => {
-  unsubscribeNavigation = subscribeAuthNavigation((spec) => {
-    card.value = spec;
-  });
-  void runEnterSequence();
+    unsubscribeNavigation = subscribeAuthNavigation((spec) => {
+        card.value = spec;
+    });
+    void runEnterSequence();
 });
-
-onUnmounted(() => unsubscribeNavigation?.());
-</script>
+onUnmounted(() => unsubscribeNavigation === null || unsubscribeNavigation === void 0 ? void 0 : unsubscribeNavigation());</script>
 
 <template lang="pug">
 div#auth-pages.whole(:class="styles.host" ref="hostEl" :style="{opacity: hostOpacity}")

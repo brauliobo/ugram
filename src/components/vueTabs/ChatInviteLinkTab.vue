@@ -1,111 +1,96 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import {copyTextToClipboard} from '@helpers/clipboard';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import type {ChatInviteLinkManagers, ChatInviteLinkNavigation, ChatInviteLinkPayload, ChatInviteLinkSnapshot, ChatInviteLinkTabBridge} from '@components/vueTabs/inviteLinksModel';
-import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
-
-const props = defineProps<{
-  tab: ChatInviteLinkTabBridge,
-  payload: ChatInviteLinkPayload,
-  managers?: ChatInviteLinkManagers,
-  navigation?: ChatInviteLinkNavigation
-}>();
-
+<script setup>import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { copyTextToClipboard } from '@helpers/clipboard';
+import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import { createChatInviteLinkController } from '@components/vueTabs/inviteLinksModel';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    managers: { type: Object, required: false },
+    navigation: { type: Object, required: false }
+});
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
-const managers: ChatInviteLinkManagers = props.managers || {
-  appChatsManager: managerAccess!.get('appChatsManager'),
-  appChatInvitesManager: managerAccess!.get('appChatInvitesManager')
+const managers = props.managers || {
+    appChatsManager: managerAccess.get('appChatsManager'),
+    appChatInvitesManager: managerAccess.get('appChatInvitesManager')
 };
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref<ChatInviteLinkSnapshot>({rows: [], isLoading: false, isEnd: false, query: ''});
+const snapshot = ref({ rows: [], isLoading: false, isEnd: false, query: '' });
 const query = ref('');
-let unsubscribe: (() => void) | undefined;
-
-function t(key: LangPackKey, args?: Parameters<typeof i18nAdapter.t>[1]) {
-  languageVersion.value;
-  return i18nAdapter.t(key, args);
+let unsubscribe;
+function t(key, args) {
+    languageVersion.value;
+    return i18nAdapter.t(key, args);
 }
-
 const controller = createChatInviteLinkController({
-  payload: props.payload,
-  managers,
-  navigation: props.navigation,
-  onError: (error) => console.error('chat invite link error', error)
+    payload: props.payload,
+    managers,
+    navigation: props.navigation,
+    onError: (error) => console.error('chat invite link error', error)
 });
-
 const isRequested = computed(() => !!props.payload.chatInvite.requested);
-
-function openPeer(peerId: PeerId) {
-  void props.navigation?.openPeer?.(peerId);
+function openPeer(peerId) {
+    var _a, _b;
+    void ((_b = (_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openPeer) === null || _b === void 0 ? void 0 : _b.call(_a, peerId));
 }
-
 function copyLink() {
-  copyTextToClipboard(props.payload.chatInvite.link);
-  void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: 'LinkCopied'}));
+    copyTextToClipboard(props.payload.chatInvite.link);
+    void import('@components/toast').then(({ toastNew }) => toastNew({ langPackKey: 'LinkCopied' }));
 }
-
 function shareLink() {
-  if(props.payload.actions?.shareLink) {
-    void props.payload.actions.shareLink(props.payload.chatInvite);
-    return;
-  }
-  copyLink();
+    var _a;
+    if ((_a = props.payload.actions) === null || _a === void 0 ? void 0 : _a.shareLink) {
+        void props.payload.actions.shareLink(props.payload.chatInvite);
+        return;
+    }
+    copyLink();
 }
-
 function editLink() {
-  if(props.payload.actions?.editLink) {
-    void props.payload.actions.editLink(props.payload.chatInvite);
-    return;
-  }
-  void props.navigation?.openEditor?.(props.payload.chatInvite);
+    var _a, _b, _c;
+    if ((_a = props.payload.actions) === null || _a === void 0 ? void 0 : _a.editLink) {
+        void props.payload.actions.editLink(props.payload.chatInvite);
+        return;
+    }
+    void ((_c = (_b = props.navigation) === null || _b === void 0 ? void 0 : _b.openEditor) === null || _c === void 0 ? void 0 : _c.call(_b, props.payload.chatInvite));
 }
-
 function revokeLink() {
-  void props.payload.actions?.revokeLink?.(props.payload.chatInvite);
+    var _a, _b;
+    void ((_b = (_a = props.payload.actions) === null || _a === void 0 ? void 0 : _a.revokeLink) === null || _b === void 0 ? void 0 : _b.call(_a, props.payload.chatInvite));
 }
-
 function deleteLink() {
-  void props.payload.actions?.deleteLink?.(props.payload.chatInvite);
+    var _a, _b;
+    void ((_b = (_a = props.payload.actions) === null || _a === void 0 ? void 0 : _a.deleteLink) === null || _b === void 0 ? void 0 : _b.call(_a, props.payload.chatInvite));
 }
-
 function loadMore() {
-  void controller.loadMore();
+    void controller.loadMore();
 }
-
 function search() {
-  void controller.load(query.value);
+    void controller.load(query.value);
 }
-
-function toggleRequest(peerId: PeerId, approved: boolean) {
-  void controller.toggleRequest(peerId, approved);
+function toggleRequest(peerId, approved) {
+    void controller.toggleRequest(peerId, approved);
 }
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
 onMounted(() => {
-  props.tab.container.classList.add('edit-peer-container', 'chat-invite-link-container');
-  if(props.tab.title && props.payload.chatInvite.title) {
-    props.tab.title.replaceChildren(document.createTextNode(props.payload.chatInvite.title));
-  }
-  unsubscribe = controller.subscribe((nextSnapshot) => {
-    snapshot.value = nextSnapshot;
-  });
-  if(props.payload.chatInvite.usage || props.payload.chatInvite.requested) void controller.load();
+    props.tab.container.classList.add('edit-peer-container', 'chat-invite-link-container');
+    if (props.tab.title && props.payload.chatInvite.title) {
+        props.tab.title.replaceChildren(document.createTextNode(props.payload.chatInvite.title));
+    }
+    unsubscribe = controller.subscribe((nextSnapshot) => {
+        snapshot.value = nextSnapshot;
+    });
+    if (props.payload.chatInvite.usage || props.payload.chatInvite.requested)
+        void controller.load();
 });
-
 onBeforeUnmount(() => {
-  unsubscribe?.();
-  controller.dispose();
-  props.tab.container.classList.remove('edit-peer-container', 'chat-invite-link-container');
-  lifecycle.dispose();
-});
-</script>
+    unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
+    controller.dispose();
+    props.tab.container.classList.remove('edit-peer-container', 'chat-invite-link-container');
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.chat-invite-link-tab(data-testid="chat-invite-link-tab")

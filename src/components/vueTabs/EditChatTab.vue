@@ -1,140 +1,134 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ButtonIcon from '@components/buttonIcon';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import type {EditChatManagers, EditChatNavigation, EditChatPayload, EditChatTabBridge, EditChatSnapshot} from '@components/vueTabs/editChatModel';
-import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
-
-const props = defineProps<{
-  tab: EditChatTabBridge,
-  payload: EditChatPayload,
-  managers?: EditChatManagers,
-  navigation?: EditChatNavigation,
-  onDelete?: () => MaybePromise<void>
-}>();
-
+import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import { canSaveEditChat, createEditChatController } from '@components/vueTabs/editChatModel';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    managers: { type: Object, required: false },
+    navigation: { type: Object, required: false },
+    onDelete: { type: Function, required: false }
+});
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
-const managers: EditChatManagers = props.managers || {
-  appChatsManager: managerAccess!.get('appChatsManager'),
-  appProfileManager: managerAccess!.get('appProfileManager')
+const managers = props.managers || {
+    appChatsManager: managerAccess.get('appChatsManager'),
+    appProfileManager: managerAccess.get('appProfileManager')
 };
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref<EditChatSnapshot>({
-  status: 'loading',
-  isLoading: true,
-  isSaving: false,
-  chatId: props.payload.chatId,
-  title: '',
-  about: '',
-  isBroadcast: false,
-  isChannel: false,
-  isForum: false,
-  canChangeInfo: false,
-  canChangeType: false,
-  canManageInviteLinks: false,
-  canDeleteChat: false,
-  canInviteUsers: false,
-  isAdmin: false,
-  showTopics: false,
-  topics: false,
-  autotranslation: false,
-  signatures: false,
-  signatureProfiles: false,
-  chatHistory: false
+const snapshot = ref({
+    status: 'loading',
+    isLoading: true,
+    isSaving: false,
+    chatId: props.payload.chatId,
+    title: '',
+    about: '',
+    isBroadcast: false,
+    isChannel: false,
+    isForum: false,
+    canChangeInfo: false,
+    canChangeType: false,
+    canManageInviteLinks: false,
+    canDeleteChat: false,
+    canInviteUsers: false,
+    isAdmin: false,
+    showTopics: false,
+    topics: false,
+    autotranslation: false,
+    signatures: false,
+    signatureProfiles: false,
+    chatHistory: false
 });
-let saveButton: HTMLButtonElement | undefined;
-let unsubscribe: (() => void) | undefined;
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+let saveButton;
+let unsubscribe;
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
 const controller = createEditChatController({
-  payload: props.payload,
-  managers,
-  onError: (error) => console.error('edit chat error', error)
+    payload: props.payload,
+    managers,
+    onError: (error) => console.error('edit chat error', error)
 });
-
 const canSave = computed(() => canSaveEditChat(snapshot.value));
-
-function onTitleInput(event: Event) {
-  controller.setTitle((event.target as HTMLInputElement).value);
+function onTitleInput(event) {
+    controller.setTitle(event.target.value);
 }
-
-function onAboutInput(event: Event) {
-  controller.setAbout((event.target as HTMLTextAreaElement).value);
+function onAboutInput(event) {
+    controller.setAbout(event.target.value);
 }
-
 function updateSaveButton() {
-  if(!saveButton) return;
-  saveButton.classList.toggle('hide', !canSave.value);
-  saveButton.disabled = snapshot.value.isSaving || !canSave.value;
-  saveButton.setAttribute('aria-label', t('Save'));
+    if (!saveButton)
+        return;
+    saveButton.classList.toggle('hide', !canSave.value);
+    saveButton.disabled = snapshot.value.isSaving || !canSave.value;
+    saveButton.setAttribute('aria-label', t('Save'));
 }
-
-async function save() {
-  if(!canSave.value) return;
-  const saved = await controller.save();
-  if(saved) props.tab.close();
+function save() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!canSave.value)
+            return;
+        const saved = yield controller.save();
+        if (saved)
+            props.tab.close();
+    });
 }
-
 function openInviteLinks() {
-  void props.navigation?.openInviteLinks?.(props.payload.chatId);
+    var _a, _b;
+    void ((_b = (_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openInviteLinks) === null || _b === void 0 ? void 0 : _b.call(_a, props.payload.chatId));
 }
-
 function openChatType() {
-  if(snapshot.value.chatFull) void props.navigation?.openChatType?.(props.payload.chatId, snapshot.value.chatFull);
+    var _a, _b;
+    if (snapshot.value.chatFull)
+        void ((_b = (_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openChatType) === null || _b === void 0 ? void 0 : _b.call(_a, props.payload.chatId, snapshot.value.chatFull));
 }
-
-function toggleTopics(value: boolean) {
-  void controller.toggleTopics(value);
+function toggleTopics(value) {
+    void controller.toggleTopics(value);
 }
-
-function toggleAutotranslation(value: boolean) {
-  void controller.toggleAutotranslation(value);
+function toggleAutotranslation(value) {
+    void controller.toggleAutotranslation(value);
 }
-
-function toggleSignatures(value: boolean) {
-  void controller.toggleSignatures(value, snapshot.value.signatureProfiles);
+function toggleSignatures(value) {
+    void controller.toggleSignatures(value, snapshot.value.signatureProfiles);
 }
-
-function toggleProfiles(value: boolean) {
-  void controller.toggleSignatures(snapshot.value.signatures, value);
+function toggleProfiles(value) {
+    void controller.toggleSignatures(snapshot.value.signatures, value);
 }
-
-function toggleHistory(value: boolean) {
-  void controller.toggleChatHistory(value);
+function toggleHistory(value) {
+    void controller.toggleChatHistory(value);
 }
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
 onMounted(() => {
-  props.tab.container.classList.add('edit-peer-container', 'edit-group-container');
-  saveButton = ButtonIcon('check blue', {noRipple: true});
-  saveButton.dataset.testid = 'edit-chat-save';
-  saveButton.addEventListener('click', () => void save());
-  props.tab.header.append(saveButton);
-  unsubscribe = controller.subscribe((nextSnapshot) => {
-    snapshot.value = nextSnapshot;
-    updateSaveButton();
-  });
-  void controller.load();
+    props.tab.container.classList.add('edit-peer-container', 'edit-group-container');
+    saveButton = ButtonIcon('check blue', { noRipple: true });
+    saveButton.dataset.testid = 'edit-chat-save';
+    saveButton.addEventListener('click', () => void save());
+    props.tab.header.append(saveButton);
+    unsubscribe = controller.subscribe((nextSnapshot) => {
+        snapshot.value = nextSnapshot;
+        updateSaveButton();
+    });
+    void controller.load();
 });
-
 onBeforeUnmount(() => {
-  unsubscribe?.();
-  saveButton?.remove();
-  controller.dispose();
-  props.tab.container.classList.remove('edit-peer-container', 'edit-group-container');
-  lifecycle.dispose();
-});
-</script>
+    unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
+    saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
+    controller.dispose();
+    props.tab.container.classList.remove('edit-peer-container', 'edit-group-container');
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === 'ready'")

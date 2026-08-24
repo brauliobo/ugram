@@ -1,81 +1,51 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
+<script setup>import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import debounce from '@helpers/schedulers/debounce';
-import {
-  createAdapterLifecycle,
-  createAppSettingsAdapter,
-  createI18nAdapter
-} from '@/vue/adapters';
-import {
-  formatAutoDownloadSize,
-  type AutoDownloadKind
-} from '@components/vueTabs/dataStorageModel';
-import {
-  AUTO_DOWNLOAD_KIND_TITLES,
-  AUTO_DOWNLOAD_PEER_OPTIONS,
-  getAutoDownloadFileSize,
-  getAutoDownloadFileSizeProgress,
-  setAutoDownloadPeerType
-} from '@components/vueTabs/autoDownloadModel';
-
-const props = defineProps<{kind: AutoDownloadKind}>();
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
+import { formatAutoDownloadSize } from '@components/vueTabs/dataStorageModel';
+import { AUTO_DOWNLOAD_KIND_TITLES, AUTO_DOWNLOAD_PEER_OPTIONS, getAutoDownloadFileSize, getAutoDownloadFileSizeProgress, setAutoDownloadPeerType } from '@components/vueTabs/autoDownloadModel';
+const props = defineProps({
+    kind: { type: String, required: true }
+});
 const kind = props.kind;
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
-
-settingsAdapter.subscribe(({settings: nextSettings}) => {
-  settings.value = nextSettings;
+settingsAdapter.subscribe(({ settings: nextSettings }) => {
+    settings.value = nextSettings;
 }, lifecycle);
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
 const peerSettings = computed(() => settings.value.autoDownload[kind]);
 const fileSizeMax = computed(() => settings.value.autoDownloadNew.file_size_max);
 const fileSizeProgress = computed(() => getAutoDownloadFileSizeProgress(fileSizeMax.value));
-
-function t(key: LangPackKey, args?: Parameters<typeof i18nAdapter.t>[1]) {
-  languageVersion.value;
-  return i18nAdapter.t(key, args);
+function t(key, args) {
+    languageVersion.value;
+    return i18nAdapter.t(key, args);
 }
-
-function getChecked(event: Event) {
-  return (event.currentTarget as HTMLInputElement).checked;
+function getChecked(event) {
+    return event.currentTarget.checked;
 }
-
-function setPeerType(key: keyof typeof peerSettings.value, enabled: boolean) {
-  const next = setAutoDownloadPeerType(peerSettings.value, key, enabled);
-  void settingsAdapter.setPath(['autoDownload', kind], next);
-  settings.value = settingsAdapter.getSnapshot();
+function setPeerType(key, enabled) {
+    const next = setAutoDownloadPeerType(peerSettings.value, key, enabled);
+    void settingsAdapter.setPath(['autoDownload', kind], next);
+    settings.value = settingsAdapter.getSnapshot();
 }
-
-const debouncedSaveFileSize = debounce((sizeMax: number) => {
-  return settingsAdapter.setPath(['autoDownloadNew', 'file_size_max'], sizeMax);
+const debouncedSaveFileSize = debounce((sizeMax) => {
+    return settingsAdapter.setPath(['autoDownloadNew', 'file_size_max'], sizeMax);
 }, 200, false, true);
-
-function setFileSizeProgress(event: Event) {
-  const progress = (event.currentTarget as HTMLInputElement).valueAsNumber;
-  const sizeMax = getAutoDownloadFileSize(progress);
-  settings.value = {
-    ...settings.value,
-    autoDownloadNew: {
-      ...settings.value.autoDownloadNew,
-      file_size_max: sizeMax
-    }
-  };
-  void debouncedSaveFileSize(sizeMax);
+function setFileSizeProgress(event) {
+    const progress = event.currentTarget.valueAsNumber;
+    const sizeMax = getAutoDownloadFileSize(progress);
+    settings.value = Object.assign(Object.assign({}, settings.value), { autoDownloadNew: Object.assign(Object.assign({}, settings.value.autoDownloadNew), { file_size_max: sizeMax }) });
+    void debouncedSaveFileSize(sizeMax);
 }
-
 onBeforeUnmount(() => {
-  debouncedSaveFileSize.clearTimeout();
-  lifecycle.dispose();
-});
-</script>
+    debouncedSaveFileSize.clearTimeout();
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.auto-download-settings(:data-testid="'auto-download-' + kind + '-settings'")

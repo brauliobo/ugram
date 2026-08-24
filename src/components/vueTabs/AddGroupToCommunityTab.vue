@@ -1,115 +1,92 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import type {Chat, User} from '@layer';
-import type {LangPackKey} from '@lib/langPack';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import type {
-  AddGroupController,
-  AddGroupSnapshot,
-  AddGroupToCommunityPayload,
-  CommunityManagementManagers,
-  CommunityManagementTabBridge,
-  CommunityNavigation
-} from '@components/vueTabs/communityManagementModel';
-import {createAddGroupController, getCommunityPeerPresentation} from '@components/vueTabs/communityManagementModel';
-import type {CommunityManagementBridge} from '@components/vueTabs/communityManagementBridge';
-
-const props = defineProps<{
-  tab: CommunityManagementTabBridge,
-  payload: AddGroupToCommunityPayload,
-  managers: CommunityManagementManagers,
-  bridge: CommunityManagementBridge,
-  navigation: CommunityNavigation,
-  peer?: Chat | User
-}>();
-
+<script setup>import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import { createAddGroupController, getCommunityPeerPresentation } from '@components/vueTabs/communityManagementModel';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    payload: { type: Object, required: true },
+    managers: { type: Object, required: true },
+    bridge: { type: Object, required: true },
+    navigation: { type: Object, required: true },
+    peer: { type: Object, required: false }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const avatarHost = ref<HTMLDivElement>();
-const communitiesHost = ref<HTMLDivElement>();
-const snapshot = ref<AddGroupSnapshot>({
-  communities: [],
-  isLoading: true,
-  isReady: false
+const avatarHost = ref();
+const communitiesHost = ref();
+const snapshot = ref({
+    communities: [],
+    isLoading: true,
+    isReady: false
 });
 const presentation = computed(() => getCommunityPeerPresentation(props.peer));
-let avatarCleanup: (() => void) | undefined;
-let communitiesCleanup: (() => void) | undefined;
-let controller: AddGroupController;
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+let avatarCleanup;
+let communitiesCleanup;
+let controller;
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
 function renderAvatar() {
-  avatarCleanup?.();
-  if(!avatarHost.value) return;
-  avatarCleanup = props.bridge.renderAvatar({
-    target: avatarHost.value,
-    peerId: props.payload.peerId,
-    title: t('Community.Title'),
-    size: 90
-  });
-}
-
-function renderCommunities() {
-  communitiesCleanup?.();
-  if(!communitiesHost.value || !snapshot.value.isReady) return;
-  communitiesCleanup = props.bridge.renderCommunityList({
-    target: communitiesHost.value,
-    communities: snapshot.value.communities,
-    middleware: props.tab.middleware,
-    onClick: (community) => {
-      void props.navigation.openCommunityChatSettings?.({
-        communityId: community.id.toChatId(),
+    avatarCleanup === null || avatarCleanup === void 0 ? void 0 : avatarCleanup();
+    if (!avatarHost.value)
+        return;
+    avatarCleanup = props.bridge.renderAvatar({
+        target: avatarHost.value,
         peerId: props.payload.peerId,
-        mode: 'add',
-        initialVisibility: 'visible',
-        returnToEditChat: true
-      });
-    }
-  });
+        title: t('Community.Title'),
+        size: 90
+    });
 }
-
+function renderCommunities() {
+    communitiesCleanup === null || communitiesCleanup === void 0 ? void 0 : communitiesCleanup();
+    if (!communitiesHost.value || !snapshot.value.isReady)
+        return;
+    communitiesCleanup = props.bridge.renderCommunityList({
+        target: communitiesHost.value,
+        communities: snapshot.value.communities,
+        middleware: props.tab.middleware,
+        onClick: (community) => {
+            var _a, _b;
+            void ((_b = (_a = props.navigation).openCommunityChatSettings) === null || _b === void 0 ? void 0 : _b.call(_a, {
+                communityId: community.id.toChatId(),
+                peerId: props.payload.peerId,
+                mode: 'add',
+                initialVisibility: 'visible',
+                returnToEditChat: true
+            }));
+        }
+    });
+}
 function openCreate() {
-  void props.navigation.openCreateCommunity?.(props.payload.peerId);
+    var _a, _b;
+    void ((_b = (_a = props.navigation).openCreateCommunity) === null || _b === void 0 ? void 0 : _b.call(_a, props.payload.peerId));
 }
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
 watch(presentation, (next) => {
-  props.tab.title.replaceChildren(document.createTextNode(t(next.titleKey)));
-  renderAvatar();
-}, {immediate: true});
-watch(
-  [communitiesHost, () => snapshot.value.isReady, () => snapshot.value.communities],
-  renderCommunities,
-  {deep: true, flush: 'post'}
-);
-
+    props.tab.title.replaceChildren(document.createTextNode(t(next.titleKey)));
+    renderAvatar();
+}, { immediate: true });
+watch([communitiesHost, () => snapshot.value.isReady, () => snapshot.value.communities], renderCommunities, { deep: true, flush: 'post' });
 onMounted(() => {
-  controller = createAddGroupController({
-    managers: props.managers.appCommunitiesManager,
-    profileManager: props.managers.appProfileManager
-  });
-  lifecycle.onDispose(controller.subscribe((next) => {
-    snapshot.value = next;
-  }));
-  void controller.load().catch((error) => console.error('load joined communities error', error));
-  renderAvatar();
+    controller = createAddGroupController({
+        managers: props.managers.appCommunitiesManager,
+        profileManager: props.managers.appProfileManager
+    });
+    lifecycle.onDispose(controller.subscribe((next) => {
+        snapshot.value = next;
+    }));
+    void controller.load().catch((error) => console.error('load joined communities error', error));
+    renderAvatar();
 });
-
 onBeforeUnmount(() => {
-  avatarCleanup?.();
-  communitiesCleanup?.();
-  controller?.dispose();
-  lifecycle.dispose();
-});
-</script>
+    avatarCleanup === null || avatarCleanup === void 0 ? void 0 : avatarCleanup();
+    communitiesCleanup === null || communitiesCleanup === void 0 ? void 0 : communitiesCleanup();
+    controller === null || controller === void 0 ? void 0 : controller.dispose();
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.community-add-group-tab(data-testid="community-add-group-tab" :data-ready="snapshot.isReady ? 'true' : 'false'")

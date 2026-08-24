@@ -1,170 +1,152 @@
-<script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref} from 'vue';
-import type {Middleware} from '@helpers/middleware';
-import type {ConnectedBot} from '@layer';
-import type {LangPackKey} from '@lib/langPack';
-import PeerTitle from '@components/peerTitle';
-import {toastNew} from '@components/toast';
-import {getIconContent} from '@components/icon';
-import type {VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
-import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
-import {createActiveSessionsContextMenu} from '@components/vueTabs/activeSessionsContextMenu';
-import {
-  createActiveSessionsController,
-  type ActiveSessionsController,
-  type ActiveSessionsManagers
-} from '@components/vueTabs/activeSessionsController';
-import type {
-  ActiveSessionRow as ActiveSessionRowState,
-  ActiveSessionsSnapshot
-} from '@components/vueTabs/activeSessionsModel';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {createManagerAccess} from '@/vue/adapters/managers';
-
-export type ActiveSessionsTabBridge = VueTabBridge & {
-  container: HTMLElement,
-  middleware: Middleware,
-  openConnectedBot: (connectedBot: ConnectedBot.connectedBot) => void
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
 };
-
-const props = defineProps<{
-  tab: ActiveSessionsTabBridge,
-  authorizations: import('@layer').Authorization.authorization[],
-  connectedBot?: ConnectedBot.connectedBot,
-  managers?: ActiveSessionsManagers
-}>();
-
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import PeerTitle from '@components/peerTitle';
+import { toastNew } from '@components/toast';
+import { getIconContent } from '@components/icon';
+import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
+import { createActiveSessionsContextMenu } from '@components/vueTabs/activeSessionsContextMenu';
+import { createActiveSessionsController } from '@components/vueTabs/activeSessionsController';
+import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import { createManagerAccess } from '@/vue/adapters/managers';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    authorizations: { type: Array, required: true },
+    connectedBot: { type: Object, required: false },
+    managers: { type: Object, required: false }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const isTerminatingAll = ref(false);
-const snapshot = ref<ActiveSessionsSnapshot>({rows: []});
-let unsubscribe: (() => void) | undefined;
-let controller: ActiveSessionsController;
-let contextMenu: ReturnType<typeof createActiveSessionsContextMenu> | undefined;
-
+const snapshot = ref({ rows: [] });
+let unsubscribe;
+let controller;
+let contextMenu;
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function showError(error: unknown) {
-  if((error as ApiError)?.type === 'FRESH_RESET_AUTHORISATION_FORBIDDEN') {
-    toastNew({langPackKey: 'RecentSessions.Error.FreshReset'});
-  } else {
-    toastNew({langPackKey: 'Error.AnError'});
-  }
+function showError(error) {
+    if ((error === null || error === void 0 ? void 0 : error.type) === 'FRESH_RESET_AUTHORISATION_FORBIDDEN') {
+        toastNew({ langPackKey: 'RecentSessions.Error.FreshReset' });
+    }
+    else {
+        toastNew({ langPackKey: 'Error.AnError' });
+    }
 }
-
-function requestTerminate(row: ActiveSessionRowState) {
-  if(!row.interactive) return;
-  void showSingleTermination(row);
+function requestTerminate(row) {
+    if (!row.interactive)
+        return;
+    void showSingleTermination(row);
 }
-
-async function showSingleTermination(row: ActiveSessionRowState) {
-  const [{default: PopupElement}, {default: PopupPeer}] = await Promise.all([
-    import('@components/popups'),
-    import('@components/popups/peer')
-  ]);
-  if(lifecycle.disposed) return;
-
-  PopupElement.createPopup(PopupPeer, 'revoke-session', {
-    buttons: [{
-      langKey: 'Terminate',
-      isDanger: true,
-      callback: () => {
-        void (row.kind === 'connectedBot' ? controller.terminateConnectedBot(row) : controller.terminateAuthorization(row));
-      }
-    }],
-    titleLangKey: 'AreYouSureSessionTitle',
-    descriptionLangKey: 'TerminateSessionText'
-  }).show();
+function showSingleTermination(row) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const [{ default: PopupElement }, { default: PopupPeer }] = yield Promise.all([
+            import('@components/popups'),
+            import('@components/popups/peer')
+        ]);
+        if (lifecycle.disposed)
+            return;
+        PopupElement.createPopup(PopupPeer, 'revoke-session', {
+            buttons: [{
+                    langKey: 'Terminate',
+                    isDanger: true,
+                    callback: () => {
+                        void (row.kind === 'connectedBot' ? controller.terminateConnectedBot(row) : controller.terminateAuthorization(row));
+                    }
+                }],
+            titleLangKey: 'AreYouSureSessionTitle',
+            descriptionLangKey: 'TerminateSessionText'
+        }).show();
+    });
 }
-
-async function showAllTermination() {
-  const [{default: PopupElement}, {default: PopupPeer}] = await Promise.all([
-    import('@components/popups'),
-    import('@components/popups/peer')
-  ]);
-  if(lifecycle.disposed) return;
-
-  const connectedBot = snapshot.value.connectedBot;
-  const connectedBotTitle = connectedBot && new PeerTitle({
-    peerId: (connectedBot.bot_id as UserId).toPeerId(false),
-    username: true
-  });
-  const terminateConnectedBotKey = 'ChatAutomation.TerminateConnectedBot' as const;
-
-  PopupElement.createPopup(PopupPeer, 'revoke-session', {
-    buttons: [{
-      langKey: 'Terminate',
-      isDanger: true,
-      callback: (_event, selectedCheckboxes) => {
-        isTerminatingAll.value = true;
-        const terminateConnectedBot = !!connectedBot && selectedCheckboxes?.has(terminateConnectedBotKey);
-        void controller.terminateAll(terminateConnectedBot).finally(() => {
-          isTerminatingAll.value = false;
+function showAllTermination() {
+    return __awaiter(this, void 0, void 0, function* () {
+        const [{ default: PopupElement }, { default: PopupPeer }] = yield Promise.all([
+            import('@components/popups'),
+            import('@components/popups/peer')
+        ]);
+        if (lifecycle.disposed)
+            return;
+        const connectedBot = snapshot.value.connectedBot;
+        const connectedBotTitle = connectedBot && new PeerTitle({
+            peerId: connectedBot.bot_id.toPeerId(false),
+            username: true
         });
-      }
-    }],
-    titleLangKey: 'AreYouSureSessionsTitle',
-    descriptionLangKey: 'AreYouSureSessions',
-    checkboxes: connectedBot ? [{
-      text: terminateConnectedBotKey,
-      textArgs: [connectedBotTitle.element]
-    }] : undefined
-  }).show();
+        const terminateConnectedBotKey = 'ChatAutomation.TerminateConnectedBot';
+        PopupElement.createPopup(PopupPeer, 'revoke-session', {
+            buttons: [{
+                    langKey: 'Terminate',
+                    isDanger: true,
+                    callback: (_event, selectedCheckboxes) => {
+                        isTerminatingAll.value = true;
+                        const terminateConnectedBot = !!connectedBot && (selectedCheckboxes === null || selectedCheckboxes === void 0 ? void 0 : selectedCheckboxes.has(terminateConnectedBotKey));
+                        void controller.terminateAll(terminateConnectedBot).finally(() => {
+                            isTerminatingAll.value = false;
+                        });
+                    }
+                }],
+            titleLangKey: 'AreYouSureSessionsTitle',
+            descriptionLangKey: 'AreYouSureSessions',
+            checkboxes: connectedBot ? [{
+                    text: terminateConnectedBotKey,
+                    textArgs: [connectedBotTitle.element]
+                }] : undefined
+        }).show();
+    });
 }
-
-function activateRow(row: ActiveSessionRowState) {
-  if(!row.interactive) return;
-
-  if(row.kind === 'connectedBot') {
-    if(row.connectedBot) props.tab.openConnectedBot(row.connectedBot);
-    return;
-  }
-
-  requestTerminate(row);
+function activateRow(row) {
+    if (!row.interactive)
+        return;
+    if (row.kind === 'connectedBot') {
+        if (row.connectedBot)
+            props.tab.openConnectedBot(row.connectedBot);
+        return;
+    }
+    requestTerminate(row);
 }
-
-function openContextMenu(event: MouseEvent, row: ActiveSessionRowState) {
-  if(row.kind === 'authorization' || row.kind === 'connectedBot') {
-    contextMenu?.open(event, row);
-  }
+function openContextMenu(event, row) {
+    if (row.kind === 'authorization' || row.kind === 'connectedBot') {
+        contextMenu === null || contextMenu === void 0 ? void 0 : contextMenu.open(event, row);
+    }
 }
-
 onMounted(() => {
-  props.tab.container.classList.add('active-sessions-container');
-  const managerAccess = props.managers ? undefined : createManagerAccess();
-  controller = createActiveSessionsController({
-    authorizations: props.authorizations,
-    connectedBot: props.connectedBot,
-    managers: props.managers || {
-      accountManager: managerAccess!.get('appAccountManager'),
-      businessManager: managerAccess!.get('appBusinessManager')
-    },
-    onRequestTerminate: requestTerminate,
-    onError: showError
-  });
-  contextMenu = createActiveSessionsContextMenu(requestTerminate);
-  unsubscribe = controller.subscribe((nextSnapshot) => {
-    snapshot.value = nextSnapshot;
-  });
+    props.tab.container.classList.add('active-sessions-container');
+    const managerAccess = props.managers ? undefined : createManagerAccess();
+    controller = createActiveSessionsController({
+        authorizations: props.authorizations,
+        connectedBot: props.connectedBot,
+        managers: props.managers || {
+            accountManager: managerAccess.get('appAccountManager'),
+            businessManager: managerAccess.get('appBusinessManager')
+        },
+        onRequestTerminate: requestTerminate,
+        onError: showError
+    });
+    contextMenu = createActiveSessionsContextMenu(requestTerminate);
+    unsubscribe = controller.subscribe((nextSnapshot) => {
+        snapshot.value = nextSnapshot;
+    });
 });
-
 onBeforeUnmount(() => {
-  unsubscribe?.();
-  contextMenu?.dispose();
-  contextMenu = undefined;
-  controller?.dispose();
-  props.tab.container.classList.remove('active-sessions-container');
-  lifecycle.dispose();
-});
-</script>
+    unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
+    contextMenu === null || contextMenu === void 0 ? void 0 : contextMenu.dispose();
+    contextMenu = undefined;
+    controller === null || controller === void 0 ? void 0 : controller.dispose();
+    props.tab.container.classList.remove('active-sessions-container');
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.active-sessions-settings(data-testid="active-sessions-settings")

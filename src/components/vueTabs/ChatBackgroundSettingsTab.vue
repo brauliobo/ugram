@@ -1,62 +1,49 @@
-<script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import {getIconContent} from '@components/icon';
-import type {ChatBackgroundState, ChatBackgroundTabBridge} from '@components/vueTabs/chatBackgroundModel';
-import {createChatBackgroundController} from '@components/vueTabs/chatBackgroundModel';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter
-} from '@/vue/adapters';
-
-const props = defineProps<{
-  tab: ChatBackgroundTabBridge,
-  openColor: () => void
-}>();
-
+<script setup>import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { getIconContent } from '@components/icon';
+import { createChatBackgroundController } from '@components/vueTabs/chatBackgroundModel';
+import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    openColor: { type: Function, required: true }
+});
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
-const gridHost = ref<HTMLDivElement>();
-const state = ref<ChatBackgroundState>({
-  loaded: false,
-  blurChecked: false,
-  blurDisabled: true
+const gridHost = ref();
+const state = ref({
+    loaded: false,
+    blurChecked: false,
+    blurDisabled: true
 });
-let controller: ReturnType<typeof createChatBackgroundController> | undefined;
-
+let controller;
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function onBlurChange(event: Event) {
-  const checked = (event.currentTarget as HTMLInputElement).checked;
-  void controller?.setBlur(checked);
+function onBlurChange(event) {
+    const checked = event.currentTarget.checked;
+    void (controller === null || controller === void 0 ? void 0 : controller.setBlur(checked));
 }
-
 onMounted(() => {
-  if(!gridHost.value) return;
-  controller = createChatBackgroundController({
-    tab: props.tab,
-    grid: gridHost.value,
-    onStateChange: (nextState) => {
-      state.value = nextState;
-    }
-  });
-  controller.mount();
+    if (!gridHost.value)
+        return;
+    controller = createChatBackgroundController({
+        tab: props.tab,
+        grid: gridHost.value,
+        onStateChange: (nextState) => {
+            state.value = nextState;
+        }
+    });
+    controller.mount();
 });
-
 onBeforeUnmount(() => {
-  controller?.dispose();
-  controller = undefined;
-  lifecycle.dispose();
-});
-</script>
+    controller === null || controller === void 0 ? void 0 : controller.dispose();
+    controller = undefined;
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.chat-background-settings(data-testid="chat-background-settings")

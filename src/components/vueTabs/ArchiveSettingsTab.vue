@@ -1,148 +1,137 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
-import type {GlobalPrivacySettings} from '@layer';
-import type {LangPackKey} from '@lib/langPack';
-import confirmationPopup, {type ConfirmationPopupRejectReason} from '@components/confirmationPopup';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import rootScope from '@lib/rootScope';
-import {
-  applyArchiveSettings,
-  archiveSettingsEqual,
-  createArchiveSettingsDraft,
-  readArchiveSettings,
-  type ArchiveSettingsDraft
-} from '@components/vueTabs/archiveSettingsModel';
-import type {VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  createManagerAccess,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
-
-const props = defineProps<{tab: VueTabBridge}>();
+import { applyArchiveSettings, archiveSettingsEqual, createArchiveSettingsDraft, readArchiveSettings } from '@components/vueTabs/archiveSettingsModel';
+import { createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
+const props = defineProps({
+    tab: { type: Object, required: true }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const managerAccess = createManagerAccess();
 const privacyManager = managerAccess.get('appPrivacyManager');
-const globalPrivacy = ref<GlobalPrivacySettings>();
-const draft = reactive<ArchiveSettingsDraft>(createArchiveSettingsDraft());
-const initialValues = ref<ArchiveSettingsDraft>(createArchiveSettingsDraft());
+const globalPrivacy = ref();
+const draft = reactive(createArchiveSettingsDraft());
+const initialValues = ref(createArchiveSettingsDraft());
 const isReady = ref(false);
 const isSaving = ref(false);
 const isPremium = ref(rootScope.getPremium());
 const languageVersion = ref(0);
-let saveButton: HTMLButtonElement;
-
+let saveButton;
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
 subscribeToRootScopeEvent('premium_toggle', (value) => {
-  isPremium.value = value;
+    isPremium.value = value;
 }, lifecycle);
-
 const hasChanges = computed(() => !archiveSettingsEqual(draft, initialValues.value));
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function getChecked(event: Event) {
-  return (event.currentTarget as HTMLInputElement).checked;
+function getChecked(event) {
+    return event.currentTarget.checked;
 }
-
-function setDraftValue(key: keyof ArchiveSettingsDraft, value: boolean) {
-  draft[key] = value;
+function setDraftValue(key, value) {
+    draft[key] = value;
 }
-
-async function loadSettings() {
-  try {
-    const settings = await privacyManager.getGlobalPrivacySettings();
-    if(lifecycle.disposed) return;
-
-    globalPrivacy.value = settings;
-    const nextDraft = readArchiveSettings(settings);
-    Object.assign(draft, nextDraft);
-    initialValues.value = {...nextDraft};
-    isReady.value = true;
-  } catch(error) {
-    console.error('Failed to load archive settings', error);
-  }
-}
-
-async function saveSettings() {
-  if(!globalPrivacy.value || !hasChanges.value || isSaving.value) return;
-
-  isSaving.value = true;
-  try {
-    const settings = applyArchiveSettings(globalPrivacy.value, draft);
-    await privacyManager.setGlobalPrivacySettings(settings);
-
-    globalPrivacy.value = settings;
-    const savedDraft = readArchiveSettings(settings);
-    Object.assign(draft, savedDraft);
-    initialValues.value = {...savedDraft};
-    props.tab.close();
-  } finally {
-    isSaving.value = false;
-  }
-}
-
-async function confirmClose() {
-  if(!hasChanges.value) return;
-
-  const saveButtonOptions = {langKey: 'Save' as const};
-  try {
-    await confirmationPopup({
-      titleLangKey: 'UnsavedChanges',
-      descriptionLangKey: 'UnsavedChangesDescription.Archive',
-      button: saveButtonOptions,
-      buttons: [
-        saveButtonOptions,
-        {isCancel: true, langKey: 'Discard'}
-      ],
-      rejectWithReason: true
+function loadSettings() {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            const settings = yield privacyManager.getGlobalPrivacySettings();
+            if (lifecycle.disposed)
+                return;
+            globalPrivacy.value = settings;
+            const nextDraft = readArchiveSettings(settings);
+            Object.assign(draft, nextDraft);
+            initialValues.value = Object.assign({}, nextDraft);
+            isReady.value = true;
+        }
+        catch (error) {
+            console.error('Failed to load archive settings', error);
+        }
     });
-  } catch(reason) {
-    const rejectReason = reason as ConfirmationPopupRejectReason;
-    if(rejectReason === 'closed') throw new Error();
-    return true;
-  }
-
-  await saveSettings();
-  return true;
 }
-
+function saveSettings() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!globalPrivacy.value || !hasChanges.value || isSaving.value)
+            return;
+        isSaving.value = true;
+        try {
+            const settings = applyArchiveSettings(globalPrivacy.value, draft);
+            yield privacyManager.setGlobalPrivacySettings(settings);
+            globalPrivacy.value = settings;
+            const savedDraft = readArchiveSettings(settings);
+            Object.assign(draft, savedDraft);
+            initialValues.value = Object.assign({}, savedDraft);
+            props.tab.close();
+        }
+        finally {
+            isSaving.value = false;
+        }
+    });
+}
+function confirmClose() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!hasChanges.value)
+            return;
+        const saveButtonOptions = { langKey: 'Save' };
+        try {
+            yield confirmationPopup({
+                titleLangKey: 'UnsavedChanges',
+                descriptionLangKey: 'UnsavedChangesDescription.Archive',
+                button: saveButtonOptions,
+                buttons: [
+                    saveButtonOptions,
+                    { isCancel: true, langKey: 'Discard' }
+                ],
+                rejectWithReason: true
+            });
+        }
+        catch (reason) {
+            const rejectReason = reason;
+            if (rejectReason === 'closed')
+                throw new Error();
+            return true;
+        }
+        yield saveSettings();
+        return true;
+    });
+}
 function updateSaveButton() {
-  if(!saveButton) return;
-
-  saveButton.classList.toggle('hide', !hasChanges.value);
-  saveButton.disabled = isSaving.value;
-  saveButton.setAttribute('aria-label', t('Save'));
+    if (!saveButton)
+        return;
+    saveButton.classList.toggle('hide', !hasChanges.value);
+    saveButton.disabled = isSaving.value;
+    saveButton.setAttribute('aria-label', t('Save'));
 }
-
-watch([hasChanges, isSaving, languageVersion], updateSaveButton, {immediate: true});
-
+watch([hasChanges, isSaving, languageVersion], updateSaveButton, { immediate: true });
 onMounted(() => {
-  saveButton = document.createElement('button');
-  saveButton.type = 'button';
-  saveButton.className = 'btn-icon blue';
-  saveButton.dataset.testid = 'archive-settings-save';
-  saveButton.append(Icon('check'));
-  saveButton.addEventListener('click', () => void saveSettings());
-  props.tab.header.append(saveButton);
-  props.tab.setConfirmationGuard(confirmClose);
-  void loadSettings();
+    saveButton = document.createElement('button');
+    saveButton.type = 'button';
+    saveButton.className = 'btn-icon blue';
+    saveButton.dataset.testid = 'archive-settings-save';
+    saveButton.append(Icon('check'));
+    saveButton.addEventListener('click', () => void saveSettings());
+    props.tab.header.append(saveButton);
+    props.tab.setConfirmationGuard(confirmClose);
+    void loadSettings();
 });
-
 onBeforeUnmount(() => {
-  props.tab.setConfirmationGuard();
-  saveButton?.remove();
-  lifecycle.dispose();
-});
-</script>
+    props.tab.setConfirmationGuard();
+    saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.archive-settings(data-testid="archive-settings" :aria-busy="!isReady")

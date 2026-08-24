@@ -1,23 +1,19 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
-import type {LangPackKey} from '@lib/langPack';
-import I18n, {join} from '@lib/langPack';
-import {pickLanguage} from '@components/chat/translation';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
+import I18n, { join } from '@lib/langPack';
+import { pickLanguage } from '@components/chat/translation';
 import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
-import {
-  createAdapterLifecycle,
-  createAppSettingsAdapter,
-  createI18nAdapter,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
-import {
-  createLanguageOptions,
-  filterLanguageOptions,
-  getDoNotTranslateLanguages,
-  isLanguageCodeSelected
-} from '@components/vueTabs/languageSettingsModel';
-
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
+import { createLanguageOptions, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected } from '@components/vueTabs/languageSettingsModel';
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -27,111 +23,94 @@ const languageVersion = ref(0);
 const premium = ref(rootScope.premium);
 const loadingLanguageCode = ref('');
 const languageLoadError = ref(false);
-
-settingsAdapter.subscribe(({settings: nextSettings}) => {
-  settings.value = nextSettings;
+settingsAdapter.subscribe(({ settings: nextSettings }) => {
+    settings.value = nextSettings;
 }, lifecycle);
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
 subscribeToRootScopeEvent('premium_toggle', (value) => {
-  premium.value = value;
+    premium.value = value;
 }, lifecycle);
-
 onBeforeUnmount(() => lifecycle.dispose());
-
 const isRTL = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.getSnapshot().isRTL;
+    languageVersion.value;
+    return i18nAdapter.getSnapshot().isRTL;
 });
-
 const languageOptions = computed(() => {
-  languageVersion.value;
-  return createLanguageOptions((key) => i18nAdapter.t(key));
+    languageVersion.value;
+    return createLanguageOptions((key) => i18nAdapter.t(key));
 });
-
 const filteredLanguageOptions = computed(() => filterLanguageOptions(languageOptions.value, searchQuery.value));
-
 const selectedLanguageCode = computed(() => {
-  languageVersion.value;
-  const snapshot = i18nAdapter.getSnapshot();
-  return snapshot.appliedLanguageCode || snapshot.languageCode || snapshot.normalizedLanguageCode;
+    languageVersion.value;
+    const snapshot = i18nAdapter.getSnapshot();
+    return snapshot.appliedLanguageCode || snapshot.languageCode || snapshot.normalizedLanguageCode;
 });
-
 const doNotTranslateLanguages = computed(() => {
-  languageVersion.value;
-  const snapshot = i18nAdapter.getSnapshot();
-  return getDoNotTranslateLanguages(
-    settings.value.translations.doNotTranslate,
-    snapshot.normalizedLanguageCode || selectedLanguageCode.value
-  );
+    languageVersion.value;
+    const snapshot = i18nAdapter.getSnapshot();
+    return getDoNotTranslateLanguages(settings.value.translations.doNotTranslate, snapshot.normalizedLanguageCode || selectedLanguageCode.value);
 });
-
 const doNotTranslateLabel = computed(() => {
-  const languages = doNotTranslateLanguages.value;
-  if(languages.length >= 3) {
-    return i18nAdapter.t('Languages', [languages.length]);
-  }
-
-  return join(languages.map((code) => translateLanguage(code)), false, true);
+    const languages = doNotTranslateLanguages.value;
+    if (languages.length >= 3) {
+        return i18nAdapter.t('Languages', [languages.length]);
+    }
+    return join(languages.map((code) => translateLanguage(code)), false, true);
 });
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function translateLanguage(code: string) {
-  return i18nAdapter.t(`Language.${code}` as LangPackKey);
+function translateLanguage(code) {
+    return i18nAdapter.t(`Language.${code}`);
 }
-
-function setTranslationSetting(key: 'showInMenu' | 'enabled' | 'doNotTranslate', value: boolean | string[]) {
-  void settingsAdapter.setPath(['translations', key], value);
-  settings.value = settingsAdapter.getSnapshot();
+function setTranslationSetting(key, value) {
+    void settingsAdapter.setPath(['translations', key], value);
+    settings.value = settingsAdapter.getSnapshot();
 }
-
-function getChecked(event: Event) {
-  return (event.currentTarget as HTMLInputElement).checked;
+function getChecked(event) {
+    return event.currentTarget.checked;
 }
-
 function showPremium() {
-  PopupPremium.show({feature: 'translations'});
+    PopupPremium.show({ feature: 'translations' });
 }
-
-function onPremiumOnlyRowClick(event: MouseEvent) {
-  if(!premium.value) {
-    event.preventDefault();
-    showPremium();
-  }
+function onPremiumOnlyRowClick(event) {
+    if (!premium.value) {
+        event.preventDefault();
+        showPremium();
+    }
 }
-
-async function openDoNotTranslatePicker() {
-  try {
-    const languages = await pickLanguage(true, doNotTranslateLanguages.value as TranslatableLanguageISO[]);
-    setTranslationSetting('doNotTranslate', languages);
-  } catch{
-    // Closing the picker is a normal cancellation.
-  }
+function openDoNotTranslatePicker() {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            const languages = yield pickLanguage(true, doNotTranslateLanguages.value);
+            setTranslationSetting('doNotTranslate', languages);
+        }
+        catch (_a) {
+            // Closing the picker is a normal cancellation.
+        }
+    });
 }
-
-async function selectLanguage(code: string) {
-  if(loadingLanguageCode.value) {
-    return;
-  }
-
-  languageLoadError.value = false;
-  loadingLanguageCode.value = code;
-  try {
-    await I18n.getLangPackAndApply(code, true);
-  } catch{
-    languageLoadError.value = true;
-  } finally {
-    loadingLanguageCode.value = '';
-  }
-}
-</script>
+function selectLanguage(code) {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (loadingLanguageCode.value) {
+            return;
+        }
+        languageLoadError.value = false;
+        loadingLanguageCode.value = code;
+        try {
+            yield I18n.getLangPackAndApply(code, true);
+        }
+        catch (_a) {
+            languageLoadError.value = true;
+        }
+        finally {
+            loadingLanguageCode.value = '';
+        }
+    });
+}</script>
 
 <template lang="pug">
 div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr'" :data-language-load-error="languageLoadError ? 'true' : 'false'")

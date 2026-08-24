@@ -1,14 +1,21 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {render} from 'solid-js/web';
-import type {Authorization, ConnectedBot} from '@layer';
-import {getIconContent} from '@components/icon';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { render } from 'solid-js/web';
+import { getIconContent } from '@components/icon';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
-import {attachClickEvent} from '@helpers/dom/clickEvent';
+import { attachClickEvent } from '@helpers/dom/clickEvent';
 import contextMenuController from '@helpers/contextMenuController';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
-import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
+import { formatNanoton } from '@helpers/paymentsWrapCurrencyAmount';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
@@ -21,25 +28,11 @@ import showPickUserPopup from '@components/popups/pickUser';
 import PeerProfile from '@components/peerProfile';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import rootScope from '@lib/rootScope';
-import type {LangPackKey} from '@lib/langPack';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  createManagerAccess,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
-import {
-  getActiveSessionsCount,
-  SETTINGS_NAVIGATION_ROWS,
-  shouldShowTonStars,
-  type SettingsNavigationTarget,
-  type SettingsOverviewTabBridge
-} from '@components/vueTabs/settingsModel';
-
-const props = defineProps<{
-  tab: SettingsOverviewTabBridge
-}>();
-
+import { createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
+import { getActiveSessionsCount, SETTINGS_NAVIGATION_ROWS, shouldShowTonStars } from '@components/vueTabs/settingsModel';
+const props = defineProps({
+    tab: { type: Object, required: true }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const managerAccess = createManagerAccess();
@@ -50,192 +43,184 @@ const languageVersion = ref(0);
 const settingsSearchQuery = ref('');
 const premiumBlocked = ref(false);
 const premium = ref(rootScope.getPremium());
-const authorizations = ref<Authorization.authorization[]>();
-const connectedBot = ref<ConnectedBot.connectedBot>();
-const starsBalance = ref<number>();
-const tonBalance = ref<string>();
+const authorizations = ref();
+const connectedBot = ref();
+const starsBalance = ref();
+const tonBalance = ref();
 const hasTonTransactions = ref(false);
-const profileHost = ref<HTMLDivElement>();
+const profileHost = ref();
 const activeSessionsCount = computed(() => authorizations.value ? getActiveSessionsCount(authorizations.value.length, connectedBot.value) : '');
 const showTonStars = computed(() => shouldShowTonStars(hasTonTransactions.value, tonBalance.value));
 const filteredNavigationRows = computed(() => {
-  const query = settingsSearchQuery.value.trim().toLocaleLowerCase();
-  if(!query) return SETTINGS_NAVIGATION_ROWS;
-
-  return SETTINGS_NAVIGATION_ROWS.filter((row) => t(row.label).toLocaleLowerCase().includes(query));
+    const query = settingsSearchQuery.value.trim().toLocaleLowerCase();
+    if (!query)
+        return SETTINGS_NAVIGATION_ROWS;
+    return SETTINGS_NAVIGATION_ROWS.filter((row) => t(row.label).toLocaleLowerCase().includes(query));
 });
-let profileDispose: (() => void) | undefined;
-let getAuthorizationsPromise: Promise<{authorizations: Authorization.authorization[]}> | undefined;
-let headerActionsHost: HTMLDivElement | undefined;
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+let profileDispose;
+let getAuthorizationsPromise;
+let headerActionsHost;
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function handleRowKeydown(event: KeyboardEvent, action: () => void) {
-  if(event.key !== 'Enter' && event.key !== ' ') return;
-  event.preventDefault();
-  action();
+function handleRowKeydown(event, action) {
+    if (event.key !== 'Enter' && event.key !== ' ')
+        return;
+    event.preventDefault();
+    action();
 }
-
-function openNavigation(target: SettingsNavigationTarget) {
-  props.tab.open[target]();
+function openNavigation(target) {
+    props.tab.open[target]();
 }
-
 function getAuthorizations(overwrite = false) {
-  if(getAuthorizationsPromise && !overwrite) return getAuthorizationsPromise;
-
-  const promise = getAuthorizationsPromise = accountManager.getAuthorizations();
-  void promise.finally(() => {
-    if(getAuthorizationsPromise === promise) getAuthorizationsPromise = undefined;
-  });
-  return promise;
+    if (getAuthorizationsPromise && !overwrite)
+        return getAuthorizationsPromise;
+    const promise = getAuthorizationsPromise = accountManager.getAuthorizations();
+    void promise.finally(() => {
+        if (getAuthorizationsPromise === promise)
+            getAuthorizationsPromise = undefined;
+    });
+    return promise;
 }
-
-async function updateActiveSessions(overwrite = false) {
-  const botPromise = businessManager.getConnectedBot(overwrite).then((bot) => {
-    connectedBot.value = bot;
-    return bot;
-  }, () => connectedBot.value);
-  const [nextAuthorizations] = await Promise.all([
-    getAuthorizations(overwrite),
-    botPromise
-  ]);
-  if(lifecycle.disposed) return;
-  authorizations.value = nextAuthorizations.authorizations;
+function updateActiveSessions() {
+    return __awaiter(this, arguments, void 0, function* (overwrite = false) {
+        const botPromise = businessManager.getConnectedBot(overwrite).then((bot) => {
+            connectedBot.value = bot;
+            return bot;
+        }, () => connectedBot.value);
+        const [nextAuthorizations] = yield Promise.all([
+            getAuthorizations(overwrite),
+            botPromise
+        ]);
+        if (lifecycle.disposed)
+            return;
+        authorizations.value = nextAuthorizations.authorizations;
+    });
 }
-
-async function loadStars(overwrite = false) {
-  const [starsStatus, tonStatus] = await Promise.all([
-    paymentsManager.getStarsStatus(overwrite),
-    paymentsManager.getStarsStatusTon(overwrite)
-  ]);
-  if(lifecycle.disposed) return;
-
-  starsBalance.value = Number(formatStarsAmount(starsStatus.balance));
-  tonBalance.value = String(tonStatus.balance.amount);
-  hasTonTransactions.value = hasTonTransactions.value || !!tonStatus.history?.length;
+function loadStars() {
+    return __awaiter(this, arguments, void 0, function* (overwrite = false) {
+        var _a;
+        const [starsStatus, tonStatus] = yield Promise.all([
+            paymentsManager.getStarsStatus(overwrite),
+            paymentsManager.getStarsStatusTon(overwrite)
+        ]);
+        if (lifecycle.disposed)
+            return;
+        starsBalance.value = Number(formatStarsAmount(starsStatus.balance));
+        tonBalance.value = String(tonStatus.balance.amount);
+        hasTonTransactions.value = hasTonTransactions.value || !!((_a = tonStatus.history) === null || _a === void 0 ? void 0 : _a.length);
+    });
 }
-
-async function onDevicesClick() {
-  if(!authorizations.value) await updateActiveSessions();
-
-  try {
-    connectedBot.value = await businessManager.getConnectedBot(true);
-  } catch{
-    // Keep the latest event-backed snapshot while the sessions tab opens.
-  }
-
-  props.tab.open.activeSessions({
-    authorizations: authorizations.value || [],
-    connectedBot: connectedBot.value,
-    onClose: () => {
-      authorizations.value = undefined;
-      connectedBot.value = undefined;
-      void updateActiveSessions(true);
-    }
-  });
-}
-
-function onSendGiftClick() {
-  showPickUserPopup({
-    titleLangKey: 'SendGiftTo',
-    placeholder: 'Chat.Menu.SendGift',
-    selfPresence: 'SendGiftSelfCaption',
-    meAsSaved: false,
-    onSelect: (chosen) => {
-      PopupElement.createPopup(PopupSendGift, {peerId: chosen[0].peerId});
-    },
-    filterPeerTypeBy: ['isRegularUser', 'isBroadcast']
-  });
-}
-
-function mountProfile() {
-  const host = profileHost.value;
-  if(!host) return;
-
-  profileDispose = render(() => SolidJSHotReloadGuardProvider({
-    get children() {
-      return PeerProfile({
-        peerId: rootScope.myId,
-        isDialog: false,
-        scrollable: props.tab.scrollable,
-        setCollapsedOn: props.tab.container,
-        onAvatarReady: (promise) => {
-          void promise.catch((error) => console.error('Failed to load settings profile avatar', error));
+function onDevicesClick() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!authorizations.value)
+            yield updateActiveSessions();
+        try {
+            connectedBot.value = yield businessManager.getConnectedBot(true);
         }
-      });
-    }
-  }), host);
+        catch (_a) {
+            // Keep the latest event-backed snapshot while the sessions tab opens.
+        }
+        props.tab.open.activeSessions({
+            authorizations: authorizations.value || [],
+            connectedBot: connectedBot.value,
+            onClose: () => {
+                authorizations.value = undefined;
+                connectedBot.value = undefined;
+                void updateActiveSessions(true);
+            }
+        });
+    });
 }
-
+function onSendGiftClick() {
+    showPickUserPopup({
+        titleLangKey: 'SendGiftTo',
+        placeholder: 'Chat.Menu.SendGift',
+        selfPresence: 'SendGiftSelfCaption',
+        meAsSaved: false,
+        onSelect: (chosen) => {
+            PopupElement.createPopup(PopupSendGift, { peerId: chosen[0].peerId });
+        },
+        filterPeerTypeBy: ['isRegularUser', 'isBroadcast']
+    });
+}
+function mountProfile() {
+    const host = profileHost.value;
+    if (!host)
+        return;
+    profileDispose = render(() => SolidJSHotReloadGuardProvider({
+        get children() {
+            return PeerProfile({
+                peerId: rootScope.myId,
+                isDialog: false,
+                scrollable: props.tab.scrollable,
+                setCollapsedOn: props.tab.container,
+                onAvatarReady: (promise) => {
+                    void promise.catch((error) => console.error('Failed to load settings profile avatar', error));
+                }
+            });
+        }
+    }), host);
+}
 function mountHeaderActions() {
-  const qrButton = ButtonIcon('qr');
-  const editButton = ButtonIcon('edit');
-  const menuButton = ButtonMenuToggle({
-    listenerSetter: props.tab.listenerSetter,
-    direction: 'bottom-left',
-    buttons: [{
-      icon: 'logout',
-      text: 'EditAccount.Logout',
-      onClick: () => showLogOutPopup()
-    }]
-  });
-
-  headerActionsHost = document.createElement('div');
-  headerActionsHost.className = 'settings-header-actions-host';
-  headerActionsHost.dataset.vueOwnedHost = 'settings-header-actions';
-  headerActionsHost.style.display = 'contents';
-  headerActionsHost.append(qrButton, editButton, menuButton);
-  props.tab.header.append(headerActionsHost);
-  attachClickEvent(qrButton, () => void showMyQrCodePopup(), {listenerSetter: props.tab.listenerSetter});
-  attachClickEvent(editButton, props.tab.open.editProfile, {listenerSetter: props.tab.listenerSetter});
+    const qrButton = ButtonIcon('qr');
+    const editButton = ButtonIcon('edit');
+    const menuButton = ButtonMenuToggle({
+        listenerSetter: props.tab.listenerSetter,
+        direction: 'bottom-left',
+        buttons: [{
+                icon: 'logout',
+                text: 'EditAccount.Logout',
+                onClick: () => showLogOutPopup()
+            }]
+    });
+    headerActionsHost = document.createElement('div');
+    headerActionsHost.className = 'settings-header-actions-host';
+    headerActionsHost.dataset.vueOwnedHost = 'settings-header-actions';
+    headerActionsHost.style.display = 'contents';
+    headerActionsHost.append(qrButton, editButton, menuButton);
+    props.tab.header.append(headerActionsHost);
+    attachClickEvent(qrButton, () => void showMyQrCodePopup(), { listenerSetter: props.tab.listenerSetter });
+    attachClickEvent(editButton, props.tab.open.editProfile, { listenerSetter: props.tab.listenerSetter });
 }
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value += 1;
+    languageVersion.value += 1;
 }, lifecycle);
-
 subscribeToRootScopeEvent('premium_toggle', (value) => {
-  premium.value = value;
+    premium.value = value;
 }, lifecycle);
-
 subscribeToRootScopeEvent('chat_automation_update', (bot) => {
-  connectedBot.value = bot;
+    connectedBot.value = bot;
 }, lifecycle);
-
 subscribeToRootScopeEvent('stars_balance', () => {
-  void loadStars();
+    void loadStars();
 }, lifecycle);
-
 const isRTL = computed(() => {
-  languageVersion.value;
-  return i18nAdapter.getSnapshot().isRTL;
+    languageVersion.value;
+    return i18nAdapter.getSnapshot().isRTL;
 });
-
 onMounted(() => {
-  props.tab.container.classList.add('settings-container');
-  mountHeaderActions();
-  mountProfile();
-  lottieLoader.loadLottieWorkers();
-  void updateActiveSessions();
-  void loadStars(true);
-  void Promise.resolve(apiManagerProxy.isPremiumPurchaseBlocked()).then((blocked) => {
-    if(!lifecycle.disposed) premiumBlocked.value = blocked;
-  });
+    props.tab.container.classList.add('settings-container');
+    mountHeaderActions();
+    mountProfile();
+    lottieLoader.loadLottieWorkers();
+    void updateActiveSessions();
+    void loadStars(true);
+    void Promise.resolve(apiManagerProxy.isPremiumPurchaseBlocked()).then((blocked) => {
+        if (!lifecycle.disposed)
+            premiumBlocked.value = blocked;
+    });
 });
-
 onBeforeUnmount(() => {
-  contextMenuController.close();
-  profileDispose?.();
-  profileDispose = undefined;
-  props.tab.container.classList.remove('settings-container', 'profile-container');
-  headerActionsHost?.remove();
-  headerActionsHost = undefined;
-  lifecycle.dispose();
-});
-</script>
+    contextMenuController.close();
+    profileDispose === null || profileDispose === void 0 ? void 0 : profileDispose();
+    profileDispose = undefined;
+    props.tab.container.classList.remove('settings-container', 'profile-container');
+    headerActionsHost === null || headerActionsHost === void 0 ? void 0 : headerActionsHost.remove();
+    headerActionsHost = undefined;
+    lifecycle.dispose();
+});</script>
 
 <template lang="pug">
 div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr'")

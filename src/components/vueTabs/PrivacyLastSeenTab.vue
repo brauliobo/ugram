@@ -1,106 +1,91 @@
-<script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
-import type {GlobalPrivacySettings} from '@layer';
-import type {LangPackKey} from '@lib/langPack';
+<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
-import type {PrivacyExceptionKey} from '@components/privacySectionModel';
 import PrivacyGlobalSection from '@components/vueTabs/PrivacyGlobalSection.vue';
 import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
-import {
-  createPrivacyGlobalManager,
-  LastSeenPrivacyController,
-  type GlobalPrivacyTabBridge
-} from '@components/vueTabs/privacyGlobalSettingsController';
-
-const props = defineProps<{
-  tab: GlobalPrivacyTabBridge,
-  globalPrivacy: GlobalPrivacySettings
-}>();
-
+import { createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
+import { createPrivacyGlobalManager, LastSeenPrivacyController } from '@components/vueTabs/privacyGlobalSettingsController';
+const props = defineProps({
+    tab: { type: Object, required: true },
+    globalPrivacy: { type: Object, required: true }
+});
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const controller = new LastSeenPrivacyController({
-  globalPrivacy: props.globalPrivacy,
-  managers: createPrivacyGlobalManager(),
-  premium: rootScope.getPremium(),
-  onPrivacySaved: props.tab.onPrivacySaved
+    globalPrivacy: props.globalPrivacy,
+    managers: createPrivacyGlobalManager(),
+    premium: rootScope.getPremium(),
+    onPrivacySaved: props.tab.onPrivacySaved
 });
 const draft = reactive(controller.draft);
 const sectionState = ref(controller.section.getSnapshot());
 const isPremium = ref(rootScope.getPremium());
 const languageVersion = ref(0);
-const exceptionTexts: [LangPackKey, LangPackKey] = [
-  'PrivacySettingsController.NeverShare',
-  'PrivacySettingsController.AlwaysShare'
+const exceptionTexts = [
+    'PrivacySettingsController.NeverShare',
+    'PrivacySettingsController.AlwaysShare'
 ];
-
 const unsubscribeSection = controller.section.subscribe((state) => {
-  sectionState.value = state;
+    sectionState.value = state;
 });
-
 i18nAdapter.subscribe(() => {
-  languageVersion.value++;
+    languageVersion.value++;
 }, lifecycle);
-
 subscribeToRootScopeEvent('premium_toggle', (value) => {
-  isPremium.value = value;
+    isPremium.value = value;
 }, lifecycle);
-
 const canHideReadTime = computed(() => {
-  const state = sectionState.value;
-  return state.type !== PrivacyType.Everybody || controller.section.peerIds.disallow.length > 0;
+    const state = sectionState.value;
+    return state.type !== PrivacyType.Everybody || controller.section.peerIds.disallow.length > 0;
 });
-
-function t(key: LangPackKey) {
-  languageVersion.value;
-  return i18nAdapter.t(key);
+function t(key) {
+    languageVersion.value;
+    return i18nAdapter.t(key);
 }
-
-function getChecked(event: Event) {
-  return (event.currentTarget as HTMLInputElement).checked;
+function getChecked(event) {
+    return event.currentTarget.checked;
 }
-
-function selectOption(type: PrivacyType) {
-  controller.section.setType(type);
+function selectOption(type) {
+    controller.section.setType(type);
 }
-
-async function openException(key: PrivacyExceptionKey) {
-  await controller.section.ready;
-  if(lifecycle.disposed) return;
-
-  const exception = controller.section.getSnapshot().exceptions[key];
-  if(!exception.visible) return;
-
-  const selection = controller.section.getExceptionSelection(key);
-  props.tab.openException({
-    title: exceptionTexts[key === 'allow' ? 1 : 0],
-    selectedPeerIds: selection.peerIds,
-    selectedExtras: selection.extras,
-    onSelected: (peerIds, extras) => controller.section.setExceptionSelection(key, peerIds, extras)
-  });
+function openException(key) {
+    return __awaiter(this, void 0, void 0, function* () {
+        yield controller.section.ready;
+        if (lifecycle.disposed)
+            return;
+        const exception = controller.section.getSnapshot().exceptions[key];
+        if (!exception.visible)
+            return;
+        const selection = controller.section.getExceptionSelection(key);
+        props.tab.openException({
+            title: exceptionTexts[key === 'allow' ? 1 : 0],
+            selectedPeerIds: selection.peerIds,
+            selectedExtras: selection.extras,
+            onSelected: (peerIds, extras) => controller.section.setExceptionSelection(key, peerIds, extras)
+        });
+    });
 }
-
-function setHideReadTime(event: Event) {
-  draft.hideReadTime = getChecked(event);
+function setHideReadTime(event) {
+    draft.hideReadTime = getChecked(event);
 }
-
 onMounted(() => {
-  props.tab.container.classList.add('privacy-tab', 'privacy-last-seen');
+    props.tab.container.classList.add('privacy-tab', 'privacy-last-seen');
 });
-
 onBeforeUnmount(() => {
-  unsubscribeSection();
-  lifecycle.dispose();
-  void controller.destroy();
-  props.tab.container.classList.remove('privacy-tab', 'privacy-last-seen');
-});
-</script>
+    unsubscribeSection();
+    lifecycle.dispose();
+    void controller.destroy();
+    props.tab.container.classList.remove('privacy-tab', 'privacy-last-seen');
+});</script>
 
 <template lang="pug">
 div.privacy-tab-content.privacy-last-seen-content(
