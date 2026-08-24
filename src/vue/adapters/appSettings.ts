@@ -29,6 +29,7 @@ export type AppSettingsSource = {
 export interface AppSettingsAdapter {
   getSnapshot(): AppSettingsSnapshot,
   set: typeof setAppSettings,
+  setPath(path: readonly string[], value: unknown): Promise<void>,
   subscribe(listener: (change: AppSettingsChange) => void, lifecycle: AdapterLifecycle): AdapterCleanup
 }
 
@@ -48,6 +49,10 @@ export function createAppSettingsAdapter(
   return {
     getSnapshot: () => createAppSettingsSnapshot(source.get()),
     set: source.set,
+    setPath(path, value) {
+      const set = source.set as unknown as (...args: unknown[]) => Promise<void>;
+      return set(...path, value);
+    },
     subscribe(listener, lifecycle) {
       return subscribeToRootScopeEvent(
         'settings_updated',

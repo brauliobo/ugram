@@ -19,7 +19,7 @@ export type VueTabEventableInstance<Payload, Events extends EventListenerListene
 type VueTabEventableArgs<Payload, Events extends EventListenerListeners> = {
   title: LangPackKey | ((payload: Payload) => LangPackKey),
   getComponentModule: () => Promise<{default: Component}>,
-  getComponentProps?: (this: VueTabEventableInstance<Payload, Events>, payload: Payload) => Record<string, unknown>,
+  getComponentProps?: (this: VueTabEventableInstance<Payload, Events>, payload: Payload) => MaybePromise<Record<string, unknown>>,
   onOpenAfterTimeout?: (this: VueTabEventableInstance<Payload, Events>) => void,
   onClose?: (this: VueTabEventableInstance<Payload, Events>) => void,
   onCloseAfterTimeout?: (this: VueTabEventableInstance<Payload, Events>) => void

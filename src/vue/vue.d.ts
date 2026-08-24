@@ -4,3 +4,7 @@ declare module '*.vue' {
   const component: DefineComponent;
   export default component;
 }
+
+declare namespace NodeJS {
+  type Timeout = ReturnType<typeof setTimeout>;
+}

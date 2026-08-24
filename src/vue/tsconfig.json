@@ -1,22 +1,30 @@
 {
+  "extends": "../../tsconfig.json",
   "compilerOptions": {
     "target": "es2020",
     "module": "es2020",
     "moduleResolution": "bundler",
-    "lib": ["es2020", "dom"],
+    "lib": ["es2022", "dom", "webworker", "ES2021.WeakRef", "DOM.Iterable", "ES2022.Intl"],
     "strict": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client", "vitest/globals"]
   },
   "vueCompilerOptions": {
     "strictTemplates": true
   },
-  "files": [
-    "./vue.d.ts",
-    "./bootstrap.ts",
-    "./index.ts",
-    "./CoexistenceSmoke.vue"
+  "include": [
+    "../global.d.ts",
+    "../types.d.ts",
+    "../layer.d.ts",
+    "./**/*.ts",
+    "./**/*.vue",
+    "../components/vueTabs/**/*.ts",
+    "../components/vueTabs/**/*.vue"
+  ],
+  "exclude": [
+    "../components/vueTabs/**/*.test.ts",
+    "../components/vueTabs/**/*.spec.ts"
   ]
 }

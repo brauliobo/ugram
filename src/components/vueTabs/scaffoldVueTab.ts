@@ -7,7 +7,7 @@ import {SliderSuperTab} from '@components/slider';
 type ScaffoldVueTabArgs<Payload> = {
   title: LangPackKey | ((payload: Payload) => LangPackKey),
   getComponentModule: () => Promise<{default: Component}>,
-  getComponentProps?: (this: InstanceOf<ScaffoldedClass<Payload>>, payload: Payload) => Record<string, unknown>,
+  getComponentProps?: (this: InstanceOf<ScaffoldedClass<Payload>>, payload: Payload) => MaybePromise<Record<string, unknown>>,
   onOpenAfterTimeout?: (this: InstanceOf<ScaffoldedClass<Payload>>) => void,
   onClose?: (this: InstanceOf<ScaffoldedClass<Payload>>) => void,
   onCloseAfterTimeout?: (this: InstanceOf<ScaffoldedClass<Payload>>) => void
@@ -46,7 +46,7 @@ export function scaffoldVueTab<Payload = void>({
       host.dataset.vueTabHost = 'true';
 
       const {default: Component} = await getComponentModule();
-      const componentProps = getComponentProps?.call(this, payload);
+      const componentProps = await getComponentProps?.call(this, payload);
       const mountOptions = componentProps ? {
         component: Component,
         target: host,

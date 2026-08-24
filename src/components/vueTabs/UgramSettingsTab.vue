@@ -92,14 +92,12 @@ const isRTL = computed(() => {
   return i18nAdapter.getSnapshot().isRTL;
 });
 
-const setAppSetting = settingsAdapter.set as unknown as (...args: unknown[]) => Promise<void>;
-
 function t(key: LangPackKey) {
   return i18nAdapter.t(key);
 }
 
 function setUgramSetting(path: string[], value: unknown) {
-  void setAppSetting('ugram', ...path, value);
+  void settingsAdapter.setPath(['ugram', ...path], value);
   settings.value = settingsAdapter.getSnapshot();
 }
 

@@ -190,6 +190,8 @@ describe('Vue adapter boundaries', () => {
     expect(snapshot.notifications).not.toBe(settings.notifications);
     expect(snapshotCopy).not.toBe(settings);
     expect(adapter.set).toBe(mocks.setAppSettings);
+    adapter.setPath(['theme'], 'night');
+    expect(mocks.setAppSettings).toHaveBeenCalledWith('theme', 'night');
   });
 
   it('publishes cloned settings updates and stops after disposal', () => {
