@@ -10,11 +10,10 @@ const resolvedVirtualClientId = `\0${virtualClientId}`;
 const virtualClientPath = `/@id/__x00__${virtualClientId}`;
 const maxOverlayOutputLength = 50_000;
 const colors = {
-  lint: '\u001B[33m',
-  typecheck: '\u001B[35m'
+  lint: '\u001B[33m'
 };
 const resetColor = '\u001B[0m';
-const sourceFilePattern = /\.[cm]?[jt]sx?$/;
+const sourceFilePattern = /\.[cm]?jsx?$/;
 const ansiEscapePattern = /\u001B\[[0-?]*[ -/]*[@-~]/g;
 const virtualClientSource = `
 let ownsOverlay = false;
@@ -117,8 +116,7 @@ export default function devChecks(rootDir) {
       const sourceDir = path.join(rootDir, 'src');
       const children = new Set();
       const diagnostics = {
-        lint: undefined,
-        typecheck: undefined
+        lint: undefined
       };
       let disposed = false;
       let currentOverlayPayload;
@@ -146,7 +144,7 @@ export default function devChecks(rootDir) {
       }
 
       function createOverlayPayload() {
-        const activeDiagnostics = [diagnostics.typecheck, diagnostics.lint].filter(Boolean);
+        const activeDiagnostics = [diagnostics.lint].filter(Boolean);
         if(!activeDiagnostics.length) {
           return;
         }
@@ -233,57 +231,6 @@ export default function devChecks(rootDir) {
         clearTimeout(lintTimer);
         lintTimer = setTimeout(runLint, 200);
       }
-
-      let typecheckCollecting = false;
-      let typecheckLines = [];
-
-      function handleTypecheckLine(line) {
-        if(
-          line.includes('Starting compilation in watch mode') ||
-          line.includes('File change detected. Starting incremental compilation')
-        ) {
-          typecheckCollecting = true;
-          typecheckLines = [];
-          return;
-        }
-
-        if(!typecheckCollecting) {
-          return;
-        }
-
-        const summaryMatch = line.match(/Found (\d+) errors?\. Watching for file changes\./);
-        if(summaryMatch) {
-          const errorCount = Number(summaryMatch[1]);
-          typecheckCollecting = false;
-          updateDiagnostics('typecheck', errorCount ? {
-            label: 'TypeScript',
-            summary: `TypeScript: ${errorCount} error${errorCount === 1 ? '' : 's'}`,
-            output: typecheckLines.join('\n')
-          } : undefined);
-          return;
-        }
-
-        if(line.trim()) {
-          typecheckLines.push(line);
-        }
-      }
-
-      const typecheck = run(
-        'tsc',
-        ['--noEmit', '--watch', '--preserveWatchOutput'],
-        'typecheck',
-        handleTypecheckLine
-      );
-      typecheck.once('close', (exitCode) => {
-        if(!disposed) {
-          log('typecheck', `Watcher exited with code ${exitCode ?? 1}.`, process.stderr);
-          updateDiagnostics('typecheck', {
-            label: 'TypeScript',
-            summary: 'TypeScript watcher stopped',
-            output: `TypeScript watcher exited with code ${exitCode ?? 1}.`
-          });
-        }
-      });
 
       function dispose() {
         if(disposed) {

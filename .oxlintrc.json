@@ -12,10 +12,6 @@
     "src/solid/**",
     "src/opus-recorder/**",
     "src/**/*.js",
-    "src/lib/mtproto/schema.ts",
-    "src/config/emoji.ts",
-    "src/countries.ts",
-    "src/config/currencies.ts",
     "public/**"
   ],
   "jsPlugins": [
@@ -24,9 +20,6 @@
       "specifier": "@stylistic/eslint-plugin"
     }
   ],
-  "options": {
-    "typeAware": true
-  },
   "rules": {
     "style/keyword-spacing": [
       "error",
@@ -102,8 +95,6 @@
         "skipTemplates": true
       }
     ],
-    "eslint/no-unexpected-multiline": "error",
-    "typescript/return-await": ["error", "error-handling-correctness-only"],
-    "typescript/await-thenable": "off"
+    "eslint/no-unexpected-multiline": "error"
   }
 }

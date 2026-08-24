@@ -112,8 +112,6 @@ const ADDITIONAL_ALIASES = {
   '@customEmoji': resolve(rootDir, 'src/lib/customEmoji'),
   '@config': resolve(rootDir, 'src/config'),
   '@vendor': resolve(rootDir, 'src/vendor'),
-  '@layer': resolve(rootDir, 'src/layer'),
-  '@types': resolve(rootDir, 'src/types'),
   '@': resolve(rootDir, 'src')
 };
 
@@ -157,22 +155,16 @@ export default defineConfig({
       // Playwright browser specs live here and must not be run by vitest (jsdom)
       '**/e2e/**'
     ],
-    // coverage: {
-    //   provider: 'v8',
-    //   reporter: ['text', 'lcov'],
-    //   include: ['src/**/*.ts', 'store/src/**/*.ts', 'web/src/**/*.ts'],
-    //   exclude: ['**/*.d.ts', 'src/server/*.ts', 'store/src/**/server.ts']
-    // },
     environment: 'jsdom',
     // otherwise, solid would be loaded twice:
     // deps: {registerNodeLoader: true},
     pool: 'forks',
     globals: true,
-    setupFiles: ['./src/tests/setup.ts']
+    setupFiles: ['./src/tests/setup.js']
   },
   server: serverOptions,
   base: '',
-  // Pin the dep-optimizer's scan to the real entry (index.html → src/index.ts).
+  // Pin the dep-optimizer's scan to the real entry (index.html → src/index.js).
   // Otherwise Vite auto-globs every *.html (stats.html, public/*.html, the icomoon
   // demo.html) as scan entries, and a parse error in any of them (e.g. the stale
   // public/*.js build artifacts with merge-conflict markers) aborts the whole scan
@@ -201,7 +193,7 @@ export default defineConfig({
       }
       // input: {
       //   main: './index.html',
-      //   sw: './src/index.service.ts'
+      //   sw: './src/index.service.js'
       // }
     }
     // cssCodeSplit: true
