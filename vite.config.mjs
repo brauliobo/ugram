@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {existsSync, copyFileSync, readFileSync} from 'node:fs';
 import {watchLangFile} from './watch-lang.js';
 import devChecks from './scripts/dev-checks.mjs';
+import responsiveSassImporter from './scripts/responsive-sass-importer.mjs';
 
 const rootDir = resolve(path.dirname(fileURLToPath(import.meta.url)));
 const certsDir = path.join(rootDir, 'certs');
@@ -203,6 +204,12 @@ export default defineConfig({
   },
   css: {
     devSourcemap: true,
+    preprocessorOptions: {
+      scss: {
+        api: 'modern-compiler',
+        importers: [responsiveSassImporter]
+      }
+    },
     postcss: {
       plugins: [
         autoprefixer({}) // add options if needed

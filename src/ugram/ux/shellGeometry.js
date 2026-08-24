@@ -1,7 +1,4 @@
-export const SHELL_BREAKPOINTS = Object.freeze({
-  mobileMax: 600,
-  tabletMax: 925
-});
+import {getResponsiveScreen} from '@config/responsive';
 
 export const SHELL_GEOMETRY = Object.freeze({
   outerInset: 8,
@@ -24,9 +21,7 @@ export const SHELL_GEOMETRY = Object.freeze({
 });
 
 export function getShellScreen(width) {
-  if(width <= SHELL_BREAKPOINTS.mobileMax) return 'mobile';
-  if(width <= SHELL_BREAKPOINTS.tabletMax) return 'tablet';
-  return 'desktop';
+  return getResponsiveScreen(width);
 }
 
 export function clampShellListWidth(width) {

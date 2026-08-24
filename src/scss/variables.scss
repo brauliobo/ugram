@@ -1,3 +1,5 @@
+@use "responsive-breakpoints" as responsive;
+
 $placeholder-color: #9e9e9e;
 $border-radius: 12px;
 $border-radius-medium: 16px;
@@ -5,16 +7,14 @@ $border-radius-big: 24px;
 
 $hover-alpha: .08;
 
-//$small-screen: 720px;
-$small-screen: 600px;
-//$small-screen: 900px;
+$small-screen: responsive.$mobile-max;
 $large-screen: 1680px;
 //$large-screen: 16800px;
 
 // The floating↔docked boundary — also the medium↔large line (ScreenSize): at/
 // below it the left sidebar floats as a drawer (medium); above it docks and the
 // chat sits beside it, clamped to the leftover width (updateColumnWidths.ts).
-$floating-left-sidebar: 925px;
+$floating-left-sidebar: responsive.$floating-sidebar-max;
 // Standard sidebar width — kept in sync with DEFAULT_COLUMN_WIDTH in
 // helpers/updateColumnWidths.ts (single source of truth for runtime widths).
 $default-column-width: 360px;

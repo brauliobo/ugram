@@ -1,4 +1,5 @@
 import { MOUNT_CLASS_TO } from '@config/debug';
+import {getResponsiveScreen, RESPONSIVE_BREAKPOINTS} from '@config/responsive';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { makeMediaSize } from '@helpers/mediaSize';
 import { createStore } from 'solid-js/store';
@@ -10,13 +11,6 @@ export var ScreenSize;
     ScreenSize[ScreenSize["medium"] = 1] = "medium";
     ScreenSize[ScreenSize["large"] = 2] = "large";
 })(ScreenSize || (ScreenSize = {}));
-const MOBILE_SIZE = 600;
-// The medium↔large boundary IS the floating↔docked line: at/below this width the
-// left sidebar floats as a drawer (ScreenSize.medium); above it it docks
-// side-by-side and the chat sits beside it (ScreenSize.large), clamped to the
-// leftover width (updateColumnWidths.ts). No separate narrow-docked tier.
-const FLOATING_LEFT_SIDEBAR_SIZE = 925;
-const LARGE_SIZE = 1680;
 const CUSTOM_EMOJI_SIZE = makeMediaSize(20, 20);
 const ESG_CUSTOM_EMOJI_SIZE = makeMediaSize(36, 36);
 const EMOJI_STATUS_SIZE = makeMediaSize(18, 18);
@@ -55,11 +49,6 @@ const [store, setStore] = createStore({
 class MediaSizes extends EventListenerBase {
     constructor() {
         super();
-        this.screenSizes = [
-            { key: ScreenSize.mobile, value: MOBILE_SIZE },
-            { key: ScreenSize.medium, value: FLOATING_LEFT_SIDEBAR_SIZE },
-            { key: ScreenSize.large, value: LARGE_SIZE }
-        ];
         this.sizes = {
             handhelds: {
                 regular: makeMediaSize(340, 340),
@@ -108,16 +97,12 @@ class MediaSizes extends EventListenerBase {
         this.handleResize = () => {
             const innerWidth = this.win.innerWidth;
             // this.isMobile = innerWidth <= 720;
-            let activeScreen = this.screenSizes[0].key;
-            for (let i = this.screenSizes.length - 1; i >= 0; --i) {
-                if (this.screenSizes[i].value < innerWidth) {
-                    activeScreen = (this.screenSizes[i + 1] || this.screenSizes[i]).key;
-                    break;
-                }
-            }
+            const responsiveScreen = getResponsiveScreen(innerWidth);
+            const activeScreen = responsiveScreen === 'mobile' ? ScreenSize.mobile :
+                responsiveScreen === 'tablet' ? ScreenSize.medium : ScreenSize.large;
             const wasScreen = this.activeScreen;
             const isMobile = activeScreen === ScreenSize.mobile;
-            const isLessThanFloatingLeftSidebar = innerWidth <= FLOATING_LEFT_SIDEBAR_SIZE;
+            const isLessThanFloatingLeftSidebar = innerWidth <= RESPONSIVE_BREAKPOINTS.floatingSidebarMax;
             this.activeScreen = activeScreen;
             this.isMobile = isMobile;
             this.isLessThanFloatingLeftSidebar = isLessThanFloatingLeftSidebar;
