@@ -17,7 +17,7 @@ import createChatActionsPlate, {ChatActionsPlate} from '@components/chat/actions
 import createChatRemoveFeePlate, {ChatRemoveFeePlate} from '@components/chat/removeFee';
 import createChatLivePlate, {ChatLivePlate} from '@components/chat/topbarLive/container';
 import createChatGroupCallPlate, {ChatGroupCallPlate} from '@components/chat/topbarGroupCall/container';
-import createChatTranslationPlate, {ChatTranslationPlate} from '@components/chat/translation';
+import createChatTranslationPlate, {ChatTranslationPlate} from '@components/chat/translationVue';
 import createChatSponsoredPlate, {ChatSponsoredPlate} from '@components/chat/topbarSponsored';
 import {TopbarPlateController} from '@components/chat/topbarPlate';
 import createChatAutomationPlate, {ChatAutomationPlate} from '@components/chat/chatAutomation';
