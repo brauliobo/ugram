@@ -3,106 +3,25 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
 
 const mocks = vi.hoisted(() => ({
-  collected: undefined as Promise<void> | undefined,
-  setBotInfo: vi.fn(),
+  mountVue: vi.fn(),
   tab: undefined as any
 }));
 
-vi.mock('@components/avatarEdit', () => ({
-  default: class {
-    public container = document.createElement('div');
-    public clear = vi.fn();
-  }
+vi.mock('@/vue', () => ({
+  mountVue: mocks.mountVue
 }));
 
-vi.mock('@components/avatarNew', () => ({
-  AvatarNewTsx: (): null => null
-}));
-
-vi.mock('@components/buttonTsx', () => {
-  const makeButton = (props: any) => {
-    const button = document.createElement(
-      props.as === 'a' ? 'a' : 'button'
-    );
-    if(props.icon) {
-      button.dataset.icon = props.icon;
-    }
-    if(props.disabled) {
-      button.setAttribute('disabled', '');
-    }
-    props.ref?.(button);
-    props.onClick && button.addEventListener('click', props.onClick);
-    return button;
-  };
-  return {
-    default: Object.assign(makeButton, {Corner: makeButton})
-  };
-});
-
-vi.mock('@components/communities/editBotCommunitySection', () => ({
-  default: (): null => null
-}));
-
-vi.mock('@components/inputFieldTsx', () => ({
-  InputFieldTsx: (props: any) => {
-    const input = document.createElement('input');
-    input.dataset.name = props.name;
-    input.value = props.value || '';
-    input.addEventListener('input', () => props.onRawInput?.(input.value));
-    return input;
-  }
-}));
-
-vi.mock('@components/sidebarLeft/tabs/purchaseUsernameCaption', () => ({
-  purchaseUsernameCaption: () => ({
-    element: document.createElement('span'),
-    setUsername: vi.fn()
-  })
-}));
-
-vi.mock('@components/solidJsTabs/promiseCollector', () => ({
-  usePromiseCollector: () => ({
-    collect: (promise: Promise<void>) => {
-      mocks.collected = promise;
-    }
-  })
+vi.mock('@components/vueTabs/EditBotTab.vue', () => ({
+  default: {}
 }));
 
 vi.mock('@components/solidJsTabs/superTabProvider', () => ({
   useSuperTab: () => [mocks.tab]
 }));
 
-vi.mock('@components/toast', () => ({
-  toastNew: vi.fn()
-}));
-
-vi.mock('@components/usernameInputFieldTsx', () => ({
-  default: (props: any) => {
-    const field = {
-      error: undefined as ApiError | undefined,
-      value: props.originalValue,
-      isValidToChange: () => false
-    };
-    props.instanceRef?.(field);
-    return document.createElement('input');
-  }
-}));
-
-vi.mock('@components/usernamesSectionTsx', () => ({
-  default: (): null => null
-}));
-
-vi.mock('@lib/langPack', () => ({
-  i18n: (key: string) => document.createTextNode(key)
-}));
-
-vi.mock('@lib/richTextProcessor/wrapUrl', () => ({
-  default: (url: string) => ({url, onclick: 'openUrl'})
-}));
-
 import EditBot from '@components/sidebarRight/tabs/editBot';
 
-describe('EditBot', () => {
+describe('EditBot Solid compatibility boundary', () => {
   let container: HTMLDivElement;
   let dispose: VoidFunction;
 
@@ -110,76 +29,44 @@ describe('EditBot', () => {
     vi.clearAllMocks();
     container = document.createElement('div');
     document.body.append(container);
-    const content = document.createElement('div');
-    document.body.append(content);
-    mocks.setBotInfo.mockResolvedValue(undefined);
     mocks.tab = {
-      close: vi.fn(),
-      container: document.createElement('div'),
-      content,
-      listenerSetter: {},
+      payload: (10 as UserId).toPeerId(false),
       managers: {
         apiManager: {
-          getLimit: vi.fn().mockResolvedValue(70)
+          getLimit: vi.fn().mockResolvedValue(128)
         },
-        appCommunitiesManager: {
-          getJoinedCommunities: vi.fn().mockResolvedValue([])
-        },
-        appProfileManager: {
-          getBotInfo: vi.fn().mockResolvedValue({about: 'About'}),
-          setBotInfo: mocks.setBotInfo,
-          uploadProfilePhoto: vi.fn()
-        },
-        appUsersManager: {
-          getUser: vi.fn().mockResolvedValue({
-            _: 'user',
-            id: 10 as UserId,
-            pFlags: {bot: true},
-            first_name: 'Bot',
-            username: 'testbot'
-          }),
-          updateUsername: vi.fn()
-        }
-      },
-      middlewareHelper: {
-        get: () => (() => true)
-      },
-      payload: (10 as UserId).toPeerId(false),
-      slider: {}
+        appUsersManager: {},
+        appProfileManager: {},
+        appCommunitiesManager: {}
+      }
     };
+    mocks.mountVue.mockReturnValue({unmount: vi.fn()});
   });
 
   afterEach(() => {
     dispose?.();
-    dispose = undefined;
     document.body.replaceChildren();
   });
 
-  it('renders reactively and saves changed bot info', async() => {
+  it('mounts the Vue surface with the existing tab and manager boundary, then unmounts it', async() => {
     dispose = render(() => <EditBot />, container);
-    await mocks.collected;
-
-    const firstName = container.querySelector<HTMLInputElement>(
-      '[data-name="first-name"]'
-    );
-    firstName.value = 'Renamed Bot';
-    firstName.dispatchEvent(new InputEvent('input', {bubbles: true}));
 
     await vi.waitFor(() => {
-      expect(mocks.tab.content.querySelector('[data-icon="check"]'))
-      .not.toBeNull();
+      expect(mocks.mountVue).toHaveBeenCalledOnce();
     });
-    (mocks.tab.content as HTMLElement).querySelector<HTMLButtonElement>(
-      '[data-icon="check"]'
-    ).click();
 
-    await vi.waitFor(() => {
-      expect(mocks.setBotInfo).toHaveBeenCalledWith(
-        10,
-        'Renamed Bot',
-        'About'
-      );
-      expect(mocks.tab.close).toHaveBeenCalledOnce();
+    const [options] = mocks.mountVue.mock.calls[0];
+    expect(options.props.tab).toBe(mocks.tab);
+    expect(options.props.payload.peerId).toBe(mocks.tab.payload);
+    await expect(options.props.payload.bioMaxLength).resolves.toBe(128);
+    expect(options.props.managers).toEqual({
+      appUsersManager: mocks.tab.managers.appUsersManager,
+      appProfileManager: mocks.tab.managers.appProfileManager,
+      appCommunitiesManager: mocks.tab.managers.appCommunitiesManager
     });
+
+    const unmount = mocks.mountVue.mock.results[0].value.unmount;
+    dispose();
+    expect(unmount).toHaveBeenCalledOnce();
   });
 });

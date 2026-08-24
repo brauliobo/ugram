@@ -13,24 +13,22 @@ const sectionSource = readFileSync(
   ),
   'utf8'
 );
+const vueSource = readFileSync(
+  resolve(process.cwd(), 'src/components/vueTabs/EditBotTab.vue'),
+  'utf8'
+);
 
 describe('EditBot Community section', () => {
-  it('renders the complete edit form with Solid components', () => {
-    expect(source).toContain('<EditBotCommunitySection');
-    expect(source).toContain('<Section');
-    expect(source).toContain('<InputFieldTsx');
-    expect(source).toContain('<Button.Corner');
-    expect(source).toContain('createResource');
-    expect(source).not.toContain('CommunityDialogList');
-    expect(source).not.toContain('SettingSection');
-    expect(source).not.toContain('generateSection');
-    expect(source).not.toContain('EditPeer');
-    expect(source).not.toContain('attachClickEvent');
-    expect(source).not.toContain('new Row(');
-    expect(source).not.toContain('replaceChildren(');
-    expect(source).not.toContain('toggleDisability(');
-    expect(source).not.toContain('add(rootScope)(\'user_update\'');
-    expect(source).not.toContain('render(');
+  it('keeps the registry boundary thin and moves the form to Vue/Pug', () => {
+    expect(source).toContain('mountVue');
+    expect(source).toContain('EditBotTab');
+    expect(source).not.toContain('<EditBotCommunitySection');
+    expect(source).not.toContain('<InputFieldTsx');
+    expect(source).not.toContain('<Button.Corner');
+    expect(vueSource).toContain('<template lang="pug">');
+    expect(vueSource).toContain('EditBot.Buttons.Commands');
+    expect(vueSource).toContain('mountCommunity');
+    expect(vueSource).toContain('mountUsernameControls');
   });
 
   it('reuses the shared Community link section', () => {
