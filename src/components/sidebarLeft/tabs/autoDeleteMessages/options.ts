@@ -24,14 +24,18 @@ type GetDefaultOptionsArgs = {
   offLabel: () => Element;
 };
 
+export const defaultTimeOptions: DetailedOption[] = [
+  makeOption(oneDayInSeconds, 1, DurationType.Days),
+  makeOption(oneWeekInSeconds, 1, DurationType.Weeks),
+  makeOption(oneMonthInSeconds, 1, DurationType.Months)
+];
+
 export const getDefaultOptions = ({offLabel}: GetDefaultOptionsArgs): Option[] => [
   {
     value: 0,
     label: offLabel
   },
-  makeOption(oneDayInSeconds, 1, DurationType.Days),
-  makeOption(oneWeekInSeconds, 1, DurationType.Weeks),
-  makeOption(oneMonthInSeconds, 1, DurationType.Months)
+  ...defaultTimeOptions
 ];
 
 export const customTimeOptions: DetailedOption[] = [
