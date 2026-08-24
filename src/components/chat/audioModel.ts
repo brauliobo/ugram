@@ -10,6 +10,7 @@ import toHHMMSS from '@helpers/string/toHHMMSS';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
+import {normalizePlaybackSpeed, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN} from '@components/playbackSpeedMenu';
 
 export type ChatAudioPlaybackDetails = NonNullable<ReturnType<AppMediaPlaybackController['getPlayingDetails']>>;
 export type ChatAudioPlaybackParams = ReturnType<AppMediaPlaybackController['getPlaybackParams']>;
@@ -83,8 +84,6 @@ export type ChatAudioModelOptions = {
   openSource: (source: ChatAudioSource) => void,
   toggleActivity: (active: boolean) => void
 };
-
-const PLAYBACK_RATES = [0.5, 1, 1.5, 2];
 
 const emptyState: ChatAudioPlateState = {
   visible: false,
@@ -336,10 +335,13 @@ export function createChatAudioModel(options: ChatAudioModelOptions): ChatAudioM
       updatePlaybackParams(playbackController.getPlaybackParams());
     },
     setPlaybackRate(rate) {
-      if(PLAYBACK_RATES.includes(rate)) {
-        playbackController.playbackRate = rate;
-        updatePlaybackParams(playbackController.getPlaybackParams());
+      const normalized = normalizePlaybackSpeed(rate);
+      if(rate < PLAYBACK_SPEED_MIN || rate > PLAYBACK_SPEED_MAX) {
+        return;
       }
+
+      playbackController.playbackRate = normalized;
+      updatePlaybackParams(playbackController.getPlaybackParams());
     },
     toggleMute() {
       playbackController.muted = !playbackController.muted;

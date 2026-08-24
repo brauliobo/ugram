@@ -22,9 +22,20 @@ test('mounts and drives the Vue/Pug chat audio plate without auth secrets', asyn
 
   await page.getByTestId('chat-audio-rate').click();
   await expect(page.getByTestId('chat-audio-rate-menu')).toBeVisible();
-  await page.getByTestId('chat-audio-rate-2').click();
+  await expect(page.getByTestId('playback-speed-current')).toHaveText('1.0x');
+  await expect(page.getByTestId('playback-speed-option-1.2')).toContainText('Medium');
+  await page.getByTestId('playback-speed-option-1.2').click();
   await expect(page.getByTestId('chat-audio-rate')).toHaveClass(/active/);
-  await expect.poll(() => page.evaluate(() => (window as any).__chatAudioVueE2E.getState().playbackRate)).toBe(2);
+  await expect.poll(() => page.evaluate(() => (window as any).__chatAudioVueE2E.getState().playbackRate)).toBe(1.2);
+
+  await page.getByTestId('chat-audio-rate').click();
+  await page.getByTestId('playback-speed-slider').fill('1.7');
+  await expect.poll(() => page.evaluate(() => (window as any).__chatAudioVueE2E.getState().playbackRate)).toBe(1.7);
+  await page.getByTestId('playback-speed-option-1.7').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByTestId('playback-speed-option-2')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('chat-audio-rate-menu')).toBeHidden();
 
   await page.getByTestId('chat-audio-volume').hover();
   await page.getByTestId('chat-audio-volume-range').fill('0.5');

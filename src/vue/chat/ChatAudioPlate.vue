@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import ripple from '@components/ripple';
 import SetTransition from '@components/singleTransition';
 import {doubleRaf} from '@helpers/schedulers';
 import type {ChatAudioModel, ChatAudioPlateState} from '@components/chat/audioModel';
+import {createPlaybackSpeedMenu} from '@components/playbackSpeedMenu';
 
 const props = defineProps<{model: ChatAudioModel}>();
 
 const root = ref<HTMLDivElement>();
 const content = ref<HTMLDivElement>();
+const rateMenuHost = ref<HTMLDivElement>();
 const state = ref<ChatAudioPlateState>(props.model.getState());
 const rateMenuOpen = ref(false);
+let rateMenu: ReturnType<typeof createPlaybackSpeedMenu> | undefined;
 let unsubscribe: (() => void) | undefined;
 let disposeRipple: (() => void) | undefined;
 let disposed = false;
@@ -68,7 +71,6 @@ function onProgressInput(event: Event) {
 
 function selectRate(rate: number) {
   props.model.setPlaybackRate(rate);
-  rateMenuOpen.value = false;
 }
 
 function closeRateMenu() {
@@ -88,8 +90,24 @@ function onDocumentKeydown(event: KeyboardEvent) {
 }
 
 watch(() => state.value.visible, syncVisibility);
+watch(rateMenuOpen, async(open) => {
+  rateMenu?.element.classList.toggle('active', open);
+  if(open) {
+    await nextTick();
+    rateMenu?.focus();
+  }
+});
+watch(() => state.value.playbackRate, () => rateMenu?.update());
 
 onMounted(() => {
+  rateMenu = createPlaybackSpeedMenu({
+    getValue: () => state.value.playbackRate,
+    onChange: selectRate,
+    onClose: closeRateMenu
+  });
+  rateMenu.element.dataset.testid = 'chat-audio-rate-menu';
+  rateMenuHost.value?.append(rateMenu.element);
+  rateMenu.update();
   unsubscribe = props.model.subscribe((nextState) => state.value = nextState);
   disposeRipple = content.value ? ripple(content.value).dispose : undefined;
   document.addEventListener('pointerdown', onDocumentPointerDown, true);
@@ -104,6 +122,8 @@ onBeforeUnmount(() => {
   disposeRipple?.();
   document.removeEventListener('pointerdown', onDocumentPointerDown, true);
   document.removeEventListener('keydown', onDocumentKeydown);
+  rateMenu?.dispose();
+  rateMenu = undefined;
   document.body.classList.remove('is-pinned-audio-shown');
 });
 </script>
@@ -184,19 +204,10 @@ div.pinned-container.pinned-audio(
         @click.stop="rateMenuOpen = !rateMenuOpen"
       )
         span.tgico {{ getIconContent(state.playbackRate === 0.5 ? 'playback_05' : state.playbackRate === 1.5 ? 'playback_15' : state.playbackRate === 2 ? 'playback_2x' : 'playback_1x') }}
-        .btn-menu.bottom-left.playback-rate-menu.active(
-          v-if="rateMenuOpen"
-          data-testid="chat-audio-rate-menu"
+        .playback-speed-menu-host(
+          ref="rateMenuHost"
+          @click.stop
         )
-          button.btn-menu-item.rp-overflow(
-            v-for="rate in [0.5, 1, 1.5, 2]"
-            :key="rate"
-            type="button"
-            :data-testid="`chat-audio-rate-${rate}`"
-            :class="{active: state.playbackRate === rate}"
-            @click.stop="selectRate(rate)"
-          )
-            span.btn-menu-item-text {{ rate }}x
       button.btn-icon(
         data-testid="chat-audio-repeat"
         :class="[state.repeatIcon, {active: state.repeatActive, hide: state.repeatHidden}]"

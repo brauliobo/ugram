@@ -1,28 +1,28 @@
-import {createEffect, createSignal} from 'solid-js';
-import {render} from 'solid-js/web';
-
-import {ButtonMenuItemOptionsVerifiable} from '@components/buttonMenu';
-import ButtonMenuToggle from '@components/buttonMenuToggle';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
+import ButtonIcon from '@components/buttonIcon';
+import cancelEvent from '@helpers/dom/cancelEvent';
+import {getFullScreenElement} from '@helpers/dom/fullScreen';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {positionMenuTrigger} from '@helpers/positionMenu';
+import contextMenuController from '@helpers/contextMenuController';
 import Icon from '@components/icon';
+import {
+  createPlaybackSpeedMenu,
+  formatPlaybackSpeed,
+  normalizePlaybackSpeed,
+  PLAYBACK_SPEEDS
+} from '@components/playbackSpeedMenu';
 
 type PlaybackRateButtonProps = {
   skin: string;
   onMenuToggle: (open: boolean) => void;
 };
 
-type InternalPlaybackRateButtonProps = PlaybackRateButtonProps & {
-  controlsRef: (value: PlaybackRateButtonControls) => void;
-}
-
 type PlaybackRateButtonControls = {
   setPlayBackRate: (value: number | ((val: number) => number)) => void;
   changeRateByAmount: (amount: number) => void;
   isMenuOpen: () => boolean;
-}
-
-const rates = [0.5, 1, 1.5, 2, 3];
-const MAX_RATE = 5;
+};
 
 const geometricFontMap: Record<string, Icon> = {
   '0': 'geometric_digit_0',
@@ -39,103 +39,118 @@ const geometricFontMap: Record<string, Icon> = {
   '.': 'geometric_dot'
 };
 
-function PlaybackRateButton(props: InternalPlaybackRateButtonProps) {
-  const [selectedRate, setSelectedRate] = createSignal<number>(appMediaPlaybackController.playbackRate || 1);
-
-  const controls: PlaybackRateButtonControls = {
-    setPlayBackRate: setSelectedRate,
-    changeRateByAmount: (amount) => {
-      const newValue = selectedRate() + amount;
-      if(newValue < 1) {
-        setSelectedRate(0.5);
-      } else {
-        setSelectedRate(Math.min(MAX_RATE, Math.round(newValue - 0.01)));
-      }
-      appMediaPlaybackController.playbackRate = selectedRate();
-    },
-    isMenuOpen: () => {
-      return playbackRateButton.classList.contains('menu-open');
-    }
-  };
-
-  props.controlsRef(controls);
-
-  const buttons: ButtonMenuItemOptionsVerifiable[] = rates.map((rate) => ({
-    id: rate.toFixed(1),
-    emptyIcon: true,
-    onClick: () => {
-      appMediaPlaybackController.playbackRate = rate;
-      setSelectedRate(rate);
-    },
-    text: rate === 1 ? 'PlaybackRateNormal' : undefined,
-    regularText: rate !== 1 ? rate + 'x' : undefined
-  }));
-
-  createEffect(() => {
-    buttons.forEach((btn) => btn.icon = undefined);
-    const button = buttons.find((btn) => btn.id === selectedRate().toFixed(1));
-    if(button) button.icon = 'check';
-  });
-
-  createEffect(() => {
-    const cls = 'playback-speed-icon-floating';
-    playbackRateButton.querySelector(`.${cls}`)?.remove();
-
-    const rateAsString = selectedRate().toFixed(1).replace(/\.0$/, 'x');
-
-    const icons = rateAsString.split('').map((char) => ({
-      char: char === '.' ? 'dot': char,
-      icon: geometricFontMap[char]
-    })).filter(Boolean);
-
-    const rateElement = document.createElement('span');
-    rateElement.classList.add(cls);
-
-    rateElement.append(...icons.map((({char, icon}) => Icon(icon, 'geometric-font-icon', `geometric-font-icon--${char}`))));
-
-    playbackRateButton.append(rateElement);
-  });
-
-  const playbackRateButton = ButtonMenuToggle({
-    icon: `mediaspeed_empty ${props.skin}__button`,
-    buttons,
-    direction: 'top-left',
-    onOpen: () => {
-      props.onMenuToggle?.(true);
-    },
-    onClose: () => {
-      props.onMenuToggle?.(false);
-    }
-  });
-
-  createEffect(() => {
-    playbackRateButton?.classList.add('checkable-button-menu', 'playback-rate-button-menu');
-  });
-
-  return <>{playbackRateButton}</>;
+function getAdjacentRate(value: number, amount: number) {
+  const current = normalizePlaybackSpeed(value);
+  const index = PLAYBACK_SPEEDS.reduce((closest, speed, speedIndex) => {
+    return Math.abs(speed.value - current) < Math.abs(PLAYBACK_SPEEDS[closest].value - current)
+      ? speedIndex
+      : closest;
+  }, 0);
+  const nextIndex = Math.max(0, Math.min(PLAYBACK_SPEEDS.length - 1, index + amount));
+  return PLAYBACK_SPEEDS[nextIndex].value;
 }
 
 export function createPlaybackRateButton(props: PlaybackRateButtonProps) {
-  const element = document.createElement('div');
-  let controls: PlaybackRateButtonControls;
+  const button = ButtonIcon(`mediaspeed_empty ${props.skin}__button`, {noRipple: true});
+  const selectedRate = {value: appMediaPlaybackController.playbackRate || 1};
+  let menuOpen = false;
 
-  const dispose = render(
-    () => (
-      <PlaybackRateButton
-        controlsRef={(value) => {
-          controls = value
-        }}
-        {...props}
-      />
-    ),
-    element
-  );
+  button.classList.add('btn-menu-toggle', 'playback-rate-button-menu');
+
+  const updateButton = () => {
+    button.querySelector('.playback-speed-icon-floating')?.remove();
+    const rateAsString = formatPlaybackSpeed(selectedRate.value);
+    const rateElement = document.createElement('span');
+    rateElement.className = 'playback-speed-icon-floating';
+    rateElement.append(...rateAsString.split('').map((char) => {
+      const icon = geometricFontMap[char];
+      return icon ? Icon(icon, 'geometric-font-icon', `geometric-font-icon--${char}`) : undefined;
+    }).filter(Boolean));
+    button.append(rateElement);
+  };
+
+  const menu = createPlaybackSpeedMenu({
+    getValue: () => selectedRate.value,
+    onChange: (value) => {
+      selectedRate.value = normalizePlaybackSpeed(value);
+      appMediaPlaybackController.playbackRate = selectedRate.value;
+      updateButton();
+      menu.update();
+    },
+    onClose: closeMenu
+  });
+
+  const finishClose = () => {
+    if(!menuOpen) {
+      return;
+    }
+
+    menuOpen = false;
+    button.classList.remove('menu-open');
+    menu.element.classList.remove('active');
+    menu.element.remove();
+    props.onMenuToggle(false);
+  };
+
+  function closeMenu() {
+    if(!menuOpen) {
+      return;
+    }
+
+    contextMenuController.close();
+    finishClose();
+  }
+
+  const openMenu = () => {
+    if(menuOpen) {
+      closeMenu();
+      return;
+    }
+
+    const fullScreenElement = getFullScreenElement();
+    const mountTarget = fullScreenElement?.contains(button) ? fullScreenElement : getOverlayRoot();
+    mountTarget.append(menu.element);
+    menu.element.classList.add('active');
+    positionMenuTrigger(button, menu.element, 'top-right', {top: 8, bottom: 8});
+    menuOpen = true;
+    menu.update();
+    props.onMenuToggle(true);
+    contextMenuController.openBtnMenu(menu.element, finishClose, button);
+    menu.focus();
+  };
+
+  const onButtonClick = (event: Event) => {
+    cancelEvent(event);
+    openMenu();
+  };
+  button.addEventListener('click', onButtonClick);
+
+  const controls: PlaybackRateButtonControls = {
+    setPlayBackRate: (value) => {
+      const next = typeof value === 'function' ? value(selectedRate.value) : value;
+      selectedRate.value = next;
+      updateButton();
+      menu.update();
+    },
+    changeRateByAmount: (amount) => {
+      const next = getAdjacentRate(selectedRate.value, amount);
+      selectedRate.value = next;
+      appMediaPlaybackController.playbackRate = next;
+      updateButton();
+      menu.update();
+    },
+    isMenuOpen: () => menuOpen
+  };
+
+  updateButton();
 
   return {
-    element,
-    get controls() {
-      return controls;
-    },
-    dispose
+    element: button,
+    controls,
+    dispose() {
+      closeMenu();
+      button.removeEventListener('click', onButtonClick);
+      menu.dispose();
+    }
   };
 }
