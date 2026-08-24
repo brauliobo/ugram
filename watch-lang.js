@@ -1,195 +1,169 @@
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const {spawn, execSync} = require('child_process');
+const {execFileSync} = require('child_process');
 
 const LANG_FILE_PATH = path.join(__dirname, 'src', 'lang.js');
 const LANG_SIGN_FILE_PATH = path.join(__dirname, 'src', 'langSign.js');
-const EDIT_FILE_PATH = path.join(__dirname, 'src', 'langPackLocalVersion.js');
+const VERSION_FILE_PATH = path.join(__dirname, 'src', 'langPackLocalVersion.js');
 const npmCmd = /^win/.test(process.platform) ? 'npm.cmd' : 'npm';
 
-// Function to read current language-pack version
-const getCurrentVersion = () => {
-  try {
-    const appContent = fs.readFileSync(EDIT_FILE_PATH, 'utf8');
-    const match = appContent.match(/const langPackLocalVersion = (\d+);/);
-    return match ? parseInt(match[1]) : 0;
-  } catch(error) {
-    console.error('❌ Error reading language-pack version:', error.message);
-    return 0;
-  }
+const defaultPaths = {
+  langFilePath: LANG_FILE_PATH,
+  langSignFilePath: LANG_SIGN_FILE_PATH,
+  versionFilePath: VERSION_FILE_PATH
 };
 
-// Function to update the language-pack version
-const updateVersion = (newVersion) => {
-  try {
-    let appContent = fs.readFileSync(EDIT_FILE_PATH, 'utf8');
-    appContent = `const langPackLocalVersion = ${newVersion};export default langPackLocalVersion;
-`;
-    fs.writeFileSync(EDIT_FILE_PATH, appContent, 'utf8');
-    console.log(`✅ Version updated to ${newVersion}`);
+const getCurrentVersion = (versionFilePath = VERSION_FILE_PATH) => {
+  const content = fs.readFileSync(versionFilePath, 'utf8');
+  const match = content.match(/const langPackLocalVersion = (\d+);/);
 
-    execSync(`${npmCmd} run format-lang`);
-  } catch(error) {
-    console.error('❌ Error updating language-pack version:', error.message);
+  if(!match) {
+    throw new Error(`Invalid language-pack version file: ${versionFilePath}`);
   }
+
+  return Number.parseInt(match[1], 10);
 };
 
-// Function to get file hash
+const updateVersion = (newVersion, versionFilePath = VERSION_FILE_PATH) => {
+  fs.writeFileSync(
+    versionFilePath,
+    `const langPackLocalVersion = ${newVersion};export default langPackLocalVersion;\n`,
+    'utf8'
+  );
+};
+
+const synchronizeGeneratedOutput = () => {
+  execFileSync(npmCmd, ['run', 'format-lang'], {
+    cwd: __dirname,
+    stdio: 'inherit'
+  });
+};
+
 const getFileHash = (filePath) => {
-  try {
-    const stats = fs.statSync(filePath);
-    return `${stats.mtime.getTime()}_${stats.size}`;
-  } catch(error) {
-    return null;
-  }
+  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
 };
 
-// Function to handle file change
-const handleFileChange = (filePath, fileName, lastHash, currentVersion, isUpdating) => {
-  if(isUpdating.value) return; // Prevent multiple updates
+const getFiles = ({langFilePath, langSignFilePath}) => [
+  {path: langFilePath, name: 'lang.js'},
+  {path: langSignFilePath, name: 'langSign.js'}
+];
 
-  const currentHash = getFileHash(filePath);
-
-  if(currentHash && currentHash !== lastHash.value) {
-    console.log(`📝 Changes detected in ${fileName}`);
-    isUpdating.value = true;
-    currentVersion.value++;
-    updateVersion(currentVersion.value);
-    lastHash.value = currentHash;
-
-    // Reset updating flag after a delay to prevent immediate re-triggering
-    setTimeout(() => {
-      isUpdating.value = false;
-    }, 200);
-  }
-};
-
-// Function to check if files exist
-const checkFilesExist = (files) => {
-  for(const {path, name} of files) {
-    if(!fs.existsSync(path)) {
-      console.error(`❌ File ${path} not found!`);
-      return false;
+const assertFilesExist = (files, versionFilePath) => {
+  for(const filePath of [...files.map(file => file.path), versionFilePath]) {
+    if(!fs.existsSync(filePath)) {
+      throw new Error(`Language source file not found: ${filePath}`);
     }
   }
-  return true;
 };
 
-// Main watching function using fs.watch
-const watchLangFile = () => {
-  const files = [
-    {path: LANG_FILE_PATH, name: 'lang.js'},
-    {path: LANG_SIGN_FILE_PATH, name: 'langSign.js'}
-  ];
+const createChangeTracker = ({files, versionFilePath, generate}) => {
+  const hashes = files.map(file => getFileHash(file.path));
+  let currentVersion = getCurrentVersion(versionFilePath);
 
-  console.log('🔍 Watching for changes in lang files...');
-  console.log(`📁 Files: ${files.map(f => f.path).join(', ')}`);
+  const checkForChange = (index) => {
+    const file = files[index];
+    const currentHash = getFileHash(file.path);
 
-  const lastHashes = files.map(f => ({value: getFileHash(f.path)}));
-  const currentVersion = {value: getCurrentVersion()};
-  const isUpdating = {value: false};
+    if(currentHash === hashes[index]) return false;
 
-  updateVersion(++currentVersion.value);
+    generate();
+    hashes[index] = currentHash;
+    currentVersion++;
+    updateVersion(currentVersion, versionFilePath);
+    console.log(`Language source changed: ${file.name}; version ${currentVersion}`);
+    return true;
+  };
 
-  console.log(`📊 Current version: ${currentVersion.value}`);
+  return {checkForChange};
+};
 
-  // Check if files exist
-  if(
-    !checkFilesExist(files.concat([{path: EDIT_FILE_PATH, name: '.env.local'}]))
-  ) {
-    console.error('❌ Files not found!');
-    return;
-  }
+const resolveOptions = (options = {}) => ({
+  ...defaultPaths,
+  generate: synchronizeGeneratedOutput,
+  debounceMs: 100,
+  intervalMs: 1000,
+  ...options
+});
 
-  // Create watchers for each file
-  const watchers = files.map((file, index) => {
-    return fs.watch(file.path, (eventType, filename) => {
-      if(eventType === 'change') {
-        // Small delay to complete file writing
-        setTimeout(() => {
-          handleFileChange(file.path, file.name, lastHashes[index], currentVersion, isUpdating);
-        }, 100);
-      }
-    });
-  });
+const prepareWatcher = (options) => {
+  const resolved = resolveOptions(options);
+  const files = getFiles(resolved);
 
-  // Error handling
-  watchers.forEach((watcher, index) => {
-    watcher.on('error', (error) => {
-      console.error(`❌ File watching error (${files[index].name}):`, error.message);
-    });
-  });
+  assertFilesExist(files, resolved.versionFilePath);
+  resolved.generate();
 
-  console.log('✅ Watching started. Press Ctrl+C to stop.');
+  return {
+    ...resolved,
+    files,
+    tracker: createChangeTracker({
+      files,
+      versionFilePath: resolved.versionFilePath,
+      generate: resolved.generate
+    })
+  };
+};
 
-  // Process termination handling
-  const cleanup = () => {
-    console.log('\n🛑 Stopping watch...');
+const watchLangFile = (options) => {
+  const state = prepareWatcher(options);
+  const timers = new Set();
+  const watchers = state.files.map((file, index) => fs.watch(file.path, eventType => {
+    if(eventType !== 'change') return;
+
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      state.tracker.checkForChange(index);
+    }, state.debounceMs);
+    timers.add(timer);
+  }));
+
+  const close = () => {
     watchers.forEach(watcher => watcher.close());
-    process.exit(0);
+    timers.forEach(timer => clearTimeout(timer));
+    timers.clear();
   };
 
-  process.on('SIGINT', cleanup);
-  process.on('SIGTERM', cleanup);
+  watchers.forEach((watcher, index) => watcher.on('error', error => {
+    console.error(`Language watcher error (${state.files[index].name}):`, error.message);
+  }));
+
+  console.log(`Watching language sources at version ${getCurrentVersion(state.versionFilePath)}`);
+  return {close};
 };
 
-// Alternative function with interval (for cases when fs.watch doesn't work)
-const watchLangFileWithInterval = () => {
-  const files = [
-    {path: LANG_FILE_PATH, name: 'lang.js'},
-    {path: LANG_SIGN_FILE_PATH, name: 'langSign.js'}
-  ];
-
-  console.log('🔍 Watching for changes in lang files (interval mode)...');
-  console.log(`📁 Files: ${files.map(f => f.path).join(', ')}`);
-
-  const lastHashes = files.map(f => ({value: getFileHash(f.path)}));
-  const currentVersion = {value: getCurrentVersion()};
-
-  console.log(`📊 Current version: ${currentVersion.value}`);
-
-  // Check if files exist
-  if(
-    !checkFilesExist(files.concat([{path: EDIT_FILE_PATH, name: '.env.local'}]))
-  ) {
-    return;
-  }
-
-  const isUpdating = {value: false};
-
+const watchLangFileWithInterval = (options) => {
+  const state = prepareWatcher(options);
   const interval = setInterval(() => {
-    files.forEach((file, index) => {
-      handleFileChange(file.path, file.name, lastHashes[index], currentVersion, isUpdating);
-    });
-  }, 1000);
+    state.files.forEach((file, index) => state.tracker.checkForChange(index));
+  }, state.intervalMs);
 
-  console.log('✅ Watching started. Press Ctrl+C to stop.');
+  console.log(`Polling language sources at version ${getCurrentVersion(state.versionFilePath)}`);
+  return {close: () => clearInterval(interval)};
+};
 
-  // Process termination handling
-  const cleanup = () => {
-    console.log('\n🛑 Stopping watch...');
-    clearInterval(interval);
+if(require.main === module) {
+  let watcher;
+
+  try {
+    watcher = watchLangFile();
+  } catch(error) {
+    console.warn('Language file watching unavailable; using polling:', error.message);
+    watcher = watchLangFileWithInterval();
+  }
+
+  const close = () => {
+    watcher.close();
     process.exit(0);
   };
 
-  process.on('SIGINT', cleanup);
-  process.on('SIGTERM', cleanup);
-};
-
-// Start watching
-if(require.main === module) {
-  // Try to use fs.watch, if it doesn't work - switch to interval mode
-  try {
-    watchLangFile();
-  } catch(error) {
-    console.log('⚠️ fs.watch unavailable, switching to interval mode...');
-    watchLangFileWithInterval();
-  }
+  process.on('SIGINT', close);
+  process.on('SIGTERM', close);
 }
 
 module.exports = {
-  watchLangFile,
-  watchLangFileWithInterval,
   getCurrentVersion,
-  updateVersion
+  synchronizeGeneratedOutput,
+  updateVersion,
+  watchLangFile,
+  watchLangFileWithInterval
 };

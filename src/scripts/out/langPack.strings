@@ -2304,6 +2304,10 @@
 "StoryPinnedToPosts" = "Story posted to the channel page";
 "StoryUnpinnedFromPosts" = "Story removed from the channel page";
 "ProfileStories" = "Posts";
+"Profile.DataCenter" = "Data center";
+"Profile.DataCenterValue" = "DC %d";
+"Profile.ItemsCount_one" = "%d item";
+"Profile.ItemsCount_other" = "%d items";
 "BoostsLevel" = "Level %d";
 "BoostChannel" = "Boost Channel";
 "BoostGroup" = "Boost Group";

@@ -11,7 +11,7 @@ const PORT = 8099;
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${PORT}/`;
 const AUTH_PREVIEW_URL = process.env.PLAYWRIGHT_AUTH_BASE_URL?.trim();
 const WEB_SERVER_COMMAND = process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ||
-  `pnpm run format-lang && pnpm exec vite --port ${PORT} --strictPort`;
+  `pnpm exec vite --port ${PORT} --strictPort`;
 
 
 export default defineConfig({
