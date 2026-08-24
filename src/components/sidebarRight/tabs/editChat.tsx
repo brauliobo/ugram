@@ -38,10 +38,10 @@ import {
   AppChatRequestsTab,
   AppChatTypeTab,
   AppEditChatTab,
-  AppGroupPermissionsTab,
   AppGroupStickersTab,
   AppRemovedUsersTab
 } from '@components/solidJsTabs/tabs';
+import {openGroupPermissionsTab} from '@components/vueTabs/groupPermissionsRegistration';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import numberThousandSplitter, {
@@ -701,7 +701,7 @@ function EditChatForm(props: {
 
           <Show when={canChangePermissions() && !isBroadcast() && !isBroadcastGroup()}>
             <Row clickable={() => {
-              tab.slider.createTab(AppGroupPermissionsTab).open({chatId: chatId()});
+              openGroupPermissionsTab(tab.slider, chatId());
             }}>
               <Row.Icon icon="permissions" />
               <Row.Title>{i18n('ChannelPermissions')}</Row.Title>
