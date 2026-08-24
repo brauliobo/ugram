@@ -372,8 +372,8 @@ export default async function showForwardPopup(
     chatRightsActions,
     selfPresence: 'ChatYourSelf',
     useTopics: !noTopics,
-    titleLangKey: 'ShareWith',
-    showTopPeers: true,
+    titleLangKey: 'ShareTo',
+    recipientGrid: true,
     ...(useIsFrozen() && {
       getMoreCustom: async() => {
         const appConfig = useAppConfig();
@@ -417,7 +417,7 @@ export default async function showForwardPopup(
               }
             >
               <PopupElement.FooterButton callback={handleCopyLink}>
-                {i18n('CopyLink')}
+                {i18n('CopyShareLink')}
               </PopupElement.FooterButton>
             </Show>
           </Animated>

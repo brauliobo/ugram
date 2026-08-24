@@ -3,10 +3,10 @@ import showPickUserPopup from '@components/popups/pickUser';
 
 export function showForwardShareModalE2E() {
   return showPickUserPopup({
-    titleLangKey: 'ShareWith',
+    titleLangKey: 'ShareTo',
     peerType: ['custom'],
     multiSelect: 'enabled',
-    showTopPeers: true,
+    recipientGrid: true,
     footerButtonProps: {langKey: 'Send'},
     getMoreCustom: async() => ({
       result: [rootScope.myId],

@@ -1380,6 +1380,8 @@ const lang = {
   'SelfDestructingOnMobile.Voice.Expired': 'Expired voice message',
   'SelfDestructingOnMobile.Round.Expired': 'Expired video message',
   'ShareWith': 'Share with',
+  'ShareTo': 'Share to',
+  'CopyShareLink': 'Copy share link',
   'SendGiftTo': 'Send Gift To',
   'Administrators': 'Administrators',
   'Exceptions': 'Exceptions',

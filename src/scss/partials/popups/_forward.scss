@@ -198,10 +198,9 @@
 
   .selector-list-section-container {
     min-height: 0;
-    margin: 0 .75rem;
+    margin: 0;
     overflow: hidden;
-    border-radius: 1.25rem;
-    background-color: var(--background-color);
+    background-color: var(--surface-color);
 
     .sidebar-left-section,
     .sidebar-left-section-content {
@@ -210,14 +209,67 @@
       box-shadow: none;
     }
 
-    .chatlist-chat {
-      min-height: 3.75rem;
-      border-radius: 0;
-      border-bottom: 1px solid var(--border-color);
+    .chatlist {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: .25rem .125rem;
+      align-content: start;
+      padding: .75rem .5rem 1rem;
+    }
 
-      &:last-child {
-        border-bottom: 0;
+    .selector-recipient-grid-card {
+      min-width: 0;
+      min-height: 7.25rem;
+      align-items: center;
+      justify-content: flex-start;
+      padding: .375rem .125rem .5rem;
+      border-radius: .75rem;
+      color: var(--primary-text-color);
+      cursor: pointer;
+      text-align: center;
+
+      &:hover {
+        background-color: var(--background-color);
       }
+
+      &:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+      }
+
+      &:has(input:checked) {
+        background-color: var(--background-color);
+      }
+    }
+
+    .selector-recipient-grid-avatar {
+      width: 4.5rem;
+      height: 4.5rem;
+      flex: 0 0 4.5rem;
+      border-radius: 50%;
+    }
+
+    .selector-recipient-grid-title {
+      display: block;
+      width: 100%;
+      margin-top: .375rem;
+      overflow: hidden;
+      padding-inline: .125rem;
+      font-size: var(--font-size-14);
+      line-height: var(--line-height-18);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .selector-recipient-grid-card > .checkbox-field {
+      top: .375rem !important;
+      inset-inline-end: .375rem !important;
+      opacity: 0;
+      transform: none !important;
+    }
+
+    .selector-recipient-grid-card:has(input:checked) > .checkbox-field {
+      opacity: 1;
     }
   }
 
@@ -259,6 +311,10 @@
     .selector-list-section-container {
       margin-inline: 0;
       border-radius: 0;
+    }
+
+    .selector-list-section-container .chatlist {
+      padding-inline: .25rem;
     }
 
     .selector-search-section-container {

@@ -42,6 +42,7 @@ import namedPromises from '@helpers/namedPromises';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import {ButtonMenuItemOptionsVerifiable} from '@components/buttonMenu';
 import {FOLDER_ID_ALL, REAL_FOLDERS} from '@lib/appManagers/constants';
+import {avatarNew} from '@components/avatarNew';
 
 export type SelectSearchPeerType = 'contacts' | 'dialogs' | 'channelParticipants' | 'custom';
 export type FilterPeerTypeByFunc = (peer: ReturnType<AppPeersManager['getPeer']>) => boolean;
@@ -144,6 +145,7 @@ export default class AppSelectPeers {
 
   private checkboxSide: 'right' | 'left';
   private noPlaceholder: boolean;
+  private recipientGrid: boolean;
 
   private limit: number;
   private limitCallback: () => void;
@@ -195,6 +197,7 @@ export default class AppSelectPeers {
     night?: boolean,
     checkboxSide?: 'right' | 'left',
     noPlaceholder?: boolean,
+    recipientGrid?: boolean,
     excludePeerIds?: AppSelectPeers['excludePeerIds'],
     excludeMonoforums?: boolean,
     excludeBotforums?: boolean,
@@ -242,7 +245,7 @@ export default class AppSelectPeers {
     this.setMultiSelectMode(this.multiSelect);
     this.multiSelectWasHidden = this.multiSelect === 'hidden';
 
-    const f = (this.renderResultsFunc || this.renderResults).bind(this);
+    const f = (this.renderResultsFunc || (this.recipientGrid ? this.renderGridResults : this.renderResults)).bind(this);
     this.renderResultsFunc = async(peerIds, append?: boolean) => {
       const middleware = this.middlewareHelperLoader.get();
       if(this.needSwitchList) {
@@ -1172,6 +1175,41 @@ export default class AppSelectPeers {
     });
 
     return Promise.all(promises);
+  }
+
+  private async renderGridResults(peerIds: PeerId[], append?: boolean) {
+    const middleware = this.middlewareHelperLoader.get();
+
+    await Promise.all(peerIds.map(async(key) => {
+      const peerId = this.getPeerIdFromKey?.(key) ?? key;
+      const card = document.createElement('div');
+      card.classList.add('row', 'selector-recipient-grid-card');
+      card.dataset.peerId = key as any as string;
+      card.setAttribute('role', 'button');
+      card.tabIndex = 0;
+      this.list.append(card);
+
+      const avatar = avatarNew({
+        peerId,
+        size: 72,
+        isDialog: this.meAsSaved,
+        wrapOptions: {
+          middleware
+        },
+        middleware
+      });
+      avatar.node.classList.add('selector-recipient-grid-avatar');
+      card.append(avatar.node);
+
+      const title = await wrapPeerTitle({peerId, dialog: true});
+      title.classList.add('selector-recipient-grid-title');
+      card.append(title);
+
+      if(this.multiSelect !== 'disabled') {
+        card.append(this.checkbox(this.selected.has(key)));
+      }
+      await avatar.readyThumbPromise;
+    }));
   }
 
   public async wrapSubtitle(peerId: PeerId) {

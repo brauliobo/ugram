@@ -58,6 +58,7 @@ export type PopupPickUserOptions = Modify<ConstructorParameters<typeof AppSelect
   footer?: (ctx: {multiSelect: Accessor<AppSelectPeers['multiSelect']>}) => JSX.Element,
   autoHeight?: boolean,
   showTopPeers?: boolean,
+  recipientGrid?: boolean,
   btnConfirmOnEnter?: Parameters<typeof PopupElement>[0]['btnConfirmOnEnter'],
   containerProps?: Parameters<typeof PopupElement>[0]['containerProps']
 }>;
@@ -727,7 +728,7 @@ export function showSharingPickerPopup(options: {
   options.selfPresence ??= 'ChatYourSelf';
   return showPickUserPopup({
     titleLangKey: 'ShareWith',
-    showTopPeers: true,
+    recipientGrid: true,
     // Default the floating footer button's label to "Send" — without this the
     // PopupElement.FooterButton renders as an empty purple bar in multi-select
     // mode (single-select callers complete via row click and never see it).
