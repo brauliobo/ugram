@@ -9,6 +9,7 @@
 };
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useCommunities from '@/vue/composables/useCommunities';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {createCommunityPendingRequestsController} from '@components/vueTabs/communityManagementModel';
 import styles from '@components/communities/communityManagement.module.scss';
@@ -24,6 +25,7 @@ const props = defineProps({
     notify: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
+const communitySource = useCommunities({communityId: () => props.payload.communityId});
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const snapshot = ref({
@@ -139,8 +141,8 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     const nextController = createCommunityPendingRequestsController({
         communityId: props.payload.communityId,
         managers: Object.assign(Object.assign({}, props.managers.appCommunitiesManager), {appChatsManager: props.managers.appChatsManager}),
-        initialCommunity: props.initialCommunity,
-        initialState: props.initialState,
+        initialCommunity: props.initialCommunity || communitySource.community.value,
+        initialState: props.initialState || communitySource.requests.value,
         confirmAll,
         showUndo: props.bridge.showPendingUndo,
         showError,

@@ -1,5 +1,6 @@
 <script setup>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useCommunities from '@/vue/composables/useCommunities';
 import {createAddGroupController, getCommunityPeerPresentation} from '@components/vueTabs/communityManagementModel';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -20,6 +21,7 @@ const snapshot = ref({
     isReady: false
 });
 const presentation = computed(() => getCommunityPeerPresentation(props.peer));
+const {joinedCommunities} = useCommunities();
 let avatarCleanup;
 let communitiesCleanup;
 let controller;
@@ -70,6 +72,10 @@ watch(presentation, (next) => {
     renderAvatar();
 }, {immediate: true});
 watch([communitiesHost, () => snapshot.value.isReady, () => snapshot.value.communities], renderCommunities, {deep: true, flush: 'post'});
+watch(joinedCommunities, (communities) => {
+    if(communities)
+        snapshot.value = {communities, isLoading: false, isReady: true};
+});
 onMounted(() => {
     controller = createAddGroupController({
         managers: props.managers.appCommunitiesManager,

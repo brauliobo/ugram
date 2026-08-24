@@ -10,6 +10,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useCommunities from '@/vue/composables/useCommunities';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {createCommunityEditController, getCommunityEditInitialState, getCommunityEditPermissions, getCommunityEditChanges} from '@components/vueTabs/communityManagementModel';
 const props = defineProps({
@@ -22,6 +23,7 @@ const props = defineProps({
     notify: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
+const communitySource = useCommunities({communityId: () => props.payload.communityId});
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const snapshot = shallowRef();
@@ -230,6 +232,14 @@ watch([snapshot, title, hasAvatarPreview, () => permissions.value.canEditInfo], 
     renderAvatar();
 }, {deep: true});
 watch(() => { var _a; return (_a = snapshot.value) === null || _a === void 0 ? void 0 : _a.full.linked_peers; }, renderLinkedPeers, {deep: true});
+watch([communitySource.community, communitySource.full], ([community, full]) => {
+    if(!community || !full)
+        return;
+    if(!snapshot.value)
+        initializeSnapshot({community, full});
+    else
+        snapshot.value = {community, full};
+}, {flush: 'post'});
 onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     controller = createCommunityEditController({
         communityId: props.payload.communityId,
