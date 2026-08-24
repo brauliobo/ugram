@@ -77,7 +77,8 @@ import generateFakeIcon from '@components/generateFakeIcon';
 import copyFromElement from '@helpers/dom/copyFromElement';
 import { getCodeBlockClickTarget, toggleCodeBlockWrap } from '@helpers/dom/codeBlockClick';
 import PopupElement from '@components/popups';
-import setAttachmentSize, { setAttachmentParentMaxWidth, setStoryAttachmentSize } from '@helpers/setAttachmentSize';
+import setAttachmentSize, { setAttachmentParentMaxWidth } from '@helpers/setAttachmentSize';
+import renderStoryMessageMedia from '@components/chat/renderStoryMessageMedia';
 import wrapWebPageDescription from '@components/wrappers/webPageDescription';
 import wrapWebPageTitle from '@components/wrappers/webPageTitle';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
@@ -6786,7 +6787,7 @@ export default class ChatBubbles {
                 box.classList.add('bubble-fact-check', 'quote-like', 'quote-like-hoverable');
             }
             const canPossiblyHavePlainMediaTail = isMessageEmpty || invertMedia;
-            let storyFromPeerId, noAttachmentDivNeeded = false, processedWebPage = false, isRound = false, searchContext;
+            let storyFromPeerId, noAttachmentDivNeeded = false, attachmentParentMaxWidthSet = false, processedWebPage = false, isRound = false, searchContext;
             const globalMediaDeferred = deferredPromise();
             // media
             if (context.messageMedia) {
@@ -7896,21 +7897,26 @@ export default class ChatBubbles {
                             messageDiv.classList.add('expired-story-message', 'is-empty');
                             break;
                         }
-                        bubble.classList.add('photo', 'story');
-                        setStoryAttachmentSize(context.attachmentDiv, mediaSizes.active.story, withReplies);
-                        if (isMessageEmpty) {
-                            context.canHaveTail = false;
-                        }
                         storyFromPeerId = storyPeerId;
-                        this.wrapStory({
-                            message: message,
+                        const storyRender = renderStoryMessageMedia({
+                            attachment: context.attachmentDiv,
                             bubble,
-                            storyPeerId,
-                            storyId,
-                            container: context.attachmentDiv,
-                            middleware,
-                            loadPromises
+                            bubbleContainer,
+                            storySize: mediaSizes.active.story,
+                            withReplies,
+                            isMessageEmpty,
+                            renderPreview: () => this.wrapStory({
+                                message: message,
+                                bubble,
+                                storyPeerId,
+                                storyId,
+                                container: context.attachmentDiv,
+                                middleware,
+                                loadPromises
+                            })
                         });
+                        context.canHaveTail = storyRender.canHaveTail;
+                        attachmentParentMaxWidthSet = true;
                         break;
                     }
                     case 'messageMediaGiveawayResults':
@@ -8003,7 +8009,9 @@ export default class ChatBubbles {
                         messageDiv.after(context.attachmentDiv);
                     else
                         messageDiv.before(context.attachmentDiv);
-                    setAttachmentParentMaxWidth(bubbleContainer, context.attachmentDiv);
+                    if (!attachmentParentMaxWidthSet) {
+                        setAttachmentParentMaxWidth(bubbleContainer, context.attachmentDiv);
+                    }
                 }
                 if (canHavePlainMediaTail && !withReplies) {
                     bubble.classList.add('has-plain-media-tail');
