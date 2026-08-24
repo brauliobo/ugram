@@ -161,6 +161,7 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import SimilarChannels from '@components/chat/similarChannels';
 import clearMessageId from '@appManagers/utils/messageId/clearMessageId';
 import {ChatType} from './chatType';
+import {shouldRenderForwardButton} from './forwardButton';
 import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
@@ -8027,10 +8028,12 @@ export default class ChatBubbles {
     }
 
     let hasBesideButton = false;
-    if(isMessage && message.views) {
-      bubble.classList.add('channel-post');
+    if(isMessage) {
+      if(message.views) {
+        bubble.classList.add('channel-post');
+      }
 
-      if(!message.fwd_from?.saved_from_msg_id && this.chat.type !== ChatType.Pinned) {
+      if(shouldRenderForwardButton(message, this.chat.type, this.canForward(message))) {
         const forward = document.createElement('div');
         forward.classList.add('bubble-beside-button', 'with-hover', 'forward');
         forward.append(Icon('forward_filled'));
@@ -8039,12 +8042,14 @@ export default class ChatBubbles {
         hasBesideButton = true;
       }
 
-      if(!previewOnly && !message.pFlags.is_outgoing && this.observer) {
-        this.observer.observe(bubble, this.viewsObserverCallback);
+      if(message.views) {
+        if(!previewOnly && !message.pFlags.is_outgoing && this.observer) {
+          this.observer.observe(bubble, this.viewsObserverCallback);
 
-        // Engagement metrics only for the main channel feed (not preview/pinned/search/scheduled views).
-        if(this.chat.type === ChatType.Chat && !this.chat.isPreview) {
-          this.observer.observe(bubble, this.readMetricsObserverCallback);
+          // Engagement metrics only for the main channel feed (not preview/pinned/search/scheduled views).
+          if(this.chat.type === ChatType.Chat && !this.chat.isPreview) {
+            this.observer.observe(bubble, this.readMetricsObserverCallback);
+          }
         }
       }
     }
@@ -10177,6 +10182,10 @@ export default class ChatBubbles {
 
   public canForward(message: Message.message | Message.messageService) {
     if(message?._ !== 'message' || message.pFlags.noforwards || isEphemeralMessage(message)) {
+      return false;
+    }
+
+    if((message.media as MessageMedia.messageMediaPhoto)?.ttl_seconds) {
       return false;
     }
 
