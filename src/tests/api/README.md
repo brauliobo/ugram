@@ -73,16 +73,16 @@ use `appMessagesManager`, `appUsersManager`, etc. directly.
 
 ## How it works
 
-- `nodeEnv.ts` — installs polyfills for `WebSocket` (via `ws`), `indexedDB`
+- `nodeEnv.js` — installs polyfills for `WebSocket` (via `ws`), `indexedDB`
   (via `fake-indexeddb`), `caches`, `BroadcastChannel`, `crypto.subtle`.
-- `inlineCrypto.ts` — registers the same crypto methods that
-  `crypto.worker.ts` uses, so MTProto crypto runs in-process instead of in a
+- `inlineCrypto.js` — registers the same crypto methods that
+  `crypto.worker.js` uses, so MTProto crypto runs in-process instead of in a
   separate worker.
-- `harness.ts` — bootstraps `AppStateManager` + `AppStoragesManager` and calls
+- `harness.js` — bootstraps `AppStateManager` + `AppStoragesManager` and calls
   `createManagers(...)` directly, bypassing the SharedWorker / `apiManagerProxy`
   layers entirely.
 - The `MTProtoMessagePort.postMessage` path no-ops in test mode
-  (`superMessagePort.ts` already gates on `import.meta.env.MODE === 'test'`),
+  (`superMessagePort.js` already gates on `import.meta.env.MODE === 'test'`),
   so manager → main-thread mirror calls are silently dropped.
 
 ## Caveats

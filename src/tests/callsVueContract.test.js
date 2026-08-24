@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+const read = (file) => readFileSync(resolve(process.cwd(), file), 'utf8');
+const callsSource = read('src/components/sidebarLeft/tabs/calls.vue');
+const rowSource = read('src/components/sidebarLeft/tabs/RecentCallRow.vue');
+const createSource = read('src/components/sidebarLeft/tabs/CreateCallEntry.vue');
+const iconSource = read('src/components/sidebarLeft/tabs/CallIcon.vue');
+const sidebarSource = read('src/components/sidebarLeft/index.js');
+describe('Calls Vue surface contracts', () => {
+    it('uses one typed icon component for the create action and call rows', () => {
+        expect(createSource).toContain('import CallIcon from \'@components/sidebarLeft/tabs/CallIcon.vue\';');
+        expect(rowSource).toContain('import CallIcon from \'@components/sidebarLeft/tabs/CallIcon.vue\';');
+        expect(iconSource).toContain('const props = defineProps<{icon: Icon}>();');
+        expect(iconSource).toContain('getIconContent(props.icon)');
+        expect(iconSource).toContain('tgico-${props.icon}');
+    });
+    it('keeps Vue templates on string projections instead of interpolating DOM date nodes', () => {
+        expect(rowSource).toContain('presentation.date');
+        expect(rowSource).toContain('presentation.duration');
+        expect(rowSource).not.toContain('formatDateAccordingToTodayNew(');
+        expect(rowSource).not.toContain('v-html="getIconContent');
+    });
+    it('keeps the desktop toolbar routed to the dedicated Calls tab', () => {
+        expect(sidebarSource).toMatch(/addButton\('phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?this\.createTab\(AppCallsTab\)\.open\(\)/);
+        expect(callsSource).toContain('CreateCallEntry(:on-create="createCall")');
+        expect(callsSource).toContain('RecentCallsList(:messages="messages" :on-redial="redial")');
+    });
+});

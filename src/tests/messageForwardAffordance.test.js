@@ -1,0 +1,60 @@
+import '@helpers/peerIdPolyfill';
+import { AppMessagesManager } from '@appManagers/appMessagesManager';
+import { ChatType } from '@components/chat/chatType';
+import { shouldRenderForwardButton } from '@components/chat/forwardButton';
+const createMessage = (overrides = {}) => (Object.assign({ _: 'message', id: 1, mid: 1, peerId: 100..toPeerId(), date: 1, message: 'hello', pFlags: {} }, overrides));
+const createManager = (noForwards = false) => ({
+    isEphemeralMessage: () => false,
+    appPeersManager: {
+        noForwards: () => noForwards
+    }
+});
+const canForward = (message, noForwards = false) => {
+    return AppMessagesManager.prototype.canForward.call(createManager(noForwards), message);
+};
+describe('message forward affordance', () => {
+    test('renders for ordinary messages', () => {
+        const message = createMessage();
+        expect(shouldRenderForwardButton(message, ChatType.Chat, canForward(message))).toBe(true);
+    });
+    test('renders for messages in bot chats', () => {
+        const message = createMessage({
+            peerId: 200..toPeerId(),
+            fromId: 200..toPeerId()
+        });
+        expect(shouldRenderForwardButton(message, ChatType.Chat, canForward(message))).toBe(true);
+    });
+    test('hides for protected content and chat-level no-forward settings', () => {
+        const protectedMessage = createMessage({ pFlags: { noforwards: true } });
+        const unrestrictedMessage = createMessage();
+        expect(shouldRenderForwardButton(protectedMessage, ChatType.Chat, canForward(protectedMessage))).toBe(false);
+        expect(shouldRenderForwardButton(unrestrictedMessage, ChatType.Chat, canForward(unrestrictedMessage, true))).toBe(false);
+    });
+    test('hides for expiring media', () => {
+        const message = createMessage({
+            media: {
+                _: 'messageMediaPhoto',
+                ttl_seconds: 10
+            }
+        });
+        expect(shouldRenderForwardButton(message, ChatType.Chat, canForward(message))).toBe(false);
+    });
+    test('hides for service messages and unsupported contexts', () => {
+        const serviceMessage = {
+            _: 'messageService',
+            id: 1,
+            mid: 1,
+            peerId: 100..toPeerId(),
+            date: 1,
+            pFlags: {},
+            action: { _: 'messageActionEmpty' }
+        };
+        const message = createMessage();
+        const savedMessage = createMessage({ fwd_from: { saved_from_msg_id: 10 } });
+        expect(canForward(serviceMessage)).toBe(false);
+        expect(shouldRenderForwardButton(serviceMessage, ChatType.Chat, true)).toBe(false);
+        expect(shouldRenderForwardButton(message, ChatType.Pinned, true)).toBe(false);
+        expect(shouldRenderForwardButton(message, ChatType.Scheduled, true)).toBe(false);
+        expect(shouldRenderForwardButton(savedMessage, ChatType.Chat, true)).toBe(false);
+    });
+});
