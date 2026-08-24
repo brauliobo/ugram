@@ -50,6 +50,8 @@ class PopupElement extends EventListenerBase {
         };
         this.element.classList.add('popup');
         this.element.className = 'popup' + (className ? ' ' + className : '');
+        this.element.setAttribute('role', 'dialog');
+        this.element.setAttribute('aria-modal', 'true');
         this.container.classList.add('popup-container', 'z-depth-1');
         if (options.old) {
             this.element.classList.add('old');
@@ -78,6 +80,7 @@ class PopupElement extends EventListenerBase {
         if (options.closable) {
             this.btnClose = ButtonIcon('', { noRipple: true });
             this.btnClose.classList.add('popup-close');
+            this.btnClose.setAttribute('aria-label', i18n('Close').textContent);
             // ripple(this.closeBtn);
             this.header.prepend(this.btnClose);
             if (options.onBackClick) {

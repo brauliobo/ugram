@@ -158,7 +158,13 @@ import { shouldRenderForwardButton } from './forwardButton';
 import { isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
-import { openInConversationUserProfile, routeInConversationSenderAvatar, tryOpenInConversationUserProfile } from './userProfileRouting';
+import {
+    activateConversationSenderAvatarFromKeyboard,
+    getConversationUserProfilePresentation,
+    openInConversationUserProfile,
+    routeConversationSenderAvatarTarget,
+    tryOpenInConversationUserProfile
+} from './userProfileRouting';
 import { ReactionLayoutType, stashFlightSource } from '@components/chat/reaction';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
@@ -823,7 +829,7 @@ export default class ChatBubbles {
             const stack = this.chat.appImManager.getStackFromElement(target);
             const additionalSetPeerProps = { stack };
             if (!bubble && !this.chat.selection.isSelecting) {
-                const avatar = findUpClassName(target, 'user-avatar');
+                const avatar = findUpClassName(target, 'bubbles-group-avatar');
                 if (!avatar) {
                     return;
                 }
@@ -834,10 +840,9 @@ export default class ChatBubbles {
                 //   }
                 //   return;
                 // }
-                const peerId = avatar.dataset.peerId.toPeerId();
-                const route = routeInConversationSenderAvatar({
-                    peerId,
-                    isMobile: mediaSizes.isMobile,
+                const route = routeConversationSenderAvatarTarget({
+                    target: avatar,
+                    presentation: getConversationUserProfilePresentation(mediaSizes.activeScreen),
                     openProfile: openInConversationUserProfile,
                     openConversation: (peerId) => {
                         this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), { peerId }));
@@ -1144,7 +1149,7 @@ export default class ChatBubbles {
                         if (peerId !== NULL_PEER_ID) {
                             if (tryOpenInConversationUserProfile({
                                 peerId,
-                                isMobile: mediaSizes.isMobile,
+                                presentation: getConversationUserProfilePresentation(mediaSizes.activeScreen),
                                 isPeerIdentity: nameDiv === peerIdentity,
                                 openProfile: openInConversationUserProfile
                             })) {
@@ -2120,6 +2125,7 @@ export default class ChatBubbles {
             }
         });
         attachClickEvent(this.scrollable.container, this.onBubblesClick, { listenerSetter: this.listenerSetter });
+        this.listenerSetter.add(this.scrollable.container)('keydown', activateConversationSenderAvatarFromKeyboard);
         // this.listenerSetter.add(this.bubblesContainer)('click', this.onBubblesClick/* , {capture: true, passive: false} */);
         this.listenerSetter.add(this.scrollable.container)('mousedown', (e) => {
             if (e.button !== 0)

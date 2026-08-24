@@ -18,6 +18,8 @@ import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import compareBubbleTimelineMessages from '@components/chat/compareBubbleTimelineMessages';
 import filterReplyMarkupRows from '@components/chat/bubbleParts/filterReplyMarkupRows';
+import {i18n} from '@lib/langPack';
+import {configureConversationSenderAvatar} from '@components/chat/userProfileRouting';
 function insertSomething(to, what, sortKey, reverse, compare) {
     if (!sortKey) {
         indexOfAndSplice(to, what);
@@ -108,7 +110,7 @@ export class BubbleGroup {
         this.avatarContainer.classList.add('bubbles-group-avatar-container');
         ++this.offset;
         this.avatar = avatarNew(Object.assign({ middleware: this.middlewareHelper.get(), size: 40, lazyLoadQueue: this.chat.bubbles.lazyLoadQueue }, (options || this.getAvatarOptions(message))));
-        this.avatar.node.classList.add('bubbles-group-avatar', 'user-avatar' /* , 'can-zoom-fade' */);
+        configureConversationSenderAvatar(this.avatar.node, i18n('VoiceChat.OpenProfile').textContent);
         this.updateAvatarClassNames(message);
         // this.avatarLoadPromise = Promise.all([
         //   avatarLoadPromise,

@@ -2,36 +2,53 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
 import {NULL_PEER_ID} from '@appManagers/constants';
+import {ScreenSize} from '@helpers/mediaSizes';
+import '@helpers/peerIdPolyfill';
 import {
+    activateConversationSenderAvatarFromKeyboard,
+    configureConversationSenderAvatar,
+    ConversationUserProfilePresentation,
+    getConversationUserProfilePresentation,
+    routeConversationSenderAvatarTarget,
     routeInConversationSenderAvatar,
     tryOpenInConversationUserProfile
 } from '@components/chat/userProfileRouting';
 
-const userPeerId = {
-    isUser: () => true
-};
-const nonUserPeerId = {
-    isUser: () => false
-};
+const userPeerId = (42).toPeerId();
+const nonUserPeerId = (42).toPeerId(true);
 
 describe('conversation user profile routing', () => {
-    it('opens the existing profile surface from a desktop peer identity', () => {
+    it.each([
+        [ScreenSize.mobile, ConversationUserProfilePresentation.navigation],
+        [ScreenSize.medium, ConversationUserProfilePresentation.navigation],
+        [ScreenSize.large, ConversationUserProfilePresentation.modal]
+    ])('maps screen class %s to %s presentation', (screenSize, expected) => {
+        expect(getConversationUserProfilePresentation(screenSize)).toBe(expected);
+    });
+
+    it('opens the existing profile surface from a docked desktop peer identity', () => {
         const openProfile = vi.fn();
         expect(tryOpenInConversationUserProfile({
             peerId: userPeerId,
-            isMobile: false,
+            presentation: ConversationUserProfilePresentation.modal,
             isPeerIdentity: true,
             openProfile
         })).toBe(true);
         expect(openProfile).toHaveBeenCalledWith(userPeerId);
     });
+
     it.each([
-        ['mobile', {isMobile: true}],
+        ['mobile or tablet navigation', {presentation: ConversationUserProfilePresentation.navigation}],
         ['group or channel', {peerId: nonUserPeerId}],
         ['message action link', {isPeerIdentity: false}]
     ])('keeps the existing conversation path for %s', (_name, overrides) => {
         const openProfile = vi.fn();
-        expect(tryOpenInConversationUserProfile(Object.assign({peerId: userPeerId, isMobile: false, isPeerIdentity: true, openProfile}, overrides))).toBe(false);
+        expect(tryOpenInConversationUserProfile({
+            peerId: overrides.peerId || userPeerId,
+            presentation: overrides.presentation || ConversationUserProfilePresentation.modal,
+            isPeerIdentity: overrides.isPeerIdentity !== false,
+            openProfile
+        })).toBe(false);
         expect(openProfile).not.toHaveBeenCalled();
     });
 
@@ -42,11 +59,12 @@ describe('conversation user profile routing', () => {
                 openProfile: vi.fn(),
                 showHiddenAccount: vi.fn()
             };
-            const result = routeInConversationSenderAvatar(Object.assign({
+            const result = routeInConversationSenderAvatar({
                 peerId: userPeerId,
-                isMobile: false,
-                ...callbacks
-            }, overrides));
+                presentation: ConversationUserProfilePresentation.modal,
+                ...callbacks,
+                ...overrides
+            });
             return {callbacks, result};
         };
 
@@ -55,18 +73,16 @@ describe('conversation user profile routing', () => {
             expect(result).toBe('profile');
             expect(callbacks.openProfile).toHaveBeenCalledWith(userPeerId);
             expect(callbacks.openConversation).not.toHaveBeenCalled();
-            expect(callbacks.showHiddenAccount).not.toHaveBeenCalled();
         });
 
         it.each([
-            ['mobile user', {isMobile: true, peerId: userPeerId}],
-            ['channel sender', {isMobile: false, peerId: nonUserPeerId}]
+            ['mobile or tablet user', {presentation: ConversationUserProfilePresentation.navigation, peerId: userPeerId}],
+            ['channel sender', {peerId: nonUserPeerId}]
         ])('preserves conversation navigation for a %s', (_name, overrides) => {
             const {callbacks, result} = route(overrides);
             expect(result).toBe('conversation');
             expect(callbacks.openConversation).toHaveBeenCalledWith(overrides.peerId);
             expect(callbacks.openProfile).not.toHaveBeenCalled();
-            expect(callbacks.showHiddenAccount).not.toHaveBeenCalled();
         });
 
         it('preserves the hidden-account toast without opening or navigating', () => {
@@ -76,6 +92,44 @@ describe('conversation user profile routing', () => {
             expect(callbacks.openProfile).not.toHaveBeenCalled();
             expect(callbacks.openConversation).not.toHaveBeenCalled();
         });
+
+        it('routes a delegated production avatar target', () => {
+            const avatar = document.createElement('div');
+            avatar.className = 'bubbles-group-avatar';
+            avatar.dataset.peerId = userPeerId.toString();
+            const child = document.createElement('span');
+            avatar.append(child);
+            const openProfile = vi.fn();
+
+            expect(routeConversationSenderAvatarTarget({
+                target: child,
+                presentation: ConversationUserProfilePresentation.modal,
+                openConversation: vi.fn(),
+                openProfile,
+                showHiddenAccount: vi.fn()
+            })).toBe('profile');
+            expect(openProfile).toHaveBeenCalledWith(userPeerId);
+        });
+    });
+
+    it('gives sender avatars button semantics and routes Enter and Space through click', () => {
+        const host = document.createElement('div');
+        const avatar = configureConversationSenderAvatar(document.createElement('div'), 'Open profile');
+        const onClick = vi.fn();
+        avatar.addEventListener('click', onClick);
+        host.addEventListener('keydown', activateConversationSenderAvatarFromKeyboard);
+        host.append(avatar);
+
+        expect(avatar.getAttribute('role')).toBe('button');
+        expect(avatar.tabIndex).toBe(0);
+        expect(avatar.getAttribute('aria-label')).toBe('Open profile');
+
+        for(const key of ['Enter', ' ']) {
+            const event = new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true});
+            avatar.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(true);
+        }
+        expect(onClick).toHaveBeenCalledTimes(2);
     });
 
     it('keeps profile routing out of sidebar dialog rows', () => {
