@@ -124,6 +124,7 @@ import type PopupPeer from '@components/popups/peer';
 import {toastNew} from '@components/toast';
 import {
   getForumTopicNavigationTarget,
+  getRecentForumTopicsOwner,
   projectRecentForumTopics,
   renderRecentForumTopics,
   type RecentForumTopics
@@ -2444,6 +2445,11 @@ export class AppDialogsManager {
     });
   }
 
+  private getRecentForumTopicsForDialog(dialog: PossibleDialog) {
+    const peerId = getRecentForumTopicsOwner(dialog);
+    return peerId ? this.getRecentForumTopics(peerId) : undefined;
+  }
+
   private async setRecentForumTopics(
     dialogElement: DialogElement,
     recentTopics: RecentForumTopics | undefined,
@@ -2518,7 +2524,7 @@ export class AppDialogsManager {
     const {deferred: promise, middleware} = setPromiseMiddleware(dom, 'setLastMessagePromise');
 
     const {draftMessage, lastMessage} = this.getLastMessageForDialog(dialog, _lastMessage);
-    const recentTopics = await middleware(this.getRecentForumTopics(peerId));
+    const recentTopics = await middleware(this.getRecentForumTopicsForDialog(dialog));
     const isCurrent = () => dom.setLastMessagePromise === promise;
     if(!isCurrent()) {
       return;

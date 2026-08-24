@@ -19,6 +19,10 @@ export type RecentForumTopics = {
   key: string
 };
 
+export function getRecentForumTopicsOwner(dialog: {_: string, peerId?: PeerId}) {
+  return dialog._ === 'forumTopic' ? undefined : dialog.peerId;
+}
+
 const RECENT_TOPIC_LIMIT = 8;
 
 export function projectRecentForumTopics(

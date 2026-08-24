@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import {
   getForumTopicNavigationTarget,
+  getRecentForumTopicsOwner,
   getLatestRecentForumTopicId,
   projectRecentForumTopics,
   renderRecentForumTopics
@@ -39,6 +40,13 @@ function topic(id: number, title: string, date: number, options: {unread?: numbe
 }
 
 describe('recent forum topics', () => {
+  it('assigns the topic strip to the parent forum row only', () => {
+    const parentPeerId = 42 as unknown as PeerId;
+
+    expect(getRecentForumTopicsOwner({_:'dialog', peerId: parentPeerId})).toBe(parentPeerId);
+    expect(getRecentForumTopicsOwner({_:'forumTopic', peerId: parentPeerId})).toBeUndefined();
+  });
+
   it('orders recent topics, keeps pinned topics, and skips hidden topics', () => {
     const topics = Array.from({length: 10}, (_, index) => topic(
       index + 1,

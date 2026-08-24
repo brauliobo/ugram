@@ -9,6 +9,13 @@ test('renders recent forum topics in order and refreshes unread state', async({p
 
   const topics = page.locator('[data-testid="dialog-recent-topics"] .dialog-recent-topic');
   await expect(topics).toHaveCount(3);
+  await expect(page.locator('[data-testid="forum-parent-row"] [data-testid="dialog-recent-topics"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="forum-topic-list"] [data-testid="dialog-recent-topics"]')).toHaveCount(0);
+  const topicRows = page.locator('[data-testid="forum-topic-row"]');
+  await expect(topicRows).toHaveCount(3);
+  for(let index = 0; index < 3; ++index) {
+    await expect(topicRows.nth(index).locator('.topic-icon')).toHaveCount(1);
+  }
   await expect(topics.nth(0)).toHaveAttribute('data-topic-id', '2');
   await expect(topics.nth(1)).toHaveAttribute('data-topic-id', '3');
   await expect(topics.nth(2)).toHaveAttribute('data-topic-id', '1');
