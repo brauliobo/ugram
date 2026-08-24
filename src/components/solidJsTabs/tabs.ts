@@ -79,9 +79,20 @@ export const AppDirectMessagesTab =
 
 
 export const AppNotificationsTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'Telegram.NotificationSettingsViewController',
-    getComponentModule: () => import('../sidebarLeft/tabs/notifications')
+    getComponentModule: () => import('../vueTabs/NotificationsSettingsTab.vue'),
+    getComponentProps: function() {
+      const tab: VueTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        }
+      };
+
+      return {tab};
+    }
   });
 
 
