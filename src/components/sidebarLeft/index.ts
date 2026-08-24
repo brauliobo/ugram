@@ -1691,7 +1691,7 @@ export class AppSidebarLeft extends SidebarSlider {
 
   public openArchiveTab() {
     this.closeTabsBefore(() => {
-      this.createTab(AppArchivedTab).open();
+      this.createTab(AppArchivedTab).open({});
     });
   }
 

@@ -66,6 +66,7 @@ import {applyUgramUx} from '@/ugram/ux';
 import {installUgramE2E} from '@/ugram/e2eApi';
 import {requestPersistentStorage} from '@/ugram/platform/persistStorage';
 import {toastNew} from '@components/toast';
+import {mountVueCoexistenceSmoke} from '@/vue/devSmoke';
 
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
@@ -420,6 +421,7 @@ function setDocumentLangPackProperties(langPack: LangPackDifference.langPackDiff
 
 /* false &&  */document.addEventListener('DOMContentLoaded', async() => {
   const perf = performance.now();
+  void mountVueCoexistenceSmoke();
   randomlyChooseVersionFromSearch();
   setSidebarLeftWidth();
   toggleAttributePolyfill();

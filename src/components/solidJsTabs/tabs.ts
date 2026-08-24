@@ -1,7 +1,7 @@
 import {CancellablePromise} from '@helpers/cancellablePromise';
 import {AccountPasskeys, AccountPassword, Authorization, ChannelParticipant, Chat, ChatAdminRights, ChatParticipant, ConnectedBot, DialogFilter, ExportedChatlistInvite, GlobalPrivacySettings, Passkey, WebAuthorization} from '@layer';
 import type SidebarSlider from '@components/slider';
-import type {SliderSuperTab} from '@components/slider';
+import {SliderSuperTab} from '@components/slider';
 import {SliderSuperTabEventable} from '@components/sliderTab';
 import type {
   SliderSuperTabConstructable,
@@ -12,21 +12,20 @@ import type {MyDialogFilter} from '@lib/storages/filters';
 import {FormatterArgument, i18n, LangPackKey} from '@lib/langPack';
 import {InstanceOf} from '@types';
 import {SetStoreFunction} from 'solid-js/store';
-import {scaffoldSolidJSTab, scaffoldSolidJSTabEventable} from '@components/solidJsTabs/scaffoldSolidJSTab';
 import {scaffoldVueTab, type VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
 import {scaffoldVueTabEventable, type VueTabEventableInstance} from '@components/vueTabs/scaffoldVueTabEventable';
 import {SuperTabProvider} from '@components/solidJsTabs/superTabProvider';
 import rootScope from '@lib/rootScope';
-import type {EditProfileTabPayload} from '@components/sidebarLeft/tabs/editProfile';
+import useHasFoldersSidebar from '@stores/foldersSidebar';
+import type {
+  EditProfileManagers,
+  EditProfileTabBridge,
+  EditProfileTabPayload
+} from '@components/vueTabs/editProfileModel';
 import {ButtonMenuItemOptionsVerifiable} from '@components/buttonMenu';
 import {ChatInvite, ChatInviteActions, getChatInviteLinksInitArgs} from '@components/sidebarRight/tabs/chatInviteLinkShared';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import {deleteFolder as deleteEditFolder, getEditFolderInitArgs} from '@components/sidebarLeft/tabs/editFolderShared';
-import type {
-  FilterPeerTypeByFunc,
-  SelectSearchPeerType
-} from '@components/appSelectPeers';
-import type {IsPeerType} from '@appManagers/appPeersManager';
 import type {AppChatFull} from '@appManagers/appProfileManager';
 import type {SettingsNavigationActions, SettingsOverviewTabBridge} from '@components/vueTabs/settingsModel';
 import type {PrivacyExceptionPickerOptions} from '@components/privacySectionModel';
@@ -36,6 +35,85 @@ import type {ChatBackgroundTabBridge} from '@components/vueTabs/chatBackgroundMo
 import type {PasscodeEnterPasswordPayload, PasskeyTabPayload, PasscodeLockTabBridge} from '@components/vueTabs/passcodeLockModel';
 import {createPasscodeActionsBridge} from '@components/vueTabs/passcodeActionsBridge';
 import {setQuizHint} from '@components/quizHint';
+import type {EditBotPayload, EditBotTabBridge} from '@components/vueTabs/editBotModel';
+import type {GroupStickersPayload, GroupStickersManagers} from '@components/vueTabs/groupStickersModel';
+import type {EditContactManagers} from '@components/vueTabs/editContactModel';
+import type {IncludedChatsTabBridge} from '@components/vueTabs/includedChatsTypes';
+import type {
+  ChatFoldersManagers,
+  ChatFoldersNavigation,
+  ChatFoldersPayload,
+  ChatFoldersSettings,
+  ChatFoldersTabBridge
+} from '@components/vueTabs/chatFoldersModel';
+import type {
+  EditFolderManagers,
+  EditFolderNavigation,
+  EditFolderPayload,
+  EditFolderTabBridge
+} from '@components/vueTabs/editFolderModel';
+import type {
+  MyStoriesNavigation,
+  MyStoriesPayload,
+  MyStoriesTabBridge
+} from '@components/vueTabs/myStoriesModel';
+import type {ArchivedPayload, ArchivedTabBridge} from '@components/vueTabs/archivedModel';
+import {createArchivedLegacyBridge} from '@components/vueTabs/archivedBridge';
+import {createMyStoriesLegacyBridge} from '@components/vueTabs/myStoriesBridge';
+import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
+import type {
+  UserPermissionsChatPayload,
+  UserPermissionsManagers,
+  UserPermissionsPayload,
+  UserPermissionsTabBridge
+} from '@components/vueTabs/userPermissionsModel';
+import type {SharedFolderPayload, SharedFolderManagers, SharedFolderTabBridge} from '@components/vueTabs/sharedFolderModel';
+import {AppGroupPermissionsVueTab} from '@components/vueTabs/groupPermissionsRegistration';
+import type {ChatAutomationManagers} from '@components/vueTabs/chatAutomationModel';
+import type {
+  AdminRecentActionsManagers,
+  AdminRecentActionsPayload,
+  AdminRecentActionsTabBridge
+} from '@components/vueTabs/adminRecentActionsModel';
+import type {PrivacyAndSecurityManagers, PrivacyAndSecurityTabPayload} from '@components/vueTabs/privacyAndSecurityModel';
+import type {PrivacyAndSecurityTabBridge} from '@components/vueTabs/privacyAndSecurityBridge';
+import type {
+  CommunityManagementManagers,
+  CommunityManagementTabBridge,
+  CommunityNavigation
+} from '@components/vueTabs/communityManagementModel';
+import type {
+  EditChatInviteLinkManagers,
+  EditChatInviteLinkPayload,
+  EditChatInviteLinkTabBridge
+} from '@components/vueTabs/editChatInviteLinkModel';
+import type {
+  ChatInviteLinkManagers,
+  ChatInviteLinkNavigation,
+  ChatInviteLinkPayload,
+  ChatInviteLinkTabBridge,
+  ChatInviteLinksManagers,
+  ChatInviteLinksNavigation,
+  ChatInviteLinksPayload,
+  ChatInviteLinksTabBridge
+} from '@components/vueTabs/inviteLinksModel';
+import type {EditChatManagers, EditChatNavigation, EditChatPayload, EditChatTabBridge} from '@components/vueTabs/editChatModel';
+import type {AddMembersTabPayload} from '@components/vueTabs/addMembersModel';
+import type {PrivateSearchTabPayload} from '@components/vueTabs/privateSearchModel';
+import type {
+  TwoFactorEmailConfirmationPayload,
+  TwoFactorEmailPayload,
+  TwoFactorEnterPasswordPayload,
+  TwoFactorHintPayload,
+  TwoFactorMainPayload,
+  TwoFactorManagers,
+  TwoFactorNavigation,
+  TwoFactorReEnterPasswordPayload,
+  TwoFactorSetPayload,
+  TwoFactorTabBridge
+} from '@components/vueTabs/twoFactorAuthModel';
+import apiManagerProxy from '@lib/apiManagerProxy';
+import PopupElement from '@components/popups';
 
 
 export const AppPasscodeLockTab =
@@ -95,9 +173,20 @@ type AppPrivacyMessagesTabPayload = {
 };
 
 export const AppPrivacyMessagesTab =
-  scaffoldSolidJSTab<AppPrivacyMessagesTabPayload>({
+  scaffoldVueTab<AppPrivacyMessagesTabPayload>({
     title: 'PrivacyMessages',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/messages/tab')
+    getComponentModule: () => import('../vueTabs/PrivacyMessagesTab.vue'),
+    getComponentProps: function(payload) {
+      const baseTab = createPrivacyTabProps(this, 'about').tab;
+      return {
+        tab: {
+          ...baseTab,
+          onSaved: (promise: Promise<GlobalPrivacySettings.globalPrivacySettings>) => {
+            payload.onSaved(promise as CancellablePromise<GlobalPrivacySettings.globalPrivacySettings>);
+          }
+        }
+      };
+    }
   });
 
 
@@ -160,9 +249,39 @@ export function getEditProfileInitArgs(overwriteConnectedBot?: boolean): Omit<Ed
 }
 
 export const AppEditProfileTab =
-  scaffoldSolidJSTab<EditProfileTabPayload>({
+  scaffoldVueTab<EditProfileTabPayload>({
     title: 'EditAccount.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/editProfile')
+    getComponentModule: () => import('../vueTabs/EditProfileTab.vue'),
+    getComponentProps: function(payload) {
+      const tab: EditProfileTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        listenerSetter: this.listenerSetter,
+        middlewareHelper: this.middlewareHelper,
+        managers: this.managers,
+        slider: this.slider
+      };
+      const managers: EditProfileManagers = {
+        appUsersManager: this.managers.appUsersManager,
+        appProfileManager: this.managers.appProfileManager,
+        appBusinessManager: this.managers.appBusinessManager
+      };
+
+      return {
+        tab,
+        payload,
+        managers,
+        eventSource: rootScope,
+        openChatAutomation: (connectedBot: ConnectedBot.connectedBot | undefined) => {
+          void this.slider.createTab(AppChatAutomationTab).open({connectedBot});
+        }
+      };
+    }
   });
 (AppEditProfileTab as any).noSame = true;
 
@@ -172,9 +291,38 @@ type AppChatAutomationTabPayload = {
 };
 
 export const AppChatAutomationTab =
-  scaffoldSolidJSTab<AppChatAutomationTabPayload>({
+  scaffoldVueTab<AppChatAutomationTabPayload>({
     title: 'ChatAutomation.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/chatAutomation')
+    getComponentModule: () => import('../vueTabs/ChatAutomationTab.vue'),
+    getComponentProps: async function(payload) {
+      const {createChatAutomationLegacyBridge} = await import('@components/vueTabs/chatAutomationBridge');
+      const middleware = this.middlewareHelper.get();
+      const tab = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        middleware,
+        slider: this.slider
+      };
+      const managers: ChatAutomationManagers = {
+        appBusinessManager: this.managers.appBusinessManager,
+        appUsersManager: this.managers.appUsersManager
+      };
+
+      return {
+        tab,
+        connectedBot: payload.connectedBot,
+        managers,
+        primitives: createChatAutomationLegacyBridge({
+          slider: this.slider,
+          middleware,
+          managers: this.managers
+        })
+      };
+    }
   });
 (AppChatAutomationTab as any).noSame = true;
 
@@ -197,15 +345,38 @@ export const AppKeyboardShortcutsTab =
   });
 
 
-type AppAdminRecentActionsTabPayload = {
-  channelId: ChatId;
-  isBroadcast: boolean;
-};
+type AppAdminRecentActionsTabPayload = AdminRecentActionsPayload;
 
 export const AppAdminRecentActionsTab =
-  scaffoldSolidJSTab<AppAdminRecentActionsTabPayload>({
+  scaffoldVueTab<AppAdminRecentActionsTabPayload>({
     title: 'RecentActions',
-    getComponentModule: () => import('../sidebarRight/tabs/adminRecentActions')
+    getComponentModule: () => import('../vueTabs/AdminRecentActionsTab.vue'),
+    getComponentProps: async function(payload) {
+      const {createAdminRecentActionsLegacyBridge} = await import('@components/vueTabs/adminRecentActionsBridge');
+      const tab: AdminRecentActionsTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        scrollable: this.scrollable,
+        slider: this.slider,
+        managers: this.managers
+      };
+      const managers: AdminRecentActionsManagers = {
+        appChatsManager: this.managers.appChatsManager,
+        appProfileManager: this.managers.appProfileManager
+      };
+
+      return {
+        tab,
+        payload,
+        bridge: createAdminRecentActionsLegacyBridge(this),
+        managers
+      };
+    }
   });
 
 
@@ -228,9 +399,26 @@ type AppMessagesAutoDeleteTabPayload = {
 };
 
 export const AppMessagesAutoDeleteTab =
-  scaffoldSolidJSTab<AppMessagesAutoDeleteTabPayload>({
+  scaffoldVueTab<AppMessagesAutoDeleteTabPayload>({
     title: 'AutoDeleteMessages',
-    getComponentModule: () => import('../sidebarLeft/tabs/autoDeleteMessages')
+    getComponentModule: () => import('../vueTabs/AutoDeleteMessagesTab.vue'),
+    getComponentProps: function(payload) {
+      const tab: VueTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        }
+      };
+
+      return {
+        tab,
+        payload,
+        managers: {
+          appPrivacyManager: this.managers.appPrivacyManager
+        }
+      };
+    }
   });
 
 export const AppArchiveSettingsTab =
@@ -511,9 +699,25 @@ type AppNewChannelTabPayload = {
 };
 
 export const AppNewChannelTab =
-  scaffoldSolidJSTab<AppNewChannelTabPayload>({
+  scaffoldVueTab<AppNewChannelTabPayload>({
     title: 'NewChannel',
-    getComponentModule: () => import('../sidebarLeft/tabs/newChannel')
+    getComponentModule: () => import('../vueTabs/NewChannelTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          content: this.content,
+          slider: this.slider
+        },
+        payload,
+        managers: this.managers.appChatsManager
+      };
+    }
   });
 (AppNewChannelTab as any).noSame = true;
 
@@ -548,9 +752,35 @@ type AppNewGroupTabPayload = {
 };
 
 export const AppNewGroupTab =
-  scaffoldSolidJSTab<AppNewGroupTabPayload>({
+  scaffoldVueTab<AppNewGroupTabPayload>({
     title: 'NewGroup',
-    getComponentModule: () => import('../sidebarLeft/tabs/newGroup')
+    getComponentModule: () => import('../vueTabs/NewGroupTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          title: this.title,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          content: this.content,
+          slider: this.slider,
+          middleware: this.middlewareHelper.get()
+        },
+        payload,
+        managers: {
+          chats: this.managers.appChatsManager,
+          users: this.managers.appUsersManager
+        },
+        navigation: {
+          openChat: (chatId: ChatId) => {
+            return import('@lib/appImManager').then(({default: appImManager}) => appImManager.setInnerPeer({peerId: chatId.toPeerId(true)}));
+          }
+        }
+      };
+    }
   });
 (AppNewGroupTab as any).noSame = true;
 
@@ -636,9 +866,17 @@ export const AppPrivacyForwardMessagesTab =
   });
 
 export const AppPrivacyProfilePhotoTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'PrivacyProfilePhoto',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/profilePhoto')
+    getComponentModule: () => import('../vueTabs/PrivacyProfilePhotoTab.vue'),
+    getComponentProps: function() {
+      return {
+        tab: createPrivacyTabProps(this, 'profilePhoto').tab,
+        managers: {
+          appProfileManager: this.managers.appProfileManager
+        }
+      };
+    }
   });
 
 export const AppPrivacySavedMusicTab =
@@ -747,9 +985,36 @@ type AppConnectedBotSessionTabPayload = {
 };
 
 export const AppConnectedBotSessionTab =
-  scaffoldSolidJSTabEventable<AppConnectedBotSessionTabPayload>({
+  scaffoldVueTabEventable<AppConnectedBotSessionTabPayload>({
     title: 'ChatAutomation.Session',
-    getComponentModule: () => import('../sidebarLeft/tabs/connectedBotSession')
+    getComponentModule: () => import('../vueTabs/ConnectedBotSessionTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          middleware: this.middlewareHelper.get()
+        },
+        connectedBot: payload.connectedBot,
+        managers: {
+          appBusinessManager: this.managers.appBusinessManager
+        },
+        navigation: {
+          openAutomation: (connectedBot: ConnectedBot.connectedBot) => {
+            void this.slider.createTab(AppChatAutomationTab).open({connectedBot});
+          },
+          openProfile: (peerId: PeerId) => {
+            void import('@lib/appImManager').then(({default: appImManager}) => {
+              appImManager.setInnerPeer({peerId});
+            });
+          }
+        }
+      };
+    }
   });
 
 export const AppActiveWebSessionsTab =
@@ -833,9 +1098,26 @@ type AppRemovedUsersTabPayload =
   | {communityId: ChatId};
 
 export const AppRemovedUsersTab =
-  scaffoldSolidJSTabEventable<AppRemovedUsersTabPayload>({
+  scaffoldVueTabEventable<AppRemovedUsersTabPayload>({
     title: 'ChannelBlacklist',
-    getComponentModule: () => import('../sidebarRight/tabs/removedUsers')
+    getComponentModule: () => import('../vueTabs/RemovedUsersTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          content: this.content,
+          middleware: this.middlewareHelper.get(),
+          managers: this.managers,
+          slider: this.slider
+        },
+        payload
+      };
+    }
   });
 
 export const AppGifsTab =
@@ -887,34 +1169,94 @@ export const AppChatRequestsTab =
           appChatsManager: this.managers.appChatsManager
         },
         navigation: {
-          openPeer: (peerId: PeerId) => import('@lib/appImManager').then(({default: appImManager}) =>
-            appImManager.setInnerPeer({peerId}))
+          openPeer: async(peerId: PeerId) => {
+            const {default: appImManager} = await import('@lib/appImManager');
+            await appImManager.setInnerPeer({peerId});
+          }
         }
       };
     }
   });
 
 export const AppChatReactionsTab =
-  scaffoldSolidJSTabEventable<{chatId: ChatId}>({
+  scaffoldVueTabEventable<{chatId: ChatId}>({
     title: 'Reactions',
-    getComponentModule: () => import('../sidebarRight/tabs/chatReactions')
+    getComponentModule: () => import('../vueTabs/ChatReactionsTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container
+        },
+        chatId: payload.chatId,
+        managers: {
+          reactionsManager: this.managers.appReactionsManager,
+          profileManager: this.managers.appProfileManager,
+          chatsManager: this.managers.appChatsManager
+        }
+      };
+    }
   });
 
 export const AppChatMembersTab =
-  scaffoldSolidJSTabEventable<ChatId>({
+  scaffoldVueTabEventable<ChatId>({
     title: 'GroupMembers',
-    getComponentModule: () => import('../sidebarRight/tabs/chatMembers')
+    getComponentModule: () => import('../vueTabs/ChatMembersTab.vue'),
+    getComponentProps: function(chatId) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          content: this.content,
+          title: this.title,
+          scrollable: this.scrollable,
+          slider: this.slider,
+          middleware: this.middlewareHelper.get(),
+          listenerSetter: this.listenerSetter,
+          managers: this.managers
+        },
+        chatId,
+        selectorManagers: this.managers
+      };
+    }
   });
 
-type AppGroupStickersTabPayload = {
-  chatId: ChatId,
-  isEmoji?: boolean
-};
+type AppGroupStickersTabPayload = GroupStickersPayload;
 
 export const AppGroupStickersTab =
-  scaffoldSolidJSTab<AppGroupStickersTabPayload>({
+  scaffoldVueTab<AppGroupStickersTabPayload>({
     title: ({isEmoji}) => isEmoji ? 'GroupEmojiPack' : 'GroupStickers',
-    getComponentModule: () => import('../sidebarRight/tabs/groupStickers')
+    getComponentModule: () => import('../vueTabs/GroupStickersTab.vue'),
+    getComponentProps: function(payload) {
+      const tab = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        title: this.title,
+        middleware: this.middlewareHelper.get(),
+        slider: this.slider,
+        managers: this.managers
+      };
+      const managers: GroupStickersManagers = {
+        appChatsManager: this.managers.appChatsManager,
+        appProfileManager: this.managers.appProfileManager,
+        appStickersManager: this.managers.appStickersManager,
+        getAppConfig: () => this.managers.apiManager.getAppConfig()
+      };
+
+      return {tab, payload, managers, eventSource: rootScope};
+    }
   });
 
 type AppChatAdministratorsTabPayload =
@@ -922,81 +1264,256 @@ type AppChatAdministratorsTabPayload =
   | {communityId: ChatId};
 
 export const AppChatAdministratorsTab =
-  scaffoldSolidJSTabEventable<AppChatAdministratorsTabPayload>({
+  scaffoldVueTabEventable<AppChatAdministratorsTabPayload>({
     title: 'PeerInfo.Administrators',
-    getComponentModule: () => import('../sidebarRight/tabs/chatAdministrators')
+    getComponentModule: () => import('../vueTabs/ChatAdministratorsTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          content: this.content,
+          middleware: this.middlewareHelper.get(),
+          managers: this.managers,
+          slider: this.slider
+        },
+        payload
+      };
+    }
   });
 
 export const AppEditBotTab =
-  scaffoldSolidJSTab<PeerId>({
+  scaffoldVueTab<PeerId>({
     title: 'EditBot.Title',
-    getComponentModule: () => import('../sidebarRight/tabs/editBot')
+    getComponentModule: () => import('../vueTabs/EditBotTab.vue'),
+    getComponentProps: function(peerId) {
+      const tab: EditBotTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        listenerSetter: this.listenerSetter,
+        slider: this.slider,
+        managers: this.managers,
+        middlewareHelper: this.middlewareHelper
+      };
+      const payload: EditBotPayload = {
+        peerId,
+        bioMaxLength: this.managers.apiManager.getLimit('bio')
+      };
+
+      return {
+        tab,
+        payload,
+        managers: {
+          appUsersManager: this.managers.appUsersManager,
+          appProfileManager: this.managers.appProfileManager,
+          appCommunitiesManager: this.managers.appCommunitiesManager
+        }
+      };
+    }
   });
 
 export const AppEditContactTab =
-  scaffoldSolidJSTab<PeerId>({
+  scaffoldVueTab<PeerId>({
     title: 'Edit',
-    getComponentModule: () => import('../sidebarRight/tabs/editContact')
+    getComponentModule: () => import('../vueTabs/EditContactTab.vue'),
+    getComponentProps: function(peerId) {
+      const tab = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        title: this.title,
+        listenerSetter: this.listenerSetter,
+        middlewareHelper: this.middlewareHelper,
+        managers: this.managers,
+        slider: this.slider
+      };
+      const managers: EditContactManagers = {
+        usersManager: this.managers.appUsersManager,
+        privacyManager: this.managers.appPrivacyManager,
+        profileManager: this.managers.appProfileManager,
+        notificationsManager: this.managers.appNotificationsManager,
+        messagesManager: this.managers.appMessagesManager
+      };
+
+      return {tab, payload: peerId, managers};
+    }
   });
 
 export const AppEditTopicTab =
-  scaffoldSolidJSTab<{peerId: PeerId, threadId?: number}>({
+  scaffoldVueTab<{peerId: PeerId, threadId?: number}>({
     title: (p) => p.threadId ? 'ForumTopic.Title.Edit' : 'NewTopic',
-    getComponentModule: () => import('../sidebarRight/tabs/editTopic')
+    getComponentModule: () => import('../vueTabs/EditTopicTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container
+        },
+        payload,
+        managers: {
+          messagesManager: this.managers.appMessagesManager,
+          dialogsStorage: this.managers.dialogsStorage
+        },
+        navigation: {
+          openTopic: (peerId: PeerId, threadId: number) => import('@lib/appImManager').then(({default: appImManager}) =>
+            appImManager.setInnerPeer({peerId, threadId}))
+        }
+      };
+    }
   });
 
 export const AppStickersTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'StickersName',
-    getComponentModule: () => import('../sidebarRight/tabs/stickers')
+    getComponentModule: () => import('../vueTabs/StickersTab.vue'),
+    getComponentProps: function() {
+      return {
+        tab: {
+          container: this.container,
+          title: this.title,
+          listenerSetter: this.listenerSetter,
+          scrollable: this.scrollable
+        },
+        managers: {
+          appStickersManager: this.managers.appStickersManager
+        },
+        navigation: {
+          ensureSidebarOpen: () => import('@components/sidebarRight').then(({default: appSidebarRight}) => appSidebarRight.toggleSidebar(true)),
+          sendDocument: (document: DocId, target: HTMLElement) => import('@lib/appImManager').then(({default: appImManager}) => appImManager.chat.input.sendMessageWithDocument({document, target})),
+          closeSidebar: () => import('@components/sidebarRight').then(({default: appSidebarRight}) => appSidebarRight.onCloseBtnClick()),
+          closeAfterSend: () => import('@helpers/mediaSizes').then(({default: mediaSizes}) => mediaSizes.isMobile)
+        }
+      };
+    }
   });
 
 export const AppChatDiscussionTab =
-  scaffoldSolidJSTabEventable<{chatId: ChatId, linkedChatId: ChatId}>({
+  scaffoldVueTabEventable<{chatId: ChatId, linkedChatId: ChatId}>({
     title: 'DiscussionController.Channel.Title',
-    getComponentModule: () => import('../sidebarRight/tabs/chatDiscussion')
+    getComponentModule: () => import('../vueTabs/ChatDiscussionTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          title: this.title,
+          container: this.container,
+          content: this.content,
+          middleware: this.middlewareHelper.get()
+        },
+        payload,
+        managers: {
+          appChatsManager: this.managers.appChatsManager,
+          appProfileManager: this.managers.appProfileManager
+        },
+        navigation: {
+          openPeer: async(peerId: PeerId) => {
+            const {default: appImManager} = await import('@lib/appImManager');
+            await appImManager.setInnerPeer({peerId});
+          }
+        },
+        handleChannelsTooMuch: (getPromise: () => Promise<unknown>) => import('@components/popups/channelsTooMuch')
+          .then(({handleChannelsTooMuch}) => handleChannelsTooMuch(getPromise as () => Promise<ChatId>)),
+        createGroup: async({title, onCreated}: {title: string, onCreated: (chatId: ChatId) => MaybePromise<void>}) => {
+          const subTab = this.slider.createTab(AppNewGroupTab);
+          await subTab.open({
+            peerIds: [],
+            onCreate: onCreated,
+            openAfter: false,
+            title,
+            asChannel: true
+          });
+        },
+        removeFromHistory: () => this.slider.removeTabFromHistory(this)
+      };
+    }
   });
 
 export const AppChatTypeTab =
-  scaffoldSolidJSTabEventable<{chatId: ChatId, chatFull: AppChatFull}>({
+  scaffoldVueTabEventable<{chatId: ChatId, chatFull: AppChatFull}>({
     title: 'ChannelType',
-    getComponentModule: () => import('../sidebarRight/tabs/chatType')
+    getComponentModule: () => import('../vueTabs/ChatTypeTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          content: this.content,
+          title: this.title,
+          scrollable: this.scrollable,
+          listenerSetter: this.listenerSetter,
+          middleware: this.middlewareHelper.get(),
+          slider: this.slider,
+          managers: this.managers
+        },
+        payload,
+        managers: {
+          appChatsManager: this.managers.appChatsManager,
+          appProfileManager: this.managers.appProfileManager,
+          appUsersManager: this.managers.appUsersManager
+        }
+      };
+    }
   });
 
-type AppUserPermissionsChatPayload = {
-  participant: ChannelParticipant | ChatParticipant,
-  chatId: ChatId,
-  userId: UserId,
-  editingAdmin?: boolean,
-  initialAdminRights?: ChatAdminRights,
-  existingAdminRights?: ChatAdminRights,
-  addingBot?: {
-    startParam?: string,
-    sendStartAfterAdmin?: boolean,
-    existingAdmin?: boolean
-  }
-};
-
-type AppUserPermissionsCommunityPayload = {
-  communityId: ChatId,
-  participantId: PeerId,
-  participant?: ChannelParticipant,
-  editingAdmin: true,
-  onUpdated?: (participant?: ChannelParticipant) => MaybePromise<void>
-};
-
-type AppUserPermissionsTabPayload =
-  AppUserPermissionsChatPayload |
-  AppUserPermissionsCommunityPayload;
-
 export const AppUserPermissionsTab =
-  scaffoldSolidJSTabEventable<AppUserPermissionsTabPayload>({
+  scaffoldVueTabEventable<UserPermissionsPayload>({
     title: (p) => 'communityId' in p ?
       'EditAdmin' :
       (p.addingBot && !p.addingBot.existingAdmin ?
         'AddBot' :
         (p.editingAdmin ? 'EditAdmin' : 'UserRestrictions')),
-    getComponentModule: () => import('../sidebarRight/tabs/userPermissions')
+    getComponentModule: () => import('../vueTabs/UserPermissionsTab.vue'),
+    getComponentProps: function(payload) {
+      const tab: UserPermissionsTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        title: this.title,
+        slider: this.slider,
+        middleware: this.middlewareHelper.get(),
+        listenerSetter: this.listenerSetter,
+        managers: this.managers
+      };
+      const managers: UserPermissionsManagers = {
+        appChatsManager: this.managers.appChatsManager,
+        appCommunitiesManager: this.managers.appCommunitiesManager,
+        appUsersManager: this.managers.appUsersManager,
+        appPeersManager: this.managers.appPeersManager,
+        appProfileManager: this.managers.appProfileManager,
+        appMessagesManager: this.managers.appMessagesManager
+      };
+
+      return {tab, payload, managers, myId: rootScope.myId};
+    }
   });
 
 // Replaces the legacy AppUserPermissionsTab.openTab static.
@@ -1005,7 +1522,7 @@ export function openUserPermissionsTab(
   chatId: ChatId,
   participant: ChatParticipant | ChannelParticipant,
   isAdmin?: boolean,
-  options?: Pick<AppUserPermissionsChatPayload, 'initialAdminRights' | 'existingAdminRights' | 'addingBot'>
+  options?: Pick<UserPermissionsChatPayload, 'initialAdminRights' | 'existingAdminRights' | 'addingBot'>
 ) {
   slider.createTab(AppUserPermissionsTab).open({
     participant,
@@ -1040,40 +1557,76 @@ type AppIncludedChatsTabPayload = {
 };
 
 export const AppIncludedChatsTab =
-  scaffoldSolidJSTab<AppIncludedChatsTabPayload>({
+  scaffoldVueTab<AppIncludedChatsTabPayload>({
     title: (p) => p.type === 'included' ? 'FilterAlwaysShow' : 'FilterNeverShow',
-    getComponentModule: () => import('../sidebarLeft/tabs/includedChats')
+    getComponentModule: () => import('../vueTabs/IncludedChatsTab.vue'),
+    getComponentProps: function(payload) {
+      const tab: IncludedChatsTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        title: this.title,
+        listenerSetter: this.listenerSetter,
+        middleware: this.middlewareHelper.get(),
+        managers: this.managers
+      };
+
+      return {
+        tab,
+        filter: payload.filter,
+        type: payload.type,
+        onSetFilter: payload.onSetFilter,
+        getAppConfig: () => this.managers.apiManager.getAppConfig()
+      };
+    }
   });
 
-type AppSharedFolderTabPayload = {
-  filter: DialogFilter.dialogFilterChatlist,
-  chatlistInvite: ExportedChatlistInvite
-};
+type AppSharedFolderTabPayload = SharedFolderPayload;
 
 export const AppSharedFolderTab =
-  scaffoldSolidJSTabEventable<AppSharedFolderTabPayload, {
+  scaffoldVueTabEventable<AppSharedFolderTabPayload, {
     delete: () => void,
     edit: (chatlistInvite: ExportedChatlistInvite) => void
       }>({
         title: 'SharedFolder.Edit.Title',
-        getComponentModule: () => import('../sidebarLeft/tabs/sharedFolder'),
-        onOpenAfterTimeout: function() {
-          (this as any)._onOpenAfterTimeout?.();
+        getComponentModule: () => import('../vueTabs/SharedFolderTab.vue'),
+    getComponentProps: async function(payload) {
+      const {createSharedFolderLegacyBridge} = await import('@components/vueTabs/sharedFolderBridge');
+      const tab: SharedFolderTabBridge = {
+            header: this.header,
+            close: () => this.close(),
+            setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+              this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+            },
+            container: this.container,
+            content: this.content,
+            title: this.title,
+            listenerSetter: this.listenerSetter,
+            middleware: this.middlewareHelper.get(),
+            managers: this.managers,
+            scrollable: this.scrollable
+          };
+          const managers: SharedFolderManagers = {
+            appPeersManager: this.managers.appPeersManager,
+            filtersStorage: this.managers.filtersStorage
+          };
+
+          return {
+            tab,
+            payload,
+            managers,
+            bridge: createSharedFolderLegacyBridge({tab, managers}),
+            onDelete: () => this.eventListener.dispatchEvent('delete'),
+            onEdit: (chatlistInvite: ExportedChatlistInvite) => this.eventListener.dispatchEvent('edit', chatlistInvite)
+          };
         }
       });
 
-type AppGroupPermissionsTabPayload = {
-  chatId: ChatId
-};
-
-export const AppGroupPermissionsTab =
-  scaffoldSolidJSTab<AppGroupPermissionsTabPayload>({
-    title: 'ChannelPermissions',
-    getComponentModule: () => import('../sidebarRight/tabs/groupPermissions/groupPermissions'),
-    onOpenAfterTimeout: function() {
-      this.scrollable.onScroll();
-    }
-  });
+export const AppGroupPermissionsTab = AppGroupPermissionsVueTab;
 
 const getPrivacyAndSecurityInitArgs = (fromTab: SliderSuperTab) => ({
   appConfig: fromTab.managers.apiManager.getAppConfig(),
@@ -1081,12 +1634,40 @@ const getPrivacyAndSecurityInitArgs = (fromTab: SliderSuperTab) => ({
   webAuthorizations: fromTab.managers.appSeamlessLoginManager.getWebAuthorizations()
 });
 
-type AppPrivacyAndSecurityTabPayload = ReturnType<typeof getPrivacyAndSecurityInitArgs>;
+type AppPrivacyAndSecurityTabPayload = PrivacyAndSecurityTabPayload;
 
 export const AppPrivacyAndSecurityTab =
-  scaffoldSolidJSTabEventable<AppPrivacyAndSecurityTabPayload>({
+  scaffoldVueTabEventable<AppPrivacyAndSecurityTabPayload>({
     title: 'PrivacySettings',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacyAndSecurity')
+    getComponentModule: () => import('../vueTabs/PrivacyAndSecurityTab.vue'),
+    getComponentProps: async function(payload) {
+      const {createPrivacyAndSecurityLegacyBridge} = await import('@components/vueTabs/privacyAndSecurityBridge');
+      const tab: PrivacyAndSecurityTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        slider: this.slider,
+        ...createPrivacyAndSecurityLegacyBridge({
+          tab: this,
+          managers: {passwordManager: this.managers.passwordManager}
+        })
+      };
+      const managers: PrivacyAndSecurityManagers = {
+        appUsersManager: this.managers.appUsersManager,
+        appSeamlessLoginManager: this.managers.appSeamlessLoginManager,
+        appAccountManager: this.managers.appAccountManager,
+        passwordManager: this.managers.passwordManager,
+        appStateManager: this.managers.appStateManager,
+        appPrivacyManager: this.managers.appPrivacyManager,
+        appPaymentsManager: this.managers.appPaymentsManager,
+        appDraftsManager: this.managers.appDraftsManager
+      };
+
+      return {tab, payload, managers, eventSource: rootScope};
+    }
   });
 
 // Preload (appConfig / globalPrivacy / webAuthorizations) read off the constructor
@@ -1094,18 +1675,43 @@ export const AppPrivacyAndSecurityTab =
 (AppPrivacyAndSecurityTab as any).getInitArgs = getPrivacyAndSecurityInitArgs;
 
 
-type AppEditChatInviteLinkTabPayload = {
-  chatId: ChatId,
-  invite?: ChatInvite
-};
+type AppEditChatInviteLinkTabPayload = EditChatInviteLinkPayload;
 
 export const AppEditChatInviteLinkTab =
-  scaffoldSolidJSTabEventable<AppEditChatInviteLinkTabPayload, {
+  scaffoldVueTabEventable<AppEditChatInviteLinkTabPayload, {
     finish: (chatInvite: ChatInvite) => void
-      }>({
-        title: (p) => p.invite ? 'InviteLinks.Edit' : 'NewLink',
-        getComponentModule: () => import('../sidebarRight/tabs/editChatInviteLink')
-      });
+  }>({
+    title: (p) => p.invite ? 'InviteLinks.Edit' : 'NewLink',
+    getComponentModule: () => import('../vueTabs/EditChatInviteLinkTab.vue'),
+    getComponentProps: async function(payload) {
+      const appConfig = await this.managers.apiManager.getAppConfig();
+      const tab: EditChatInviteLinkTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        managers: this.managers
+      };
+      const managers: EditChatInviteLinkManagers = {
+        appChatsManager: this.managers.appChatsManager,
+        appChatInvitesManager: this.managers.appChatInvitesManager
+      };
+
+      return {
+        tab,
+        payload,
+        managers,
+        config: {
+          starsSubscriptionAmountMax: appConfig.stars_subscription_amount_max,
+          starsUsdSellRateX1000: appConfig.stars_usd_sell_rate_x1000
+        },
+        onFinish: (chatInvite: ChatInvite) => this.eventListener.dispatchEvent('finish', chatInvite)
+      };
+    }
+  });
 
 
 type AppChatInviteLinkTabPayload = {
@@ -1117,48 +1723,274 @@ type AppChatInviteLinkTabPayload = {
 };
 
 export const AppChatInviteLinkTab =
-  scaffoldSolidJSTabEventable<AppChatInviteLinkTabPayload>({
+  scaffoldVueTabEventable<AppChatInviteLinkTabPayload>({
     title: 'InviteLink',
-    getComponentModule: () => import('../sidebarRight/tabs/chatInviteLink')
+    getComponentModule: () => import('../vueTabs/ChatInviteLinkTab.vue'),
+    getComponentProps: function(payload) {
+      const tab: ChatInviteLinkTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        title: this.title,
+        managers: this.managers
+      };
+      const managers: ChatInviteLinkManagers = {
+        appChatsManager: this.managers.appChatsManager,
+        appChatInvitesManager: this.managers.appChatInvitesManager
+      };
+
+      return {
+        tab,
+        payload,
+        managers,
+        navigation: {
+          openEditor: (invite: ChatInvite) => {
+            const editor = this.slider.createTab(AppEditChatInviteLinkTab);
+            return editor.open({chatId: payload.chatId, invite});
+          },
+          openPeer: async(peerId: PeerId) => {
+            const {default: appImManager} = await import('@lib/appImManager');
+            await appImManager.setInnerPeer({peerId});
+          }
+        } satisfies ChatInviteLinkNavigation
+      };
+    }
   });
 
 
-type AppChatInviteLinksTabPayload = {
-  chatId: ChatId,
-  adminId?: UserId,
-  p?: ReturnType<typeof getChatInviteLinksInitArgs>
-};
+type AppChatInviteLinksTabPayload = ChatInviteLinksPayload;
+
+function openChatInviteEditor(slider: SidebarSlider, chatId: ChatId, invite?: ChatInvite) {
+  const editor = slider.createTab(AppEditChatInviteLinkTab);
+  return editor.open({chatId, invite});
+}
+
+function openChatInviteDetail(slider: SidebarSlider, chatId: ChatId, chatInvite: ChatInvite) {
+  const detail = slider.createTab(AppChatInviteLinkTab);
+  const actions: ChatInviteActions = {
+    editLink: () => {
+      void openChatInviteEditor(slider, chatId, chatInvite);
+    },
+    revokeLink: () => {
+      void rootScope.managers.appChatInvitesManager.editExportedChatInvite({
+        chatId,
+        link: chatInvite.link,
+        revoked: true
+      });
+    },
+    deleteLink: () => {
+      void rootScope.managers.appChatInvitesManager.deleteExportedChatInvite(chatId, chatInvite.link);
+    }
+  };
+
+  return detail.open({
+    chatId,
+    chatInvite,
+    menuButtons: [],
+    actions
+  });
+}
 
 // getInitArgs is read directly (typed) by editChat's navigationTab, so expose it
 // on the constructor via Object.assign rather than an untyped property poke.
 export const AppChatInviteLinksTab = Object.assign(
-  scaffoldSolidJSTabEventable<AppChatInviteLinksTabPayload>({
+  scaffoldVueTabEventable<AppChatInviteLinksTabPayload>({
     title: 'InviteLinks',
-    getComponentModule: () => import('../sidebarRight/tabs/chatInviteLinks')
+    getComponentModule: () => import('../vueTabs/ChatInviteLinksTab.vue'),
+    getComponentProps: function(payload) {
+      const tab: ChatInviteLinksTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        managers: this.managers,
+        scrollable: {container: this.scrollable.container}
+      };
+      const managers: ChatInviteLinksManagers = {
+        appChatsManager: this.managers.appChatsManager,
+        appProfileManager: this.managers.appProfileManager,
+        appChatInvitesManager: this.managers.appChatInvitesManager
+      };
+
+      return {
+        tab,
+        payload,
+        managers,
+        navigation: {
+          openInvite: (invite: ChatInvite) => openChatInviteDetail(this.slider, payload.chatId, invite),
+          openEditor: (invite: ChatInvite) => openChatInviteEditor(this.slider, payload.chatId, invite),
+          createInvite: () => openChatInviteEditor(this.slider, payload.chatId),
+          openAdmin: (adminId: UserId) => {
+            const constructor = this.constructor as unknown as SliderSuperTabConstructable;
+            return this.slider.createTab(constructor).open({
+              chatId: payload.chatId,
+              adminId,
+              p: getChatInviteLinksInitArgs(payload.chatId, adminId)
+            });
+          }
+        } satisfies ChatInviteLinksNavigation
+      };
+    }
   }),
   {getInitArgs: getChatInviteLinksInitArgs}
 );
 
 
-type AppEditChatTabPayload = {
-  chatId: ChatId
-};
+type AppEditChatTabPayload = EditChatPayload;
 
 export const AppEditChatTab =
-  scaffoldSolidJSTab<AppEditChatTabPayload>({
+  scaffoldVueTab<AppEditChatTabPayload>({
     title: 'Edit',
-    getComponentModule: () => import('../sidebarRight/tabs/editChat')
+    getComponentModule: () => import('../vueTabs/EditChatTab.vue'),
+    getComponentProps: function(payload) {
+      const tab: EditChatTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        content: this.content,
+        slider: this.slider,
+        managers: this.managers
+      };
+      const managers: EditChatManagers = {
+        appChatsManager: this.managers.appChatsManager,
+        appProfileManager: this.managers.appProfileManager
+      };
+      const navigation: EditChatNavigation = {
+        openInviteLinks: (chatId) => this.slider.createTab(AppChatInviteLinksTab).open({
+          chatId,
+          p: getChatInviteLinksInitArgs(chatId)
+        }),
+        openChatType: (chatId, chatFull) => this.slider.createTab(AppChatTypeTab).open({chatId, chatFull}),
+        openAdministrators: (chatId) => this.slider.createTab(AppChatAdministratorsTab).open({chatId}),
+        openMembers: (chatId) => this.slider.createTab(AppChatMembersTab).open(chatId),
+        openRemovedUsers: (chatId) => this.slider.createTab(AppRemovedUsersTab).open({chatId}),
+        openRequests: (chatId) => this.slider.createTab(AppChatRequestsTab).open(chatId),
+        openReactions: (chatId) => this.slider.createTab(AppChatReactionsTab).open({chatId})
+      };
+
+      return {
+        tab,
+        payload,
+        managers,
+        navigation,
+        onDelete: async() => {
+          const {default: PopupDeleteDialog} = await import('@components/popups/deleteDialog');
+          PopupElement.createPopup(PopupDeleteDialog, payload.chatId.toPeerId(true), undefined, (promise) => {
+            promise.then(() => this.close(), () => {});
+          });
+        }
+      };
+    }
   });
 
+
+function createCommunityManagementTabBridge(tab: SliderSuperTab): CommunityManagementTabBridge {
+  return {
+    header: tab.header,
+    close: () => tab.close(),
+    setConfirmationGuard: (guard) => {
+      tab.isConfirmationNeededOnClose = guard as typeof tab.isConfirmationNeededOnClose;
+    },
+    container: tab.container,
+    content: tab.content,
+    title: tab.title,
+    scrollable: tab.scrollable,
+    middleware: tab.middlewareHelper.get(),
+    slider: tab.slider,
+    managers: tab.managers
+  };
+}
+
+function createCommunityManagementManagers(tab: SliderSuperTab): CommunityManagementManagers {
+  return {
+    appCommunitiesManager: tab.managers.appCommunitiesManager,
+    appChatsManager: tab.managers.appChatsManager,
+    appProfileManager: tab.managers.appProfileManager
+  };
+}
+
+function createCommunityManagementNavigation(tab: SliderSuperTab): CommunityNavigation {
+  return {
+    openCreateCommunity: (peerId) => tab.slider.createTab(AppCreateCommunityTab).open({peerId}),
+    openCommunityChatSettings: (options) => tab.slider.createTab(AppCommunityChatSettingsTab).open(options),
+    openEditCommunity: (communityId) => tab.slider.createTab(AppEditCommunityTab).open({communityId}),
+    openAddChatToCommunity: (communityId) => tab.slider.createTab(AppAddChatToCommunityTab).open({communityId}),
+    openNewGroup: (options) => tab.slider.createTab(AppNewGroupTab).open({
+      peerIds: [],
+      asChannel: true,
+      openAfter: false,
+      onCreate: options.onCreate
+    }),
+    openNewChannel: (options) => tab.slider.createTab(AppNewChannelTab).open({
+      openAfter: false,
+      onCreate: options.onCreate
+    }),
+    closeTo: async(target) => {
+      const targetTab = target === 'editChat' ?
+        tab.slider.getTab(AppEditChatTab) :
+        tab.slider.getTab(AppEditCommunityTab);
+      return !!targetTab && await tab.slider.closeTabsUntilTab(targetTab);
+    },
+    openAdministrators: (communityId) => tab.slider.createTab(AppChatAdministratorsTab).open({communityId}),
+    openRemovedUsers: (communityId) => tab.slider.createTab(AppRemovedUsersTab).open({communityId}),
+    openPendingRequests: (communityId) => tab.slider.createTab(AppCommunityPendingRequestsTab).open({communityId}),
+    openLinkedChat: async(options) => {
+      const {default: openCommunityLinkedChat} = await import('@components/communities/openCommunityLinkedChat');
+      await openCommunityLinkedChat({
+        ...options,
+        managers: tab.managers
+      });
+    },
+    removeLinkedChat: async(options) => {
+      const {default: removeChatFromCommunity} = await import('@components/communities/removeChatFromCommunity');
+      return await removeChatFromCommunity({
+        ...options,
+        managers: tab.managers
+      });
+    },
+    sliceToEditChat: async(editCommunityTab) => {
+      if(tab.slider.getTab(AppEditChatTab)) {
+        tab.slider.sliceTabsUntilTab(AppEditChatTab, editCommunityTab as SliderSuperTab);
+      }
+    }
+  };
+}
+
+async function createCommunityManagementProps(tab: SliderSuperTab) {
+  const {createCommunityManagementBridgeForTab} = await import('@components/vueTabs/communityManagementBridge');
+  const bridgeTab = createCommunityManagementTabBridge(tab);
+  return {
+    tab: bridgeTab,
+    managers: createCommunityManagementManagers(tab),
+    bridge: createCommunityManagementBridgeForTab(bridgeTab),
+    navigation: createCommunityManagementNavigation(tab)
+  };
+}
 
 type AppAddGroupToCommunityTabPayload = {
   peerId: PeerId
 };
 
 export const AppAddGroupToCommunityTab =
-  scaffoldSolidJSTab<AppAddGroupToCommunityTabPayload>({
+  scaffoldVueTab<AppAddGroupToCommunityTabPayload>({
     title: 'Community.AddGroup',
-    getComponentModule: () => import('../communities/addGroupToCommunity')
+    getComponentModule: () => import('../vueTabs/AddGroupToCommunityTab.vue'),
+    getComponentProps: async function(payload) {
+      return {
+        ...(await createCommunityManagementProps(this)),
+        payload,
+        peer: apiManagerProxy.getPeer(payload.peerId)
+      };
+    }
   });
 
 
@@ -1167,9 +1999,15 @@ type AppCreateCommunityTabPayload = {
 };
 
 export const AppCreateCommunityTab =
-  scaffoldSolidJSTab<AppCreateCommunityTabPayload>({
+  scaffoldVueTab<AppCreateCommunityTabPayload>({
     title: 'Community.Create',
-    getComponentModule: () => import('../communities/createCommunity')
+    getComponentModule: () => import('../vueTabs/CreateCommunityTab.vue'),
+    getComponentProps: async function(payload) {
+      return {
+        ...(await createCommunityManagementProps(this)),
+        payload
+      };
+    }
   });
 
 
@@ -1187,11 +2025,18 @@ type AppCommunityChatSettingsTabPayload = {
 };
 
 export const AppCommunityChatSettingsTab =
-  scaffoldSolidJSTab<AppCommunityChatSettingsTabPayload>({
+  scaffoldVueTab<AppCommunityChatSettingsTabPayload>({
     title: (payload) => payload.mode === 'add' ?
       'Community.AddChat' :
       'Community.ChatSettings',
-    getComponentModule: () => import('../communities/communityChatSettings')
+    getComponentModule: () => import('../vueTabs/CommunityChatSettingsTab.vue'),
+    getComponentProps: async function(payload) {
+      return {
+        ...(await createCommunityManagementProps(this)),
+        payload,
+        peer: apiManagerProxy.getPeer(payload.peerId)
+      };
+    }
   });
 
 
@@ -1200,9 +2045,15 @@ type AppEditCommunityTabPayload = {
 };
 
 export const AppEditCommunityTab =
-  scaffoldSolidJSTab<AppEditCommunityTabPayload>({
+  scaffoldVueTab<AppEditCommunityTabPayload>({
     title: 'Community.Edit',
-    getComponentModule: () => import('../communities/editCommunity')
+    getComponentModule: () => import('../vueTabs/EditCommunityTab.vue'),
+    getComponentProps: async function(payload) {
+      return {
+        ...(await createCommunityManagementProps(this)),
+        payload
+      };
+    }
   });
 
 
@@ -1211,9 +2062,15 @@ type AppAddChatToCommunityTabPayload = {
 };
 
 export const AppAddChatToCommunityTab =
-  scaffoldSolidJSTab<AppAddChatToCommunityTabPayload>({
+  scaffoldVueTab<AppAddChatToCommunityTabPayload>({
     title: 'Community.AddChat',
-    getComponentModule: () => import('../communities/addChatToCommunity')
+    getComponentModule: () => import('../vueTabs/AddChatToCommunityTab.vue'),
+    getComponentProps: async function(payload) {
+      return {
+        ...(await createCommunityManagementProps(this)),
+        payload
+      };
+    }
   });
 
 
@@ -1222,47 +2079,211 @@ type AppCommunityPendingRequestsTabPayload = {
 };
 
 export const AppCommunityPendingRequestsTab =
-  scaffoldSolidJSTab<AppCommunityPendingRequestsTabPayload>({
+  scaffoldVueTab<AppCommunityPendingRequestsTabPayload>({
     title: 'Community.PendingRequests',
-    getComponentModule: () => import('../communities/communityPendingRequests')
+    getComponentModule: () => import('../vueTabs/CommunityPendingRequestsTab.vue'),
+    getComponentProps: async function(payload) {
+      return {
+        ...(await createCommunityManagementProps(this)),
+        payload
+      };
+    }
   });
 
 
-function getChatFoldersInitArgs() {
+function createChatFoldersTabBridge(tab: SliderSuperTab): ChatFoldersTabBridge {
+  const managers: ChatFoldersManagers = {
+    filtersStorage: tab.managers.filtersStorage,
+    dialogsStorage: tab.managers.dialogsStorage,
+    appPeersManager: tab.managers.appPeersManager,
+    apiManager: tab.managers.apiManager
+  };
+
+  return {
+    header: tab.header,
+    close: () => tab.close(),
+    setConfirmationGuard: (guard) => {
+      tab.isConfirmationNeededOnClose = guard as typeof tab.isConfirmationNeededOnClose;
+    },
+    container: tab.container,
+    middleware: tab.middlewareHelper.get(),
+    listenerSetter: tab.listenerSetter,
+    managers,
+    scrollable: tab.scrollable
+  };
+}
+
+function createChatFoldersNavigation(tab: SliderSuperTab): ChatFoldersNavigation {
+  return {
+    openEditFolder: (filter) => tab.slider.createTab(AppEditFolderTab).open({
+      ...getEditFolderInitArgs(),
+      initFilter: filter
+    })
+  };
+}
+
+async function createChatFoldersSettings(tab: SliderSuperTab): Promise<ChatFoldersSettings> {
+  const state = await tab.managers.appStateManager.getState();
+  return {
+    tabsInSidebar: !!state.settings.tabsInSidebar,
+    setTabsInSidebar: async(value) => {
+      const [, setHasFoldersSidebar] = useHasFoldersSidebar();
+      setHasFoldersSidebar(value);
+      await tab.managers.appStateManager.setByKey('settings.tabsInSidebar', value);
+      const [{default: appImManager}, {default: appSidebarLeft}] = await Promise.all([
+        import('@lib/appImManager'),
+        import('@components/sidebarLeft')
+      ]);
+      appImManager.adjustChatPatternBackground();
+      if(!value) appSidebarLeft.showCtrlFTip();
+    }
+  };
+}
+
+function createEditFolderTabBridge(tab: SliderSuperTab): EditFolderTabBridge {
+  const managers: EditFolderManagers = {
+    filtersStorage: {
+      reloadMissingPeerIds: (filterId, type) => tab.managers.filtersStorage.reloadMissingPeerIds(filterId, type),
+      getExportedInvites: (filterId) => tab.managers.filtersStorage.getExportedInvites(filterId),
+      createDialogFilter: async(filter) => await tab.managers.filtersStorage.createDialogFilter(filter) as MyDialogFilter,
+      updateDialogFilter: async(filter) => await tab.managers.filtersStorage.updateDialogFilter(filter) as MyDialogFilter,
+      exportChatlistInvite: async(filter) => {
+        const exported = await tab.managers.filtersStorage.exportChatlistInvite(filter);
+        return {
+          filter: exported.filter as MyDialogFilter,
+          invite: exported.invite
+        };
+      },
+      deleteExportedInvite: (filterId, slug) => tab.managers.filtersStorage.deleteExportedInvite(filterId, slug)
+    },
+    apiManager: tab.managers.apiManager
+  };
+
+  return {
+    header: tab.header,
+    close: () => tab.close(),
+    setConfirmationGuard: (guard) => {
+      tab.isConfirmationNeededOnClose = guard as typeof tab.isConfirmationNeededOnClose;
+    },
+    container: tab.container,
+    title: tab.title,
+    middleware: tab.middlewareHelper.get(),
+    listenerSetter: tab.listenerSetter,
+    managers
+  };
+}
+
+function createEditFolderNavigation(tab: SliderSuperTab): EditFolderNavigation {
+  return {
+    openIncludedChats: (filter, type, onSetFilter) => tab.slider.createTab(AppIncludedChatsTab).open({
+      filter,
+      type,
+      onSetFilter: (nextFilter) => onSetFilter(nextFilter as import('@components/vueTabs/includedChatsModel').IncludedChatsFilter)
+    }),
+    openSharedFolder: (filter, invite) => tab.slider.createTab(AppSharedFolderTab).open({
+      filter,
+      chatlistInvite: invite
+    })
+  };
+}
+
+function createMyStoriesTabBridge(tab: SliderSuperTab): MyStoriesTabBridge {
+  return {
+    header: tab.header,
+    close: () => tab.close(),
+    setConfirmationGuard: (guard) => {
+      tab.isConfirmationNeededOnClose = guard as typeof tab.isConfirmationNeededOnClose;
+    },
+    container: tab.container,
+    middleware: tab.middlewareHelper.get(),
+    listenerSetter: tab.listenerSetter,
+    scrollable: tab.scrollable
+  };
+}
+
+function createMyStoriesNavigation(tab: SliderSuperTab): MyStoriesNavigation {
+  return {
+    openArchive: (payload) => tab.slider.createTab(AppMyStoriesTab).open({
+      ...getMyStoriesInitArgs(),
+      ...payload,
+      isArchive: true
+    }),
+    getArchiveCaption: async(chatId) => {
+      return await tab.managers.appChatsManager.isBroadcast(chatId) ?
+        'ProfileStoriesArchiveChannelHint' :
+        'ProfileStoriesArchiveGroupHint';
+    }
+  };
+}
+
+function createMyStoriesAnimationBridge(tab: SliderSuperTab) {
+  return {
+    ...createMyStoriesLegacyBridge({slider: tab.slider}),
+    loadAnimation: (container: HTMLElement, payload: MyStoriesPayload) => mountLegacyAnimation({
+      animationData: payload.animationData,
+      container,
+      isDisposed: () => false,
+      loop: false,
+      autoplay: false,
+      width: 100,
+      height: 100
+    })
+  };
+}
+
+function createArchivedTabBridge(tab: SliderSuperTab): ArchivedTabBridge {
+  return {
+    header: tab.header,
+    close: () => tab.close(),
+    setConfirmationGuard: (guard) => {
+      tab.isConfirmationNeededOnClose = guard as typeof tab.isConfirmationNeededOnClose;
+    },
+    container: tab.container,
+    content: tab.content,
+    title: tab.title,
+    listenerSetter: tab.listenerSetter,
+    scrollable: tab.scrollable
+  };
+}
+
+function getChatFoldersInitArgs(): ChatFoldersPayload {
   return {
     animationData: lottieLoader.loadAnimationFromURLManually('Folders_1'),
     filters: rootScope.managers.filtersStorage.getDialogFilters()
   };
 }
 
-type AppChatFoldersTabPayload = ReturnType<typeof getChatFoldersInitArgs>;
-
 // getInitArgs is read both via makeSubTabConfig (any-cast) and directly (typed)
 // by foldersSidebarContent, so expose it on the constructor via Object.assign.
 export const AppChatFoldersTab = Object.assign(
-  scaffoldSolidJSTab<AppChatFoldersTabPayload>({
+  scaffoldVueTab<ChatFoldersPayload>({
     title: 'ChatList.Filter.List.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/chatFolders'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
+    getComponentModule: () => import('../vueTabs/ChatFoldersTab.vue'),
+    getComponentProps: async function(payload) {
+      return {
+        tab: createChatFoldersTabBridge(this),
+        payload,
+        navigation: createChatFoldersNavigation(this),
+        settings: await createChatFoldersSettings(this)
+      };
     }
   }),
   {getInitArgs: getChatFoldersInitArgs}
 );
 
-
-type AppEditFolderTabPayload = ReturnType<typeof getEditFolderInitArgs> & {
-  initFilter?: MyDialogFilter
-};
-
 // getInitArgs (preload) + deleteFolder (called from createFolderContextMenu and
 // chatFolders via the hot-reload guard) are exposed on the constructor.
 export const AppEditFolderTab = Object.assign(
-  scaffoldSolidJSTab<AppEditFolderTabPayload>({
+  scaffoldVueTab<EditFolderPayload>({
     title: 'FilterHeaderEdit',
-    getComponentModule: () => import('../sidebarLeft/tabs/editFolder'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
+    getComponentModule: () => import('../vueTabs/EditFolderTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createEditFolderTabBridge(this),
+        payload,
+        navigation: createEditFolderNavigation(this),
+        deleteFolder: deleteEditFolder
+      };
     }
   }),
   {
@@ -1278,210 +2299,204 @@ function getMyStoriesInitArgs() {
   };
 }
 
-type AppMyStoriesTabPayload = ReturnType<typeof getMyStoriesInitArgs> & {
-  isArchive?: boolean,
-  chatId?: ChatId,
-  initialAlbumId?: number
-};
-
 export const AppMyStoriesTab = Object.assign(
-  scaffoldSolidJSTab<AppMyStoriesTabPayload>({
+  scaffoldVueTab<MyStoriesPayload>({
     title: (p) => p.isArchive ? 'MyStories.Archive' : 'MyStories.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/myStories')
+    getComponentModule: () => import('../vueTabs/MyStoriesTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createMyStoriesTabBridge(this),
+        payload,
+        bridge: createMyStoriesAnimationBridge(this),
+        navigation: createMyStoriesNavigation(this)
+      };
+    }
   }),
   {getInitArgs: getMyStoriesInitArgs}
 );
 
-
-export const AppArchivedTab =
-  scaffoldSolidJSTab({
+export const AppArchivedTab = scaffoldVueTab<ArchivedPayload | undefined>({
     title: 'ArchivedChats',
-    getComponentModule: () => import('../sidebarLeft/tabs/archivedTab'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
-    },
-    onClose: function() {
-      (this as any)._onClose?.();
-    },
-    onCloseAfterTimeout: function() {
-      (this as any)._onCloseAfterTimeout?.();
+    getComponentModule: () => import('../vueTabs/ArchivedTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createArchivedTabBridge(this),
+        payload: payload || {},
+        bridge: createArchivedLegacyBridge()
+      };
     }
   });
 
 
 // ── 2FA wizard ──────────────────────────────────────────────────────────────
 
-type AppTwoStepVerificationSetTabPayload = {
-  messageFor: 'password' | 'email'
-};
+function createTwoFactorTabBridge(tab: SliderSuperTab): TwoFactorTabBridge {
+  return {
+    header: tab.header,
+    container: tab.container,
+    close: () => tab.close(),
+    setConfirmationGuard: (guard) => {
+      tab.isConfirmationNeededOnClose = guard as typeof tab.isConfirmationNeededOnClose;
+    }
+  };
+}
+
+function createTwoFactorManagers(tab: SliderSuperTab): TwoFactorManagers {
+  return {passwordManager: tab.managers.passwordManager};
+}
+
+function createTwoFactorNavigation(tab: SliderSuperTab): TwoFactorNavigation {
+  return {
+    openSet: (payload) => tab.slider.createTab(AppTwoStepVerificationSetTab).open(payload),
+    openMain: (payload) => tab.slider.createTab(AppTwoStepVerificationTab).open(payload),
+    openEnterPassword: (payload) => tab.slider.createTab(AppTwoStepVerificationEnterPasswordTab).open(payload),
+    openReEnterPassword: (payload) => tab.slider.createTab(AppTwoStepVerificationReEnterPasswordTab).open(payload),
+    openHint: (payload) => tab.slider.createTab(AppTwoStepVerificationHintTab).open(payload),
+    openEmail: (payload) => tab.slider.createTab(AppTwoStepVerificationEmailTab).open(payload),
+    openEmailConfirmation: (payload) => tab.slider.createTab(AppTwoStepVerificationEmailConfirmationTab).open(payload),
+    removeFromHistory: () => {
+      const history = tab.slider.getHistory();
+      const current = history[history.length - 1];
+      if(current instanceof SliderSuperTab) tab.slider.removeTabFromHistory(current);
+    },
+    sliceToSettings: () => {
+      tab.slider.sliceTabsUntilTab(AppSettingsTab, tab);
+    },
+    sliceToPrivacy: () => {
+      tab.slider.sliceTabsUntilTab(AppPrivacyAndSecurityTab, tab);
+    },
+    sliceToEmail: () => {
+      tab.slider.sliceTabsUntilTab(AppTwoStepVerificationEmailTab, tab);
+    }
+  };
+}
 
 export const AppTwoStepVerificationSetTab =
-  scaffoldSolidJSTab<AppTwoStepVerificationSetTabPayload>({
+  scaffoldVueTab<TwoFactorSetPayload>({
     title: (p) => p.messageFor === 'password' ? 'TwoStepVerificationPasswordSet' : 'TwoStepVerificationEmailSet',
-    getComponentModule: () => import('../sidebarLeft/tabs/2fa/passwordSet')
+    getComponentModule: () => import('../vueTabs/TwoFactorVerificationSetTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createTwoFactorTabBridge(this),
+        payload,
+        navigation: createTwoFactorNavigation(this)
+      };
+    }
   });
 
-
-type AppTwoStepVerificationTabPayload = {
-  state: AccountPassword,
-  plainPassword?: string
-};
 
 export const AppTwoStepVerificationTab =
-  scaffoldSolidJSTab<AppTwoStepVerificationTabPayload>({
+  scaffoldVueTab<TwoFactorMainPayload>({
     title: 'TwoStepVerificationTitle',
-    getComponentModule: () => import('../sidebarLeft/tabs/2fa/index')
+    getComponentModule: () => import('../vueTabs/TwoFactorVerificationTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createTwoFactorTabBridge(this),
+        payload,
+        managers: createTwoFactorManagers(this),
+        navigation: createTwoFactorNavigation(this)
+      };
+    }
   });
 
-
-type AppTwoStepVerificationEnterPasswordTabPayload = {
-  state: AccountPassword,
-  plainPassword?: string,
-  isFirst?: boolean
-};
 
 export const AppTwoStepVerificationEnterPasswordTab =
-  scaffoldSolidJSTab<AppTwoStepVerificationEnterPasswordTabPayload>({
+  scaffoldVueTab<TwoFactorEnterPasswordPayload>({
     title: (p) => (!p.state.pFlags.has_password || p.plainPassword) ? 'PleaseEnterFirstPassword' : 'PleaseEnterCurrentPassword',
-    getComponentModule: () => import('../sidebarLeft/tabs/2fa/enterPassword'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
-    },
-    onClose: function() {
-      (this as any)._onClose?.();
+    getComponentModule: () => import('../vueTabs/TwoFactorVerificationEnterPasswordTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createTwoFactorTabBridge(this),
+        payload,
+        managers: createTwoFactorManagers(this),
+        navigation: createTwoFactorNavigation(this)
+      };
     }
   });
 
-
-type AppTwoStepVerificationReEnterPasswordTabPayload = {
-  state: AccountPassword,
-  plainPassword?: string,
-  newPassword?: string
-};
 
 export const AppTwoStepVerificationReEnterPasswordTab =
-  scaffoldSolidJSTab<AppTwoStepVerificationReEnterPasswordTabPayload>({
+  scaffoldVueTab<TwoFactorReEnterPasswordPayload>({
     title: 'PleaseReEnterPassword',
-    getComponentModule: () => import('../sidebarLeft/tabs/2fa/reEnterPassword'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
+    getComponentModule: () => import('../vueTabs/TwoFactorVerificationReEnterPasswordTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createTwoFactorTabBridge(this),
+        payload,
+        managers: createTwoFactorManagers(this),
+        navigation: createTwoFactorNavigation(this)
+      };
     }
   });
 
-
-type AppTwoStepVerificationHintTabPayload = {
-  state: AccountPassword,
-  plainPassword?: string,
-  newPassword?: string
-};
 
 export const AppTwoStepVerificationHintTab =
-  scaffoldSolidJSTab<AppTwoStepVerificationHintTabPayload>({
+  scaffoldVueTab<TwoFactorHintPayload>({
     title: 'TwoStepAuth.SetupHintTitle',
-    getComponentModule: () => import('../sidebarLeft/tabs/2fa/hint'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
+    getComponentModule: () => import('../vueTabs/TwoFactorVerificationHintTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createTwoFactorTabBridge(this),
+        payload,
+        navigation: createTwoFactorNavigation(this)
+      };
     }
   });
 
-
-type AppTwoStepVerificationEmailTabPayload = {
-  state: AccountPassword,
-  plainPassword?: string,
-  newPassword?: string,
-  hint?: string,
-  isFirst?: boolean,
-  justSetPasssword?: boolean
-};
 
 export const AppTwoStepVerificationEmailTab =
-  scaffoldSolidJSTab<AppTwoStepVerificationEmailTabPayload>({
+  scaffoldVueTab<TwoFactorEmailPayload>({
     title: 'RecoveryEmailTitle',
-    getComponentModule: () => import('../sidebarLeft/tabs/2fa/email'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
+    getComponentModule: () => import('../vueTabs/TwoFactorVerificationEmailTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createTwoFactorTabBridge(this),
+        payload,
+        managers: createTwoFactorManagers(this),
+        navigation: createTwoFactorNavigation(this)
+      };
     }
   });
 
-
-type AppTwoStepVerificationEmailConfirmationTabPayload = {
-  state: AccountPassword,
-  email: FormatterArgument,
-  length: number,
-  isFirst?: boolean,
-  forPasswordReset?: boolean,
-  justSetPasssword?: boolean
-};
 
 export const AppTwoStepVerificationEmailConfirmationTab =
-  scaffoldSolidJSTab<AppTwoStepVerificationEmailConfirmationTabPayload>({
+  scaffoldVueTab<TwoFactorEmailConfirmationPayload>({
     title: 'TwoStepAuth.RecoveryTitle',
-    getComponentModule: () => import('../sidebarLeft/tabs/2fa/emailConfirmation'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
-    },
-    onCloseAfterTimeout: function() {
-      (this as any)._onCloseAfterTimeout?.();
+    getComponentModule: () => import('../vueTabs/TwoFactorVerificationEmailConfirmationTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: createTwoFactorTabBridge(this),
+        payload,
+        managers: createTwoFactorManagers(this),
+        navigation: createTwoFactorNavigation(this)
+      };
     }
   });
 
 
-type AppPrivateSearchTabPayload = {
-  peerId: PeerId,
-  threadId?: number,
-  onDatePick?: (timestamp: number) => void,
-  query?: string
-};
+type AppPrivateSearchTabPayload = PrivateSearchTabPayload;
 
 export const AppPrivateSearchTab =
-  scaffoldSolidJSTab<AppPrivateSearchTabPayload>({
+  scaffoldVueTab<AppPrivateSearchTabPayload>({
     title: 'Search',
-    getComponentModule: () => import('../sidebarRight/tabs/search'),
-    onOpenAfterTimeout: function() {
-      (this as any)._onOpenAfterTimeout?.();
+    getComponentModule: () => import('../vueTabs/PrivateSearchTab.vue'),
+    getComponentProps: function(payload) {
+      return {tab: this, payload};
     }
   });
 
 
-export type AppAddMembersExtraCategory = {
-  key: string;
-  icon: Icon;
-  text: LangPackKey;
-  statusLangKey?: LangPackKey;
-};
+export type {AppAddMembersExtraCategory, AppAddMembersPeerLoader} from '@components/vueTabs/addMembersModel';
 
-export type AppAddMembersPeerLoader = (
-  query: string,
-  isCurrent: () => boolean
-) => Promise<{
-  result: PeerId[],
-  isEnd: boolean
-}>;
-
-type AppAddMembersTabPayload = {
-  title: LangPackKey;
-  placeholder: LangPackKey;
-  type: 'channel' | 'chat' | 'privacy';
-  takeOut?: (peerIds: PeerId[], extras?: Set<string>) => Promise<any> | false | void;
-  skippable: boolean;
-  selectedPeerIds?: PeerId[];
-  selectedExtras?: Set<string>;
-  extraCategories?: ReadonlyArray<AppAddMembersExtraCategory>;
-  extraCategoriesSectionLangKey?: LangPackKey;
-  peerType?: SelectSearchPeerType[];
-  channelParticipantsPeerId?: PeerId;
-  peerLoader?: AppAddMembersPeerLoader;
-  exceptSelf?: boolean;
-  filterPeerTypeBy?: IsPeerType[] | FilterPeerTypeByFunc;
-  limit?: number;
-  limitCallback?: () => void;
-  attachToPromise?: (promise: Promise<any>) => void;
-};
+type AppAddMembersTabPayload = AddMembersTabPayload;
 
 export const AppAddMembersTab =
-  scaffoldSolidJSTab<AppAddMembersTabPayload>({
+  scaffoldVueTab<AppAddMembersTabPayload>({
     title: 'GroupAddMembers',
-    getComponentModule: () => import('../sidebarLeft/tabs/addMembers')
+    getComponentModule: () => import('../vueTabs/AddMembersTab.vue'),
+    getComponentProps: function(payload) {
+      return {tab: this, payload};
+    }
   });
 (AppAddMembersTab as any).noSame = true;
 const _origAddMembersInit = (AppAddMembersTab.prototype as any).init;

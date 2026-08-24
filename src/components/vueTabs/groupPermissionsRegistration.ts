@@ -1,11 +1,10 @@
 import type SidebarSlider from '@components/slider';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
-import GroupPermissionsTab from '@components/vueTabs/GroupPermissionsTab.vue';
 import type {GroupPermissionsPayload, GroupPermissionsTabBridge} from '@components/vueTabs/groupPermissionsModel';
 
 export const AppGroupPermissionsVueTab = scaffoldVueTab<GroupPermissionsPayload>({
   title: 'ChannelPermissions',
-  getComponentModule: () => Promise.resolve({default: GroupPermissionsTab}),
+  getComponentModule: () => import('../vueTabs/GroupPermissionsTab.vue'),
   getComponentProps: function(payload) {
     return {
       tab: {
