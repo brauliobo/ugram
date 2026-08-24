@@ -98,6 +98,8 @@ import {canViewPollStatistics as canViewPollStatisticsForMessage} from './bubble
 import {canCopyMediaToClipboard} from '@helpers/copyMediaToClipboard';
 import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedback';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import {showUgramMessageHistoryPopup} from './ugramHistory';
+import {buildMessageShotFilename, copyMessageShot, downloadMessageShot} from '@/ugram/features/messageShot';
 
 type ChatContextMenuButton = ButtonMenuItemOptions & {
   verify: () => boolean | Promise<boolean>,
@@ -1057,6 +1059,16 @@ export default class ChatContextMenu {
         (!this.isAnchorTarget || (this.message as Message.message).message !== this.target.innerText)
     }, {
       icon: 'copy',
+      text: 'Ugram.MessageShot.Copy',
+      onClick: this.onCopyMessageShotClick,
+      verify: () => !this.noForwards && !!this.bubble && !this.isTextSelected
+    }, {
+      icon: 'download',
+      text: 'Ugram.MessageShot.Save',
+      onClick: this.onSaveMessageShotClick,
+      verify: () => !this.noForwards && !!this.bubble && !this.isTextSelected
+    }, {
+      icon: 'copy',
       text: 'Chat.CopySelectedText',
       onClick: this.onCopyClick,
       verify: () => (isEphemeralMessage(this.message) || !this.noForwards) &&
@@ -1247,6 +1259,11 @@ export default class ChatContextMenu {
         this.chat.type !== ChatType.Scheduled &&
         (!this.message.pFlags.is_outgoing || this.message.fromId === SERVICE_PEER_ID) &&
         this.message._ !== 'messageService'
+    }, {
+      icon: 'recent',
+      text: 'Ugram.History.Show',
+      onClick: this.onUgramHistoryClick,
+      verify: () => this.managers.appUgramManager.hasMessageHistory(this.messagePeerId, this.isTargetAGroupedItem ? this.mid : this.message.mid)
     }, {
       icon: 'forward',
       text: 'Message.Context.Selection.Forward',
@@ -2123,6 +2140,33 @@ export default class ChatContextMenu {
       showForwardPopup({
         [peerId]: mids
       });
+    }
+  };
+
+  private onUgramHistoryClick = () => {
+    showUgramMessageHistoryPopup({
+      managers: this.managers,
+      peerId:   this.messagePeerId,
+      mid:      this.isTargetAGroupedItem ? this.mid : this.message.mid
+    });
+  };
+
+  private onCopyMessageShotClick = async() => {
+    try {
+      await copyMessageShot(this.bubble);
+      toastNew({langPackKey: 'Ugram.MessageShot.Copied'});
+    } catch(error) {
+      toastNew({langPackKey: 'Ugram.MessageShot.Failed'});
+      return false;
+    }
+  };
+
+  private onSaveMessageShotClick = async() => {
+    try {
+      await downloadMessageShot(this.bubble, buildMessageShotFilename(this.messagePeerId, this.isTargetAGroupedItem ? this.mid : this.message.mid));
+    } catch(error) {
+      toastNew({langPackKey: 'Ugram.MessageShot.Failed'});
+      return false;
     }
   };
 
