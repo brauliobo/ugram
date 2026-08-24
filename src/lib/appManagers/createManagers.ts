@@ -61,6 +61,7 @@ import MonoforumDialogsStorage from '@lib/storages/monoforumDialogs';
 import AppPromoManager from '@appManagers/appPromoManager';
 import AppAccountManager from '@appManagers/appAccountManager';
 import {AiTonesManager} from '@lib/appManagers/aiTonesManager';
+import AppUgramManager from '@/ugram/appManagers/appUgramManager';
 
 export default function createManagers(
   appStoragesManager: AppStoragesManager,
@@ -127,7 +128,8 @@ export default function createManagers(
     monoforumDialogsStorage: new MonoforumDialogsStorage,
     appPromoManager: new AppPromoManager,
     appAccountManager: new AppAccountManager,
-    aiTonesManager: new AiTonesManager
+    aiTonesManager: new AiTonesManager,
+    appUgramManager: new AppUgramManager
   };
 
   managers.authorizer = new Authorizer({

@@ -59,6 +59,7 @@ import type {ActiveAccountNumber} from '@lib/accounts/types';
 import type AppPromoManager from '@appManagers/appPromoManager';
 import type AppAccountManager from '@appManagers/appAccountManager';
 import type {AiTonesManager} from '@lib/appManagers/aiTonesManager';
+import type AppUgramManager from '@/ugram/appManagers/appUgramManager';
 import {logger, LogTypes} from '@lib/logger';
 
 export class AppManager {
@@ -124,6 +125,7 @@ export class AppManager {
   protected appPromoManager: AppPromoManager;
   protected appAccountManager: AppAccountManager;
   protected aiTonesManager: AiTonesManager;
+  protected appUgramManager: AppUgramManager;
 
   protected name: string;
   public log: ReturnType<typeof logger>;
