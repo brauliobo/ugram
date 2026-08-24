@@ -4,7 +4,7 @@ const settingsOverviewSource = readFileSync(resolve(process.cwd(), 'src/componen
 const sidebarSource = readFileSync(resolve(process.cwd(), 'src/components/sidebarLeft/index.js'), 'utf8');
 describe('settings overview surface', () => {
     it('imports the icon renderer used by the Pug template', () => {
-        expect(settingsOverviewSource).toContain('import { getIconContent } from \'@components/icon\';');
+        expect(settingsOverviewSource).toMatch(/import\s+\{\s*getIconContent\s*\}\s+from\s+['"]@components\/icon['"];?/);
         expect(settingsOverviewSource).toContain('{{ getIconContent(\'search\') }}');
     });
     it('opens Contacts from the desktop person toolbar button', () => {

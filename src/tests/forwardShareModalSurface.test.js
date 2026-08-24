@@ -10,7 +10,7 @@ describe('tdesktop-style share and forward surface', () => {
         expect(pickerSource).toContain('class="popup-forward"');
         expect(pickerSource).toContain('selector.selectorSearch.section.container.dataset.testid = \'forward-share-search\'');
         expect(pickerSource).toContain('mount.dataset.testid = \'forward-share-folder-filters\'');
-        expect(pickerSource).toMatch(/else if \(options\.recipientGrid\)/);
+        expect(pickerSource).toMatch(/else\s+if\s*\(\s*options\.recipientGrid\s*\)/);
         expect(pickerSource).toContain('selector.section.container.dataset.testid = \'forward-share-recipient-list\'');
         expect(pickerSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
         expect(pickerSource).toContain('showSelectedChips: options.showSelectedChips');
