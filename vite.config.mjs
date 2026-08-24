@@ -1,20 +1,17 @@
-/// <reference types="vitest/config" />
 import {defineConfig} from 'vite';
 import vuePlugin from '@vitejs/plugin-vue';
 import solidPlugin from 'vite-plugin-solid';
-// @ts-ignore no type declarations
 import handlebars from 'vite-plugin-handlebars';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 // import devtools from 'solid-devtools/vite'
 import autoprefixer from 'autoprefixer';
-import {resolve} from 'path';
-import {existsSync, copyFileSync, readFileSync} from 'fs';
-import {ServerOptions} from 'vite';
+import path, {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {existsSync, copyFileSync, readFileSync} from 'node:fs';
 import {watchLangFile} from './watch-lang.js';
 import devChecks from './scripts/dev-checks.mjs';
-import path from 'path';
 
-const rootDir = resolve(__dirname);
+const rootDir = resolve(path.dirname(fileURLToPath(import.meta.url)));
 const certsDir = path.join(rootDir, 'certs');
 const ENV_LOCAL_FILE_PATH = path.join(rootDir, '.env.local');
 const LANG_PACK_LOCAL_FILE_PATH = path.join(rootDir, 'src', 'langPackLocalVersion.ts');
@@ -66,7 +63,7 @@ const DEV_HTTP2_CERT = path.join(certsDir, 'localhost.pem');
 const USE_DEV_HTTP2 = !USE_SSL && !process.env.TWEB_PREVIEW && !process.env.VITEST &&
   existsSync(DEV_HTTP2_KEY) && existsSync(DEV_HTTP2_CERT);
 
-const serverOptions: ServerOptions = {
+const serverOptions = {
   host,
   port: USE_SSL ? 443 : 8080,
   watch: {
@@ -97,7 +94,7 @@ const SOLID_PATH = USE_SOLID_SRC ? SOLID_SRC_PATH : SOLID_BUILT_PATH;
 const USE_OWN_SOLID = existsSync(resolve(rootDir, SOLID_PATH));
 
 const NO_MINIFY = false;
-const BASIC_SSL_CONFIG: Parameters<typeof basicSsl>[0] = USE_SELF_SIGNED_CERTS ? {
+const BASIC_SSL_CONFIG = USE_SELF_SIGNED_CERTS ? {
   name: host,
   certDir: certsDir
 } : undefined;
@@ -135,7 +132,7 @@ export default defineConfig({
     process.env.VITEST || process.env.TWEB_PREVIEW ? undefined : devChecks(rootDir),
     vuePlugin(),
     solidPlugin(),
-    handlebarsPlugin as any,
+    handlebarsPlugin,
     USE_SELF_SIGNED_CERTS ? basicSsl(BASIC_SSL_CONFIG) : undefined,
     // Only emit the bundle treemap (stats.html) when explicitly analyzing (ANALYZE=1):
     // it adds build time and writes a ~1.3MB file that otherwise gets globbed into the

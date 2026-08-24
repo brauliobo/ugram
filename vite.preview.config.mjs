@@ -1,6 +1,5 @@
-/// <reference types="vite/client" />
 /*
- * Preview config: extends vite.config.ts and injects a script that seeds
+ * Preview config: extends vite.config.mjs and injects a script that seeds
  * localStorage from a freshly minted preview authorization, so the preview
  * boots already logged in — without ever reusing the original seed keys live.
  *
@@ -13,13 +12,16 @@
  */
 
 import {mergeConfig} from 'vite';
-import {readFileSync} from 'fs';
-import {basename, resolve} from 'path';
-import baseConfig from './vite.config';
+import {readFileSync} from 'node:fs';
+import {basename, dirname, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import baseConfig from './vite.config.mjs';
+
+const rootDir = dirname(fileURLToPath(import.meta.url));
 
 const seedPath = process.env.PREVIEW_SEED ?
   resolve(process.env.PREVIEW_SEED) :
-  resolve(__dirname, 'tmp/seed-preview.json');
+  resolve(rootDir, 'tmp/seed-preview.json');
 const seed = JSON.parse(readFileSync(seedPath, 'utf8'));
 
 // per-seed cache dir so simultaneous preview servers don't clobber each other
@@ -67,7 +69,7 @@ const seedScript = `(function(){
   }
 })();`;
 
-export default mergeConfig(baseConfig as any, {
+export default mergeConfig(baseConfig, {
   cacheDir: `node_modules/.vite-preview-${cacheKey}`,
   // Expose the preview flag to the app bundle. src/config/debug.ts reads it as
   // IS_PREVIEW and uses it to switch off boot-blocking behaviour a non-painting
@@ -88,7 +90,7 @@ export default mergeConfig(baseConfig as any, {
   optimizeDeps: {entries: ['index.html', 'src/**/*.worker.{ts,js}']},
   plugins: [{
     name: 'preview-auth-seed',
-    transformIndexHtml(html: string) {
+    transformIndexHtml(html) {
       return {
         html,
         tags: [{tag: 'script', injectTo: 'head-prepend', children: seedScript}]
