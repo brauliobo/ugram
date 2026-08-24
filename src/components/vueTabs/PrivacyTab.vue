@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import type {PropType} from 'vue';
 import type {InputPrivacyKey, InputPrivacyRule} from '@layer';
 import type {FormatterArguments, LangPackKey} from '@lib/langPack';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import PrivacySectionController, {
-  PrivacyExceptionKey,
-  PrivacySectionCaption,
-  PrivacySectionManager,
-  PrivacySectionSnapshot
+  type PrivacyExceptionKey,
+  type PrivacySectionCaption,
+  type PrivacySectionManager,
+  type PrivacySectionSnapshot
 } from '@components/privacySectionModel';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
 import {
   createAdapterLifecycle,
@@ -23,15 +23,16 @@ import {
 } from '@/vue/adapters';
 import {
   getPrivacyLeafTabDefinition,
-  PrivacyLeafSectionDefinition,
-  PrivacyLeafTabId,
-  PrivacyTabBridge
+  type PrivacyLeafSectionDefinition,
+  type PrivacyLeafTabId,
+  type PrivacyTabBridge
 } from '@components/vueTabs/privacyTabsModel';
 
-const props = defineProps<{
-  tab: PrivacyTabBridge,
-  tabId: PrivacyLeafTabId
-}>();
+const props = defineProps({
+  tab: {type: Object as PropType<PrivacyTabBridge>, required: true},
+  tabId: {type: String as PropType<PrivacyLeafTabId>, required: true},
+  managers: {type: Object as PropType<PrivacySectionManager>, required: false}
+});
 
 type PrivacySectionView = {
   definition: PrivacyLeafSectionDefinition,
@@ -44,7 +45,6 @@ type PrivacySectionView = {
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const managerAccess = createManagerAccess();
-const privacyManager = managerAccess.get('appPrivacyManager');
 const usersManager = managerAccess.get('appUsersManager');
 const sections = ref<PrivacySectionView[]>([]);
 const languageVersion = ref(0);
@@ -78,6 +78,10 @@ function t(key: LangPackKey, args?: FormatterArguments) {
 }
 
 function createManagerBridge(): PrivacySectionManager {
+  if(props.managers) return props.managers;
+
+  const privacyManager = managerAccess.get('appPrivacyManager');
+  const usersManager = managerAccess.get('appUsersManager');
   return {
     getPrivacy: (inputKey: InputPrivacyKey['_']) => privacyManager.getPrivacy(inputKey),
     setPrivacy: (inputKey: InputPrivacyKey['_'], rules: InputPrivacyRule[]) => privacyManager.setPrivacy(inputKey, rules),
@@ -164,7 +168,11 @@ function selectOption(view: PrivacySectionView, type: PrivacyType) {
 function showPremiumError(langPackKey?: LangPackKey) {
   toastNew({
     langPackKey,
-    langPackArguments: [anchorCallback(() => PopupPremium.show())]
+    langPackArguments: [anchorCallback(() => {
+      void import('@components/popups/premium').then(({default: PopupPremium}) => {
+        PopupPremium.show();
+      });
+    })]
   });
 }
 
@@ -265,7 +273,7 @@ div.privacy-tab-content(
                       :checked="view.state.type === option.type"
                       :aria-label="t(option.label)"
                     )
-                    .radio-field-main(:class="{is-locked: view.state.locked && option.type !== PrivacyType.Everybody}")
+                    .radio-field-main(:class="{'is-locked': view.state.locked && option.type !== PrivacyType.Everybody}")
                       span.radio-field-lock.tgico.tgico-premium_lock(v-if="view.state.locked && option.type !== PrivacyType.Everybody")
                       | {{ t(option.label) }}
           .sidebar-left-section-caption.sidebar-left-section-content(v-if="view.state.caption")
@@ -273,7 +281,7 @@ div.privacy-tab-content(
               template(v-for="(part, index) in richCaptionParts(view.state.caption)" :key="index")
                 br(v-if="index")
                 a(v-if="index === richCaptionParts(view.state.caption).length - 1" href="#" @click.prevent="PopupPremium.show()") {{ part }}
-                span(v-else) {{ part }}
+                span(v-else="true") {{ part }}
             template(v-else-if="isPhoneCaption(view.state.caption)")
               | {{ t('PrivacyPhoneInfo') }}
               br
@@ -281,7 +289,7 @@ div.privacy-tab-content(
               | {{ t('PrivacyPhoneInfo4') }}
               br
               a.anchor-copy(:href="'https://t.me/' + phoneCaptionValue(view.state.caption)" @click.prevent="copyPhoneLink(phoneCaptionValue(view.state.caption))") {{ 'https://t.me/' + phoneCaptionValue(view.state.caption) }}
-            template(v-else) {{ plainCaption(view.state.caption) }}
+            template(v-else="true") {{ plainCaption(view.state.caption) }}
 
     .sidebar-left-section-container.privacy-exceptions(
       :class="{hide: !view.state.showExceptions}"

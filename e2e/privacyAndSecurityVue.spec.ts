@@ -20,8 +20,8 @@ test('migrates privacy and security settings with manager-backed controls and cl
   await page.getByTestId('privacy-row-auto-delete').click();
   await expect.poll(() => page.evaluate(() => (window as any).__privacyAndSecurityVueE2E.openedAutoDelete)).toBe(true);
 
-  await page.getByTestId('privacy-new-chats-toggle').locator('input').setChecked(false);
-  await page.getByTestId('privacy-sensitive-toggle').locator('input').setChecked(true);
+  await page.getByTestId('privacy-new-chats-toggle').click();
+  await page.getByTestId('privacy-sensitive-toggle').click();
   await expect(page.getByTestId('privacy-sensitive-toggle').locator('input')).toBeChecked();
 
   await page.evaluate(() => (window as any).__privacyAndSecurityVueE2E.destroy());

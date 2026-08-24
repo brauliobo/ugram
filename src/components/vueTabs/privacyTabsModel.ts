@@ -19,6 +19,7 @@ export type PrivacyLeafTabId =
   | 'addToGroups'
   | 'birthday'
   | 'forwardMessages'
+  | 'profilePhoto'
   | 'phoneNumber'
   | 'savedMusic';
 
@@ -127,6 +128,20 @@ const privacySections: Record<PrivacyLeafTabId, PrivacyLeafTabDefinition> = {
         'PrivacySettingsController.Forwards.CustomHelp',
         'PrivacySettingsController.Forwards.CustomHelp',
         'PrivacySettingsController.Forwards.CustomHelp'
+      ],
+      exceptionTexts
+    }]
+  },
+  profilePhoto: {
+    className: 'privacy-profile-photo',
+    sections: [{
+      id: 'profile-photo',
+      title: 'PrivacyProfilePhotoTitle',
+      inputKey: 'inputPrivacyKeyProfilePhoto',
+      captions: [
+        'PrivacySettingsController.ProfilePhoto.CustomHelp',
+        'PrivacySettingsController.ProfilePhoto.CustomHelp',
+        'PrivacySettingsController.ProfilePhoto.CustomHelp'
       ],
       exceptionTexts
     }]
