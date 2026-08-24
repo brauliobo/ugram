@@ -1,6 +1,6 @@
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {placeMessageAttachment} from '@components/chat/messageAttachmentLayout';
-import {setAttachmentParentMaxWidth, setStoryAttachmentSize} from '@helpers/setAttachmentSize';
+import {setAttachmentLayoutWidth, setStoryAttachmentSize} from '@helpers/setAttachmentSize';
 
 export default async function renderMessageMediaStoryBranch({
   messageMedia,
@@ -26,7 +26,7 @@ export default async function renderMessageMediaStoryBranch({
 
     return {
       attachmentInserted: false,
-      attachmentParentMaxWidthSet: false,
+      attachmentLayoutWidthSet: false,
       isExpired: true,
       mediaRequiresMessageDiv: true,
       storyPeerId
@@ -35,13 +35,13 @@ export default async function renderMessageMediaStoryBranch({
 
   bubble.classList.add('photo', 'story');
   setStoryAttachmentSize(attachment, storySize, withReplies);
-  setAttachmentParentMaxWidth(bubbleContainer, attachment);
+  setAttachmentLayoutWidth(bubbleContainer, attachment);
   placeMessageAttachment({messageDiv, attachment, invertMedia});
   renderPreview({attachment, storyId, storyPeerId});
 
   return {
     attachmentInserted: true,
-    attachmentParentMaxWidthSet: true,
+    attachmentLayoutWidthSet: true,
     canHaveTail: !isMessageEmpty,
     isExpired: false,
     mediaRequiresMessageDiv: false,

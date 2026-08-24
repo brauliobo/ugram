@@ -27,9 +27,10 @@
  *                                  middle-column width when it's tighter
  *                                  (narrow desktop / handheld). Consumed by
  *                                  legacy consumers as a max-width.
- *   --message-reading-width       readable message column width. This keeps
- *                                  bubbles centered and legible while the
- *                                  macOS shell can use the wider detail pane.
+ *   --message-lane-width          full row used to align incoming and outgoing
+ *                                  messages against opposite edges.
+ *   --message-*                   responsive bubble and attachment geometry,
+ *                                  scaled from the message text-size setting.
  *   --detail-chrome-width         available conversation pane width for
  *                                  connected topbar, pinned surfaces, and
  *                                  composer chrome.
@@ -58,6 +59,7 @@ import rootScope from '@lib/rootScope';
 import throttle from '@helpers/schedulers/throttle';
 import { getAppWindow } from '@helpers/appWindow';
 import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/ugram/ux/shellGeometry';
+import {calculateMessageGeometry, getMessageGeometryCssVariables} from '@/ugram/ux/messageGeometry';
 // Default and resize range for the left & right columns.
 export const DEFAULT_COLUMN_WIDTH = SHELL_GEOMETRY.listDefaultWidth;
 export const MIN_SIDEBAR_WIDTH = SHELL_GEOMETRY.listMinWidth;
@@ -239,7 +241,7 @@ const last = {
     foldersWidth: -1,
     foldersOffset: -1,
     chatWidth: -1,
-    messageReadingWidth: -1,
+    messageGeometryKey: '',
     detailChromeWidth: -1,
     rightSidebarFits: -1,
     pageChatsPaddingRoot: -1,
@@ -299,6 +301,14 @@ export default function updateColumnWidths() {
         availableWidth - foldersOffset - layoutLeftWidth - PAGE_CHATS_PADDING * 3;
     const chatWidth = isMobile ? vw : Math.min(chatAvailableWidth, CHAT_WIDTH_MAX);
     const detailChromeWidth = calculateDetailChromeWidth(chatAvailableWidth, rightWidth, !floats && document.body.classList.contains('is-right-column-shown'), isMobile, vw);
+    const messageTextSize = parseFloat(rootStyle.getPropertyValue('--messages-text-size')) || 16;
+    const messageGeometry = calculateMessageGeometry({
+        paneWidth: detailChromeWidth,
+        safeAreaInline: isMobile ? safeAreaPaddingX : 0,
+        screen,
+        messageTextSize
+    });
+    const messageGeometryVariables = getMessageGeometryCssVariables(messageGeometry);
     // Viewport threshold at which the right column can dock at default size
     // without overlapping a CHAT_WIDTH_MAX chat. Exposed for any caller that
     // wants to read the same number JS uses for `body.right-column-floats`.
@@ -353,9 +363,10 @@ export default function updateColumnWidths() {
         root.style.setProperty('--chat-width', chatWidth + 'px');
         last.chatWidth = chatWidth;
     }
-    if (last.messageReadingWidth !== chatWidth) {
-        root.style.setProperty('--message-reading-width', chatWidth + 'px');
-        last.messageReadingWidth = chatWidth;
+    const messageGeometryKey = JSON.stringify(messageGeometryVariables);
+    if (last.messageGeometryKey !== messageGeometryKey) {
+        Object.entries(messageGeometryVariables).forEach(([name, value]) => root.style.setProperty(name, value));
+        last.messageGeometryKey = messageGeometryKey;
     }
     if (last.detailChromeWidth !== detailChromeWidth) {
         root.style.setProperty('--detail-chrome-width', detailChromeWidth + 'px');

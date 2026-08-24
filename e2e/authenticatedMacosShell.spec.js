@@ -16,7 +16,7 @@ test('keeps the macOS shell panes and conversation chrome connected', async ({ a
         return {
             preset: root.dataset.ugramUxPreset,
             detailChromeWidth: getComputedStyle(root).getPropertyValue('--detail-chrome-width').trim(),
-            messageReadingWidth: getComputedStyle(root).getPropertyValue('--message-reading-width').trim(),
+            messageLaneWidth: getComputedStyle(root).getPropertyValue('--message-lane-width').trim(),
             topbar: topbar && {
                 borderRadius: (_a = style(topbar)) === null || _a === void 0 ? void 0 : _a.borderRadius,
                 boxShadow: (_b = style(topbar)) === null || _b === void 0 ? void 0 : _b.boxShadow,
@@ -34,7 +34,7 @@ test('keeps the macOS shell panes and conversation chrome connected', async ({ a
     });
     expect(shell.preset).toBe('swift');
     expect(shell.detailChromeWidth).toMatch(/px$/);
-    expect(shell.messageReadingWidth).toMatch(/px$/);
+    expect(shell.messageLaneWidth).toMatch(/px$/);
     expect(Number.parseFloat((_a = shell.topbar) === null || _a === void 0 ? void 0 : _a.borderRadius)).toBe(16);
     expect((_b = shell.topbar) === null || _b === void 0 ? void 0 : _b.boxShadow).not.toBe('none');
     expect(Number.parseFloat((_c = shell.composer) === null || _c === void 0 ? void 0 : _c.width)).toBeCloseTo(Number.parseFloat(shell.detailChromeWidth) - 16, 0);

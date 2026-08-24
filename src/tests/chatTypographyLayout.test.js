@@ -27,13 +27,13 @@ describe('chat typography and forwarded-message layout', () => {
         expect(typographySource).toContain('.row-title {');
         expect(typographySource).toContain('.sidebar-left-section {');
         expect(typographySource).toContain('.bubble {');
-        expect(typographySource).toContain('font-size: var(--type-size-message);');
+        expect(typographySource).toContain('font-size: var(--messages-text-size);');
         expect(typographySource).toContain('font-size: var(--type-size-message-secondary);');
         expect(typographySource).toContain('.input-message-input,');
     });
     it('widens desktop bubbles to the available reading column', () => {
-        expect(chatSource).toContain('--max-width: 42rem');
-        expect(chatSource).not.toContain('--max-width: 30rem');
+        expect(chatSource).toContain('--max-width: var(--message-bubble-max-width)');
+        expect(chatSource).toContain('max-width: var(--message-lane-width, var(--chat-width))');
         expect(bubbleSource).toContain('max-width: string.unquote(\'min(var(--max-content-width, 100%), var(--max-width))\')');
     });
     it('keeps handheld sizing and global user preferences intact', () => {
@@ -42,7 +42,7 @@ describe('chat typography and forwarded-message layout', () => {
         expect(stateSource).toContain('messagesTextSize: 16');
     });
     it('raises only chat message reading text and preserves document filename behavior', () => {
-        expect(bubbleSource).toContain('font-size: calc(var(--messages-text-size) + 1px)');
+        expect(bubbleSource).toContain('font-size: var(--messages-text-size)');
         expect(bubbleSource).toContain('text-overflow: ellipsis');
         expect(bubbleSource).toContain('white-space: nowrap');
     });

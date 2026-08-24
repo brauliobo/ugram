@@ -753,7 +753,7 @@
   &.photo,
   &.video {
     .bubble-content {
-      width: min-content;
+      max-width: 100%;
     }
   }
 
@@ -1212,7 +1212,7 @@
   }
 
   .message {
-    font-size: calc(var(--messages-text-size) + 1px);
+    font-size: var(--messages-text-size);
     margin: $message-padding-top $message-padding-horizontal $message-padding-bottom;
     max-width: 100%;
     color: var(--primary-text-color);
@@ -3327,7 +3327,27 @@
 .bubble-content-wrapper {
   display: flex;
   flex-direction: column;
+  width: fit-content;
   max-width: string.unquote('min(var(--max-content-width, 100%), var(--max-width))');
+}
+
+.bubble:not(.service) {
+  width: 100%;
+
+  &.photo,
+  &.video {
+    .bubble-content-wrapper {
+      min-width: string.unquote('min(100%, var(--message-attachment-width, 0px))');
+    }
+
+    &:not(.is-message-empty),
+    &.forwarded,
+    &.is-reply {
+      .bubble-content-wrapper {
+        min-width: string.unquote('min(100%, var(--message-caption-min-width))');
+      }
+    }
+  }
 }
 
 .bubble.service {

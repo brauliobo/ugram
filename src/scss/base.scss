@@ -102,7 +102,7 @@
   --message-time-background: rgba(0, 0, 0, .35);
   // Width signals are owned by helpers/updateColumnWidths.ts. The fallbacks
   // keep the initial paint stable before the first layout pass.
-  --message-reading-width: var(--chat-width);
+  --message-lane-width: var(--chat-width);
   --detail-chrome-width: var(--chat-width);
   --messages-text-size: 16px;
   --messages-line-height: 1.3125;

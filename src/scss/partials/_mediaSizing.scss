@@ -1,8 +1,8 @@
-$media-message-max-width: 430px;
-$media-message-min-width: 160px;
-$media-max-width: 430px;
-$media-min-size: 100px;
-$media-gif-max-width: 320px;
-$media-round-max-size: 240px;
-$media-sticker-max-size: 224px;
-$media-file-min-width: 268px;
+$media-message-max-width: var(--message-bubble-max-width);
+$media-message-min-width: var(--message-bubble-min-width);
+$media-max-width: var(--message-media-max-width);
+$media-min-size: var(--message-media-min-size);
+$media-gif-max-width: var(--message-gif-max-width);
+$media-round-max-size: var(--message-round-max-size);
+$media-sticker-max-size: var(--message-sticker-max-size);
+$media-file-min-width: var(--message-file-min-width);

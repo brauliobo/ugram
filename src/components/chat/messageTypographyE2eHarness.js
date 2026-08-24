@@ -8,7 +8,7 @@ export function mountMessageTypographyE2E() {
     root.style.height = '520px';
     root.style.position = 'relative';
     root.style.setProperty('--chat-width', '696px');
-    root.style.setProperty('--message-reading-width', '696px');
+    root.style.setProperty('--message-lane-width', '696px');
     root.style.setProperty('--chat-bubbles-padding', '0px');
     const viewport = document.createElement('div');
     viewport.className = 'bubbles-viewport';

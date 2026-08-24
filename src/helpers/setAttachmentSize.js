@@ -1,18 +1,16 @@
 import { REPLIES_HIDDEN_CHANNEL_ID } from '@appManagers/constants';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import { makeMediaSize } from '@helpers/mediaSize';
-import { MEDIA_SIZE_LIMITS } from '@helpers/mediaSizes';
+import {getCurrentMessageTargets} from '@helpers/mediaSizes';
 import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
-export const EXPAND_TEXT_WIDTH = 320;
-export const MIN_IMAGE_WIDTH = MEDIA_SIZE_LIMITS.mediaMinSize;
-export const MIN_SIDE_SIZE = MEDIA_SIZE_LIMITS.mediaMinSize;
-export const MIN_VIDEO_SIDE_SIZE = 368;
+import {getMessageTargets} from '@/ugram/ux/messageGeometry';
 export function getStoryAttachmentSize(storySize, withReplies = false) {
     if (!withReplies) {
         return storySize;
     }
+    const captionMin = getMessageTargets(storySize.height <= getMessageTargets('mobile').mediaMax ? 'mobile' : 'desktop').captionMin;
     return makeMediaSize(
-        Math.min(storySize.height, Math.max(storySize.width, EXPAND_TEXT_WIDTH)),
+        Math.min(storySize.height, Math.max(storySize.width, captionMin)),
         storySize.height
     );
 }
@@ -26,10 +24,10 @@ export function setStoryAttachmentSize(element, storySize, withReplies = false) 
         noMinSize: true
     });
 }
-export function setAttachmentParentMaxWidth(parent, attachment) {
+export function setAttachmentLayoutWidth(parent, attachment) {
     const width = attachment.style.width;
     if (width) {
-        parent.style.maxWidth = `min(100%, ${width})`;
+        parent.style.setProperty('--message-attachment-width', width);
     }
 }
 export default function setAttachmentSize({ photo, element, boxWidth, boxHeight, noZoom = true, message, pushDocumentSize, photoSize, size, canHaveVideoPlayer, noMinSize }) {
@@ -54,7 +52,8 @@ export default function setAttachmentSize({ photo, element, boxWidth, boxHeight,
     boxSize = size = size.aspect(boxSize, noZoom);
     let isFit = true;
     if (!noMinSize && (!isDocument || ['video', 'gif'].includes(photo.type) || _isWebDocument)) {
-        const minSideSize = MIN_SIDE_SIZE;
+        const targets = getCurrentMessageTargets();
+        const minSideSize = targets.mediaMin;
         if (boxSize.width < minSideSize && boxSize.height < minSideSize) { // make at least one side this big
             boxSize = size = size.aspectCovered(makeMediaSize(minSideSize, minSideSize));
         }
@@ -64,12 +63,13 @@ export default function setAttachmentSize({ photo, element, boxWidth, boxHeight,
                 message.reply_to_mid ||
                 message.media.webpage ||
                 (message.replies && message.replies.pFlags.comments && message.replies.channel_id.toChatId() !== REPLIES_HIDDEN_CHANNEL_ID))) { // make sure that bubble block is human-readable
-            if (boxSize.width < EXPAND_TEXT_WIDTH) {
-                boxSize = makeMediaSize(EXPAND_TEXT_WIDTH, boxSize.height);
+            const captionMin = Math.min(targets.captionMin, boxWidth);
+            if (boxSize.width < captionMin) {
+                boxSize = makeMediaSize(captionMin, boxSize.height);
                 isFit = false;
             }
         }
-        const minWidth = (photo === null || photo === void 0 ? void 0 : photo.type) === 'video' && canHaveVideoPlayer ? MIN_VIDEO_SIDE_SIZE : MIN_IMAGE_WIDTH;
+        const minWidth = (photo === null || photo === void 0 ? void 0 : photo.type) === 'video' && canHaveVideoPlayer ? targets.fileMin : targets.mediaMin;
         if ( /* isFit &&  */boxSize.width < minWidth && message) { // if image is too narrow
             boxSize = makeMediaSize(minWidth, boxSize.height);
             isFit = false;

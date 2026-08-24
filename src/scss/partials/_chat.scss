@@ -440,8 +440,8 @@
 	// #column-center spans the whole middle area; the chat-content plates inside
 	// it (topbar / pinned / chat-input) are capped to --chat-width and centred
 	// via max-width + margin:auto. The macOS/Swift shell upgrades those plates
-	// to --detail-chrome-width while the bubbles remain readable at
-	// --message-reading-width. (The bubbles scroll container instead fills
+	// to --detail-chrome-width while the bubbles align within the responsive
+	// --message-lane-width. (The bubbles scroll container instead fills
 	// the full middle zone so it scrolls edge-to-edge — see .bubbles — but its
 	// messages are likewise centred at --chat-width.) Centre that content in the
 	// space to the right of the docked left bar — at every width above the
@@ -1319,7 +1319,7 @@
 	margin: 0 auto;
 	min-height: calc(100% - var(--chat-padding-top) - var(--chat-padding-bottom));
 	justify-content: flex-end;
-	max-width: calc(var(--message-reading-width, var(--chat-width)) - var(--chat-bubbles-padding) * 2);
+	max-width: var(--message-lane-width, var(--chat-width));
 	transition: transform var(--transition-standard-out);
 	transform: translateY(0);
   box-sizing: content-box;
@@ -1369,7 +1369,7 @@
 
 	&:not(.is-broadcast) {
     .bubble {
-      --max-width: 42rem;
+      --max-width: var(--message-bubble-max-width);
     }
 	}
 

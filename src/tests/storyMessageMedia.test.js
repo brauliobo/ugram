@@ -51,17 +51,17 @@ function createStoryFixture({storySize, withReplies, invertMedia = false, isMess
 
 describe('messageMediaStory production branch', () => {
   test.each([
-    ['desktop', mediaSizes.sizes.desktop.story, false, '242px', '430px'],
-    ['desktop with replies', mediaSizes.sizes.desktop.story, true, '320px', '430px'],
+    ['desktop', mediaSizes.sizes.desktop.story, false, '304px', '540px'],
+    ['desktop with replies', mediaSizes.sizes.desktop.story, true, '400px', '540px'],
     ['handheld', mediaSizes.sizes.handhelds.story, false, '191px', '340px'],
-    ['handheld with replies', mediaSizes.sizes.handhelds.story, true, '320px', '340px']
+    ['handheld with replies', mediaSizes.sizes.handhelds.story, true, '340px', '340px']
   ])('renders live %s stories through production state', async(_surface, storySize, withReplies, width, height) => {
     const fixture = createStoryFixture({storySize, withReplies});
     const result = await fixture.render();
 
     expect(result).toMatchObject({
       attachmentInserted: true,
-      attachmentParentMaxWidthSet: true,
+      attachmentLayoutWidthSet: true,
       canHaveTail: true,
       isExpired: false,
       mediaRequiresMessageDiv: false
@@ -74,7 +74,8 @@ describe('messageMediaStory production branch', () => {
     ]);
     expect(fixture.attachment.style.width).toBe(width);
     expect(fixture.attachment.style.height).toBe(height);
-    expect(fixture.bubbleContainer.style.maxWidth).toBe(`min(100%, ${width})`);
+    expect(fixture.bubbleContainer.style.getPropertyValue('--message-attachment-width')).toBe(width);
+    expect(fixture.bubbleContainer.style.maxWidth).toBe('');
     expect(fixture.bubble.classList.contains('photo')).toBe(true);
     expect(fixture.bubble.classList.contains('story')).toBe(true);
     expect(fixture.renderPreview).toHaveBeenCalledOnce();
@@ -87,7 +88,7 @@ describe('messageMediaStory production branch', () => {
 
     expect(fixture.attachment.style.width).toBe(width);
     expect(fixture.attachment.style.height).toBe(height);
-    expect(fixture.bubbleContainer.style.maxWidth).toBe(`min(100%, ${width})`);
+    expect(fixture.bubbleContainer.style.getPropertyValue('--message-attachment-width')).toBe(width);
     expect(fixture.attachment.classList.contains('no-brb')).toBe(true);
     expect(fixture.messageDiv.classList.contains('mt-shorter')).toBe(true);
   });
@@ -112,8 +113,8 @@ describe('messageMediaStory production branch', () => {
       invertMedia: true
     });
 
-    expect(fixture.attachment.style.width).toBe('242px');
-    expect(fixture.attachment.style.height).toBe('430px');
+    expect(fixture.attachment.style.width).toBe('304px');
+    expect(fixture.attachment.style.height).toBe('540px');
     expect(fixture.attachment.classList.contains('no-brt')).toBe(true);
     expect(fixture.messageDiv.classList.contains('mb-shorter')).toBe(true);
   });

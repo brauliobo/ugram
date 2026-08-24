@@ -77,7 +77,7 @@ import generateFakeIcon from '@components/generateFakeIcon';
 import copyFromElement from '@helpers/dom/copyFromElement';
 import { getCodeBlockClickTarget, toggleCodeBlockWrap } from '@helpers/dom/codeBlockClick';
 import PopupElement from '@components/popups';
-import setAttachmentSize, { setAttachmentParentMaxWidth } from '@helpers/setAttachmentSize';
+import setAttachmentSize, { setAttachmentLayoutWidth } from '@helpers/setAttachmentSize';
 import renderMessageMediaStoryBranch from '@components/chat/messageMediaStory';
 import { finalizeMessageAttachment, placeMessageAttachment } from '@components/chat/messageAttachmentLayout';
 import wrapWebPageDescription from '@components/wrappers/webPageDescription';
@@ -6794,7 +6794,7 @@ export default class ChatBubbles {
                 box.classList.add('bubble-fact-check', 'quote-like', 'quote-like-hoverable');
             }
             const canPossiblyHavePlainMediaTail = isMessageEmpty || invertMedia;
-            let storyFromPeerId, noAttachmentDivNeeded = false, attachmentInserted = false, attachmentParentMaxWidthSet = false, processedWebPage = false, isRound = false, searchContext;
+            let storyFromPeerId, noAttachmentDivNeeded = false, attachmentInserted = false, attachmentLayoutWidthSet = false, processedWebPage = false, isRound = false, searchContext;
             const globalMediaDeferred = deferredPromise();
             // media
             if (context.messageMedia) {
@@ -7920,7 +7920,7 @@ export default class ChatBubbles {
                         }
                         context.mediaRequiresMessageDiv = storyRender.mediaRequiresMessageDiv;
                         attachmentInserted = storyRender.attachmentInserted;
-                        attachmentParentMaxWidthSet = storyRender.attachmentParentMaxWidthSet;
+                        attachmentLayoutWidthSet = storyRender.attachmentLayoutWidthSet;
                         break;
                     }
                     case 'messageMediaGiveawayResults':
@@ -8012,8 +8012,8 @@ export default class ChatBubbles {
                     if (!attachmentInserted) {
                         placeMessageAttachment({ messageDiv, attachment: context.attachmentDiv, invertMedia });
                     }
-                    if (!attachmentParentMaxWidthSet) {
-                        setAttachmentParentMaxWidth(bubbleContainer, context.attachmentDiv);
+                    if (!attachmentLayoutWidthSet) {
+                        setAttachmentLayoutWidth(bubbleContainer, context.attachmentDiv);
                     }
                 }
                 if (canHavePlainMediaTail && !withReplies) {

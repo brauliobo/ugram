@@ -37,7 +37,7 @@ html.is-ugram-ux-swift {
   }
 
   .bubbles-inner {
-    max-width: calc(var(--message-reading-width, var(--chat-width)) - var(--chat-bubbles-padding) * 2);
+    max-width: var(--message-lane-width, var(--chat-width));
   }
 
   .topbar {

@@ -3,6 +3,7 @@ import EventListenerBase from '@helpers/eventListenerBase';
 import { makeMediaSize } from '@helpers/mediaSize';
 import { createStore } from 'solid-js/store';
 import { getAppWindow, onAppWindowChange } from '@helpers/appWindow';
+import {DEFAULT_MESSAGE_TEXT_SIZE, getMessageTargets} from '@/ugram/ux/messageGeometry';
 export var ScreenSize;
 (function (ScreenSize) {
     ScreenSize[ScreenSize["mobile"] = 0] = "mobile";
@@ -20,19 +21,25 @@ const CUSTOM_EMOJI_SIZE = makeMediaSize(20, 20);
 const ESG_CUSTOM_EMOJI_SIZE = makeMediaSize(36, 36);
 const EMOJI_STATUS_SIZE = makeMediaSize(18, 18);
 const STORY_ASPECT_RATIO = 9 / 16;
+const DEFAULT_DESKTOP_MESSAGE_TARGETS = getMessageTargets('desktop');
 export const MEDIA_SIZE_LIMITS = Object.freeze({
-    messageMaxWidth: 430,
-    messageMinWidth: 160,
-    mediaMaxWidth: 430,
-    mediaMinSize: 100,
-    gifMaxWidth: 320,
-    roundMaxSize: 240,
-    stickerMaxSize: 224,
-    fileMinWidth: 268
+    messageMaxWidth: DEFAULT_DESKTOP_MESSAGE_TARGETS.bubbleMax,
+    messageMinWidth: DEFAULT_DESKTOP_MESSAGE_TARGETS.bubbleMin,
+    mediaMaxWidth: DEFAULT_DESKTOP_MESSAGE_TARGETS.mediaMax,
+    mediaMinSize: DEFAULT_DESKTOP_MESSAGE_TARGETS.mediaMin,
+    gifMaxWidth: DEFAULT_DESKTOP_MESSAGE_TARGETS.gifMax,
+    roundMaxSize: DEFAULT_DESKTOP_MESSAGE_TARGETS.roundMax,
+    stickerMaxSize: DEFAULT_DESKTOP_MESSAGE_TARGETS.stickerMax,
+    fileMinWidth: DEFAULT_DESKTOP_MESSAGE_TARGETS.fileMin
 });
+let messageTextSize = DEFAULT_MESSAGE_TEXT_SIZE;
+export function getCurrentMessageTargets(isMobile = mediaSizes.isMobile) {
+    return getMessageTargets(isMobile ? 'mobile' : 'desktop', messageTextSize);
+}
 export function getAudioWaveformWidth(duration, isMobile) {
-    const minWidth = isMobile ? 152 : MEDIA_SIZE_LIMITS.fileMinWidth;
-    const maxWidth = isMobile ? 190 : MEDIA_SIZE_LIMITS.mediaMaxWidth;
+    const limits = getMessageTargets(isMobile ? 'mobile' : 'desktop', messageTextSize);
+    const minWidth = isMobile ? Math.min(152, limits.fileMin) : limits.fileMin;
+    const maxWidth = isMobile ? Math.min(190, limits.mediaMax) : limits.mediaMax;
     return Math.max(minWidth, Math.min(duration / 60 * maxWidth, maxWidth));
 }
 export function makeStoryMediaSize(maxHeight) {
@@ -156,6 +163,37 @@ class MediaSizes extends EventListenerBase {
         // breakpoint math reads whichever viewport the app is actually rendered in.
         this.bindWindow(getAppWindow());
         onAppWindowChange((win) => this.bindWindow(win));
+    }
+    setMessageTextSize(value) {
+        if(messageTextSize === value) return;
+        messageTextSize = value;
+        const handheld = getMessageTargets('mobile', value);
+        const desktop = getMessageTargets('desktop', value);
+        Object.assign(this.sizes.handhelds, {
+            regular: makeMediaSize(handheld.mediaMax, handheld.mediaMax),
+            story: makeStoryMediaSize(handheld.mediaMax),
+            webpage: makeMediaSize(handheld.mediaMax, Math.round(200 * value / DEFAULT_MESSAGE_TEXT_SIZE)),
+            album: makeMediaSize(handheld.mediaMax, 0),
+            gif: makeMediaSize(handheld.gifMax, handheld.gifMax),
+            animatedSticker: makeMediaSize(handheld.stickerMax, handheld.stickerMax),
+            staticSticker: makeMediaSize(handheld.stickerMax, handheld.stickerMax),
+            round: makeMediaSize(handheld.roundMax, handheld.roundMax),
+            documentName: makeMediaSize(handheld.fileMin, 0)
+        });
+        Object.assign(this.sizes.desktop, {
+            regular: makeMediaSize(desktop.mediaMax, desktop.mediaMax),
+            story: makeStoryMediaSize(desktop.mediaMax),
+            webpage: makeMediaSize(desktop.mediaMax, desktop.mediaMax),
+            album: makeMediaSize(desktop.mediaMax, 0),
+            gif: makeMediaSize(desktop.gifMax, desktop.gifMax),
+            animatedSticker: makeMediaSize(desktop.stickerMax, desktop.stickerMax),
+            staticSticker: makeMediaSize(desktop.stickerMax, desktop.stickerMax),
+            round: makeMediaSize(desktop.roundMax, desktop.roundMax),
+            documentName: makeMediaSize(desktop.fileMin, 0)
+        });
+        this.active = this.isMobile ? this.sizes.handhelds : this.sizes.desktop;
+        setStore({active: this.active});
+        this.dispatchEvent('resize');
     }
     bindWindow(win) {
         var _a;

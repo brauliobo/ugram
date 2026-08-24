@@ -279,6 +279,7 @@ export class AppImManager extends EventListenerBase {
             const { messagesTextSize } = appSettings;
             this.customEmojiSize = makeMediaSize(messagesTextSize + 4, messagesTextSize + 4);
             document.documentElement.style.setProperty('--messages-text-size', messagesTextSize + 'px');
+            mediaSizes.setMessageTextSize(messagesTextSize);
             const firstTime = !this.customEmojiSize;
             if (!firstTime) {
                 const ellipsisElements = document.querySelectorAll('middle-ellipsis-element');
