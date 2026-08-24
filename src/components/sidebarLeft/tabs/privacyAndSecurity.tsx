@@ -458,6 +458,7 @@ const PrivacyAndSecurity: Component = () => {
           },
           listenerSetter: tab.listenerSetter
         });
+        callRow.container.dataset.testid = 'privacy-row-calls';
 
         const linkAccountRow = rowsByKeys['inputPrivacyKeyForwards'] = new Row({
           titleLangKey: 'PrivacyForwardsTitle',

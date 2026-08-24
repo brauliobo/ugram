@@ -1,0 +1,305 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import type {InputPrivacyKey, InputPrivacyRule} from '@layer';
+import type {FormatterArguments, LangPackKey} from '@lib/langPack';
+import PrivacyType from '@appManagers/utils/privacy/privacyType';
+import PrivacySectionController, {
+  PrivacyExceptionKey,
+  PrivacySectionCaption,
+  PrivacySectionManager,
+  PrivacySectionSnapshot
+} from '@components/privacySectionModel';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
+import anchorCallback from '@helpers/dom/anchorCallback';
+import PopupPremium from '@components/popups/premium';
+import rootScope from '@lib/rootScope';
+import {
+  createAdapterLifecycle,
+  createI18nAdapter,
+  createManagerAccess,
+  subscribeToRootScopeEvent
+} from '@/vue/adapters';
+import {
+  getPrivacyLeafTabDefinition,
+  PrivacyLeafSectionDefinition,
+  PrivacyLeafTabId,
+  PrivacyTabBridge
+} from '@components/vueTabs/privacyTabsModel';
+
+const props = defineProps<{
+  tab: PrivacyTabBridge,
+  tabId: PrivacyLeafTabId
+}>();
+
+type PrivacySectionView = {
+  definition: PrivacyLeafSectionDefinition,
+  controller: PrivacySectionController<PrivacySectionCaption>,
+  state: PrivacySectionSnapshot<PrivacySectionCaption>,
+  hidden: boolean,
+  unsubscribe: () => void
+};
+
+const lifecycle = createAdapterLifecycle();
+const i18nAdapter = createI18nAdapter();
+const managerAccess = createManagerAccess();
+const privacyManager = managerAccess.get('appPrivacyManager');
+const usersManager = managerAccess.get('appUsersManager');
+const sections = ref<PrivacySectionView[]>([]);
+const languageVersion = ref(0);
+const isReady = ref(false);
+let appliedClass: string | undefined;
+
+const exceptionKeys: PrivacyExceptionKey[] = ['disallow', 'allow'];
+const exceptionIcons: Record<PrivacyExceptionKey, Icon> = {
+  disallow: 'deleteuser',
+  allow: 'adduser'
+};
+
+const premiumSource = {
+  get: () => rootScope.getPremium(),
+  subscribe: (listener: (premium: boolean) => void) =>
+    subscribeToRootScopeEvent('premium_toggle', listener, lifecycle)
+};
+
+i18nAdapter.subscribe(() => {
+  languageVersion.value++;
+}, lifecycle);
+
+const isRTL = computed(() => {
+  languageVersion.value;
+  return i18nAdapter.getSnapshot().isRTL;
+});
+
+function t(key: LangPackKey, args?: FormatterArguments) {
+  languageVersion.value;
+  return i18nAdapter.t(key, args);
+}
+
+function createManagerBridge(): PrivacySectionManager {
+  return {
+    getPrivacy: (inputKey: InputPrivacyKey['_']) => privacyManager.getPrivacy(inputKey),
+    setPrivacy: (inputKey: InputPrivacyKey['_'], rules: InputPrivacyRule[]) => privacyManager.setPrivacy(inputKey, rules),
+    getUserInput: (userId: UserId) => usersManager.getUserInput(userId)
+  };
+}
+
+async function buildSections() {
+  let phoneNumber: string | undefined;
+  if(props.tabId === 'phoneNumber') {
+    const self = await usersManager.getSelf();
+    if(lifecycle.disposed) return;
+    phoneNumber = '+' + self.phone;
+  }
+
+  const definition = getPrivacyLeafTabDefinition(props.tabId, phoneNumber);
+  appliedClass = definition.className;
+  props.tab.container.classList.add(definition.className);
+
+  const managerBridge = createManagerBridge();
+  let addedByPhoneController: PrivacySectionController<PrivacySectionCaption> | undefined;
+  const views: PrivacySectionView[] = [];
+
+  definition.sections.forEach((sectionDefinition, index) => {
+    const onRadioChange = props.tabId === 'phoneNumber' && index === 0 ? (type: PrivacyType) => {
+      addedByPhoneController?.setType(PrivacyType.Everybody, true);
+      const addedByPhone = views[1];
+      if(addedByPhone) {
+        addedByPhone.hidden = type !== PrivacyType.Nobody;
+        sections.value = [...sections.value];
+      }
+    } : undefined;
+    const controller = new PrivacySectionController({
+      ...sectionDefinition,
+      onRadioChange,
+      managers: managerBridge,
+      premium: premiumSource
+    });
+    if(props.tabId === 'phoneNumber' && index === 1) {
+      addedByPhoneController = controller;
+    }
+
+    views.push({
+      definition: sectionDefinition,
+      controller,
+      state: controller.getSnapshot(),
+      hidden: false,
+      unsubscribe: () => {}
+    });
+  });
+
+  sections.value = views;
+  views.forEach((view) => {
+    view.unsubscribe = view.controller.subscribe((state) => {
+      view.state = state;
+      sections.value = [...sections.value];
+    });
+  });
+
+  await Promise.all(views.map(({controller}) => controller.ready));
+  if(lifecycle.disposed) return;
+
+  if(props.tabId === 'phoneNumber') {
+    const addedByPhone = views[1];
+    if(addedByPhone) {
+      addedByPhone.controller.setType(PrivacyType.Everybody, true);
+      addedByPhone.hidden = views[0].state.type !== PrivacyType.Nobody;
+      sections.value = [...sections.value];
+    }
+  }
+
+  isReady.value = true;
+}
+
+function selectOption(view: PrivacySectionView, type: PrivacyType) {
+  if(view.state.locked && type !== PrivacyType.Everybody) {
+    showPremiumError(view.definition.premiumError);
+    return;
+  }
+
+  view.controller.setType(type);
+}
+
+function showPremiumError(langPackKey?: LangPackKey) {
+  toastNew({
+    langPackKey,
+    langPackArguments: [anchorCallback(() => PopupPremium.show())]
+  });
+}
+
+async function openException(view: PrivacySectionView, key: PrivacyExceptionKey) {
+  await view.controller.ready;
+  if(lifecycle.disposed) return;
+
+  const exception = view.controller.getSnapshot().exceptions[key];
+  if(!exception.visible) return;
+
+  const selection = view.controller.getExceptionSelection(key);
+  props.tab.openException({
+    title: view.definition.exceptionTexts[key === 'allow' ? 1 : 0],
+    selectedPeerIds: selection.peerIds,
+    selectedExtras: selection.extras,
+    onSelected: (peerIds, extras) => view.controller.setExceptionSelection(key, peerIds, extras)
+  });
+}
+
+function summaryText(view: PrivacySectionView, key: PrivacyExceptionKey) {
+  const parts = view.state.exceptions[key].summary;
+  const delimiter = t('AutoDownloadSettings.Delimeter');
+  return parts.map(({key: langPackKey, args}) => t(langPackKey, args)).join(delimiter);
+}
+
+function isPremiumCaption(caption: PrivacySectionCaption | undefined): caption is {kind: 'premium', key: LangPackKey} {
+  return !!caption && typeof caption !== 'string' && caption.kind === 'premium';
+}
+
+function isPhoneCaption(caption: PrivacySectionCaption | undefined): caption is {kind: 'phone', phone: string} {
+  return !!caption && typeof caption !== 'string' && caption.kind === 'phone';
+}
+
+function richCaptionParts(caption: PrivacySectionCaption) {
+  return isPremiumCaption(caption) ? t(caption.key).split('\n\n') : [];
+}
+
+function plainCaption(caption: PrivacySectionCaption) {
+  if(!caption || typeof caption !== 'string') return '';
+  return t(caption);
+}
+
+function phoneCaptionValue(caption: PrivacySectionCaption) {
+  return isPhoneCaption(caption) ? caption.phone : '';
+}
+
+function copyPhoneLink(phone: string) {
+  const link = 'https://t.me/' + phone;
+  void copyTextToClipboard(link);
+  toastNew({langPackKey: 'LinkCopied'});
+}
+
+onMounted(() => {
+  props.tab.container.classList.add('privacy-tab');
+  void buildSections();
+});
+
+onBeforeUnmount(() => {
+  sections.value.forEach((view) => {
+    view.unsubscribe();
+    void view.controller.destroy();
+  });
+  props.tab.container.classList.remove('privacy-tab');
+  if(appliedClass) props.tab.container.classList.remove(appliedClass);
+  lifecycle.dispose();
+});
+</script>
+
+<template lang="pug">
+div.privacy-tab-content(
+  :data-testid="'privacy-tab-' + props.tabId"
+  :dir="isRTL ? 'rtl' : 'ltr'"
+  :aria-busy="!isReady"
+  :data-ready="isReady ? 'true' : 'false'"
+)
+  template(v-for="view in sections" :key="view.definition.id")
+    .sidebar-left-section-container.privacy-section(
+      :class="{hide: view.hidden}"
+      :data-testid="'privacy-section-' + view.definition.id"
+    )
+      .sidebar-left
+        .sidebar-left-section
+          .sidebar-left-section-content
+            .sidebar-left-h2.sidebar-left-section-name {{ t(view.definition.title) }}
+            form(:data-testid="'privacy-radio-group-' + view.definition.id")
+              .row.no-subtitle.row-clickable.hover-effect(
+                v-for="option in view.state.radioOptions"
+                :key="option.type"
+                :data-testid="'privacy-option-' + view.definition.id + '-' + option.type"
+                @click.prevent="selectOption(view, option.type)"
+              )
+                .row-title
+                  label.radio-field
+                    input(
+                      type="radio"
+                      :name="'privacy-' + props.tabId + '-' + view.definition.id"
+                      :value="option.type"
+                      :checked="view.state.type === option.type"
+                      :aria-label="t(option.label)"
+                    )
+                    .radio-field-main(:class="{is-locked: view.state.locked && option.type !== PrivacyType.Everybody}")
+                      span.radio-field-lock.tgico.tgico-premium_lock(v-if="view.state.locked && option.type !== PrivacyType.Everybody")
+                      | {{ t(option.label) }}
+          .sidebar-left-section-caption.sidebar-left-section-content(v-if="view.state.caption")
+            template(v-if="isPremiumCaption(view.state.caption)")
+              template(v-for="(part, index) in richCaptionParts(view.state.caption)" :key="index")
+                br(v-if="index")
+                a(v-if="index === richCaptionParts(view.state.caption).length - 1" href="#" @click.prevent="PopupPremium.show()") {{ part }}
+                span(v-else) {{ part }}
+            template(v-else-if="isPhoneCaption(view.state.caption)")
+              | {{ t('PrivacyPhoneInfo') }}
+              br
+              br
+              | {{ t('PrivacyPhoneInfo4') }}
+              br
+              a.anchor-copy(:href="'https://t.me/' + phoneCaptionValue(view.state.caption)" @click.prevent="copyPhoneLink(phoneCaptionValue(view.state.caption))") {{ 'https://t.me/' + phoneCaptionValue(view.state.caption) }}
+            template(v-else) {{ plainCaption(view.state.caption) }}
+
+    .sidebar-left-section-container.privacy-exceptions(
+      :class="{hide: !view.state.showExceptions}"
+      :data-testid="'privacy-exceptions-' + view.definition.id"
+    )
+      .sidebar-left
+        .sidebar-left-section
+          .sidebar-left-section-content
+            .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyExceptions') }}
+            .row.row-with-icon.row-clickable.hover-effect(
+              v-for="key in exceptionKeys"
+              v-show="view.state.exceptions[key].visible"
+              :key="key"
+              :data-testid="'privacy-exception-' + view.definition.id + '-' + key"
+              @click="openException(view, key)"
+            )
+              .row-title {{ t(view.definition.exceptionTexts[key === 'allow' ? 1 : 0]) }}
+              .row-subtitle {{ summaryText(view, key) }}
+              span.row-icon.tgico(:class="'tgico-' + exceptionIcons[key]") {{ getIconContent(exceptionIcons[key]) }}
+          .sidebar-left-section-caption.sidebar-left-section-content {{ t('PrivacySettingsController.PeerInfo') }}
+</template>

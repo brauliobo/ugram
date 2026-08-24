@@ -29,6 +29,8 @@ import type {
 import type {IsPeerType} from '@appManagers/appPeersManager';
 import type {AppChatFull} from '@appManagers/appProfileManager';
 import type {SettingsNavigationActions, SettingsOverviewTabBridge} from '@components/vueTabs/settingsModel';
+import type {PrivacyExceptionPickerOptions} from '@components/privacySectionModel';
+import type {PrivacyLeafTabId, PrivacyTabBridge} from '@components/vueTabs/privacyTabsModel';
 
 
 export const AppPasscodeLockTab =
@@ -444,42 +446,84 @@ export const AppNewGroupTab =
 (AppNewGroupTab as any).noSame = true;
 
 
-// ─── Privacy sub-tabs (eventable: PrivacySection saves on the tab's destroy event) ───
+function createPrivacyTabProps(tab: SliderSuperTab, tabId: PrivacyLeafTabId) {
+  const bridge: PrivacyTabBridge = {
+    header: tab.header,
+    close: () => tab.close(),
+    setConfirmationGuard: (guard) => {
+      tab.isConfirmationNeededOnClose = guard as typeof tab.isConfirmationNeededOnClose;
+    },
+    container: tab.container,
+    openException: (options: PrivacyExceptionPickerOptions) => {
+      tab.slider.createTab(AppAddMembersTab).open({
+        type: 'privacy',
+        skippable: true,
+        title: options.title,
+        placeholder: 'PrivacyModal.Search.Placeholder',
+        takeOut: options.onSelected,
+        selectedPeerIds: options.selectedPeerIds,
+        selectedExtras: options.selectedExtras
+      });
+    }
+  };
+
+  return {tab: bridge, tabId};
+}
+
+// ─── Privacy sub-tabs (Vue leaves use their lifecycle to save on close) ───
 
 export const AppPrivacyAboutTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'UserBio',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/about')
+    getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyTabProps(this, 'about');
+    }
   });
 
 export const AppPrivacyCallsTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'PrivacySettings.VoiceCalls',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/calls')
+    getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyTabProps(this, 'calls');
+    }
   });
 
 export const AppPrivacyVoicesTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'PrivacyVoiceMessages',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/voices')
+    getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyTabProps(this, 'voices');
+    }
   });
 
 export const AppPrivacyAddToGroupsTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'PrivacySettings.Groups',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/addToGroups')
+    getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyTabProps(this, 'addToGroups');
+    }
   });
 
 export const AppPrivacyBirthdayTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'Birthday',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/birthday')
+    getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyTabProps(this, 'birthday');
+    }
   });
 
 export const AppPrivacyForwardMessagesTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'PrivacySettings.Forwards',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/forwardMessages')
+    getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyTabProps(this, 'forwardMessages');
+    }
   });
 
 export const AppPrivacyProfilePhotoTab =
@@ -489,15 +533,21 @@ export const AppPrivacyProfilePhotoTab =
   });
 
 export const AppPrivacySavedMusicTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'PrivacySavedMusic',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/savedMusic')
+    getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyTabProps(this, 'savedMusic');
+    }
   });
 
 export const AppPrivacyPhoneNumberTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'PrivacyPhone',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/phoneNumber')
+    getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyTabProps(this, 'phoneNumber');
+    }
   });
 
 type AppPrivacyGlobalTabEvents = {
