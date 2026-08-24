@@ -126,6 +126,8 @@ import wrapTopicNameButton from '@components/wrappers/topicNameButton';
 import wrapMediaSpoiler, {onMediaSpoilerClick} from '@components/wrappers/mediaSpoiler';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import liteMode from '@helpers/liteMode';
+import {decorateUgramHistoryBadge, decorateUgramShadowHide} from '@components/chat/ugramHistory';
+import {appSettings} from '@stores/appSettings';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
 import wrapParticipantRank from '@components/wrappers/participantRank';
@@ -4631,11 +4633,17 @@ export default class ChatBubbles {
     const indexes: Record<FullMid, number> = {};
     rendered.forEach((mid, idx) => indexes[mid] = idx);
 
+    const keepDeleted = !!appSettings.ugram?.history.keepDeletedMessages;
     fullMids
     .slice()
     .sort((a, b) => (indexes[a] ?? 0) - (indexes[b] ?? 0))
     .forEach((fullMid) => {
       const bubble = this.getBubble(fullMid);
+      if(keepDeleted && permanent) {
+        bubble.classList.add('is-ugram-deleted', 'has-ugram-deletion');
+        return;
+      }
+
       this.destroyBubble(bubble, permanent && liteMode.isAvailable('animations'));
     });
 
@@ -6063,11 +6071,28 @@ export default class ChatBubbles {
         element.classList.toggle('is-broadcast', isBroadcast);
       });
 
+      this.restoreUgramDeletedMessages();
       this.createResizeObserver();
       // Baseline the container width now (the chat is laid out) so the very first window resize
       // already detects the width change and re-pins scroll, instead of just setting the baseline.
       this.reflowWasWidth = this.scrollable.container.offsetWidth || this.reflowWasWidth;
     };
+  }
+
+  private restoreUgramDeletedMessages() {
+    if(!appSettings.ugram?.history.keepDeletedMessages) {
+      return;
+    }
+
+    this.managers.appUgramManager.getPreservedMessages(this.peerId).then((messages) => {
+      messages.forEach((message) => {
+        if(this.getBubble(makeFullMid(message as MyMessage))) {
+          return;
+        }
+
+        this.renderNewMessage(message as MyMessage, false);
+      });
+    }).catch(noop);
   }
 
   public updateHasMessages() {
@@ -7947,6 +7972,14 @@ export default class ChatBubbles {
         middleware,
         loadPromises
       });
+      decorateUgramHistoryBadge({
+        managers: this.managers,
+        bubble,
+        message,
+        timeSpan,
+        middleware
+      });
+      decorateUgramShadowHide(bubble, message);
 
       let _clearfix: HTMLElement;
       appendBubbleTime(bubble, messageDiv, () => {
