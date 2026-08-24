@@ -9,6 +9,7 @@ import {
   AppLanguageTab,
   AppNotificationsTab,
   AppSpeakersAndCameraTab,
+  AppUgramSettingsTab,
   getEditProfileInitArgs
 } from '@components/solidJsTabs';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -117,6 +118,7 @@ const Settings = () => {
     makeSubTabConfig('data', 'DataSettings', AppDataAndStorageTab, tab),
     makeSubTabConfig('lock', 'AccountSettings.PrivacyAndSecurity', AppPrivacyAndSecurityTab, tab),
     makeSubTabConfig('settings', 'Telegram.GeneralSettingsViewController', AppGeneralSettingsTab, tab),
+    makeSubTabConfig('settings', 'Ugram.Settings.Title', AppUgramSettingsTab, tab),
     makeSubTabConfig('folder', 'AccountSettings.Filters', AppChatFoldersTab, tab),
     makeSubTabConfig('stickers_face', 'StickersName', AppStickersAndEmojiTab, tab),
     makeSubTabConfig('videocamera', 'AccountSettings.SpeakersAndCamera', AppSpeakersAndCameraTab, tab)

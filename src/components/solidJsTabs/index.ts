@@ -15,6 +15,7 @@ import {
   AppPasskeysTab,
   AppSettingsTab,
   AppSpeakersAndCameraTab,
+  AppUgramSettingsTab,
   getEditProfileInitArgs
 } from '@components/solidJsTabs/tabs';
 
@@ -39,5 +40,6 @@ export {
   AppPasskeysTab,
   AppSettingsTab,
   AppSpeakersAndCameraTab,
+  AppUgramSettingsTab,
   getEditProfileInitArgs
 };

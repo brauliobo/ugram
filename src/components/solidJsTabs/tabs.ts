@@ -192,6 +192,13 @@ export const AppSettingsTab =
   });
 
 
+export const AppUgramSettingsTab =
+  scaffoldSolidJSTab({
+    title: 'Ugram.Settings.Title',
+    getComponentModule: () => import('../sidebarLeft/tabs/ugramSettings')
+  });
+
+
 export const AppQuickReactionTab =
   scaffoldSolidJSTab({
     title: 'DoubleTapSetting',
