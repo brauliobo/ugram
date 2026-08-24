@@ -11,7 +11,7 @@ const f = (key, value, plural) => {
 let out = '';
 
 ['lang', 'langSign'].forEach(part => {
-  const filePath = path.join(__dirname, `../${part}.ts`);
+  const filePath = path.join(__dirname, `../${part}.js`);
 
   let str = fs.readFileSync(filePath).toString()
   .replace(/\s+\/\/.+/g, '')

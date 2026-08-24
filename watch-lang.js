@@ -7,19 +7,19 @@ const LANG_SIGN_FILE_PATH = path.join(__dirname, 'src', 'langSign.js');
 const EDIT_FILE_PATH = path.join(__dirname, 'src', 'langPackLocalVersion.js');
 const npmCmd = /^win/.test(process.platform) ? 'npm.cmd' : 'npm';
 
-// Function to read current version from App.ts
+// Function to read current language-pack version
 const getCurrentVersion = () => {
   try {
     const appContent = fs.readFileSync(EDIT_FILE_PATH, 'utf8');
     const match = appContent.match(/const langPackLocalVersion = (\d+);/);
     return match ? parseInt(match[1]) : 0;
   } catch(error) {
-    console.error('❌ Error reading App.ts:', error.message);
+    console.error('❌ Error reading language-pack version:', error.message);
     return 0;
   }
 };
 
-// Function to update version in App.ts
+// Function to update the language-pack version
 const updateVersion = (newVersion) => {
   try {
     let appContent = fs.readFileSync(EDIT_FILE_PATH, 'utf8');
@@ -30,7 +30,7 @@ const updateVersion = (newVersion) => {
 
     execSync(`${npmCmd} run format-lang`);
   } catch(error) {
-    console.error('❌ Error updating App.ts:', error.message);
+    console.error('❌ Error updating language-pack version:', error.message);
   }
 };
 
