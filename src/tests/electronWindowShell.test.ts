@@ -4,10 +4,12 @@ import installElectronWindowShell from '@helpers/electronWindowShell';
 function createTitlebar() {
   document.body.innerHTML = `
     <div id="ugram-window-titlebar" hidden>
-      <div data-ugram-window-drag-region>
+      <div class="ugram-window-titlebar__drag-region" data-ugram-window-drag-region>
+        <div class="ugram-window-titlebar__controls">
         <button data-ugram-window-action="close"></button>
         <button data-ugram-window-action="minimize"></button>
         <button data-ugram-window-action="maximize"></button>
+        </div>
       </div>
     </div>
   `;
@@ -40,6 +42,12 @@ describe('Electron window shell', () => {
     const titlebar = document.getElementById('ugram-window-titlebar') as HTMLElement;
     expect(titlebar.hidden).toBe(false);
     expect(document.documentElement.classList.contains('is-ugram-electron-custom-shell')).toBe(true);
+    expect(titlebar.dataset.ugramWindowPlatform).toBe('linux');
+    expect(Array.from(titlebar.querySelectorAll('[data-ugram-window-action]')).map((button) => button.getAttribute('data-ugram-window-action'))).toEqual([
+      'minimize',
+      'maximize',
+      'close'
+    ]);
     expect(titlebar.querySelector('[data-ugram-window-action="close"]')?.textContent).toBeTruthy();
 
     (titlebar.querySelector('[data-ugram-window-action="close"]') as HTMLButtonElement).click();
@@ -67,5 +75,25 @@ describe('Electron window shell', () => {
     expect(installElectronWindowShell()).toBe(false);
     expect((document.getElementById('ugram-window-titlebar') as HTMLElement).hidden).toBe(true);
     expect(document.documentElement.classList.contains('is-ugram-electron-custom-shell')).toBe(false);
+  });
+
+  it('uses the conventional flat order on Windows', () => {
+    vi.stubGlobal('electronHelpers', {
+      openExternal: vi.fn(),
+      windowControls: {
+        platform: 'win32',
+        isCustomWindow: true,
+        close: vi.fn(),
+        minimize: vi.fn(),
+        toggleMaximize: vi.fn()
+      }
+    });
+
+    expect(installElectronWindowShell()).toBe(true);
+    expect(Array.from(document.querySelectorAll('[data-ugram-window-action]')).map((button) => button.getAttribute('data-ugram-window-action'))).toEqual([
+      'minimize',
+      'maximize',
+      'close'
+    ]);
   });
 });

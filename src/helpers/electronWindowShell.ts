@@ -13,6 +13,12 @@ const WINDOW_ACTION_ICONS: Record<keyof typeof WINDOW_ACTIONS, Icon> = {
   maximize: 'expand'
 };
 
+const NON_DARWIN_WINDOW_ACTION_ORDER: Array<keyof typeof WINDOW_ACTIONS> = [
+  'minimize',
+  'maximize',
+  'close'
+];
+
 export default function installElectronWindowShell() {
   const controls = getElectronHelpers()?.windowControls;
   if(!controls?.isCustomWindow) {
@@ -30,6 +36,15 @@ export default function installElectronWindowShell() {
 
   titlebar.hidden = false;
   document.documentElement.classList.add('is-ugram-electron-custom-shell');
+  titlebar.dataset.ugramWindowPlatform = controls.platform;
+
+  const controlsContainer = titlebar.querySelector<HTMLElement>('.ugram-window-titlebar__controls');
+  NON_DARWIN_WINDOW_ACTION_ORDER.forEach((action) => {
+    const button = titlebar.querySelector<HTMLButtonElement>(`[data-ugram-window-action="${action}"]`);
+    if(button) {
+      controlsContainer?.append(button);
+    }
+  });
 
   (Object.keys(WINDOW_ACTIONS) as Array<keyof typeof WINDOW_ACTIONS>).forEach((action) => {
     const button = titlebar.querySelector<HTMLButtonElement>(`[data-ugram-window-action="${action}"]`);

@@ -179,20 +179,21 @@ html.is-ugram-electron-custom-shell {
 
   .ugram-window-titlebar__controls {
     position: absolute;
-    inset-inline-end: 1rem;
+    inset-block: 0;
+    inset-inline-end: 0;
     display: flex;
-    gap: .125rem;
     align-items: center;
+    height: 100%;
   }
 
   .ugram-window-titlebar__control {
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 1.75rem;
+    width: 2.75rem;
+    height: 100%;
     padding: 0;
     border: 0;
-    border-radius: .375rem;
+    border-radius: 0;
     color: var(--secondary-text-color);
     background: transparent;
     cursor: pointer;
