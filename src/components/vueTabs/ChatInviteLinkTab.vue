@@ -1,0 +1,156 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import type {LangPackKey} from '@lib/langPack';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import type {ChatInviteLinkManagers, ChatInviteLinkNavigation, ChatInviteLinkPayload, ChatInviteLinkSnapshot, ChatInviteLinkTabBridge} from '@components/vueTabs/inviteLinksModel';
+import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
+
+const props = defineProps<{
+  tab: ChatInviteLinkTabBridge,
+  payload: ChatInviteLinkPayload,
+  managers?: ChatInviteLinkManagers,
+  navigation?: ChatInviteLinkNavigation
+}>();
+
+const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
+const managers: ChatInviteLinkManagers = props.managers || {
+  appChatsManager: managerAccess!.get('appChatsManager'),
+  appChatInvitesManager: managerAccess!.get('appChatInvitesManager')
+};
+const lifecycle = createAdapterLifecycle();
+const i18nAdapter = createI18nAdapter();
+const languageVersion = ref(0);
+const snapshot = ref<ChatInviteLinkSnapshot>({rows: [], isLoading: false, isEnd: false, query: ''});
+const query = ref('');
+let unsubscribe: (() => void) | undefined;
+
+function t(key: LangPackKey, args?: Parameters<typeof i18nAdapter.t>[1]) {
+  languageVersion.value;
+  return i18nAdapter.t(key, args);
+}
+
+const controller = createChatInviteLinkController({
+  payload: props.payload,
+  managers,
+  navigation: props.navigation,
+  onError: (error) => console.error('chat invite link error', error)
+});
+
+const isRequested = computed(() => !!props.payload.chatInvite.requested);
+
+function openPeer(peerId: PeerId) {
+  void props.navigation?.openPeer?.(peerId);
+}
+
+function copyLink() {
+  copyTextToClipboard(props.payload.chatInvite.link);
+  void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: 'LinkCopied'}));
+}
+
+function shareLink() {
+  if(props.payload.actions?.shareLink) {
+    void props.payload.actions.shareLink(props.payload.chatInvite);
+    return;
+  }
+  copyLink();
+}
+
+function editLink() {
+  if(props.payload.actions?.editLink) {
+    void props.payload.actions.editLink(props.payload.chatInvite);
+    return;
+  }
+  void props.navigation?.openEditor?.(props.payload.chatInvite);
+}
+
+function revokeLink() {
+  void props.payload.actions?.revokeLink?.(props.payload.chatInvite);
+}
+
+function deleteLink() {
+  void props.payload.actions?.deleteLink?.(props.payload.chatInvite);
+}
+
+function loadMore() {
+  void controller.loadMore();
+}
+
+function search() {
+  void controller.load(query.value);
+}
+
+function toggleRequest(peerId: PeerId, approved: boolean) {
+  void controller.toggleRequest(peerId, approved);
+}
+
+i18nAdapter.subscribe(() => {
+  languageVersion.value++;
+}, lifecycle);
+
+onMounted(() => {
+  props.tab.container.classList.add('edit-peer-container', 'chat-invite-link-container');
+  if(props.tab.title && props.payload.chatInvite.title) {
+    props.tab.title.replaceChildren(document.createTextNode(props.payload.chatInvite.title));
+  }
+  unsubscribe = controller.subscribe((nextSnapshot) => {
+    snapshot.value = nextSnapshot;
+  });
+  if(props.payload.chatInvite.usage || props.payload.chatInvite.requested) void controller.load();
+});
+
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  controller.dispose();
+  props.tab.container.classList.remove('edit-peer-container', 'chat-invite-link-container');
+  lifecycle.dispose();
+});
+</script>
+
+<template lang="pug">
+div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
+  .sidebar-left-section-container
+    .sidebar-left-section
+      .sidebar-left-section-content
+        .chat-invite-link-url(data-testid="chat-invite-link-url") {{ payload.chatInvite.link }}
+        .chat-invite-link-actions
+          button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-link-copy" @click="copyLink") {{ t('CopyLink') }}
+          button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-link-share" @click="shareLink") {{ t('ShareLink') }}
+          button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-link-edit-detail" @click="editLink") {{ t('InviteLinks.Edit') }}
+          button.btn-primary.btn-transparent.danger(v-if="!payload.chatInvite.pFlags.revoked" type="button" data-testid="chat-invite-link-revoke-detail" @click="revokeLink") {{ t('RevokeLink') }}
+          button.btn-primary.btn-transparent.danger(v-else type="button" data-testid="chat-invite-link-delete-detail" @click="deleteLink") {{ t('DeleteLink') }}
+  .sidebar-left-section-caption.sidebar-left-section-content(v-if="payload.chatInvite.title") {{ payload.chatInvite.title }}
+  .sidebar-left-section-container(v-if="payload.chatInvite.admin_id")
+    .sidebar-left-section
+      .sidebar-left-section-content
+        button.row.row-clickable.hover-effect.row-with-padding(type="button" data-testid="chat-invite-link-admin" @click="openPeer(payload.chatInvite.admin_id.toPeerId(false))")
+          .row-title-row.row-row
+            .row-title {{ t('LinkCreatedeBy') }}
+            .row-subtitle {{ payload.chatInvite.date }}
+  .input-wrapper(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
+    .input-field
+      input.input-field-input(
+        type="search"
+        data-testid="chat-invite-link-search"
+        :placeholder="t('SearchPlaceholder')"
+        v-model="query"
+        @input="search"
+      )
+  .sidebar-left-section-container(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
+    .sidebar-left-section-name.sidebar-left-section-content {{ t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0]) }}
+    .sidebar-left-section-content
+      .chat-invite-importer-row.row.row-with-padding.row-clickable.hover-effect(
+        v-for="row in snapshot.rows"
+        :key="row.peerId"
+        :data-testid="`chat-invite-importer-${row.peerId}`"
+        @click="openPeer(row.peerId)"
+      )
+        .row-title-row.row-row
+          .row-title {{ row.title }}
+          .row-subtitle {{ row.username || row.date }}
+        .chat-invite-importer-actions(v-if="row.requested")
+          button.btn-primary.btn-control-small(type="button" :disabled="snapshot.actionPeerId !== undefined" :data-testid="`chat-invite-approve-${row.peerId}`" @click.stop="toggleRequest(row.peerId, true)") {{ t('AddToGroup') }}
+          button.btn-transparent.btn-control-small.primary(type="button" :disabled="snapshot.actionPeerId !== undefined" :data-testid="`chat-invite-dismiss-${row.peerId}`" @click.stop="toggleRequest(row.peerId, false)") {{ t('Dismiss') }}
+      button.btn-control-small(type="button" data-testid="chat-invite-link-load-more" v-if="snapshot.rows.length && !snapshot.isEnd" :disabled="snapshot.isLoading" @click="loadMore") {{ t('Community.LoadMore') }}
+      .chat-invite-link-empty(v-if="!snapshot.rows.length && !snapshot.isLoading") {{ t('SearchEmptyViewTitle') }}
+</template>

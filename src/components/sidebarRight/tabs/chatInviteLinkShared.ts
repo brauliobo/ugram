@@ -1,4 +1,3 @@
-import tsNow from '@helpers/tsNow';
 import {ChatInviteImporter, ExportedChatInvite} from '@layer';
 import {AppManagers} from '@lib/managers';
 import {i18n, LangPackKey} from '@lib/langPack';
@@ -8,30 +7,17 @@ import hasRights from '@lib/appManagers/utils/chats/hasRights';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import AppSelectPeers from '@components/appSelectPeers';
 import {InviteLink} from '@components/sidebarLeft/tabs/inviteLink';
+import type {ChatInvite} from '@components/vueTabs/inviteLinkSharedModel';
+import {isActiveInvite} from '@components/vueTabs/inviteLinkSharedModel';
 
-export type ChatInvite = ExportedChatInvite.chatInviteExported;
+export type {ChatInvite} from '@components/vueTabs/inviteLinkSharedModel';
+export {isActiveInvite};
 
 export type ChatInviteActions = {
   revokeLink: () => void,
   deleteLink: () => void,
   editLink: () => void
 };
-
-export function isActiveInvite(invite: ChatInvite) {
-  if(invite.pFlags.revoked) {
-    return false;
-  }
-
-  if(invite.expire_date && invite.expire_date <= tsNow(true)) {
-    return false;
-  }
-
-  if(invite.usage_limit && invite.usage_limit <= (invite.usage || 0)) {
-    return false;
-  }
-
-  return true;
-}
 
 export class ChatInviteLink extends InviteLink {
   public subtitle: HTMLElement;
