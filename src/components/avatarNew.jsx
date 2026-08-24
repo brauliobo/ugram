@@ -770,7 +770,7 @@ export const AvatarNew = (props) => {
             'is-relative': !!autoDeletePeriod(),
             // The video overlay is absolutely positioned (inset: 0); without a
             // positioning context it would anchor to the wrong ancestor.
-            'avatar-relative': !!thumb() || isSubscribed() || !!video()
+            'avatar-relative': !!thumb() || !!abbreviature() || isSubscribed() || !!video()
         };
     };
     const classList = () => {
@@ -787,7 +787,8 @@ export const AvatarNew = (props) => {
     const inner = (<>
       {icon() && Icon(icon(), 'avatar-icon', 'avatar-icon-' + icon())}
       {thumb()}
-      {[media(), abbreviature()].find(Boolean)}
+      {media()}
+      {abbreviature() && <span class="avatar-abbreviation">{abbreviature()}</span>}
       {video()}
       {isSubscribed() && currencyStarIcon({class: 'avatar-star', stroke: true})}
       {autoDeletePeriod() && (<div class="avatar-auto-delete-timer">

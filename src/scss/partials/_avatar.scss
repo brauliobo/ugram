@@ -116,12 +116,11 @@
   // }
 
   &-photo {
-    //width: 100% !important;
-    //height: 100% !important;
-    width: var(--size) !important;
-    height: var(--size) !important;
+    width: 100% !important;
+    height: 100% !important;
     border-radius: inherit !important;
     display: block; // fix Firefox below empty space
+    object-fit: cover;
 
     &.fade-in {
       animation: fade-in-opacity .2s ease forwards;
@@ -132,6 +131,16 @@
       height: calc(1.125rem / var(--multiplier)) !important;
       vertical-align: middle !important;
     }
+  }
+
+  &-abbreviation {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    pointer-events: none;
   }
 
   // path {
