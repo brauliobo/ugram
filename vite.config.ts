@@ -33,10 +33,10 @@ if(isDEV) {
 
 const handlebarsPlugin = handlebars({
   context: {
-    title: 'Telegram Web',
-    description: 'Telegram is a cloud-based mobile and desktop messaging app with a focus on security and speed.',
-    url: 'https://web.telegram.org/k/',
-    origin: 'https://web.telegram.org/'
+    title: 'Ugram',
+    description: 'A Telegram Web K fork with local privacy, history, filters, and desktop/PWA polish.',
+    url: 'https://ugram.app/',
+    origin: 'https://ugram.app/'
   }
 });
 
