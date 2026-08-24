@@ -528,6 +528,8 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
           el.prepend(selector.checkbox(sel, 'white'));
         });
       });
+    } else if(options.recipientGrid) {
+      loadPromises.push(createFolderTabs(selector.selectorSearch.section.container));
     }
 
     if(options.initial) {
