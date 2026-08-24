@@ -825,9 +825,33 @@ export const AppGifsTab =
   });
 
 export const AppChatRequestsTab =
-  scaffoldSolidJSTabEventable<ChatId, {finish: (changedLength: number) => void}>({
+  scaffoldVueTabEventable<ChatId, {finish: (changedLength: number) => void}>({
     title: 'MemberRequests',
-    getComponentModule: () => import('../sidebarRight/tabs/chatRequests')
+    getComponentModule: () => import('../vueTabs/ChatRequestsTab.vue'),
+    getComponentProps: function(chatId) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          title: this.title,
+          middleware: this.middlewareHelper.get(),
+          eventListener: this.eventListener
+        },
+        chatId,
+        managers: {
+          appChatInvitesManager: this.managers.appChatInvitesManager,
+          appChatsManager: this.managers.appChatsManager
+        },
+        navigation: {
+          openPeer: (peerId: PeerId) => import('@lib/appImManager').then(({default: appImManager}) =>
+            appImManager.setInnerPeer({peerId}))
+        }
+      };
+    }
   });
 
 export const AppChatReactionsTab =
