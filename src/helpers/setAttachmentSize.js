@@ -7,12 +7,22 @@ export const EXPAND_TEXT_WIDTH = 320;
 export const MIN_IMAGE_WIDTH = MEDIA_SIZE_LIMITS.mediaMinSize;
 export const MIN_SIDE_SIZE = MEDIA_SIZE_LIMITS.mediaMinSize;
 export const MIN_VIDEO_SIDE_SIZE = 368;
-export function setStoryAttachmentSize(element, storySize) {
+export function getStoryAttachmentSize(storySize, withReplies = false) {
+    if (!withReplies) {
+        return storySize;
+    }
+    return makeMediaSize(
+        Math.min(storySize.height, Math.max(storySize.width, EXPAND_TEXT_WIDTH)),
+        storySize.height
+    );
+}
+export function setStoryAttachmentSize(element, storySize, withReplies = false) {
+    const attachmentSize = getStoryAttachmentSize(storySize, withReplies);
     return setAttachmentSize({
         element,
-        size: storySize,
-        boxWidth: storySize.width,
-        boxHeight: storySize.height,
+        size: attachmentSize,
+        boxWidth: attachmentSize.width,
+        boxHeight: attachmentSize.height,
         noMinSize: true
     });
 }

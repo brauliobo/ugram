@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import mediaSizes, { getAudioWaveformWidth, makeStoryMediaSize, MEDIA_SIZE_LIMITS } from '@helpers/mediaSizes';
-import setAttachmentSize, { setAttachmentParentMaxWidth, setStoryAttachmentSize } from '@helpers/setAttachmentSize';
+import setAttachmentSize, { EXPAND_TEXT_WIDTH, getStoryAttachmentSize, setAttachmentParentMaxWidth, setStoryAttachmentSize } from '@helpers/setAttachmentSize';
 import { makeMediaSize } from '@helpers/mediaSize';
 
 const chatBubbleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chatBubble.scss'), 'utf8');
 const audioSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_audio.scss'), 'utf8');
 const documentSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_document.scss'), 'utf8');
+const REPLIES_FOOTER_MIN_WIDTH = 240;
 
 describe('desktop media sizing contract', () => {
     test('uses the tdesktop media limits for desktop branches', () => {
@@ -63,19 +64,32 @@ describe('desktop media sizing contract', () => {
     test.each([
         ['desktop', mediaSizes.sizes.desktop.story, '242px', '430px'],
         ['handheld', mediaSizes.sizes.handhelds.story, '191px', '340px']
-    ])('applies the centralized %s story box without reply-specific expansion', (_name, storySize, width, height) => {
+    ])('applies the centralized %s story box to plain stories', (_name, storySize, width, height) => {
         const element = document.createElement('div');
         setStoryAttachmentSize(element, storySize);
         expect(element.style.width).toBe(width);
         expect(element.style.height).toBe(height);
     });
 
-    test('propagates the rendered story width to its bubble container', () => {
+    test.each([
+        ['desktop', mediaSizes.sizes.desktop.story, '430px'],
+        ['handheld', mediaSizes.sizes.handhelds.story, '340px']
+    ])('expands %s stories with replies to the footer-compatible width', (_name, storySize, height) => {
+        const element = document.createElement('div');
+        const resolvedSize = getStoryAttachmentSize(storySize, true);
+        setStoryAttachmentSize(element, storySize, true);
+        expect(resolvedSize).toMatchObject({width: EXPAND_TEXT_WIDTH, height: storySize.height});
+        expect(resolvedSize.width).toBeGreaterThanOrEqual(REPLIES_FOOTER_MIN_WIDTH);
+        expect(element.style.width).toBe(`${EXPAND_TEXT_WIDTH}px`);
+        expect(element.style.height).toBe(height);
+    });
+
+    test('propagates the reply-aware handheld story width to its bubble container', () => {
         const attachment = document.createElement('div');
         const parent = document.createElement('div');
-        setStoryAttachmentSize(attachment, mediaSizes.sizes.desktop.story);
+        setStoryAttachmentSize(attachment, mediaSizes.sizes.handhelds.story, true);
         setAttachmentParentMaxWidth(parent, attachment);
-        expect(parent.style.maxWidth).toBe('min(100%, 242px)');
+        expect(parent.style.maxWidth).toBe(`min(100%, ${EXPAND_TEXT_WIDTH}px)`);
     });
 
     test('expands desktop audio while retaining the mobile cap', () => {

@@ -7897,7 +7897,7 @@ export default class ChatBubbles {
                             break;
                         }
                         bubble.classList.add('photo', 'story');
-                        setStoryAttachmentSize(context.attachmentDiv, mediaSizes.active.story);
+                        setStoryAttachmentSize(context.attachmentDiv, mediaSizes.active.story, withReplies);
                         if (isMessageEmpty) {
                             context.canHaveTail = false;
                         }
