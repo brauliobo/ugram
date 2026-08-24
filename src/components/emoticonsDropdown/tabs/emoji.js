@@ -178,32 +178,33 @@ const RECENT_MAX_LENGTH = 32;
 export default class EmojiTab extends EmoticonsTabC {
     constructor(options) {
         var _a;
+        let instance;
         super({
             managers: options.managers,
             noMenu: options.noPacks,
             additionalStickerViewerClass: options.additionalStickerViewerClass,
-            searchFetcher: options.noSearch ? undefined : (value) => __awaiter(this, void 0, void 0, function* () {
+            searchFetcher: options.noSearch ? undefined : (value) => __awaiter(instance, void 0, void 0, function* () {
                 if (!value)
                     return { emojis: [] };
                 if (options.searchFetcher) {
                     return options.searchFetcher(value);
                 }
-                return { emojis: yield this.managers.appEmojiManager.prepareAndSearchEmojis({ q: value, limit: Infinity, minChars: 1, addCustom: true }) };
+                return { emojis: yield instance.managers.appEmojiManager.prepareAndSearchEmojis({ q: value, limit: Infinity, minChars: 1, addCustom: true }) };
             }),
-            groupFetcher: options.noSearchGroups ? undefined : options.groupFetcher ? options.groupFetcher : (group) => __awaiter(this, void 0, void 0, function* () {
+            groupFetcher: options.noSearchGroups ? undefined : options.groupFetcher ? options.groupFetcher : (group) => __awaiter(instance, void 0, void 0, function* () {
                 if ((group === null || group === void 0 ? void 0 : group._) !== 'emojiGroup')
                     return { emojis: [] };
                 if (options.groupFetcher) {
                     return options.groupFetcher(group);
                 }
-                const emojiList = yield this.managers.appEmojiManager.searchCustomEmoji(group.emoticons.join(''));
+                const emojiList = yield instance.managers.appEmojiManager.searchCustomEmoji(group.emoticons.join(''));
                 const emojis = [
                     ...emojiList.document_id.map((docId) => ({ docId, emoji: '' })),
                     ...group.emoticons.map((emoji) => ({ emoji }))
                 ];
                 return { emojis };
             }),
-            processSearchResult: (_a) => __awaiter(this, [_a], void 0, function* ({ data, searching, grouping }) {
+            processSearchResult: (_a) => __awaiter(instance, [_a], void 0, function* ({ data, searching, grouping }) {
                 const { emojis, localStickerSet } = data || {};
                 if (!emojis || (!searching && !grouping)) {
                     return;
@@ -213,11 +214,11 @@ export default class EmojiTab extends EmoticonsTabC {
                     span.classList.add('emoticons-not-found');
                     return span;
                 }
-                const container = this.categoriesContainer.cloneNode(false);
-                const category = this.createCategory({ styles: EmoticonsTabStyles.Emoji });
-                this.createEmojiRendererForCategory(category);
+                const container = instance.categoriesContainer.cloneNode(false);
+                const category = instance.createCategory({ styles: EmoticonsTabStyles.Emoji });
+                instance.createEmojiRendererForCategory(category);
                 for (const emoji of emojis) {
-                    this.addEmojiToCategory({
+                    instance.addEmojiToCategory({
                         category: category,
                         emoji,
                         batch: true
@@ -226,10 +227,10 @@ export default class EmojiTab extends EmoticonsTabC {
                 category.setCategoryItemsHeight(emojis.length);
                 category.elements.container.style.paddingTop = '.5rem';
                 category.elements.container.classList.remove('hide');
-                this._onCategoryVisibility(category, true);
+                instance._onCategoryVisibility(category, true);
                 const renderedCategories = [category];
                 if (localStickerSet) {
-                    const category = this.renderLocalStickerSet(localStickerSet);
+                    const category = instance.renderLocalStickerSet(localStickerSet);
                     renderedCategories.push(category);
                 }
                 container.append(...renderedCategories.map((category) => category.elements.container));
@@ -244,6 +245,7 @@ export default class EmojiTab extends EmoticonsTabC {
             searchPlaceholder: 'SearchEmoji',
             searchType: 'emoji'
         });
+        instance = this;
         this.onCategoryVisibility = ({ target, visible }) => {
             const category = this.categoriesMap.get(target);
             // the set's documents resolve asynchronously, so this can fire for a category that was
