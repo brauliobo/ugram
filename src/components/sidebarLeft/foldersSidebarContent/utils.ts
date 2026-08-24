@@ -43,5 +43,5 @@ export function getIconForFilter(filter: MyDialogFilter): Icon {
   if(filter.pFlags.non_contacts) matchedIcons.push('noncontacts');
 
   if(matchedIcons.length === 1) return matchedIcons[0];
-  return 'limit_folders';
+  return 'folder';
 }
