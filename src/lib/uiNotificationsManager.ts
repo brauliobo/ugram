@@ -13,6 +13,8 @@ import I18n, {FormatterArguments, LangPackKey} from '@lib/langPack';
 import singleInstance from '@lib/singleInstance';
 import fixEmoji from '@lib/richTextProcessor/fixEmoji';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
+import {appSettings} from '@stores/appSettings';
+import {matchesShadowHide} from '@/ugram/features/shadowHide';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {logger} from '@lib/logger';
@@ -945,6 +947,10 @@ export class UiNotificationsManager {
     this.log('notify', data, idleController.isIdle, this.notificationsUiSupport, this.stopped);
 
     if(this.stopped) {
+      return;
+    }
+
+    if(appSettings.ugram?.filters.enabled && matchesShadowHide(appSettings.ugram.filters.rules, data.message || '')) {
       return;
     }
 

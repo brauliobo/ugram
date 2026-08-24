@@ -76,6 +76,12 @@ export default class FiltersStorage extends AppManager {
       this.onUpdateDialogFilters({_: 'updateDialogFilters'});
     });
 
+    this.rootScope.addEventListener('managers_ready', () => {
+      this.appUgramManager.getLocalDialogFilters().then((localFilters) => {
+        localFilters.forEach((filter) => this.saveDialogFilter(filter, false, true));
+      }).catch(() => {});
+    });
+
     return this.appStateManager.getState().then((state) => {
       const filtersArr = this.prependFilters(state.filtersArr);
       filtersArr.map((filter) => {
@@ -329,6 +335,13 @@ export default class FiltersStorage extends AppManager {
   }
 
   public createDialogFilter(filter: MyDialogFilter, prepend?: boolean) {
+    if(this.appUgramManager.isLocalFiltersEnabled()) {
+      return this.appUgramManager.createLocalDialogFilter(filter, prepend).then((next) => {
+        this.saveDialogFilter(next, true);
+        return next;
+      });
+    }
+
     const maxId = Math.max(1, ...Object.keys(this.filters).map((i) => +i));
     filter = copy(filter);
     filter.id = maxId + 1;
@@ -336,6 +349,17 @@ export default class FiltersStorage extends AppManager {
   }
 
   public updateDialogFilter(filter: MyDialogFilter, remove = false, prepend = false) {
+    if(this.appUgramManager.isLocalDialogFilterId(filter.id)) {
+      return this.appUgramManager.updateLocalDialogFilter(filter, remove).then((next) => {
+        this.onUpdateDialogFilter({
+          _: 'updateDialogFilter',
+          id: next.id,
+          filter: remove ? undefined : next as any
+        });
+        return next;
+      });
+    }
+
     return this.apiManager.invokeApi('messages.updateDialogFilter', {
       id: filter.id,
       filter: remove ? undefined : this.getOutputDialogFilter(filter)
@@ -363,6 +387,16 @@ export default class FiltersStorage extends AppManager {
   }
 
   public updateDialogFiltersOrder(order: number[]) {
+    const localOrder = order.filter((id) => this.appUgramManager.isLocalDialogFilterId(id));
+    if(localOrder.length) {
+      this.appUgramManager.updateLocalDialogFiltersOrder(localOrder).catch(() => {});
+    }
+
+    order = order.filter((id) => !this.appUgramManager.isLocalDialogFilterId(id));
+    if(!order.length) {
+      return Promise.resolve();
+    }
+
     return this.apiManager.invokeApi('messages.updateDialogFiltersOrder', {
       order
     }).then(() => {
