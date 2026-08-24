@@ -690,6 +690,22 @@ export class AppSidebarLeft extends SidebarSlider {
       });
     });
 
+    const moreButton = ButtonIcon('more', {noRipple: true});
+    moreButton.classList.add('ugram-sidebar-bottom-bar__button', 'sidebar-tools-button');
+    moreButton.dataset.testid = 'desktop-sidebar-more';
+    moreButton.setAttribute('aria-label', 'More');
+    moreButton.title = 'More';
+    moreButton.append(this.totalNotificationsCount);
+    bottomBar.append(moreButton);
+    this.createToolsMenu(moreButton, {top: 8, bottom: 8});
+
+    // The desktop rail no longer owns the account/tools menu. Keep the
+    // existing header trigger for mobile and tablet layouts, but let the
+    // bottom-bar menu be the only desktop tools affordance.
+    if(this.isSwiftDesktopPresentation()) {
+      this.toolsBtn.classList.remove('sidebar-tools-button');
+    }
+
     this.sidebarEl.append(bottomBar);
   }
 

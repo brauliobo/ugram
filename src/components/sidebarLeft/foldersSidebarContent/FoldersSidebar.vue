@@ -17,24 +17,20 @@ const emit = defineEmits<{
   'open-folders': [],
   mounted: [refs: {
     backgroundCanvas: HTMLCanvasElement,
-    menuButton: HTMLDivElement,
     scrollable: HTMLDivElement
   }],
   unmounted: []
 }>();
 
 const backgroundCanvas = ref<HTMLCanvasElement>();
-const menuButton = ref<HTMLDivElement>();
 const scrollable = ref<HTMLDivElement>();
 const addFoldersButton = ref<HTMLDivElement>();
 const canShowAddFolders = ref(false);
 const addFoldersOffset = ref(0);
 const scrolledStart = ref(true);
 const scrolledEnd = ref(true);
-const menuIcon: Icon = 'menu';
 const equalizerIcon: Icon = 'equalizer';
 const plusIcon = getIconContent('plus');
-const menuName = 'Open menu';
 const foldersName = I18n.format('Filters', true);
 const addFoldersName = I18n.format('ChatList.Filter.Include.AddChat', true);
 let mounted = false;
@@ -96,12 +92,11 @@ function handleAddFoldersKeydown(event: KeyboardEvent) {
 async function syncMountState() {
   await nextTick();
 
-  const shouldMount = !!props.state.visible && !!backgroundCanvas.value && !!menuButton.value && !!scrollable.value;
+  const shouldMount = !!props.state.visible && !!backgroundCanvas.value && !!scrollable.value;
   if(shouldMount && !mounted) {
     mounted = true;
     emit('mounted', {
       backgroundCanvas: backgroundCanvas.value,
-      menuButton: menuButton.value,
       scrollable: scrollable.value
     });
   } else if(!shouldMount && mounted) {
@@ -144,14 +139,6 @@ onBeforeUnmount(() => {
 template(v-if="state.visible")
   .folders-sidebar__background(aria-hidden="true")
     canvas.folders-sidebar__background-gradient(ref="backgroundCanvas")
-
-  FolderItem.folders-sidebar__menu-button.is-first(
-    :icon="menuIcon"
-    :notifications="{count: state.allNotificationsCount, muted: false}"
-    :aria-label="menuName"
-    :title="menuName"
-    @element-mounted="menuButton = $event"
-  )
 
   .folders-sidebar__scrollable-position
     div.folders-sidebar__scrollable.scrollable.scrollable-y.no-scrollbar(

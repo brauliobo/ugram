@@ -76,13 +76,9 @@ export function renderFoldersSidebarContent(
 
   const onMounted = (refs: {
     backgroundCanvas: HTMLCanvasElement,
-    menuButton: HTMLDivElement,
     scrollable: HTMLDivElement
   }) => {
     teardownMountedSubtree();
-
-    appSidebarLeft.createToolsMenu(refs.menuButton, {top: 8, left: 48});
-    refs.menuButton.classList.add('sidebar-tools-button', 'is-visible');
 
     contextMenu = createFolderContextMenu({
       appSidebarLeft,
