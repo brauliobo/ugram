@@ -80,7 +80,7 @@ describe('conversation user profile routing', () => {
 
     it('keeps profile routing out of sidebar dialog rows', () => {
         const source = readFileSync(resolve(process.cwd(), 'src/lib/appDialogsManager.js'), 'utf8');
-        expect(source).not.toContain('tryOpenDialogUserProfile');
+        expect(source).not.toContain('userProfileRouting');
         expect(source).not.toContain('userProfilePopup');
     });
 });

@@ -73,3 +73,31 @@
     }
   }
 }
+
+.popup-user-profile {
+  --profile-popup-preferred-width: 33rem;
+  --profile-popup-min-width: 24.5rem;
+  --profile-popup-desktop-inline-margin: 3rem;
+  --profile-popup-compact-inline-margin: 1rem;
+  --profile-popup-block-margin: clamp(1rem, 4.5vh, 2.5rem);
+  --profile-popup-inline-margin: clamp(
+    var(--profile-popup-compact-inline-margin),
+    calc((100vw - var(--profile-popup-min-width)) / 2),
+    var(--profile-popup-desktop-inline-margin)
+  );
+  --popup-width: 100%;
+  --popup-min-width: var(--profile-popup-min-width);
+  --popup-max-width: var(--profile-popup-preferred-width);
+  --popup-max-height: calc(100vh - var(--profile-popup-block-margin) * 2);
+
+  padding: var(--profile-popup-block-margin) var(--profile-popup-inline-margin);
+
+  .popup-container {
+    width: var(--popup-width);
+  }
+
+  .popup-body,
+  .scrollable {
+    min-height: 0;
+  }
+}
