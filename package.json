@@ -2,7 +2,7 @@
   "name": "ugram",
   "version": "1.0.0",
   "description": "Telegram Web K fork with local privacy, history, filters, and desktop/PWA polish.",
-  "main": "index.js",
+  "main": "electron/main.js",
   "scripts": {
     "preinstall": "npx only-allow pnpm",
     "start": "vite",
@@ -26,7 +26,10 @@
     "typecheck": "tsc --noEmit",
     "typecheck:watch": "tsc --noEmit --watch",
     "build:solid": "node ./src/scripts/build_solid.js",
-    "format-lang": "node ./src/scripts/format_lang.js"
+    "format-lang": "node ./src/scripts/format_lang.js",
+    "electron": "node scripts/electron-dev.mjs",
+    "electron:dev": "node scripts/electron-dev.mjs",
+    "electron:prod": "pnpm run build && ELECTRON_LOAD_DIST=1 electron ."
   },
   "author": "",
   "license": "GPL-3.0-only",
@@ -61,6 +64,7 @@
     "browserslist": "^4.28.7",
     "compression": "^1.8.1",
     "csstype": "^3.2.3",
+    "electron": "^42.5.0",
     "express": "^5.2.1",
     "fake-indexeddb": "^6.2.5",
     "fast-png": "^8.0.0",

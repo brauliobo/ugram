@@ -302,7 +302,8 @@ declare global {
   // read it through getElectronHelpers() from @helpers/electronHelpers — a bare `typeof` check also
   // matches any element whose id happens to be `electronHelpers`, which message content can render
   const electronHelpers: {
-    openExternal(url): void;
+    openExternal(url): void,
+    setContentProtection?(enabled: boolean): void
   } | undefined;
 
   type DOMRectMinified = {top: number, right: number, bottom: number, left: number};
