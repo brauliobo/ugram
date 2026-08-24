@@ -86,84 +86,8 @@ export function mountActiveSessionsE2E() {
   let openedConnectedBotId: number | undefined;
   let webCloseCalls = 0;
   let destroyed = false;
-  let state: ActiveSessionsE2EState;
-
-  const activeSessionsManagers: ActiveSessionsManagers = {
-    accountManager: {
-      resetAuthorization: async(hash) => {
-        activeSessionResetAuthorizationCalls.push(String(hash));
-        return true;
-      },
-      resetAuthorizations: async() => {
-        activeSessionResetAuthorizationsCalls++;
-        if(state) state.activeSessionResetAuthorizationsCalls = activeSessionResetAuthorizationsCalls;
-        return true;
-      }
-    },
-    businessManager: {
-      updateConnectedBot: async({previousBotId}) => {
-        connectedBotUpdateCalls.push(String(previousBotId));
-      }
-    }
-  };
-
-  const webSessionsManagers: ActiveWebSessionsManagers = {
-    seamlessLoginManager: {
-      resetWebAuthorization: async(hash) => {
-        webResetAuthorizationCalls.push(String(hash));
-      },
-      resetWebAuthorizations: async() => {
-        webResetAuthorizationsCalls++;
-        if(state) state.webResetAuthorizationsCalls = webResetAuthorizationsCalls;
-      }
-    }
-  };
-
-  const sessionTab = {
-    header: document.createElement('div'),
-    close: () => true,
-    setConfirmationGuard: () => {},
-    container: sessionHost,
-    middleware: middleware.get(),
-    openConnectedBot: (connectedBot: ConnectedBot.connectedBot) => {
-      openedConnectedBotId = Number(connectedBot.bot_id);
-      if(state) state.openedConnectedBotId = openedConnectedBotId;
-    }
-  };
-
-  const webSessionTab = {
-    header: document.createElement('div'),
-    close: () => {
-      webCloseCalls++;
-      if(state) state.webCloseCalls = webCloseCalls;
-      return true;
-    },
-    setConfirmationGuard: () => {},
-    container: webSessionHost,
-    middleware: middleware.get()
-  };
-
-  const sessionMount = mountVue({
-    component: ActiveSessionsTab,
-    target: sessionHost,
-    props: {
-      tab: sessionTab,
-      authorizations: [createAuthorization(0, true), createAuthorization(11, false)],
-      connectedBot: createConnectedBot(),
-      managers: activeSessionsManagers
-    }
-  });
-  const webSessionMount = mountVue({
-    component: ActiveWebSessionsTab,
-    target: webSessionHost,
-    props: {
-      tab: webSessionTab,
-      authorizations: [createWebAuthorization(21, 91), createWebAuthorization(22, 92)],
-      managers: webSessionsManagers
-    }
-  });
-
-  state = {
+  const mounts: {session?: VueMountHandle, web?: VueMountHandle} = {};
+  const state: ActiveSessionsE2EState = {
     activeSessionResetAuthorizationCalls,
     activeSessionResetAuthorizationsCalls,
     connectedBotUpdateCalls,
@@ -181,8 +105,8 @@ export function mountActiveSessionsE2E() {
     destroy: () => {
       if(destroyed) return;
       destroyed = true;
-      sessionMount.unmount();
-      webSessionMount.unmount();
+      mounts.session?.unmount();
+      mounts.web?.unmount();
       middleware.destroy();
       sessionHost.remove();
       webSessionHost.remove();
@@ -190,6 +114,83 @@ export function mountActiveSessionsE2E() {
       state.openedConnectedBotId = openedConnectedBotId;
     }
   };
+
+  const activeSessionsManagers: ActiveSessionsManagers = {
+    accountManager: {
+      resetAuthorization: async(hash) => {
+        activeSessionResetAuthorizationCalls.push(String(hash));
+        return true;
+      },
+      resetAuthorizations: async() => {
+        activeSessionResetAuthorizationsCalls++;
+        state.activeSessionResetAuthorizationsCalls = activeSessionResetAuthorizationsCalls;
+        return true;
+      }
+    },
+    businessManager: {
+      updateConnectedBot: async({previousBotId}) => {
+        connectedBotUpdateCalls.push(String(previousBotId));
+      }
+    }
+  };
+
+  const webSessionsManagers: ActiveWebSessionsManagers = {
+    seamlessLoginManager: {
+      resetWebAuthorization: async(hash) => {
+        webResetAuthorizationCalls.push(String(hash));
+        return true;
+      },
+      resetWebAuthorizations: async() => {
+        webResetAuthorizationsCalls++;
+        state.webResetAuthorizationsCalls = webResetAuthorizationsCalls;
+        return true;
+      }
+    }
+  };
+
+  const sessionTab = {
+    header: document.createElement('div'),
+    close: () => true,
+    setConfirmationGuard: () => {},
+    container: sessionHost,
+    middleware: middleware.get(),
+    openConnectedBot: (connectedBot: ConnectedBot.connectedBot) => {
+      openedConnectedBotId = Number(connectedBot.bot_id);
+      state.openedConnectedBotId = openedConnectedBotId;
+    }
+  };
+
+  const webSessionTab = {
+    header: document.createElement('div'),
+    close: () => {
+      webCloseCalls++;
+      state.webCloseCalls = webCloseCalls;
+      return true;
+    },
+    setConfirmationGuard: () => {},
+    container: webSessionHost,
+    middleware: middleware.get()
+  };
+
+  mounts.session = mountVue({
+    component: ActiveSessionsTab,
+    target: sessionHost,
+    props: {
+      tab: sessionTab,
+      authorizations: [createAuthorization(0, true), createAuthorization(11, false)],
+      connectedBot: createConnectedBot(),
+      managers: activeSessionsManagers
+    }
+  });
+  mounts.web = mountVue({
+    component: ActiveWebSessionsTab,
+    target: webSessionHost,
+    props: {
+      tab: webSessionTab,
+      authorizations: [createWebAuthorization(21, 91), createWebAuthorization(22, 92)],
+      managers: webSessionsManagers
+    }
+  });
 
   (window as any).__activeSessionsVueE2E = state;
   return state;

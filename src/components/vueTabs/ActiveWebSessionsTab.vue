@@ -3,7 +3,6 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 import type {Middleware} from '@helpers/middleware';
 import type {WebAuthorization} from '@layer';
 import type {LangPackKey} from '@lib/langPack';
-import confirmationPopup from '@components/confirmationPopup';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
@@ -51,6 +50,9 @@ function showError() {
 }
 
 async function confirmAndTerminateAll() {
+  const {default: confirmationPopup} = await import('@components/confirmationPopup');
+  if(lifecycle.disposed) return;
+
   try {
     await confirmationPopup({
       descriptionLangKey: 'AreYouSureWebSessions',
@@ -69,6 +71,8 @@ async function confirmAndTerminateAll() {
 async function confirmAndTerminate(row: ActiveWebSessionRow) {
   const peerTitle = await wrapPeerTitle({peerId: row.peerId});
   if(lifecycle.disposed) return;
+
+  const {default: confirmationPopup} = await import('@components/confirmationPopup');
 
   try {
     await confirmationPopup({

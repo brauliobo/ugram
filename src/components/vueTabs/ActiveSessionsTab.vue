@@ -3,8 +3,6 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 import type {Middleware} from '@helpers/middleware';
 import type {ConnectedBot} from '@layer';
 import type {LangPackKey} from '@lib/langPack';
-import PopupElement from '@components/popups';
-import PopupPeer from '@components/popups/peer';
 import PeerTitle from '@components/peerTitle';
 import {toastNew} from '@components/toast';
 import {getIconContent} from '@components/icon';
@@ -64,10 +62,16 @@ function showError(error: unknown) {
 
 function requestTerminate(row: ActiveSessionRowState) {
   if(!row.interactive) return;
-  showSingleTermination(row);
+  void showSingleTermination(row);
 }
 
-function showSingleTermination(row: ActiveSessionRowState) {
+async function showSingleTermination(row: ActiveSessionRowState) {
+  const [{default: PopupElement}, {default: PopupPeer}] = await Promise.all([
+    import('@components/popups'),
+    import('@components/popups/peer')
+  ]);
+  if(lifecycle.disposed) return;
+
   PopupElement.createPopup(PopupPeer, 'revoke-session', {
     buttons: [{
       langKey: 'Terminate',
@@ -81,7 +85,13 @@ function showSingleTermination(row: ActiveSessionRowState) {
   }).show();
 }
 
-function showAllTermination() {
+async function showAllTermination() {
+  const [{default: PopupElement}, {default: PopupPeer}] = await Promise.all([
+    import('@components/popups'),
+    import('@components/popups/peer')
+  ]);
+  if(lifecycle.disposed) return;
+
   const connectedBot = snapshot.value.connectedBot;
   const connectedBotTitle = connectedBot && new PeerTitle({
     peerId: (connectedBot.bot_id as UserId).toPeerId(false),

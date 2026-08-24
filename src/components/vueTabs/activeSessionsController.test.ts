@@ -93,7 +93,7 @@ describe('active sessions controller', () => {
     const nextBot = connectedBot();
 
     source.dispatch('chat_automation_update', nextBot);
-    expect(snapshots.at(-1)?.connectedBot).toBe(nextBot);
+    expect(snapshots[snapshots.length - 1]?.connectedBot).toBe(nextBot);
 
     const snapshotCount = snapshots.length;
     controller.dispose();
