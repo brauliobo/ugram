@@ -3,7 +3,12 @@ const path            = require('node:path');
 const {pathToFileURL} = require('node:url');
 
 const {app, BrowserWindow, ipcMain, net, protocol, shell} = require('electron');
-const {getMacOSTitlebarDragRegionStyle, getMainWindowOptions, isMacOS} = require('./windowShell');
+const {
+  getMacOSTitlebarDragRegionStyle,
+  getMainWindowOptions,
+  isMacOS,
+  registerWindowShellIpc
+} = require('./windowShell');
 
 const APP_PROTOCOL   = 'ugram';
 const DEV_SERVER_URL = process.env.ELECTRON_DEV_SERVER_URL || 'http://localhost:8080';
@@ -163,6 +168,7 @@ app.whenReady().then(async() => {
   ipcMain.on('ugram-content-protection', (event, enabled) => {
     BrowserWindow.fromWebContents(event.sender)?.setContentProtection(!!enabled);
   });
+  registerWindowShellIpc(ipcMain, BrowserWindow);
 
   await createMainWindow();
 
