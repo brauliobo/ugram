@@ -27,7 +27,7 @@ const onResponse = (response) => {
     ]);
 
     ['lang', 'langSign'].forEach((part) => {
-      const filePath = path.resolve(__dirname, `../${part}.ts`);
+      const filePath = path.resolve(__dirname, `../${part}.js`);
     
       let lang = fs.readFileSync(filePath).toString();
       const originalLang = lang;

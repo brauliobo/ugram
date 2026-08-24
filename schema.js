@@ -23,9 +23,7 @@ if(sourceContent) {
 execSync(`node ${__dirname}/src/scripts/format_schema.js`);
 const formattedSchema = readFileSync(`${__dirname}/src/scripts/out/schema.json`, 'utf8');
 
-const schemaTsPath = `${__dirname}/src/lib/mtproto/schema.ts`;
-const schemaTs = readFileSync(schemaTsPath, 'utf8');
-const replaced = schemaTs.replace(/(export default )\{.+?( as )/, `$1${formattedSchema}$2`);
-writeFileSync(schemaTsPath, replaced);
-
-execSync(`npm run generate-mtproto-types`);
+const schemaJsPath = `${__dirname}/src/lib/mtproto/schema.js`;
+const schemaJs = readFileSync(schemaJsPath, 'utf8');
+const replaced = schemaJs.replace(/(export default )\{.+?\};/, `$1${formattedSchema};`);
+writeFileSync(schemaJsPath, replaced);
