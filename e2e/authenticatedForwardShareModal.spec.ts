@@ -8,6 +8,7 @@ test('renders the tdesktop-style forward/share surface with its connected region
 
   const modal = page.locator('.popup-forward.active');
   await expect(modal).toBeVisible();
+  await expect(modal.locator('.popup-title')).toHaveText(/Share with/i);
   await expect(modal.getByTestId('forward-share-search')).toBeVisible();
   await expect(modal.getByTestId('forward-share-recent-peers')).toBeAttached();
   await expect(modal.getByTestId('forward-share-folder-filters')).toBeAttached();

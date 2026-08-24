@@ -13,6 +13,11 @@ test('renders the Vue folders sidebar, selects a folder, and stays runtime-error
   await expect(folderItems).not.toHaveCount(0);
   await expect(sidebar.locator('.folders-sidebar__folder-item--selected')).toHaveCount(1);
 
+  const allChatsItem = sidebar.getByTestId('folder-item-0');
+  await expect(allChatsItem).toBeVisible();
+  await expect(allChatsItem.locator('.folders-sidebar__folder-item-icon.tgico')).toBeVisible();
+  await expect(allChatsItem.locator('.folders-sidebar__folder-item-icon.tgico')).not.toHaveText('');
+
   const usesSwiftDesktopRail = await page.evaluate(() =>
     document.documentElement.classList.contains('is-ugram-ux-swift') &&
     window.innerWidth > 925
