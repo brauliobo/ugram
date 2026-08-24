@@ -1,10 +1,20 @@
 import '@helpers/peerIdPolyfill';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import type {Message} from '@layer';
+
+vi.mock('@helpers/date', () => ({
+  formatDateAccordingToTodayNew: () => ({textContent: 'Nov 14'})
+}));
+
 import {
   canRedialCall,
+  getCallDateText,
+  getCallDurationText,
+  getCallIcon,
+  getCallPresentation,
   getCallStatus,
-  getCallStatusClass
+  getCallStatusClass,
+  startCallForPeer
 } from '@components/sidebarLeft/tabs/callsModel';
 import {createCallHistoryRequest} from '@lib/calls/callHistory';
 
@@ -65,5 +75,39 @@ describe('Calls tab model', () => {
   it('allows redial only for user peers', () => {
     expect(canRedialCall(callMessage())).toBe(true);
     expect(canRedialCall(callMessage({peer_id: {_: 'peerChat', chat_id: 42}}))).toBe(false);
+  });
+
+  it('projects call rows into render-safe icon, status, duration, and date values', () => {
+    const message = callMessage({
+      date: 1700000000,
+      action: {
+        _: 'messageActionPhoneCall',
+        pFlags: {video: true},
+        call_id: 1,
+        duration: 113
+      }
+    });
+
+    expect(getCallIcon(message)).toBe('videocamera');
+    expect(getCallDurationText(message)).toBe('113s');
+    expect(getCallDateText(message)).not.toContain('[object');
+    expect(getCallPresentation(message)).toMatchObject({
+      icon: 'videocamera',
+      status: 'Incoming',
+      duration: '113s'
+    });
+    expect(getCallPresentation(message).date).not.toBe('');
+  });
+
+  it('starts calls only for user recipients selected from Create New Call', () => {
+    const start = vi.fn();
+    const userPeer = {isUser: () => true, toUserId: () => 42} as unknown as PeerId;
+    const chatPeer = {isUser: () => false, toUserId: () => 0} as unknown as PeerId;
+
+    startCallForPeer(userPeer, start);
+    startCallForPeer(chatPeer, start);
+
+    expect(start).toHaveBeenCalledOnce();
+    expect(start).toHaveBeenCalledWith(42);
   });
 });
