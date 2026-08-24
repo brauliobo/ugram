@@ -1,0 +1,227 @@
+import type {AppSettingsSource, I18nSource} from '@/vue/adapters';
+import {
+  createAdapterLifecycle,
+  createAppSettingsAdapter,
+  createI18nAdapter,
+  createManagerAccess,
+  createAppSettingsSnapshot,
+  getUiManager,
+  subscribeToRootScopeEvent
+} from '@/vue/adapters';
+import type {RootScopeEventSource} from '@/vue/adapters';
+import type {ProxiedManagers} from '@lib/getProxiedManagers';
+import type {LangPackKey} from '@lib/langPack';
+import type {StateSettings} from '@config/state';
+
+const mocks = vi.hoisted(() => ({
+  i18n: {
+    format: vi.fn(),
+    getLastRequestedLangCode: vi.fn(),
+    getLastRequestedNormalizedLangCode: vi.fn(),
+    getLastAppliedLangCode: vi.fn(),
+    getIsRTL: vi.fn()
+  },
+  setAppSettings: vi.fn(),
+  appSettings: {}
+}));
+
+vi.mock('@lib/rootScope', () => ({default: {}}));
+vi.mock('@lib/langPack', () => ({default: mocks.i18n}));
+vi.mock('@lib/getProxiedManagers', () => ({default: vi.fn()}));
+vi.mock('@stores/appSettings', () => ({
+  appSettings: mocks.appSettings,
+  setAppSettings: mocks.setAppSettings
+}));
+
+type EventCallback = (...args: unknown[]) => void;
+
+function createEventSource() {
+  const listeners = new Map<string, Set<EventCallback>>();
+  const source = {
+    addEventListener: vi.fn((name: string, callback: EventCallback) => {
+      (listeners.get(name) ?? (listeners.set(name, new Set()), listeners.get(name)!)).add(callback);
+    }),
+    removeEventListener: vi.fn((name: string, callback: EventCallback) => {
+      listeners.get(name)?.delete(callback);
+    })
+  };
+
+  return {
+    source: source as unknown as RootScopeEventSource,
+    emit(name: string, ...args: unknown[]) {
+      listeners.get(name)?.forEach((callback) => callback(...args));
+    }
+  };
+}
+
+function settingsFixture() {
+  return {
+    theme: 'day',
+    notifications: {
+      desktop: true
+    }
+  } as unknown as StateSettings;
+}
+
+describe('Vue adapter boundaries', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.i18n.format.mockReturnValue('Translated');
+    mocks.i18n.getLastRequestedLangCode.mockReturnValue('pt-BR');
+    mocks.i18n.getLastRequestedNormalizedLangCode.mockReturnValue('pt');
+    mocks.i18n.getLastAppliedLangCode.mockReturnValue('pt-BR');
+    mocks.i18n.getIsRTL.mockReturnValue(false);
+  });
+
+  it('runs lifecycle cleanups once and immediately cleans late registrations', () => {
+    const lifecycle = createAdapterLifecycle();
+    const cleanup = vi.fn();
+    const removedCleanup = vi.fn();
+
+    const unregister = lifecycle.onDispose(removedCleanup);
+    unregister();
+    lifecycle.onDispose(cleanup);
+    lifecycle.dispose();
+    lifecycle.dispose();
+
+    expect(removedCleanup).not.toHaveBeenCalled();
+    expect(cleanup).toHaveBeenCalledOnce();
+    expect(lifecycle.disposed).toBe(true);
+
+    const lateCleanup = vi.fn();
+    lifecycle.onDispose(lateCleanup);
+    expect(lateCleanup).toHaveBeenCalledOnce();
+  });
+
+  it('subscribes to rootScope with lifecycle-owned unsubscription', () => {
+    const eventSource = createEventSource();
+    const lifecycle = createAdapterLifecycle();
+    const listener = vi.fn();
+    const unsubscribe = subscribeToRootScopeEvent(
+      'language_apply',
+      listener,
+      lifecycle,
+      eventSource.source
+    );
+
+    eventSource.emit('language_apply');
+    expect(listener).toHaveBeenCalledOnce();
+
+    unsubscribe();
+    eventSource.emit('language_apply');
+    expect(listener).toHaveBeenCalledOnce();
+    expect(eventSource.source.removeEventListener).toHaveBeenCalledOnce();
+
+    lifecycle.dispose();
+    expect(eventSource.source.removeEventListener).toHaveBeenCalledOnce();
+  });
+
+  it('does not attach a rootScope listener to a disposed lifecycle', () => {
+    const eventSource = createEventSource();
+    const lifecycle = createAdapterLifecycle();
+    lifecycle.dispose();
+
+    subscribeToRootScopeEvent('language_apply', vi.fn(), lifecycle, eventSource.source);
+
+    expect(eventSource.source.addEventListener).not.toHaveBeenCalled();
+  });
+
+  it('exposes domain managers without exposing apiManager', () => {
+    const appMessagesManager = {getMessage: vi.fn()};
+    const source = {
+      appMessagesManager,
+      apiManager: {invokeApi: vi.fn()}
+    } as unknown as ProxiedManagers;
+    const access = createManagerAccess(source);
+
+    expect(access.get('appMessagesManager')).toBe(appMessagesManager);
+    expect(getUiManager('appMessagesManager', source)).toBe(appMessagesManager);
+    expect(() => access.get('apiManager' as never)).toThrow('does not expose apiManager');
+  });
+
+  it('formats plain strings and reports both language lifecycle events', () => {
+    const eventSource = createEventSource();
+    const lifecycle = createAdapterLifecycle();
+    const listener = vi.fn();
+    const source = mocks.i18n as unknown as I18nSource;
+    const adapter = createI18nAdapter(source, eventSource.source);
+    const key = 'Some.Key' as LangPackKey;
+
+    expect(adapter.t(key, ['argument'])).toBe('Translated');
+    expect(mocks.i18n.format).toHaveBeenCalledWith(key, true, ['argument']);
+    expect(adapter.getSnapshot()).toEqual({
+      languageCode: 'pt-BR',
+      normalizedLanguageCode: 'pt',
+      appliedLanguageCode: 'pt-BR',
+      isRTL: false
+    });
+
+    adapter.subscribe(listener, lifecycle);
+    eventSource.emit('language_change', 'es');
+    eventSource.emit('language_apply');
+
+    expect(listener).toHaveBeenNthCalledWith(1, {
+      reason: 'language_change',
+      languageCode: 'es',
+      snapshot: adapter.getSnapshot()
+    });
+    expect(listener).toHaveBeenNthCalledWith(2, {
+      reason: 'language_apply',
+      snapshot: adapter.getSnapshot()
+    });
+
+    lifecycle.dispose();
+    eventSource.emit('language_apply');
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns detached app-settings snapshots and persists through the existing setter', () => {
+    const settings = settingsFixture();
+    const source = {
+      get: vi.fn(() => settings),
+      set: mocks.setAppSettings
+    } as unknown as AppSettingsSource;
+    const adapter = createAppSettingsAdapter(source, createEventSource().source);
+    const snapshot = adapter.getSnapshot();
+    const snapshotCopy = createAppSettingsSnapshot(settings);
+
+    expect(snapshot).toEqual(settings);
+    expect(snapshot).not.toBe(settings);
+    expect(snapshot.notifications).not.toBe(settings.notifications);
+    expect(snapshotCopy).not.toBe(settings);
+    expect(adapter.set).toBe(mocks.setAppSettings);
+  });
+
+  it('publishes cloned settings updates and stops after disposal', () => {
+    const eventSource = createEventSource();
+    const lifecycle = createAdapterLifecycle();
+    const listener = vi.fn();
+    const settings = settingsFixture();
+    const adapter = createAppSettingsAdapter({
+      get: () => settings,
+      set: mocks.setAppSettings
+    } as unknown as AppSettingsSource, eventSource.source);
+
+    adapter.subscribe(listener, lifecycle);
+    eventSource.emit('settings_updated', {
+      key: 'settings.theme',
+      value: 'night',
+      settings
+    });
+
+    expect(listener).toHaveBeenCalledWith({
+      key: 'settings.theme',
+      value: 'night',
+      settings: expect.objectContaining({theme: 'day'})
+    });
+    expect(listener.mock.calls[0][0].settings).not.toBe(settings);
+
+    lifecycle.dispose();
+    eventSource.emit('settings_updated', {
+      key: 'settings.theme',
+      value: 'light',
+      settings
+    });
+    expect(listener).toHaveBeenCalledOnce();
+  });
+});
