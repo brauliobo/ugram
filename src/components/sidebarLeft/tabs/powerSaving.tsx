@@ -9,6 +9,7 @@ import Section from '@components/section';
 import {toastNew} from '@components/toast';
 import {useAppSettings} from '@stores/appSettings';
 import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {POWER_SAVING_OPTIONS, PowerSavingOption} from '@components/sidebarLeft/tabs/powerSavingModel';
 
 type PowerSavingCheckboxFieldsField = CheckboxFieldsField & {
   key: LiteModeKey
@@ -25,33 +26,20 @@ const PowerSaving = () => {
   onMount(() => {
     tab.container.classList.add('power-saving-container');
 
-    const keys: Array<LiteModeKey | [LiteModeKey, LiteModeKey[]]> = [
-      'all',
-      'video',
-      'gif',
-      ['stickers', ['stickers_panel', 'stickers_chat', 'emoji_appear']],
-      // ['emoji', ['emoji_panel', 'emoji_messages']],
-      ['effects', ['effects_reactions', 'effects_premiumstickers', 'effects_emoji']],
-      ['chat', ['chat_background', 'chat_spoilers']],
-      'animations',
-      'blur'
-    ];
-
-    const wrap = (key: typeof keys[0]): PowerSavingCheckboxFieldsField[] => {
-      const isArray = Array.isArray(key);
-      const mainKey = isArray ? key[0] : key;
-      const nested = isArray ? flatten(key[1].map(wrap)) : undefined;
+    const wrap = (option: PowerSavingOption): PowerSavingCheckboxFieldsField[] => {
+      const mainKey = option.key;
+      const nested = option.nested ? flatten(option.nested.map(wrap)) : undefined;
       const value = appSettings.liteMode[mainKey];
       return [{
         key: mainKey,
-        text: mainKey === 'all' ? 'LiteMode.EnableText' : `LiteMode.Key.${mainKey}.Title`,
+        text: option.label,
         checked: mainKey === 'all' ? value : !value,
         nested: nested,
         name: 'power-saving-' + mainKey
       }, ...(nested || [])];
     };
 
-    const fields = flatten(keys.map(wrap));
+    const fields = flatten(POWER_SAVING_OPTIONS.map(wrap));
 
     const checkboxFields = new CheckboxFields({
       fields: fields,

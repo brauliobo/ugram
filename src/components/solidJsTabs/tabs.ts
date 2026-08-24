@@ -226,9 +226,12 @@ export const AppContactsTab =
 
 
 export const AppPowerSavingTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'LiteMode.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/powerSaving')
+    getComponentModule: () => import('../vueTabs/PowerSavingTab.vue'),
+    onOpenAfterTimeout: function() {
+      this.container.classList.add('power-saving-container');
+    }
   });
 
 
