@@ -65,3 +65,24 @@ test('loads app shell metadata before auth-gated UI', async({page, runtimeErrors
 
   // Authenticated chats require a real MTProto session, so the Pages smoke test stops at the shell.
 });
+
+test('publishes the connected macOS shell token contract before auth', async({page, runtimeErrors}) => {
+  await page.goto('./', {waitUntil: 'domcontentloaded'});
+
+  const tokens = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+
+    return {
+      titlebarHeight: style.getPropertyValue('--ugram-ux-shell-titlebar-height').trim(),
+      toolbarHeight:  style.getPropertyValue('--ugram-ux-shell-toolbar-height').trim(),
+      shellFont:      style.getPropertyValue('--ugram-ux-shell-font-family').trim()
+    };
+  });
+
+  expect(tokens).toEqual({
+    titlebarHeight: '52px',
+    toolbarHeight:  '48px',
+    shellFont:      expect.stringContaining('-apple-system')
+  });
+  expect(runtimeErrors.filter(matchesReportedRuntimeError)).toEqual([]);
+});
