@@ -107,13 +107,15 @@ describe('framework-neutral language runtime', () => {
     it('keeps normalized-language consumers on the neutral runtime boundary', () => {
         [
             'src/stores/peerLanguage.js',
-            'src/hooks/usePeerTranslation.js'
+            'src/hooks/usePeerTranslation.js',
+            'src/lib/peerTranslationSources.js'
         ].forEach((path) => {
             const source = readFileSync(path, 'utf8');
-            expect(source).toContain("from '@helpers/solid/useLanguageSnapshot'");
+            expect(source).not.toMatch(/from ['"]solid-js(?:\/[^'"]*)?['"]/);
+            expect(source).not.toContain('@helpers/solid/');
             expect(source).not.toContain('I18n.langCodeNormalized()');
-            expect(source).not.toContain("addEventListener('language_");
         });
+        expect(existsSync('src/helpers/solid/useLanguageSnapshot.js')).toBe(false);
     });
 
     it('keeps the Vue Pug language tab as the only registered surface', () => {

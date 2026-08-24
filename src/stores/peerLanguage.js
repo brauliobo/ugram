@@ -1,116 +1,175 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { createMemo, batch, untrack, createRoot, createEffect, on } from 'solid-js';
-import { createStore } from 'solid-js/store';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import detectLanguage from '@lib/tinyld/detect';
-import { useAppSettings } from '@stores/appSettings';
-import useLanguageSnapshot from '@helpers/solid/useLanguageSnapshot';
+import I18n from '@lib/langPack';
+import rootScope from '@lib/rootScope';
+import {createAppSettingsContract} from '@lib/appSettingsContract';
+
 // https://core.telegram.org/api/translation
 export const MIN_TOTAL_PROCESSED_MESSAGES = 8;
 export const MIN_FOREIGN_PERCENTAGE = 0.65;
-let state, setState, myLanguages;
-let _createStore = () => {
-    _createStore = undefined;
-    [state, setState] = createStore({});
-    createRoot(() => {
-        const [appSettings] = useAppSettings();
-        const languageSnapshot = useLanguageSnapshot();
-        myLanguages = createMemo(() => {
-            const myLanguages = new Set(appSettings.translations.doNotTranslate.concat(navigator.language.split('-')[0], languageSnapshot().normalizedLanguageCode));
-            return myLanguages;
-        });
-        createEffect(on(myLanguages, (myLanguages) => batch(() => {
-            for (const peerId in state) {
-                const current = state[peerId];
-                if (!current) {
-                    continue;
-                }
-                let newTotalForeign = 0;
-                for (const lang in current.languages) {
-                    if (!myLanguages.has(lang)) {
-                        newTotalForeign += current.languages[lang];
-                    }
-                }
-                setState(peerId.toPeerId(), 'totalForeign', newTotalForeign);
-            }
-        }), { defer: true }));
-    });
-};
-function createEmpty() {
-    return {
-        messages: {},
-        languages: {},
-        language: undefined,
-        total: 0,
-        totalForeign: 0
-    };
+
+function createEmptyPeerLanguageState() {
+  return {
+    messages: new Map(),
+    languages: new Map(),
+    language: undefined,
+    total: 0,
+    totalForeign: 0,
+    isFull: false
+  };
 }
-export function setPeerLanguageLoaded(peerId) {
-    _createStore === null || _createStore === void 0 ? void 0 : _createStore();
-    if (!untrack(() => state[peerId])) {
-        setState(peerId, createEmpty());
+
+function createDefaultSources() {
+  const appSettings = createAppSettingsContract();
+  return {
+    detectLanguage,
+    getBrowserLanguage: () => navigator.language.split('-')[0],
+    getLanguageSnapshot: I18n.getSnapshot,
+    getMessage: (peerId, mid) => apiManagerProxy.getMessageByPeer(peerId, mid),
+    getSettings: appSettings.getSnapshot,
+    subscribeLanguage: (listener) => I18n.subscribe(({snapshot}) => listener(snapshot)),
+    subscribeSettings(listener) {
+      const onSettings = ({settings}) => listener(settings);
+      rootScope.addEventListener('settings_updated', onSettings);
+      return () => rootScope.removeEventListener('settings_updated', onSettings);
     }
-    setState(peerId, 'isFull', true);
+  };
 }
+
+export function createPeerLanguageController(sources = createDefaultSources()) {
+  const peerStates = new Map();
+  const peerListeners = new Map();
+  let started = false;
+  let myLanguages = new Set();
+
+  const getState = (peerId) => peerStates.get(peerId);
+  const getSnapshot = (peerId, onlyIfForeign = false) => {
+    const current = getState(peerId);
+    if(!current || (current.total < MIN_TOTAL_PROCESSED_MESSAGES && !current.isFull)) {
+      return undefined;
+    }
+    if(onlyIfForeign && current.totalForeign / current.total < MIN_FOREIGN_PERCENTAGE) {
+      return undefined;
+    }
+    return current.language;
+  };
+  const notify = (peerId) => {
+    peerListeners.get(peerId)?.forEach(({listener, onlyIfForeign}) => {
+      listener(getSnapshot(peerId, onlyIfForeign));
+    });
+  };
+  const rebuildMyLanguages = (settings = sources.getSettings(), language = sources.getLanguageSnapshot()) => {
+    myLanguages = new Set([
+      ...settings.translations.doNotTranslate,
+      sources.getBrowserLanguage(),
+      language.normalizedLanguageCode
+    ]);
+    peerStates.forEach((current, peerId) => {
+      let totalForeign = 0;
+      current.languages.forEach((count, code) => {
+        if(!myLanguages.has(code)) {
+          totalForeign += count;
+        }
+      });
+      if(current.totalForeign !== totalForeign) {
+        current.totalForeign = totalForeign;
+        notify(peerId);
+      }
+    });
+  };
+  const start = () => {
+    if(started) {
+      return;
+    }
+    started = true;
+    rebuildMyLanguages();
+    sources.subscribeSettings((settings) => rebuildMyLanguages(settings));
+    sources.subscribeLanguage((language) => rebuildMyLanguages(undefined, language));
+  };
+  const ensureState = (peerId) => {
+    start();
+    let current = getState(peerId);
+    if(!current) {
+      current = createEmptyPeerLanguageState();
+      peerStates.set(peerId, current);
+    }
+    return current;
+  };
+
+  return {
+    getPeerLanguage(peerId, onlyIfForeign = false) {
+      start();
+      return getSnapshot(peerId, onlyIfForeign);
+    },
+    async processMessage(peerId, mid) {
+      const current = ensureState(peerId);
+      if(current.messages.has(mid)) {
+        return;
+      }
+      const text = sources.getMessage(peerId, mid)?.message;
+      if(!text) {
+        return;
+      }
+      const language = await sources.detectLanguage(text);
+      const latest = ensureState(peerId);
+      if(latest.messages.has(mid)) {
+        return;
+      }
+      latest.messages.set(mid, language);
+      const languageCount = (latest.languages.get(language) || 0) + 1;
+      latest.languages.set(language, languageCount);
+      latest.total += 1;
+      if(!myLanguages.has(language)) {
+        latest.totalForeign += 1;
+      }
+      if((latest.languages.get(latest.language) || 0) < languageCount) {
+        latest.language = language;
+      }
+      notify(peerId);
+    },
+    setLoaded(peerId) {
+      const current = ensureState(peerId);
+      if(!current.isFull) {
+        current.isFull = true;
+        notify(peerId);
+      }
+    },
+    subscribe(peerId, listener, onlyIfForeign = false) {
+      start();
+      const listeners = peerListeners.get(peerId) || new Set();
+      const entry = {listener, onlyIfForeign};
+      listeners.add(entry);
+      peerListeners.set(peerId, listeners);
+      let subscribed = true;
+      return () => {
+        if(!subscribed) {
+          return;
+        }
+        subscribed = false;
+        listeners.delete(entry);
+        if(!listeners.size) {
+          peerListeners.delete(peerId);
+        }
+      };
+    }
+  };
+}
+
+let controller;
+const getController = () => controller ||= createPeerLanguageController();
+
+export function getPeerLanguage(peerId, onlyIfForeign) {
+  return getController().getPeerLanguage(peerId, onlyIfForeign);
+}
+
+export function subscribePeerLanguage(peerId, listener, onlyIfForeign) {
+  return getController().subscribe(peerId, listener, onlyIfForeign);
+}
+
+export function setPeerLanguageLoaded(peerId) {
+  getController().setLoaded(peerId);
+}
+
 export function processMessageForTranslation(peerId, mid) {
-    return __awaiter(this, void 0, void 0, function* () {
-        _createStore === null || _createStore === void 0 ? void 0 : _createStore();
-        if (state[peerId] && state[peerId].messages[mid]) {
-            return;
-        }
-        const message = apiManagerProxy.getMessageByPeer(peerId, mid);
-        const text = message === null || message === void 0 ? void 0 : message.message;
-        if (!text) {
-            return;
-        }
-        const lang = yield detectLanguage(text);
-        const isForeign = !myLanguages().has(lang);
-        batch(() => {
-            var _a;
-            let previous = untrack(() => state[peerId]);
-            if (!previous) {
-                setState(peerId, previous = createEmpty());
-            }
-            else if (previous.messages[mid]) {
-                return;
-            }
-            const newLanguageLength = ((_a = previous.languages[lang]) !== null && _a !== void 0 ? _a : 0) + 1;
-            const newTotal = previous.total + 1;
-            const newTotalForeign = previous.totalForeign + (isForeign ? 1 : 0);
-            setState(peerId, 'messages', mid, lang);
-            setState(peerId, 'languages', lang, newLanguageLength);
-            setState(peerId, 'total', newTotal);
-            if (isForeign)
-                setState(peerId, 'totalForeign', newTotalForeign);
-            const previousLanguage = previous.language;
-            if ((previous.languages[previousLanguage] || 0) < newLanguageLength) {
-                setState(peerId, 'language', lang);
-            }
-        });
-    });
-}
-export default function usePeerLanguage(peerId, onlyIfForeign) {
-    return createMemo(() => {
-        const _peerId = peerId();
-        if (!_peerId) {
-            return;
-        }
-        _createStore === null || _createStore === void 0 ? void 0 : _createStore();
-        const current = state[_peerId];
-        if (current && current.total < MIN_TOTAL_PROCESSED_MESSAGES && !current.isFull) {
-            return;
-        }
-        if (onlyIfForeign && current && (current.totalForeign / current.total) < MIN_FOREIGN_PERCENTAGE) {
-            return;
-        }
-        return current === null || current === void 0 ? void 0 : current.language;
-    });
+  return getController().processMessage(peerId, mid);
 }

@@ -9,36 +9,67 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountTranslationPlate } from '@components/chat/translationVue';
 import { createTranslationModel } from '@components/chat/translationModel';
+import {createPeerTranslationController} from '@hooks/usePeerTranslation';
 const PEER_ID = 1;
 export function mountChatTranslationPlateE2E() {
     const host = document.createElement('div');
     host.id = 'chat-translation-vue-e2e-host';
     host.dataset.vueMountOwner = 'translation-e2e';
     document.body.append(host);
-    let snapshot = {
-        peerLanguage: 'es',
-        language: 'en',
-        enabled: false,
-        canTranslate: true,
-        shouldShow: true,
-        premium: true
+    let fullPeer = {pFlags: {}};
+    let settings = {
+        translations: {
+            doNotTranslate: [],
+            enabled: true,
+            enabledPeers: {},
+            peers: {}
+        }
     };
-    let notify = () => { };
+    const listeners = new Map();
+    const subscribe = (name, listener) => {
+        const values = listeners.get(name) || new Set();
+        values.add(listener);
+        listeners.set(name, values);
+        return () => values.delete(listener);
+    };
+    const emit = (name, value) => listeners.get(name)?.forEach((listener) => listener(value));
+    const sources = {
+        getAppConfig: () => ({translations_auto_enabled: 'enabled', translations_manual_enabled: 'enabled'}),
+        getFullPeer: () => fullPeer,
+        getLanguageSnapshot: () => ({normalizedLanguageCode: 'en'}),
+        getPeer: () => ({pFlags: {}}),
+        getPeerLanguage: () => 'es',
+        getPremium: () => true,
+        getSettings: () => settings,
+        setSetting(path, value) {
+            const [, key, peerId] = path;
+            settings = {
+                ...settings,
+                translations: {
+                    ...settings.translations,
+                    [key]: peerId === undefined ? value : {...settings.translations[key], [peerId]: value}
+                }
+            };
+            emit('settings');
+        },
+        subscribeAppState: (listener) => subscribe('appState', listener),
+        subscribeFullPeer: (_peerId, listener) => subscribe('fullPeer', listener),
+        subscribeLanguage: (listener) => subscribe('language', listener),
+        subscribePeer: (listener) => subscribe('peer', listener),
+        subscribePeerLanguage: (listener) => subscribe('peerLanguage', listener),
+        subscribePremium: (listener) => subscribe('premium', listener),
+        subscribeSettings: (listener) => subscribe('settings', listener)
+    };
+    const peerTranslation = createPeerTranslationController(PEER_ID, sources);
     const adapter = {
         getDefaultLanguage: () => 'en',
         createPeerTranslation: (_peerId, onChange) => {
-            notify = onChange;
+            const unsubscribe = peerTranslation.subscribe(onChange);
             return {
-                getSnapshot: () => snapshot,
-                setLanguage: (language) => __awaiter(this, void 0, void 0, function* () {
-                    snapshot = Object.assign(Object.assign({}, snapshot), { language });
-                    notify();
-                }),
-                setEnabled: (enabled) => __awaiter(this, void 0, void 0, function* () {
-                    snapshot = Object.assign(Object.assign({}, snapshot), { enabled });
-                    notify();
-                }),
-                dispose: () => { }
+                getSnapshot: () => ({...peerTranslation.getSnapshot(), premium: true}),
+                setLanguage: peerTranslation.setLanguage,
+                setEnabled: peerTranslation.toggle,
+                dispose: unsubscribe
             };
         },
         subscribeLanguage: () => () => { },
@@ -57,12 +88,15 @@ export function mountChatTranslationPlateE2E() {
         },
         pickLanguage: () => __awaiter(this, void 0, void 0, function* () { return 'de'; }),
         addDoNotTranslate: () => __awaiter(this, void 0, void 0, function* () {
-            snapshot = Object.assign(Object.assign({}, snapshot), { shouldShow: false });
-            notify();
+            settings = {
+                ...settings,
+                translations: {...settings.translations, doNotTranslate: ['es']}
+            };
+            emit('settings');
         }),
         hidePeer: () => __awaiter(this, void 0, void 0, function* () {
-            snapshot = Object.assign(Object.assign({}, snapshot), { shouldShow: false });
-            notify();
+            fullPeer = {pFlags: {translations_disabled: true}};
+            emit('fullPeer');
         }),
         showPremium: () => { }
     };

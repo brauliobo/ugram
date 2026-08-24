@@ -7,10 +7,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createRoot } from 'solid-js';
 import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
 import { pickLanguage } from '@components/chat/translationPicker';
-import usePeerTranslation from '@hooks/usePeerTranslation';
+import getPeerTranslation from '@hooks/usePeerTranslation';
 import usePremium from '@stores/premium';
 import PopupPremium from '@components/popups/premium';
 import { toastNew } from '@components/toast';
@@ -21,30 +20,22 @@ export function createChatTranslationAdapter(chat, managers) {
     return {
         getDefaultLanguage: () => i18nAdapter.getSnapshot().normalizedLanguageCode,
         createPeerTranslation(peerId, onChange) {
-            let snapshot;
-            const dispose = createRoot((dispose) => {
-                const peerTranslation = usePeerTranslation(peerId);
-                const premium = usePremium();
-                const update = () => {
-                    snapshot = {
-                        peerLanguage: peerTranslation.peerLanguage(),
-                        language: peerTranslation.language(),
-                        enabled: peerTranslation.enabled(),
-                        canTranslate: peerTranslation.canTranslate(),
-                        shouldShow: peerTranslation.shouldShow(),
-                        premium: premium()
-                    };
-                    onChange();
-                };
-                createEffect(update);
-                update();
-                return dispose;
+            const peerTranslation = getPeerTranslation(peerId);
+            const premium = usePremium();
+            const getSnapshot = () => ({
+                ...peerTranslation.getSnapshot(),
+                premium: premium()
             });
+            const unsubscribeTranslation = peerTranslation.subscribe(onChange);
+            const unsubscribePremium = premium.subscribe(onChange);
             return {
-                getSnapshot: () => snapshot,
+                getSnapshot,
                 setLanguage: (language) => settingsAdapter.setPath(['translations', 'peers', '' + peerId], language),
                 setEnabled: (enabled) => settingsAdapter.setPath(['translations', 'enabledPeers', '' + peerId], enabled ? true : undefined),
-                dispose
+                dispose() {
+                    unsubscribeTranslation();
+                    unsubscribePremium();
+                }
             };
         },
         subscribeLanguage(onChange) {

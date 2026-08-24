@@ -55,7 +55,7 @@ import VideoTsx from '@components/wrappers/videoTsx';
 import {formatDate} from '@helpers/date';
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';
 import themeController from '@helpers/themeController';
-import usePeerTranslation from '@hooks/usePeerTranslation';
+import usePeerTranslation from '@helpers/solid/usePeerTranslation';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appDialogsManager from '@lib/appDialogsManager';
 import appImManager from '@lib/appImManager';

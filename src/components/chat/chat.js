@@ -57,7 +57,7 @@ import { usePeer } from '@stores/peers';
 import { useAppSettings } from '@stores/appSettings';
 import useHistoryStorage from '@stores/historyStorages';
 import useAutoDownloadSettings from '@hooks/useAutoDownloadSettings';
-import usePeerTranslation from '@hooks/usePeerTranslation';
+import usePeerTranslation from '@helpers/solid/usePeerTranslation';
 import debounce from '@helpers/schedulers/debounce';
 import appNavigationController from '@components/appNavigationController';
 import { LEFT_COLUMN_ACTIVE_CLASSNAME } from '@components/sidebarLeft';

@@ -180,6 +180,7 @@ class ApiManagerProxy extends MTProtoMessagePort {
             state: (payload) => {
                 if (payload.key) {
                     setAppStateSilent(payload.key, payload.value);
+                    rootScope.dispatchEventSingle('app_state_cache_update', payload.key);
                 }
                 else {
                     console.error(payload);
@@ -187,10 +188,13 @@ class ApiManagerProxy extends MTProtoMessagePort {
             },
             peers: (payload) => {
                 if (payload.key) {
-                    reconcilePeer(payload.key.toPeerId(), payload.value);
+                    const peerId = payload.key.toPeerId();
+                    reconcilePeer(peerId, payload.value);
+                    rootScope.dispatchEventSingle('peer_cache_update', peerId);
                 }
                 else {
                     reconcilePeers(payload.value);
+                    rootScope.dispatchEventSingle('peer_cache_update');
                 }
             },
             communityFull: (payload) => {
@@ -941,6 +945,9 @@ class ApiManagerProxy extends MTProtoMessagePort {
     }
     getPeer(peerId) {
         return this.mirrors.peers[peerId];
+    }
+    getState() {
+        return this.mirrors.state;
     }
     getUser(userId) {
         return this.mirrors.peers[userId.toPeerId(false)];

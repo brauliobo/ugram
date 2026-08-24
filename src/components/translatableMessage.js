@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import deferredPromise from '@helpers/cancellablePromise';
 import { modifyAckedPromise } from '@helpers/modifyAckedResult';
-import usePeerTranslation from '@hooks/usePeerTranslation';
+import usePeerTranslation from '@helpers/solid/usePeerTranslation';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import { createRoot, createSignal, createMemo, onCleanup, createEffect, untrack } from 'solid-js';
 import rootScope from '@lib/rootScope';
