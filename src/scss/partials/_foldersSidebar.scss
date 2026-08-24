@@ -1,24 +1,32 @@
 @use "../shared" as *;
 
 .folders-sidebar {
-  --folders-sidebar-item-color: rgba(255, 255, 255, .5);
-  --folders-sidebar-item-selected-color: rgba(255, 255, 255, 1);
-  --folders-sidebar-background: rgba(0, 0, 0, .2);
-  --folders-sidebar-background-hover: rgba(255, 255, 255, #{$hover-alpha});
-  --folders-sidebar-item-ripple-color: rgba(255, 255, 255, #{$hover-alpha});
+  // The shell can provide these values for native desktop materials. The
+  // fallbacks keep the rail aligned with the existing theme on other clients.
+  --folders-sidebar-surface: var(--sidebar-surface-color, var(--surface-color));
+  --folders-sidebar-divider: var(--sidebar-divider-color, rgba(var(--primary-text-color-rgb), .12));
+  --folders-sidebar-item-color: var(--sidebar-item-color, var(--secondary-text-color));
+  --folders-sidebar-item-selected-color: var(--sidebar-item-selected-color, var(--primary-color));
+  --folders-sidebar-item-selected-background: var(--sidebar-item-selected-background, rgba(var(--primary-color-rgb), .14));
+  --folders-sidebar-background-hover: var(--sidebar-item-hover-background, rgba(var(--primary-color-rgb), .08));
+  --folders-sidebar-item-ripple-color: rgba(var(--primary-color-rgb), #{$hover-alpha});
+  --folders-sidebar-item-focus-color: var(--sidebar-item-focus-color, var(--primary-color));
 
-  // Floats over the page-chats area as an absolute panel (mirrors how the
-  // columns position themselves). The left column is pushed right by an
-  // equivalent margin so an 8px gap separates them — see _leftSidebar.scss.
+  // Consume the existing folder offset so the rail and chat list share one
+  // connected sidebar edge. Its leading corners belong to the outer shell;
+  // the trailing edge is a divider, not a second floating card.
   position: absolute;
   inset-block: var(--page-chats-padding);
   inset-inline-start: var(--page-chats-padding);
-  width: var(--folders-sidebar-width);
+  width: var(--folders-sidebar-offset, var(--folders-sidebar-width));
 
   display: flex;
   flex-direction: column;
 
-  border-radius: var(--main-column-border-radius);
+  border-start-start-radius: var(--main-column-border-radius);
+  border-end-start-radius: var(--main-column-border-radius);
+  border-inline-end: 1px solid var(--folders-sidebar-divider);
+  background-color: var(--folders-sidebar-surface);
 
   color: var(--folders-sidebar-item-color);
 
@@ -28,11 +36,6 @@
     display: none;
   }
 
-  .night & {
-    --folders-sidebar-background: rgba(0, 0, 0, .2);
-    --folders-sidebar-background-hover: rgba(0, 0, 0, #{$hover-alpha});
-  }
-
   body:not(.has-folders-sidebar) & {
     display: none;
   }
@@ -40,62 +43,30 @@
   &__background {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-    overflow: hidden;
+    border-start-start-radius: inherit;
+    border-end-start-radius: inherit;
+    background-color: var(--folders-sidebar-surface);
+    pointer-events: none;
 
-    // Mirrored gradient canvas — replaces backdrop-filter: blur(40px). The 50×50 source is
-    // CSS-stretched to fill the bar; the natural bilinear upscale gives a soft, blur-like
-    // gradient that follows the main chat background.
+    // Kept for the existing renderer mount contract. The folder rail uses a
+    // semantic sidebar surface instead of mirroring the chat wallpaper.
     &-gradient {
       position: absolute;
-      inset-inline: 0;
-      // Match the chat-background gradient sizing (`height: 150%; top: -25%`) so the visible
-      // gradient region is similar to what sits behind the bar on the page.
-      top: -25%;
-      // width: 100%;
-      height: 150%;
-    }
-
-    // Dark tint sitting on top of the gradient — replicates the constant darkening that a
-    // heavy blur of the chat-background pattern would produce, plus the original bar tint.
-    &-tint {
-      position: absolute;
       inset: 0;
-      background-color: var(--folders-sidebar-background);
-    }
-
-    // No gradient renderer (image-only wallpaper) — hide the empty canvas and fall back to
-    // the original backdrop-filter so the bar still has translucency.
-    &--no-gradient &-gradient {
-      display: none;
-    }
-
-    &--no-gradient &-tint {
-      backdrop-filter: blur(40px);
-    }
-
-    // Night-style dark pattern (e.g. the `night` theme): the chat darkens its bright gradient with a
-    // black pattern mask, but the bar only mirrors the raw gradient. Without this the sidebar shows
-    // the full-brightness gradient (a bright purple bar) over a dark chat. A much stronger dark tint
-    // approximates the mask's darkening so the bar reads as dark — matching `tinted`. Set on the
-    // modifier element so it cascades to `&-tint` and overrides the `.night` value below.
-    &--dark-pattern {
-      --folders-sidebar-background: rgba(0, 0, 0, .8);
+      width: 100%;
+      height: 100%;
+      opacity: 0;
     }
   }
 
   &__scrollable {
-    --border-color: rgba(255, 255, 255, .2);
-
-    .night & {
-      --border-color: rgba(255, 255, 255, .1);
-    }
+    --border-color: var(--folders-sidebar-divider);
 
     &-position {
       position: relative;
       flex: 1;
 
-      --scrollbar-color: rgba(255, 255, 255, .2);
+      --scrollbar-color: var(--folders-sidebar-divider);
     }
   }
 
@@ -126,6 +97,11 @@
 
     @include hover() {
       background: var(--folders-sidebar-background-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--folders-sidebar-item-focus-color);
+      outline-offset: -2px;
     }
 
     &-icon {
@@ -159,16 +135,9 @@
       right: 10px;
       font-size: var(--font-size-12);
       line-height: 18px !important;
-      // box-shadow: 0 0 0 1px var(--folders-sidebar-background-hover);
       transition: none !important;
       pointer-events: none;
-      background-color: var(--white);
-      color: rgba(0, 0, 0, 0.5);
-
-      &.badge-gray {
-        color: rgba(0, 0, 0, 0.5);
-        background-color: rgba(255, 255, 255, 0.5);
-      }
+      box-shadow: 0 0 0 2px var(--folders-sidebar-surface);
     }
 
     &-name {
@@ -188,19 +157,22 @@
     }
 
     &--selected {
+      background-color: var(--folders-sidebar-item-selected-background);
       color: var(--folders-sidebar-item-selected-color);
+
+      @include hover() {
+        background-color: var(--folders-sidebar-item-selected-background);
+      }
     }
   }
 
   &__menu-button {
     &.is-first {
-      border-top-left-radius: inherit;
-      border-top-right-radius: inherit;
+      border-start-start-radius: inherit;
     }
 
     &.is-last {
-      border-bottom-left-radius: inherit;
-      border-bottom-right-radius: inherit;
+      border-end-start-radius: inherit;
     }
 
     .folders-sidebar__folder-item-icon {
@@ -225,8 +197,8 @@
   &__add-folders-button {
     position: absolute;
     top: calc(var(--offset) * 1px);
-    right: 0;
-    transform: translate(100%, -50%);
+    inset-inline-end: 0;
+    transform: translate(calc(100% * var(--reflect)), -50%);
 
     display: none;
     flex-direction: column;
@@ -236,17 +208,14 @@
 
     width: 4.5rem;
     height: 5.5rem;
-    border-top-right-radius: $border-radius;
-    border-bottom-right-radius: $border-radius;
-
-    mask-image: url('/assets/img/add-chats-to-folder-shape.svg');
+    border-inline-start: 1px solid var(--folders-sidebar-divider);
+    background-color: var(--folders-sidebar-surface);
 
     font-size: 10px;
     line-height: 12px;
     font-weight: var(--font-weight-bold);
 
-    color: #aaaaaa;
-    border-left: 1px solid rgba(0, 0, 0, 0.1);
+    color: var(--folders-sidebar-item-color);
 
     transition: opacity .2s;
 
@@ -254,6 +223,11 @@
 
     @include hover() {
       background: var(--folders-sidebar-background-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--folders-sidebar-item-focus-color);
+      outline-offset: -2px;
     }
 
     :has(#column-left.is-collapsed:not(.has-open-tabs)) & {
@@ -269,4 +243,3 @@
     }
   }
 }
-

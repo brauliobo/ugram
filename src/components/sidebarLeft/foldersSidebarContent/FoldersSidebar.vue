@@ -34,14 +34,11 @@ const scrolledEnd = ref(true);
 const menuIcon: Icon = 'menu';
 const equalizerIcon: Icon = 'equalizer';
 const plusIcon = getIconContent('plus');
+const menuName = 'Open menu';
+const foldersName = I18n.format('Filters', true);
 const addFoldersName = I18n.format('ChatList.Filter.Include.AddChat', true);
 let mounted = false;
 let addFoldersRippleDispose: (() => void) | undefined;
-
-const backgroundClass = computed(() => ({
-  'folders-sidebar__background--no-gradient': !props.state.hasGradient,
-  'folders-sidebar__background--dark-pattern': props.state.isDarkPattern
-}));
 
 const scrollableClass = computed(() => ({
   'scrollable-y-bordered': true,
@@ -88,6 +85,12 @@ function updateCanShowAddFolders() {
 function updateScrollableState() {
   updateScrollEdges();
   updateCanShowAddFolders();
+}
+
+function handleAddFoldersKeydown(event: KeyboardEvent) {
+  if(event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  emit('add-folders', props.state.selectedFolderId);
 }
 
 async function syncMountState() {
@@ -139,13 +142,14 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 template(v-if="state.visible")
-  .folders-sidebar__background(:class="backgroundClass")
+  .folders-sidebar__background(aria-hidden="true")
     canvas.folders-sidebar__background-gradient(ref="backgroundCanvas")
-    .folders-sidebar__background-tint
 
   FolderItem.folders-sidebar__menu-button.is-first(
     :icon="menuIcon"
     :notifications="{count: state.allNotificationsCount, muted: false}"
+    :aria-label="menuName"
+    :title="menuName"
     @element-mounted="menuButton = $event"
   )
 
@@ -168,13 +172,20 @@ template(v-if="state.visible")
       v-if="canShowAddFolders"
       ref="addFoldersButton"
       :style="addFoldersStyle"
+      :aria-label="addFoldersName"
+      :title="addFoldersName"
+      role="button"
+      tabindex="0"
       @click="emit('add-folders', state.selectedFolderId)"
+      @keydown="handleAddFoldersKeydown"
     )
       span.folders-sidebar__add-folders-button-icon.tgico {{ plusIcon }}
       .folders-sidebar__add-folders-button-name {{ addFoldersName }}
 
   FolderItem.folders-sidebar__menu-button.is-last(
     :icon="equalizerIcon"
+    :aria-label="foldersName"
+    :title="foldersName"
     @click="emit('open-folders')"
   )
 </template>
