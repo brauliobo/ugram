@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
     toastNew: vi.fn(),
     createPopupTsx: vi.fn()
 }));
-vi.mock('@stores/foldersSidebar', () => ({
+vi.mock('@helpers/solid/foldersSidebar', () => ({
     useIsSidebarCollapsed: () => [() => mocks.collapsed]
 }));
 vi.mock('@lib/rootScope', () => ({

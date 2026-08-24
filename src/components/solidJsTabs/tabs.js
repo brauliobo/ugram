@@ -15,7 +15,7 @@ import { scaffoldVueTab } from '@components/vueTabs/scaffoldVueTab';
 import { scaffoldVueTabEventable } from '@components/vueTabs/scaffoldVueTabEventable';
 import { SuperTabProvider } from '@components/solidJsTabs/superTabProvider';
 import rootScope from '@lib/rootScope';
-import useHasFoldersSidebar from '@stores/foldersSidebar';
+import useHasFoldersSidebar from '@helpers/solid/foldersSidebar';
 import { getChatInviteLinksInitArgs } from '@components/sidebarRight/tabs/chatInviteLinkShared';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import { deleteFolder as deleteEditFolder, getEditFolderInitArgs } from '@components/sidebarLeft/tabs/editFolderShared';

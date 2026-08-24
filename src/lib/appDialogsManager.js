@@ -94,7 +94,7 @@ import { unwrap } from 'solid-js/store';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import { renderPendingSuggestion } from '@components/sidebarLeft/pendingSuggestion';
 import { renderNewAuthorization } from '@components/sidebarLeft/newAuthorization';
-import { useHasFolders } from '@stores/foldersSidebar';
+import { useHasFolders } from '@helpers/solid/foldersSidebar';
 import { useAppState } from '@stores/appState';
 import { BADGE_TRANSITION_TIME } from '@components/autonomousDialogList/constants';
 import { AutonomousDialogList } from '@components/autonomousDialogList/dialogs';

@@ -16,9 +16,11 @@ import FolderItem from '@components/sidebarLeft/foldersSidebarContent/FolderItem
 import Sortable from '@helpers/dom/sortable';
 import {getMiddleware} from '@helpers/middleware';
 import {createFolderReorderController} from '@components/folderReorderController';
+import useFoldersSidebar from '@/vue/composables/useFoldersSidebar';
 const props = defineProps({
     state: {type: Object, required: true}
 });
+const {foldersSidebarShown} = useFoldersSidebar();
 const emit = defineEmits(['folder-click', 'folder-order-preview', 'folder-order-commit', 'add-folders', 'open-folders', 'mounted', 'unmounted']);
 const backgroundCanvas = ref();
 const scrollable = ref();
@@ -114,7 +116,7 @@ function createReorderController() {
 function setupSortable() {
     sortableMiddleware === null || sortableMiddleware === void 0 ? void 0 : sortableMiddleware.destroy();
     sortableMiddleware = undefined;
-    if(!props.state.visible || !scrollable.value)
+    if(!foldersSidebarShown.value || !scrollable.value)
         return;
     sortableMiddleware = getMiddleware();
     const element = scrollable.value;
@@ -136,7 +138,7 @@ function setupSortable() {
 function syncMountState() {
     return __awaiter(this, void 0, void 0, function* () {
         yield nextTick();
-        const shouldMount = !!props.state.visible && !!backgroundCanvas.value && !!scrollable.value;
+        const shouldMount = foldersSidebarShown.value && !!backgroundCanvas.value && !!scrollable.value;
         if(shouldMount && !mounted) {
             mounted = true;
             emit('mounted', {
@@ -150,7 +152,7 @@ function syncMountState() {
         }
     });
 }
-watch(() => props.state.visible, () => __awaiter(void 0, void 0, void 0, function* () {
+watch(foldersSidebarShown, () => __awaiter(void 0, void 0, void 0, function* () {
     yield syncMountState();
     yield nextTick();
     setupSortable();
@@ -186,7 +188,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-template(v-if="state.visible")
+template(v-if="foldersSidebarShown")
   .folders-sidebar__background(aria-hidden="true")
     canvas.folders-sidebar__background-gradient(ref="backgroundCanvas")
 

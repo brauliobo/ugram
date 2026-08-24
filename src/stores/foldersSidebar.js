@@ -1,110 +1,168 @@
-import { createEffect, createMemo, createRoot, createSignal } from 'solid-js';
-import { ScreenSize, useMediaSizes } from '@helpers/mediaSizes';
-import { setFoldersSidebarShown } from '@helpers/updateColumnWidths';
+import {getResponsiveScreen, RESPONSIVE_BREAKPOINTS} from '@config/responsive';
+import {bindActiveWindowListener, getAppWindow} from '@helpers/appWindow';
+import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import {setFoldersSidebarShown as updateFoldersSidebarWidth} from '@helpers/updateColumnWidths';
+
 const UGRAM_SWIFT_PRESENTATION_CLASS = 'is-ugram-ux-swift';
+
 export function shouldShowFoldersSidebar(hasFoldersSidebar, isSwiftPresentation, isMobile, isLessThanFloatingLeftSidebar) {
-    const forceForSwiftDesktop = isSwiftPresentation && !isMobile && !isLessThanFloatingLeftSidebar;
-    return (hasFoldersSidebar || forceForSwiftDesktop) && !isLessThanFloatingLeftSidebar;
+  const forceForSwiftDesktop = isSwiftPresentation && !isMobile && !isLessThanFloatingLeftSidebar;
+  return (hasFoldersSidebar || forceForSwiftDesktop) && !isLessThanFloatingLeftSidebar;
 }
-// RAW user preference (mirrors settings.tabsInSidebar): whether the user has
-// the folders sidebar turned ON. Independent of viewport — it stays true even
-// when the panel is hidden because the window is too narrow. This is NOT "is
-// the panel on screen right now"; for that use useFoldersSidebarShown(), which
-// gates this by width. Reach for the RAW value only when you genuinely mean the
-// preference (e.g. a setting toggle), not the on-screen state.
-const hasFoldersSidebarSignal = createRoot(() => {
-    const [hasFoldersSidebar, setHasFoldersSidebar] = createSignal(false);
-    return [hasFoldersSidebar, setHasFoldersSidebar];
-});
+
+function areSameSnapshot(previous, next) {
+  const previousKeys = Object.keys(previous);
+  const nextKeys = Object.keys(next);
+  return previousKeys.length === nextKeys.length && previousKeys.every((key) => previous[key] === next[key]);
+}
+
+function createFieldAccessor(source, key) {
+  const accessor = createSnapshotAccessor(source, (snapshot) => snapshot[key]);
+  const subscribe = accessor.subscribe;
+  accessor.subscribe = (listener) => {
+    let previous = accessor();
+    return subscribe((next) => {
+      if(previous === next) {
+        return;
+      }
+
+      previous = next;
+      listener(next);
+    });
+  };
+  return accessor;
+}
+
+export function createFoldersSidebarSource(options = {}) {
+  const rootElement = options.rootElement || document.documentElement;
+  const body = options.body || document.body;
+  const getViewportWidth = options.getViewportWidth || (() => getAppWindow().innerWidth);
+  const subscribeViewport = options.subscribeViewport || ((listener) => bindActiveWindowListener((win) => win, 'resize', listener));
+  const setFoldersSidebarShown = options.setFoldersSidebarShown || updateFoldersSidebarWidth;
+  const createMutationObserver = options.createMutationObserver || ((listener) => new MutationObserver(listener));
+  const observable = createObservableSnapshot({}, {equals: areSameSnapshot});
+
+  const getViewportSnapshot = () => {
+    const width = getViewportWidth();
+    const responsiveScreen = getResponsiveScreen(width);
+    return {
+      isLessThanFloatingLeftSidebar: width <= RESPONSIVE_BREAKPOINTS.floatingSidebarMax,
+      isMobile: responsiveScreen === 'mobile',
+      responsiveScreen
+    };
+  };
+
+  const derive = (snapshot) => ({
+    ...snapshot,
+    foldersSidebarShown: shouldShowFoldersSidebar(
+      snapshot.hasFoldersSidebar,
+      snapshot.isSwiftPresentation,
+      snapshot.isMobile,
+      snapshot.isLessThanFloatingLeftSidebar
+    )
+  });
+  const syncPresentation = (snapshot) => {
+    body.classList.toggle('has-folders-sidebar', snapshot.foldersSidebarShown);
+    setFoldersSidebarShown(snapshot.foldersSidebarShown);
+
+    const hasHorizontal = (!snapshot.isSidebarCollapsed || snapshot.responsiveScreen === 'mobile') &&
+      !snapshot.foldersSidebarShown;
+    body.classList.toggle('has-horizontal-folders', snapshot.hasFolders && hasHorizontal);
+    body.classList.toggle('has-vertical-folders', snapshot.hasFolders && !hasHorizontal);
+  };
+  const setSnapshot = (next) => {
+    const current = observable.getSnapshot();
+    const updated = derive(typeof next === 'function' ? next(current) : next);
+    if(areSameSnapshot(current, updated)) {
+      return false;
+    }
+
+    syncPresentation(updated);
+    return observable.setSnapshot(updated);
+  };
+  const setField = (key, next) => setSnapshot((snapshot) => ({
+    ...snapshot,
+    [key]: typeof next === 'function' ? next(snapshot[key]) : next
+  }));
+  const syncViewport = () => setSnapshot((snapshot) => ({
+    ...snapshot,
+    ...getViewportSnapshot()
+  }));
+  const syncSwiftPresentation = () => setField(
+    'isSwiftPresentation',
+    rootElement.classList.contains(UGRAM_SWIFT_PRESENTATION_CLASS)
+  );
+
+  const initialSnapshot = derive({
+    foldersSidebarShown: false,
+    hasFolders: false,
+    hasFoldersSidebar: false,
+    hasOpenLeftTabs: false,
+    isLeftSearchActive: false,
+    isSidebarCollapsed: false,
+    isSwiftPresentation: rootElement.classList.contains(UGRAM_SWIFT_PRESENTATION_CLASS),
+    ...getViewportSnapshot()
+  });
+  observable.setSnapshot(initialSnapshot);
+  syncPresentation(initialSnapshot);
+
+  const unsubscribeViewport = subscribeViewport(syncViewport);
+  const mutationObserver = createMutationObserver(syncSwiftPresentation);
+  mutationObserver.observe(rootElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
+  return {
+    destroy() {
+      unsubscribeViewport();
+      mutationObserver.disconnect();
+    },
+    getSnapshot: observable.getSnapshot,
+    setHasFolders: (next) => setField('hasFolders', next),
+    setHasFoldersSidebar: (next) => setField('hasFoldersSidebar', next),
+    setHasOpenLeftTabs: (next) => setField('hasOpenLeftTabs', next),
+    setIsLeftSearchActive: (next) => setField('isLeftSearchActive', next),
+    setIsSidebarCollapsed: (next) => setField('isSidebarCollapsed', next),
+    subscribe: observable.subscribe
+  };
+}
+
+const foldersSidebarSource = createFoldersSidebarSource();
+
+function createAccessorPair(key, setter) {
+  return [createFieldAccessor(foldersSidebarSource, key), setter];
+}
+
+const hasFoldersSidebar = createAccessorPair('hasFoldersSidebar', foldersSidebarSource.setHasFoldersSidebar);
+const foldersSidebarShown = createAccessorPair('foldersSidebarShown');
+const hasFolders = createAccessorPair('hasFolders', foldersSidebarSource.setHasFolders);
+const isSidebarCollapsed = createAccessorPair('isSidebarCollapsed', foldersSidebarSource.setIsSidebarCollapsed);
+const hasOpenLeftTabs = createAccessorPair('hasOpenLeftTabs', foldersSidebarSource.setHasOpenLeftTabs);
+const isLeftSearchActive = createAccessorPair('isLeftSearchActive', foldersSidebarSource.setIsLeftSearchActive);
+
 export default function useHasFoldersSidebar() {
-    return hasFoldersSidebarSignal;
+  return hasFoldersSidebar;
 }
-;
-const isSwiftPresentationSignal = createRoot(() => {
-    const [isSwiftPresentation, setIsSwiftPresentation] = createSignal(document.documentElement.classList.contains(UGRAM_SWIFT_PRESENTATION_CLASS));
-    const observer = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(() => {
-        setIsSwiftPresentation(document.documentElement.classList.contains(UGRAM_SWIFT_PRESENTATION_CLASS));
-    });
-    observer === null || observer === void 0 ? void 0 : observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class']
-    });
-    return [isSwiftPresentation];
-});
-// Derived: whether the folders sidebar is ACTUALLY visible — the RAW preference
-// or the Swift desktop presentation, gated by a viewport wide enough to fit it
-// (the panel is hidden by SCSS at <=925px). This is what UI should key off of
-// when it cares about the on-screen panel. It is also the single source for the
-// `body.has-folders-sidebar` class and updateColumnWidths' reserved-space math,
-// so all three stay in sync.
-const foldersSidebarShownSignal = createRoot(() => {
-    const [hasFoldersSidebar] = hasFoldersSidebarSignal;
-    const [isSwiftPresentation] = isSwiftPresentationSignal;
-    const mediaSizes = useMediaSizes();
-    const shown = createMemo(() => shouldShowFoldersSidebar(hasFoldersSidebar(), isSwiftPresentation(), mediaSizes.isMobile, mediaSizes.isLessThanFloatingLeftSidebar));
-    createEffect(() => {
-        const visible = shown();
-        document.body.classList.toggle('has-folders-sidebar', visible);
-        setFoldersSidebarShown(visible);
-    });
-    return [shown];
-});
+
 export function useFoldersSidebarShown() {
-    return foldersSidebarShownSignal;
+  return foldersSidebarShown;
 }
-const hasFoldersSignal = createRoot(() => {
-    const [hasFolders, setHasFolders] = createSignal(false);
-    return [hasFolders, setHasFolders];
-});
+
 export function useHasFolders() {
-    return hasFoldersSignal;
+  return hasFolders;
 }
-const isSidebarCollapsedSignal = createRoot(() => {
-    const [isSidebarCollapsed, setIsSidebarCollapsed] = createSignal(false);
-    return [isSidebarCollapsed, setIsSidebarCollapsed];
-});
+
 export function useIsSidebarCollapsed() {
-    return isSidebarCollapsedSignal;
+  return isSidebarCollapsed;
 }
-// Whether something is open inside the left sidebar (a tab — settings,
-// archive, etc., search input focused, or a forum). Mirrors the
-// `has-open-tabs` class on `#column-left`; pushed in from
-// AppSidebarLeft.onSomethingOpenInsideChange so reactive consumers (e.g.
-// the collapsed-search-trigger button) can drive their visibility from a
-// signal instead of CSS selectors that combine three sidebar classes.
-const hasOpenLeftTabsSignal = createRoot(() => {
-    const [hasOpenLeftTabs, setHasOpenLeftTabs] = createSignal(false);
-    return [hasOpenLeftTabs, setHasOpenLeftTabs];
-});
+
 export function useHasOpenLeftTabs() {
-    return hasOpenLeftTabsSignal;
+  return hasOpenLeftTabs;
 }
-// Whether the left sidebar's search input is focused / search panel is open.
-// Drives the burger element's "back-arrow vs menu icon" state via a Solid
-// effect so the class wiring stays in one place — combined with
-// useHasFoldersSidebar, which pins the back state on permanently when the
-// folders panel provides the main menu trigger.
-const isLeftSearchActiveSignal = createRoot(() => {
-    const [isLeftSearchActive, setIsLeftSearchActive] = createSignal(false);
-    return [isLeftSearchActive, setIsLeftSearchActive];
-});
+
 export function useIsLeftSearchActive() {
-    return isLeftSearchActiveSignal;
+  return isLeftSearchActive;
 }
-createRoot(() => {
-    const [hasFolders] = hasFoldersSignal;
-    const [foldersSidebarShown] = foldersSidebarShownSignal;
-    const [isSidebarCollapsed] = isSidebarCollapsedSignal;
-    const mediaSizes = useMediaSizes();
-    createEffect(() => {
-        const hasFolders$ = hasFolders();
-        // Folders render as horizontal tabs unless the vertical panel is actually
-        // shown. Swift desktop is therefore vertical even when the stored
-        // `tabsInSidebar` preference is false.
-        const hasHorizontal = (!isSidebarCollapsed() || mediaSizes.activeScreen < ScreenSize.medium) &&
-            !foldersSidebarShown();
-        const hasVertical = !hasHorizontal;
-        document.body.classList.toggle('has-horizontal-folders', hasFolders$ && hasHorizontal);
-        document.body.classList.toggle('has-vertical-folders', hasFolders$ && hasVertical);
-    });
-});
+
+export {foldersSidebarSource};

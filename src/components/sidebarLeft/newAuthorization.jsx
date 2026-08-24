@@ -21,7 +21,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {I18n, i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {hideToast, toast, toastNew} from '@components/toast';
-import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
+import {useIsSidebarCollapsed} from '@helpers/solid/foldersSidebar';
 import unconfirmedAuthorizations from '@stores/unconfirmedAuthorizations';
 import {createEffect, createSignal, onCleanup, Show} from 'solid-js';
 import {render} from 'solid-js/web';

@@ -25,7 +25,7 @@ import I18n, {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import useBotConnectionReviews from '@stores/chatAutomation';
-import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
+import {useIsSidebarCollapsed} from '@helpers/solid/foldersSidebar';
 import {createEffect, createMemo, createSignal, Show} from 'solid-js';
 import {render} from 'solid-js/web';
 function BotConnectionReviewSuggestion() {
