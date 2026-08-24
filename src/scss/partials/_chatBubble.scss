@@ -1078,7 +1078,7 @@
 
   .document {
     &-name {
-      font-size: var(--messages-text-size);
+      font-size: calc(var(--messages-text-size) + 1px);
     }
 
     &-size {
@@ -1192,7 +1192,7 @@
   }
 
   .message {
-    font-size: var(--messages-text-size);
+    font-size: calc(var(--messages-text-size) + 1px);
     margin: $message-padding-top $message-padding-horizontal $message-padding-bottom;
     max-width: 100%;
     color: var(--primary-text-color);
@@ -3607,6 +3607,15 @@
   }
 
   &.forwarded {
+    .bubble-content-wrapper,
+    .bubble-content,
+    .message,
+    .name,
+    .attachment,
+    .document-wrapper {
+      max-width: 100%;
+    }
+
     .name {
       color: var(--message-out-primary-color);
     }
