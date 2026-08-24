@@ -1,5 +1,5 @@
-import { expect, test } from './fixtures';
-test('renders recent forum topics in order and refreshes unread state', async ({ page, runtimeErrors }) => {
+import { expect, test } from './authenticatedFixtures';
+test('renders recent forum topics in order and refreshes unread state', async ({ authenticatedPage: page, runtimeErrors }) => {
     await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
     await page.evaluate(async (modulePath) => {
         const { mountRecentForumTopicsE2E } = await import(modulePath);
