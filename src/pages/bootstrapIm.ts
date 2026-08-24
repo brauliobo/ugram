@@ -12,7 +12,7 @@ let bootstrapped = false;
  * Procedural replacement for the legacy `pageIm` `Page` instance.
  *
  * Marks the user as signed-in, shows the `#page-chats` container, kicks off
- * `appDialogsManager`, and tears down any active `<AuthCardsHost>`.
+ * `appDialogsManager`, and tears down any active Vue auth host.
  *
  * Idempotent — calling it twice (e.g. once from inside the auth flow on success,
  * once from `src/index.ts` on a directly-signed-in boot) is a no-op the second

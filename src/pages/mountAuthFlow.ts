@@ -1,5 +1,5 @@
-import {mountVue} from '@/vue/bootstrap';
 import AuthFlowHost from '@/vue/auth/AuthFlowHost.vue';
+import {mountVue} from '@/vue/bootstrap';
 import {authStateToCardSpec, getAuthTestCardSpec} from '@/vue/auth/authState';
 import type {MountAuthFlowState} from '@/vue/auth/authState';
 import {navigateAuth} from '@/pages/authFlow';
