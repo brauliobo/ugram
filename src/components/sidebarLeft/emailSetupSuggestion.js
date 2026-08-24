@@ -1,7 +1,7 @@
 import { showEmailSetupPopup } from '@components/popups/emailSetup';
 import { toastNew } from '@components/toast';
 import rootScope from '@lib/rootScope';
-import { usePendingSuggestions } from '@stores/promo';
+import { usePendingSuggestions } from '@hooks/usePromo';
 import { createEffect } from 'solid-js';
 const EMAIL_SETUP_KEY = 'SETUP_LOGIN_EMAIL';
 const EMAIL_SETUP_KEY_NOSKIP = 'SETUP_LOGIN_EMAIL_NOSKIP';

@@ -26,7 +26,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {useAppState} from '@stores/appState';
 import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
-import {useDismissedSuggestions, usePendingSuggestions, usePromoDataLoaded} from '@stores/promo';
+import {useDismissedSuggestions, usePendingSuggestions, usePromoDataLoaded} from '@hooks/usePromo';
 import {createEffect, createMemo, createResource, createSignal, onCleanup, onMount, Show} from 'solid-js';
 const BIRTHDAY_CONTACTS_TODAY_SUGGESTION_KEY = 'BIRTHDAY_CONTACTS_TODAY';
 const BIRTHDAY_SETUP_SUGGESTION_KEY = 'BIRTHDAY_SETUP';

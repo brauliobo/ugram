@@ -1,34 +1,72 @@
-import { createMemo, createRoot, createSignal } from 'solid-js';
+import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import rootScope from '@lib/rootScope';
-import { createStore, reconcile } from 'solid-js/store';
-const [promoData, setPromoData] = createStore({
-    pendingSuggestions: [],
-    dismissedSuggestions: []
-});
-const [promoDataLoaded, setPromoDataLoaded] = createRoot(() => createSignal(false));
-let _loaded = false;
-function loadPromoData() {
-    if (!_loaded) {
-        _loaded = true;
-        rootScope.addEventListener('promo_data_update', (data) => {
-            setPromoData(reconcile(data));
-            setPromoDataLoaded(true);
-        });
-        rootScope.managers.appPromoManager.getPromoData().then((data) => {
-            setPromoData(reconcile(data));
-            setPromoDataLoaded(true);
-        }).catch(() => { });
+
+const equalSets = (left, right) => {
+  if(left === right) {
+    return true;
+  }
+
+  return left.size === right.size && [...left].every((value) => right.has(value));
+};
+
+export function createPromoStore(options) {
+  const pendingSuggestionsSource = createObservableSnapshot(new Set(), {equals: equalSets});
+  const dismissedSuggestionsSource = createObservableSnapshot(new Set(), {equals: equalSets});
+  const promoDataLoadedSource = createObservableSnapshot(false);
+  const pendingSuggestions = createSnapshotAccessor(pendingSuggestionsSource);
+  const dismissedSuggestions = createSnapshotAccessor(dismissedSuggestionsSource);
+  const promoDataLoaded = createSnapshotAccessor(promoDataLoadedSource);
+  let started = false;
+  let updateVersion = 0;
+
+  const applyPromoData = (data) => {
+    pendingSuggestionsSource.setSnapshot(new Set(data.pendingSuggestions));
+    dismissedSuggestionsSource.setSnapshot(new Set(data.dismissedSuggestions));
+    promoDataLoadedSource.setSnapshot(true);
+  };
+
+  const start = () => {
+    if(started) {
+      return;
     }
+
+    started = true;
+    options.subscribe((data) => {
+      ++updateVersion;
+      applyPromoData(data);
+    });
+
+    const requestVersion = updateVersion;
+    void options.getPromoData().then((data) => {
+      if(requestVersion === updateVersion) {
+        applyPromoData(data);
+      }
+    }).catch(() => {});
+  };
+
+  return {
+    usePendingSuggestions() {
+      start();
+      return pendingSuggestions;
+    },
+    useDismissedSuggestions() {
+      start();
+      return dismissedSuggestions;
+    },
+    usePromoDataLoaded() {
+      start();
+      return promoDataLoaded;
+    }
+  };
 }
-export function usePendingSuggestions() {
-    loadPromoData();
-    return createMemo(() => new Set(promoData.pendingSuggestions));
-}
-export function useDismissedSuggestions() {
-    loadPromoData();
-    return createMemo(() => new Set(promoData.dismissedSuggestions));
-}
-export function usePromoDataLoaded() {
-    loadPromoData();
-    return promoDataLoaded;
-}
+
+const promoStore = createPromoStore({
+  getPromoData: () => rootScope.managers.appPromoManager.getPromoData(),
+  subscribe(listener) {
+    rootScope.addEventListener('promo_data_update', listener);
+  }
+});
+
+export const usePendingSuggestions = promoStore.usePendingSuggestions;
+export const useDismissedSuggestions = promoStore.useDismissedSuggestions;
+export const usePromoDataLoaded = promoStore.usePromoDataLoaded;
