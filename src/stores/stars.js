@@ -1,74 +1,152 @@
-import { batch, createMemo, createReaction, createRoot, createSignal, onCleanup } from 'solid-js';
-import useDynamicCachedValue from '@helpers/solid/useDynamicCachedValue';
-import rootScope from '@lib/rootScope';
-import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import bigInt from 'big-integer';
-const [stars, setStars] = createSignal();
-const [reservedStars, setReservedStars] = createSignal(0);
-const [tonBalance, setTonBalance] = createSignal();
-const [reservedTonBalance, setReservedTonBalance] = createSignal(0);
-const [hasTonTransactions, setHasTonTransactions] = createSignal(false);
-const fetchStars = () => rootScope.managers.appPaymentsManager.getStarsStatus(true).then((starsStatus) => setStars(formatStarsAmount(starsStatus.balance)));
-const fetchTonBalance = () => rootScope.managers.appPaymentsManager.getStarsStatusTon(true).then((starsStatus) => {
-    batch(() => {
-        setTonBalance(starsStatus.balance.amount);
-        setHasTonTransactions((hasTransactions) => { var _a; return hasTransactions || !!((_a = starsStatus.history) === null || _a === void 0 ? void 0 : _a.length); });
-    });
+import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
+import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import rootScope from '@lib/rootScope';
+
+const createBalanceAccessor = (source, ton) => createSnapshotAccessor(source, ({balance, reserved}) => {
+  if(balance === undefined) {
+    return undefined;
+  }
+
+  return ton ? bigInt(balance).minus(reserved).toString() : +balance - reserved;
 });
-export function prefetchStars(middleware) {
-    return createRoot((dispose) => {
-        middleware.onClean(dispose);
-        const stars = useStars();
-        if (stars() !== undefined) {
-            return stars();
+
+export function createStarsStore(options) {
+  const starsSource = createObservableSnapshot({balance: undefined, reserved: 0});
+  const tonSource = createObservableSnapshot({balance: undefined, reserved: 0});
+  const hasTonTransactionsSource = createObservableSnapshot(false);
+  const stars = createBalanceAccessor(starsSource, false);
+  const tonBalance = createBalanceAccessor(tonSource, true);
+  const hasTonTransactions = createSnapshotAccessor(hasTonTransactionsSource);
+  let started = false;
+  let starsRequested = false;
+  let tonRequested = false;
+  let starsVersion = 0;
+  let tonVersion = 0;
+  let unsubscribe;
+
+  const getSource = (ton) => ton ? tonSource : starsSource;
+  const updateBalance = (ton, balance, fulfilledReservedStars = 0) => {
+    getSource(ton).setSnapshot((current) => ({
+      balance,
+      reserved: fulfilledReservedStars ? Math.max(0, current.reserved - fulfilledReservedStars) : current.reserved
+    }));
+
+    if(ton) {
+      hasTonTransactionsSource.setSnapshot(true);
+    }
+  };
+
+  const onBalance = ({balance, fulfilledReservedStars, ton}) => {
+    if(ton) {
+      ++tonVersion;
+    }
+    else {
+      ++starsVersion;
+    }
+
+    updateBalance(ton, balance, fulfilledReservedStars);
+  };
+
+  const start = () => {
+    if(started) {
+      return;
+    }
+
+    started = true;
+    unsubscribe = options.subscribe(onBalance);
+  };
+
+  const fetchStars = () => {
+    if(starsRequested) {
+      return;
+    }
+
+    starsRequested = true;
+    const requestVersion = starsVersion;
+    void options.getStarsStatus().then((starsStatus) => {
+      if(requestVersion === starsVersion) {
+        updateBalance(false, options.formatStarsAmount(starsStatus.balance));
+      }
+    }).catch(() => {});
+  };
+
+  const fetchTonBalance = () => {
+    if(tonRequested) {
+      return;
+    }
+
+    tonRequested = true;
+    const requestVersion = tonVersion;
+    void options.getStarsStatusTon().then((starsStatus) => {
+      if(requestVersion !== tonVersion) {
+        return;
+      }
+
+      tonSource.setSnapshot((current) => ({
+        balance: starsStatus.balance.amount,
+        reserved: current.reserved
+      }));
+      hasTonTransactionsSource.setSnapshot(!!starsStatus.history?.length);
+    }).catch(() => {});
+  };
+
+  const useStars = (ton = false) => {
+    start();
+    (ton ? fetchTonBalance : fetchStars)();
+    return ton ? tonBalance : stars;
+  };
+
+  const setReservedStars = (nextReserved) => {
+    starsSource.setSnapshot((current) => ({
+      ...current,
+      reserved: typeof nextReserved === 'function' ? nextReserved(current.reserved) : nextReserved
+    }));
+  };
+
+  const prefetchStars = (middleware) => {
+    const balance = useStars();
+    if(balance() !== undefined) {
+      return balance();
+    }
+
+    return new Promise((resolve) => {
+      const unsubscribeBalance = balance.subscribe((nextBalance) => {
+        if(nextBalance === undefined) {
+          return;
         }
-        return new Promise((resolve) => {
-            createReaction(() => resolve(stars()))(stars);
-        });
+
+        unsubscribeBalance();
+        resolve(nextBalance);
+      });
+      middleware.onClean(unsubscribeBalance);
     });
-}
-export { hasTonTransactions, setReservedStars };
-let cached;
-let cachedTon;
-function _useStars(ton) {
-    if (ton && cachedTon) {
-        return cachedTon;
+  };
+
+  return {
+    hasTonTransactions,
+    prefetchStars,
+    setReservedStars,
+    useStars,
+    dispose() {
+      unsubscribe?.();
+      unsubscribe = undefined;
+      started = false;
     }
-    else if (!ton && cached) {
-        return cached;
-    }
-    return useDynamicCachedValue(() => _useStars.name + (ton ? 'ton' : ''), () => {
-        (ton ? fetchTonBalance : fetchStars)();
-        const handler = ({ balance, fulfilledReservedStars, ton }) => {
-            batch(() => {
-                (ton ? setTonBalance : setStars)(balance);
-                if (ton)
-                    setHasTonTransactions(true);
-                if (fulfilledReservedStars)
-                    (ton ? setReservedTonBalance : setReservedStars)(prev => Math.max(0, prev - fulfilledReservedStars));
-            });
-        };
-        rootScope.addEventListener('stars_balance', handler);
-        // const interval = setInterval(() => {
-        //   fetchStars();
-        // }, 60e3);
-        onCleanup(() => {
-            // clearInterval(interval);
-            rootScope.removeEventListener('stars_balance', handler);
-        });
-        // return stars;
-        return createMemo(() => {
-            if (ton) {
-                return bigInt(tonBalance()).minus(reservedTonBalance()).toString();
-            }
-            return +stars() - +reservedStars();
-        });
-    })();
+  };
 }
-// * cache once and for all
-export default function useStars(ton = false) {
-    if (ton) {
-        return cachedTon !== null && cachedTon !== void 0 ? cachedTon : (cachedTon = createRoot(() => _useStars(ton)));
-    }
-    return cached !== null && cached !== void 0 ? cached : (cached = createRoot(() => _useStars(ton)));
-}
+
+const starsStore = createStarsStore({
+  formatStarsAmount,
+  getStarsStatus: () => rootScope.managers.appPaymentsManager.getStarsStatus(true),
+  getStarsStatusTon: () => rootScope.managers.appPaymentsManager.getStarsStatusTon(true),
+  subscribe(listener) {
+    rootScope.addEventListener('stars_balance', listener);
+    return () => rootScope.removeEventListener('stars_balance', listener);
+  }
+});
+
+export const hasTonTransactions = starsStore.hasTonTransactions;
+export const prefetchStars = starsStore.prefetchStars;
+export const setReservedStars = starsStore.setReservedStars;
+export default starsStore.useStars;
