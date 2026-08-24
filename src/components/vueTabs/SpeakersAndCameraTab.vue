@@ -4,6 +4,7 @@ import type {Authorization} from '@layer';
 import type {LangPackKey} from '@lib/langPack';
 import {mountVue, type VueMountHandle} from '@/vue';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
+import type {MicrophoneLevelMeterOptions} from '@/vue/call/microphoneLevelMeterController';
 import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import acquireStream, {type StreamAcquisition} from '@lib/calls/helpers/acquireStream';
@@ -43,7 +44,7 @@ const previewStream = shallowRef<MediaStream>();
 const previewError = ref<string>();
 const videoElement = ref<HTMLVideoElement>();
 const microphoneMeterHost = ref<HTMLDivElement>();
-const microphoneMeterProps = reactive<{deviceId?: string}>({deviceId: undefined});
+const microphoneMeterOptions = reactive<MicrophoneLevelMeterOptions>({deviceId: undefined});
 let cameraAcquisition: StreamAcquisition | undefined;
 let microphoneMeterMount: VueMountHandle | undefined;
 let cameraStarted = false;
@@ -225,16 +226,16 @@ async function startCameraPreview() {
 function mountMicrophoneMeter() {
   if(!microphoneMeterHost.value) return;
 
-  microphoneMeterProps.deviceId = state.microphoneId || undefined;
+  microphoneMeterOptions.deviceId = state.microphoneId || undefined;
   microphoneMeterMount = mountVue({
     component: MicrophoneLevelMeter,
     target: microphoneMeterHost.value,
-    props: microphoneMeterProps
+    props: {options: microphoneMeterOptions}
   });
 }
 
 watch(() => state.microphoneId, () => {
-  microphoneMeterProps.deviceId = state.microphoneId || undefined;
+  microphoneMeterOptions.deviceId = state.microphoneId || undefined;
 });
 
 watch(() => state.cameraId, () => {

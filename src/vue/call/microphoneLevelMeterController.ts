@@ -1,6 +1,11 @@
 import getAudioConstraints from '@lib/calls/helpers/getAudioConstraints';
 import acquireStream, {type StreamAcquisition} from '@lib/calls/helpers/acquireStream';
 
+export type MicrophoneLevelMeterOptions = {
+  deviceId?: string,
+  height?: number
+};
+
 export type MicrophoneLevelMeterControllerOptions = {
   setAmplitude: (amplitude: number) => void,
   setError: (error: string | undefined) => void,

@@ -1,6 +1,7 @@
 import {reactive} from 'vue';
 import {mountVue, type VueMountHandle} from '@/vue';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
+import type {MicrophoneLevelMeterOptions} from '@/vue/call/microphoneLevelMeterController';
 
 type FakeTrack = {
   stopped: boolean,
@@ -91,7 +92,7 @@ export function mountMicrophoneLevelMeterE2E() {
     value: (id: number) => pendingFrames.delete(id)
   });
 
-  const props = reactive<{deviceId?: string}>({deviceId: 'mic-a'});
+  const options = reactive<MicrophoneLevelMeterOptions>({deviceId: 'mic-a'});
   const host = document.createElement('div');
   host.id = 'microphone-level-meter-e2e-host';
   host.dataset.vueMountOwner = 'microphone-level-meter-e2e';
@@ -99,7 +100,7 @@ export function mountMicrophoneLevelMeterE2E() {
   const mountHandle: VueMountHandle = mountVue({
     component: MicrophoneLevelMeter,
     target: host,
-    props
+    props: {options}
   });
 
   const restore = () => {
@@ -128,7 +129,7 @@ export function mountMicrophoneLevelMeterE2E() {
       }
     },
     setDevice(deviceId: string) {
-      props.deviceId = deviceId;
+      options.deviceId = deviceId;
     },
     getState() {
       return {
