@@ -122,6 +122,12 @@ import confirmationPopup from '@components/confirmationPopup';
 import ListenerSetter from '@helpers/listenerSetter';
 import type PopupPeer from '@components/popups/peer';
 import {toastNew} from '@components/toast';
+import {
+  getForumTopicNavigationTarget,
+  projectRecentForumTopics,
+  renderRecentForumTopics,
+  type RecentForumTopics
+} from '@components/wrappers/recentForumTopics';
 
 
 export const DIALOG_LIST_ELEMENT_TAG = 'A';
@@ -149,6 +155,8 @@ export type DialogDom = {
   containerEl: HTMLElement,
   listEl: HTMLElement,
   subtitleEl: HTMLElement,
+  recentTopicsSpan?: HTMLElement,
+  recentTopicsRenderKey?: string,
   mutedIcon?: HTMLElement,
 
   titleWrapOptions?: WrapSomethingOptions;
@@ -2214,7 +2222,14 @@ export class AppDialogsManager {
 
       const isForum = !!elem.querySelector('.is-forum');
       if(isForum && !e.shiftKey && !lastMsgId) {
-        this.toggleForumTabByPeerId(peerId, undefined, false);
+        const forumTabPromise = this.toggleForumTabByPeerId(peerId, undefined, false);
+        if(!mediaSizes.isLessThanFloatingLeftSidebar) {
+          forumTabPromise.then(async() => {
+            const recentTopics = await this.getRecentForumTopics(peerId);
+            const targetThreadId = getForumTopicNavigationTarget(threadId, recentTopics);
+            return appImManager.setInnerPeer({peerId, threadId: targetThreadId});
+          });
+        }
         return;
       }
 
@@ -2379,6 +2394,7 @@ export class AppDialogsManager {
     subtitlePeerId?: PeerId,
     isRestricted?: boolean,
     isSensitive?: boolean
+    recentTopicsKey?: string
   }) {
     const {lastMessage, draftMessage} = options;
     const message = lastMessage as Message.message;
@@ -2393,6 +2409,7 @@ export class AppDialogsManager {
       options.subtitlePeerId,
       options.isRestricted,
       options.isSensitive,
+      options.recentTopicsKey,
       draftMessage?.date,
       draftMessage?.message,
       lastMessage?._,
@@ -2409,6 +2426,60 @@ export class AppDialogsManager {
       (messageMedia as MessageMedia.messageMediaPhoto)?.ttl_seconds,
       message?.message
     ].join('\x01');
+  }
+
+  private async getRecentForumTopics(peerId: PeerId): Promise<RecentForumTopics | undefined> {
+    if(
+      mediaSizes.isLessThanFloatingLeftSidebar ||
+      !apiManagerProxy.isForum(peerId) ||
+      apiManagerProxy.isBotforum(peerId)
+    ) {
+      return;
+    }
+
+    const dialogs = await this.managers.dialogsStorage.getFolderDialogs(peerId, true);
+    const topics = dialogs.filter(isForumTopic);
+    return projectRecentForumTopics(topics, (topic) => {
+      return apiManagerProxy.getMessageByPeer(peerId, topic.top_message)?.date || topic.date;
+    });
+  }
+
+  private async setRecentForumTopics(
+    dialogElement: DialogElement,
+    recentTopics: RecentForumTopics | undefined,
+    middleware: ReturnType<typeof middlewarePromise>,
+    isCurrent: () => boolean
+  ) {
+    const {dom} = dialogElement;
+    const renderKey = recentTopics?.key;
+    if(dom.recentTopicsRenderKey === renderKey) {
+      return;
+    }
+
+    dom.recentTopicsRenderKey = renderKey;
+    dom.recentTopicsSpan?.remove();
+    dom.recentTopicsSpan = undefined;
+    dom.listEl.classList.remove('with-midtitle');
+
+    if(!recentTopics?.topics.length || !isCurrent()) {
+      return;
+    }
+
+    const line = await renderRecentForumTopics({
+      topics: recentTopics.topics,
+      middleware,
+      wrapMiddleware: dialogElement.middlewareHelper.get()
+    });
+    if(!line || !isCurrent()) {
+      return;
+    }
+
+    const midtitle = document.createElement('div');
+    midtitle.className = 'row-midtitle dialog-recent-topics';
+    midtitle.replaceChildren(...line.childNodes);
+    dialogElement.container.insertBefore(midtitle, dom.subtitleEl);
+    dom.recentTopicsSpan = midtitle;
+    dom.listEl.classList.add('with-midtitle');
   }
 
   private async setLastMessage({
@@ -2447,6 +2518,13 @@ export class AppDialogsManager {
     const {deferred: promise, middleware} = setPromiseMiddleware(dom, 'setLastMessagePromise');
 
     const {draftMessage, lastMessage} = this.getLastMessageForDialog(dialog, _lastMessage);
+    const recentTopics = await middleware(this.getRecentForumTopics(peerId));
+    const isCurrent = () => dom.setLastMessagePromise === promise;
+    if(!isCurrent()) {
+      return;
+    }
+
+    await this.setRecentForumTopics(dialogElement, recentTopics, middleware, isCurrent);
 
     const isSearch = setUnread !== null && !setUnread;
     // * do not uncomment `setUnread` - unsetTyping right after this call will interrupt setting unread badges
@@ -2466,7 +2544,8 @@ export class AppDialogsManager {
       noForwardIcon,
       subtitlePeerId,
       isRestricted,
-      isSensitive
+      isSensitive,
+      recentTopicsKey: recentTopics?.key
     });
     // * the key is dropped for the whole render and only restored once the new
     // * subtitle is in the DOM, so a render interrupted by the middleware can

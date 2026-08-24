@@ -210,6 +210,7 @@ ul.chatlist {
         //background: var(--light-secondary-text-color);
 
         .row-subtitle,
+        .dialog-recent-topics,
         .row-title,
         .dialog-subtitle-badge-pinned,
         //.user-title:after,
@@ -277,6 +278,49 @@ ul.chatlist {
         .peer-typing-container {
           --color: #fff;
         }
+      }
+
+      .dialog-recent-topics {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        color: var(--secondary-text-color);
+        font-size: var(--font-size-14);
+        line-height: 20px;
+      }
+
+      .dialog-recent-topic {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        flex: 0 1 auto;
+
+        &.is-unread {
+          color: var(--primary-text-color);
+          font-weight: var(--font-weight-bold);
+        }
+
+        .topic-icon {
+          flex: 0 0 auto;
+          width: 20px;
+          height: 20px;
+          margin-inline-end: .25rem;
+          overflow: hidden;
+        }
+      }
+
+      .dialog-recent-topic-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .dialog-recent-topics-separator {
+        flex: 0 0 auto;
+        color: var(--secondary-text-color);
       }
     }
   }

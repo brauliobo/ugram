@@ -165,18 +165,25 @@ export class AutonomousDialogList extends AutonomousDialogListBase<Dialog> {
       this.updateDialog(dialog);
     });
 
-    this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+    this.listenerSetter.add(rootScope)('dialogs_multiupdate', async(dialogs) => {
       if(!this.isActive) {
         return;
       }
 
       for(const [peerId, {dialog, topics}] of dialogs) {
-        if(!isDialog(dialog)) {
+        if(isDialog(dialog)) {
+          this.updateDialog(dialog);
+          this.appDialogsManager.processContact?.(peerId.toPeerId());
           continue;
         }
 
-        this.updateDialog(dialog);
-        this.appDialogsManager.processContact?.(peerId.toPeerId());
+        if(topics?.size) {
+          const parentDialog = await this.managers.dialogsStorage.getDialogOnly(peerId);
+          if(parentDialog) {
+            this.updateDialog(parentDialog);
+            this.appDialogsManager.processContact?.(peerId.toPeerId());
+          }
+        }
       }
     });
 
