@@ -80,7 +80,13 @@
     }
 
     &-saved {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
       font-size: calc(30px / var(--multiplier)) !important; // ! IMPORTANT IS TEMPORARY
+      line-height: 1 !important;
     }
 
     &-reply_filled {
@@ -341,6 +347,11 @@
   &-75 {
     --size: 75px;
     --multiplier: .72;
+  }
+
+  &-72 {
+    --size: 72px;
+    --multiplier: .75;
   }
 
   &-76 {

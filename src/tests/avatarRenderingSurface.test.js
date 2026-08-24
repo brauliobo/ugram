@@ -17,4 +17,16 @@ describe('avatar rendering surface', () => {
         expect(avatarStyleSource).toContain('&-icon {');
         expect(avatarStyleSource).toContain('font-size: calc(32px / var(--multiplier));');
     });
+    it('centers only the Saved Messages icon across the full avatar', () => {
+        const savedRule = avatarStyleSource.slice(
+            avatarStyleSource.indexOf('&-saved {'),
+            avatarStyleSource.indexOf('&-reply_filled {')
+        );
+        expect(savedRule).toContain('display: inline-flex;');
+        expect(savedRule).toContain('align-items: center;');
+        expect(savedRule).toContain('justify-content: center;');
+        expect(savedRule).toContain('width: 100%;');
+        expect(savedRule).toContain('height: 100%;');
+        expect(savedRule).toContain('line-height: 1 !important;');
+    });
 });

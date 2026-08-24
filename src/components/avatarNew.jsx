@@ -429,8 +429,8 @@ export const AvatarNew = (props) => {
                 thumbElement = thumbImage = document.createElement('img');
                 thumbImage.className = 'avatar-photo avatar-photo-thumbnail';
                 const url = getPreviewURLFromBytes(photo.stripped_thumb);
-                renderThumbPromise = renderImageFromUrlPromise(thumbImage, url, props.useCache, props.processImageOnLoad).then(() => {
-                    if(media() || !middleware()) {
+                renderThumbPromise = renderImageFromUrlPromise(thumbImage, url, props.useCache, props.processImageOnLoad).then((rendered) => {
+                    if(!rendered || media() || !middleware()) {
                         return;
                     }
                     _setThumb(thumbElement);
@@ -458,18 +458,28 @@ export const AvatarNew = (props) => {
         // promises — chat opening (bubbleGroups.createAvatar), the media viewer and
         // profile avatars all await readyThumbPromise, so leaving it pending blocks
         // them — and swallow the rejection so it doesn't surface as unhandled.
-        const renderPromise = callbackify(loadPromise, (url) => {
-            const result = renderImageFromUrl(image, url, undefined, useCache, props.processImageOnLoad);
-            callbackify(result, callback);
-            return result instanceof Promise ? result : Promise.resolve(result);
-        }).then(() => true, () => {
+        const settleFailedRender = () => {
             if(middleware()) {
                 setReady(true);
                 readyPromise.resolve();
                 readyThumbPromise.resolve();
             }
             return false;
-        });
+        };
+        const renderPromise = callbackify(loadPromise, (url) => {
+            const result = renderImageFromUrl(image, url, undefined, useCache, props.processImageOnLoad);
+            return callbackify(result, (rendered) => {
+                if(rendered) {
+                    callback();
+                }
+                return rendered;
+            });
+        }).then((rendered) => {
+            if(rendered) {
+                return true;
+            }
+            return settleFailedRender();
+        }, settleFailedRender);
         // After the static image loads, if the photo has a video variant, lazily
         // load and overlay the looping muted video. Played in the profile (isBig)
         // and in opted-in surfaces (chat list / topbar via withVideoAvatar), but
@@ -788,7 +798,7 @@ export const AvatarNew = (props) => {
       {icon() && Icon(icon(), 'avatar-icon', 'avatar-icon-' + icon())}
       {thumb()}
       {media()}
-      {abbreviature() && <span class="avatar-abbreviation">{abbreviature()}</span>}
+      {abbreviature() && !thumb() && !media() && <span class="avatar-abbreviation">{abbreviature()}</span>}
       {video()}
       {isSubscribed() && currencyStarIcon({class: 'avatar-star', stroke: true})}
       {autoDeletePeriod() && (<div class="avatar-auto-delete-timer">

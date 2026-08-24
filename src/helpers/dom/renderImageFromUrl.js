@@ -15,19 +15,23 @@ export default function renderImageFromUrl(elem, url, callback, useCache, proces
     useCache !== null && useCache !== void 0 ? useCache : (useCache = processImageOnLoad === undefined);
     if (!url) {
         console.error('renderImageFromUrl: no url?', elem, url);
-        callback === null || callback === void 0 ? void 0 : callback();
-        return;
+        callback === null || callback === void 0 ? void 0 : callback(false);
+        return false;
     }
     const isVideo = elem instanceof HTMLVideoElement;
     if (isVideo || (useCache && hasLoadedURL(url))) {
         set(elem, url);
-        if (callback) {
-            if (isVideo) {
-                return onMediaLoad(elem).then(callback);
-            }
-            callback();
+        if (isVideo) {
+            return onMediaLoad(elem).then(() => {
+                callback === null || callback === void 0 ? void 0 : callback(true);
+                return true;
+            }, () => {
+                callback === null || callback === void 0 ? void 0 : callback(false);
+                return false;
+            });
         }
-        return;
+        callback === null || callback === void 0 ? void 0 : callback(true);
+        return true;
     }
     const isImage = elem instanceof HTMLImageElement;
     const loader = isImage ? elem : new Image();
@@ -38,21 +42,22 @@ export default function renderImageFromUrl(elem, url, callback, useCache, proces
         }
         finishLoadedURLLoad(load, true);
         processImageOnLoad === null || processImageOnLoad === void 0 ? void 0 : processImageOnLoad(loader);
-        callback === null || callback === void 0 ? void 0 : callback();
+        callback === null || callback === void 0 ? void 0 : callback(true);
+        return true;
     };
     const onError = (err) => {
         finishLoadedURLLoad(load, false);
         if (!err.message.includes('cannot be decoded')) {
             console.error('Render image from url failed:', err, url, loader, err.message, loader.naturalWidth);
         }
-        callback === null || callback === void 0 ? void 0 : callback();
+        callback === null || callback === void 0 ? void 0 : callback(false);
+        return false;
     };
     loader.decoding = 'async';
     loader.src = url;
     return loader.decode().then(onLoad, onError);
 }
 export function renderImageFromUrlPromise(elem, url, useCache, processImageOnLoad) {
-    return new Promise((resolve) => {
-        renderImageFromUrl(elem, url, resolve, useCache, processImageOnLoad);
-    });
+    const result = renderImageFromUrl(elem, url, undefined, useCache, processImageOnLoad);
+    return result instanceof Promise ? result : Promise.resolve(result);
 }
