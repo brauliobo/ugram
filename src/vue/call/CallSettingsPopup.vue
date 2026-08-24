@@ -1,0 +1,265 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+import type {AppSettingsAdapter, RootScopeEventSource} from '@/vue/adapters';
+import {
+  createAdapterLifecycle,
+  createAppSettingsAdapter,
+  createI18nAdapter
+} from '@/vue/adapters';
+import type {LangPackKey} from '@lib/langPack';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
+import rootScope from '@lib/rootScope';
+import {IS_NOISE_SUPPRESSION_SUPPORTED} from '@lib/calls/p2P/utils';
+import CallCameraSection from '@/vue/call/CallCameraSection.vue';
+import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
+import type {MicrophoneLevelMeterOptions} from '@/vue/call/microphoneLevelMeterController';
+import {showCallDevicePicker, type CallDevicePicker} from '@/vue/call/callDevicePicker';
+import {
+  createCallSettingsController,
+  createCallSettingsState,
+  type CallSettingsController,
+  type CallSettingsMediaDevices,
+  type CallSettingsPopupOptions,
+  type ToggleGroupCallSettings
+} from '@components/call/callSettingsController';
+
+import '@components/call/settingsPopup.scss';
+
+const props = defineProps<{
+  options: CallSettingsPopupOptions,
+  onClose: () => void,
+  settingsAdapter?: AppSettingsAdapter,
+  eventSource?: RootScopeEventSource,
+  mediaDevices?: CallSettingsMediaDevices,
+  toggleGroupCallSettings?: ToggleGroupCallSettings,
+  showDevicePicker?: CallDevicePicker
+}>();
+
+const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const i18nAdapter = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const state = reactive(createCallSettingsState(props.options, settingsAdapter.getSnapshot()));
+const languageVersion = ref(0);
+const microphoneMeterOptions = reactive<MicrophoneLevelMeterOptions>({
+  deviceId: state.microphoneId || undefined
+});
+
+const controller: CallSettingsController = createCallSettingsController({
+  options: props.options,
+  state,
+  settingsAdapter,
+  eventSource: props.eventSource || rootScope,
+  mediaDevices: props.mediaDevices,
+  lifecycle,
+  toggleGroupCallSettings: props.toggleGroupCallSettings || (
+    (id, settings) => rootScope.managers.appGroupCallsManager.toggleGroupCallSettings(id, settings)
+  )
+});
+
+i18nAdapter.subscribe(() => {
+  languageVersion.value += 1;
+}, lifecycle);
+
+function t(key: LangPackKey) {
+  languageVersion.value;
+  return i18nAdapter.t(key);
+}
+
+function getChecked(event: Event) {
+  return (event.currentTarget as HTMLInputElement).checked;
+}
+
+const isGroupCall = computed(() => props.options.mode === 'groupCall');
+const canManage = computed(() => props.options.mode === 'groupCall' && props.options.canManage);
+const speakerLabel = computed(() => controller.getDeviceLabel(
+  'audiooutput',
+  state.speakerId,
+  t('CallSettings.DeviceDefault')
+));
+const microphoneLabel = computed(() => controller.getDeviceLabel(
+  'audioinput',
+  state.microphoneId,
+  t('CallSettings.DeviceDefault')
+));
+
+function openSpeakerPicker() {
+  showCallDevicePicker({
+    kind: 'audiooutput',
+    currentId: state.speakerId,
+    titleLangKey: 'CallSettings.Speakers',
+    onPick: (deviceId) => controller.setDevice('speaker', deviceId),
+    onStaleCurrentId: () => controller.clearDevice('speaker')
+  }, props.showDevicePicker);
+}
+
+function openMicrophonePicker() {
+  showCallDevicePicker({
+    kind: 'audioinput',
+    currentId: state.microphoneId,
+    titleLangKey: 'CallSettings.Microphone',
+    onPick: (deviceId) => controller.setDevice('microphone', deviceId),
+    onStaleCurrentId: () => controller.clearDevice('microphone')
+  }, props.showDevicePicker);
+}
+
+async function shareInviteLink() {
+  if(props.options.mode !== 'groupCall') return;
+
+  const {instance} = props.options;
+  const {appGroupCallsManager, appProfileManager} = rootScope.managers;
+  let link: string;
+  try {
+    link = await appGroupCallsManager.exportGroupCallInvite(instance.id, true);
+  } catch(error) {
+    try {
+      link = await appProfileManager.getChatInviteLink(instance.chatId);
+    } catch(fallbackError) {
+      console.error('share invite: both exports failed', error, fallbackError);
+      toastNew({langPackKey: 'Error.AnError'});
+      return;
+    }
+  }
+
+  const {default: shareUrlToPeers} = await import('@components/popups/shareUrl');
+  shareUrlToPeers({
+    url: link,
+    multiSelect: true,
+    toastKey: 'InviteLinkSentSingle',
+    toastKeyForMany: 'InviteLinkSentMany'
+  });
+}
+
+function endCall() {
+  if(props.options.mode === 'groupCall') {
+    const {instance} = props.options;
+    if(canManage.value) {
+      props.onClose();
+      void import('@components/confirmationPopup').then(({default: confirmationPopup}) => confirmationPopup({
+        titleLangKey: 'VoiceChat.End.Title',
+        descriptionLangKey: 'VoiceChat.End.Text',
+        className: 'popup-end-video-chat',
+        checkbox: {text: 'VoiceChat.End.Third'},
+        button: {
+          langKey: 'VoiceChat.End.OK',
+          isDanger: true
+        }
+      })).then((discard) => {
+        instance.hangUp(!!discard);
+      }).catch(() => {});
+    } else {
+      instance.hangUp(false);
+      props.onClose();
+    }
+    return;
+  }
+
+  props.options.instance.hangUp('phoneCallDiscardReasonHangup');
+  props.onClose();
+}
+
+onMounted(() => {
+  controller.start();
+});
+
+onBeforeUnmount(() => controller.dispose());
+
+watch(() => state.microphoneId, (deviceId) => {
+  microphoneMeterOptions.deviceId = deviceId || undefined;
+});
+</script>
+
+<template lang="pug">
+div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="isGroupCall ? 'group' : 'p2p'")
+  .call-settings-popup-section(v-if="isGroupCall && canManage" data-testid="call-settings-join-muted-section")
+    .sidebar-left-section-container
+      .sidebar-left
+        .sidebar-left-section
+          .sidebar-left-section-content
+            label.row.no-subtitle.hover-effect(data-testid="call-settings-join-muted")
+              .row-title-row.row-row
+                .row-title {{ t('CallSettings.MuteNewParticipants') }}
+                .row-title.row-title-right
+                  label.checkbox-field.checkbox-field-toggle
+                    input.checkbox-field-input(
+                      type="checkbox"
+                      :checked="state.joinMuted"
+                      :aria-label="t('CallSettings.MuteNewParticipants')"
+                      @change="controller.toggleJoinMuted(getChecked($event))"
+                    )
+                    .checkbox-toggle
+                      .checkbox-toggle-circle
+
+  .call-settings-popup-section(data-testid="call-settings-devices-section")
+    .sidebar-left-section-container
+      .sidebar-left
+        .sidebar-left-section
+          .sidebar-left-section-content
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+              type="button"
+              data-testid="call-settings-speakers"
+              @click="openSpeakerPicker"
+            )
+              .row-title-row.row-row
+                .row-title {{ t('CallSettings.Speakers') }}
+                .row-title.row-title-right.row-title-right-secondary {{ speakerLabel }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('speaker') }}
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+              type="button"
+              data-testid="call-settings-microphone"
+              @click="openMicrophonePicker"
+            )
+              .row-title-row.row-row
+                .row-title {{ t('CallSettings.Microphone') }}
+                .row-title.row-title-right.row-title-right-secondary {{ microphoneLabel }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('microphone') }}
+            .call-settings-popup-meter-wrap(data-testid="call-settings-microphone-meter")
+              MicrophoneLevelMeter(:options="microphoneMeterOptions")
+            label.row.no-subtitle.hover-effect(v-if="IS_NOISE_SUPPRESSION_SUPPORTED" data-testid="call-settings-noise-suppression")
+              .row-title-row.row-row
+                .row-title {{ t('CallSettings.NoiseSuppression') }}
+                .row-title.row-title-right
+                  label.checkbox-field.checkbox-field-toggle
+                    input.checkbox-field-input(
+                      type="checkbox"
+                      :checked="state.noiseSuppression"
+                      :aria-label="t('CallSettings.NoiseSuppression')"
+                      @change="controller.toggleNoiseSuppression(getChecked($event))"
+                    )
+                    .checkbox-toggle
+                      .checkbox-toggle-circle
+
+  CallCameraSection(
+    :settings-adapter="settingsAdapter"
+    :media-devices="mediaDevices"
+    :show-device-picker="showDevicePicker"
+  )
+
+  .call-settings-popup-section(v-if="isGroupCall" data-testid="call-settings-invite-section")
+    .sidebar-left-section-container
+      .sidebar-left
+        .sidebar-left-section
+          .sidebar-left-section-content
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+              type="button"
+              data-testid="call-settings-share-invite"
+              @click="shareInviteLink"
+            )
+              .row-title-row.row-row
+                .row-title {{ t('CallSettings.ShareInviteLink') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('forward') }}
+
+  .call-settings-popup-section(data-testid="call-settings-end-section")
+    .sidebar-left-section-container
+      .sidebar-left
+        .sidebar-left-section
+          .sidebar-left-section-content
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-danger-effect(
+              type="button"
+              data-testid="call-settings-end"
+              @click="endCall"
+            )
+              .row-title-row.row-row
+                .row-title.danger {{ t(isGroupCall ? 'CallSettings.EndVideoChat' : 'CallSettings.EndCall') }}
+              span.row-icon.tgico.danger(aria-hidden="true") {{ getIconContent('stop') }}
+</template>
