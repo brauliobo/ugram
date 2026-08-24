@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_PATH = path.join(ROOT, 'tmp', 'electron-dev.json');
 const PREFERRED_PORT = Number(process.env.ELECTRON_DEV_PORT || 18180);
+const CONTROL_ENABLED = process.argv.includes('--control');
 
 function canListen(port) {
   return new Promise((resolve) => {
@@ -125,7 +126,10 @@ async function main() {
   await writeState({port, vitePid: vite.pid});
   await waitForServer(url);
 
-  const electron = spawnChild('pnpm', ['exec', 'electron', '.'], {ELECTRON_DEV_SERVER_URL: url});
+  const electron = spawnChild('pnpm', ['exec', 'electron', '.'], {
+    ELECTRON_DEV_SERVER_URL: url,
+    UGRAM_ELECTRON_DEV_CONTROL: CONTROL_ENABLED ? '1' : '0'
+  });
   children.push(electron);
   await writeState({port, vitePid: vite.pid, electronPid: electron.pid});
 

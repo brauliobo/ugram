@@ -3,6 +3,7 @@ const path            = require('node:path');
 const {pathToFileURL} = require('node:url');
 
 const {app, BrowserWindow, ipcMain, net, protocol, shell} = require('electron');
+const {startDevControl} = require('./devControl');
 const {
   getMacOSTitlebarDragRegionStyle,
   getMainWindowOptions,
@@ -13,6 +14,9 @@ const {
 const APP_PROTOCOL   = 'ugram';
 const DEV_SERVER_URL = process.env.ELECTRON_DEV_SERVER_URL || 'http://localhost:8080';
 const LOAD_FROM_DIST = process.env.ELECTRON_LOAD_DIST === '1';
+const DEV_CONTROL_ENABLED = process.env.UGRAM_ELECTRON_DEV_CONTROL === '1';
+const DEV_CONTROL_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
+  path.join(__dirname, '..', 'tmp', 'electron-dev-control.json');
 
 protocol.registerSchemesAsPrivileged([{
   scheme:     APP_PROTOCOL,
@@ -157,7 +161,11 @@ async function createMainWindow() {
 
   await mainWindow.loadURL(url);
   showWindow(mainWindow);
+
+  return mainWindow;
 }
+
+let devControl;
 
 app.whenReady().then(async() => {
   if(!isDev) {
@@ -170,13 +178,25 @@ app.whenReady().then(async() => {
   });
   registerWindowShellIpc(ipcMain, BrowserWindow);
 
-  await createMainWindow();
+  const mainWindow = await createMainWindow();
+
+  devControl = await startDevControl({
+    isPackaged:      app.isPackaged,
+    loadFromDist:    LOAD_FROM_DIST,
+    explicitEnabled: DEV_CONTROL_ENABLED,
+    metadataPath:    DEV_CONTROL_METADATA_PATH,
+    getWindow:       () => mainWindow.isDestroyed() ? BrowserWindow.getAllWindows()[0] : mainWindow
+  });
 
   app.on('activate', () => {
     if(BrowserWindow.getAllWindows().length === 0) {
       createMainWindow();
     }
   });
+});
+
+app.on('before-quit', () => {
+  devControl?.close().catch((error) => console.warn('Failed to stop development control:', error));
 });
 
 app.on('window-all-closed', () => {
