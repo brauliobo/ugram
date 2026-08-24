@@ -332,9 +332,29 @@ export const AppQuickReactionTab =
 
 
 export const AppStickersAndEmojiTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'StickersName',
-    getComponentModule: () => import('../sidebarLeft/tabs/stickersAndEmoji')
+    getComponentModule: () => import('../vueTabs/StickersAndEmojiTab.vue'),
+    getComponentProps: function() {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          openQuickReaction: () => {
+            this.slider.createTab(AppQuickReactionTab).open();
+          }
+        }
+      };
+    },
+    onOpenAfterTimeout: function() {
+      this.container.classList.add('stickers-emoji-container');
+    },
+    onClose: function() {
+      this.container.classList.remove('stickers-emoji-container');
+    }
   });
 
 
