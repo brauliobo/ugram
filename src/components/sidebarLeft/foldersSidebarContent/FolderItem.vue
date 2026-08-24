@@ -122,7 +122,7 @@ div.folders-sidebar__folder-item(
     :dont-animate="item?.dontAnimate"
     @fail="iconFailed = true"
   )
-  span.folders-sidebar__folder-item-icon(v-else) {{ iconContent }}
+  span.folders-sidebar__folder-item-icon.tgico(v-else) {{ iconContent }}
   div.folders-sidebar__folder-item-name(v-if="hasTitle" ref="titleElement")
   div.folders-sidebar__folder-item-badge.badge.badge-18(
     v-if="itemState.hasNotifications && notifications"
