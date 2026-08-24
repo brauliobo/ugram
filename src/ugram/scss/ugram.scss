@@ -1,3 +1,149 @@
+@use "../../scss/shared" as *;
+
+html.is-ugram-ux-swift {
+  --ugram-shell-divider: var(--ugram-ux-shell-divider, var(--border-color));
+  --ugram-shell-window-background: var(--ugram-ux-shell-background, var(--surface-color));
+  --ugram-shell-sidebar-background: var(--ugram-ux-shell-sidebar-surface, var(--surface-color));
+  --ugram-shell-pane-background: var(--ugram-ux-shell-detail-surface, var(--surface-color));
+  --ugram-shell-control-radius: var(--ugram-ux-menu-radius, .625rem);
+  --ugram-shell-toolbar-height: var(--ugram-ux-shell-toolbar-height, 3.25rem);
+  --sidebar-surface-color: var(--ugram-ux-shell-sidebar-surface, var(--surface-color));
+  --sidebar-divider-color: var(--ugram-ux-shell-divider, var(--border-color));
+  --sidebar-item-color: var(--secondary-text-color);
+  --sidebar-item-selected-color: var(--primary-color);
+  --sidebar-item-selected-background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
+  --sidebar-item-hover-background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
+
+  font-family: var(--ugram-ux-shell-font-family, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif);
+
+  .page-chats {
+    background-color: var(--ugram-shell-window-background);
+  }
+
+  #main-columns {
+    background-color: var(--ugram-shell-pane-background);
+  }
+
+  .chat-input-container,
+  .chat-input-main,
+  .topbar,
+  .topbar-floating-plates,
+  .pinned-container {
+    width: var(--detail-chrome-width, var(--chat-width));
+    max-width: 100%;
+  }
+
+  .bubbles-inner {
+    max-width: calc(var(--message-reading-width, var(--chat-width)) - var(--chat-bubbles-padding) * 2);
+  }
+
+  .topbar {
+    min-height: var(--ugram-shell-toolbar-height) !important;
+    height: var(--ugram-shell-toolbar-height) !important;
+    max-width: none;
+    border-radius: 0;
+    box-shadow: none;
+    border-block-end: 1px solid var(--ugram-shell-divider);
+    background-color: var(--ugram-shell-sidebar-background) !important;
+    padding-inline: .75rem !important;
+    -webkit-app-region: drag;
+  }
+
+  .topbar > *,
+  .topbar .btn-icon,
+  .topbar .btn-menu-toggle,
+  .topbar .chat-info-container,
+  #column-left .sidebar-header > *,
+  #folders-sidebar .folders-sidebar__folder-item {
+    -webkit-app-region: no-drag;
+  }
+
+  .topbar-floating-plates {
+    top: var(--ugram-shell-toolbar-height);
+    max-width: none;
+    gap: 0;
+    border-radius: 0;
+    box-shadow: none;
+    border-block-end: 1px solid var(--ugram-shell-divider);
+    background-color: var(--ugram-shell-divider);
+  }
+
+  .pinned-container {
+    border-radius: 0;
+    padding-inline: .75rem;
+    background-color: var(--ugram-shell-sidebar-background) !important;
+  }
+
+  .chat-input-main {
+    max-width: none !important;
+  }
+
+  .chat-input-wrapper {
+    max-width: none;
+    border-radius: 0;
+    box-shadow: none;
+    border-block-start: 1px solid var(--ugram-shell-divider);
+    background-color: var(--ugram-shell-sidebar-background);
+    padding-inline: .5rem;
+  }
+
+  .chat-input-main-container {
+    max-width: none;
+  }
+
+  .chat-input-plate {
+    border-radius: 0;
+  }
+
+  .btn-icon:focus-visible,
+  .btn-menu-toggle:focus-visible,
+  .folders-sidebar__folder-item:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+}
+
+@include respond-to(not-handhelds) {
+  html.is-ugram-ux-swift {
+    #column-left,
+    #column-right {
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    #column-left {
+      margin-block: 0;
+      border-inline-end: 1px solid var(--ugram-shell-divider);
+    }
+
+    #column-left .sidebar-header {
+      -webkit-app-region: drag;
+    }
+
+    #column-center {
+      inset-block: 0;
+    }
+
+    #column-right {
+      inset-block: 0;
+      inset-inline-end: 0;
+      border-inline-start: 1px solid var(--ugram-shell-divider);
+    }
+
+    #folders-sidebar {
+      inset-block: 0;
+      inset-inline-start: 0;
+      border-radius: 0;
+      border-inline-end: 1px solid var(--ugram-shell-divider);
+      background: var(--ugram-shell-sidebar-background);
+    }
+
+    .chat-input-main {
+      inset-inline: 0;
+    }
+  }
+}
+
 html.ugram-ux-streamer {
   .peer-title,
   .user-title,
