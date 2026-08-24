@@ -1,0 +1,287 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {render} from 'solid-js/web';
+import type {Authorization, ConnectedBot} from '@layer';
+import ButtonIcon from '@components/buttonIcon';
+import ButtonMenuToggle from '@components/buttonMenuToggle';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import contextMenuController from '@helpers/contextMenuController';
+import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
+import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
+import lottieLoader from '@lib/lottie/lottieLoader';
+import apiManagerProxy from '@lib/apiManagerProxy';
+import PopupElement from '@components/popups';
+import PopupPremium from '@components/popups/premium';
+import PopupSendGift from '@components/popups/sendGift';
+import PopupStars from '@components/popups/stars';
+import showLogOutPopup from '@components/popups/logOut';
+import showMyQrCodePopup from '@components/popups/myQrCode';
+import showPickUserPopup from '@components/popups/pickUser';
+import PeerProfile from '@components/peerProfile';
+import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
+import rootScope from '@lib/rootScope';
+import type {LangPackKey} from '@lib/langPack';
+import {
+  createAdapterLifecycle,
+  createI18nAdapter,
+  createManagerAccess,
+  subscribeToRootScopeEvent
+} from '@/vue/adapters';
+import {
+  getActiveSessionsCount,
+  SETTINGS_NAVIGATION_ROWS,
+  shouldShowTonStars,
+  type SettingsNavigationTarget,
+  type SettingsOverviewTabBridge
+} from '@components/vueTabs/settingsModel';
+
+const props = defineProps<{
+  tab: SettingsOverviewTabBridge
+}>();
+
+const lifecycle = createAdapterLifecycle();
+const i18nAdapter = createI18nAdapter();
+const managerAccess = createManagerAccess();
+const accountManager = managerAccess.get('appAccountManager');
+const businessManager = managerAccess.get('appBusinessManager');
+const paymentsManager = managerAccess.get('appPaymentsManager');
+const languageVersion = ref(0);
+const premiumBlocked = ref(false);
+const premium = ref(rootScope.getPremium());
+const authorizations = ref<Authorization.authorization[]>();
+const connectedBot = ref<ConnectedBot.connectedBot>();
+const starsBalance = ref<number>();
+const tonBalance = ref<string>();
+const hasTonTransactions = ref(false);
+const profileHost = ref<HTMLDivElement>();
+const activeSessionsCount = computed(() => authorizations.value ? getActiveSessionsCount(authorizations.value.length, connectedBot.value) : '');
+const showTonStars = computed(() => shouldShowTonStars(hasTonTransactions.value, tonBalance.value));
+let profileDispose: (() => void) | undefined;
+let getAuthorizationsPromise: Promise<{authorizations: Authorization.authorization[]}> | undefined;
+let headerActionsHost: HTMLDivElement | undefined;
+
+function t(key: LangPackKey) {
+  languageVersion.value;
+  return i18nAdapter.t(key);
+}
+
+function handleRowKeydown(event: KeyboardEvent, action: () => void) {
+  if(event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  action();
+}
+
+function openNavigation(target: SettingsNavigationTarget) {
+  props.tab.open[target]();
+}
+
+function getAuthorizations(overwrite = false) {
+  if(getAuthorizationsPromise && !overwrite) return getAuthorizationsPromise;
+
+  const promise = getAuthorizationsPromise = accountManager.getAuthorizations();
+  void promise.finally(() => {
+    if(getAuthorizationsPromise === promise) getAuthorizationsPromise = undefined;
+  });
+  return promise;
+}
+
+async function updateActiveSessions(overwrite = false) {
+  const botPromise = businessManager.getConnectedBot(overwrite).then((bot) => {
+    connectedBot.value = bot;
+    return bot;
+  }, () => connectedBot.value);
+  const [nextAuthorizations] = await Promise.all([
+    getAuthorizations(overwrite),
+    botPromise
+  ]);
+  if(lifecycle.disposed) return;
+  authorizations.value = nextAuthorizations.authorizations;
+}
+
+async function loadStars(overwrite = false) {
+  const [starsStatus, tonStatus] = await Promise.all([
+    paymentsManager.getStarsStatus(overwrite),
+    paymentsManager.getStarsStatusTon(overwrite)
+  ]);
+  if(lifecycle.disposed) return;
+
+  starsBalance.value = Number(formatStarsAmount(starsStatus.balance));
+  tonBalance.value = String(tonStatus.balance.amount);
+  hasTonTransactions.value = hasTonTransactions.value || !!tonStatus.history?.length;
+}
+
+async function onDevicesClick() {
+  if(!authorizations.value) await updateActiveSessions();
+
+  try {
+    connectedBot.value = await businessManager.getConnectedBot(true);
+  } catch{
+    // Keep the latest event-backed snapshot while the sessions tab opens.
+  }
+
+  props.tab.open.activeSessions({
+    authorizations: authorizations.value || [],
+    connectedBot: connectedBot.value,
+    onClose: () => {
+      authorizations.value = undefined;
+      connectedBot.value = undefined;
+      void updateActiveSessions(true);
+    }
+  });
+}
+
+function onSendGiftClick() {
+  showPickUserPopup({
+    titleLangKey: 'SendGiftTo',
+    placeholder: 'Chat.Menu.SendGift',
+    selfPresence: 'SendGiftSelfCaption',
+    meAsSaved: false,
+    onSelect: (chosen) => {
+      PopupElement.createPopup(PopupSendGift, {peerId: chosen[0].peerId});
+    },
+    filterPeerTypeBy: ['isRegularUser', 'isBroadcast']
+  });
+}
+
+function mountProfile() {
+  const host = profileHost.value;
+  if(!host) return;
+
+  profileDispose = render(() => SolidJSHotReloadGuardProvider({
+    get children() {
+      return PeerProfile({
+        peerId: rootScope.myId,
+        isDialog: false,
+        scrollable: props.tab.scrollable,
+        setCollapsedOn: props.tab.container,
+        onAvatarReady: (promise) => {
+          void promise.catch((error) => console.error('Failed to load settings profile avatar', error));
+        }
+      });
+    }
+  }), host);
+}
+
+function mountHeaderActions() {
+  const qrButton = ButtonIcon('qr');
+  const editButton = ButtonIcon('edit');
+  const menuButton = ButtonMenuToggle({
+    listenerSetter: props.tab.listenerSetter,
+    direction: 'bottom-left',
+    buttons: [{
+      icon: 'logout',
+      text: 'EditAccount.Logout',
+      onClick: () => showLogOutPopup()
+    }]
+  });
+
+  headerActionsHost = document.createElement('div');
+  headerActionsHost.className = 'settings-header-actions-host';
+  headerActionsHost.dataset.vueOwnedHost = 'settings-header-actions';
+  headerActionsHost.style.display = 'contents';
+  headerActionsHost.append(qrButton, editButton, menuButton);
+  props.tab.header.append(headerActionsHost);
+  attachClickEvent(qrButton, () => void showMyQrCodePopup(), {listenerSetter: props.tab.listenerSetter});
+  attachClickEvent(editButton, props.tab.open.editProfile, {listenerSetter: props.tab.listenerSetter});
+}
+
+i18nAdapter.subscribe(() => {
+  languageVersion.value += 1;
+}, lifecycle);
+
+subscribeToRootScopeEvent('premium_toggle', (value) => {
+  premium.value = value;
+}, lifecycle);
+
+subscribeToRootScopeEvent('chat_automation_update', (bot) => {
+  connectedBot.value = bot;
+}, lifecycle);
+
+subscribeToRootScopeEvent('stars_balance', () => {
+  void loadStars();
+}, lifecycle);
+
+const isRTL = computed(() => {
+  languageVersion.value;
+  return i18nAdapter.getSnapshot().isRTL;
+});
+
+onMounted(() => {
+  props.tab.container.classList.add('settings-container');
+  mountHeaderActions();
+  mountProfile();
+  lottieLoader.loadLottieWorkers();
+  void updateActiveSessions();
+  void loadStars(true);
+  void Promise.resolve(apiManagerProxy.isPremiumPurchaseBlocked()).then((blocked) => {
+    if(!lifecycle.disposed) premiumBlocked.value = blocked;
+  });
+});
+
+onBeforeUnmount(() => {
+  contextMenuController.close();
+  profileDispose?.();
+  profileDispose = undefined;
+  props.tab.container.classList.remove('settings-container', 'profile-container');
+  headerActionsHost?.remove();
+  headerActionsHost = undefined;
+  lifecycle.dispose();
+});
+</script>
+
+<template lang="pug">
+div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr'")
+  div.settings-profile-host(data-testid="settings-profile" ref="profileHost")
+
+  .sidebar-left-section-container
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content.profile-buttons
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            data-testid="settings-row-active-sessions"
+            role="button"
+            tabindex="0"
+            @click="onDevicesClick"
+            @keydown="handleRowKeydown($event, onDevicesClick)"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('Devices') }}
+              .row-title.row-title-right.row-title-right-secondary {{ activeSessionsCount }}
+            span.row-icon.tgico.activesessions
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            v-for="row in SETTINGS_NAVIGATION_ROWS"
+            :key="row.id"
+            :data-testid="row.testId"
+            role="button"
+            tabindex="0"
+            @click="openNavigation(row.id)"
+            @keydown="handleRowKeydown($event, () => openNavigation(row.id))"
+          )
+            .row-title-row.row-row
+              .row-title {{ t(row.label) }}
+              .row-title.row-title-right.row-title-right-secondary(v-if="row.titleRight") {{ t(row.titleRight) }}
+            span.row-icon.tgico(:class="row.icon")
+
+  .sidebar-left-section-container(v-if="!premiumBlocked" data-testid="settings-premium-section")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-premium" role="button" tabindex="0" @click="PopupPremium.show()" @keydown="handleRowKeydown($event, () => PopupPremium.show())")
+            .row-title-row.row-row
+              .row-title {{ t('Premium.Boarding.Title') }}
+            span.row-icon.tgico.star.row-icon-premium-color
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="starsBalance" data-testid="settings-row-stars" role="button" tabindex="0" @click="PopupElement.createPopup(PopupStars)" @keydown="handleRowKeydown($event, () => PopupElement.createPopup(PopupStars))")
+            .row-title-row.row-row
+              .row-title {{ t('MenuTelegramStars') }}
+              .row-title.row-title-right.row-title-right-secondary {{ starsBalance }}
+            span.row-icon.tgico.star.row-icon-stars-color
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showTonStars" data-testid="settings-row-stars-ton" role="button" tabindex="0" @click="PopupElement.createPopup(PopupStars, {ton: true})" @keydown="handleRowKeydown($event, () => PopupElement.createPopup(PopupStars, {ton: true}))")
+            .row-title-row.row-row
+              .row-title {{ t('MenuTelegramStarsTon') }}
+              .row-title.row-title-right.row-title-right-secondary {{ formatNanoton(tonBalance || '0') }}
+            span.row-icon.tgico.ton
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-send-gift" role="button" tabindex="0" @click="onSendGiftClick" @keydown="handleRowKeydown($event, onSendGiftClick)")
+            .row-title-row.row-row
+              .row-title {{ t('Chat.Menu.SendGift') }}
+            span.row-icon.tgico.gift
+</template>

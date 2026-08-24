@@ -2,6 +2,8 @@ import {CancellablePromise} from '@helpers/cancellablePromise';
 import {AccountPasskeys, AccountPassword, Authorization, ChannelParticipant, Chat, ChatAdminRights, ChatParticipant, ConnectedBot, DialogFilter, ExportedChatlistInvite, GlobalPrivacySettings, Passkey, WebAuthorization} from '@layer';
 import type SidebarSlider from '@components/slider';
 import type {SliderSuperTab} from '@components/slider';
+import {SliderSuperTabEventable} from '@components/sliderTab';
+import type {SliderSuperTabConstructable} from '@components/sliderTab';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import type {MyDialogFilter} from '@lib/storages/filters';
 import {FormatterArgument, LangPackKey} from '@lib/langPack';
@@ -23,6 +25,7 @@ import type {
 } from '@components/appSelectPeers';
 import type {IsPeerType} from '@appManagers/appPeersManager';
 import type {AppChatFull} from '@appManagers/appProfileManager';
+import type {SettingsNavigationActions, SettingsOverviewTabBridge} from '@components/vueTabs/settingsModel';
 
 
 export const AppPasscodeLockTab =
@@ -226,10 +229,74 @@ export const AppSpeakersAndCameraTab =
   });
 
 
+type SettingsTabConstructor = SliderSuperTabConstructable & {
+  getInitArgs?: (fromTab: SliderSuperTab) => unknown
+};
+
+function createSettingsTabOpener(fromTab: SliderSuperTab, tabConstructor: SettingsTabConstructor) {
+  const getInitArgs = tabConstructor.getInitArgs;
+  let args = getInitArgs ? Promise.resolve(getInitArgs(fromTab)).then((value) => [value]) : undefined;
+
+  return () => {
+    void (async() => {
+      const resolvedArgs = args ? await args : [];
+      const subTab = fromTab.slider.createTab(tabConstructor);
+      subTab.open(...resolvedArgs);
+
+      if(subTab instanceof SliderSuperTabEventable && getInitArgs) {
+        subTab.eventListener.addEventListener('destroyAfter', (promise: Promise<void>) => {
+          args = promise.then(() => Promise.resolve(getInitArgs(fromTab)).then((value) => [value]));
+        });
+      }
+    })();
+  };
+}
+
+function createSettingsNavigation(fromTab: SliderSuperTab): SettingsNavigationActions {
+  return {
+    notifications: createSettingsTabOpener(fromTab, AppNotificationsTab),
+    data: createSettingsTabOpener(fromTab, AppDataAndStorageTab),
+    privacy: createSettingsTabOpener(fromTab, AppPrivacyAndSecurityTab),
+    general: createSettingsTabOpener(fromTab, AppGeneralSettingsTab),
+    ugram: createSettingsTabOpener(fromTab, AppUgramSettingsTab),
+    powerSaving: createSettingsTabOpener(fromTab, AppPowerSavingTab),
+    archive: createSettingsTabOpener(fromTab, AppArchiveSettingsTab),
+    quickReaction: createSettingsTabOpener(fromTab, AppQuickReactionTab),
+    folders: createSettingsTabOpener(fromTab, AppChatFoldersTab),
+    stickers: createSettingsTabOpener(fromTab, AppStickersAndEmojiTab),
+    speakers: createSettingsTabOpener(fromTab, AppSpeakersAndCameraTab),
+    language: createSettingsTabOpener(fromTab, AppLanguageTab),
+    keyboard: createSettingsTabOpener(fromTab, AppKeyboardShortcutsTab),
+    activeSessions: ({authorizations, connectedBot, onClose}) => {
+      const subTab = fromTab.slider.createTab(AppActiveSessionsTab);
+      subTab.eventListener.addEventListener('destroy', onClose, {once: true});
+      subTab.open({authorizations, connectedBot});
+    },
+    editProfile: () => {
+      fromTab.slider.createTab(AppEditProfileTab).open(getEditProfileInitArgs(true));
+    }
+  };
+}
+
 export const AppSettingsTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'Settings',
-    getComponentModule: () => import('../sidebarLeft/tabs/settings')
+    getComponentModule: () => import('../vueTabs/SettingsOverviewTab.vue'),
+    getComponentProps: function() {
+      const tab: SettingsOverviewTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        },
+        container: this.container,
+        scrollable: this.scrollable,
+        listenerSetter: this.listenerSetter,
+        open: createSettingsNavigation(this)
+      };
+
+      return {tab};
+    }
   });
 
 
