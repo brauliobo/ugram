@@ -28,6 +28,10 @@ test('desktop folder rail has no top menu and bottom toolbar preserves sidebar a
     await expect(menu.getByRole('button').filter({hasText: label})).toBeVisible();
   }
 
+  await menu.locator('.btn-menu-item.settings').click();
+  await expect(page.getByTestId('settings-overview')).toBeVisible();
+  await expect(page.locator('.btn-menu.active')).toHaveCount(0);
+
   expect(runtimeErrors).toEqual([]);
 });
 

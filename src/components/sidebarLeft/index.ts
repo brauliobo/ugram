@@ -697,7 +697,7 @@ export class AppSidebarLeft extends SidebarSlider {
     moreButton.title = 'More';
     moreButton.append(this.totalNotificationsCount);
     bottomBar.append(moreButton);
-    this.createToolsMenu(moreButton, {top: 8, bottom: 8});
+    this.createToolsMenu(moreButton, {top: 8, bottom: 8}, 'top-right');
 
     // The desktop rail no longer owns the account/tools menu. Keep the
     // existing header trigger for mobile and tablet layouts, but let the
@@ -731,7 +731,11 @@ export class AppSidebarLeft extends SidebarSlider {
     });
   }
 
-  public createToolsMenu(mountTo?: HTMLElement, positionPadding?: Parameters<typeof ButtonMenuToggle>[0]['positionPadding']) {
+  public createToolsMenu(
+    mountTo?: HTMLElement,
+    positionPadding?: Parameters<typeof ButtonMenuToggle>[0]['positionPadding'],
+    direction: Parameters<typeof ButtonMenuToggle>[0]['direction'] = 'bottom-right'
+  ) {
     const closeTabsBefore = async(clb: () => void) => {
       this.closeEverythingInside() && await pause(200);
 
@@ -822,7 +826,7 @@ export class AppSidebarLeft extends SidebarSlider {
     const filteredButtons = menuButtons.filter(Boolean);
     const filteredButtonsSliced = filteredButtons.slice();
     const buttonMenuToggle = ButtonMenuToggle({
-      direction: 'bottom-right',
+      direction,
       buttons: filteredButtons,
       container: mountTo,
       positionPadding,

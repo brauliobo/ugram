@@ -16,7 +16,7 @@ describe('desktop sidebar action consolidation', () => {
   it('keeps the existing tools menu reachable from the desktop bottom bar', () => {
     expect(sidebarSource).toContain('ButtonIcon(\'more\', {noRipple: true})');
     expect(sidebarSource).toContain('moreButton.dataset.testid = \'desktop-sidebar-more\'');
-    expect(sidebarSource).toContain('this.createToolsMenu(moreButton, {top: 8, bottom: 8})');
+    expect(sidebarSource).toContain('this.createToolsMenu(moreButton, {top: 8, bottom: 8}, \'top-right\')');
     expect(sidebarSource).toContain('moreButton.append(this.totalNotificationsCount)');
   });
 
