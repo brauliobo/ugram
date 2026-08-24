@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@helpers/date', () => ({
     formatDateAccordingToTodayNew: () => ({ textContent: 'Nov 14' })
 }));
-import { canRedialCall, getCallDateText, getCallDurationText, getCallIcon, getCallPresentation, getCallStatus, getCallStatusClass, startCallForPeer } from '@components/sidebarLeft/tabs/callsModel';
+import { canRedialCall, getCallDateText, getCallDateTime, getCallDurationText, getCallIcon, getCallPresentation, getCallStatus, getCallStatusClass, startCallForPeer } from '@components/sidebarLeft/tabs/callsModel';
+import {createCallsController} from '@components/sidebarLeft/tabs/callsController';
 import { createCallHistoryRequest } from '@lib/calls/callHistory';
 function callMessage(overrides = {}) {
     return Object.assign({ _: 'messageService', id: 10, date: 1700000000, peer_id: { _: 'peerUser', user_id: 42 }, pFlags: {}, action: {
@@ -47,6 +48,14 @@ describe('Calls tab model', () => {
                 reason: { _: 'phoneCallDiscardReasonMissed' }
             }
         }))).toBe('missed');
+        expect(getCallStatus(callMessage({
+            action: {
+                _: 'messageActionPhoneCall',
+                pFlags: {},
+                call_id: 1,
+                reason: { _: 'phoneCallDiscardReasonBusy' }
+            }
+        }))).toBe('Missed');
     });
     it('allows redial only for user peers', () => {
         expect(canRedialCall(callMessage())).toBe(true);
@@ -63,14 +72,33 @@ describe('Calls tab model', () => {
             }
         });
         expect(getCallIcon(message)).toBe('videocamera');
-        expect(getCallDurationText(message)).toBe('113s');
+        expect(getCallDurationText(message)).toBe('1 min 53 sec');
         expect(getCallDateText(message)).not.toContain('[object');
+        expect(getCallDateTime(message)).toBe('2023-11-14T22:13:20.000Z');
         expect(getCallPresentation(message)).toMatchObject({
             icon: 'videocamera',
             status: 'Incoming',
-            duration: '113s'
+            duration: '1 min 53 sec',
+            dateTime: '2023-11-14T22:13:20.000Z'
         });
         expect(getCallPresentation(message).date).not.toBe('');
+    });
+    it('loads once and routes picker and redial through injected dependencies', async () => {
+        const message = callMessage();
+        const getCallHistory = vi.fn().mockResolvedValue({messages: [message], isEnd: true});
+        const pickContact = vi.fn().mockResolvedValue(77..toPeerId());
+        const startCall = vi.fn();
+        const controller = createCallsController({getCallHistory, pickContact, startCall});
+        const snapshots = [];
+        const unsubscribe = controller.subscribe((state) => snapshots.push(state));
+        await controller.loadMore();
+        await controller.loadMore();
+        expect(getCallHistory).toHaveBeenCalledOnce();
+        expect(snapshots.at(-1)).toMatchObject({messages: [message], isLoading: false, isEnd: true});
+        expect(controller.redial(message)).toBe(true);
+        expect(await controller.createCall()).toBe(true);
+        expect(startCall.mock.calls).toEqual([[42], [77]]);
+        unsubscribe();
     });
     it('starts calls only for user recipients selected from Create New Call', () => {
         const start = vi.fn();

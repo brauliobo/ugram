@@ -15,7 +15,8 @@ import CallIcon from '@components/sidebarLeft/tabs/CallIcon.vue';
 import {getCallPeerId, getCallPresentation} from '@components/sidebarLeft/tabs/callsModel';
 const props = defineProps({
     message: {type: Object, required: true},
-    onRedial: {type: Function, required: true}
+    onRedial: {type: Function, required: true},
+    presenter: {type: Object, default: undefined}
 });
 const title = ref('');
 const avatarHost = ref();
@@ -25,8 +26,12 @@ let avatar;
 onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     const peerId = getCallPeerId(props.message);
-    title.value = yield getPeerTitle({peerId, plainText: true});
-    avatar = avatarNew({peerId, size: 48, middleware: middleware.get()});
+    title.value = props.presenter
+        ? yield props.presenter.getTitle(peerId)
+        : yield getPeerTitle({peerId, plainText: true});
+    avatar = props.presenter
+        ? props.presenter.createAvatar({peerId, size: 48, middleware: middleware.get()})
+        : avatarNew({peerId, size: 48, middleware: middleware.get()});
     (_a = avatarHost.value) === null || _a === void 0 ? void 0 : _a.append(avatar.node);
 }));
 onBeforeUnmount(() => {
@@ -43,5 +48,5 @@ button.calls-row(type="button" data-testid="call-row" @click="props.onRedial(pro
       CallIcon(:icon="presentation.icon" class="calls-row__status-icon")
       span {{ presentation.status }}
       span(v-if="presentation.duration") {{ ` (${presentation.duration})` }}
-  time.calls-row__date {{ presentation.date }}
+  time.calls-row__date(:datetime="presentation.dateTime") {{ presentation.date }}
 </template>

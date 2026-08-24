@@ -16,6 +16,7 @@ describe('Calls Vue surface contracts', () => {
     });
     it('keeps Vue templates on string projections instead of interpolating DOM date nodes', () => {
         expect(rowSource).toContain('presentation.date');
+        expect(rowSource).toContain(':datetime="presentation.dateTime"');
         expect(rowSource).toContain('presentation.duration');
         expect(rowSource).not.toContain('formatDateAccordingToTodayNew(');
         expect(rowSource).not.toContain('v-html="getIconContent');
@@ -23,6 +24,7 @@ describe('Calls Vue surface contracts', () => {
     it('keeps the desktop toolbar routed to the dedicated Calls tab', () => {
         expect(sidebarSource).toMatch(/addButton\('phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?this\.createTab\(AppCallsTab\)\.open\(\)/);
         expect(callsSource).toContain('CreateCallEntry(:on-create="createCall")');
-        expect(callsSource).toContain('RecentCallsList(:messages="messages" :on-redial="redial")');
+        expect(callsSource).toContain(':on-redial="controller.redial"');
+        expect(callsSource).toContain('createCallsController');
     });
 });

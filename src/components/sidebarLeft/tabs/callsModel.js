@@ -10,11 +10,10 @@ export function getCallPeerId(message) {
     return getPeerId(message.peer_id);
 }
 export function getCallStatus(message) {
-    var _a;
     const action = getCallAction(message);
     if (!action)
         return;
-    if (((_a = action.reason) === null || _a === void 0 ? void 0 : _a._) === 'phoneCallDiscardReasonMissed')
+    if (action.reason?._ === 'phoneCallDiscardReasonMissed' || action.reason?._ === 'phoneCallDiscardReasonBusy')
         return 'Missed';
     return 'out' in message.pFlags && message.pFlags.out ? 'Outgoing' : 'Incoming';
 }
@@ -39,10 +38,16 @@ export function getCallDateText(message) {
         return '';
     return formatDateAccordingToTodayNew(new Date(message.date * 1000)).textContent || '';
 }
+export function getCallDateTime(message) {
+    return 'date' in message ? new Date(message.date * 1000).toISOString() : '';
+}
 export function getCallDurationText(message) {
-    var _a;
-    const duration = (_a = getCallAction(message)) === null || _a === void 0 ? void 0 : _a.duration;
-    return duration ? `${duration}s` : '';
+    const duration = getCallAction(message)?.duration;
+    if (!duration)
+        return '';
+    const minutes = Math.floor(duration / 60);
+    const seconds = duration % 60;
+    return [minutes && `${minutes} min`, seconds && `${seconds} sec`].filter(Boolean).join(' ');
 }
 export function getCallPresentation(message) {
     const status = getCallStatus(message) || '';
@@ -51,6 +56,7 @@ export function getCallPresentation(message) {
         status,
         statusClass: status.toLowerCase(),
         duration: getCallDurationText(message),
-        date: getCallDateText(message)
+        date: getCallDateText(message),
+        dateTime: getCallDateTime(message)
     };
 }

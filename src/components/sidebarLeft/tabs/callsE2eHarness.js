@@ -1,52 +1,117 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { getMiddleware } from '@helpers/middleware';
-import { mountVue } from '@/vue';
+import '@helpers/peerIdPolyfill';
+import {getMiddleware} from '@helpers/middleware';
+import {mountVue} from '@/vue';
 import CallsTab from '@components/sidebarLeft/tabs/calls.vue';
+import {createCallsController} from '@components/sidebarLeft/tabs/callsController';
+
+const callFixtures = [
+  createCallFixture({id: 104, userId: 44, date: 1783440000, duration: 900, out: true, video: true}),
+  createCallFixture({id: 103, userId: 43, date: 1783353600, reason: 'phoneCallDiscardReasonMissed'}),
+  createCallFixture({id: 102, userId: 42, date: 1783267200, duration: 44, out: true}),
+  createCallFixture({id: 101, userId: 41, date: 1783180800, duration: 113})
+];
+const titles = new Map([
+  [41, 'Natasha Lemos Lucena'],
+  [42, 'Oliveira Lair Ribeiro'],
+  [43, 'Jeane'],
+  [44, 'Anderson Carli MMS']
+]);
+
+function createCallFixture({id, userId, date, duration, out = false, video = false, reason}) {
+  return {
+    _: 'messageService',
+    id,
+    date,
+    peer_id: {_: 'peerUser', user_id: userId},
+    pFlags: out ? {out: true} : {},
+    action: {
+      _: 'messageActionPhoneCall',
+      call_id: id,
+      pFlags: video ? {video: true} : {},
+      duration,
+      reason: reason ? {_: reason} : undefined
+    }
+  };
+}
+
+function showRecipientPicker() {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-label', 'Select a contact');
+    const recipient = document.createElement('button');
+    recipient.type = 'button';
+    recipient.dataset.testid = 'create-call-recipient';
+    recipient.textContent = 'Start call with Natasha Lemos Lucena';
+    recipient.addEventListener('click', () => {
+      dialog.remove();
+      resolve(41..toPeerId());
+    }, {once: true});
+    dialog.append(recipient);
+    document.body.append(dialog);
+  });
+}
+
 export function mountCallsTabE2E() {
-    const middleware = getMiddleware();
-    const host = document.createElement('div');
-    host.className = 'calls-tab-e2e-host';
-    const target = document.createElement('div');
-    host.append(target);
-    document.body.append(host);
-    let mount;
-    const bridge = {
-        header: document.createElement('div'),
-        close: () => true,
-        setConfirmationGuard: () => { },
-        container: document.createElement('div'),
-        content: document.createElement('div'),
-        title: document.createElement('div'),
-        listenerSetter: undefined,
-        middleware: middleware.get(),
-        managers: {
-            appCallsManager: {
-                getCallHistory: () => __awaiter(this, void 0, void 0, function* () { return ({ messages: [], isEnd: true }); })
-            }
-        },
-        scrollable: { onScrolledBottom: undefined }
-    };
-    mount = mountVue({
-        component: CallsTab,
-        target,
-        props: { tab: bridge }
-    });
-    const state = {
-        destroy: () => {
-            mount === null || mount === void 0 ? void 0 : mount.unmount();
-            mount = undefined;
-            middleware.destroy();
-            host.remove();
-        }
-    };
-    window.__callsTabVueE2E = state;
-    return state;
+  const middleware = getMiddleware();
+  const host = document.createElement('div');
+  host.className = 'calls-tab-e2e-host';
+  const target = document.createElement('div');
+  host.append(target);
+  document.body.append(host);
+  const startedUserIds = [];
+  let mount;
+  let historyRequests = 0;
+  const controller = createCallsController({
+    getCallHistory: async () => {
+      historyRequests++;
+      return {messages: callFixtures, isEnd: true};
+    },
+    pickContact: showRecipientPicker,
+    startCall: (userId) => startedUserIds.push(userId)
+  });
+  const rowPresenter = {
+    getTitle: (peerId) => titles.get(peerId.toUserId()),
+    createAvatar: ({peerId}) => {
+      const node = document.createElement('span');
+      node.className = 'avatar calls-row__fixture-avatar';
+      node.dataset.peerId = String(peerId);
+      node.textContent = titles.get(peerId.toUserId()).split(' ').map((part) => part[0]).slice(0, 2).join('');
+      return {node};
+    }
+  };
+  const bridge = {
+    header: document.createElement('div'),
+    close: () => true,
+    setConfirmationGuard: () => {},
+    container: document.createElement('div'),
+    content: document.createElement('div'),
+    title: document.createElement('div'),
+    listenerSetter: undefined,
+    middleware: middleware.get(),
+    managers: {appCallsManager: {getCallHistory: async () => ({messages: [], isEnd: true})}},
+    scrollable: {onScrolledBottom: undefined}
+  };
+  mount = mountVue({
+    component: CallsTab,
+    target,
+    props: {tab: bridge, controller, rowPresenter}
+  });
+  const state = {
+    get historyRequests() {
+      return historyRequests;
+    },
+    get startedUserIds() {
+      return [...startedUserIds];
+    },
+    destroy: () => {
+      mount?.unmount();
+      mount = undefined;
+      middleware.destroy();
+      document.querySelector('[aria-label="Select a contact"]')?.remove();
+      host.remove();
+    }
+  };
+  window.__callsTabVueE2E = state;
+  return state;
 }
