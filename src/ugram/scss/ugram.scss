@@ -493,6 +493,12 @@ html.ugram-ux-streamer {
 }
 
 .calls-create__icon {
+  display: inline-flex;
+  flex: 0 0 1.5rem;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
   font-size: 1.25rem;
 }
 
@@ -564,6 +570,12 @@ html.ugram-ux-streamer {
 }
 
 .calls-row__status-icon {
+  display: inline-flex;
+  flex: 0 0 1rem;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
   font-size: .9rem;
 }
 

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import {getIconContent} from '@components/icon';
+import CallIcon from '@components/sidebarLeft/tabs/CallIcon.vue';
 
 const props = defineProps<{onCreate: () => void}>();
 </script>
 
 <template lang="pug">
 button.calls-create(type="button" data-testid="create-new-call" @click="props.onCreate()")
-  span.tgico.calls-create__icon(v-html="getIconContent('phone')")
+  CallIcon(:icon="'phone'" class="calls-create__icon")
   span Create New Call
 </template>

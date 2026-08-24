@@ -9,7 +9,7 @@ import type {Message} from '@layer';
 import {createManagerAccess} from '@/vue/adapters';
 import RecentCallsList from '@components/sidebarLeft/tabs/RecentCallsList.vue';
 import CreateCallEntry from '@components/sidebarLeft/tabs/CreateCallEntry.vue';
-import {getCallPeerId, canRedialCall} from '@components/sidebarLeft/tabs/callsModel';
+import {getCallPeerId, canRedialCall, startCallForPeer} from '@components/sidebarLeft/tabs/callsModel';
 import {showContactPickerPopup} from '@components/popups/pickUser';
 import appImManager from '@lib/appImManager';
 
@@ -43,19 +43,23 @@ async function loadMore() {
   }
 }
 
-function redial(message: Message) {
+function redial(message: Message): void {
   const peerId = getCallPeerId(message);
   if(canRedialCall(message)) {
-    void appImManager.callUser(peerId.toUserId(), 'voice');
+    startCallForPeer(peerId, (userId) => {
+      void appImManager.callUser(userId, 'voice');
+    });
   }
 }
 
-function createCall() {
-  void showContactPickerPopup().then((peerId) => {
-    if(peerId.isUser()) {
-      void appImManager.callUser(peerId.toUserId(), 'voice');
-    }
-  }).catch(() => undefined);
+function startCall(peerId: PeerId): void {
+  startCallForPeer(peerId, (userId) => {
+    void appImManager.callUser(userId, 'voice');
+  });
+}
+
+function createCall(): void {
+  void showContactPickerPopup().then(startCall).catch(() => {});
 }
 
 onMounted(() => {
