@@ -18,7 +18,7 @@
   position: absolute;
   inset-block: var(--page-chats-padding);
   inset-inline-start: var(--page-chats-padding);
-  width: var(--folders-sidebar-offset, var(--folders-sidebar-width));
+  width: var(--ugram-ux-shell-folder-rail-width, var(--folders-sidebar-width, 80px));
 
   display: flex;
   flex-direction: column;

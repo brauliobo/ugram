@@ -2,6 +2,18 @@ import {createEffect, createMemo, createRoot, createSignal} from 'solid-js';
 import {ScreenSize, useMediaSizes} from '@helpers/mediaSizes';
 import {setFoldersSidebarShown} from '@helpers/updateColumnWidths';
 
+const UGRAM_SWIFT_PRESENTATION_CLASS = 'is-ugram-ux-swift';
+
+export function shouldShowFoldersSidebar(
+  hasFoldersSidebar: boolean,
+  isSwiftPresentation: boolean,
+  isMobile: boolean,
+  isLessThanFloatingLeftSidebar: boolean
+): boolean {
+  const forceForSwiftDesktop = isSwiftPresentation && !isMobile && !isLessThanFloatingLeftSidebar;
+  return (hasFoldersSidebar || forceForSwiftDesktop) && !isLessThanFloatingLeftSidebar;
+}
+
 // RAW user preference (mirrors settings.tabsInSidebar): whether the user has
 // the folders sidebar turned ON. Independent of viewport — it stays true even
 // when the panel is hidden because the window is too narrow. This is NOT "is
@@ -17,15 +29,38 @@ export default function useHasFoldersSidebar() {
   return hasFoldersSidebarSignal;
 };
 
+const isSwiftPresentationSignal = createRoot(() => {
+  const [isSwiftPresentation, setIsSwiftPresentation] = createSignal(
+    document.documentElement.classList.contains(UGRAM_SWIFT_PRESENTATION_CLASS)
+  );
+  const observer = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(() => {
+    setIsSwiftPresentation(document.documentElement.classList.contains(UGRAM_SWIFT_PRESENTATION_CLASS));
+  });
+
+  observer?.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
+  return [isSwiftPresentation] as const;
+});
+
 // Derived: whether the folders sidebar is ACTUALLY visible — the RAW preference
-// AND a viewport wide enough to fit it (the panel is hidden by SCSS at <=925px).
-// This is what UI should key off of when it cares about the on-screen panel.
-// Also the single source for the `body.has-folders-sidebar` class and
-// updateColumnWidths' reserved-space math, so all three stay in sync.
+// or the Swift desktop presentation, gated by a viewport wide enough to fit it
+// (the panel is hidden by SCSS at <=925px). This is what UI should key off of
+// when it cares about the on-screen panel. It is also the single source for the
+// `body.has-folders-sidebar` class and updateColumnWidths' reserved-space math,
+// so all three stay in sync.
 const foldersSidebarShownSignal = createRoot(() => {
   const [hasFoldersSidebar] = hasFoldersSidebarSignal;
+  const [isSwiftPresentation] = isSwiftPresentationSignal;
   const mediaSizes = useMediaSizes();
-  const shown = createMemo(() => hasFoldersSidebar() && !mediaSizes.isLessThanFloatingLeftSidebar);
+  const shown = createMemo(() => shouldShowFoldersSidebar(
+    hasFoldersSidebar(),
+    isSwiftPresentation(),
+    mediaSizes.isMobile,
+    mediaSizes.isLessThanFloatingLeftSidebar
+  ));
 
   createEffect(() => {
     const visible = shown();
@@ -95,8 +130,8 @@ createRoot(() => {
   createEffect(() => {
     const hasFolders$ = hasFolders();
     // Folders render as horizontal tabs unless the vertical panel is actually
-    // shown — `!foldersSidebarShown()` is exactly the old
-    // `!hasFoldersSidebar() || isLessThanFloatingLeftSidebar`.
+    // shown. Swift desktop is therefore vertical even when the stored
+    // `tabsInSidebar` preference is false.
     const hasHorizontal = (!isSidebarCollapsed() || mediaSizes.activeScreen < ScreenSize.medium) &&
       !foldersSidebarShown();
     const hasVertical = !hasHorizontal;

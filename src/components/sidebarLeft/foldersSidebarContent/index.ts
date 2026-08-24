@@ -7,7 +7,7 @@ import rootScope from '@lib/rootScope';
 import appChatBackground from '@components/chat/bubbles/chatBackground';
 import appSidebarLeft from '@components/sidebarLeft';
 import {AppChatFoldersTab, AppEditFolderTab} from '@components/solidJsTabs/tabs';
-import useHasFoldersSidebar from '@stores/foldersSidebar';
+import {useFoldersSidebarShown} from '@stores/foldersSidebar';
 import useFolders from '@stores/folders';
 import {mountVue, type VueMountHandle} from '@/vue';
 import FoldersSidebar from '@components/sidebarLeft/foldersSidebarContent/FoldersSidebar.vue';
@@ -32,10 +32,10 @@ export function renderFoldersSidebarContent(
   _HotReloadGuardProvider: unknown,
   middleware: Middleware
 ) {
-  const [hasFoldersSidebar] = useHasFoldersSidebar();
+  const [foldersSidebarShown] = useFoldersSidebarShown();
   const {selectedFolderId, onClick, folderItems} = useFolders();
   const state = reactive<FoldersSidebarState>({
-    visible: hasFoldersSidebar(),
+    visible: foldersSidebarShown(),
     allNotificationsCount: allNotificationsCount(),
     selectedFolderId: selectedFolderId(),
     folderItems: getFolderItemsViewModel(folderItems),
@@ -50,7 +50,7 @@ export function renderFoldersSidebarContent(
 
   const disposeSignals = createRoot((dispose) => {
     createEffect(() => {
-      state.visible = hasFoldersSidebar();
+      state.visible = foldersSidebarShown();
       state.allNotificationsCount = allNotificationsCount();
       state.selectedFolderId = selectedFolderId();
       state.folderItems = getFolderItemsViewModel(folderItems);

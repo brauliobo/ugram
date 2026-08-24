@@ -13,6 +13,15 @@ test('renders the Vue folders sidebar, selects a folder, and stays runtime-error
   await expect(folderItems).not.toHaveCount(0);
   await expect(sidebar.locator('.folders-sidebar__folder-item--selected')).toHaveCount(1);
 
+  const usesSwiftDesktopRail = await page.evaluate(() =>
+    document.documentElement.classList.contains('is-ugram-ux-swift') &&
+    window.innerWidth > 925
+  );
+  if(usesSwiftDesktopRail) {
+    await expect(page.locator('body')).not.toHaveClass(/has-horizontal-folders/);
+    await expect(page.locator('.folders-tabs-scrollable')).toBeHidden();
+  }
+
   const unselectedItem = sidebar.locator('.folders-sidebar__folder-item[data-filter-id]:not(.folders-sidebar__folder-item--selected)').first();
   if(!(await unselectedItem.count())) {
     test.skip(true, 'The authorized account has only one visible folder');
