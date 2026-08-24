@@ -19,11 +19,11 @@ test('chat automation manages a connected bot without secrets', async({page, run
   await expect(page.getByTestId('chat-automation-bot-dialog')).toContainText('Candidate bot');
   await expect(page.getByTestId('chat-automation-permissions')).toBeVisible();
 
-  await page.getByTestId('chat-automation-access').locator('input[type="radio"]').nth(1).check();
+  await page.getByTestId('chat-automation-access').locator('label').nth(1).click();
   await page.getByTestId('chat-automation-included-chats').click();
   await expect.poll(() => page.evaluate(() => (window as any).__chatAutomationVueE2E.pickerCalls.length)).toBe(1);
   await page.evaluate(() => (window as any).__chatAutomationVueE2E.selectRecipients([101], ['contacts']));
-  await expect(page.getByTestId('chat-automation-included-chats')).toContainText('Users');
+  await expect(page.getByTestId('chat-automation-included-chats')).toContainText('1 user');
 
   const cancelled = await page.evaluate(() => (window as any).__chatAutomationVueE2E.requestClose());
   expect(cancelled).toBe(false);

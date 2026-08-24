@@ -77,6 +77,7 @@ describe('chat automation controller', () => {
 
     controller.setRecipientMode(false);
     expect(controller.getRecipientSectionKinds()).toEqual(['included', 'excluded']);
+    expect(controller.getSnapshot().rights).toMatchObject({reply: true, read_messages: true});
     const picker = controller.getPickerOptions(false);
     controller.applyRecipientSelection(false, [(20).toPeerId(false), (30).toPeerId(false)], new Set(['contacts']));
     expect(picker.categoryKeys).toEqual(['newChats', 'contacts', 'nonContacts']);

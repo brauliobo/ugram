@@ -12,9 +12,9 @@ test('migrates admin recent actions with deterministic filtering and expansion',
   await expect(page.getByTestId('admin-recent-actions-log-entry')).toContainText('Invites changed');
 
   const entry = page.getByTestId('admin-recent-actions-log-entry');
-  await page.getByTestId('admin-recent-actions-log-message').click();
+  await entry.click();
   await expect(entry).toHaveAttribute('data-expanded', 'false');
-  await page.getByTestId('admin-recent-actions-log-message').click();
+  await entry.click();
   await expect(entry).toHaveAttribute('data-expanded', 'true');
   await expect(entry).toContainText('Enabled');
 

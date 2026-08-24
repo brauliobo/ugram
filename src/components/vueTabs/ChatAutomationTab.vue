@@ -142,7 +142,7 @@ async function confirmUnsaved() {
 }
 
 function handleClose() {
-  void controller.confirmClose(
+  return controller.confirmClose(
     props.confirmPendingBot || confirmPendingBot,
     props.confirmUnsaved || confirmUnsaved
   );

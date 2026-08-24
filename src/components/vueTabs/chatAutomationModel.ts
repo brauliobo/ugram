@@ -395,7 +395,10 @@ export function createChatAutomationController(
 
     setRecipientMode(excludeSelected) {
       if(state.excludeSelected === excludeSelected) return;
-      state = changeChatAutomationRecipientMode(state, excludeSelected) as ChatAutomationState;
+      state = {
+        ...state,
+        ...changeChatAutomationRecipientMode(state, excludeSelected)
+      };
       emit();
     },
 

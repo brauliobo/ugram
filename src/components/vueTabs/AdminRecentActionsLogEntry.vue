@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import type {AdminLog} from '@appManagers/appChatsManager';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/logEntry.module.scss';
@@ -40,6 +40,8 @@ function renderExpandedContent() {
   if(!props.expanded || !props.entry.renderExpandableContent || !expandedHost.value) return;
   expandedCleanup = props.entry.renderExpandableContent(expandedHost.value);
 }
+
+watch(() => props.expanded, () => void nextTick(renderExpandedContent));
 
 function onEntryClick(event: MouseEvent) {
   if((event.target as HTMLElement).closest('.interactable')) return;
