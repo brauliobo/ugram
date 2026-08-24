@@ -85,7 +85,11 @@ watch(presentation, (next) => {
   props.tab.title.replaceChildren(document.createTextNode(t(next.titleKey)));
   renderAvatar();
 }, {immediate: true});
-watch(() => [snapshot.value.isReady, snapshot.value.communities], renderCommunities, {deep: true});
+watch(
+  [communitiesHost, () => snapshot.value.isReady, () => snapshot.value.communities],
+  renderCommunities,
+  {deep: true, flush: 'post'}
+);
 
 onMounted(() => {
   controller = createAddGroupController({

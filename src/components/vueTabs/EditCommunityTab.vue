@@ -274,6 +274,7 @@ onBeforeUnmount(() => {
 div.community-edit-tab(data-testid="community-edit-tab" :data-ready="snapshot ? 'true' : 'false'")
   Teleport(:to="tab.content")
     button.btn-icon.blue.primary.appear-zoom(
+      :class="{'appear-zoom--active': changes.dirty}"
       v-if="changes.dirty"
       type="button"
       :disabled="!changes.canSave"

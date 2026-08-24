@@ -13,6 +13,7 @@ import CommunityPeerDialogList, {
   type CommunityPeerDialogListProps
 } from '@components/communities/communityPeerDialogList';
 import {CommunityPendingRequestRow} from '@components/communities/communityPendingRequest';
+import type {CommunityManagementTabBridge} from '@components/vueTabs/communityManagementModel';
 
 export type CommunityAvatarEditorBridge = {
   container: HTMLElement,
@@ -145,4 +146,10 @@ export function createCommunityManagementBridge(): CommunityManagementBridge {
       });
     }
   };
+}
+
+export function createCommunityManagementBridgeForTab(
+  _tab: CommunityManagementTabBridge
+) {
+  return createCommunityManagementBridge();
 }

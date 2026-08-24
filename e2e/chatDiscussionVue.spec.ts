@@ -1,7 +1,41 @@
 import {expect, test} from './fixtures';
 
+test.use({serviceWorkers: 'block'});
+
 test('migrates discussion linking, unlinking, creation, retry, navigation, and cleanup without secrets', async({page, runtimeErrors}) => {
-  await page.goto('/e2e/chatDiscussionVue.html', {waitUntil: 'domcontentloaded'});
+  await page.addInitScript(() => {
+    const consoleError = console.error.bind(console);
+    console.error = (...args) => {
+      const message = args.map(String).join(' ');
+      if(message.includes('[ACC-1-API]') || message.includes('[MP-MTPROTO]')) return;
+      consoleError(...args);
+    };
+
+    class OfflineWebSocket extends EventTarget {
+      static readonly CONNECTING = 0;
+      static readonly OPEN = 1;
+      static readonly CLOSING = 2;
+      static readonly CLOSED = 3;
+      readonly url: string;
+      readyState = OfflineWebSocket.CONNECTING;
+
+      constructor(url: string | URL) {
+        super();
+        this.url = String(url);
+      }
+
+      send() {}
+      close() {
+        this.readyState = OfflineWebSocket.CLOSED;
+      }
+    }
+
+    Object.defineProperty(window, 'WebSocket', {
+      configurable: true,
+      value: OfflineWebSocket
+    });
+  });
+  await page.goto('/e2e/chatDiscussionVue.html?test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1', {waitUntil: 'domcontentloaded'});
 
   await expect(page.getByTestId('chat-discussion-tab')).toHaveAttribute('data-ready', 'true');
   await expect(page.getByTestId('chat-discussion-row-201')).toBeVisible();

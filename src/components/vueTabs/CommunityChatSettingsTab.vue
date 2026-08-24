@@ -149,6 +149,7 @@ div.community-chat-settings-tab(data-testid="community-chat-settings-tab")
             value="visible"
             v-model="visibility"
             data-testid="community-chat-settings-visible"
+            @change="visibility = 'visible'"
           )
           .row-title-row.row-row
             .row-title {{ t('Community.Visible') }}
@@ -160,6 +161,7 @@ div.community-chat-settings-tab(data-testid="community-chat-settings-tab")
             value="hidden"
             v-model="visibility"
             data-testid="community-chat-settings-hidden"
+            @change="visibility = 'hidden'"
           )
           .row-title-row.row-row
             .row-title {{ t('Community.Hidden') }}

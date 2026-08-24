@@ -332,6 +332,7 @@ export function mountCommunityManagementE2E(kind: CommunityManagementE2EKind) {
     managers,
     bridge,
     navigation,
+    confirmAll: async() => true,
     payload: {peerId: sourcePeerId}
   };
   let component: Component;
@@ -344,6 +345,12 @@ export function mountCommunityManagementE2E(kind: CommunityManagementE2EKind) {
       break;
     case 'settings':
       component = CommunityChatSettingsTab;
+      (props as any).payload = {
+        communityId,
+        peerId: sourcePeerId,
+        mode: 'settings',
+        initialVisibility: 'visible'
+      };
       break;
     case 'edit': {
       component = EditCommunityTab;
