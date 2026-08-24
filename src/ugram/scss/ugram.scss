@@ -1,0 +1,20 @@
+html.ugram-ux-streamer {
+  .peer-title,
+  .user-title,
+  .dialog-subtitle,
+  .online {
+    filter: blur(6px);
+  }
+
+  .avatar {
+    filter: blur(8px);
+  }
+}
+
+.bubble.is-ugram-deleted {
+  opacity: 0.55;
+}
+
+.bubble.is-ugram-shadow-hidden {
+  display: none;
+}
