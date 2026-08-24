@@ -14,11 +14,11 @@ import devChecks from './scripts/dev-checks.mjs';
 const rootDir = resolve(path.dirname(fileURLToPath(import.meta.url)));
 const certsDir = path.join(rootDir, 'certs');
 const ENV_LOCAL_FILE_PATH = path.join(rootDir, '.env.local');
-const LANG_PACK_LOCAL_FILE_PATH = path.join(rootDir, 'src', 'langPackLocalVersion.ts');
+const LANG_PACK_LOCAL_FILE_PATH = path.join(rootDir, 'src', 'langPackLocalVersion.js');
 
 const isDEV = process.env.NODE_ENV === 'development';
 if(!existsSync(LANG_PACK_LOCAL_FILE_PATH)) {
-  copyFileSync(path.join(rootDir, 'src', 'langPackLocalVersion.example.ts'), LANG_PACK_LOCAL_FILE_PATH);
+  copyFileSync(path.join(rootDir, 'src', 'langPackLocalVersion.example.js'), LANG_PACK_LOCAL_FILE_PATH);
 }
 
 if(isDEV) {

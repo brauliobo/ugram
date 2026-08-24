@@ -1,0 +1,53 @@
+const FILENAME_JOINER = '_';
+export function getFileNameByLocation(location, options) {
+    const fileName = ''; // (options?.fileName || '').split('.');
+    const ext = fileName[fileName.length - 1] || '';
+    let str;
+    switch (location._) {
+        case 'inputPhotoFileLocation': {
+            str = ['photo', fileName[0], location.id, location.thumb_size].filter(Boolean).join(FILENAME_JOINER);
+            break;
+        }
+        case 'inputDocumentFileLocation': {
+            str = ['document', fileName[0], location.id, location.thumb_size].filter(Boolean).join(FILENAME_JOINER);
+            break;
+        }
+        case 'inputPeerPhotoFileLocation':
+            str = ['peerPhoto', location.photo_id, location.pFlags.big ? 'big' : 'small'].join(FILENAME_JOINER);
+            break;
+        case 'inputStickerSetThumb': {
+            const id = location.stickerset.id ||
+                location.stickerset.short_name ||
+                location.stickerset.emoticon ||
+                location.stickerset._;
+            str = ['stickerSetThumb', id, location.thumb_version].join(FILENAME_JOINER);
+            break;
+        }
+        case 'inputFileLocation': {
+            str = [location.volume_id, location.local_id].join(FILENAME_JOINER);
+            break;
+        }
+        case 'inputWebFileLocation': {
+            str = ['webFile', location.url].join(FILENAME_JOINER);
+            break;
+        }
+        case 'inputWebFileGeoPointLocation': {
+            const geoPoint = location.geo_point;
+            str = ['geoPoint', geoPoint.lat, geoPoint.long, location.w, location.h, location.zoom, location.scale].join(FILENAME_JOINER);
+            break;
+        }
+        default: {
+            console.error('Unrecognized location:', location);
+            str = '';
+            break;
+        }
+    }
+    return str + ((options === null || options === void 0 ? void 0 : options.downloadId) ? '_download' : '') + (ext ? '.' + ext : ext);
+}
+export function getFileURL(type, options) {
+    // console.log('getFileURL', location);
+    // const perf = performance.now();
+    const encoded = encodeURIComponent(JSON.stringify(options));
+    // console.log('getFileURL encode:', performance.now() - perf, encoded);
+    return /* '/' +  */ type + '/' + encoded;
+}

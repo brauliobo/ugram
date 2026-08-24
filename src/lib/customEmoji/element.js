@@ -1,0 +1,141 @@
+import animationIntersector from '@components/animationIntersector';
+import safePlay from '@helpers/dom/safePlay';
+import { createCustomFiller } from '@lib/richTextProcessor/wrapRichText';
+import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
+export default class CustomEmojiElement extends HTMLElement {
+    constructor() {
+        super();
+        this.paused = true;
+        this.classList.add('custom-emoji');
+    }
+    get docId() {
+        return this.dataset.docId;
+    }
+    set docId(docId) {
+        this.dataset.docId = '' + docId;
+    }
+    static create(docId) {
+        const element = new CustomEmojiElement();
+        if (docId)
+            element.docId = docId;
+        return element;
+    }
+    get isConnected() {
+        var _a, _b;
+        return (_b = (_a = this.placeholder) === null || _a === void 0 ? void 0 : _a.isConnected) !== null && _b !== void 0 ? _b : super.isConnected;
+    }
+    connectedCallback() {
+        // if(this.isConnected) {
+        //   return;
+        // }
+        var _a;
+        if (this.player) {
+            animationIntersector.addAnimation({
+                animation: this,
+                group: this.renderer.animationGroup,
+                observeElement: (_a = this.placeholder) !== null && _a !== void 0 ? _a : this,
+                controlled: true,
+                type: 'emoji'
+            });
+        }
+        // this.connectedCallback = undefined;
+    }
+    disconnectedCallback() {
+        var _a;
+        if (this.isConnected || !((_a = this.renderer) === null || _a === void 0 ? void 0 : _a.isSelectable)) { // prepend on sibling can invoke disconnectedCallback
+            return;
+        }
+        this.clear();
+    }
+    destroy() {
+        this.clear();
+    }
+    clear(replaceChildren = true) {
+        var _a, _b, _c;
+        if (this.clean) {
+            return;
+        }
+        // if(this.docId === '5399836826758290421') {
+        //   console.log('clear', this, this.isConnected);
+        // }
+        this.clean = true;
+        this.pause();
+        const { syncedPlayer } = this;
+        if (syncedPlayer) {
+            syncedPlayer.pausedElements.delete(this);
+        }
+        (_a = this.middlewareHelper) === null || _a === void 0 ? void 0 : _a.clean();
+        (_b = this.readyPromise) === null || _b === void 0 ? void 0 : _b.reject();
+        if (this.renderer) {
+            const elements = this.renderer.customEmojis.get(this.docId);
+            if ((elements === null || elements === void 0 ? void 0 : elements.delete(this)) && !elements.size) {
+                this.renderer.customEmojis.delete(this.docId);
+                this.renderer.textColored.delete(elements);
+                this.renderer.playersSynced.delete(elements);
+            }
+            if (replaceChildren) {
+                if (this.renderer.isSelectable) {
+                    this.replaceChildren(createCustomFiller(true));
+                }
+                else {
+                    // otherwise https://bugs.chromium.org/p/chromium/issues/detail?id=1144736#c27 will happen
+                    this.replaceChildren();
+                }
+            }
+        }
+        if (this.player) {
+            animationIntersector.removeAnimationByPlayer(this);
+        }
+        (_c = CustomEmojiRendererElement.globalLazyLoadQueue) === null || _c === void 0 ? void 0 : _c.delete({ div: this });
+        /* this.disconnectedCallback =  */ this.elements =
+            this.renderer =
+                this.player =
+                    this.syncedPlayer =
+                        undefined;
+    }
+    pause() {
+        if (this.paused) {
+            return;
+        }
+        this.paused = true;
+        if (this.player instanceof HTMLVideoElement && !this.syncedPlayer) {
+            this.renderer.lastPausedVideo = this.player;
+            this.player.pause();
+        }
+        if (this.syncedPlayer && !this.syncedPlayer.pausedElements.has(this)) {
+            this.syncedPlayer.pausedElements.add(this);
+            if (this.syncedPlayer.player && this.syncedPlayer.pausedElements.size === this.syncedPlayer.middlewares.size) {
+                this.syncedPlayer.player.pause();
+            }
+        }
+    }
+    play() {
+        var _a, _b;
+        if (!this.paused) {
+            return;
+        }
+        this.paused = false;
+        if (this.player instanceof HTMLVideoElement) {
+            this.player.currentTime = (_b = (_a = this.renderer.lastPausedVideo) === null || _a === void 0 ? void 0 : _a.currentTime) !== null && _b !== void 0 ? _b : this.player.currentTime;
+            safePlay(this.player);
+        }
+        if (this.syncedPlayer && this.syncedPlayer.pausedElements.has(this)) {
+            this.syncedPlayer.pausedElements.delete(this);
+            if (this.syncedPlayer.pausedElements.size !== this.syncedPlayer.middlewares.size) {
+                this.player.play();
+            }
+        }
+    }
+    remove() {
+        super.remove();
+        this.clear();
+        // this.elements = this.renderer = this.player = undefined;
+    }
+    get autoplay() {
+        return true;
+    }
+    get loop() {
+        return true;
+    }
+}
+customElements.define('custom-emoji-element', CustomEmojiElement);

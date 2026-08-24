@@ -2,9 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const {spawn, execSync} = require('child_process');
 
-const LANG_FILE_PATH = path.join(__dirname, 'src', 'lang.ts');
-const LANG_SIGN_FILE_PATH = path.join(__dirname, 'src', 'langSign.ts');
-const EDIT_FILE_PATH = path.join(__dirname, 'src', 'langPackLocalVersion.ts');
+const LANG_FILE_PATH = path.join(__dirname, 'src', 'lang.js');
+const LANG_SIGN_FILE_PATH = path.join(__dirname, 'src', 'langSign.js');
+const EDIT_FILE_PATH = path.join(__dirname, 'src', 'langPackLocalVersion.js');
 const npmCmd = /^win/.test(process.platform) ? 'npm.cmd' : 'npm';
 
 // Function to read current version from App.ts
@@ -78,8 +78,8 @@ const checkFilesExist = (files) => {
 // Main watching function using fs.watch
 const watchLangFile = () => {
   const files = [
-    {path: LANG_FILE_PATH, name: 'lang.ts'},
-    {path: LANG_SIGN_FILE_PATH, name: 'langSign.ts'}
+    {path: LANG_FILE_PATH, name: 'lang.js'},
+    {path: LANG_SIGN_FILE_PATH, name: 'langSign.js'}
   ];
 
   console.log('🔍 Watching for changes in lang files...');
@@ -136,8 +136,8 @@ const watchLangFile = () => {
 // Alternative function with interval (for cases when fs.watch doesn't work)
 const watchLangFileWithInterval = () => {
   const files = [
-    {path: LANG_FILE_PATH, name: 'lang.ts'},
-    {path: LANG_SIGN_FILE_PATH, name: 'langSign.ts'}
+    {path: LANG_FILE_PATH, name: 'lang.js'},
+    {path: LANG_SIGN_FILE_PATH, name: 'langSign.js'}
   ];
 
   console.log('🔍 Watching for changes in lang files (interval mode)...');

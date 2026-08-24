@@ -1,0 +1,1099 @@
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import rootScope from '@lib/rootScope';
+import webpWorkerController from '@lib/webp/webpWorkerController';
+import DEBUG, { MOUNT_CLASS_TO } from '@config/debug';
+import sessionStorage from '@lib/sessionStorage';
+import { writeEncryptionKeyHandoff } from '@lib/passcode/keyHandoff';
+import webPushApiManager from '@lib/webPushApiManager';
+import telegramMeWebManager from '@lib/telegramMeWebManager';
+import pause from '@helpers/schedulers/pause';
+import ENVIRONMENT from '@environment/index';
+import loadStateForAllAccountsOnce from '@appManagers/utils/state/loadState';
+import opusDecodeController from '@lib/opusDecodeController';
+import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
+import cryptoMessagePort from '@lib/crypto/cryptoMessagePort';
+import IS_SHARED_WORKER_SUPPORTED from '@environment/sharedWorkerSupport';
+import { IS_SAFARI } from '@environment/userAgent';
+import toggleStorages from '@helpers/toggleStorages';
+import idleController from '@helpers/idleController';
+import ServiceMessagePort from '@lib/serviceWorker/serviceMessagePort';
+import deferredPromise from '@helpers/cancellablePromise';
+import { makeWorkerURL } from '@helpers/setWorkerProxy';
+import ServiceWorkerURL from '../../sw?worker&url';
+import MainWorkerURL from './mainWorker/index.worker.js?worker&url';
+import setDeepProperty, { joinDeepPath, splitDeepPath } from '@helpers/object/setDeepProperty';
+import getThumbKey from '@lib/storages/utils/thumbs/getThumbKey';
+import { NULL_PEER_ID, TEST_NO_STREAMING, THUMB_TYPE_FULL } from '@appManagers/constants';
+import generateEmptyThumb from '@lib/storages/utils/thumbs/generateEmptyThumb';
+import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
+import callbackify from '@helpers/callbackify';
+import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
+import { forgetLoadedURL } from '@helpers/dom/loadedUrlCache';
+import { setAppStateSilent } from '@stores/appState';
+import getObjectKeysAndSort from '@helpers/object/getObjectKeysAndSort';
+import { reconcilePeer, reconcilePeers } from '@stores/peers';
+import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
+import { createProxiedManagersForAccount } from '@lib/getProxiedManagers';
+import noop from '@helpers/noop';
+import AccountController from '@lib/accounts/accountController';
+import getPeerTitle from '@components/wrappers/getPeerTitle';
+import I18n from '@lib/langPack';
+import { NOTIFICATION_BADGE_PATH } from '@config/notifications';
+import { createAppURLForAccount } from '@lib/accounts/createAppURLForAccount';
+import { setAppSettingsSilent } from '@stores/appSettings';
+import { batch } from 'solid-js';
+import createNotificationImage from '@helpers/createNotificationImage';
+import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
+import EncryptionKeyStore from '@lib/passcode/keyStore';
+import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
+import CacheStorageController from '@lib/files/cacheStorage';
+import getDeepProperty from '@helpers/object/getDeepProperty';
+import { _changeHistoryStorageKey, _deleteHistoryStorage, _iterateHistoryStorages, _useHistoryStorage } from '@stores/historyStorages';
+import { reconcileCommunityDialog, reconcileCommunityDialogs, reconcileCommunityFull, reconcileCommunityFulls, reconcileCommunityPeerLinkRequests, reconcileCommunityPeerLinkRequestsState } from '@stores/communities';
+import SlicedArray from '@helpers/slicedArray';
+import { createHistoryStorageSearchSlicedArray } from '@appManagers/utils/messages/createHistoryStorage';
+import tabId from '@config/tabId';
+import Modes from '@config/modes';
+import appNavigationController from '@components/appNavigationController';
+import { createBroadcastChannelWrapper } from './broadcastChannelWrapper';
+import { unversionedMainBroadcastChannelName } from '@config/broadcastChannel';
+import { createCacheStorageThreadedControls, deleteObjectURLMirrorValue, reconcileObjectURLMirrorSnapshot, reconcileObjectURLMirrorValue } from './apiManagerProxyUtils';
+import { THREADED_WORKER_PROTOCOL_QUERY_PARAM, THREADED_WORKER_PROTOCOL_VERSION } from '@lib/threadedWorkerTypes';
+class ApiManagerProxy extends MTProtoMessagePort {
+    constructor() {
+        super();
+        this.closeMTProtoWorker = noop;
+        this.sharedObjectURLUpdateListeners = new Set();
+        this.onLanguageChange = (language) => {
+            rootScope.managers.all.networkerFactory.setLanguage(language);
+            rootScope.managers.appAttachMenuBotsManager.onLanguageChange();
+        };
+        this.onMirrorTask = (payload) => {
+            var _a, _b, _c, _d;
+            var _e;
+            const { name, key, value, accountNumber } = payload;
+            if (payload.previousUrl) {
+                forgetLoadedURL(payload.previousUrl);
+            }
+            (_a = payload.previousUrls) === null || _a === void 0 ? void 0 : _a.forEach(forgetLoadedURL);
+            const isSettingsUpdate = name === 'state' && key === 'settings';
+            if (!isSettingsUpdate && accountNumber !== getCurrentAccount())
+                return;
+            const result = (_c = (_b = this.processMirrorTaskMap)[name]) === null || _c === void 0 ? void 0 : _c.call(_b, payload);
+            if (result === false) {
+                return;
+            }
+            if (!payload.hasOwnProperty('key')) {
+                this.mirrors[name] = value;
+                return;
+            }
+            const mirror = (_d = (_e = this.mirrors)[name]) !== null && _d !== void 0 ? _d : (_e[name] = {});
+            setDeepProperty(mirror, key, value, true);
+        };
+        this.mirrors = {
+            state: undefined,
+            thumbs: {},
+            stickerThumbs: {},
+            availableReactions: undefined,
+            messages: {},
+            groupedMessages: {},
+            peers: {},
+            communityFull: {},
+            communityDialogs: {},
+            communityPeerLinkRequests: {},
+            avatars: {},
+            historyStorage: undefined
+        };
+        this.pushSingleManager = this.createSingleManagerProxy('pushSingleManager');
+        const reconcileObjectURLMirror = (payload) => {
+            if (!payload.key) {
+                reconcileObjectURLMirrorSnapshot(this.mirrors[payload.name], payload.value, payload.name === 'thumbs' ? 2 : 1);
+                return false;
+            }
+            reconcileObjectURLMirrorValue(this.mirrors[payload.name], payload.key, payload.value);
+            return false;
+        };
+        this.processMirrorTaskMap = {
+            stickerThumbs: reconcileObjectURLMirror,
+            thumbs: reconcileObjectURLMirror,
+            avatars: (payload) => {
+                // * deletions must prune emptied per-peer containers, and must not
+                // * create a container for a peer this tab never cached
+                if (payload.key && payload.value === undefined) {
+                    deleteObjectURLMirrorValue(this.mirrors.avatars, payload.key);
+                    return false;
+                }
+            },
+            messages: (payload) => {
+                var _a, _b;
+                var _c;
+                if (!payload.key) { // * mirroring all messages at once
+                    for (const key in payload.value) {
+                        for (const mid in payload.value[key]) {
+                            this.processMirrorTaskMap.messages({
+                                name: payload.name,
+                                accountNumber: payload.accountNumber,
+                                key: joinDeepPath(key, mid),
+                                value: payload.value[key][mid]
+                            });
+                        }
+                    }
+                    return;
+                }
+                const message = payload.value;
+                let mid, groupedId;
+                if (message) {
+                    mid = message.mid;
+                    groupedId = message.grouped_id;
+                }
+                else {
+                    const [key, _mid] = splitDeepPath(payload.key);
+                    mid = +_mid;
+                    const previousMessage = (_a = this.mirrors.messages[key]) === null || _a === void 0 ? void 0 : _a[mid];
+                    if (!previousMessage) {
+                        return;
+                    }
+                    groupedId = previousMessage.grouped_id;
+                }
+                if (!groupedId) {
+                    return;
+                }
+                const map = (_b = (_c = this.mirrors.groupedMessages)[groupedId]) !== null && _b !== void 0 ? _b : (_c[groupedId] = new Map());
+                if (!message) {
+                    map.delete(mid);
+                    if (!map.size) {
+                        delete this.mirrors.groupedMessages[groupedId];
+                    }
+                }
+                else {
+                    map.set(mid, message);
+                }
+            },
+            state: (payload) => {
+                if (payload.key) {
+                    setAppStateSilent(payload.key, payload.value);
+                }
+                else {
+                    console.error(payload);
+                }
+            },
+            peers: (payload) => {
+                if (payload.key) {
+                    reconcilePeer(payload.key.toPeerId(), payload.value);
+                }
+                else {
+                    reconcilePeers(payload.value);
+                }
+            },
+            communityFull: (payload) => {
+                if (payload.key) {
+                    reconcileCommunityFull(payload.key.toChatId(), payload.value);
+                }
+                else {
+                    reconcileCommunityFulls(payload.value);
+                }
+            },
+            communityDialogs: (payload) => {
+                if (payload.key) {
+                    reconcileCommunityDialog(payload.key.toChatId(), payload.value);
+                }
+                else {
+                    reconcileCommunityDialogs(payload.value);
+                }
+            },
+            communityPeerLinkRequests: (payload) => {
+                if (payload.key) {
+                    reconcileCommunityPeerLinkRequestsState(payload.key.toChatId(), payload.value);
+                }
+                else {
+                    reconcileCommunityPeerLinkRequests(payload.value);
+                }
+            },
+            historyStorage: (payload) => {
+                if (!payload.key) { // * mirroring all history storages at once
+                    batch(() => {
+                        for (const key in payload.value) {
+                            const historyStorage = payload.value[key];
+                            const [, setHistoryStorage] = _useHistoryStorage(key);
+                            if (historyStorage.searchHistorySerialized) {
+                                setHistoryStorage('searchHistory', SlicedArray.fromJSON(historyStorage.searchHistorySerialized));
+                                delete historyStorage.searchHistorySerialized;
+                            }
+                            else {
+                                setHistoryStorage('history', SlicedArray.fromJSON(historyStorage.historySerialized));
+                                delete historyStorage.historySerialized;
+                            }
+                            setHistoryStorage(historyStorage);
+                        }
+                    });
+                    return false;
+                }
+                const splittedKey = splitDeepPath(payload.key);
+                const [historyStorageKey, property, smth1, smth2] = splittedKey;
+                const [historyStorage, setHistoryStorage] = _useHistoryStorage(historyStorageKey);
+                if (property === 'delete') {
+                    this.clearHistoryStorage(historyStorageKey, [historyStorage, setHistoryStorage], true);
+                }
+                else if (property === 'key') {
+                    _changeHistoryStorageKey(historyStorageKey, payload.value);
+                    setHistoryStorage('key', payload.value);
+                }
+                else if (property === 'slices') {
+                    // @ts-ignore
+                    (historyStorage.searchHistory || historyStorage.history).slices[+smth1][smth2](...payload.value);
+                }
+                else if (property === 'history' || property === 'searchHistory') {
+                    let slicedArray = historyStorage.searchHistory || historyStorage.history;
+                    if (!slicedArray) {
+                        slicedArray = property === 'searchHistory' ? createHistoryStorageSearchSlicedArray() : new SlicedArray();
+                        setHistoryStorage(property, slicedArray);
+                    }
+                    // @ts-ignore
+                    slicedArray[smth1](...payload.value);
+                }
+                else {
+                    setHistoryStorage(property, payload.value);
+                }
+                return false;
+            }
+        };
+        this.tabState = {
+            accountNumber: getCurrentAccount(),
+            chatPeerIds: [],
+            idleStartTime: 0,
+            id: tabId
+        };
+        this.intervals = new Map();
+        this.log('constructor');
+        if (!import.meta.env.VITE_MTPROTO_SW) {
+            this.registerWorker();
+        }
+        this.registerServiceWorker();
+        this.registerCryptoWorker();
+        const commonEventNames = new Set([
+            'language_change',
+            'settings_updated',
+            'theme_changed',
+            'theme_change',
+            'background_change',
+            'logging_out',
+            'notification_count_update',
+            'account_logged_in',
+            'notification_cancel',
+            'notification_cancel_up_to',
+            'toggle_using_passcode'
+        ]);
+        // const perf = performance.now();
+        this.addMultipleEventsListeners({
+            convertWebp: ({ fileName, bytes }) => {
+                return webpWorkerController.convert(fileName, bytes);
+            },
+            convertOpus: ({ fileName, bytes }) => {
+                return opusDecodeController.pushDecodeTask(bytes, false).then((result) => result.bytes);
+            },
+            event: ({ name, args, accountNumber }) => {
+                const isDifferentAccount = accountNumber && accountNumber !== getCurrentAccount();
+                if (!commonEventNames.has(name) && isDifferentAccount)
+                    return;
+                // @ts-ignore
+                rootScope.dispatchEventSingle(name, ...args);
+            },
+            localStorageProxy: (payload) => {
+                return sessionStorage.localStorageProxy(payload.type, ...payload.args);
+            },
+            passcodeKeyHandoff: (payload) => {
+                writeEncryptionKeyHandoff(payload);
+            },
+            mirror: this.onMirrorTask,
+            sharedObjectURLUpdated: (update) => {
+                if (update.previousUrl) {
+                    forgetLoadedURL(update.previousUrl);
+                }
+                this.sharedObjectURLUpdateListeners.forEach((listener) => listener(update));
+            },
+            receivedServiceMessagePort: () => {
+                this.log.warn('mtproto worker received service message port');
+            },
+            tabsUpdated: (payload) => {
+                this.allTabStates = payload;
+                rootScope.dispatchEvent('notification_count_update');
+            },
+            callNotification: (payload) => __awaiter(this, void 0, void 0, function* () {
+                const { accountNumber } = payload;
+                const managers = createProxiedManagersForAccount(accountNumber);
+                const peerId = payload.callerId.toPeerId();
+                const peer = yield managers.appPeersManager.getPeer(peerId);
+                const title = yield getPeerTitle({ peerId: peerId, managers, plainText: true, limitSymbols: 20, useManagers: true });
+                const notification = new Notification(title, {
+                    body: I18n.format('Call.StatusCalling', true),
+                    icon: yield createNotificationImage(managers, peerId, title),
+                    badge: NOTIFICATION_BADGE_PATH
+                });
+                notification.onclick = () => {
+                    const peerId = peer.id;
+                    const url = createAppURLForAccount(accountNumber, {
+                        p: '' + peerId.toPeerId(),
+                        call: '' + payload.callId
+                    });
+                    window.open(url, '_blank');
+                    notification.close();
+                };
+                setTimeout(() => {
+                    notification.close();
+                }, 5000);
+            }),
+            log: (payload) => {
+                console.log('[SharedWorker]', payload);
+            },
+            intervalCallback: (intervalId) => {
+                const callback = this.intervals.get(intervalId);
+                if (callback) {
+                    callback();
+                }
+            },
+            saveEncryptionKey: (payload) => {
+                EncryptionKeyStore.save(payload);
+            },
+            toggleLock: (isLocked) => {
+                if (isLocked) {
+                    PasscodeLockScreenController.lock();
+                }
+                else {
+                    PasscodeLockScreenController.unlock();
+                }
+            },
+            toggleCacheStorage: (enabled) => {
+                CacheStorageController.temporarilyToggle(enabled);
+            },
+            toggleUsingPasscode: (payload) => {
+                DeferredIsUsingPasscode.resolveDeferred(payload.isUsingPasscode);
+                EncryptionKeyStore.save(payload.encryptionKey);
+            }
+            // hello: () => {
+            //   this.log.error('time hello', performance.now() - perf);
+            // }
+        });
+        this.mainBroadcastChannel = createBroadcastChannelWrapper(unversionedMainBroadcastChannelName);
+        this.mainBroadcastChannel.on('reload', () => {
+            appNavigationController.reload();
+        });
+        this.cacheStorageThreadedControls = createCacheStorageThreadedControls({ apiManagerProxy: this });
+        // this.addTaskListener('socketProxy', (task) => {
+        //   const socketTask = task.payload;
+        //   const id = socketTask.id;
+        //   //console.log('socketProxy', socketTask, id);
+        //   if(socketTask.type === 'send') {
+        //     const socket = this.sockets.get(id);
+        //     socket.send(socketTask.payload);
+        //   } else if(socketTask.type === 'close') { // will remove from map in onClose
+        //     const socket = this.sockets.get(id);
+        //     socket.close();
+        //   } else if(socketTask.type === 'setup') {
+        //     const socket = new Socket(socketTask.payload.dcId, socketTask.payload.url, socketTask.payload.logSuffix);
+        //     const onOpen = () => {
+        //       //console.log('socketProxy onOpen');
+        //       this.postMessage({
+        //         type: 'socketProxy',
+        //         payload: {
+        //           type: 'open',
+        //           id
+        //         }
+        //       });
+        //     };
+        //     const onClose = () => {
+        //       this.postMessage({
+        //         type: 'socketProxy',
+        //         payload: {
+        //           type: 'close',
+        //           id
+        //         }
+        //       });
+        //       socket.removeEventListener('open', onOpen);
+        //       socket.removeEventListener('close', onClose);
+        //       socket.removeEventListener('message', onMessage);
+        //       this.sockets.delete(id);
+        //     };
+        //     const onMessage = (buffer: ArrayBuffer) => {
+        //       this.postMessage({
+        //         type: 'socketProxy',
+        //         payload: {
+        //           type: 'message',
+        //           id,
+        //           payload: buffer
+        //         }
+        //       });
+        //     };
+        //     socket.addEventListener('open', onOpen);
+        //     socket.addEventListener('close', onClose);
+        //     socket.addEventListener('message', onMessage);
+        //     this.sockets.set(id, socket);
+        //   }
+        // });
+        rootScope.addEventListener('language_change', this.onLanguageChange);
+        rootScope.addEventListener('state_cleared', () => {
+            _iterateHistoryStorages((key, value) => {
+                this.clearHistoryStorage(key, value, false);
+            });
+        });
+        window.addEventListener('online', () => {
+            rootScope.managers.networkerFactory.forceReconnectTimeout();
+        });
+        rootScope.addEventListener('logging_out', ({ accountNumber, migrateTo }) => {
+            var _a;
+            // const toClear: CacheStorageDbName[] = ['cachedFiles', 'cachedStreamChunks'];
+            Promise.all([
+                toggleStorages(false, true),
+                Promise.race([
+                    // TODO: Check here
+                    telegramMeWebManager.setAuthorized(false),
+                    pause(3000)
+                ]),
+                webPushApiManager.unsubscribe(),
+                this.invokeVoid('terminate', undefined), // * terminate mtproto worker
+                (_a = this.serviceWorkerRegistration) === null || _a === void 0 ? void 0 : _a.unregister().catch(noop) // * release storages
+            ]).finally(() => {
+                this.onLoggedOut(accountNumber, migrateTo);
+            });
+        });
+        rootScope.addEventListener('settings_updated', ({ key, settings }) => {
+            const path = splitDeepPath(key).slice(1);
+            setAppSettingsSilent(...path, getDeepProperty(settings, path));
+        });
+        rootScope.addEventListener('toggle_using_passcode', (value) => {
+            DeferredIsUsingPasscode.resolveDeferred(value);
+        });
+        idleController.addEventListener('change', (idle) => {
+            this.updateTabStateIdle(idle);
+        });
+        this.updateTabStateIdle(idleController.isIdle);
+        // this.sendState();
+    }
+    clearHistoryStorage(historyStorageKey, value, shouldDelete) {
+        const [historyStorage, setHistoryStorage] = value;
+        const slicedArray = historyStorage.searchHistory || historyStorage.history;
+        slicedArray.slices.splice(0, Infinity);
+        const slice = slicedArray.constructSlice();
+        // slice.setEnd(SliceEnd.Bottom);
+        slicedArray.slices.unshift(slice);
+        shouldDelete && _deleteHistoryStorage(historyStorageKey);
+        setHistoryStorage({
+            count: null,
+            _maxId: undefined,
+            maxOutId: undefined,
+            replyMarkup: undefined,
+            readMaxId: undefined,
+            readOutboxMaxId: undefined,
+            triedToReadMaxId: undefined
+        });
+    }
+    onLoggedOut(accountNumber, migrateTo) {
+        let url = new URL(location.href);
+        const currentAccount = getCurrentAccount();
+        if (!accountNumber) {
+            url.hash = '';
+            url.search = '';
+        }
+        else if (currentAccount > accountNumber) {
+            const newAccountNumber = currentAccount - 1;
+            url = createAppURLForAccount(newAccountNumber, undefined, true);
+        }
+        else if (currentAccount === accountNumber) {
+            if (migrateTo)
+                url = createAppURLForAccount(migrateTo);
+            else {
+                url.hash = '';
+                url.search = '';
+            }
+        }
+        if (Modes.test) {
+            url.searchParams.set('test', '1');
+        }
+        // Make sure managers don't have any obsolete data
+        this.closeMTProtoWorker(); // might be useless because of the above `this.invokeVoid('terminate', undefined)` ⬆️
+        appNavigationController.reload(url);
+    }
+    sendEnvironment() {
+        this.log('Passing environment:', ENVIRONMENT);
+        this.invoke('environment', ENVIRONMENT);
+        // The worker's own location.search has no ?debug=1, so DEBUG is false there
+        // in production. Mirror the page's debug state so the worker records logs
+        // too. Fire-and-forget; re-applied on every (re)connect.
+        this.invokeVoid('setLogBufferEnabled', DEBUG);
+    }
+    pingServiceWorkerWithIframe() {
+        if (this.pingServiceWorkerPromise) {
+            return this.pingServiceWorkerPromise;
+        }
+        const promise = this.pingServiceWorkerPromise = deferredPromise();
+        const iframe = document.createElement('iframe');
+        iframe.hidden = true;
+        const onFinish = () => {
+            clearTimeout(timeout);
+            setTimeout(() => {
+                this.pingServiceWorkerPromise = undefined;
+            }, 10e3);
+            iframe.removeEventListener('load', onLoad);
+            iframe.removeEventListener('error', onError);
+            iframe.remove();
+        };
+        const onLoad = () => {
+            onFinish();
+            promise.resolve();
+        };
+        const onError = () => {
+            onFinish();
+            promise.reject();
+        };
+        iframe.addEventListener('load', onLoad);
+        iframe.addEventListener('error', onError);
+        iframe.src = 'ping/' + (Math.random() * 0xFFFFFFFF | 0) + '.nocache';
+        document.body.append(iframe);
+        const timeout = window.setTimeout(onError, 1500);
+        return promise;
+    }
+    attachServiceWorker(serviceWorker) {
+        if (this.lastServiceWorker === serviceWorker) {
+            this.log.warn('trying to attach same service worker');
+            return;
+        }
+        this.lastServiceWorker && this.serviceMessagePort.detachPort(this.lastServiceWorker);
+        this.serviceMessagePort.attachSendPort(this.lastServiceWorker = serviceWorker);
+        this.serviceMessagePort.invokeVoid('hello', undefined);
+        this.serviceMessagePort.invokeVoid('environment', ENVIRONMENT);
+        this.serviceMessagePort.invokeVoid('setLogBufferEnabled', DEBUG);
+        DeferredIsUsingPasscode.isUsingPasscode().then((value) => {
+            this.serviceMessagePort.invokeVoid('toggleUsingPasscode', { type: 'init', isUsingPasscode: value });
+        });
+    }
+    isServiceWorkerOnline() {
+        return !!this.serviceWorkerRegistration;
+    }
+    _registerServiceWorker() {
+        // if(import.meta.env.DEV && IS_SAFARI) {
+        //   return;
+        // }
+        navigator.serviceWorker.register(
+        // * doesn't work
+        // new URL('../../../sw.ts', import.meta.url),
+        // '../../../sw',
+        ServiceWorkerURL, { type: 'module', scope: './' }).then((registration) => {
+            if (TEST_NO_STREAMING) {
+                throw 1;
+            }
+            this.log('SW registered', registration);
+            this.serviceWorkerRegistration = registration;
+            const url = new URL(window.location.href);
+            const FIX_KEY = 'swfix';
+            const swfix = +url.searchParams.get(FIX_KEY) || 0;
+            if (registration.active && !navigator.serviceWorker.controller) {
+                if (swfix >= 3) {
+                    throw new Error('no controller');
+                }
+                // ! doubtful fix for hard refresh
+                return registration.unregister().then(() => {
+                    url.searchParams.set(FIX_KEY, '' + (swfix + 1));
+                    appNavigationController.navigateToUrl(url.toString());
+                });
+            }
+            if (swfix) {
+                url.searchParams.delete(FIX_KEY);
+                history.pushState(undefined, '', url);
+            }
+            const sw = registration.installing || registration.waiting || registration.active;
+            sw.addEventListener('statechange', (e) => {
+                this.log('SW statechange', e);
+            });
+            const controller = navigator.serviceWorker.controller || registration.installing || registration.waiting || registration.active;
+            this.attachServiceWorker(controller);
+            if (import.meta.env.VITE_MTPROTO_SW) {
+                this.onWorkerFirstMessage(controller);
+            }
+        }).catch((err) => {
+            this.log.error('SW registration failed!', err);
+            this.invokeVoid('serviceWorkerOnline', false);
+        });
+    }
+    registerServiceWorker() {
+        if (!('serviceWorker' in navigator))
+            return;
+        if (Modes.noServiceWorker) {
+            navigator.serviceWorker.getRegistrations().then(regs => {
+                for (const reg of regs) {
+                    reg.unregister().then((success) => {
+                        success &&
+                            window.location.reload();
+                    });
+                }
+            });
+            return;
+        }
+        this.serviceMessagePort = webPushApiManager.serviceMessagePort = new ServiceMessagePort();
+        // this.addMultipleEventsListeners({
+        //   hello: () => {
+        //     // this.serviceMessagePort.invokeVoid('port', undefined);
+        //   }
+        // });
+        // ! I hate webpack - it won't load it by using worker.register, only navigator.serviceWorker will do it.
+        const worker = navigator.serviceWorker;
+        this._registerServiceWorker();
+        // worker.startMessages();
+        worker.addEventListener('controllerchange', () => {
+            this.log.warn('controllerchange');
+            const controller = worker.controller;
+            this.attachServiceWorker(controller);
+            controller.addEventListener('error', (e) => {
+                this.log.error('controller error:', e);
+            });
+        });
+        if (import.meta.env.VITE_MTPROTO_SW) {
+            this.attachListenPort(worker);
+        }
+        else {
+            this.serviceMessagePort.attachListenPort(worker);
+            this.serviceMessagePort.addMultipleEventsListeners({
+                port: (payload, source, event) => {
+                    this.log.warn('got service worker port');
+                    this.invokeVoid('serviceWorkerPort', undefined, undefined, [event.ports[0]]);
+                },
+                serviceCryptoPort: (_, __, event) => {
+                    cryptoMessagePort.sendToOnePort(event.ports[0]);
+                },
+                hello: (payload, source) => {
+                    this.log('got hello from service worker');
+                    this.serviceMessagePort.resendLockTask(source);
+                    this.serviceMessagePort.invokeVoid('environment', ENVIRONMENT);
+                },
+                share: (payload) => {
+                    this.log('will try to share something');
+                    this.share = payload;
+                },
+                clearCacheStoragesByNames: (payload) => __awaiter(this, void 0, void 0, function* () {
+                    yield this.clearCacheStoragesByNames(payload);
+                })
+            });
+        }
+        worker.addEventListener('messageerror', (e) => {
+            this.log.error('SW messageerror:', e);
+        });
+    }
+    registerThreadedWorker(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ type, createWorker: _createWorker, superMessagePort }) {
+            const get = (url) => {
+                return fetch(url).then((response) => response.text()).then((text) => {
+                    const pathnameSplitted = location.pathname.split('/');
+                    pathnameSplitted[pathnameSplitted.length - 1] = '';
+                    const pre = location.origin + pathnameSplitted.join('/');
+                    text = text.replace(/(import (?:.+? from )?['"])\//g, '$1' + pre);
+                    const blob = new Blob([text], { type: 'application/javascript' });
+                    return blob;
+                });
+            };
+            const workerHandler = {
+                construct(target, args) {
+                    return {
+                        url: makeWorkerURL(args[0]).toString()
+                    };
+                }
+            };
+            const originals = [
+                Worker,
+                typeof (SharedWorker) !== 'undefined' && SharedWorker
+            ].filter(Boolean);
+            originals.forEach((w) => window[w.name] = new Proxy(w, workerHandler));
+            const worker = _createWorker();
+            originals.forEach((w) => window[w.name] = w);
+            const originalUrl = worker.url;
+            const createWorker = (url) => new constructor(url, { type: 'module' });
+            const attachWorkerToPort = (worker) => this.attachWorkerToPort(worker, superMessagePort, type);
+            // Safari silently wedges a {type:'module'} SharedWorker used for lottie sticker decoding:
+            // frames never arrive, no error is thrown, and every sticker canvas stays blank (never appended).
+            // Keep MTProto/crypto on the shared worker, but hand the lottie pool per-tab dedicated Workers.
+            const constructor = IS_SHARED_WORKER_SUPPORTED && !(IS_SAFARI && type === 'lottie') ? SharedWorker : Worker;
+            superMessagePort.addEventListener('port', (payload, source, event) => {
+                this.invokeVoid('threadedPort', type, undefined, [event.ports[0]]);
+            });
+            const firstWorker = createWorker(originalUrl);
+            attachWorkerToPort(firstWorker);
+            const blob = yield get(originalUrl);
+            const urlsPromise = yield this.invoke('createProxyWorkerURLs', { originalUrl, blob, type });
+            const workers = urlsPromise.slice(1).map(createWorker);
+            workers.forEach(attachWorkerToPort);
+            if (DEBUG) {
+                console.log('Workers URLs', type, urlsPromise);
+            }
+        });
+    }
+    registerCryptoWorker() {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (Modes.noWorker) {
+                // Import the registry side; it adds an `invoke` listener on the shared
+                // cryptoMessagePort singleton. CryptoMessagePort.invokeCryptoNew detects
+                // a same-realm listener and short-circuits directly into it, so no port
+                // bridge is needed.
+                yield import('./crypto/crypto.worker');
+                return;
+            }
+            yield this.registerThreadedWorker({
+                type: 'crypto',
+                createWorker: () => {
+                    return new Worker(new URL('./crypto/crypto.worker.js', import.meta.url), { type: 'module' });
+                },
+                superMessagePort: cryptoMessagePort
+            });
+        });
+    }
+    registerWorker() {
+        if (import.meta.env.VITE_MTPROTO_SW) {
+            return;
+        }
+        if (Modes.noWorker) {
+            // Loop both ends of a MessageChannel back into the same realm so the
+            // worker module's listeners run in the main thread under the same call
+            // stack as the proxy. start-preview / dev only — multi-tab dedup is lost.
+            const channel = new MessageChannel();
+            this.attachPort(channel.port1);
+            this.closeMTProtoWorker = () => channel.port1.close();
+            import('./mainWorker/index.worker').then((mod) => {
+                mod.connectInProcessTab(channel.port2);
+            });
+            return;
+        }
+        // Importing the worker URL keeps this entrypoint inside Vite's worker pipeline;
+        // constructing a URL dynamically here would emit the source .ts file unchanged.
+        const workerUrl = makeWorkerURL(MainWorkerURL);
+        workerUrl.searchParams.set(THREADED_WORKER_PROTOCOL_QUERY_PARAM, THREADED_WORKER_PROTOCOL_VERSION + '');
+        let worker;
+        if (IS_SHARED_WORKER_SUPPORTED) {
+            worker = new SharedWorker(workerUrl, { type: 'module' });
+            this.closeMTProtoWorker = () => worker.port.close();
+        }
+        else {
+            worker = new Worker(workerUrl, { type: 'module' });
+            this.closeMTProtoWorker = () => worker.terminate();
+        }
+        this.onWorkerFirstMessage(worker);
+    }
+    attachWorkerToPort(worker, messagePort, type) {
+        const port = worker.port || worker;
+        messagePort.attachPort(port);
+        worker.addEventListener('error', (err) => {
+            this.log.error(type, 'worker error', err);
+        });
+    }
+    onWorkerFirstMessage(worker) {
+        this.log('set webWorker');
+        // this.worker = worker;
+        if (import.meta.env.VITE_MTPROTO_SW) {
+            this.attachSendPort(worker);
+        }
+        else {
+            this.attachWorkerToPort(worker, this, 'mtproto');
+        }
+    }
+    loadAllStates() {
+        return __awaiter(this, void 0, void 0, function* () {
+            const loadedStates = yield loadStateForAllAccountsOnce();
+            this.dispatchUserAuth();
+            const stateForThisAccount = loadedStates[getCurrentAccount()];
+            this.newVersion = stateForThisAccount.newVersion;
+            this.oldVersion = stateForThisAccount.oldVersion;
+            this.mirrors['state'] = stateForThisAccount.state;
+            setAppStateSilent(stateForThisAccount.state);
+            setAppSettingsSilent(stateForThisAccount.common.settings);
+            return loadedStates;
+        });
+    }
+    dispatchUserAuth() {
+        return __awaiter(this, void 0, void 0, function* () {
+            const accountData = yield AccountController.get(getCurrentAccount());
+            if (accountData.userId) {
+                rootScope.dispatchEvent('user_auth', {
+                    dcID: accountData.dcId || 0,
+                    date: accountData.date || (Date.now() / 1000 | 0),
+                    id: accountData.userId.toPeerId(false)
+                });
+            }
+        });
+    }
+    hasTabOpenFor(accountNumber) {
+        return !!this.allTabStates.find((tab) => tab.accountNumber === accountNumber);
+    }
+    getOpenTabsCount() {
+        return this.allTabStates.length;
+    }
+    sendAllStates(loadedStates) {
+        const promises = [];
+        for (let i = 1; i <= 4; i++) {
+            const state = loadedStates[i];
+            const promise = this.invoke('state', Object.assign(Object.assign({}, state), { accountNumber: i }));
+            promises.push(promise);
+        }
+        return Promise.all(promises);
+    }
+    invokeCrypto(method, ...args) {
+        if (!import.meta.env.VITE_MTPROTO_WORKER) {
+            return;
+        }
+        return cryptoMessagePort.invokeCrypto(method, ...args);
+    }
+    toggleStorages(enabled, clearWrite) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a;
+            yield toggleStorages(enabled, clearWrite);
+            this.invoke('toggleStorages', { enabled, clearWrite });
+            (_a = this.serviceMessagePort) === null || _a === void 0 ? void 0 : _a.invokeVoid('toggleStorages', { enabled, clearWrite });
+        });
+    }
+    getMirror(name) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const mirror = this.mirrors[name];
+            return mirror;
+        });
+    }
+    addSharedObjectURLUpdateListener(listener) {
+        this.sharedObjectURLUpdateListeners.add(listener);
+        return () => this.sharedObjectURLUpdateListeners.delete(listener);
+    }
+    getState() {
+        return this.getMirror('state');
+    }
+    getAllTabStates() {
+        return [...this.allTabStates];
+    }
+    getCacheContext(media, thumbSize = THUMB_TYPE_FULL, key = getThumbKey(media)) {
+        var _a;
+        return ((_a = this.mirrors.thumbs[key]) === null || _a === void 0 ? void 0 : _a[thumbSize]) || generateEmptyThumb(thumbSize);
+    }
+    getStickerCachedThumb(docId, toneIndex) {
+        const key = getStickerThumbKey(docId, toneIndex);
+        return this.mirrors.stickerThumbs[key];
+    }
+    getAvailableReactions() {
+        var _a;
+        return (_a = this.mirrors).availableReactions || (_a.availableReactions = rootScope.managers.appReactionsManager.getAvailableReactions());
+    }
+    getReaction(reaction) {
+        return callbackify(this.getAvailableReactions(), (availableReactions) => {
+            return availableReactions.find((availableReaction) => availableReaction.reaction === reaction);
+        });
+    }
+    getMessageFromStorage(key, mid) {
+        // * use global storage instead
+        if (key.endsWith('history') && isLegacyMessageId(mid)) {
+            key = this.getGlobalHistoryMessagesStorage();
+        }
+        const cache = this.mirrors.messages[key];
+        return cache === null || cache === void 0 ? void 0 : cache[mid];
+    }
+    getGroupsFirstMessage(message) {
+        if (!(message === null || message === void 0 ? void 0 : message.grouped_id))
+            return message;
+        const storage = this.mirrors.groupedMessages[message.grouped_id];
+        let minMid = Number.MAX_SAFE_INTEGER;
+        for (const [mid, message] of storage) {
+            if (message.mid < minMid) {
+                minMid = message.mid;
+            }
+        }
+        return storage.get(minMid);
+    }
+    getMidsByGroupedId(groupedId, sort = 'asc') {
+        return getObjectKeysAndSort(this.mirrors.groupedMessages[groupedId], sort);
+    }
+    getMessagesByGroupedId(groupedId) {
+        const mids = this.getMidsByGroupedId(groupedId, 'asc');
+        const storage = this.mirrors.groupedMessages[groupedId];
+        // return mids.map((mid) => this.getMessageFromStorage(storage, mid) as Message.message);
+        return mids.map((mid) => storage.get(mid));
+    }
+    getHistoryMessagesStorage(peerId) {
+        return `${peerId}_history`;
+    }
+    getLogsMessagesStorage(peerId) {
+        return `${peerId}_logs`;
+    }
+    getGlobalHistoryMessagesStorage() {
+        return this.getHistoryMessagesStorage(NULL_PEER_ID);
+    }
+    getMessageById(messageId) {
+        if (isLegacyMessageId(messageId)) {
+            return this.getMessageFromStorage(this.getGlobalHistoryMessagesStorage(), messageId);
+        }
+    }
+    getMessageByPeer(peerId, messageId) {
+        if (!peerId) {
+            return this.getMessageById(messageId);
+        }
+        return (this.getMessageFromStorage(this.getHistoryMessagesStorage(peerId), messageId) ||
+            this.getMessageFromStorage(this.getLogsMessagesStorage(peerId), messageId));
+    }
+    getPeerForAccount(peerId, accountNumber) {
+        const managers = createProxiedManagersForAccount(accountNumber);
+        return managers.appPeersManager.getPeer(peerId);
+    }
+    getPeer(peerId) {
+        return this.mirrors.peers[peerId];
+    }
+    getUser(userId) {
+        return this.mirrors.peers[userId.toPeerId(false)];
+    }
+    getChat(chatId) {
+        return this.mirrors.peers[chatId.toPeerId(true)];
+    }
+    getCommunityFull(communityId) {
+        return this.mirrors.communityFull[communityId];
+    }
+    getCommunityDialog(communityId) {
+        return this.mirrors.communityDialogs[communityId];
+    }
+    getCommunityPeerLinkRequests(communityId) {
+        return this.mirrors.communityPeerLinkRequests[communityId];
+    }
+    isForum(peerId) {
+        var _a;
+        const peer = this.getPeer(peerId);
+        return !!((_a = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _a === void 0 ? void 0 : _a.forum);
+    }
+    isBotforum(peerId) {
+        var _a;
+        const peer = this.getPeer(peerId);
+        return !!((_a = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _a === void 0 ? void 0 : _a.bot_forum_view);
+    }
+    isMonoforum(peerId) {
+        var _a;
+        const peer = this.getPeer(peerId);
+        return !!((_a = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum);
+    }
+    canManageBotforumTopics(peerId) {
+        var _a;
+        const peer = this.getPeer(peerId);
+        return !!((_a = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _a === void 0 ? void 0 : _a.bot_forum_can_manage_topics);
+    }
+    isAvatarCached(peerId, size) {
+        const saved = this.mirrors.avatars[peerId];
+        if (size === undefined) {
+            return !!saved;
+        }
+        return !!(saved && saved[size] && !(saved[size] instanceof Promise));
+    }
+    loadAvatar(peerId, photo, size, accountNumber) {
+        var _a;
+        var _b;
+        if (accountNumber && accountNumber !== getCurrentAccount()) {
+            const managers = createProxiedManagersForAccount(accountNumber);
+            return managers.appAvatarsManager.loadAvatar(peerId, photo, size);
+        }
+        const saved = (_a = (_b = this.mirrors.avatars)[peerId]) !== null && _a !== void 0 ? _a : (_b[peerId] = {});
+        if (saved[size]) {
+            return saved[size];
+        }
+        const promise = saved[size] = rootScope.managers.appAvatarsManager.loadAvatar(peerId, photo, size);
+        // Don't permanently cache a failed load — allow a retry: any rejection
+        // (e.g. FILE_ID_INVALID for a stale photo_id), or a video load that
+        // resolved to nothing.
+        // (Successful loads overwrite this entry with the URL via the 'mirror' message.)
+        const isVideo = size === 'photo_video' || size === 'photo_video_full';
+        Promise.resolve(promise).then((url) => { if (isVideo && !url && saved[size] === promise)
+            delete saved[size]; }, () => { if (saved[size] === promise)
+            delete saved[size]; });
+        return promise;
+    }
+    getAppConfig(overwrite) {
+        if (overwrite) {
+            this.appConfig = undefined;
+        }
+        if (!this.appConfig) {
+            const promise = rootScope.managers.apiManager.getAppConfig().then((appConfig) => {
+                if (this.appConfig === promise) {
+                    this.appConfig = appConfig;
+                }
+                return appConfig;
+            });
+            return this.appConfig = promise;
+        }
+        return this.appConfig;
+    }
+    isPremiumFeaturesHidden() {
+        return callbackify(this.isPremiumPurchaseBlocked(), (isPremiumPurchaseBlocked) => {
+            return isPremiumPurchaseBlocked && !rootScope.premium;
+        });
+    }
+    isPremiumPurchaseBlocked() {
+        return callbackify(this.getAppConfig(), (appConfig) => {
+            return !!appConfig.premium_purchase_blocked;
+        });
+    }
+    hasSomeonePremium() {
+        return __awaiter(this, void 0, void 0, function* () {
+            const totalAccounts = yield AccountController.getTotalAccounts();
+            let hasSomeonePremium = false;
+            for (let i = 1; i <= totalAccounts; i++) {
+                const accountNumber = i;
+                const managers = createProxiedManagersForAccount(accountNumber);
+                hasSomeonePremium || (hasSomeonePremium = yield managers.rootScope.getPremium());
+                if (hasSomeonePremium)
+                    break;
+            }
+            return hasSomeonePremium;
+        });
+    }
+    updateTabState(key, value) {
+        this.tabState[key] = value;
+        this.invokeVoid('tabState', this.tabState);
+    }
+    updateTabStateIdle(idle) {
+        this.updateTabState('idleStartTime', idle ? Date.now() : 0);
+    }
+    getTabState() {
+        return this.tabState;
+    }
+    setInterval(callback, ms) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const intervalId = yield this.invoke('setInterval', ms);
+            this.intervals.set(intervalId, callback);
+            return intervalId;
+        });
+    }
+    clearInterval(intervalId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            this.intervals.delete(intervalId);
+            yield this.invoke('clearInterval', intervalId);
+        });
+    }
+    createSingleManagerProxy(name) {
+        const proxy = new Proxy({}, {
+            get: (target, p, receiver) => {
+                return (...args) => {
+                    const promise = apiManagerProxy.invoke('singleManager', {
+                        name,
+                        method: p,
+                        args
+                    });
+                    return promise;
+                };
+            }
+        });
+        return proxy;
+    }
+    lock() {
+        this.invokeVoid('terminate', undefined);
+        this.mainBroadcastChannel.emitVoid('reload');
+        appNavigationController.reload();
+    }
+    clearCacheStoragesByNames(names) {
+        return __awaiter(this, void 0, void 0, function* () {
+            yield this.cacheStorageThreadedControls.clearCacheStoragesByNames(names);
+        });
+    }
+}
+const apiManagerProxy = new ApiManagerProxy();
+MOUNT_CLASS_TO.apiManagerProxy = apiManagerProxy;
+export default apiManagerProxy;

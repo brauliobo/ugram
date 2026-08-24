@@ -12,7 +12,7 @@ const ALWAYS_EXCLUDED_DIRECTORIES = new Set(['node_modules', 'dist', 'public']);
 const EXCLUDED_SOURCE_DIRECTORIES = new Set(['vendor', 'solid', 'opus-recorder']);
 
 const TRANSPILE_OPTIONS = {
-  target: ts.ScriptTarget.ESNext,
+  target: ts.ScriptTarget.ES2015,
   module: ts.ModuleKind.ESNext,
   jsx: ts.JsxEmit.Preserve,
   jsxImportSource: 'solid-js',

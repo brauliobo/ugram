@@ -1,0 +1,412 @@
+/*
+ * Originally from:
+ * https://github.com/zhukov/webogram
+ * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
+ * https://github.com/zhukov/webogram/blob/master/LICENSE
+ */
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+import tsNow from '@helpers/tsNow';
+import { MUTE_UNTIL } from '@appManagers/constants';
+import throttle from '@helpers/schedulers/throttle';
+import convertInputKeyToKey from '@helpers/string/convertInputKeyToKey';
+import { AppManager } from '@appManagers/manager';
+import ctx from '@environment/ctx';
+import assumeType from '@helpers/assumeType';
+import appTabsManager from '@appManagers/appTabsManager';
+import commonStateStorage from '@lib/commonStateStorage';
+export class AppNotificationsManager extends AppManager {
+    constructor() {
+        super(...arguments);
+        this.peerSettings = {
+            notifyPeer: {},
+            notifyCommunity: {},
+            notifyUsers: null,
+            notifyChats: null,
+            notifyBroadcasts: null,
+            notifyForumTopic: {}
+        };
+        this.checkMuteUntil = () => {
+            if (this.checkMuteUntilTimeout !== undefined) {
+                clearTimeout(this.checkMuteUntilTimeout);
+                this.checkMuteUntilTimeout = undefined;
+            }
+            const timestamp = tsNow(true);
+            let closestMuteUntil = MUTE_UNTIL;
+            const p = (peerNotifySettings) => {
+                if (peerNotifySettings instanceof Promise) {
+                    return false;
+                }
+                const muteUntil = peerNotifySettings.mute_until;
+                if (!muteUntil) {
+                    return false;
+                }
+                if (muteUntil <= timestamp) {
+                    // ! do not delete it because peer's unique settings will be overwritten in getPeerLocalSettings with type's settings
+                    peerNotifySettings.mute_until = 0;
+                    return true;
+                }
+                else if (muteUntil < closestMuteUntil) {
+                    closestMuteUntil = muteUntil;
+                }
+                return false;
+            };
+            [
+                'notifyPeer',
+                'notifyForumTopic'
+            ].forEach((typeKey) => {
+                for (const key in this.peerSettings[typeKey]) {
+                    const peerNotifySettings = this.peerSettings[typeKey][key];
+                    if (p(peerNotifySettings)) {
+                        const [peerId, topicId] = key.split('_');
+                        const peer = this.appPeersManager.getOutputPeer(peerId.toPeerId());
+                        this.apiUpdatesManager.saveUpdate({
+                            _: 'updateNotifySettings',
+                            peer: topicId ? {
+                                _: 'notifyForumTopic',
+                                peer,
+                                top_msg_id: +topicId
+                            } : {
+                                _: 'notifyPeer',
+                                peer
+                            },
+                            notify_settings: peerNotifySettings
+                        });
+                    }
+                }
+            });
+            for (const communityId in this.peerSettings.notifyCommunity) {
+                const peerNotifySettings = this.peerSettings.notifyCommunity[communityId];
+                if (p(peerNotifySettings)) {
+                    this.apiUpdatesManager.saveUpdate({
+                        _: 'updateNotifySettings',
+                        peer: {
+                            _: 'notifyCommunity',
+                            community_id: communityId
+                        },
+                        notify_settings: peerNotifySettings
+                    });
+                }
+            }
+            const timeout = Math.min(1800e3, (closestMuteUntil - timestamp) * 1000);
+            this.checkMuteUntilTimeout = ctx.setTimeout(this.checkMuteUntil, timeout);
+        };
+        this.onUpdateNotifySettings = (update) => {
+            const { peer } = update;
+            const isTopic = peer._ === 'notifyForumTopic';
+            const isPeerType = peer._ === 'notifyPeer' || isTopic;
+            const isCommunity = peer._ === 'notifyCommunity';
+            const peerId = isPeerType && this.appPeersManager.getPeerId(peer.peer);
+            const communityId = isCommunity ? peer.community_id : undefined;
+            const key = !isPeerType && !isCommunity ? peer._ : undefined;
+            const threadId = isTopic ? this.appMessagesIdsManager.generateMessageId(peer.top_msg_id, peer.peer.channel_id) : undefined;
+            this.savePeerSettings({
+                key,
+                peerId,
+                communityId,
+                threadId,
+                settings: update.notify_settings
+            });
+            if (communityId) {
+                this.appCommunitiesManager.saveCommunityNotifySettings(communityId.toChatId(), update.notify_settings);
+                const dialogs = this.dialogsStorage.getFolderDialogs(0)
+                    .concat(this.dialogsStorage.getFolderDialogs(1));
+                dialogs.forEach((dialog) => {
+                    if (dialog._ === 'dialog' &&
+                        String(this.getLinkedCommunityId(dialog.peerId)) === String(communityId)) {
+                        this.rootScope.dispatchEvent('dialog_notify_settings', dialog);
+                    }
+                });
+            }
+            this.rootScope.dispatchEvent('notify_settings', update);
+        };
+    }
+    after() {
+        this.checkMuteUntilThrottled = throttle(this.checkMuteUntil, 1000, false);
+        this.apiUpdatesManager.addMultipleEventsListeners({
+            updateNotifySettings: this.onUpdateNotifySettings
+        });
+        return this.appStateManager.getState().then((state) => {
+            if (state.notifySettings) {
+                for (const key in state.notifySettings) {
+                    assumeType(key);
+                    this.savePeerSettings({
+                        key,
+                        settings: state.notifySettings[key]
+                    });
+                }
+            }
+        });
+    }
+    getNotifySettings(peer) {
+        let key = convertInputKeyToKey(peer._);
+        let obj = this.peerSettings[key];
+        let peerId;
+        let communityId;
+        if (peer._ === 'inputNotifyPeer') {
+            peerId = key = this.appPeersManager.getPeerId(peer.peer);
+            obj = obj[key];
+        }
+        else if (peer._ === 'inputNotifyCommunity') {
+            communityId = key = peer.community.channel_id;
+            obj = this.peerSettings.notifyCommunity[key];
+        }
+        if (obj) {
+            return obj;
+        }
+        const container = peerId ?
+            this.peerSettings.notifyPeer :
+            communityId ?
+                this.peerSettings.notifyCommunity :
+                this.peerSettings;
+        return container[key] = this.apiManager.invokeApi('account.getNotifySettings', { peer })
+            .then((settings) => {
+            this.savePeerSettings({
+                key,
+                peerId,
+                communityId,
+                settings
+            });
+            return settings;
+        });
+    }
+    getNotifyPeerTypeSettings() {
+        if (this.getNotifyPeerTypePromise)
+            return this.getNotifyPeerTypePromise;
+        const promises = [
+            'inputNotifyBroadcasts',
+            'inputNotifyUsers',
+            'inputNotifyChats'
+        ]
+            .map((inputKey) => {
+            return this.getNotifySettings({ _: inputKey });
+        });
+        return this.getNotifyPeerTypePromise = Promise.all(promises);
+    }
+    generateLocalNotifySettingsUpdate(peer, settings) {
+        const notifyPeer = peer._ === 'inputNotifyCommunity' ? {
+            _: 'notifyCommunity',
+            community_id: peer.community.channel_id
+        } : Object.assign(Object.assign({}, peer), { _: convertInputKeyToKey(peer._) });
+        this.apiUpdatesManager.processLocalUpdate({
+            _: 'updateNotifySettings',
+            peer: notifyPeer,
+            notify_settings: Object.assign(Object.assign({}, settings), { _: 'peerNotifySettings' })
+        });
+    }
+    updateNotifySettings(peer, settings) {
+        // this.savePeerSettings(peerId, settings);
+        /* const inputSettings: InputPeerNotifySettings = copy(settings) as any;
+        inputSettings._ = 'inputPeerNotifySettings'; */
+        return this.apiManager.invokeApi('account.updateNotifySettings', {
+            peer,
+            settings
+        }).then(() => {
+            this.generateLocalNotifySettingsUpdate(peer, settings);
+        });
+    }
+    // public getNotifyExceptions() {
+    //   apiManager.invokeApi('account.getNotifyExceptions', {compare_sound: true})
+    //   .then((updates) => {
+    //     apiUpdatesManager.processUpdateMessage(updates);
+    //   });
+    // }
+    getContactSignUpNotification() {
+        if (this.notifyContactsSignUp)
+            return this.notifyContactsSignUp;
+        return this.notifyContactsSignUp = this.apiManager.invokeApi('account.getContactSignUpNotification')
+            .then((silent) => !silent);
+    }
+    setContactSignUpNotification(silent) {
+        this.apiManager.invokeApi('account.setContactSignUpNotification', { silent })
+            .then((value) => {
+            this.notifyContactsSignUp = Promise.resolve(!silent);
+        });
+    }
+    getReactionsNotifySettings() {
+        if (this.reactionsNotifySettings)
+            return this.reactionsNotifySettings;
+        return this.reactionsNotifySettings = this.apiManager.invokeApi('account.getReactionsNotifySettings')
+            .then((settings) => this.reactionsNotifySettings = settings);
+    }
+    // * whether a reaction to our own story from this peer should be notified about,
+    // * and whether it may reveal who reacted with what
+    getStoryReactionNotifySettings(fromPeerId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const settings = yield this.getReactionsNotifySettings();
+            const from = settings === null || settings === void 0 ? void 0 : settings.stories_notify_from;
+            if (!from) {
+                return;
+            }
+            if (from._ === 'reactionNotificationsFromContacts' &&
+                !(fromPeerId.isUser() && this.appUsersManager.isContact(fromPeerId.toUserId()))) {
+                return;
+            }
+            return { showPreview: settings.show_previews };
+        });
+    }
+    setReactionsNotifySettings(settings) {
+        this.reactionsNotifySettings = settings;
+        return this.apiManager.invokeApi('account.setReactionsNotifySettings', { settings })
+            .then((result) => this.reactionsNotifySettings = result);
+    }
+    getPeerKey(peerId, threadId) {
+        return peerId + (threadId ? '_' + threadId : '');
+    }
+    savePeerSettings({ key, peerId, communityId, threadId, settings }) {
+        let obj;
+        if (peerId) {
+            key = this.getPeerKey(peerId, threadId);
+            obj = this.peerSettings[threadId ? 'notifyForumTopic' : 'notifyPeer'];
+        }
+        else if (communityId) {
+            key = communityId;
+            obj = this.peerSettings.notifyCommunity;
+        }
+        (obj || this.peerSettings)[key] = settings;
+        if (!peerId && !communityId) {
+            this.rootScope.dispatchEvent('notify_peer_type_settings', { key, settings });
+            this.appStateManager.getState().then((state) => {
+                const notifySettings = state.notifySettings;
+                notifySettings[key] = settings;
+                this.appStateManager.pushToState('notifySettings', notifySettings);
+            });
+        }
+        else {
+            this.checkMuteUntilThrottled();
+        }
+        // rootScope.broadcast('notify_settings', {peerId: peerId});
+    }
+    isMuted(peerNotifySettings) {
+        return peerNotifySettings._ === 'peerNotifySettings' &&
+            (peerNotifySettings.silent || (peerNotifySettings.mute_until !== undefined && (peerNotifySettings.mute_until * 1000) > tsNow()));
+    }
+    getPeerMuted(peerId) {
+        const ret = this.getNotifySettings({ _: 'inputNotifyPeer', peer: this.appPeersManager.getInputPeerById(peerId) });
+        return (ret instanceof Promise ? ret : Promise.resolve(ret))
+            .then((peerNotifySettings) => this.isMuted(peerNotifySettings));
+    }
+    getLinkedCommunityId(peerId) {
+        if (peerId.isUser()) {
+            return;
+        }
+        const chat = this.appChatsManager.getChat(peerId.toChatId());
+        return (chat === null || chat === void 0 ? void 0 : chat._) === 'channel' ? chat.linked_community_id : undefined;
+    }
+    getPeerLocalSettings({ peerId, respectType = true, threadId }) {
+        const n = {
+            _: 'peerNotifySettings'
+        };
+        const peerKey = this.getPeerKey(peerId, threadId);
+        const notifySettings = this.peerSettings[threadId ? 'notifyForumTopic' : 'notifyPeer'][peerKey];
+        // if(!notifySettings || (notifySettings instanceof Promise)) return false;
+        if (notifySettings && !(notifySettings instanceof Promise)) {
+            Object.assign(n, notifySettings);
+        }
+        if (respectType) {
+            const applyFallback = (settings) => {
+                if (!settings || settings instanceof Promise) {
+                    return;
+                }
+                for (const i in settings) {
+                    // @ts-ignore
+                    if (n[i] === undefined) {
+                        // @ts-ignore
+                        n[i] = settings[i];
+                    }
+                }
+            };
+            const communityId = this.getLinkedCommunityId(peerId);
+            if (communityId) {
+                applyFallback(this.peerSettings.notifyCommunity[communityId]);
+            }
+            const inputNotify = this.appPeersManager.getInputNotifyPeerById({ peerId, ignorePeerId: true, threadId });
+            const key = convertInputKeyToKey(inputNotify._);
+            applyFallback(this.peerSettings[key]);
+        }
+        return n;
+    }
+    validatePeerSettings(options) {
+        if (options.peerId === this.appPeersManager.peerId)
+            return;
+        if (options.threadId && !this.appPeersManager.isForum(options.peerId) && !this.appPeersManager.isBotforum(options.peerId))
+            options.threadId = undefined;
+        return options;
+    }
+    isPeerLocalMuted(options) {
+        if (!(options = this.validatePeerSettings(options)))
+            return false;
+        if (options.threadId) {
+            const notifySettings = this.getPeerLocalSettings(Object.assign(Object.assign({}, options), { respectType: false }));
+            if (notifySettings.silent !== undefined || notifySettings.mute_until !== undefined) {
+                return this.isMuted(notifySettings);
+            }
+            else {
+                return this.isPeerLocalMuted(Object.assign(Object.assign({}, options), { threadId: undefined }));
+            }
+        }
+        const notifySettings = this.getPeerLocalSettings(options);
+        const isMuted = this.isMuted(notifySettings);
+        return isMuted;
+    }
+    isPeerStoriesMuted(peerId) {
+        const notifySettings = this.getPeerLocalSettings({ peerId });
+        return !!(notifySettings === null || notifySettings === void 0 ? void 0 : notifySettings.stories_muted);
+    }
+    toggleStoriesMute(peerId, mute, local) {
+        const notifySettings = this.getPeerLocalSettings({ peerId });
+        const inputNotifyPeer = {
+            _: 'inputNotifyPeer',
+            peer: this.appPeersManager.getInputPeerById(peerId)
+        };
+        const inputPeerNotifySettings = Object.assign(Object.assign({}, notifySettings), { _: 'inputPeerNotifySettings' });
+        if (mute)
+            inputPeerNotifySettings.stories_muted = true;
+        else
+            delete inputPeerNotifySettings.stories_muted;
+        if (!local)
+            this.updateNotifySettings(inputNotifyPeer, inputPeerNotifySettings);
+        else
+            this.generateLocalNotifySettingsUpdate(inputNotifyPeer, inputPeerNotifySettings);
+    }
+    // * isPeerStoriesMuted reads the cache synchronously; warm it up first so a
+    // * not-yet-loaded peer doesn't read as unmuted
+    getPeerStoriesMuted(peerId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            yield Promise.all([
+                this.getNotifyPeerTypeSettings(),
+                this.getNotifySettings({ _: 'inputNotifyPeer', peer: this.appPeersManager.getInputPeerById(peerId) })
+            ]);
+            return this.isPeerStoriesMuted(peerId);
+        });
+    }
+    // * picks the single tab that should render a local notification for this peer,
+    // * mirroring how message notifications are routed (see notifyAboutMessage)
+    getNotificationTab(peerId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const settings = yield commonStateStorage.get('settings', false);
+            let tabs = appTabsManager.getTabs();
+            if (!settings.notifyAllAccounts)
+                tabs = tabs.filter((tab) => tab.state.accountNumber === this.getAccountNumber());
+            tabs.sort((a, b) => a.state.idleStartTime - b.state.idleStartTime);
+            let tab = tabs.find((tab) => {
+                const { chatPeerIds, accountNumber } = tab.state;
+                return accountNumber === this.getAccountNumber() && chatPeerIds[chatPeerIds.length - 1] === peerId;
+            });
+            if (!tab) {
+                tab = tabs.find((tab) => tab.state.accountNumber === this.getAccountNumber());
+            }
+            if (!tab && tabs.length) {
+                tab = !tabs[0].state.idleStartTime ? tabs[0] : tabs[tabs.length - 1];
+            }
+            return tab;
+        });
+    }
+}

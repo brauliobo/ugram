@@ -1,0 +1,30 @@
+export default function canvasToVideo({ canvas, timeslice, duration, 
+// mimeType = 'video/webm; codecs="vp8"',
+mimeType = 'video/webm; codecs="vp8"', audioBitsPerSecond = 0, videoBitsPerSecond = 25000000 }) {
+    return new Promise((resolve, reject) => {
+        try {
+            const stream = canvas.captureStream();
+            const blobs = [];
+            const recorder = new MediaRecorder(stream, {
+                mimeType,
+                audioBitsPerSecond,
+                videoBitsPerSecond
+            });
+            recorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    blobs.push(event.data);
+                }
+                if (blobs.length === duration / timeslice) {
+                    stream.getTracks()[0].stop();
+                    recorder.stop();
+                    resolve(new Blob(blobs, { type: mimeType }));
+                }
+            };
+            recorder.start(timeslice);
+        }
+        catch (e) {
+            reject(e);
+        }
+    });
+}
+window.canvasToVideo = canvasToVideo;
