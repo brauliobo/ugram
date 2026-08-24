@@ -1,0 +1,24 @@
+import {expect, test} from './authenticatedFixtures';
+
+test('renders the Vue folders sidebar, selects a folder, and stays runtime-error free', async({authenticatedPage: page, runtimeErrors}) => {
+  await expect(page.locator('#page-chats')).toBeVisible();
+
+  const sidebar = page.locator('#folders-sidebar');
+  if(!(await sidebar.isVisible())) {
+    test.skip(true, 'The authorized account does not expose the vertical folders sidebar');
+  }
+
+  const folderItems = sidebar.locator('.folders-sidebar__folder-item[data-filter-id]');
+  await expect(sidebar.getByTestId('folders-sidebar-list')).toBeVisible();
+  await expect(folderItems).not.toHaveCount(0);
+  await expect(sidebar.locator('.folders-sidebar__folder-item--selected')).toHaveCount(1);
+
+  const unselectedItem = sidebar.locator('.folders-sidebar__folder-item[data-filter-id]:not(.folders-sidebar__folder-item--selected)').first();
+  if(!(await unselectedItem.count())) {
+    test.skip(true, 'The authorized account has only one visible folder');
+  }
+
+  await unselectedItem.click();
+  await expect(unselectedItem).toHaveClass(/folders-sidebar__folder-item--selected/);
+  expect(runtimeErrors).toEqual([]);
+});

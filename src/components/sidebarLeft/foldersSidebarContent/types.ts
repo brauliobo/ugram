@@ -1,5 +1,4 @@
-import {JSX} from 'solid-js';
-import {TextWithEntities} from '@layer';
+import type {TextWithEntities} from '@layer';
 import type {StoredFolder} from '@stores/folders';
 
 export type FolderItemPayload = Partial<StoredFolder> & {
@@ -7,6 +6,6 @@ export type FolderItemPayload = Partial<StoredFolder> & {
   iconDocId?: DocId,
   emojiIcon?: string,
   dontAnimate?: boolean,
-  name?: JSX.Element,
+  name?: string,
   title?: TextWithEntities.textWithEntities
 };
