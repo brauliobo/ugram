@@ -62,6 +62,10 @@ import useHasFoldersSidebar, {useIsSidebarCollapsed} from '@stores/foldersSideba
 import appNavigationController from '@components/appNavigationController';
 import {preventCrossTabDynamicImportDeadlock} from '@helpers/preventDeadlock';
 import appChatBackground from '@components/chat/bubbles/chatBackground';
+import {applyUgramUx} from '@/ugram/ux';
+import {installUgramE2E} from '@/ugram/e2eApi';
+import {requestPersistentStorage} from '@/ugram/platform/persistStorage';
+import {toastNew} from '@components/toast';
 
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
@@ -322,6 +326,15 @@ function setRootClasses() {
   document.documentElement.classList.add(...add);
 }
 
+function setUgramUxRoot() {
+  applyUgramUx();
+
+  const [appSettings] = useAppSettings();
+  createEffect(() => {
+    applyUgramUx(appSettings.ugram);
+  });
+}
+
 function onInstanceDeactivated(reason: InstanceDeactivateReason) {
   const onVersionClick = () => {
     appNavigationController.reload();
@@ -418,6 +431,10 @@ function setDocumentLangPackProperties(langPack: LangPackDifference.langPackDiff
   listenForWindowPrint();
   cancelImageEvents();
   setRootClasses();
+  setUgramUxRoot();
+  if(import.meta.env.DEV) {
+    installUgramE2E();
+  }
   await checkLastActiveAccountFromTMe();
 
   if(IS_INSTALL_PROMPT_SUPPORTED) {
@@ -510,6 +527,12 @@ function setDocumentLangPackProperties(langPack: LangPackDifference.langPackDiff
   });
 
   themeController.setThemeListener();
+
+  requestPersistentStorage().then((result) => {
+    if(result.newlyGranted) {
+      toastNew({langPackKey: 'Ugram.Storage.Persisted'});
+    }
+  }).catch(() => {});
 
   // * fetch lang pack updates
   if((langPack.localVersion !== App.langPackLocalVersion || true) && IS_BETA) {
