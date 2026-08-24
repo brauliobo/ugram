@@ -20,7 +20,7 @@ describe('tdesktop-style share and forward surface', () => {
         expect(forwardSource).toContain('titleLangKey: \'ShareTo\'');
         expect(forwardSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
         expect(forwardSource).toContain('multiSelect: \'enabled\'');
-        expect(forwardSource).toContain('useTopics: true');
+        expect(forwardSource).toContain('useTopics: getForwardUseTopics(noTopics)');
         expect(forwardSource).toContain('showSelectedChips: false');
         expect(forwardSource).toContain('chatRightsActions');
         expect(forwardSource).toContain('canCopyLink');

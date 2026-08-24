@@ -31,7 +31,7 @@ import SendMenu from '@components/chat/sendContextMenu';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
 import {getMiddleware} from '@helpers/middleware';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
-import {getForwardFooterMode, getForwardSelectionPeerIds} from '@components/popups/forwardShareSelection';
+import {getForwardFooterMode, getForwardSelectionPeerIds, getForwardUseTopics} from '@components/popups/forwardShareSelection';
 function resolveChatRightsActions(peerIdMids) {
     return __awaiter(this, void 0, void 0, function* () {
         const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
@@ -102,8 +102,6 @@ function resolveChatRightsActions(peerIdMids) {
 export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClose) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
-        // Keep the positional argument for callers that pass an onClose callback.
-        void noTopics;
         const chatRightsActions = peerIdMids ? yield resolveChatRightsActions(peerIdMids) : [];
         if(!chatRightsActions.length) {
             chatRightsActions.push('send_plain');
@@ -348,7 +346,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             }, onSelectionChange: (selected) => {
                 starsState.set('selectedPeers', getForwardSelectionPeerIds(selected));
                 updateSendMenuPeerParams();
-            }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: true, showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: IS_TOUCH_SUPPORTED, recipientGrid: !IS_TOUCH_SUPPORTED}, (useIsFrozen() && {
+            }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: getForwardUseTopics(noTopics), showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: IS_TOUCH_SUPPORTED, recipientGrid: !IS_TOUCH_SUPPORTED}, (useIsFrozen() && {
             getMoreCustom: () => __awaiter(this, void 0, void 0, function* () {
                 const appConfig = useAppConfig();
                 const peer = yield rootScope.managers.appUsersManager.resolveUsername(appConfig.freeze_appeal_url.split('/').pop());

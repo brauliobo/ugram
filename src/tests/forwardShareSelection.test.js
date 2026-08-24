@@ -1,5 +1,12 @@
-import { getForwardFooterMode, getForwardForumParentPeerIds, getForwardSelectionPeerIds, shouldOpenForumTopicSelector, updateForwardSelection } from '@components/popups/forwardShareSelection';
+import { createForwardShareSelectionController, getForwardFooterMode, getForwardForumParentPeerIds, getForwardSelectionPeerIds, getForwardUseTopics, shouldOpenForumTopicSelector, updateForwardSelection } from '@components/popups/forwardShareSelection';
 describe('forward share selection', () => {
+    it.each([
+        [undefined, true],
+        [false, true],
+        [true, false]
+    ])('maps noTopics=%s to useTopics=%s', (noTopics, expected) => {
+        expect(getForwardUseTopics(noTopics)).toBe(expected);
+    });
     it('keeps forum recipients in the parent grid when topic selection is disabled', () => {
         expect(shouldOpenForumTopicSelector({
             useTopics: false,
@@ -66,5 +73,47 @@ describe('forward share selection', () => {
             key: '42_7'
         };
         expect(updateForwardSelection([parent], topic, true)).toEqual([topic]);
+    });
+    it('drills into forums and sends an explicit multi-recipient topic payload', async () => {
+        const sent = [];
+        let closed = 0;
+        const controller = createForwardShareSelectionController({
+            recipients: [
+                {peerId: 42, isForum: true},
+                {peerId: 84}
+            ],
+            topicsByPeerId: {
+                42: [{threadId: 7}, {threadId: 8}]
+            },
+            onSend: async (payload) => sent.push(payload),
+            onClose: () => closed++
+        });
+        controller.activateRecipient(42);
+        expect(controller.getSnapshot().view).toBe('topics');
+        controller.activateTopic(7);
+        controller.back();
+        controller.activateRecipient(84);
+        expect(sent).toEqual([]);
+        expect(closed).toBe(0);
+        await controller.send();
+        expect(sent).toEqual([[
+            {key: '42_7', peerId: 42, threadId: 7},
+            {key: '84', peerId: 84}
+        ]]);
+        expect(closed).toBe(1);
+    });
+    it('selects a forum parent directly when topics are disabled', () => {
+        const controller = createForwardShareSelectionController({
+            useTopics: false,
+            recipients: [{peerId: 42, isForum: true}],
+            topicsByPeerId: {42: [{threadId: 7}]},
+            onSend: async () => undefined,
+            onClose: () => undefined
+        });
+        controller.activateRecipient(42);
+        expect(controller.getSnapshot()).toMatchObject({
+            view: 'recipients',
+            selected: [{key: '42', peerId: 42}]
+        });
     });
 });
