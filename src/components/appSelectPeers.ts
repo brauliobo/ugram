@@ -146,6 +146,7 @@ export default class AppSelectPeers {
   private checkboxSide: 'right' | 'left';
   private noPlaceholder: boolean;
   private recipientGrid: boolean;
+  private showSelectedChips: boolean;
 
   private limit: number;
   private limitCallback: () => void;
@@ -198,6 +199,7 @@ export default class AppSelectPeers {
     checkboxSide?: 'right' | 'left',
     noPlaceholder?: boolean,
     recipientGrid?: boolean,
+    showSelectedChips?: boolean,
     excludePeerIds?: AppSelectPeers['excludePeerIds'],
     excludeMonoforums?: boolean,
     excludeBotforums?: boolean,
@@ -220,6 +222,7 @@ export default class AppSelectPeers {
     this.headerSearch = /* this.multiSelect !== 'disabled' &&  */!this.noSearch;
     // this.noSearch ??= !this.multiSelect;
     this.excludePeerIds ??= new Set();
+    this.showSelectedChips ??= true;
     if(this.exceptSelf) this.excludePeerIds.add(rootScope.myId);
     this.children = [];
 
@@ -1285,6 +1288,11 @@ export default class AppSelectPeers {
       this.clearInput();
     }
 
+    if(!this.showSelectedChips) {
+      fireOnChange && this.dispatchOnChange();
+      return true;
+    }
+
     const rendered = this.selectorSearch.addChip({
       key,
       middleware: this.middlewareHelper.get(),
@@ -1322,6 +1330,29 @@ export default class AppSelectPeers {
 
   public getSelected() {
     return [...this.selected];
+  }
+
+  public replaceSelection(values: Array<PeerId | string>) {
+    if(this.multiSelect !== 'enabled') {
+      return;
+    }
+
+    const selected = new Set(values.map((value) => '' + value));
+    this.selected.clear();
+    this.changes = [];
+    values.forEach((value) => this.selected.add(value));
+
+    this.container.querySelectorAll<HTMLElement>('[data-peer-id]').forEach((element) => {
+      const key = element.dataset.peerId;
+      const checkbox = element.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      if(checkbox) {
+        checkbox.checked = selected.has(key);
+      }
+
+      if(element.classList.contains('selector-recipient-grid-card')) {
+        element.setAttribute('aria-pressed', String(selected.has(key)));
+      }
+    });
   }
 
   public getElementByKey(key: PeerId | string) {

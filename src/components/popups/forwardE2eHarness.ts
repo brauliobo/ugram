@@ -6,6 +6,8 @@ export function showForwardShareModalE2E() {
     titleLangKey: 'ShareTo',
     peerType: ['custom'],
     multiSelect: 'enabled',
+    useTopics: true,
+    showSelectedChips: false,
     recipientGrid: true,
     footerButtonProps: {langKey: 'Send'},
     getMoreCustom: async() => ({

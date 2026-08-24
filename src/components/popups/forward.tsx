@@ -25,7 +25,10 @@ import SendMenu from '@components/chat/sendContextMenu';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
 import {getMiddleware} from '@helpers/middleware';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
-import {getForwardFooterMode} from '@components/popups/forwardShareSelection';
+import {
+  getForwardFooterMode,
+  getForwardSelectionPeerIds
+} from '@components/popups/forwardShareSelection';
 
 async function resolveChatRightsActions(peerIdMids: {[fromPeerId: PeerId]: number[]}): Promise<ChatRights[]> {
   const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
@@ -197,7 +200,7 @@ export default async function showForwardPopup(
     monoforumThreadId?: number
   }, openChat: boolean) => {
     if(_onSelect) {
-      const res = _onSelect(peerId);
+      const res = _onSelect(peerId, threadId);
       if(res instanceof Promise) {
         await res;
       }
@@ -233,8 +236,7 @@ export default async function showForwardPopup(
 
   const updateSendMenuPeerParams = () => {
     if(!sendMenu) return;
-    const selected = handle?.selector?.getSelected() ?? [];
-    const peerIds = selected.filter((k): k is PeerId => k.isPeerId());
+    const peerIds = getForwardSelectionPeerIds(handle?.getSelected() ?? []);
     const allSelf = peerIds.length > 0 && peerIds.every((p) => p === rootScope.myId);
     const peerId = allSelf ?
       rootScope.myId :
@@ -275,8 +277,7 @@ export default async function showForwardPopup(
         handle.finalize();
       },
       canSendWhenOnline: async() => {
-        const selected = handle?.selector?.getSelected() ?? [];
-        const peerIds = selected.filter((k): k is PeerId => k.isPeerId());
+        const peerIds = getForwardSelectionPeerIds(handle?.getSelected() ?? []);
         if(peerIds.length !== 1) return false;
         const peerId = peerIds[0];
         if(peerId === rootScope.myId || !peerId.isUser()) return false;
@@ -291,7 +292,7 @@ export default async function showForwardPopup(
       openSide: 'top-left',
       onContextElement: btn,
       onOpen: () => {
-        const peerIds = (handle?.selector?.getSelected() ?? []).filter((k) => k.isPeerId());
+        const peerIds = getForwardSelectionPeerIds(handle?.getSelected() ?? []);
         return peerIds.length > 0;
       },
       onRef: (element) => {
@@ -366,18 +367,20 @@ export default async function showForwardPopup(
     containerProps: {ref: (el) => popupContainerEl = el},
     onSelect,
     onChange: () => {
-      const selected = handle.selector.getSelected() ?? [];
-      const peerIds = selected.filter((k): k is PeerId => k.isPeerId());
+      const peerIds = getForwardSelectionPeerIds(handle.getSelected());
       starsState.set('selectedPeers', peerIds);
+      updateSendMenuPeerParams();
+    },
+    onSelectionChange: (selected) => {
+      starsState.set('selectedPeers', getForwardSelectionPeerIds(selected));
       updateSendMenuPeerParams();
     },
     multiSelect: 'enabled',
     placeholder: 'ShareModal.Search.ForwardPlaceholder',
     chatRightsActions,
     selfPresence: 'ChatYourSelf',
-    // Forwarding selects the parent forum as a recipient. Do not open a topic
-    // picker here or send before the batch is confirmed.
-    useTopics: false,
+    useTopics: true,
+    showSelectedChips: false,
     titleLangKey: 'ShareTo',
     showTopPeers: IS_TOUCH_SUPPORTED,
     recipientGrid: !IS_TOUCH_SUPPORTED,

@@ -1,4 +1,10 @@
-import {getForwardFooterMode, shouldOpenForumTopicSelector} from '@components/popups/forwardShareSelection';
+import {
+  getForwardFooterMode,
+  getForwardForumParentPeerIds,
+  getForwardSelectionPeerIds,
+  shouldOpenForumTopicSelector,
+  updateForwardSelection
+} from '@components/popups/forwardShareSelection';
 
 describe('forward share selection', () => {
   it('keeps forum recipients in the parent grid when topic selection is disabled', () => {
@@ -51,5 +57,31 @@ describe('forward share selection', () => {
       hasSelection: false,
       hasMessage: false
     })).toBe('hidden');
+  });
+
+  it('keeps a selected forum topic tied to its parent recipient', () => {
+    const topic = {
+      peerId: 42 as PeerId,
+      threadId: 7,
+      key: '42_7'
+    };
+
+    expect(getForwardForumParentPeerIds([topic.key])).toEqual([42]);
+    expect(getForwardSelectionPeerIds([topic])).toEqual([42]);
+    expect(updateForwardSelection([], topic, true)).toEqual([topic]);
+  });
+
+  it('replaces the forum parent with its topic before forwarding', () => {
+    const parent = {
+      peerId: 42 as PeerId,
+      key: '42'
+    };
+    const topic = {
+      peerId: 42 as PeerId,
+      threadId: 7,
+      key: '42_7'
+    };
+
+    expect(updateForwardSelection([parent], topic, true)).toEqual([topic]);
   });
 });

@@ -35,14 +35,13 @@ import {Accessor, createSignal, JSX, Show, untrack, useContext} from 'solid-js';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import {AppManagers} from '@lib/managers';
 import {REAL_FOLDERS} from '@lib/appManagers/constants';
-import {shouldOpenForumTopicSelector} from '@components/popups/forwardShareSelection';
+import {
+  shouldOpenForumTopicSelector,
+  ForwardSelectedItem,
+  updateForwardSelection
+} from '@components/popups/forwardShareSelection';
 
-type PopupPickUserSelectedItem = {
-  peerId: PeerId,
-  threadId?: number,
-  monoforumThreadId?: PeerId,
-  key: string
-};
+export type PopupPickUserSelectedItem = ForwardSelectedItem;
 
 export type PopupPickUserOptions = Modify<ConstructorParameters<typeof AppSelectPeers>[0], {
   appendTo?: never,
@@ -60,6 +59,8 @@ export type PopupPickUserOptions = Modify<ConstructorParameters<typeof AppSelect
   autoHeight?: boolean,
   showTopPeers?: boolean,
   recipientGrid?: boolean,
+  showSelectedChips?: boolean,
+  onSelectionChange?: (selected: PopupPickUserSelectedItem[]) => void,
   btnConfirmOnEnter?: Parameters<typeof PopupElement>[0]['btnConfirmOnEnter'],
   containerProps?: Parameters<typeof PopupElement>[0]['containerProps']
 }>;
@@ -122,6 +123,7 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
   let forumSelector: AppSelectPeers | undefined;
   let transition: ReturnType<typeof TransitionSlider> | undefined;
   let forumNavigationItem: NavigationItem | undefined;
+  let forumPeerId: PeerId | undefined;
   let btnConfirm: HTMLButtonElement;
   let isMonoforum = false;
   const selected: Array<PopupPickUserSelectedItem> = [];
@@ -172,8 +174,9 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
       key
     };
 
-    if(adding) selected.push(item);
-    else findAndSplice(selected, (item) => item.key === key);
+    const nextSelection = updateForwardSelection(selected, item, adding);
+    selected.splice(0, selected.length, ...nextSelection);
+    options.onSelectionChange?.(selected.slice());
 
     if((sel.multiSelect === 'enabled' && selected.length) || !selected.length) {
       return;
@@ -184,10 +187,16 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
 
   const onBackClick = () => {
     if(forumSelector) {
-      const selected = forumSelector.getSelected();
-      selector.removeBatch(selector.getSelected(), false);
+      const selectedTopicKeys = forumSelector.getSelected();
+      const selectedParentKeys = selector.getSelected().filter((key) => key !== forumPeerId);
+      if(selectedTopicKeys.length) {
+        selectedParentKeys.push(forumPeerId);
+      }
+
+      selector.replaceSelection(selectedParentKeys);
       selector.setMultiSelectMode(forumSelector.multiSelect);
-      selector.addInitial(selected);
+      forumSelector = undefined;
+      forumPeerId = undefined;
     }
 
     transition?.(selector.container);
@@ -212,7 +221,10 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
     const deferred = deferredPromise<void>();
     let offsetIndex: number, lastQuery: string, firstRender = true;
     isMonoforum = _isMonoforum;
-    const selected = selector.getSelected();
+    forumPeerId = peerId;
+    const selectedTopicKeys = selected
+      .filter((item) => item.peerId === peerId)
+      .map((item) => item.key);
     const fs = forumSelector = new AppSelectPeers({
       middleware: fsMiddleware,
       appendTo: tabsContainer,
@@ -220,6 +232,7 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
       rippleEnabled: false,
       night,
       multiSelect,
+      showSelectedChips: options.showSelectedChips,
       placeholder,
       peerType: ['custom'],
       onChange: (length, changes) => {
@@ -296,11 +309,11 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
       onFirstRender: () => {
         deferred.resolve();
       },
-      noSearch: _isMonoforum && !selected.length
+      noSearch: _isMonoforum && !selectedTopicKeys.length
     });
 
     fs.setMultiSelectMode(selector.multiSelect);
-    fs.addInitial(selected);
+    fs.addInitial(selectedTopicKeys);
     fs.container.classList.add('tabs-tab');
     fs.container.middlewareHelper = fsMiddlewareHelper;
     if(_isMonoforum && fs.selectorSearch) {
@@ -456,6 +469,14 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
         const isMonoforum = !isForum && !isBotforum &&
           await managers.appPeersManager.canManageDirectMessages(peerId) &&
           await managers.appPeersManager.isMonoforum(peerId);
+
+        if(!adding && (isForum || isBotforum || isMonoforum)) {
+          const nextSelection = selected.filter((item) => item.peerId !== peerId);
+          selected.splice(0, selected.length, ...nextSelection);
+          options.onSelectionChange?.(selected.slice());
+          return;
+        }
+
         if(shouldOpenForumTopicSelector({
           useTopics: options.useTopics,
           isForum,
@@ -626,6 +647,9 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
   return {
     get selector() {
       return selector;
+    },
+    getSelected() {
+      return selected.slice();
     },
     hide() {
       setShow(false);

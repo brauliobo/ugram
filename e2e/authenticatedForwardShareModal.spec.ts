@@ -10,6 +10,7 @@ test('renders the tdesktop-style forward/share surface with its connected region
   await expect(modal).toBeVisible();
   await expect(modal.locator('.popup-title')).toHaveText(/Share to/i);
   await expect(modal.getByTestId('forward-share-search')).toBeVisible();
+  await expect(modal.locator('.selector-search .selector-user')).toHaveCount(0);
   await expect(modal.getByTestId('forward-share-folder-filters')).toBeAttached();
   await expect(modal.getByTestId('forward-share-recipient-list')).toBeVisible();
   await expect(modal.locator('.selector-recipient-grid-card')).toHaveCount(1);

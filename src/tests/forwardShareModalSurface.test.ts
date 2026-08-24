@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const pickerSource = readFileSync(resolve(process.cwd(), 'src/components/popups/pickUser.tsx'), 'utf8');
+const selectorSource = readFileSync(resolve(process.cwd(), 'src/components/appSelectPeers.ts'), 'utf8');
 const forwardSource = readFileSync(resolve(process.cwd(), 'src/components/popups/forward.tsx'), 'utf8');
 const styleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/popups/_forward.scss'), 'utf8');
 const selectionSource = readFileSync(resolve(process.cwd(), 'src/components/popups/forwardShareSelection.ts'), 'utf8');
@@ -15,13 +16,16 @@ describe('tdesktop-style share and forward surface', () => {
     expect(pickerSource).toContain('selector.section.container.dataset.testid = \'forward-share-recipient-list\'');
     expect(pickerSource).toContain('recipientGrid?: boolean');
     expect(pickerSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
+    expect(pickerSource).toContain('showSelectedChips: options.showSelectedChips');
+    expect(selectorSource).toContain('if(!this.showSelectedChips)');
   });
 
   it('keeps forwarding and copy-link semantics on the existing manager-backed picker', () => {
     expect(forwardSource).toContain('titleLangKey: \'ShareTo\'');
     expect(forwardSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
     expect(forwardSource).toContain('multiSelect: \'enabled\'');
-    expect(forwardSource).toContain('useTopics: false');
+    expect(forwardSource).toContain('useTopics: true');
+    expect(forwardSource).toContain('showSelectedChips: false');
     expect(forwardSource).toContain('chatRightsActions');
     expect(forwardSource).toContain('canCopyLink');
     expect(forwardSource).toContain('getForwardFooterMode');
@@ -43,5 +47,7 @@ describe('tdesktop-style share and forward surface', () => {
     expect(pickerSource).toContain('shouldOpenForumTopicSelector');
     expect(selectionSource).toContain('!!options.useTopics');
     expect(selectionSource).toContain('options.isForum');
+    expect(pickerSource).toContain('selector.replaceSelection(selectedParentKeys)');
+    expect(pickerSource).toContain('transition?.(fs.container)');
   });
 });
