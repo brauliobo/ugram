@@ -36,6 +36,8 @@ describe('central shell geometry', () => {
             composerHeight: 50
         });
         expect(getShellCssVariables()['--ugram-ux-shell-pane-radius']).toBe('16px');
+        expect(getShellCssVariables()['--ugram-ux-shell-titlebar-height']).toBe('50px');
+        expect(getShellCssVariables()['--ugram-ux-shell-titlebar-height']).toBe(getShellCssVariables()['--ugram-ux-shell-toolbar-height']);
     });
     test('uses exact responsive boundaries', () => {
         expect([599, 600, 601, 925, 926].map(getShellScreen)).toEqual([

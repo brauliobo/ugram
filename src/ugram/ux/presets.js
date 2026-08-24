@@ -103,7 +103,6 @@ export const UGRAM_UX_PRESETS = {
             '--ugram-ux-message-radius': '16px',
             '--ugram-ux-message-spacing': '6px',
             '--ugram-ux-touch-target': '44px',
-            '--ugram-ux-shell-titlebar-height': '50px',
             '--ugram-ux-shell-reading-width': '696px',
             '--ugram-ux-shell-font-family': '-apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif',
             '--ugram-ux-shell-background': 'var(--background-color)',

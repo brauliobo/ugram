@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import installElectronWindowShell from '@helpers/electronWindowShell';
+import {getShellCssVariables} from '@/ugram/ux/shellGeometry';
 function createToolbar() {
     document.body.innerHTML = `
     <div class="main-search-sidebar-header">
@@ -89,7 +90,12 @@ describe('Electron window shell', () => {
     });
     it('mounts controls in the existing sidebar toolbar instead of a standalone window bar', () => {
         const index = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+        const styles = readFileSync(resolve(process.cwd(), 'src/ugram/scss/ugram.scss'), 'utf8');
+        const shellVariables = getShellCssVariables();
         expect(index).not.toContain('ugram-window-titlebar');
         expect(index.indexOf('main-search-sidebar-header')).toBeLessThan(index.indexOf('ugram-window-controls'));
+        expect(styles).toContain('height: var(--ugram-shell-toolbar-height');
+        expect(styles).toContain('min-height: var(--ugram-shell-toolbar-height');
+        expect(shellVariables['--ugram-ux-shell-titlebar-height']).toBe(shellVariables['--ugram-ux-shell-toolbar-height']);
     });
 });

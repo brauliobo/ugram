@@ -34,6 +34,8 @@ export function clampShellListWidth(width) {
 }
 
 export function getShellCssVariables() {
+  const integratedTitlebarHeight = `${SHELL_GEOMETRY.toolbarHeight}px`;
+
   return {
     '--ugram-ux-shell-bottom-bar-height': `${SHELL_GEOMETRY.bottomBarHeight}px`,
     '--ugram-ux-shell-composer-height': `${SHELL_GEOMETRY.composerHeight}px`,
@@ -48,7 +50,8 @@ export function getShellCssVariables() {
     '--ugram-ux-shell-pane-gap': `${SHELL_GEOMETRY.paneGap}px`,
     '--ugram-ux-shell-pane-radius': `${SHELL_GEOMETRY.paneRadius}px`,
     '--ugram-ux-shell-search-height': `${SHELL_GEOMETRY.searchHeight}px`,
-    '--ugram-ux-shell-toolbar-height': `${SHELL_GEOMETRY.toolbarHeight}px`,
+    '--ugram-ux-shell-titlebar-height': integratedTitlebarHeight,
+    '--ugram-ux-shell-toolbar-height': integratedTitlebarHeight,
     '--ugram-ux-shell-touch-composer-height': `${SHELL_GEOMETRY.touchComposerHeight}px`,
     '--ugram-ux-shell-touch-search-height': `${SHELL_GEOMETRY.touchSearchHeight}px`
   };

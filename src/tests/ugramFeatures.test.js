@@ -63,7 +63,8 @@ describe('ugram ux control plane', () => {
     test('applies Swift shell tokens and clears them for another preset', () => {
         const root = document.createElement('div');
         const swift = applyUgramUx(SETTINGS_INIT.ugram, root);
-        expect(root.style.getPropertyValue('--ugram-ux-shell-titlebar-height')).toBe('52px');
+        expect(root.style.getPropertyValue('--ugram-ux-shell-titlebar-height')).toBe(swift.preset.css['--ugram-ux-shell-toolbar-height']);
+        expect(root.style.getPropertyValue('--ugram-ux-shell-titlebar-height')).toBe(root.style.getPropertyValue('--ugram-ux-shell-toolbar-height'));
         expect(root.style.getPropertyValue('--ugram-ux-shell-background')).toBe(swift.preset.css['--ugram-ux-shell-background']);
         expect(root.style.getPropertyValue('--ugram-ux-shell-font-family')).toContain('-apple-system');
         applyUgramUx(Object.assign(Object.assign({}, SETTINGS_INIT.ugram), { ux: Object.assign(Object.assign({}, SETTINGS_INIT.ugram.ux), { preset: 'webk' }) }), root);
