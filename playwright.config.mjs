@@ -28,12 +28,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: '**/authenticated*.spec.ts',
+      testIgnore: '**/authenticated*.spec.js',
       use: {...devices['Desktop Chrome']}
     },
     {
       name: 'authenticated-chromium',
-      testMatch: '**/authenticated*.spec.ts',
+      testMatch: '**/authenticated*.spec.js',
       use: {
         ...devices['Desktop Chrome'],
         baseURL: AUTH_PREVIEW_URL || BASE_URL
