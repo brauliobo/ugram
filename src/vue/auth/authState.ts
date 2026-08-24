@@ -25,11 +25,11 @@ export function authStateToCardSpec(authState: MountAuthFlowState): CardSpec {
   }
 }
 
-export function isLegacyAuthCard(card: CardSpec): boolean {
-  return card.name !== 'signIn' && card.name !== 'authCode' && card.name !== 'password';
+export function isLegacyAuthCard(_card: CardSpec): boolean {
+  return false;
 }
 
-export function isVueAuthCard(card: CardSpec): card is Extract<CardSpec, {name: 'signIn' | 'authCode' | 'password'}> {
+export function isVueAuthCard(card: CardSpec): card is CardSpec {
   return !isLegacyAuthCard(card);
 }
 
@@ -37,6 +37,8 @@ export function getAuthTestCardSpec(initialCard: CardSpec): CardSpec {
   if(!Modes.test) return initialCard;
 
   switch(new URLSearchParams(location.search).get('authCard')) {
+    case 'signIn':
+      return {name: 'signIn'};
     case 'authCode':
       return {
         name: 'authCode',
@@ -49,6 +51,29 @@ export function getAuthTestCardSpec(initialCard: CardSpec): CardSpec {
       };
     case 'password':
       return {name: 'password'};
+    case 'signUp':
+      return {
+        name: 'signUp',
+        payload: {
+          phone_number: '+15550000000',
+          phone_code_hash: 'e2e-auth-code'
+        }
+      };
+    case 'emailRecover':
+      return {name: 'emailRecover', payload: {email_pattern: 'e***@example.com'}};
+    case 'signQR':
+      return {name: 'signQR'};
+    case 'signImport':
+      return {
+        name: 'signImport',
+        payload: {
+          token: 'e2e-web-token',
+          userId: 1,
+          dcId: 2,
+          isTest: true,
+          tgAddr: ''
+        }
+      };
     default:
       return initialCard;
   }

@@ -2,7 +2,7 @@ import App from '@config/app';
 import ctx from '@environment/ctx';
 import {bigIntFromBytes} from '@helpers/bigInt/bigIntConversion';
 import tsNow from '@helpers/tsNow';
-import {AccountAuthorizations, AuthSignIn, Authorization, EmailVerification, EmailVerifyPurpose, InputCheckPasswordSRP, InputPasskeyCredential, Update} from '@layer';
+import {AccountAuthorizations, AuthLoginToken, AuthSignUp, AuthSignIn, Authorization, EmailVerification, EmailVerifyPurpose, InputCheckPasswordSRP, InputPasskeyCredential, Update} from '@layer';
 import {DcId, TrueDcId} from '@types';
 import AccountController from '@lib/accounts/accountController';
 import {AppManager} from '@appManagers/manager';
@@ -324,11 +324,68 @@ export default class AppAccountManager extends AppManager {
     return authorization;
   }
 
+  public async signUp(params: AuthSignUp) {
+    const authorization = await this.apiManager.invokeApi('auth.signUp', params);
+    if(authorization._ === 'auth.authorization') {
+      await this.apiManager.setUser(authorization.user);
+    }
+
+    return authorization;
+  }
+
+  private async processLoginToken(loginToken: AuthLoginToken) {
+    if(loginToken._ === 'auth.loginTokenSuccess' && loginToken.authorization._ === 'auth.authorization') {
+      await this.apiManager.setUser(loginToken.authorization.user);
+    }
+
+    return loginToken;
+  }
+
   public resetLoginEmail(phoneNumber: string, phoneCodeHash: string) {
     return this.apiManager.invokeApi('auth.resetLoginEmail', {
       phone_number: phoneNumber,
       phone_code_hash: phoneCodeHash
     });
+  }
+
+  public async exportLoginToken(exceptIds: Array<string | number>) {
+    const loginToken = await this.apiManager.invokeApi('auth.exportLoginToken', {
+      api_id: App.id,
+      api_hash: App.hash,
+      except_ids: exceptIds
+    }, {ignoreErrors: true});
+
+    return this.processLoginToken(loginToken);
+  }
+
+  public async importLoginToken(token: Uint8Array, dcId?: DcId) {
+    if(dcId !== undefined) {
+      await this.apiManager.setBaseDcId(dcId);
+    }
+
+    const loginToken = await this.apiManager.invokeApi('auth.importLoginToken', {token}, {
+      ...(dcId !== undefined ? {dcId} : {}),
+      ignoreErrors: true
+    });
+
+    return this.processLoginToken(loginToken);
+  }
+
+  public async importWebTokenAuthorization(data: {
+    dcId: DcId,
+    token: string
+  }) {
+    await this.apiManager.setBaseDcId(data.dcId);
+    const authorization = await this.apiManager.invokeApi('auth.importWebTokenAuthorization', {
+      api_id: App.id,
+      api_hash: App.hash,
+      web_auth_token: data.token
+    }, {dcId: data.dcId, ignoreErrors: true});
+    if(authorization._ === 'auth.authorization') {
+      await this.apiManager.setUser(authorization.user);
+    }
+
+    return authorization;
   }
 
   public prepareSignIn() {

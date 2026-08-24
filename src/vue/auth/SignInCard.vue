@@ -1,36 +1,24 @@
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref} from 'vue';
 
-import type {AuthPasskeyLoginOptions, InputPasskeyResponse, LangPackString} from '@layer';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
-import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
-import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
 import focusWhenConnected from '@helpers/dom/focusWhenConnected';
-import loadFonts from '@helpers/dom/loadFonts';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import commonStateStorage from '@lib/commonStateStorage';
 import I18n from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import AccountController from '@lib/accounts/accountController';
-import {changeAccount} from '@lib/accounts/changeAccount';
-import type {ActiveAccountNumber} from '@lib/accounts/types';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createManagerAccess} from '@/vue/adapters/managers';
 import CountryInputField from '@components/countryInputField';
 import TelInputField from '@components/telInputField';
-import {toastNew} from '@components/toast';
 import type {HelpCountry, HelpCountryCode} from '@layer';
-import type {TrueDcId} from '@types';
 
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import type {CardSpec} from '@/pages/authFlow';
-
-const LANGUAGE_KEY = 'Login.ContinueOnLanguage';
-
-let suggestedLanguageApplied = false;
-let passkeyOptionsPromise: Promise<[TrueDcId, AuthPasskeyLoginOptions]>;
+import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
+import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
 
 const emit = defineEmits<{
   navigate: [spec: CardSpec],
@@ -40,7 +28,6 @@ const emit = defineEmits<{
 const managerAccess = createManagerAccess();
 const accountManager = managerAccess.get('appAccountManager');
 const appStateManager = managerAccess.get('appStateManager');
-const langPackManager = managerAccess.get('appLangPackManager');
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
@@ -53,20 +40,12 @@ const countryMount = ref<HTMLDivElement | null>(null);
 const telMount = ref<HTMLDivElement | null>(null);
 const submitting = ref(false);
 const hasValidInput = ref(false);
-const languageVisible = ref(false);
-const languageSubmitting = ref(false);
-const languageText = ref('');
-const passkeyVisible = ref(false);
-const passkeySubmitting = ref(false);
 
 let countryInputField: CountryInputField;
 let telInputField: TelInputField;
 let telKeypressHandler: (event: KeyboardEvent) => void;
 let cancelFocus: (() => void) | undefined;
 let disposed = false;
-let suggestedLanguageCode: string;
-let passkeyOptionJSON: string;
-let passkeyInitDcId: TrueDcId;
 let lastCountrySelected: HelpCountry | undefined;
 let lastCountryCodeSelected: HelpCountryCode | undefined;
 let overriding = false;
@@ -154,58 +133,6 @@ async function submit() {
   }
 }
 
-function formatSuggestedText(strings: LangPackString[]) {
-  const backup: LangPackString[] = [];
-  strings.forEach((string) => {
-    const backupString = I18n.strings.get(string.key as any);
-    if(!backupString) return;
-    backup.push(backupString);
-    I18n.strings.set(string.key as any, string);
-  });
-
-  const text = I18n.format(LANGUAGE_KEY as any, true);
-  backup.forEach((string) => I18n.strings.set(string.key as any, string));
-  return text;
-}
-
-async function loadSuggestedLanguage() {
-  if(disposed || suggestedLanguageApplied) return;
-
-  try {
-    const code = await accountManager.getSuggestedLanguageCode();
-    if(disposed || !code || code === I18n.getLastRequestedLangCode()) return;
-
-    const [strings] = await Promise.all([
-      langPackManager.getStrings(code, [LANGUAGE_KEY]),
-      I18n.getCacheLangPackAndApply()
-    ]);
-    if(disposed) return;
-
-    suggestedLanguageCode = code;
-    const text = formatSuggestedText(strings);
-    await loadFonts({text: [text]});
-    if(disposed) return;
-
-    languageText.value = text;
-    languageVisible.value = true;
-  } catch(err) {
-    if(!disposed) console.warn('[Auth] suggested language unavailable', err);
-  }
-}
-
-async function applySuggestedLanguage() {
-  if(!suggestedLanguageCode || languageSubmitting.value) return;
-
-  suggestedLanguageApplied = true;
-  languageSubmitting.value = true;
-  try {
-    await I18n.getLangPackAndApply(suggestedLanguageCode);
-    languageVisible.value = false;
-  } finally {
-    if(!disposed) languageSubmitting.value = false;
-  }
-}
-
 async function prepareSignIn() {
   try {
     const nearestDcResult = await accountManager.prepareSignIn();
@@ -222,64 +149,6 @@ async function prepareSignIn() {
     }
   } catch(err) {
     if(!disposed) console.warn('[Auth] sign-in preparation unavailable', err);
-  }
-}
-
-async function loadPasskey() {
-  if(!IS_WEB_AUTHN_SUPPORTED || disposed) return;
-
-  try {
-    passkeyOptionsPromise ||= accountManager.getPasskeyLoginOptions();
-    const [dcId, passkeyLoginOptions] = await passkeyOptionsPromise;
-    if(disposed) return;
-
-    passkeyInitDcId = dcId || undefined;
-    passkeyOptionJSON = passkeyLoginOptions.options.data;
-    passkeyVisible.value = true;
-  } catch(err) {
-    if(!disposed) console.warn('[Auth] passkey login unavailable', err);
-  }
-}
-
-async function onPasskey() {
-  if(!passkeyOptionJSON || passkeySubmitting.value) return;
-
-  passkeySubmitting.value = true;
-  try {
-    const userIds = await AccountController.getUserIds();
-    const credential = await navigator.credentials.get({
-      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(passkeyOptionJSON).publicKey)
-    });
-    if(!credential) throw new Error('Passkey credential was not returned');
-
-    const inputPasskeyCredential = getInputPasskeyCredential(credential as PublicKeyCredential);
-    const [dcId, userId] = (inputPasskeyCredential.response as InputPasskeyResponse.inputPasskeyResponseLogin)
-    .user_handle.split(':').map((value) => parseInt(value));
-
-    const existingIndex = userIds.indexOf(userId);
-    if(existingIndex !== -1) {
-      changeAccount(existingIndex + 1 as ActiveAccountNumber);
-      return;
-    }
-
-    await accountManager.setPasskeyLoginBaseDcId(dcId as TrueDcId);
-    await accountManager.finishPasskeyLogin(
-      inputPasskeyCredential,
-      passkeyInitDcId === dcId ? undefined : passkeyInitDcId
-    );
-    emit('to-im');
-  } catch(err) {
-    if((err as ApiError).type === 'SESSION_PASSWORD_NEEDED') {
-      emit('navigate', {name: 'password'});
-      return;
-    }
-
-    toastNew({langPackKey: (err as ApiError).type === 'PASSKEY_CREDENTIAL_NOT_FOUND' ?
-      'Login.Passkey.Error.NotFound' : 'Login.Passkey.Error'});
-    passkeyOptionsPromise = undefined;
-    await loadPasskey();
-  } finally {
-    if(!disposed) passkeySubmitting.value = false;
   }
 }
 
@@ -306,8 +175,6 @@ onMounted(() => {
   }
 
   void prepareSignIn();
-  void loadSuggestedLanguage();
-  void loadPasskey();
 });
 
 onUnmounted(() => {
@@ -338,10 +205,7 @@ div(:class="[authStyles.card, authStyles.pageSignIn]" data-testid="auth-sign-in"
       span {{ nextText }}
       svg.preloader-circular(v-if="submitting" xmlns="http://www.w3.org/2000/svg" viewBox="25 25 50 50")
         circle.preloader-path(cx="50" cy="50" r="20" fill="none" stroke-miterlimit="10")
-    button.btn-primary.btn-secondary.btn-primary-transparent.primary(type="button" data-testid="auth-language-control" :disabled="languageSubmitting" v-show="languageVisible" @click="applySuggestedLanguage")
-      span {{ languageText }}
-      svg.preloader-circular(v-if="languageSubmitting" xmlns="http://www.w3.org/2000/svg" viewBox="25 25 50 50")
-        circle.preloader-path(cx="50" cy="50" r="20" fill="none" stroke-miterlimit="10")
+    AuthLanguageButton
   button.btn-primary.btn-secondary.btn-primary-transparent.primary(type="button" data-testid="auth-qr-button" :disabled="submitting" @click="emit('navigate', {name: 'signQR'})") {{ t('Login.QR.Login') }}
-  button.btn-primary.btn-secondary.btn-primary-transparent.primary(type="button" data-testid="auth-passkey-button" :disabled="submitting || passkeySubmitting" v-if="passkeyVisible" @click="onPasskey") {{ t('Login.Passkey') }}
+  AuthPasskeyButton(:disabled="submitting" @navigate="emit('navigate', $event)" @to-im="emit('to-im')")
 </template>

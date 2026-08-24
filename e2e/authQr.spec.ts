@@ -19,29 +19,27 @@ function paintedQrPixelCount(page: import('@playwright/test').Page) {
 }
 
 test('renders login QR code canvas', async({page}) => {
-  await page.goto('./', {waitUntil: 'domcontentloaded'});
+  await page.goto('./?test=1&authCard=signIn', {waitUntil: 'domcontentloaded'});
 
   await page.evaluate(() => {
     const managers = (window as any).rootScope.managers;
-    managers.apiManager = {
-      invokeApi: async(method: string) => {
-        if(method === 'auth.exportLoginToken') {
-          return {
-            _:       'auth.loginToken',
-            token:   new Uint8Array([1, 3, 3, 7, 9, 11, 13, 17]),
-            expires: Date.now() / 1000 + 60
-          };
-        }
-
-        return {_: 'nearestDc', country: 'US', this_dc: 2, nearest_dc: 2};
-      },
-      getNetworkerVoid: async(): Promise<undefined> => undefined
+    managers.appAccountManager = {
+      exportLoginToken: async() => ({
+        _:       'auth.loginToken',
+        token:   new Uint8Array([1, 3, 3, 7, 9, 11, 13, 17]),
+        expires: Date.now() / 1000 + 60
+      }),
+      importLoginToken: async() => ({
+        _:       'auth.loginToken',
+        token:   new Uint8Array([1, 3, 3, 7, 9, 11, 13, 17]),
+        expires: Date.now() / 1000 + 60
+      })
     };
     managers.appStateManager = {pushToState: async(): Promise<undefined> => undefined};
     managers.timeManager = {getServerTimeOffset: async(): Promise<number> => 0};
   });
 
-  await page.getByText(/Log in by QR Code/).click();
+  await page.locator('[data-testid="auth-qr-button"]').click();
 
   await expect(page.getByText('Scan with Telegram app on your phone')).toBeVisible();
   await expect.poll(() => paintedQrPixelCount(page)).toBeGreaterThan(0);
