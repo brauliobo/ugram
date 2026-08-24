@@ -117,6 +117,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import ListenerSetter from '@helpers/listenerSetter';
 import { toastNew } from '@components/toast';
 import { getForumTopicNavigationTarget, getRecentForumTopicsOwner, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
+import setBadgeContent from '@helpers/setBadgeContent';
 export const DIALOG_LIST_ELEMENT_TAG = 'A';
 const DIALOG_LOAD_COUNT = 20;
 export function findDialogListElement(target) {
@@ -344,7 +345,7 @@ export class DialogElement extends Row {
         if (this.dom.pinnedBadge)
             return;
         const badge = this.dom.pinnedBadge = document.createElement('div');
-        badge.className = `dialog-subtitle-badge badge badge-icon badge-${BADGE_SIZE} dialog-subtitle-badge-pinned`;
+        badge.className = `dialog-subtitle-badge badge identity-circle badge-icon badge-${BADGE_SIZE} dialog-subtitle-badge-pinned`;
         badge.append(Icon('chatspinned'));
         this.dom.subtitleEl.append(badge);
     }
@@ -352,32 +353,29 @@ export class DialogElement extends Row {
         if (this.dom.unreadBadge)
             return;
         const badge = this.dom.unreadBadge = document.createElement('div');
-        badge.className = `dialog-subtitle-badge badge badge-${BADGE_SIZE} dialog-subtitle-badge-unread`;
+        badge.className = `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} dialog-subtitle-badge-unread`;
         this.dom.subtitleEl.append(badge);
     }
     createUnreadAvatarBadge() {
         if (this.dom.unreadAvatarBadge)
             return;
         const badge = this.dom.unreadAvatarBadge = document.createElement('div');
-        badge.className = `dialog-subtitle-badge badge badge-${BADGE_SIZE} avatar-badge`;
+        badge.className = `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} avatar-badge`;
         this.dom.listEl.append(badge);
     }
     createMentionsBadge() {
         if (this.dom.mentionsBadge)
             return;
         const badge = this.dom.mentionsBadge = document.createElement('div');
-        badge.className = `dialog-subtitle-badge badge badge-${BADGE_SIZE} mention mention-badge dialog-subtitle-badge-mention`;
-        const label = document.createElement('span');
-        label.className = 'badge__label badge__label--mention';
-        label.innerText = '@';
-        badge.append(label);
+        badge.className = `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} mention mention-badge dialog-subtitle-badge-mention`;
+        setBadgeContent(badge, '@');
         this.dom.subtitleEl.append(badge);
     }
     createReactionsBadge() {
         if (this.dom.reactionsBadge)
             return;
         const badge = this.dom.reactionsBadge = document.createElement('div');
-        badge.className = `dialog-subtitle-badge badge badge-${BADGE_SIZE} reaction-badge dialog-subtitle-badge-reaction`;
+        badge.className = `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} reaction-badge dialog-subtitle-badge-reaction`;
         badge.append(Icon('reactions_filled'));
         this.dom.subtitleEl.append(badge);
     }
@@ -385,7 +383,7 @@ export class DialogElement extends Row {
         if (this.dom.pollVotesBadge)
             return;
         const badge = this.dom.pollVotesBadge = document.createElement('div');
-        badge.className = `dialog-subtitle-badge badge badge-${BADGE_SIZE} poll-vote-badge dialog-subtitle-badge-pollvote`;
+        badge.className = `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} poll-vote-badge dialog-subtitle-badge-pollvote`;
         badge.append(Icon('poll'));
         this.dom.subtitleEl.append(badge);
     }
@@ -453,14 +451,14 @@ export class DialogElement extends Row {
         }
         if (options.unread && this.dom.unreadBadge) {
             if (options.unreadText !== undefined && options.unreadText !== (previous === null || previous === void 0 ? void 0 : previous.unreadText)) {
-                this.dom.unreadBadge.innerText = options.unreadText;
+                setBadgeContent(this.dom.unreadBadge, options.unreadText);
             }
             this.dom.unreadBadge.classList.add('unread');
             this.dom.unreadBadge.classList.toggle('mention', !!options.unreadMention);
         }
         if (options.unreadAvatar && this.dom.unreadAvatarBadge) {
             if (options.unreadAvatarText !== undefined && options.unreadAvatarText !== (previous === null || previous === void 0 ? void 0 : previous.unreadAvatarText)) {
-                this.dom.unreadAvatarBadge.innerText = options.unreadAvatarText;
+                setBadgeContent(this.dom.unreadAvatarBadge, options.unreadAvatarText);
             }
             this.dom.unreadAvatarBadge.classList.add('unread');
             this.dom.unreadAvatarBadge.classList.toggle('mention', !!options.unreadMention);

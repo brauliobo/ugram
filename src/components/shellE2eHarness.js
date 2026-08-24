@@ -1,4 +1,5 @@
 import updateColumnWidths, {setFoldersSidebarShown} from '@helpers/updateColumnWidths';
+import {createIdentityGlyph} from '@helpers/identityGeometry';
 
 function element(tag, className, testId) {
   const node = document.createElement(tag);
@@ -21,10 +22,10 @@ export function mountShellE2eHarness() {
   input.type = 'search';
   input.setAttribute('aria-label', 'Search');
   search.append(input);
-  const trailing = element('button', 'btn-icon sidebar-emoji-status sidebar-header__avatar', 'search-trailing-action');
+  const trailing = element('button', 'btn-icon sidebar-emoji-status sidebar-header__avatar identity-circle', 'search-trailing-action');
   trailing.type = 'button';
   trailing.setAttribute('aria-label', 'Profile and store');
-  trailing.append(element('span', 'sidebar-emoji-status-emoji', 'search-trailing-avatar'));
+  trailing.append(element('span', 'sidebar-emoji-status-emoji identity-circle__content', 'search-trailing-avatar'));
   header.append(search, trailing);
   list.append(header, element('nav', 'ugram-sidebar-bottom-bar', 'bottom-bar'));
 
@@ -34,13 +35,13 @@ export function mountShellE2eHarness() {
   const composer = element('footer', 'chat-input-main', 'detail-composer');
   composer.append(element('div', 'chat-input-wrapper'));
   const badgeRow = element('div', 'shell-badge-row');
-  const mention = element('span', 'badge badge-20 mention mention-badge', 'mention-badge');
-  const mentionLabel = element('span', 'badge__label badge__label--mention', 'mention-label');
-  mentionLabel.textContent = '@';
+  const mention = element('span', 'badge identity-circle badge-20 mention mention-badge', 'mention-badge');
+  const mentionLabel = createIdentityGlyph('@', true);
+  mentionLabel.dataset.testid = 'mention-label';
   mention.append(mentionLabel);
-  const numeric = element('span', 'badge badge-20 badge-primary', 'numeric-badge');
-  const numericLabel = element('span', 'badge__label', 'numeric-label');
-  numericLabel.textContent = '15';
+  const numeric = element('span', 'badge identity-circle badge-20 badge-primary', 'numeric-badge');
+  const numericLabel = createIdentityGlyph('15');
+  numericLabel.dataset.testid = 'numeric-label';
   numeric.append(numericLabel);
   badgeRow.append(mention, numeric);
   detail.append(topbar, plates, badgeRow, composer);

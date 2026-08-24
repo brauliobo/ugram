@@ -183,6 +183,7 @@ export function wrapPhotoToAvatar(avatarElem, photo, boxSize = 100, photoSize) {
                 return;
             }
             image.classList.replace('media-photo', 'avatar-photo');
+            image.classList.add('identity-circle__fill');
         });
         if(result.images.thumb) {
             result.images.thumb.classList.add('avatar-photo-thumbnail');
@@ -404,7 +405,7 @@ export const AvatarNew = (props) => {
         const animate = !cached && liteMode.isAvailable('animations') && !props.noFadeIn;
         const image = document.createElement('img');
         const element = image;
-        element.className = classNames('avatar-photo', animate && 'fade-in');
+        element.className = classNames('avatar-photo', 'identity-circle__fill', animate && 'fade-in');
         let renderThumbPromise;
         let callback;
         let thumbImage, thumbElement;
@@ -427,7 +428,7 @@ export const AvatarNew = (props) => {
             }
             else if(photo.stripped_thumb) {
                 thumbElement = thumbImage = document.createElement('img');
-                thumbImage.className = 'avatar-photo avatar-photo-thumbnail';
+                thumbImage.className = 'avatar-photo avatar-photo-thumbnail identity-circle__fill';
                 const url = getPreviewURLFromBytes(photo.stripped_thumb);
                 renderThumbPromise = renderImageFromUrlPromise(thumbImage, url, props.useCache, props.processImageOnLoad).then((rendered) => {
                     if(!rendered || media() || !middleware()) {
@@ -778,6 +779,7 @@ export const AvatarNew = (props) => {
             'is-topic': isTopic(),
             'is-monoforum': isMonoforum(),
             'is-relative': !!autoDeletePeriod(),
+            'has-avatar-media': !!thumb() || !!media() || !!video(),
             // The video overlay is absolutely positioned (inset: 0); without a
             // positioning context it would anchor to the wrong ancestor.
             'avatar-relative': !!thumb() || !!abbreviature() || isSubscribed() || !!video()
@@ -795,10 +797,10 @@ export const AvatarNew = (props) => {
         };
     };
     const inner = (<>
-      {icon() && Icon(icon(), 'avatar-icon', 'avatar-icon-' + icon())}
+      {icon() && Icon(icon(), 'avatar-icon', 'identity-circle__content', 'avatar-icon-' + icon())}
       {thumb()}
       {media()}
-      {abbreviature() && !thumb() && !media() && <span class="avatar-abbreviation">{abbreviature()}</span>}
+      {abbreviature() && !thumb() && !media() && <span class="avatar-abbreviation identity-circle__content">{abbreviature()}</span>}
       {video()}
       {isSubscribed() && currencyStarIcon({class: 'avatar-star', stroke: true})}
       {autoDeletePeriod() && (<div class="avatar-auto-delete-timer">
@@ -825,7 +827,7 @@ export const AvatarNew = (props) => {
       </div>
     </Show>);
     let node;
-    const element = (<div ref={node} class={`avatar avatar-like avatar-${props.size} avatar-gradient ${(_b = props.class) !== null && _b !== void 0 ? _b : ''}`} classList={classList()} data-color={color()} data-peer-id={props.peerId} data-thread-id={props.threadId} data-story-id={props.storyId} style={style()} {...(props.props || {})}>
+    const element = (<div ref={node} class={`avatar avatar-like identity-circle avatar-${props.size} avatar-gradient ${(_b = props.class) !== null && _b !== void 0 ? _b : ''}`} classList={classList()} data-color={color()} data-peer-id={props.peerId} data-thread-id={props.threadId} data-story-id={props.storyId} style={style()} {...(props.props || {})}>
       {wtf}
     </div>);
     const ret = {

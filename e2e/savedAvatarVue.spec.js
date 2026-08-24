@@ -26,7 +26,7 @@ test('centers the production Saved Messages icon inside its 72px avatar', async(
 
     expect(geometry.avatar).toEqual({height: 72, width: 72});
     expect(geometry.icon).toEqual({height: 72, width: 72});
-    expect(geometry.display).toBe('inline-flex');
+    expect(geometry.display).toBe('flex');
     expect(geometry.centerDelta.x).toBeLessThanOrEqual(0.5);
     expect(geometry.centerDelta.y).toBeLessThanOrEqual(0.5);
     expect(Number.parseFloat(geometry.lineHeight)).toBeGreaterThan(0);

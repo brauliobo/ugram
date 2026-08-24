@@ -1,0 +1,39 @@
+.identity-circle {
+  position: relative;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+
+.identity-circle__fill {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: inherit !important;
+  object-fit: cover;
+}
+
+.identity-circle__content,
+.identity-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1 !important;
+}
+
+.identity-circle__content {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+}
+
+.identity-glyph--optical {
+  transform: translate(
+    var(--identity-optical-inline, 0),
+    var(--identity-optical-block, 0)
+  );
+}

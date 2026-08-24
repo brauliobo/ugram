@@ -283,6 +283,7 @@ export class AppSidebarLeft extends SidebarSlider {
         let statusMiddlewareHelper, fireOnNew;
         const premiumMiddlewareHelper = this.getMiddleware().create();
         const statusBtnIcon = ButtonIcon(' sidebar-emoji-status', { noRipple: true });
+        statusBtnIcon.classList.add('identity-circle');
         const lockButton = createLockButton();
         attachClickEvent(statusBtnIcon, () => {
             openEmojiStatusPicker({
@@ -298,7 +299,7 @@ export class AppSidebarLeft extends SidebarSlider {
             const emojiStatus = user.emoji_status;
             if (!emojiStatus) {
                 statusBtnIcon.replaceChildren();
-                replaceButtonIcon(statusBtnIcon, 'star');
+                replaceButtonIcon(statusBtnIcon, 'star').classList.add('identity-circle__content');
                 return;
             }
             fireOnNew && ReactionElement.fireAroundAnimation({
@@ -326,6 +327,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 size: makeMediaSize(24, 24)
             });
             container.classList.replace('emoji-status', 'sidebar-emoji-status-emoji');
+            container.classList.add('identity-circle__content');
             statusBtnIcon.replaceChildren(container);
         });
         const onPremium = (isPremium) => __awaiter(this, void 0, void 0, function* () {

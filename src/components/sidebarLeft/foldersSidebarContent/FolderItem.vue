@@ -106,10 +106,11 @@ div.folders-sidebar__folder-item(
     )
     span.folders-sidebar__folder-item-icon.tgico(v-else) {{ iconContent }}
     div.folders-sidebar__folder-item-name(v-if="hasTitle" ref="titleElement")
-    div.folders-sidebar__folder-item-badge.badge.badge-18(
+    div.folders-sidebar__folder-item-badge.badge.identity-circle.badge-18(
       v-if="itemState.hasNotifications && notifications"
       :class="`badge-${itemState.badgeColor}`"
-    ) {{ notifications.count }}
+    )
+      span.identity-glyph {{ notifications.count }}
   FolderReorderHandle(
     v-if="item && canReorder"
     :label="reorderLabel"
