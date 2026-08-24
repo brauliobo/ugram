@@ -398,6 +398,10 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
     z-index: 2;
   }
 
+  #column-left > .sidebar-slider > .settings-container .sidebar-content {
+    background: var(--ugram-shell-sidebar-background);
+  }
+
   #column-left > .sidebar-slider > .settings-container .sidebar-header {
     min-height: var(--ugram-shell-toolbar-height);
     padding-inline: .75rem;
