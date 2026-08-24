@@ -78,6 +78,7 @@ export type TopbarCallController = {
 export default function createTopbarCall(managers: AppManagers): TopbarCallController {
   const listenerSetter = new ListenerSetter();
   let instanceListenerSetter: ListenerSetter | undefined;
+  let setPlateHidden: (hidden: boolean) => void = () => {};
 
   const [instance, setInstance] = createSignal<AnyInstance | undefined>(undefined);
   const [isMuted, setIsMuted] = createSignal<boolean | undefined>(undefined);
@@ -227,6 +228,7 @@ export default function createTopbarCall(managers: AppManagers): TopbarCallContr
 
     const isClosed = state === GROUP_CALL_STATE.CLOSED;
     if((!document.body.classList.contains('is-calling') || isChangingInstance) || isClosed) {
+      const closingInstance = instance();
       SetTransition({
         element: document.body,
         className: 'is-calling',
@@ -239,7 +241,11 @@ export default function createTopbarCall(managers: AppManagers): TopbarCallContr
         // The DOM is wiped on the next incoming call by `clearCurrentInstance`
         // (inside the `isChangingInstance` branch), which fires while the
         // panel is still off-screen.
-        onTransitionEnd: isClosed ? detachInstance : undefined
+        onTransitionEnd: isClosed ? () => {
+          if(instance() !== closingInstance) return;
+          setPlateHidden(true);
+          detachInstance();
+        } : undefined
       });
     }
 
@@ -248,6 +254,7 @@ export default function createTopbarCall(managers: AppManagers): TopbarCallContr
       return;
     }
 
+    setPlateHidden(false);
     currentActivityName = (inst as Object)?.constructor?.name;
     toggleActivity(true);
 
@@ -354,8 +361,11 @@ export default function createTopbarCall(managers: AppManagers): TopbarCallContr
   const plate = createTopbarPlate({
     modifier: 'call',
     height: 24,
-    initiallyHidden: false,
-    render: () => (
+    initiallyHidden: true,
+    render: ({setHidden}) => {
+      setPlateHidden = setHidden;
+
+      return (
       <TopbarPlate.Body onClick={onPlateClick} noRipple>
         <Show when={!isRtmp() && isMuted() !== undefined}>
           <Button
@@ -381,7 +391,8 @@ export default function createTopbarCall(managers: AppManagers): TopbarCallContr
           noRipple
         />
       </TopbarPlate.Body>
-    )
+      );
+    }
   });
 
   return {
