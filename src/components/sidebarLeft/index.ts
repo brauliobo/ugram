@@ -114,6 +114,7 @@ export class AppSidebarLeft extends SidebarSlider {
   private buttonsContainer: HTMLElement;
   private toolsBtn: HTMLElement;
   private backBtn: HTMLButtonElement;
+  private desktopBottomBar: HTMLElement;
   public inputSearch: InputSearch;
 
   public archivedCount: HTMLSpanElement;
@@ -442,6 +443,7 @@ export class AppSidebarLeft extends SidebarSlider {
     });
 
     this.initSidebarResize();
+    this.createDesktopBottomBar();
     appDialogsManager.onSomeDrawerToggle = () => {
       this.onSomethingOpenInsideChange();
     };
@@ -540,10 +542,16 @@ export class AppSidebarLeft extends SidebarSlider {
     const isFloating = force || this.hasSomethingOpenInside();
     const isCollapsed = this.isCollapsed();
     const hasRealTabs = this.hasTabsInNavigation();
+    const settingsOpen = this.hasTab(AppSettingsTab);
 
     this.sidebarEl.classList.toggle('has-open-tabs', isFloating);
     this.sidebarEl.classList.toggle('has-real-tabs', hasRealTabs);
     this.sidebarEl.classList.toggle('has-forum-open', !!appDialogsManager.forumTab);
+    this.desktopBottomBar?.classList.toggle('is-settings-selected', settingsOpen);
+    document.documentElement.classList.toggle(
+      'is-ugram-settings-open',
+      settingsOpen && this.isSwiftDesktopPresentation()
+    );
     // A floating forum stays mounted under its own management tabs — take it out
     // of hit-testing so the selected tab gets pointer and keyboard interaction.
     if(appDialogsManager.forumTab) {
@@ -637,6 +645,50 @@ export class AppSidebarLeft extends SidebarSlider {
     // Show once between 1 week to 2 months
     const waitSeconds = (Math.round(Math.random() * 7 * 7) + 7) * 24 * 60 * 60;
     localStorage.setItem(DATE_KEY, now + waitSeconds + '');
+  }
+
+  private hasTab(tabConstructor: SliderSuperTabConstructable) {
+    return !!this.getTab(tabConstructor);
+  }
+
+  private isSwiftDesktopPresentation() {
+    return document.documentElement.classList.contains('is-ugram-ux-swift') && !mediaSizes.isLessThanFloatingLeftSidebar;
+  }
+
+  private createDesktopBottomBar() {
+    const bottomBar = this.desktopBottomBar = document.createElement('nav');
+    bottomBar.className = 'ugram-sidebar-bottom-bar';
+    bottomBar.setAttribute('aria-label', 'Main navigation');
+
+    const addButton = (icon: Icon, label: string, onClick: () => void) => {
+      const button = ButtonIcon(icon, {noRipple: true});
+      button.classList.add('ugram-sidebar-bottom-bar__button');
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      attachClickEvent(button, onClick);
+      bottomBar.append(button);
+    };
+
+    addButton('user', 'Profile', () => {
+      this.closeTabsBefore(() => {
+        appImManager.setPeer({peerId: appImManager.myId});
+      });
+    });
+    addButton('phone', 'Calls', () => {
+      this.closeTabsBefore(() => {
+        this.createTab(AppContactsTab).open();
+      });
+    });
+    addButton('message', 'Chats', () => {
+      this.closeEverythingInside();
+    });
+    addButton('settings', 'Settings', () => {
+      this.closeTabsBefore(() => {
+        this.createTab(AppSettingsTab).open();
+      });
+    });
+
+    this.sidebarEl.append(bottomBar);
   }
 
   private initSidebarResize() {
@@ -1664,7 +1716,12 @@ export class AppSidebarLeft extends SidebarSlider {
     doNotAppend?: boolean
   ) {
     const ctorsToOpenInPopup = [AppSettingsTab, AppEditFolderTab, AppChatFoldersTab]
-    if(this.isCollapsed() && !mediaSizes.isLessThanFloatingLeftSidebar && ctorsToOpenInPopup.includes(ctor as any)) {
+    if(
+      this.isCollapsed() &&
+      !this.isSwiftDesktopPresentation() &&
+      !mediaSizes.isLessThanFloatingLeftSidebar &&
+      ctorsToOpenInPopup.includes(ctor as any)
+    ) {
       const popup = new SettingsSliderPopup(this.managers);
       popup.show();
       return popup.slider.createTab(ctor, destroyable, doNotAppend);

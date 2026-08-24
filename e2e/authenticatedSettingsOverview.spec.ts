@@ -36,6 +36,22 @@ test('opens the Vue Settings overview, reaches a migrated child, and returns', a
   await expect(page.locator('#page-chats')).toBeVisible();
 
   const settingsTab = await openSettings(page);
+  const usesSwiftDesktopShell = await page.evaluate(() =>
+    document.documentElement.classList.contains('is-ugram-ux-swift') && window.innerWidth > 925
+  );
+  if(usesSwiftDesktopShell) {
+    const bottomBar = page.locator('.ugram-sidebar-bottom-bar');
+    await expect(bottomBar).toBeVisible();
+    await expect(bottomBar).toHaveClass(/is-settings-selected/);
+
+    const settingsSearch = settingsTab.getByTestId('settings-search');
+    await expect(settingsSearch).toBeVisible();
+    await settingsSearch.fill('general');
+    await expect(settingsTab.getByTestId('settings-row-general')).toBeVisible();
+    await expect(settingsTab.getByTestId('settings-row-notifications')).toHaveCount(0);
+    await settingsSearch.fill('');
+  }
+
   for(const target of [
     ['notifications', 'settings-row-notifications'],
     ['data', 'settings-row-data'],

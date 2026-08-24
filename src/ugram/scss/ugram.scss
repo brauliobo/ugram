@@ -7,6 +7,9 @@ html.is-ugram-ux-swift {
   --ugram-shell-pane-background: var(--ugram-ux-shell-detail-surface, var(--surface-color));
   --ugram-shell-control-radius: var(--ugram-ux-menu-radius, .625rem);
   --ugram-shell-toolbar-height: var(--ugram-ux-shell-toolbar-height, 3.25rem);
+  --ugram-shell-titlebar-height: var(--ugram-ux-shell-titlebar-height, 3.25rem);
+  --ugram-shell-settings-width: 25rem;
+  --ugram-shell-bottom-bar-height: 3.5rem;
   --sidebar-surface-color: var(--ugram-ux-shell-sidebar-surface, var(--surface-color));
   --sidebar-divider-color: var(--ugram-ux-shell-divider, var(--border-color));
   --sidebar-item-color: var(--secondary-text-color);
@@ -140,6 +143,303 @@ html.is-ugram-ux-swift {
 
     .chat-input-main {
       inset-inline: 0;
+    }
+  }
+}
+
+html.is-ugram-electron-custom-shell {
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #ugram-window-titlebar {
+    display: block;
+    flex: 0 0 var(--ugram-ux-shell-titlebar-height, 3.25rem);
+    height: var(--ugram-ux-shell-titlebar-height, 3.25rem);
+    color: var(--primary-text-color);
+    background: var(--ugram-ux-shell-background, var(--surface-color));
+    border-block-end: 1px solid var(--ugram-ux-shell-divider, var(--border-color));
+    user-select: none;
+  }
+
+  #ugram-window-titlebar[hidden] {
+    display: none;
+  }
+
+  .ugram-window-titlebar__drag-region {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    -webkit-app-region: drag;
+  }
+
+  .ugram-window-titlebar__controls {
+    position: absolute;
+    inset-inline-end: 1rem;
+    display: flex;
+    gap: .125rem;
+    align-items: center;
+  }
+
+  .ugram-window-titlebar__control {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: .375rem;
+    color: var(--secondary-text-color);
+    background: transparent;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+  }
+
+  .ugram-window-titlebar__control .tgico {
+    display: block;
+    font-size: .875rem;
+    line-height: 1;
+  }
+
+  .ugram-window-titlebar__control:hover,
+  .ugram-window-titlebar__control:focus-visible {
+    color: var(--primary-text-color);
+    background: rgba(var(--primary-text-color-rgb), .1);
+  }
+
+  .ugram-window-titlebar__control--close:hover,
+  .ugram-window-titlebar__control--close:focus-visible {
+    color: #fff;
+    background: #e81123;
+  }
+
+  .ugram-window-titlebar__control:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  .ugram-window-titlebar__title {
+    font-size: var(--font-size-14);
+    font-weight: var(--font-weight-bold);
+    pointer-events: none;
+  }
+
+  .whole {
+    min-height: 0;
+    height: auto;
+    flex: 1 1 auto;
+  }
+}
+
+html.is-ugram-ux-swift {
+  .ugram-sidebar-bottom-bar {
+    display: none;
+  }
+
+  @include respond-to(no-floating-left-sidebar) {
+    .ugram-sidebar-bottom-bar {
+      display: flex;
+      flex: 0 0 var(--ugram-shell-bottom-bar-height);
+      align-items: center;
+      justify-content: space-around;
+      border-block-start: 1px solid var(--ugram-shell-divider);
+      background: var(--ugram-shell-sidebar-background);
+      color: var(--secondary-text-color);
+    }
+  }
+
+  .ugram-sidebar-bottom-bar {
+    .ugram-sidebar-bottom-bar__button {
+      width: 2.75rem;
+      height: 2.75rem;
+      color: inherit;
+      border-radius: var(--ugram-shell-control-radius);
+
+      &:hover,
+      &:focus-visible {
+        color: var(--primary-color);
+        background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
+      }
+
+      .ugram-sidebar-bottom-bar.is-settings-selected & {
+        color: var(--primary-color);
+        background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
+      }
+    }
+
+    &:not(.is-settings-selected) .ugram-sidebar-bottom-bar__button:last-child {
+      background: transparent;
+    }
+  }
+
+  .settings-overview {
+    min-height: 100%;
+    padding: 0 .75rem;
+    background: var(--ugram-shell-sidebar-background);
+  }
+
+  @include respond-to(no-floating-left-sidebar) {
+    .settings-overview {
+      padding-bottom: var(--ugram-shell-bottom-bar-height);
+    }
+  }
+
+  .settings-search-shell {
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    margin: .25rem 0 .75rem;
+    padding-inline: .75rem;
+    border-radius: 1.25rem;
+    color: var(--secondary-text-color);
+    background: rgba(var(--primary-text-color-rgb), .06);
+  }
+
+  .settings-search-icon {
+    flex: 0 0 auto;
+    margin-inline-end: .5rem;
+    font-size: 1rem;
+  }
+
+  .settings-search-input {
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    outline: 0;
+    color: var(--primary-text-color);
+    background: transparent;
+    font: inherit;
+  }
+
+  .settings-search-input::placeholder {
+    color: var(--secondary-text-color);
+  }
+
+  .settings-overview .sidebar-left-section-container {
+    margin-block-end: .625rem;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: var(--ugram-ux-shell-detail-surface, var(--background-color));
+  }
+
+  .settings-overview .row {
+    min-height: 2.75rem;
+    border-radius: 0;
+  }
+
+  .settings-overview .row:hover,
+  .settings-overview .row:focus-visible {
+    background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
+  }
+
+  .settings-overview .settings-profile-host {
+    margin-block-end: .75rem;
+  }
+}
+
+html.is-ugram-ux-swift.is-ugram-settings-open {
+  #main-columns {
+    display: block !important;
+  }
+
+  #column-center,
+  #column-right {
+    display: none !important;
+  }
+
+  #column-left {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--folders-sidebar-offset);
+    width: calc(100% - var(--folders-sidebar-offset));
+    max-width: none;
+    margin: 0;
+    overflow: visible;
+    border-radius: 0;
+    box-shadow: none;
+    z-index: 2;
+  }
+
+  #column-left > .sidebar-slider {
+    position: relative;
+    display: block;
+    min-width: 0;
+    height: 100%;
+  }
+
+  #column-left > .sidebar-slider > .item-main {
+    display: none !important;
+  }
+
+  #column-left > .sidebar-slider > .item-secondary.active {
+    position: absolute;
+    inset: 0 0 0 var(--ugram-shell-settings-width);
+    display: flex !important;
+    width: auto;
+    min-width: 0;
+    background: var(--ugram-shell-pane-background);
+    border-inline-start: 1px solid var(--ugram-shell-divider);
+  }
+
+  #column-left > .sidebar-slider > .settings-container {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex !important;
+    width: var(--ugram-shell-settings-width);
+    min-width: 0;
+    background: var(--ugram-shell-sidebar-background);
+    border-inline-end: 1px solid var(--ugram-shell-divider);
+    z-index: 2;
+  }
+
+  #column-left > .sidebar-slider > .settings-container .sidebar-header {
+    min-height: var(--ugram-shell-toolbar-height);
+    padding-inline: .75rem;
+  }
+
+  #column-left > .sidebar-slider > .settings-container .sidebar-header__title {
+    padding-inline-start: 0;
+    text-align: center;
+    font-size: var(--font-size-14);
+  }
+
+  #column-left > .ugram-sidebar-bottom-bar {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    width: var(--ugram-shell-settings-width);
+    z-index: 4;
+  }
+}
+
+@include respond-to(handhelds) {
+  html.is-ugram-ux-swift {
+    &.is-ugram-settings-open {
+      #column-left {
+        position: relative;
+        inset: auto;
+        width: auto;
+        margin: 0 var(--page-chats-padding);
+        overflow: hidden;
+      }
+
+      #column-center,
+      #column-right {
+        display: flex !important;
+      }
+
+      #column-left > .sidebar-slider > .item-secondary.active,
+      #column-left > .sidebar-slider > .settings-container {
+        position: static;
+        display: flex !important;
+        width: 100%;
+        border: 0;
+      }
     }
   }
 }

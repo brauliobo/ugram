@@ -46,6 +46,7 @@ const accountManager = managerAccess.get('appAccountManager');
 const businessManager = managerAccess.get('appBusinessManager');
 const paymentsManager = managerAccess.get('appPaymentsManager');
 const languageVersion = ref(0);
+const settingsSearchQuery = ref('');
 const premiumBlocked = ref(false);
 const premium = ref(rootScope.getPremium());
 const authorizations = ref<Authorization.authorization[]>();
@@ -56,6 +57,12 @@ const hasTonTransactions = ref(false);
 const profileHost = ref<HTMLDivElement>();
 const activeSessionsCount = computed(() => authorizations.value ? getActiveSessionsCount(authorizations.value.length, connectedBot.value) : '');
 const showTonStars = computed(() => shouldShowTonStars(hasTonTransactions.value, tonBalance.value));
+const filteredNavigationRows = computed(() => {
+  const query = settingsSearchQuery.value.trim().toLocaleLowerCase();
+  if(!query) return SETTINGS_NAVIGATION_ROWS;
+
+  return SETTINGS_NAVIGATION_ROWS.filter((row) => t(row.label).toLocaleLowerCase().includes(query));
+});
 let profileDispose: (() => void) | undefined;
 let getAuthorizationsPromise: Promise<{authorizations: Authorization.authorization[]}> | undefined;
 let headerActionsHost: HTMLDivElement | undefined;
@@ -233,6 +240,16 @@ onBeforeUnmount(() => {
 div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr'")
   div.settings-profile-host(data-testid="settings-profile" ref="profileHost")
 
+  .settings-search-shell
+    span.tgico.settings-search-icon {{ getIconContent('search') }}
+    input.settings-search-input(
+      v-model="settingsSearchQuery"
+      type="search"
+      data-testid="settings-search"
+      :aria-label="t('Search')"
+      :placeholder="t('Search')"
+    )
+
   .sidebar-left-section-container
     .sidebar-left
       .sidebar-left-section
@@ -249,7 +266,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
               .row-title.row-title-right.row-title-right-secondary {{ activeSessionsCount }}
             span.row-icon.tgico.activesessions
           .row.row-with-icon.no-subtitle.row-clickable.hover-effect(
-            v-for="row in SETTINGS_NAVIGATION_ROWS"
+            v-for="row in filteredNavigationRows"
             :key="row.id"
             :data-testid="row.testId"
             role="button"
