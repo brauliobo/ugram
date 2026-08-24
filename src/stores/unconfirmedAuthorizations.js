@@ -1,23 +1,55 @@
-import { createRoot, createSignal } from 'solid-js';
+import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import {areSameUnconfirmedAuthorizations} from '@helpers/unconfirmedAuthorizations';
 import rootScope from '@lib/rootScope';
-const [authorizations, setAuthorizations] = createRoot(() => {
-    return createSignal([]);
-});
-let loaded = false;
-export default function useUnconfirmedAuthorizations() {
-    if (!loaded) {
-        loaded = true;
-        let updateVersion = 0;
-        rootScope.addEventListener('unconfirmed_authorizations_update', (updated) => {
-            ++updateVersion;
-            setAuthorizations(updated);
-        });
-        const version = updateVersion;
-        rootScope.managers.appAccountManager.getUnconfirmedAuthorizations().then((current) => {
-            if (version === updateVersion) {
-                setAuthorizations(current);
-            }
-        });
+
+export function createUnconfirmedAuthorizationsSource(options) {
+  const observable = createObservableSnapshot([], {
+    equals: areSameUnconfirmedAuthorizations
+  });
+  let started = false;
+  let updateVersion = 0;
+
+  const start = () => {
+    if(started) {
+      return;
     }
-    return authorizations;
+
+    started = true;
+    options.subscribe((updated) => {
+      ++updateVersion;
+      observable.setSnapshot(updated);
+    });
+
+    const version = updateVersion;
+    void options.getCurrent().then((current) => {
+      if(version === updateVersion) {
+        observable.setSnapshot(current);
+      }
+    });
+  };
+
+  const source = {
+    getSnapshot() {
+      start();
+      return observable.getSnapshot();
+    },
+    subscribe(listener) {
+      start();
+      return observable.subscribe(listener);
+    }
+  };
+
+  return source;
 }
+
+const source = createUnconfirmedAuthorizationsSource({
+  getCurrent: () => rootScope.managers.appAccountManager.getUnconfirmedAuthorizations(),
+  subscribe(listener) {
+    rootScope.addEventListener('unconfirmed_authorizations_update', listener);
+  }
+});
+
+const unconfirmedAuthorizations = createSnapshotAccessor(source);
+
+export {source as unconfirmedAuthorizationsSource};
+export default unconfirmedAuthorizations;

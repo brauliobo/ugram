@@ -22,7 +22,7 @@ import {I18n, i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {hideToast, toast, toastNew} from '@components/toast';
 import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
-import useUnconfirmedAuthorizations from '@stores/unconfirmedAuthorizations';
+import unconfirmedAuthorizations from '@stores/unconfirmedAuthorizations';
 import {createEffect, createSignal, onCleanup, Show} from 'solid-js';
 import {render} from 'solid-js/web';
 import styles from '@components/sidebarLeft/newAuthorization.module.scss';
@@ -190,7 +190,9 @@ export function NewAuthorization(props) {
 export function renderNewAuthorization(toElement) {
     toElement.classList.add(styles.container);
     render(() => {
-        const authorizations = useUnconfirmedAuthorizations();
+        const [authorizations, setAuthorizations] = createSignal(unconfirmedAuthorizations());
+        const unsubscribe = unconfirmedAuthorizations.subscribe(setAuthorizations);
+        onCleanup(unsubscribe);
         const [element, setElement] = createSignal();
         createEffect(() => {
             const authorization = authorizations()[0];

@@ -11,21 +11,11 @@ import App from '@config/app';
 import ctx from '@environment/ctx';
 import { bigIntFromBytes } from '@helpers/bigInt/bigIntConversion';
 import tsNow from '@helpers/tsNow';
+import { areSameUnconfirmedAuthorizations } from '@helpers/unconfirmedAuthorizations';
 import AccountController from '@lib/accounts/accountController';
 import { AppManager } from '@appManagers/manager';
 import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutoconfirmPeriod } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 export { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD } from '@appManagers/utils/authorizationAutoconfirmPeriod';
-const isSameAuthorization = (a, b) => {
-    return '' + a.hash === '' + b.hash &&
-        a.date === b.date &&
-        a.device === b.device &&
-        a.location === b.location;
-};
-const areSameAuthorizations = (a, b) => {
-    return a.length === b.length && a.every((authorization, index) => {
-        return isSameAuthorization(authorization, b[index]);
-    });
-};
 export function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
     var _a, _b, _c;
     const updated = authorizations.filter((authorization) => {
@@ -86,7 +76,7 @@ export default class AppAccountManager extends AppManager {
             const saved = (_b = state.unconfirmedAuthorizations) !== null && _b !== void 0 ? _b : [];
             const restored = filterExpiredUnconfirmedAuthorizations(saved, this.authorizationAutoconfirmPeriod);
             this.unconfirmedAuthorizations = restored;
-            if (!areSameAuthorizations(saved, restored)) {
+            if (!areSameUnconfirmedAuthorizations(saved, restored)) {
                 this.appStateManager.pushToState('unconfirmedAuthorizations', restored);
             }
             loaded = true;
@@ -123,7 +113,7 @@ export default class AppAccountManager extends AppManager {
     }
     setUnconfirmedAuthorizations(authorizations) {
         const updated = filterExpiredUnconfirmedAuthorizations(authorizations, this.authorizationAutoconfirmPeriod);
-        if (areSameAuthorizations(this.unconfirmedAuthorizations, updated)) {
+        if (areSameUnconfirmedAuthorizations(this.unconfirmedAuthorizations, updated)) {
             this.scheduleAuthorizationExpiration();
             return;
         }
