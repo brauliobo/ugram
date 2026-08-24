@@ -90,6 +90,9 @@
     // "experimentalDecorators": true,        /* Enables experimental support for ES7 decorators. */
     // "emitDecoratorMetadata": true,         /* Enables experimental support for emitting type metadata for decorators. */
   },
+  "vueCompilerOptions": {
+    "strictTemplates": true
+  },
   /* tsc --watch (run by vite-plugin-checker in dev) must NOT recurse the .claude
      git worktrees or node_modules. With no "include", tsc sets up a recursive
      watcher on the project root; descending into .claude (40k+ dirs across ~18
