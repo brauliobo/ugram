@@ -243,3 +243,52 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
     }
   }
 }
+
+@include respond-to(not-handhelds) {
+  html.is-ugram-ux-swift {
+    .chat:has(.topbar-search-container) {
+      --chat-search-height: 2.5rem;
+      --chat-topbar-height: calc(var(--ugram-shell-toolbar-height) + var(--chat-search-height));
+    }
+
+    .topbar:has(.topbar-search-container) {
+      height: var(--chat-topbar-height) !important;
+      min-height: var(--chat-topbar-height) !important;
+
+      > .chat-info-container {
+        height: var(--ugram-shell-toolbar-height) !important;
+        flex: 0 0 var(--ugram-shell-toolbar-height);
+      }
+
+      > .topbar-search-container {
+        inset-inline: 0;
+        inset-block-start: var(--ugram-shell-toolbar-height);
+        inset-block-end: auto;
+        height: var(--chat-search-height);
+        padding-inline: .5rem;
+        background-color: var(--ugram-shell-sidebar-background);
+        border-block-end: 1px solid var(--ugram-shell-divider);
+        opacity: 1 !important;
+
+        .topbar-search-left-container {
+          --height: 2.25rem;
+          align-self: center;
+          margin-top: 0;
+        }
+
+        .topbar-search-input-container {
+          --height: 2.25rem;
+        }
+      }
+
+      .content,
+      .chat-utils {
+        opacity: 1 !important;
+      }
+
+      .topbar-floating-plates {
+        top: var(--chat-topbar-height);
+      }
+    }
+  }
+}
