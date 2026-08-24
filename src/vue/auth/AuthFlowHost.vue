@@ -19,8 +19,10 @@ import {bootstrapIm} from '@/pages/bootstrapIm';
 import {navigateAuth, subscribeAuthNavigation} from '@/pages/authFlow';
 import styles from '@/pages/authFlow.module.scss';
 import type {CardSpec} from '@/pages/authFlow';
+import AuthCodeCard from '@/vue/auth/AuthCodeCard.vue';
+import PasswordCard from '@/vue/auth/PasswordCard.vue';
 import SignInCard from '@/vue/auth/SignInCard.vue';
-import {isLegacyAuthCard} from '@/vue/auth/authState';
+import {isLegacyAuthCard, isVueAuthCard} from '@/vue/auth/authState';
 
 const props = defineProps<{
   initialCard: CardSpec
@@ -30,7 +32,7 @@ const card = ref<CardSpec>(props.initialCard);
 const hostEl = ref<HTMLDivElement | null>(null);
 const legacyHost = ref<HTMLDivElement | null>(null);
 const hostOpacity = ref<string | number>(0);
-const isSignIn = computed(() => !isLegacyAuthCard(card.value));
+const isVueCard = computed(() => isVueAuthCard(card.value));
 const showBackButton = getCurrentAccount() !== 1;
 const backIcon = getIconContent('back');
 const themeIcon = getIconContent('darkmode_filled');
@@ -111,8 +113,8 @@ async function runEnterSequence() {
   host.classList.remove(styles.hostEnter, styles.hostEntering);
 }
 
-watch(isSignIn, (signIn) => {
-  if(signIn) {
+watch(isVueCard, (vueCard) => {
+  if(vueCard) {
     disposeLegacy();
     void nextTick(runEnterSequence);
     return;
@@ -126,7 +128,7 @@ onMounted(() => {
     card.value = spec;
   });
 
-  if(!isSignIn.value) {
+  if(!isVueCard.value) {
     mountLegacy();
   } else {
     void runEnterSequence();
@@ -138,7 +140,7 @@ onUnmounted(() => unsubscribeNavigation?.());
 </script>
 
 <template lang="pug">
-template(v-if="isSignIn")
+template(v-if="isVueCard")
   div#auth-pages.whole(:class="styles.host" ref="hostEl" :style="{opacity: hostOpacity}")
     button.btn-icon.back(:class="styles.closeButton" type="button" data-testid="auth-back-button" @click="back" v-if="showBackButton")
       span.tgico {{ backIcon }}
@@ -147,7 +149,9 @@ template(v-if="isSignIn")
     div.scrollable.scrollable-y(:class="[styles.scrollable, (!IS_TOUCH_SUPPORTED || IS_MOBILE_SAFARI) && 'no-scrollbar']")
       div(:class="[styles.placeholder, styles.placeholderTop]")
       div(:class="styles.cardsContainer")
-        SignInCard(@navigate="navigate" @to-im="toIm")
+        SignInCard(v-if="card.name === 'signIn'" @navigate="navigate" @to-im="toIm")
+        AuthCodeCard(v-else-if="card.name === 'authCode'" :spec="card" @navigate="navigate" @to-im="toIm")
+        PasswordCard(v-else :spec="card" @navigate="navigate" @to-im="toIm")
       div(:class="styles.placeholder")
 div(v-else ref="legacyHost")
 </template>

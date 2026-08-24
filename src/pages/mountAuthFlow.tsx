@@ -1,6 +1,6 @@
 import {mountVue} from '@/vue/bootstrap';
 import AuthFlowHost from '@/vue/auth/AuthFlowHost.vue';
-import {authStateToCardSpec} from '@/vue/auth/authState';
+import {authStateToCardSpec, getAuthTestCardSpec} from '@/vue/auth/authState';
 import type {MountAuthFlowState} from '@/vue/auth/authState';
 import {navigateAuth} from '@/pages/authFlow';
 
@@ -12,7 +12,7 @@ export {authStateToCardSpec};
 export function mountAuthFlow(authState: MountAuthFlowState): () => void {
   activeDispose?.();
 
-  const initialCard = authStateToCardSpec(authState);
+  const initialCard = getAuthTestCardSpec(authStateToCardSpec(authState));
   navigateAuth(initialCard);
 
   const root = document.createElement('div');

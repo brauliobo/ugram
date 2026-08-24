@@ -2,7 +2,7 @@ import App from '@config/app';
 import ctx from '@environment/ctx';
 import {bigIntFromBytes} from '@helpers/bigInt/bigIntConversion';
 import tsNow from '@helpers/tsNow';
-import {AccountAuthorizations, Authorization, EmailVerification, EmailVerifyPurpose, InputCheckPasswordSRP, InputPasskeyCredential, Update} from '@layer';
+import {AccountAuthorizations, AuthSignIn, Authorization, EmailVerification, EmailVerifyPurpose, InputCheckPasswordSRP, InputPasskeyCredential, Update} from '@layer';
 import {DcId, TrueDcId} from '@types';
 import AccountController from '@lib/accounts/accountController';
 import {AppManager} from '@appManagers/manager';
@@ -312,6 +312,22 @@ export default class AppAccountManager extends AppManager {
       }
 
       return code;
+    });
+  }
+
+  public async signIn(params: AuthSignIn) {
+    const authorization = await this.apiManager.invokeApi('auth.signIn', params, {ignoreErrors: true});
+    if(authorization._ === 'auth.authorization') {
+      await this.apiManager.setUser(authorization.user);
+    }
+
+    return authorization;
+  }
+
+  public resetLoginEmail(phoneNumber: string, phoneCodeHash: string) {
+    return this.apiManager.invokeApi('auth.resetLoginEmail', {
+      phone_number: phoneNumber,
+      phone_code_hash: phoneCodeHash
     });
   }
 
