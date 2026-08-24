@@ -532,10 +532,31 @@ export const AppAutoDownloadFileTab =
   });
 
 export const AppDataAndStorageTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'DataSettings',
-    getComponentModule: () => import('../sidebarLeft/tabs/dataAndStorage')
-  });
+    getComponentModule: () => import('../vueTabs/DataStorageTab.vue'),
+    getComponentProps: function() {
+      const tab: VueTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        }
+      };
+
+      return {
+        tab,
+        openAutoDownload: (kind: 'photo' | 'video' | 'file') => {
+          const constructors = {
+            photo: AppAutoDownloadPhotoTab,
+            video: AppAutoDownloadVideoTab,
+            file: AppAutoDownloadFileTab
+          };
+          this.slider.createTab(constructors[kind]).open();
+        }
+      };
+    }
+  }) as typeof AppAutoDownloadPhotoTab;
 
 
 // ─── Right sidebar ───
