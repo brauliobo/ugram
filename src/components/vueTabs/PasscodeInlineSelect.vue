@@ -14,6 +14,9 @@ const props = defineProps<{
 const emit = defineEmits<{close: [], change: [value: number]}>();
 const valueHost = ref<HTMLDivElement>();
 const selectHost = ref<HTMLDivElement>();
+const onResize = () => {
+  if(props.isOpen) emit('close');
+};
 
 function position() {
   if(!valueHost.value || !selectHost.value) return;
@@ -49,8 +52,8 @@ function isOutside(event: MouseEvent) {
 watch(() => props.isOpen, (open) => {
   if(open) void nextTick(position);
 });
-onMounted(() => window.addEventListener('resize', () => props.isOpen && emit('close')));
-onBeforeUnmount(() => window.removeEventListener('resize', () => props.isOpen && emit('close')));
+onMounted(() => window.addEventListener('resize', onResize));
+onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 </script>
 
 <template lang="pug">

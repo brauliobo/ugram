@@ -1,8 +1,9 @@
 import type {AppSettingsAdapter} from '@/vue/adapters/appSettings';
+import type {State} from '@config/state';
 import {createPasscodeLockController, toggleShortcutKey} from '@components/vueTabs/passcodeLockModel';
 
 function settingsAdapter(initial: any) {
-  let settings = structuredClone(initial);
+  const settings = structuredClone(initial);
   return {
     getSnapshot: () => settings,
     set: async(...path: unknown[]) => {
@@ -34,7 +35,7 @@ describe('passcode lock view models', () => {
       lockShortcut: ['Ctrl']
     }});
     const controller = createPasscodeLockController({
-      managers: {appStateManager: {getState: async() => ({settings: adapter.getSnapshot()})}},
+      managers: {appStateManager: {getState: async() => ({settings: adapter.getSnapshot()} as unknown as Pick<State, 'settings'>)}},
       settingsAdapter: adapter
     });
 
@@ -56,4 +57,3 @@ describe('passcode lock view models', () => {
     controller.dispose();
   });
 });
-

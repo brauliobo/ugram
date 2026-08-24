@@ -1,22 +1,25 @@
 import bytesCmpConstTime from '@helpers/bytes/bytesCmpConstTime';
 import {joinDeepPath} from '@helpers/object/setDeepProperty';
-import {useAppSettings} from '@stores/appSettings';
+import {setAppSettings} from '@stores/appSettings';
 
 import AccountController from '@lib/accounts/accountController';
 import commonStateStorage from '@lib/commonStateStorage';
 import CacheStorageController from '@lib/files/cacheStorage';
 import {useLockScreenHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import type apiManagerProxy from '@lib/apiManagerProxy';
+import type {RootScope} from '@lib/rootScope';
 
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import {createEncryptionArtifactsForPasscode, deriveEncryptionKey, hashPasscode} from '@lib/passcode/utils';
 
-export type PasscodeActions = ReturnType<typeof usePasscodeActions>;
+export type PasscodeActionDependencies = {
+  rootScope: Pick<RootScope, 'dispatchEvent'>,
+  apiManagerProxy: typeof apiManagerProxy,
+  setAppSettings: typeof setAppSettings
+};
 
-export function usePasscodeActions() {
-  const {rootScope, apiManagerProxy} = useLockScreenHotReloadGuard();
-
-
+export function createPasscodeActions({rootScope, apiManagerProxy, setAppSettings}: PasscodeActionDependencies) {
   async function disableCacheStorages() {
     CacheStorageController.temporarilyToggle(false);
     await apiManagerProxy.invoke('toggleCacheStorage', false);
@@ -53,7 +56,6 @@ export function usePasscodeActions() {
       }
     });
 
-    const [, setAppSettings] = useAppSettings();
     await setAppSettings('passcode', 'enabled', true);
 
     await disableCacheStorages();
@@ -89,7 +91,6 @@ export function usePasscodeActions() {
   }
 
   async function disablePasscode() {
-    const [, setAppSettings] = useAppSettings();
     await setAppSettings('passcode', 'enabled', false);
     rootScope.dispatchEvent('toggle_using_passcode', false);
 
@@ -164,4 +165,11 @@ export function usePasscodeActions() {
     changePasscode,
     unlockWithPasscode
   };
+}
+
+export type PasscodeActions = ReturnType<typeof createPasscodeActions>;
+
+export function usePasscodeActions() {
+  const {rootScope, apiManagerProxy} = useLockScreenHotReloadGuard();
+  return createPasscodeActions({rootScope, apiManagerProxy, setAppSettings});
 }

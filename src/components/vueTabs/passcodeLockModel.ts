@@ -2,10 +2,10 @@ import type {LangPackKey} from '@lib/langPack';
 import type {PasscodeActions} from '@lib/passcode/actions';
 import type {SetStoreFunction} from 'solid-js/store';
 import type {Passkey} from '@layer';
+import type {State} from '@config/state';
 import type {AppSettingsAdapter} from '@/vue/adapters/appSettings';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import type {RootScopeEventSource} from '@/vue/adapters/rootScope';
-import type {UiManagers} from '@/vue/adapters/managers';
 
 export type ShortcutKey = 'Ctrl' | 'Alt' | 'Shift' | 'Meta';
 
@@ -30,7 +30,9 @@ export type PasscodeLockController = {
 };
 
 export type PasscodeLockManagers = {
-  appStateManager: Pick<UiManagers['appStateManager'], 'getState'>
+  appStateManager: {
+    getState: () => Promise<Pick<State, 'settings'>>
+  }
 };
 
 export function createPasscodeLockController(options: {
@@ -138,5 +140,7 @@ export type PasskeyTabPayload = {
 };
 
 export type PasskeysManagers = {
-  accountManager: Pick<UiManagers['appAccountManager'], 'deletePasskey'>
+  accountManager: {
+    deletePasskey: (id: string) => Promise<unknown>
+  }
 };

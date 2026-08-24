@@ -3,6 +3,7 @@ import {mountVue, type VueMountHandle} from '@/vue';
 import PasscodeLockTab from '@components/vueTabs/PasscodeLockTab.vue';
 import PasscodeEnterPasswordTab from '@components/vueTabs/PasscodeEnterPasswordTab.vue';
 import PasskeysTab from '@components/vueTabs/PasskeysTab.vue';
+import {createPasscodeActionsBridge} from '@components/vueTabs/passcodeActionsBridge';
 
 function host(className: string) {
   const element = document.createElement('div');
@@ -39,13 +40,6 @@ export function mountPasscodeLockE2E() {
   const enabledHost = host('passcode-lock-enabled-e2e-host');
   const enterHost = host('passcode-enter-e2e-host');
   const passkeysHost = host('passkeys-e2e-host');
-  const actions = {
-    enablePasscode: async() => {},
-    disablePasscode: async() => {},
-    changePasscode: async() => {},
-    isMyPasscode: async() => true,
-    unlockWithPasscode: async() => {}
-  };
   const settings = (enabled: boolean) => ({passcode: {
     enabled,
     autoLockTimeoutMins: 5,
@@ -77,7 +71,7 @@ export function mountPasscodeLockE2E() {
     appStateManager: {getState: async() => ({settings: settings(false)})},
     accountManager: {deletePasskey: async() => true}
   };
-  const bridge = {ready: Promise.resolve(actions), dispose: () => {}};
+  const bridge = createPasscodeActionsBridge();
   const mounts: VueMountHandle[] = [
     mountVue({component: PasscodeLockTab, target: disabledHost, props: {
       tab: makeTab(disabledHost),
@@ -111,4 +105,3 @@ export function mountPasscodeLockE2E() {
   (window as any).__passcodeLockVueE2E = state;
   return state;
 }
-

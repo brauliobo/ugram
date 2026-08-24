@@ -2,7 +2,6 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import type {LangPackKey} from '@lib/langPack';
 import {IS_MOBILE} from '@environment/userAgent';
-import confirmationPopup from '@components/confirmationPopup';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import type {ManagerAccess} from '@/vue/adapters/managers';
 import type {
@@ -27,10 +26,10 @@ const props = defineProps<{
   settingsAdapter?: ReturnType<typeof createAppSettingsAdapter>
 }>();
 
-const managerAccess: ManagerAccess = createManagerAccess();
+const managerAccess: ManagerAccess | undefined = props.managers ? undefined : createManagerAccess();
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const controller: PasscodeLockController = createPasscodeLockController({
-  managers: props.managers || {appStateManager: managerAccess.get('appStateManager')},
+  managers: props.managers || {appStateManager: managerAccess!.get('appStateManager')},
   settingsAdapter
 });
 const lifecycle = createAdapterLifecycle();
@@ -104,6 +103,9 @@ function openChangePasscode() {
 }
 
 async function disablePasscode() {
+  const {default: confirmationPopup} = await import('@components/confirmationPopup');
+  if(lifecycle.disposed) return;
+
   try {
     await confirmationPopup({
       title: t('PasscodeLock.TurnOff.Title'),
@@ -122,6 +124,10 @@ async function disablePasscode() {
 
 function setShortcut(value: ShortcutKey[]) {
   void controller.setLockShortcut(value);
+}
+
+function setLockShortcutEnabled(event: Event) {
+  controller.setLockShortcutEnabled((event.currentTarget as HTMLInputElement).checked);
 }
 
 onMounted(() => {
@@ -184,7 +190,7 @@ div.passcode-lock-settings(data-testid="passcode-lock-settings")
                 .row-title {{ t('PasscodeLock.EnableLockShortcut') }}
               .row-right
                 label.checkbox-field.checkbox-field-toggle
-                  input.checkbox-field-input(type="checkbox" :checked="state.lockShortcutEnabled" :aria-label="t('PasscodeLock.EnableLockShortcut')" @click.stop @change="controller.setLockShortcutEnabled(($event.target as HTMLInputElement).checked)")
+                  input.checkbox-field-input(type="checkbox" :checked="state.lockShortcutEnabled" :aria-label="t('PasscodeLock.EnableLockShortcut')" @click.stop @change="setLockShortcutEnabled")
                   .checkbox-toggle
                     .checkbox-toggle-circle
             div(:class="[styles.ShortcutBuilderRow, !state.lockShortcutEnabled && styles.collapsed]" data-testid="passcode-lock-shortcut-builder")
