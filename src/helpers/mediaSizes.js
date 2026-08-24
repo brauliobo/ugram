@@ -19,6 +19,7 @@ const LARGE_SIZE = 1680;
 const CUSTOM_EMOJI_SIZE = makeMediaSize(20, 20);
 const ESG_CUSTOM_EMOJI_SIZE = makeMediaSize(36, 36);
 const EMOJI_STATUS_SIZE = makeMediaSize(18, 18);
+const STORY_ASPECT_RATIO = 9 / 16;
 export const MEDIA_SIZE_LIMITS = Object.freeze({
     messageMaxWidth: 430,
     messageMinWidth: 160,
@@ -33,6 +34,9 @@ export function getAudioWaveformWidth(duration, isMobile) {
     const minWidth = isMobile ? 152 : MEDIA_SIZE_LIMITS.fileMinWidth;
     const maxWidth = isMobile ? 190 : MEDIA_SIZE_LIMITS.mediaMaxWidth;
     return Math.max(minWidth, Math.min(duration / 60 * maxWidth, maxWidth));
+}
+export function makeStoryMediaSize(maxHeight) {
+    return makeMediaSize(Math.round(maxHeight * STORY_ASPECT_RATIO), maxHeight);
 }
 const [store, setStore] = createStore({
     isMobile: false,
@@ -52,6 +56,7 @@ class MediaSizes extends EventListenerBase {
         this.sizes = {
             handhelds: {
                 regular: makeMediaSize(340, 340),
+                story: makeStoryMediaSize(340),
                 webpage: makeMediaSize(340, 200),
                 album: makeMediaSize(340, 0),
                 gif: makeMediaSize(320, 320),
@@ -71,6 +76,7 @@ class MediaSizes extends EventListenerBase {
             },
             desktop: {
                 regular: makeMediaSize(MEDIA_SIZE_LIMITS.mediaMaxWidth, MEDIA_SIZE_LIMITS.mediaMaxWidth),
+                story: makeStoryMediaSize(MEDIA_SIZE_LIMITS.mediaMaxWidth),
                 webpage: makeMediaSize(MEDIA_SIZE_LIMITS.mediaMaxWidth, MEDIA_SIZE_LIMITS.mediaMaxWidth),
                 album: makeMediaSize(MEDIA_SIZE_LIMITS.mediaMaxWidth, 0),
                 gif: makeMediaSize(MEDIA_SIZE_LIMITS.gifMaxWidth, MEDIA_SIZE_LIMITS.gifMaxWidth),

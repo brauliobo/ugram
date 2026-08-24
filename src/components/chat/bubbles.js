@@ -77,7 +77,7 @@ import generateFakeIcon from '@components/generateFakeIcon';
 import copyFromElement from '@helpers/dom/copyFromElement';
 import { getCodeBlockClickTarget, toggleCodeBlockWrap } from '@helpers/dom/codeBlockClick';
 import PopupElement from '@components/popups';
-import setAttachmentSize, { EXPAND_TEXT_WIDTH } from '@helpers/setAttachmentSize';
+import setAttachmentSize, { setAttachmentParentMaxWidth, setStoryAttachmentSize } from '@helpers/setAttachmentSize';
 import wrapWebPageDescription from '@components/wrappers/webPageDescription';
 import wrapWebPageTitle from '@components/wrappers/webPageTitle';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
@@ -7891,18 +7891,7 @@ export default class ChatBubbles {
                             break;
                         }
                         bubble.classList.add('photo', 'story');
-                        if (withReplies) {
-                            setAttachmentSize({
-                                size: makeMediaSize(EXPAND_TEXT_WIDTH, mediaSizes.active.regular.height),
-                                boxWidth: mediaSizes.active.regular.width,
-                                boxHeight: mediaSizes.active.regular.height,
-                                message,
-                                element: context.attachmentDiv
-                            });
-                        }
-                        else {
-                            this.setStoryContainerDimensions(context.attachmentDiv);
-                        }
+                        setStoryAttachmentSize(context.attachmentDiv, mediaSizes.active.story);
                         if (isMessageEmpty) {
                             context.canHaveTail = false;
                         }
@@ -8008,10 +7997,7 @@ export default class ChatBubbles {
                         messageDiv.after(context.attachmentDiv);
                     else
                         messageDiv.before(context.attachmentDiv);
-                    const width = context.attachmentDiv.style.width;
-                    if (width) {
-                        bubbleContainer.style.maxWidth = `min(100%, ${width})`;
-                    }
+                    setAttachmentParentMaxWidth(bubbleContainer, context.attachmentDiv);
                 }
                 if (canHavePlainMediaTail && !withReplies) {
                     bubble.classList.add('has-plain-media-tail');
@@ -8568,13 +8554,6 @@ export default class ChatBubbles {
                 messageDiv.append(reactionsElement);
             }
         }
-    }
-    setStoryContainerDimensions(container) {
-        const ratio = 9 / 16;
-        const height = 256;
-        const width = height * ratio;
-        container.style.width = `${width}px`;
-        container.style.height = `${height}px`;
     }
     getStoryReplyIfExpired(storyPeerId, storyId, isWebPage, noBorder) {
         return __awaiter(this, void 0, void 0, function* () {

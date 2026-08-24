@@ -7,6 +7,21 @@ export const EXPAND_TEXT_WIDTH = 320;
 export const MIN_IMAGE_WIDTH = MEDIA_SIZE_LIMITS.mediaMinSize;
 export const MIN_SIDE_SIZE = MEDIA_SIZE_LIMITS.mediaMinSize;
 export const MIN_VIDEO_SIDE_SIZE = 368;
+export function setStoryAttachmentSize(element, storySize) {
+    return setAttachmentSize({
+        element,
+        size: storySize,
+        boxWidth: storySize.width,
+        boxHeight: storySize.height,
+        noMinSize: true
+    });
+}
+export function setAttachmentParentMaxWidth(parent, attachment) {
+    const width = attachment.style.width;
+    if (width) {
+        parent.style.maxWidth = `min(100%, ${width})`;
+    }
+}
 export default function setAttachmentSize({ photo, element, boxWidth, boxHeight, noZoom = true, message, pushDocumentSize, photoSize, size, canHaveVideoPlayer, noMinSize }) {
     const _isWebDocument = isWebDocument(photo);
     // if(_isWebDocument && pushDocumentSize === undefined) {

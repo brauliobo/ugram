@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import mediaSizes, { getAudioWaveformWidth, MEDIA_SIZE_LIMITS } from '@helpers/mediaSizes';
-import setAttachmentSize from '@helpers/setAttachmentSize';
+import mediaSizes, { getAudioWaveformWidth, makeStoryMediaSize, MEDIA_SIZE_LIMITS } from '@helpers/mediaSizes';
+import setAttachmentSize, { setAttachmentParentMaxWidth, setStoryAttachmentSize } from '@helpers/setAttachmentSize';
 import { makeMediaSize } from '@helpers/mediaSize';
 
 const chatBubbleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chatBubble.scss'), 'utf8');
@@ -52,6 +52,30 @@ describe('desktop media sizing contract', () => {
         });
         expect(element.style.width).toBe('100px');
         expect(element.style.height).toBe('100px');
+    });
+
+    test('derives native 9:16 story boxes from each regular media height', () => {
+        expect(makeStoryMediaSize(430)).toMatchObject({width: 242, height: 430});
+        expect(mediaSizes.sizes.desktop.story).toMatchObject({width: 242, height: 430});
+        expect(mediaSizes.sizes.handhelds.story).toMatchObject({width: 191, height: 340});
+    });
+
+    test.each([
+        ['desktop', mediaSizes.sizes.desktop.story, '242px', '430px'],
+        ['handheld', mediaSizes.sizes.handhelds.story, '191px', '340px']
+    ])('applies the centralized %s story box without reply-specific expansion', (_name, storySize, width, height) => {
+        const element = document.createElement('div');
+        setStoryAttachmentSize(element, storySize);
+        expect(element.style.width).toBe(width);
+        expect(element.style.height).toBe(height);
+    });
+
+    test('propagates the rendered story width to its bubble container', () => {
+        const attachment = document.createElement('div');
+        const parent = document.createElement('div');
+        setStoryAttachmentSize(attachment, mediaSizes.sizes.desktop.story);
+        setAttachmentParentMaxWidth(parent, attachment);
+        expect(parent.style.maxWidth).toBe('min(100%, 242px)');
     });
 
     test('expands desktop audio while retaining the mobile cap', () => {
