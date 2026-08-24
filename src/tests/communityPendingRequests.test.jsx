@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     actionOptions: undefined,
@@ -27,7 +27,7 @@ vi.mock('@components/buttonTsx', () => {
     const Button = (props) => (<button class={props.class} data-testid={props.text} disabled={props.disabled} onClick={props.onClick}>
       {props.text}
     </button>);
-    return { default: Button };
+    return {default: Button};
 });
 vi.mock('@components/communities/communityPendingRequest', () => ({
     CommunityPendingRequestRow: (props) => (<div data-testid="request-row">
@@ -43,7 +43,7 @@ vi.mock('@components/communities/communityPendingRequestActions', () => ({
     })
 }));
 vi.mock('@components/communities/communityShared', () => ({
-    communitySharedStyles: { root: 'root' }
+    communitySharedStyles: {root: 'root'}
 }));
 vi.mock('@components/communities/useCommunityTabGuard', () => ({
     default: vi.fn()
@@ -59,7 +59,7 @@ vi.mock('@components/section', () => ({
     </section>)
 }));
 vi.mock('@components/solidJsTabs/promiseCollector', () => ({
-    usePromiseCollector: () => ({ collect: vi.fn() })
+    usePromiseCollector: () => ({collect: vi.fn()})
 }));
 vi.mock('@components/solidJsTabs/superTabProvider', () => ({
     useSuperTab: () => [mocks.tab]
@@ -85,8 +85,8 @@ const communityId = 10;
 function makeRequest(channelId) {
     return {
         _: 'communityPeerRequest',
-        pFlags: { visible: true },
-        peer: { _: 'peerChannel', channel_id: channelId },
+        pFlags: {visible: true},
+        peer: {_: 'peerChannel', channel_id: channelId},
         requested_by: 1,
         date: 1
     };
@@ -117,9 +117,9 @@ describe('CommunityPendingRequests', () => {
         mocks.community = {
             _: 'community',
             id: communityId,
-            pFlags: { creator: true },
+            pFlags: {creator: true},
             title: 'Community',
-            photo: { _: 'chatPhotoEmpty' },
+            photo: {_: 'chatPhotoEmpty'},
             date: 1
         };
         mocks.state = {
@@ -139,14 +139,14 @@ describe('CommunityPendingRequests', () => {
             middlewareHelper: {
                 get: () => ({})
             },
-            payload: { communityId },
+            payload: {communityId},
             content: tabContent,
             scrollable: {
                 container: tabScrollable
             },
             slider: {
                 closeTabsUntilTab: mocks.closeTabsUntilTab,
-                createTab: vi.fn(() => ({ open: mocks.openEditTab })),
+                createTab: vi.fn(() => ({open: mocks.openEditTab})),
                 getTab: mocks.getTab
             }
         };
@@ -195,7 +195,7 @@ describe('CommunityPendingRequests', () => {
         });
     }));
     it('routes a failed bulk decline through the shared request error', () => __awaiter(void 0, void 0, void 0, function* () {
-        const error = { type: 'CHAT_ADMIN_REQUIRED' };
+        const error = {type: 'CHAT_ADMIN_REQUIRED'};
         toggleAllPeerLinkRequestApproval.mockRejectedValue(error);
         dispose = render(() => <CommunityPendingRequests />, container);
         document.querySelector('[data-testid="Community.DeclineAll"]').click();
@@ -231,7 +231,7 @@ describe('CommunityPendingRequests', () => {
             peerId: 20..toPeerId(true),
             reject: false
         });
-        const error = { type: 'COMMUNITY_PEERS_TOO_MUCH' };
+        const error = {type: 'COMMUNITY_PEERS_TOO_MUCH'};
         yield mocks.actionOptions.onError(error, firstRequest);
         expect(mocks.showCommunityRequestError).toHaveBeenCalledWith({
             error,
@@ -259,7 +259,7 @@ describe('CommunityPendingRequests', () => {
     it('renders the caption above requests and pins styled bulk actions to the tab', () => {
         mocks.community.default_banned_rights = {
             _: 'chatBannedRights',
-            pFlags: { manage_linked_peers: true },
+            pFlags: {manage_linked_peers: true},
             until_date: 0
         };
         dispose = render(() => <CommunityPendingRequests />, container);
@@ -272,10 +272,10 @@ describe('CommunityPendingRequests', () => {
         expect(decline.classList).toContain('text-bold');
     });
     it('returns to the existing Edit Community tab from Change Settings', () => {
-        const existingTab = { payload: { communityId } };
+        const existingTab = {payload: {communityId}};
         mocks.community.default_banned_rights = {
             _: 'chatBannedRights',
-            pFlags: { manage_linked_peers: true },
+            pFlags: {manage_linked_peers: true},
             until_date: 0
         };
         mocks.getTab.mockReturnValue(existingTab);
@@ -289,7 +289,7 @@ describe('CommunityPendingRequests', () => {
     it('opens Edit Community immediately when it is not in the tab stack', () => {
         mocks.community.default_banned_rights = {
             _: 'chatBannedRights',
-            pFlags: { manage_linked_peers: true },
+            pFlags: {manage_linked_peers: true},
             until_date: 0
         };
         dispose = render(() => <CommunityPendingRequests />, container);
@@ -297,6 +297,6 @@ describe('CommunityPendingRequests', () => {
             .find((button) => button.textContent === 'Community.ChangeSettings')
             .click();
         expect(mocks.tab.slider.createTab).toHaveBeenCalledOnce();
-        expect(mocks.openEditTab).toHaveBeenCalledWith({ communityId });
+        expect(mocks.openEditTab).toHaveBeenCalledWith({communityId});
     });
 });

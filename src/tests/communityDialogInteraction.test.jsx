@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     communityDialog: undefined,
@@ -12,7 +12,7 @@ vi.mock('@components/communities/communityChildBadge', () => ({
 }));
 vi.mock('@lib/apiManagerProxy', () => ({
     default: {
-        getChat: () => ({ title: 'Community' }),
+        getChat: () => ({title: 'Community'}),
         getMessageByPeer: mocks.getMessageByPeer
     }
 }));
@@ -28,7 +28,7 @@ vi.mock('@stores/communities', () => ({
     }),
     useCommunityDialog: () => () => mocks.communityDialog
 }));
-import { createCommunityDialogListElement } from '@components/communities/communityDialog';
+import {createCommunityDialogListElement} from '@components/communities/communityDialog';
 function createManager() {
     const destroyCallbacks = [];
     const listEl = document.createElement('a');
@@ -61,7 +61,7 @@ function createManager() {
         }),
         setLastMessageN: vi.fn().mockResolvedValue(undefined)
     };
-    return { destroyCallbacks, dialogElement, manager };
+    return {destroyCallbacks, dialogElement, manager};
 }
 afterEach(() => {
     document.body.replaceChildren();
@@ -71,7 +71,7 @@ afterEach(() => {
 describe('Community dialog projection', () => {
     it('adapts the ordinary DialogElement instead of defining a custom row', () => {
         var _a;
-        const { dialogElement, manager } = createManager();
+        const {dialogElement, manager} = createManager();
         const result = createCommunityDialogListElement(manager, 123);
         expect(result).toBe(dialogElement);
         expect(manager.addDialogNew).toHaveBeenCalledWith(expect.objectContaining({
@@ -96,9 +96,9 @@ describe('Community dialog projection', () => {
             pFlags: {},
             top_message: 7
         };
-        const message = { _: 'message', mid: 7 };
+        const message = {_: 'message', mid: 7};
         mocks.communityDialog = {
-            pFlags: { pinned: true },
+            pFlags: {pinned: true},
             dialogs: [childDialog],
             lastDialogs: [childDialog],
             unreadCount: 2,
@@ -109,7 +109,7 @@ describe('Community dialog projection', () => {
             unreadUnmutedCount: 0
         };
         mocks.getMessageByPeer.mockReturnValue(message);
-        const { dialogElement, manager } = createManager();
+        const {dialogElement, manager} = createManager();
         createCommunityDialogListElement(manager, 123);
         expect(manager.setLastMessageN).toHaveBeenCalledWith({
             dialog: childDialog,

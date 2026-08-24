@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { render } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {render} from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     confirmationPopup: vi.fn(() => Promise.resolve()),
@@ -43,8 +43,8 @@ vi.mock('@lib/appDialogsManager', () => ({
         toggleForumTabByPeerId: mocks.openCommunity
     }
 }));
-vi.mock('@stores/peers', async () => {
-    const { createSignal } = await import('solid-js');
+vi.mock('@stores/peers', async() => {
+    const {createSignal} = await import('solid-js');
     const [user, setUser] = createSignal();
     mocks.setUser = setUser;
     return {
@@ -68,7 +68,7 @@ describe('EditBotCommunitySection', () => {
         togglePeerLink = vi.fn().mockResolvedValue(undefined);
         tab = {
             managers: {
-                appProfileManager: { getChatFull },
+                appProfileManager: {getChatFull},
                 appCommunitiesManager: {
                     getJoinedCommunities,
                     togglePeerLink
@@ -78,7 +78,7 @@ describe('EditBotCommunitySection', () => {
                 get: () => (() => true)
             },
             slider: {
-                createTab: vi.fn(() => ({ open: mocks.openAdd }))
+                createTab: vi.fn(() => ({open: mocks.openAdd}))
             }
         };
     });
@@ -94,10 +94,10 @@ describe('EditBotCommunitySection', () => {
         const initialUser = {
             _: 'user',
             id: botId,
-            pFlags: { bot: true, bot_can_edit: true },
+            pFlags: {bot: true, bot_can_edit: true},
             first_name: 'Test Bot'
         };
-        const linkedUser = Object.assign(Object.assign({}, initialUser), { linked_community_id: communityId.toPeerId(true) });
+        const linkedUser = Object.assign(Object.assign({}, initialUser), {linked_community_id: communityId.toPeerId(true)});
         const community = {
             _: 'community',
             id: communityId.toPeerId(true),
@@ -108,7 +108,7 @@ describe('EditBotCommunitySection', () => {
         mocks.setUser(initialUser);
         dispose = render(() => (<EditBotCommunitySection tab={tab} peerId={peerId} initialUser={initialUser} initialCommunities={[]}/>), container);
         container.querySelector('[data-testid="add"]').click();
-        expect(mocks.openAdd).toHaveBeenCalledWith({ peerId });
+        expect(mocks.openAdd).toHaveBeenCalledWith({peerId});
         mocks.setUser(linkedUser);
         yield vi.waitFor(() => {
             var _a;

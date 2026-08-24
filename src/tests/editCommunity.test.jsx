@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     avatarCallback: undefined,
@@ -56,7 +56,7 @@ vi.mock('@components/buttonTsx', () => {
       {props.text}
     </button>);
     Button.Corner = (props) => (<button type="button" data-testid="save" disabled={props.disabled} onClick={props.onClick}/>);
-    return { default: Button };
+    return {default: Button};
 });
 vi.mock('@components/communities/communityAvatar', () => ({
     default: () => <div />,
@@ -118,13 +118,13 @@ vi.mock('@components/rowTsx', () => {
     </button>);
     Row.Icon = () => <span />;
     Row.Title = (props) => <span>{props.children}</span>;
-    return { default: Row };
+    return {default: Row};
 });
 vi.mock('@components/section', () => ({
     default: (props) => <section>{props.children}</section>
 }));
 vi.mock('@components/solidJsTabs/promiseCollector', () => ({
-    usePromiseCollector: () => ({ collect: mocks.collectPromise })
+    usePromiseCollector: () => ({collect: mocks.collectPromise})
 }));
 vi.mock('@components/solidJsTabs/superTabProvider', () => ({
     useSuperTab: () => [mocks.tab]
@@ -182,17 +182,17 @@ describe('EditCommunity', () => {
         mocks.joinChannel.mockResolvedValue(undefined);
         mocks.openTab.mockReset();
         mocks.reloadCommunity.mockResolvedValue(undefined);
-        mocks.togglePeerLink.mockResolvedValue({ status: 'deleted' });
+        mocks.togglePeerLink.mockResolvedValue({status: 'deleted'});
         mocks.peer = {
             _: 'channel',
             id: linkedChatId,
-            pFlags: { megagroup: true },
+            pFlags: {megagroup: true},
             title: 'Linked chat'
         };
         mocks.community = {
             _: 'community',
             id: communityId,
-            pFlags: { creator: true },
+            pFlags: {creator: true},
             title: 'Old title',
             default_banned_rights: {
                 _: 'chatBannedRights',
@@ -210,7 +210,7 @@ describe('EditCommunity', () => {
             linked_peers: [{
                     _: 'communityLinkedPeer',
                     pFlags: {},
-                    peer: { _: 'peerChannel', channel_id: linkedChatId },
+                    peer: {_: 'peerChannel', channel_id: linkedChatId},
                     visible: true
                 }]
         };
@@ -235,9 +235,9 @@ describe('EditCommunity', () => {
             middlewareHelper: {
                 get: () => ({})
             },
-            payload: { communityId },
+            payload: {communityId},
             slider: {
-                createTab: vi.fn(() => ({ open: mocks.openTab }))
+                createTab: vi.fn(() => ({open: mocks.openTab}))
             }
         };
     });
@@ -254,11 +254,11 @@ describe('EditCommunity', () => {
     }
     it('saves title, mode and the complete photo-video avatar payload', () => __awaiter(void 0, void 0, void 0, function* () {
         const container = renderEditCommunity();
-        const photo = new File(['photo'], 'photo.jpg', { type: 'image/jpeg' });
-        const video = new File(['video'], 'video.mp4', { type: 'video/mp4' });
+        const photo = new File(['photo'], 'photo.jpg', {type: 'image/jpeg'});
+        const video = new File(['video'], 'video.mp4', {type: 'video/mp4'});
         const input = container.querySelector('input[name="community-name"]');
         input.value = '  New title  ';
-        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        input.dispatchEvent(new InputEvent('input', {bubbles: true}));
         container.querySelector('[data-testid="mode-admins"]')
             .click();
         mocks.avatarCallback({
@@ -300,13 +300,13 @@ describe('EditCommunity', () => {
         const container = renderEditCommunity();
         container.querySelector('[data-testid="PeerInfo.Administrators"]').click();
         expect(mocks.tab.slider.createTab).toHaveBeenCalledWith(mocks.chatAdministratorsTab);
-        expect(mocks.openTab).toHaveBeenCalledWith({ communityId });
+        expect(mocks.openTab).toHaveBeenCalledWith({communityId});
     });
     it('opens the shared chat Removed Users tab for a community', () => {
         const container = renderEditCommunity();
         container.querySelector('[data-testid="ChannelBlockedUsers"]').click();
         expect(mocks.tab.slider.createTab).toHaveBeenCalledWith(mocks.removedUsersTab);
-        expect(mocks.openTab).toHaveBeenCalledWith({ communityId });
+        expect(mocks.openTab).toHaveBeenCalledWith({communityId});
     });
     it('waits for community data only when it is missing', () => {
         mocks.communityFull = undefined;
@@ -346,7 +346,7 @@ describe('EditCommunity', () => {
         expect((_c = container.querySelector('.hiddenPeerIcon')) === null || _c === void 0 ? void 0 : _c.classList.contains('inline-icon-right')).toBe(true);
         container.querySelector('[data-testid="linked-open"]')
             .click();
-        expect(mocks.openPeer).toHaveBeenCalledWith({ peerId: linkedPeerId });
+        expect(mocks.openPeer).toHaveBeenCalledWith({peerId: linkedPeerId});
         container.querySelector('[data-testid="linked-remove"]')
             .click();
         yield vi.waitFor(() => {

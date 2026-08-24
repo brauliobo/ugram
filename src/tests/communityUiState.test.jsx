@@ -1,22 +1,22 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
-import { createStore } from 'solid-js/store';
-import { createSignal } from 'solid-js';
-import { simulateClickEvent } from '@helpers/dom/clickEvent';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
+import {createStore} from 'solid-js/store';
+import {createSignal} from 'solid-js';
+import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import '@helpers/peerIdPolyfill';
-import CommunityAvatar, { getCloneableCommunityAvatarPeer, getCommunityAvatarStyle } from '@components/communities/communityAvatar';
-import { CommunityChangedBubble, CommunityChangedServiceBubble } from '@components/chat/bubbles/communityChanged';
+import CommunityAvatar, {getCloneableCommunityAvatarPeer, getCommunityAvatarStyle} from '@components/communities/communityAvatar';
+import {CommunityChangedBubble, CommunityChangedServiceBubble} from '@components/chat/bubbles/communityChanged';
 import CommunityChildBadge from '@components/communities/communityChildBadge';
-import { canSaveCommunityEdit, hasCommunityCreateChanges, hasCommunityEditChanges, saveCreatedCommunityFields, saveCurrentCommunityAvatar } from '@components/communities/communityEditState';
+import {canSaveCommunityEdit, hasCommunityCreateChanges, hasCommunityEditChanges, saveCreatedCommunityFields, saveCurrentCommunityAvatar} from '@components/communities/communityEditState';
 vi.hoisted(() => {
     class IntersectionObserverMock {
         observe() { }
@@ -109,17 +109,17 @@ describe('community child badge', () => {
         row.append(badgeMount);
         const onRowMouseDown = vi.fn();
         list.addEventListener('mousedown', (event) => {
-            if (event.target.closest('a')) {
+            if(event.target.closest('a')) {
                 onRowMouseDown();
             }
         });
         list.addEventListener('click', (event) => {
-            if (event.target.closest('[data-dialog-list-action]')) {
+            if(event.target.closest('[data-dialog-list-action]')) {
                 return;
             }
             event.preventDefault();
             event.stopPropagation();
-        }, { capture: true });
+        }, {capture: true});
         list.append(row);
         document.body.append(list);
         dispose = render(() => (<CommunityChildBadge peerId={456..toPeerId(true)}/>), badgeMount);
@@ -154,7 +154,7 @@ describe('community child badge', () => {
             _: 'channel',
             linked_community_id: communityId.toPeerId(true)
         };
-        mocks.forumTab = { peerId };
+        mocks.forumTab = {peerId};
         const container = document.createElement('div');
         document.body.append(container);
         dispose = render(() => (<CommunityChildBadge peerId={peerId}/>), container);
@@ -175,7 +175,7 @@ describe('community child badge', () => {
         };
         mocks.community = {
             _: 'community',
-            pFlags: { collapsed_in_dialogs: true }
+            pFlags: {collapsed_in_dialogs: true}
         };
         mocks.communityDialog = {
             _: 'communityDialog',
@@ -206,7 +206,7 @@ describe('community child badge', () => {
         };
         mocks.community = {
             _: 'community',
-            pFlags: { collapsed_in_dialogs: true }
+            pFlags: {collapsed_in_dialogs: true}
         };
         mocks.communityDialog = undefined;
         const container = document.createElement('div');
@@ -222,7 +222,7 @@ describe('community child badge', () => {
         };
         mocks.community = {
             _: 'community',
-            pFlags: { left: true }
+            pFlags: {left: true}
         };
         const container = document.createElement('div');
         document.body.append(container);
@@ -291,12 +291,12 @@ describe('community avatar transport', () => {
         dispose = render(() => (<CommunityAvatar community={community()} size={80}/>), container);
         expect((_a = container.querySelector('span')) === null || _a === void 0 ? void 0 : _a.dataset.photoId)
             .toBe('1');
-        setCommunity(Object.assign(Object.assign({}, community()), { photo: {
+        setCommunity(Object.assign(Object.assign({}, community()), {photo: {
                 _: 'chatPhoto',
                 pFlags: {},
                 photo_id: '2',
                 dc_id: 4
-            } }));
+            }}));
         yield vi.waitFor(() => {
             var _a;
             expect((_a = container.querySelector('span')) === null || _a === void 0 ? void 0 : _a.dataset.photoId)
@@ -385,21 +385,21 @@ describe('edit community dirty state', () => {
     };
     it('tracks name, permissions and avatar independently', () => {
         expect(hasCommunityEditChanges(unchanged)).toBe(false);
-        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), { title: 'Renamed' }))).toBe(true);
-        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), { mode: 'admins' }))).toBe(true);
-        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), { hasAvatarPreview: true }))).toBe(true);
+        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), {title: 'Renamed'}))).toBe(true);
+        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), {mode: 'admins'}))).toBe(true);
+        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), {hasAvatarPreview: true}))).toBe(true);
     });
     it('only enables saving for valid dirty state outside an active save', () => {
-        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), { title: ' Renamed ', saving: false }))).toBe(true);
-        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), { title: ' ', saving: false }))).toBe(false);
-        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), { title: 'Renamed', saving: true }))).toBe(false);
-        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), { title: ' Community ', saving: false }))).toBe(false);
+        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), {title: ' Renamed ', saving: false}))).toBe(true);
+        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), {title: ' ', saving: false}))).toBe(false);
+        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), {title: 'Renamed', saving: true}))).toBe(false);
+        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), {title: ' Community ', saving: false}))).toBe(false);
     });
     it('tracks and validates only changes allowed by each permission', () => {
-        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), { title: 'Renamed', canEditInfo: false }))).toBe(false);
-        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), { mode: 'admins', canManageChats: false }))).toBe(false);
-        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), { title: '', mode: 'admins', canEditInfo: false, saving: false }))).toBe(true);
-        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), { title: '', canManageChats: false, saving: false }))).toBe(false);
+        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), {title: 'Renamed', canEditInfo: false}))).toBe(false);
+        expect(hasCommunityEditChanges(Object.assign(Object.assign({}, unchanged), {mode: 'admins', canManageChats: false}))).toBe(false);
+        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), {title: '', mode: 'admins', canEditInfo: false, saving: false}))).toBe(true);
+        expect(canSaveCommunityEdit(Object.assign(Object.assign({}, unchanged), {title: '', canManageChats: false, saving: false}))).toBe(false);
     });
     it('keeps a newer avatar payload selected while the previous one saves', () => __awaiter(void 0, void 0, void 0, function* () {
         let resolveFile;

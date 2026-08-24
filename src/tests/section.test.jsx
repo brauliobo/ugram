@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
 import Section from '@components/section';
 let dispose;
 afterEach(() => {

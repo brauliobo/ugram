@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     peers: {},
@@ -48,16 +48,16 @@ vi.mock('@components/rowTsx', () => {
       <span data-testid="title-right">{props.titleRight}</span>
     </div>);
     Row.Subtitle = (props) => (<div data-testid="subtitle">{props.children}</div>);
-    return { default: Row };
+    return {default: Row};
 });
-import { CommunityPendingRequestRow } from '@components/communities/communityPendingRequest';
+import {CommunityPendingRequestRow} from '@components/communities/communityPendingRequest';
 const channelId = 10;
 const peerId = channelId.toPeerId(true);
 const requesterId = 20..toPeerId(false);
 const makeRequest = (visible) => ({
     _: 'communityPeerRequest',
-    pFlags: visible ? { visible: true } : {},
-    peer: { _: 'peerChannel', channel_id: channelId },
+    pFlags: visible ? {visible: true} : {},
+    peer: {_: 'peerChannel', channel_id: channelId},
     requested_by: requesterId.toUserId(),
     date: 1
 });

@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { render } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {render} from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     collected: undefined,
@@ -25,15 +25,15 @@ vi.mock('@components/buttonTsx', () => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = props.class || '';
-        if (props.icon) {
+        if(props.icon) {
             button.dataset.icon = props.icon;
         }
-        if (props.onClick) {
+        if(props.onClick) {
             button.addEventListener('click', props.onClick);
         }
         return button;
     };
-    return { default: Object.assign(makeButton, { Corner: makeButton }) };
+    return {default: Object.assign(makeButton, {Corner: makeButton})};
 });
 vi.mock('@components/checkboxFieldTsx', () => ({
     default: () => null
@@ -92,13 +92,13 @@ const participantId = 20..toPeerId(false);
 function makeAdmin() {
     return {
         _: 'channelParticipantAdmin',
-        pFlags: { can_edit: true },
+        pFlags: {can_edit: true},
         user_id: participantId.toUserId(),
         promoted_by: 1,
         date: 1,
         admin_rights: {
             _: 'chatAdminRights',
-            pFlags: { change_info: true }
+            pFlags: {change_info: true}
         }
     };
 }
@@ -115,7 +115,7 @@ describe('community administrators shared tab', () => {
         document.body.append(container);
         getParticipantCandidates = vi.fn().mockResolvedValue({
             participantIds: [participantId],
-            nextOffset: { contacts: 1, recent: 0 },
+            nextOffset: {contacts: 1, recent: 0},
             isEnd: true
         });
         getParticipants = vi.fn().mockResolvedValue({
@@ -165,9 +165,9 @@ describe('community administrators shared tab', () => {
             middlewareHelper: {
                 get: () => () => true
             },
-            payload: { communityId },
+            payload: {communityId},
             slider: {
-                createTab: vi.fn(() => ({ open: mocks.openRights }))
+                createTab: vi.fn(() => ({open: mocks.openRights}))
             }
         };
     });
@@ -197,7 +197,7 @@ describe('community administrators shared tab', () => {
             offset: 0,
             limit: 50
         });
-        expect(result).toEqual({ result: [participantId], isEnd: true });
+        expect(result).toEqual({result: [participantId], isEnd: true});
         expect(selector.participants.get(participantId)).toEqual(makeAdmin());
         mocks.selectorOptions.onSelect(participantId);
         expect(mocks.openRights).toHaveBeenCalledWith(mocks.tab.slider, communityId, participantId, makeAdmin(), expect.any(Function));
@@ -210,11 +210,11 @@ describe('community administrators shared tab', () => {
         }));
         const pickerOptions = mocks.showPickUserPopup.mock.calls[0][0];
         yield expect(pickerOptions.getMoreCustom('', () => true))
-            .resolves.toEqual({ result: [participantId], isEnd: true });
+            .resolves.toEqual({result: [participantId], isEnd: true});
         expect(getParticipantCandidates).toHaveBeenCalledWith({
             communityId,
             query: '',
-            offset: { contacts: 0, recent: 0 },
+            offset: {contacts: 0, recent: 0},
             limit: 50
         });
     }));

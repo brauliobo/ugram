@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     bots: [],
@@ -50,9 +50,9 @@ vi.mock('@components/appSelectPeers', () => ({
             input.dataset.testid = 'selector-search';
             this.container.append(input);
             options.appendTo.append(this.container);
-            void options.getMoreCustom('', () => true).then(({ result }) => {
+            void options.getMoreCustom('', () => true).then(({result}) => {
                 var _a;
-                for (const peerId of result) {
+                for(const peerId of result) {
                     const button = document.createElement('button');
                     button.dataset.testid = `peer-${peerId}`;
                     button.addEventListener('click', () => options.onSelect(peerId));
@@ -110,7 +110,7 @@ vi.mock('@components/mediaHeader', () => {
     MediaHeader.Sticker = (props) => <div>{props.element}</div>;
     MediaHeader.Title = (props) => <div>{props.children}</div>;
     MediaHeader.Subtitle = (props) => <div>{props.children}</div>;
-    return { default: MediaHeader };
+    return {default: MediaHeader};
 });
 vi.mock('@components/rowTsx', () => {
     const Row = (props) => (<button type="button" data-testid="row" onClick={props.clickable}>
@@ -118,13 +118,13 @@ vi.mock('@components/rowTsx', () => {
     </button>);
     Row.Icon = () => <span />;
     Row.Title = (props) => <span>{props.children}</span>;
-    return { default: Row };
+    return {default: Row};
 });
 vi.mock('@components/section', () => ({
     default: (props) => <section ref={props.ref}>{props.children}</section>
 }));
 vi.mock('@components/solidJsTabs/promiseCollector', () => ({
-    usePromiseCollector: () => ({ collect: vi.fn() })
+    usePromiseCollector: () => ({collect: vi.fn()})
 }));
 vi.mock('@components/solidJsTabs/superTabProvider', () => ({
     useSuperTab: () => [mocks.tab]
@@ -156,7 +156,7 @@ vi.mock('@stores/communities', () => ({
 import AddChatToCommunity from '@components/communities/addChatToCommunity';
 import AddGroupToCommunity from '@components/communities/addGroupToCommunity';
 import CommunityChatSettings from '@components/communities/communityChatSettings';
-import { AppCommunityChatSettingsTab, AppCreateCommunityTab, AppEditChatTab, AppNewChannelTab, AppNewGroupTab } from '@components/solidJsTabs/tabs';
+import {AppCommunityChatSettingsTab, AppCreateCommunityTab, AppEditChatTab, AppNewChannelTab, AppNewGroupTab} from '@components/solidJsTabs/tabs';
 const communityChatId = 30;
 const communityPeerId = communityChatId.toPeerId(true);
 const groupChatId = 40;
@@ -169,7 +169,7 @@ describe('CommunityChatSettings', () => {
         mocks.canManageLinkedPeers.mockResolvedValue(true);
         mocks.closeTabsUntilTab.mockResolvedValue(true);
         mocks.getPeersLimit.mockResolvedValue(100);
-        mocks.togglePeerLink.mockResolvedValue({ status: 'linked' });
+        mocks.togglePeerLink.mockResolvedValue({status: 'linked'});
         mocks.peers = {
             [groupPeerId]: {
                 _: 'channel',
@@ -196,7 +196,7 @@ describe('CommunityChatSettings', () => {
         return container;
     }
     it('saves visibility through togglePeerLink and reports a request', () => __awaiter(void 0, void 0, void 0, function* () {
-        mocks.togglePeerLink.mockResolvedValue({ status: 'requested' });
+        mocks.togglePeerLink.mockResolvedValue({status: 'requested'});
         const container = renderSettings();
         container.querySelector('[data-testid="visibility-hidden"]').click();
         container.querySelector('[data-testid="Community.AddTo"]').click();
@@ -264,7 +264,7 @@ describe('CommunityChatSettings', () => {
         });
     }));
     it('closes the add flow back to Edit Chat after linking', () => __awaiter(void 0, void 0, void 0, function* () {
-        const editChatTab = { type: AppEditChatTab };
+        const editChatTab = {type: AppEditChatTab};
         mocks.getTab.mockReturnValue(editChatTab);
         mocks.tab = createTab({
             communityId: communityChatId,
@@ -300,7 +300,7 @@ describe('AddGroupToCommunity', () => {
                 pFlags: {}
             }
         };
-        mocks.tab = createTab({ peerId: groupPeerId });
+        mocks.tab = createTab({peerId: groupPeerId});
     });
     afterEach(() => {
         dispose === null || dispose === void 0 ? void 0 : dispose();
@@ -312,7 +312,7 @@ describe('AddGroupToCommunity', () => {
         document.body.append(container);
         dispose = render(() => <AddGroupToCommunity />, container);
         findButton(container, 'Community.Create').click();
-        expect(mocks.openTab).toHaveBeenCalledWith(AppCreateCommunityTab, { peerId: groupPeerId });
+        expect(mocks.openTab).toHaveBeenCalledWith(AppCreateCommunityTab, {peerId: groupPeerId});
         container.querySelector(`[data-testid="community-${communityPeerId}"]`).click();
         expect(mocks.openTab).toHaveBeenCalledWith(AppCommunityChatSettingsTab, {
             communityId: communityChatId,
@@ -336,7 +336,7 @@ describe('AddChatToCommunity', () => {
         mocks.bots = [];
         mocks.getChatsToAdd.mockResolvedValue(mocks.chats);
         mocks.getBotsToAdd.mockResolvedValue(mocks.bots);
-        mocks.tab = createTab({ communityId: communityChatId });
+        mocks.tab = createTab({communityId: communityChatId});
     });
     afterEach(() => {
         dispose === null || dispose === void 0 ? void 0 : dispose();
@@ -395,7 +395,7 @@ describe('AddChatToCommunity', () => {
             resolveSettings = resolve;
         });
         mocks.openTab.mockImplementation((tabType) => {
-            if (tabType === AppCommunityChatSettingsTab) {
+            if(tabType === AppCommunityChatSettingsTab) {
                 return settingsOpened;
             }
         });

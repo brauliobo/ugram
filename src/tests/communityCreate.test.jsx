@@ -1,16 +1,16 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
 import '@helpers/peerIdPolyfill';
-import { getMiddleware } from '@helpers/middleware';
+import {getMiddleware} from '@helpers/middleware';
 const mocks = vi.hoisted(() => ({
     tab: undefined,
     createCommunity: vi.fn(),
@@ -85,9 +85,9 @@ describe('CreateCommunity', () => {
         mocks.editDefaultBannedRightsMode.mockResolvedValue(undefined);
         mocks.editPhoto.mockResolvedValue(undefined);
         mocks.editTitle.mockResolvedValue(undefined);
-        mocks.togglePeerLink.mockResolvedValue({ status: 'linked' });
+        mocks.togglePeerLink.mockResolvedValue({status: 'linked'});
         mocks.openEdit.mockResolvedValue(undefined);
-        mocks.createTab.mockReturnValue({ open: mocks.openEdit });
+        mocks.createTab.mockReturnValue({open: mocks.openEdit});
         const middlewareHelper = getMiddleware();
         mocks.tab = {
             payload: {
@@ -117,10 +117,10 @@ describe('CreateCommunity', () => {
         const input = container.querySelector('input[name="community-name"]');
         expect(input.maxLength).toBe(128);
         input.value = 'New Community';
-        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        input.dispatchEvent(new InputEvent('input', {bubbles: true}));
         container.querySelector('[data-testid="create"]').click();
         yield vi.waitFor(() => {
-            expect(mocks.openEdit).toHaveBeenCalledWith({ communityId: 123 });
+            expect(mocks.openEdit).toHaveBeenCalledWith({communityId: 123});
         });
         expect(mocks.createCommunity).toHaveBeenCalledOnce();
         expect(mocks.createCommunity).toHaveBeenCalledWith({
@@ -147,7 +147,7 @@ describe('CreateCommunity', () => {
         const dispose = render(() => <CreateCommunity />, container);
         const input = container.querySelector('input[name="community-name"]');
         input.value = 'Created in flight';
-        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        input.dispatchEvent(new InputEvent('input', {bubbles: true}));
         container.querySelector('[data-testid="create"]').click();
         yield vi.waitFor(() => {
             expect(mocks.createCommunity).toHaveBeenCalledOnce();
@@ -171,13 +171,13 @@ describe('CreateCommunity', () => {
         mocks.createCommunity.mockReturnValue(new Promise((resolve) => {
             resolveCreate = resolve;
         }));
-        mocks.togglePeerLink.mockResolvedValue({ status: 'requested' });
+        mocks.togglePeerLink.mockResolvedValue({status: 'requested'});
         const container = document.createElement('div');
         document.body.append(container);
         const dispose = render(() => <CreateCommunity />, container);
         const input = container.querySelector('input[name="community-name"]');
         input.value = 'Requested Community';
-        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        input.dispatchEvent(new InputEvent('input', {bubbles: true}));
         container.querySelector('[data-testid="create"]').click();
         yield vi.waitFor(() => {
             expect(mocks.createCommunity).toHaveBeenCalledOnce();
@@ -190,7 +190,7 @@ describe('CreateCommunity', () => {
         mocks.createTab.mockClear();
         resolveCreate(123);
         yield vi.waitFor(() => {
-            expect(mocks.openEdit).toHaveBeenCalledWith({ communityId: 123 });
+            expect(mocks.openEdit).toHaveBeenCalledWith({communityId: 123});
         });
         expect(mocks.togglePeerLink).toHaveBeenCalledWith({
             communityId: 123,

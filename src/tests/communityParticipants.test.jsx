@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     collected: undefined,
@@ -103,7 +103,7 @@ const participantId = 20..toPeerId(false);
 function makeBannedParticipant(peerId = participantId) {
     return {
         _: 'channelParticipantBanned',
-        pFlags: { left: true },
+        pFlags: {left: true},
         peer: {
             _: 'peerUser',
             user_id: peerId.toUserId()
@@ -112,7 +112,7 @@ function makeBannedParticipant(peerId = participantId) {
         date: 1,
         banned_rights: {
             _: 'chatBannedRights',
-            pFlags: { view_messages: true },
+            pFlags: {view_messages: true},
             until_date: 0
         }
     };
@@ -144,7 +144,7 @@ function createSelector() {
             return list.querySelector(`[data-peer-id="${peerId}"]`);
         },
         renderResultsFunc: vi.fn((peerIds) => __awaiter(this, void 0, void 0, function* () {
-            for (const peerId of peerIds) {
+            for(const peerId of peerIds) {
                 const row = document.createElement('div');
                 row.classList.add('row', 'chatlist-chat');
                 row.dataset.peerId = '' + peerId;
@@ -176,7 +176,7 @@ describe('shared RemovedUsers tab', () => {
         getParticipant = vi.fn();
         getParticipantCandidates = vi.fn().mockResolvedValue({
             participantIds: [participantId],
-            nextOffset: { contacts: 1, recent: 0 },
+            nextOffset: {contacts: 1, recent: 0},
             isEnd: true
         });
         getParticipantJoinedChats = vi.fn().mockResolvedValue({
@@ -222,7 +222,7 @@ describe('shared RemovedUsers tab', () => {
             middlewareHelper: {
                 get: () => () => true
             },
-            payload: { communityId },
+            payload: {communityId},
             slider: {}
         };
     });
@@ -281,7 +281,7 @@ describe('shared RemovedUsers tab', () => {
     it('uses a single-select contact picker and syncs a new ban', () => __awaiter(void 0, void 0, void 0, function* () {
         const bannedParticipant = makeBannedParticipant();
         getParticipant
-            .mockRejectedValueOnce({ type: 'COMMUNITY_ID_INVALID' })
+            .mockRejectedValueOnce({type: 'COMMUNITY_ID_INVALID'})
             .mockResolvedValueOnce(bannedParticipant);
         yield renderTab();
         mocks.tab.content.querySelector('.btn-corner').click();
@@ -294,11 +294,11 @@ describe('shared RemovedUsers tab', () => {
         expect(getParticipantCandidates).toHaveBeenCalledWith({
             communityId,
             query: 'alice',
-            offset: { contacts: 0, recent: 0 },
+            offset: {contacts: 0, recent: 0},
             limit: 50,
             kind: 'ban'
         });
-        yield mocks.popupOptions.onSelect([{ peerId: participantId }]);
+        yield mocks.popupOptions.onSelect([{peerId: participantId}]);
         expect(getParticipantJoinedChats).not.toHaveBeenCalled();
         expect(mocks.confirmationPopup).not.toHaveBeenCalled();
         expect(toggleParticipantBanned).toHaveBeenCalledWith({
@@ -316,11 +316,11 @@ describe('shared RemovedUsers tab', () => {
             user_id: participantId.toUserId(),
             promoted_by: 2,
             date: 1,
-            admin_rights: { _: 'chatAdminRights', pFlags: {} }
+            admin_rights: {_: 'chatAdminRights', pFlags: {}}
         });
         yield renderTab();
         mocks.tab.content.querySelector('.btn-corner').click();
-        yield mocks.popupOptions.onSelect([{ peerId: participantId }]);
+        yield mocks.popupOptions.onSelect([{peerId: participantId}]);
         expect(mocks.toastNew).toHaveBeenCalledWith({
             langPackKey: 'AddBannedErrorAdmin'
         });
@@ -342,14 +342,14 @@ describe('shared RemovedUsers tab', () => {
         expect(mocks.selector.deletePeerId).toHaveBeenCalledWith(participantId);
     }));
     it('preserves the existing chat Removed Users path', () => __awaiter(void 0, void 0, void 0, function* () {
-        mocks.tab.payload = { chatId };
+        mocks.tab.payload = {chatId};
         mocks.tab.managers.appChatsManager.getChat.mockResolvedValue({
             _: 'channel',
-            pFlags: { creator: true },
+            pFlags: {creator: true},
             id: chatId,
             access_hash: '1',
             title: 'Chat',
-            photo: { _: 'chatPhotoEmpty' },
+            photo: {_: 'chatPhotoEmpty'},
             date: 1
         });
         mocks.tab.managers.appChatsManager.isBroadcast.mockResolvedValue(false);

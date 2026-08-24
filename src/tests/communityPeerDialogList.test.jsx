@@ -1,17 +1,17 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {createSignal} from 'solid-js';
+import {render} from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
-import { resizeObserverInstances } from './mocks/resizeObserver';
+import {resizeObserverInstances} from './mocks/resizeObserver';
 const mocks = vi.hoisted(() => ({
     addDialogNew: vi.fn(),
     addListDialog: vi.fn(),
@@ -58,7 +58,7 @@ vi.mock('@components/communities/communityAvatar', () => ({
       {props.title}
     </span>)
 }));
-import CommunityPeerDialogList, { CommunityDialogList } from '@components/communities/communityPeerDialogList';
+import CommunityPeerDialogList, {CommunityDialogList} from '@components/communities/communityPeerDialogList';
 let dispose;
 function createFakeDialog(peerId) {
     const element = document.createElement('a');
@@ -80,7 +80,7 @@ function createFakeDialog(peerId) {
     const dialog = {
         container: element,
         dom: {
-            avatarEl: { node: avatar },
+            avatarEl: {node: avatar},
             lastMessageSpan,
             listEl: element,
             titleSpan,
@@ -96,7 +96,7 @@ function createFakeDialog(peerId) {
 beforeEach(() => {
     vi.clearAllMocks();
     resizeObserverInstances.length = 0;
-    for (const key in mocks.communityFulls) {
+    for(const key in mocks.communityFulls) {
         delete mocks.communityFulls[key];
     }
     mocks.dialogs.clear();
@@ -106,32 +106,32 @@ beforeEach(() => {
         list.classList.add('chatlist');
         return list;
     });
-    mocks.addDialogNew.mockImplementation(({ peerId }) => {
+    mocks.addDialogNew.mockImplementation(({peerId}) => {
         return createFakeDialog(peerId);
     });
-    mocks.addListDialog.mockImplementation(({ peerId, onInitPromise }) => {
+    mocks.addListDialog.mockImplementation(({peerId, onInitPromise}) => {
         onInitPromise === null || onInitPromise === void 0 ? void 0 : onInitPromise(Promise.resolve());
         return createFakeDialog(peerId);
     });
-    mocks.setListClickListener.mockImplementation(({ list, onFound }) => {
+    mocks.setListClickListener.mockImplementation(({list, onFound}) => {
         list.addEventListener('mousedown', (event) => {
             const target = event.target;
-            if (target.closest('[data-dialog-list-action]')) {
+            if(target.closest('[data-dialog-list-action]')) {
                 return;
             }
             const element = target.closest('[data-peer-id]');
-            if (element) {
+            if(element) {
                 onFound(element);
             }
-        }, { capture: true });
+        }, {capture: true});
         list.addEventListener('click', (event) => {
             const target = event.target;
-            if (target.closest('[data-dialog-list-action]')) {
+            if(target.closest('[data-dialog-list-action]')) {
                 return;
             }
             event.preventDefault();
             event.stopImmediatePropagation();
-        }, { capture: true });
+        }, {capture: true});
     });
     mocks.createContextMenu.mockImplementation(() => {
         const destroy = vi.fn();
@@ -202,7 +202,7 @@ describe('CommunityPeerDialogList', () => {
             .not.toBeNull();
         expect((_a = first.dom.listEl.querySelector('[data-testid="avatar-overlay"]')) === null || _a === void 0 ? void 0 : _a.getAttribute('data-peer-id')).toBe(String(overlayPeerId));
         expect(second.dom.titleSpan.textContent).toBe(`Peer ${secondPeerId}`);
-        setItems([Object.assign(Object.assign({}, items()[0]), { subtitle: 'Updated subtitle', class: 'updated-row' })]);
+        setItems([Object.assign(Object.assign({}, items()[0]), {subtitle: 'Updated subtitle', class: 'updated-row'})]);
         yield vi.waitFor(() => {
             expect(first.dom.lastMessageSpan.textContent).toBe('Updated subtitle');
             expect(second.remove).toHaveBeenCalledOnce();
@@ -325,12 +325,12 @@ describe('CommunityPeerDialogList', () => {
                 communityId: '5',
                 communityChatKind: item.kind
             })}/>), container);
-        expect(mocks.setListClickListener).toHaveBeenCalledWith(expect.objectContaining({ withContext: true }));
+        expect(mocks.setListClickListener).toHaveBeenCalledWith(expect.objectContaining({withContext: true}));
         const row = mocks.dialogs.get(peerId).dom.listEl;
         expect(row.dataset.communityId).toBe('5');
         expect(row.dataset.communityChatKind).toBe('requestable');
         // the kind follows the item, and a dropped key leaves nothing stale behind
-        setItems([{ peerId, subtitle: 'Chat', kind: 'hidden' }]);
+        setItems([{peerId, subtitle: 'Chat', kind: 'hidden'}]);
         expect(row.dataset.communityChatKind).toBe('hidden');
     });
     it('renders Community chat counts with a title fallback', () => {

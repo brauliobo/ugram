@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     peers: {},
@@ -35,7 +35,7 @@ vi.mock('@components/mediaHeader', () => {
     MediaHeader.Sticker = (props) => (<div data-testid="media-header-sticker">{props.element}</div>);
     MediaHeader.Title = (props) => (<div data-testid="media-header-title">{props.children}</div>);
     MediaHeader.Subtitle = (props) => (<div data-testid="media-header-subtitle">{props.children}</div>);
-    return { default: MediaHeader };
+    return {default: MediaHeader};
 });
 vi.mock('@components/popups/indexTsx', () => {
     const PopupElement = (props) => <div>{props.children}</div>;
@@ -65,7 +65,7 @@ describe('Community private chat sheet', () => {
             [peerId]: {
                 _: 'channel',
                 id: channelId,
-                pFlags: { broadcast: true }
+                pFlags: {broadcast: true}
             }
         };
     });
@@ -102,7 +102,7 @@ describe('Community private chat sheet', () => {
         expect(infoIcon.classList).toContain('inline-icon');
         expect(infoIcon.classList).toContain('inline-icon-left');
         buttons[0].click();
-        expect(mocks.setInnerPeer).toHaveBeenCalledWith({ peerId });
+        expect(mocks.setInnerPeer).toHaveBeenCalledWith({peerId});
     });
     it('uses Open Chat for a group', () => {
         mocks.peers[peerId].pFlags = {};

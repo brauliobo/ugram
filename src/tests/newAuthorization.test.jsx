@@ -1,15 +1,15 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
-import { NewAuthorization } from '@components/sidebarLeft/newAuthorization';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
+import {NewAuthorization} from '@components/sidebarLeft/newAuthorization';
 const mocks = vi.hoisted(() => ({
     collapsed: false,
     confirm: vi.fn(),
@@ -50,7 +50,7 @@ vi.mock('@lib/rlottie/lottieLoader', () => ({
     default: {}
 }));
 vi.mock('@components/sidebarLeft', () => ({
-    default: { createTab: vi.fn() }
+    default: {createTab: vi.fn()}
 }));
 vi.mock('@components/solidJsTabs/tabs', () => ({
     AppActiveSessionsTab: class AppActiveSessionsTab {
@@ -80,7 +80,7 @@ vi.mock('@lib/langPack', () => {
         return ((_a = strings[key]) !== null && _a !== void 0 ? _a : key).replace(/%s/g, () => { var _a; return '' + ((_a = args[index++]) !== null && _a !== void 0 ? _a : ''); });
     };
     return {
-        I18n: { format: (key, _plain, args) => format(key, args) },
+        I18n: {format: (key, _plain, args) => format(key, args)},
         i18n: (key, args) => document.createTextNode(format(key, args))
     };
 });
@@ -154,7 +154,7 @@ describe('new authorization notice', () => {
         expect(mocks.createPopupTsx).toHaveBeenCalledOnce();
     }));
     it('explains why a fresh session cannot deny another authorization', () => __awaiter(void 0, void 0, void 0, function* () {
-        mocks.reset.mockRejectedValue({ type: 'FRESH_RESET_AUTHORISATION_FORBIDDEN' });
+        mocks.reset.mockRejectedValue({type: 'FRESH_RESET_AUTHORISATION_FORBIDDEN'});
         const container = document.createElement('div');
         document.body.append(container);
         dispose = render(() => <NewAuthorization authorization={authorization} total={1}/>, container);

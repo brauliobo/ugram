@@ -1,15 +1,15 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
-import { createStore } from 'solid-js/store';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {render} from 'solid-js/web';
+import {createStore} from 'solid-js/store';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
     community: undefined,
@@ -27,7 +27,7 @@ vi.mock('@lib/langPack', () => ({
 vi.mock('@lib/apiManagerProxy', () => ({
     default: {
         getPeer: (peerId) => mocks.peers[peerId],
-        getMessageByPeer: () => ({ date: 1 })
+        getMessageByPeer: () => ({date: 1})
     }
 }));
 vi.mock('@stores/communities', () => ({
@@ -50,7 +50,7 @@ vi.mock('@components/rowTsx', () => {
     const Row = (props) => <label class="row">{props.children}</label>;
     Row.CheckboxFieldToggle = (props) => props.children;
     Row.Title = (props) => <span>{props.children}</span>;
-    return { default: Row };
+    return {default: Row};
 });
 vi.mock('@components/communities/communityAvatar', () => ({
     default: () => <div data-testid="community-avatar"/>
@@ -120,27 +120,27 @@ describe('CommunityChats', () => {
             linked_peers: [{
                     _: 'communityPeer',
                     pFlags: {},
-                    peer: { _: 'peerChannel', channel_id: 1 },
+                    peer: {_: 'peerChannel', channel_id: 1},
                     visible: true
                 }, {
                     _: 'communityPeer',
-                    pFlags: { can_view_history: true },
-                    peer: { _: 'peerChannel', channel_id: 2 },
+                    pFlags: {can_view_history: true},
+                    peer: {_: 'peerChannel', channel_id: 2},
                     visible: true
                 }, {
                     _: 'communityPeer',
                     pFlags: {},
-                    peer: { _: 'peerUser', user_id: 3 },
+                    peer: {_: 'peerUser', user_id: 3},
                     visible: false
                 }, {
                     _: 'communityPeer',
                     pFlags: {},
-                    peer: { _: 'peerChannel', channel_id: 4 },
+                    peer: {_: 'peerChannel', channel_id: 4},
                     visible: true
                 }, {
                     _: 'communityPeer',
                     pFlags: {},
-                    peer: { _: 'peerChannel', channel_id: 5 },
+                    peer: {_: 'peerChannel', channel_id: 5},
                     visible: false
                 }]
         };
@@ -162,20 +162,20 @@ describe('CommunityChats', () => {
             },
             [viewableId]: {
                 _: 'channel',
-                pFlags: { left: true }
+                pFlags: {left: true}
             },
             [botId]: {
                 _: 'user',
-                pFlags: { bot: true }
+                pFlags: {bot: true}
             },
             [requestableId]: {
                 _: 'channel',
-                pFlags: { left: true, megagroup: true },
+                pFlags: {left: true, megagroup: true},
                 participants_count: 42
             },
             [hiddenId]: {
                 _: 'channel',
-                pFlags: { left: true, megagroup: true },
+                pFlags: {left: true, megagroup: true},
                 participants_count: 7
             }
         };
@@ -201,7 +201,7 @@ describe('CommunityChats', () => {
             openPendingRequests: vi.fn(),
             loadPendingRequests: vi.fn().mockResolvedValue(undefined),
             managers: {
-                appProfileManager: { getChatFull: mocks.getChatFull },
+                appProfileManager: {getChatFull: mocks.getChatFull},
                 appCommunitiesManager: {
                     togglePeerLinkRequestApproval: vi.fn()
                 }
@@ -282,8 +282,8 @@ describe('CommunityChats', () => {
             totalCount: 1,
             requests: [9].map((channelId) => ({
                 _: 'communityPeerRequest',
-                pFlags: { visible: true },
-                peer: { _: 'peerChannel', channel_id: channelId },
+                pFlags: {visible: true},
+                peer: {_: 'peerChannel', channel_id: channelId},
                 requested_by: 10,
                 date: 1
             }))
@@ -299,7 +299,7 @@ describe('CommunityChats', () => {
             openPendingRequests: vi.fn(),
             loadPendingRequests: vi.fn().mockResolvedValue(undefined),
             managers: {
-                appProfileManager: { getChatFull: mocks.getChatFull },
+                appProfileManager: {getChatFull: mocks.getChatFull},
                 appCommunitiesManager: {
                     togglePeerLinkRequestApproval: vi.fn()
                 }
@@ -343,7 +343,7 @@ describe('CommunityChats', () => {
             title: document.createElement('div'),
             subtitle: document.createElement('div'),
             managers: {
-                appProfileManager: { getChatFull: mocks.getChatFull },
+                appProfileManager: {getChatFull: mocks.getChatFull},
                 appCommunitiesManager: {
                     togglePeerLinkRequestApproval: vi.fn()
                 }
