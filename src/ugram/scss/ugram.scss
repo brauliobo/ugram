@@ -465,3 +465,110 @@ html.ugram-ux-streamer {
 .bubble.is-ugram-shadow-hidden {
   display: none;
 }
+
+.calls-tab {
+  min-height: 100%;
+  padding: .75rem;
+  background: var(--surface-color, var(--background-color));
+}
+
+.calls-create {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: .75rem 1rem;
+  border: 0;
+  border-radius: .75rem;
+  color: var(--primary-color);
+  background: var(--surface-color-hover, var(--background-color-hover));
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.calls-create:hover {
+  background: var(--surface-color-hover-hover, var(--background-color-hover-hover));
+}
+
+.calls-create__icon {
+  font-size: 1.25rem;
+}
+
+.calls-list {
+  margin-top: .75rem;
+}
+
+.calls-list__label {
+  padding: .5rem .75rem;
+  color: var(--secondary-text-color);
+  font-size: var(--font-size-13);
+  text-transform: uppercase;
+}
+
+.calls-list__empty {
+  padding: 2rem 1rem;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+
+.calls-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: .5rem .75rem;
+  border: 0;
+  border-top: 1px solid var(--border-color, rgba(255, 255, 255, .06));
+  color: var(--primary-text-color);
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.calls-row:hover {
+  background: var(--surface-color-hover, var(--background-color-hover));
+}
+
+.calls-row__avatar {
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 3rem;
+}
+
+.calls-row__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.calls-row__title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calls-row__subtitle {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  color: var(--secondary-text-color);
+  font-size: var(--font-size-13);
+}
+
+.calls-row__subtitle--missed {
+  color: var(--danger-color);
+}
+
+.calls-row__status-icon {
+  font-size: .9rem;
+}
+
+.calls-row__date {
+  flex: 0 0 auto;
+  color: var(--secondary-text-color);
+  font-size: var(--font-size-13);
+}

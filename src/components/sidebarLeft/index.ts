@@ -12,6 +12,7 @@ import {MOUNT_CLASS_TO} from '@config/debug';
 import {AppSettingsTab} from '@components/solidJsTabs';
 import {AppNewChannelTab} from '@components/solidJsTabs/tabs';
 import {AppContactsTab} from '@components/solidJsTabs/tabs';
+import {AppCallsTab} from '@components/solidJsTabs/tabs';
 import {AppArchivedTab} from '@components/solidJsTabs/tabs';
 import createNewGroupTab from '@components/sidebarLeft/tabs/createNewGroupTab';
 import I18n, {i18n} from '@lib/langPack';
@@ -677,7 +678,7 @@ export class AppSidebarLeft extends SidebarSlider {
     });
     addButton('phone', DESKTOP_BOTTOM_BAR_LABELS[1], () => {
       this.closeTabsBefore(() => {
-        this.createTab(AppContactsTab).open();
+        this.createTab(AppCallsTab).open();
       });
     });
     addButton('message', DESKTOP_BOTTOM_BAR_LABELS[2], () => {

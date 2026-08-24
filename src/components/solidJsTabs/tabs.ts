@@ -653,6 +653,30 @@ export const AppContactsTab =
 (AppContactsTab as any).noSame = true;
 
 
+export const AppCallsTab =
+  scaffoldVueTab({
+    title: 'PrivacySettings.VoiceCalls',
+    getComponentModule: () => import('../sidebarLeft/tabs/calls.vue'),
+    getComponentProps: function() {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: () => {},
+          container: this.container,
+          content: this.content,
+          title: this.title,
+          listenerSetter: this.listenerSetter,
+          managers: this.managers,
+          middleware: this.middlewareHelper.get(),
+          scrollable: this.scrollable
+        }
+      };
+    }
+  });
+(AppCallsTab as any).noSame = true;
+
+
 export const AppPowerSavingTab =
   scaffoldVueTab({
     title: 'LiteMode.Title',

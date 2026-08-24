@@ -5,7 +5,9 @@ import {
   DataJSON,
   InputGroupCall,
   InputPhoneCall,
+  Message,
   MessagesDhConfig,
+  MessagesMessages,
   PhoneCall,
   PhoneCallDiscardReason,
   PhoneCallProtocol,
@@ -13,12 +15,19 @@ import {
   Updates
 } from '@layer';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
+import {createCallHistoryRequest} from '@lib/calls/callHistory';
 import appTabsManager from '@appManagers/appTabsManager';
 import {AppManager} from '@appManagers/manager';
 
 export type CallId = PhoneCall['id'];
 
 export type MyPhoneCall = Exclude<PhoneCall, PhoneCall.phoneCallEmpty | PhoneCall.phoneCallDiscarded>;
+
+export type CallHistory = {
+  messages: Message[],
+  isEnd: boolean,
+  nextOffsetId?: number
+};
 
 export class AppCallsManager extends AppManager {
   private calls: Map<CallId, MyPhoneCall>;
@@ -112,6 +121,24 @@ export class AppCallsManager extends AppManager {
       _: 'inputPhoneCall',
       id: call.id,
       access_hash: call.access_hash
+    };
+  }
+
+  public async getCallHistory(offsetId = 0, limit = 20): Promise<CallHistory> {
+    const result = await (this.apiManager.invokeApiSingle(
+      'messages.search',
+      createCallHistoryRequest(offsetId, limit),
+      {noErrorBox: true}
+    ) as Promise<MessagesMessages.messagesMessages | MessagesMessages.messagesMessagesSlice>);
+
+    this.appPeersManager.saveApiPeers(result);
+    const messages = result.messages;
+    const nextOffsetId = messages.length ? messages[messages.length - 1].id : undefined;
+
+    return {
+      messages,
+      isEnd: messages.length < limit,
+      nextOffsetId
     };
   }
 
