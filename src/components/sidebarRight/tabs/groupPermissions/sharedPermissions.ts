@@ -1,5 +1,4 @@
 import type {ChatRights} from '@appManagers/appChatsManager';
-import {attachClickEvent} from '@helpers/dom/clickEvent';
 import ListenerSetter from '@helpers/listenerSetter';
 import {ChannelParticipant, Chat, ChatAdminRights, ChatBannedRights} from '@layer';
 import {AppManagers} from '@lib/managers';
@@ -7,17 +6,9 @@ import combineParticipantBannedRights from '@appManagers/utils/chats/combinePart
 import hasRights from '@appManagers/utils/chats/hasRights';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {LangPackKey} from '@lib/langPack';
-import SliderSuperTab from '@components/sliderTab';
 import CheckboxFields, {CheckboxFieldsField} from '@components/checkboxFields';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import {createEffect, createRoot, createSignal, onCleanup} from 'solid-js';
-import {createStore} from 'solid-js/store';
 import deepEqual from '@helpers/object/deepEqual';
-import ButtonIcon from '@components/buttonIcon';
-import throttle from '@helpers/schedulers/throttle';
-import {PopupPeerOptions} from '@components/popups/peer';
-import confirmationPopup, {ConfirmationPopupRejectReason} from '@components/confirmationPopup';
-import toggleDisability from '@helpers/dom/toggleDisability';
 import {isParticipantCreator} from '@lib/appManagers/utils/chats/isParticipantAdmin';
 import {CHAT_LEGACY_ADMIN_RIGHTS} from '@lib/appManagers/utils/chats/constants';
 import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
@@ -346,118 +337,3 @@ export class ChatAdministratorRights extends CheckboxFields<AdministratorRightsC
     return rights;
   }
 }
-
-type CreateSolidTabStateProps = {
-  tab: SliderSuperTab,
-  save: () => Promise<any>,
-  alwaysShowSave?: boolean,
-  unsavedConfirmationProps?: Partial<Pick<Parameters<typeof confirmationPopup>[0], 'titleLangKey' | 'descriptionLangKey' | 'button'>>
-};
-
-export const createSolidTabState = <StateStore extends object>({tab, save, alwaysShowSave, unsavedConfirmationProps = {}}: CreateSolidTabStateProps) => createRoot((dispose) => {
-  tab.middlewareHelper.get().onDestroy(dispose);
-
-  const initialState: StateStore = {} as any;
-
-  const [store, set] = createStore<StateStore>({} as StateStore);
-  const [saveIcon, setSaveIcon] = createSignal<HTMLElement>(ButtonIcon('check primary appear-zoom'));
-  const [saving, setSaving] = createSignal(false);
-  const [valid, setValid] = createSignal(true);
-
-  const [hasChanges, setHasChanges] = createSignal(false);
-  const throttledSetHasChanges = throttle(setHasChanges, 200, true);
-
-  createEffect(() => {
-    throttledSetHasChanges(!deepEqual(store, initialState));
-  });
-
-  createEffect(() => {
-    if(!saveIcon()) return;
-
-    saveIcon().classList.toggle(
-      'appear-zoom--active',
-      hasChanges() || !!alwaysShowSave
-    );
-  });
-
-  createEffect(() => {
-    toggleDisability(saveIcon(), !valid() || saving());
-  });
-
-  // createEffect(() => {
-  //   ({...store});
-  //   console.log('{...store} :>> ', {...unwrap(store)});
-  // });
-
-  const initiateSaving = async() => {
-    setSaving(true);
-    try {
-      await save();
-      dispose();
-      tab.close();
-    } catch(err) {
-      setSaving(false);
-      throw err;
-    }
-  };
-
-  const detach = attachClickEvent(saveIcon(), initiateSaving);
-  onCleanup(detach);
-
-  tab.isConfirmationNeededOnClose = async() => {
-    if(!hasChanges() || saving()) return;
-
-    const saveButton: PopupPeerOptions['buttons'][number] = unsavedConfirmationProps.button || {
-      langKey: 'Save'
-    };
-
-    try {
-      await confirmationPopup({
-        button: saveButton,
-        buttons: [
-          saveButton,
-          {isCancel: true, langKey: 'Discard'}
-        ],
-        titleLangKey: 'UnsavedChanges',
-        descriptionLangKey: 'UnsavedChangesDescription',
-        ...unsavedConfirmationProps,
-        rejectWithReason: true
-      });
-
-      await initiateSaving();
-    } catch(_reason: any) {
-      const reason: ConfirmationPopupRejectReason = _reason;
-
-      if(reason !== 'canceled') {
-        throw new Error();
-      }
-    }
-  };
-
-  onCleanup(() => {
-    tab.isConfirmationNeededOnClose = undefined;
-  });
-
-  return {
-    setInitial: (state: Partial<StateStore>) => {
-      Object.assign(initialState, state);
-      set(state as any);
-    },
-
-    store,
-    set,
-    saveIcon,
-    // setSaveIcon,
-
-    saving,
-
-    valid,
-    setValid,
-
-    hasChanges,
-
-    dispose,
-
-    save: initiateSaving
-  };
-});
