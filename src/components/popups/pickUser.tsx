@@ -327,6 +327,7 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
     let prevId = -1;
     const mount = document.createElement('div');
     mount.classList.add('popup-forward-folder-tabs-container', 'collapsable');
+    mount.dataset.testid = 'forward-share-folder-filters';
     afterElement.after(mount);
     let scrollableContext: ScrollableContextValue;
 
@@ -482,6 +483,8 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
       noSearch: options.noSearch
     });
     selector.container.classList.add('tabs-tab');
+    selector.selectorSearch.section.container.dataset.testid = 'forward-share-search';
+    selector.section.container.dataset.testid = 'forward-share-recipient-list';
 
     const originalSetMultiSelectMode = selector.setMultiSelectMode.bind(selector);
     selector.setMultiSelectMode = (mode) => {
@@ -504,6 +507,7 @@ export default function showPickUserPopup(options: PopupPickUserOptions) {
           return peers;
         }
       });
+      group.container.dataset.testid = 'forward-share-recent-peers';
       selector.heightContainer.before(group.container);
 
       loadPromises.push(createFolderTabs(group.container));
