@@ -1,22 +1,22 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onMount } from 'solid-js';
+import {onMount} from 'solid-js';
 import flatten from '@helpers/array/flatten';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import pause from '@helpers/schedulers/pause';
 import CheckboxFields from '@components/checkboxFields';
 import Section from '@components/section';
-import { toastNew } from '@components/toast';
-import { useAppSettings } from '@stores/appSettings';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { POWER_SAVING_OPTIONS } from '@components/sidebarLeft/tabs/powerSavingModel';
+import {toastNew} from '@components/toast';
+import {useAppSettings} from '@stores/appSettings';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {POWER_SAVING_OPTIONS} from '@components/sidebarLeft/tabs/powerSavingModel';
 const PowerSaving = () => {
     const [tab] = useSuperTab();
     const [appSettings, setAppSettings] = useAppSettings();
@@ -44,23 +44,23 @@ const PowerSaving = () => {
         });
         fields.forEach((field, idx) => {
             const created = checkboxFields.createField(field);
-            if (!created) {
+            if(!created) {
                 return;
             }
-            const { nodes } = created;
+            const {nodes} = created;
             (idx === 0 ? infoContentEl : sectionContentEl).append(...nodes);
         });
         attachClickEvent(sectionContentEl, () => {
-            if (appSettings.liteMode.all) {
-                toastNew({ langPackKey: 'LiteMode.DisableAlert' });
+            if(appSettings.liteMode.all) {
+                toastNew({langPackKey: 'LiteMode.DisableAlert'});
             }
-        }, { listenerSetter: tab.listenerSetter });
+        }, {listenerSetter: tab.listenerSetter});
         const onAllChange = (disable) => {
             fields.forEach((field) => {
-                if (field.key === 'all') {
+                if(field.key === 'all') {
                     return;
                 }
-                if (field.nested) {
+                if(field.nested) {
                     checkboxFields.setNestedCounter(field, disable ? 0 : undefined);
                 }
                 field.checkboxField.input.classList.toggle('is-fake-disabled', disable);
@@ -74,9 +74,9 @@ const PowerSaving = () => {
                 liteMode[field.key] = field.key === 'all' ? checked : !checked;
             });
             const wasAll = appSettings.liteMode.all;
-            if (wasAll !== liteMode.all) {
+            if(wasAll !== liteMode.all) {
                 onAllChange(!wasAll);
-                if (liteMode.all) {
+                if(liteMode.all) {
                     yield pause(200);
                 }
             }
@@ -85,8 +85,8 @@ const PowerSaving = () => {
         onAllChange(appSettings.liteMode.all);
     });
     return (<form ref={formEl}>
-      <Section caption="LiteMode.Info" contentProps={{ ref: (el) => infoContentEl = el }}/>
-      <Section contentProps={{ ref: (el) => sectionContentEl = el }}/>
+      <Section caption="LiteMode.Info" contentProps={{ref: (el) => infoContentEl = el}}/>
+      <Section contentProps={{ref: (el) => sectionContentEl = el}}/>
     </form>);
 };
 export default PowerSaving;

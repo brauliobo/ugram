@@ -1,26 +1,26 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
-import { getMiddleware } from '@helpers/middleware';
+import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
+import {getMiddleware} from '@helpers/middleware';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import showStickersPopup from '@components/popups/stickers';
 import Sortable from '@helpers/dom/sortable';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapSticker from '@components/wrappers/sticker';
 import wrapStickerSetThumb from '@components/wrappers/stickerSetThumb';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
-import { applyStickerSetOrder, moveStickerSetToTop, removeStickerSet, STICKER_SUGGESTION_LABELS, updateStickersAndEmojiSettings, upsertStickerSet } from '@components/vueTabs/stickersAndEmojiModel';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {applyStickerSetOrder, moveStickerSetToTop, removeStickerSet, STICKER_SUGGESTION_LABELS, updateStickersAndEmojiSettings, upsertStickerSet} from '@components/vueTabs/stickersAndEmojiModel';
 const props = defineProps({
-    tab: { type: Object, required: true }
+    tab: {type: Object, required: true}
 });
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -44,7 +44,7 @@ const contextMenuMiddleware = getMiddleware();
 const sortableMiddleware = getMiddleware();
 const lazyLoadQueue = new LazyLoadQueue();
 let suggestionContextMenu;
-settingsAdapter.subscribe(({ settings: nextSettings }) => {
+settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
 }, lifecycle);
 i18nAdapter.subscribe(() => {
@@ -67,20 +67,20 @@ function getChecked(event) {
 }
 function setSetting(path, value) {
     const nextSettings = updateStickersAndEmojiSettings(settings.value, path, value);
-    settings.value = Object.assign(Object.assign({}, settings.value), { stickers: nextSettings.stickers, emoji: nextSettings.emoji });
+    settings.value = Object.assign(Object.assign({}, settings.value), {stickers: nextSettings.stickers, emoji: nextSettings.emoji});
     void settingsAdapter.setPath(path, value);
 }
 function setBooleanSetting(path, event) {
     setSetting(path, getChecked(event));
 }
 function setStickerSuggestion(value) {
-    if (settings.value.stickers.suggest === value)
+    if(settings.value.stickers.suggest === value)
         return;
     setSetting(['stickers', 'suggest'], value);
 }
 function setStickerHost(id, element) {
     const key = String(id);
-    if (element) {
+    if(element) {
         stickerSetHosts.set(key, element);
     }
     else {
@@ -91,8 +91,8 @@ function cleanupStickerSetMedia(id) {
     var _a;
     const key = String(id);
     const host = stickerSetHosts.get(key);
-    if (host) {
-        lazyLoadQueue.delete({ div: host });
+    if(host) {
+        lazyLoadQueue.delete({div: host});
         host.replaceChildren();
     }
     (_a = stickerSetMiddleware.get(key)) === null || _a === void 0 ? void 0 : _a.destroy();
@@ -101,11 +101,11 @@ function cleanupStickerSetMedia(id) {
 function renderStickerSetMedia(stickerSet) {
     return __awaiter(this, void 0, void 0, function* () {
         yield nextTick();
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const key = String(stickerSet.id);
         const host = stickerSetHosts.get(key);
-        if (!host)
+        if(!host)
             return;
         cleanupStickerSetMedia(stickerSet.id);
         const middleware = getMiddleware();
@@ -125,7 +125,7 @@ function renderStickerSetMedia(stickerSet) {
 function renderStickerSetMediaForCurrentList() {
     return __awaiter(this, void 0, void 0, function* () {
         yield nextTick();
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const ids = new Set(stickerSets.value.map((stickerSet) => String(stickerSet.id)));
         [...stickerSetMiddleware.keys()]
@@ -138,7 +138,7 @@ function renderStickerSetMediaForCurrentList() {
 }
 function renderQuickReaction(reaction) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!quickReactionHost.value)
+        if(!quickReactionHost.value)
             return;
         quickReactionMiddleware.clean();
         quickReactionHost.value.replaceChildren();
@@ -146,7 +146,7 @@ function renderQuickReaction(reaction) {
             const doc = reaction._ === 'availableReaction' ?
                 reaction.static_icon :
                 yield emojiManager.getCustomEmojiDocument(reaction.document_id);
-            if (!doc || lifecycle.disposed || !quickReactionHost.value)
+            if(!doc || lifecycle.disposed || !quickReactionHost.value)
                 return;
             yield wrapSticker({
                 doc,
@@ -159,8 +159,8 @@ function renderQuickReaction(reaction) {
                 middleware: quickReactionMiddleware.get()
             });
         }
-        catch (_a) {
-            if (!lifecycle.disposed)
+        catch(_a) {
+            if(!lifecycle.disposed)
                 quickReactionLoadError.value = true;
         }
     });
@@ -170,19 +170,19 @@ function loadQuickReaction() {
         quickReactionLoadError.value = false;
         try {
             const reaction = yield reactionsManager.getQuickReaction();
-            if (lifecycle.disposed)
+            if(lifecycle.disposed)
                 return;
             yield renderQuickReaction(reaction);
         }
-        catch (_a) {
-            if (!lifecycle.disposed)
+        catch(_a) {
+            if(!lifecycle.disposed)
                 quickReactionLoadError.value = true;
         }
     });
 }
 function mergeInitialStickerSets(nextSets) {
     const current = stickerSets.value;
-    if (!current.length) {
+    if(!current.length) {
         stickerSets.value = nextSets.slice();
         return;
     }
@@ -197,12 +197,12 @@ function loadStickerSets() {
         stickersLoadError.value = false;
         try {
             const allStickers = yield stickersManager.getAllStickers();
-            if (lifecycle.disposed || allStickers._ !== 'messages.allStickers')
+            if(lifecycle.disposed || allStickers._ !== 'messages.allStickers')
                 return;
             mergeInitialStickerSets(allStickers.sets);
         }
-        catch (_a) {
-            if (!lifecycle.disposed)
+        catch(_a) {
+            if(!lifecycle.disposed)
                 stickersLoadError.value = true;
         }
     });
@@ -230,8 +230,8 @@ subscribeToRootScopeEvent('stickers_installed', (stickerSet) => {
 subscribeToRootScopeEvent('stickers_deleted', (stickerSet) => {
     stickerSets.value = removeStickerSet(stickerSets.value, stickerSet.id);
 }, lifecycle);
-subscribeToRootScopeEvent('stickers_order', ({ type, order }) => {
-    if (type !== 'stickers')
+subscribeToRootScopeEvent('stickers_order', ({type, order}) => {
+    if(type !== 'stickers')
         return;
     stickerSets.value = applyStickerSetOrder(stickerSets.value, order);
 }, lifecycle);
@@ -240,10 +240,10 @@ subscribeToRootScopeEvent('stickers_top', (id) => {
 }, lifecycle);
 watch(stickerSets, () => {
     void renderStickerSetMediaForCurrentList();
-}, { flush: 'post' });
+}, {flush: 'post'});
 onMounted(() => {
     const suggestionRow = suggestionRowHost.value;
-    if (suggestionRow) {
+    if(suggestionRow) {
         suggestionContextMenu = createContextMenu({
             buttons: [{
                     icon: 'stickers_face',
@@ -263,7 +263,7 @@ onMounted(() => {
             listenForClick: true
         });
     }
-    if (stickerListHost.value) {
+    if(stickerListHost.value) {
         new Sortable({
             list: stickerListHost.value,
             middleware: sortableMiddleware.get(),
@@ -283,7 +283,8 @@ onBeforeUnmount(() => {
     stickerSetMiddleware.clear();
     quickReactionMiddleware.destroy();
     stickerSetHosts.clear();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.stickers-emoji-settings(data-testid="stickers-emoji-settings" :dir="isRTL ? 'rtl' : 'ltr'" :data-stickers-load-error="stickersLoadError ? 'true' : 'false'" :data-quick-reaction-load-error="quickReactionLoadError ? 'true' : 'false'")

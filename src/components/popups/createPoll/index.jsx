@@ -4,32 +4,32 @@ import InputField from '@components/inputField';
 import Scrollable from '@components/scrollable2';
 import SimpleFormField from '@components/simpleFormField';
 import Space from '@components/space';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {I18nTsx} from '@helpers/solid/i18n';
 import classNames from '@helpers/string/classNames';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createSignal, Show } from 'solid-js';
-import PopupElement, { createPopup, useSnitchedPopupContext } from '../indexTsx';
-import { supportedDescriptionFormattingTypes } from './config';
-import { EmojiButtonWithOpacity as EmojiDropdownButton } from './emojiButtonWithOpacity';
-import { MediaAttachment } from './mediaAttachment';
-import { PollOptionsSectionContent } from './pollOptionsSectionContent';
-import { PollSettingsSectionContent } from './pollSettingsSectionContent';
-import { CreatePollContext, createPollStoreContextValue, useCreatePollContext } from './storeContext';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createSignal, Show} from 'solid-js';
+import PopupElement, {createPopup, useSnitchedPopupContext} from '../indexTsx';
+import {supportedDescriptionFormattingTypes} from './config';
+import {EmojiButtonWithOpacity as EmojiDropdownButton} from './emojiButtonWithOpacity';
+import {MediaAttachment} from './mediaAttachment';
+import {PollOptionsSectionContent} from './pollOptionsSectionContent';
+import {PollSettingsSectionContent} from './pollSettingsSectionContent';
+import {CreatePollContext, createPollStoreContextValue, useCreatePollContext} from './storeContext';
 import styles from './styles.module.scss';
-import { useCreatePollLimits } from './useCreatePollLimits';
-import { createFormFieldClickHandler, getFinalPayload, hasMeaningfulChanges, interactableClass, useCanSubmit, useSupportsMedia, validateCountryRestriction } from './utils';
+import {useCreatePollLimits} from './useCreatePollLimits';
+import {createFormFieldClickHandler, getFinalPayload, hasMeaningfulChanges, interactableClass, useCanSubmit, useSupportsMedia, validateCountryRestriction} from './utils';
 export const CreatePollPopup = (props) => {
-    const { confirmationPopup } = useHotReloadGuard();
+    const {confirmationPopup} = useHotReloadGuard();
     const context = createPollStoreContextValue({
         isBroadcast: () => { var _a; return (_a = props.isBroadcast) !== null && _a !== void 0 ? _a : false; },
         supportedMediaTypes: () => { var _a; return (_a = props.supportedMediaTypes) !== null && _a !== void 0 ? _a : []; }
     });
     const [countriesElement, setCountriesElement] = createSignal();
-    const { SnitchPopupContext, popupContext } = useSnitchedPopupContext();
+    const {SnitchPopupContext, popupContext} = useSnitchedPopupContext();
     const isConfirmationNeededOnClose = () => {
-        if (!hasMeaningfulChanges(context.store))
+        if(!hasMeaningfulChanges(context.store))
             return false;
         return confirmationPopup({
             titleLangKey: 'CancelPollAlertTitle',
@@ -45,7 +45,7 @@ export const CreatePollPopup = (props) => {
       <CreatePollContext.Provider value={context}>
         <Header onSubmit={() => {
             var _a;
-            if (!validateCountryRestriction(context.store, context.isBroadcast(), () => toastNew({ langPackKey: 'NewPoll.ChooseCountry' }), countriesElement()))
+            if(!validateCountryRestriction(context.store, context.isBroadcast(), () => toastNew({langPackKey: 'NewPoll.ChooseCountry'}), countriesElement()))
                 return;
             props.onSubmit(getFinalPayload(context));
             (_a = popupContext()) === null || _a === void 0 ? void 0 : _a.destroy();
@@ -73,12 +73,12 @@ const Header = (props) => {
 };
 const QuestionAndDescription = () => {
     const context = useCreatePollContext();
-    const { maxQuestionLength, maxDescriptionLength } = useCreatePollLimits();
+    const {maxQuestionLength, maxDescriptionLength} = useCreatePollLimits();
     const supportsMedia = useSupportsMedia();
     const questionInput = new InputField({
         canWrapCustomEmojis: true,
         onRawInput: () => {
-            const { value, entities } = getRichValueWithCaret(questionInput.input);
+            const {value, entities} = getRichValueWithCaret(questionInput.input);
             context.setStore({
                 question: value,
                 questionEntities: entities
@@ -91,7 +91,7 @@ const QuestionAndDescription = () => {
         canWrapCustomEmojis: true,
         withLinebreaks: true,
         onRawInput: () => {
-            const { value, entities } = getRichValueWithCaret(descriptionInput.input);
+            const {value, entities} = getRichValueWithCaret(descriptionInput.input);
             context.setStore({
                 description: value,
                 descriptionEntities: entities

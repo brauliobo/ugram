@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, onCleanup, Show } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import {createSignal, onCleanup, Show} from 'solid-js';
+import {Portal} from 'solid-js/web';
 import Button from '@components/buttonTsx';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
 import useCommunityTabGuard from '@components/communities/useCommunityTabGuard';
@@ -16,10 +16,10 @@ import Row from '@components/rowTsx';
 import Section from '@components/section';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import { isParticipantAdmin } from '@lib/appManagers/utils/chats/isParticipantAdmin';
-import { i18n } from '@lib/langPack';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
+import {isParticipantAdmin} from '@lib/appManagers/utils/chats/isParticipantAdmin';
+import {i18n} from '@lib/langPack';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import createChatAdministratorsSource from './chatAdministratorsSource';
 import createCommunityAdministratorsSource from './communityAdministratorsSource';
@@ -31,7 +31,7 @@ const ChatAdministrators = () => {
         tab.payload.communityId :
         undefined;
     const chatId = 'chatId' in tab.payload ? tab.payload.chatId : undefined;
-    if (communityId !== undefined) {
+    if(communityId !== undefined) {
         useCommunityTabGuard(tab, communityId);
     }
     const middlewareHelper = createMiddleware();
@@ -53,27 +53,27 @@ const ChatAdministrators = () => {
                 chatId,
                 middleware
             }) :
-            yield createCommunityAdministratorsSource({ tab, communityId });
-        if (!middleware()) {
+            yield createCommunityAdministratorsSource({tab, communityId});
+        if(!middleware()) {
             return;
         }
         tab.container.classList.add('edit-peer-container', 'chat-administrators-container');
         const syncParticipant = (participantId, updatedParticipant) => __awaiter(void 0, void 0, void 0, function* () {
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
             const currentSelector = selector();
-            if (!currentSelector) {
+            if(!currentSelector) {
                 return;
             }
-            if (!updatedParticipant || !isParticipantAdmin(updatedParticipant)) {
+            if(!updatedParticipant || !isParticipantAdmin(updatedParticipant)) {
                 currentSelector.participants.delete(participantId);
                 currentSelector.deletePeerId(participantId);
                 return;
             }
             const updatedParticipantId = getParticipantPeerId(updatedParticipant);
             currentSelector.participants.set(updatedParticipantId, updatedParticipant);
-            if (!currentSelector.getElementByKey(updatedParticipantId)) {
+            if(!currentSelector.getElementByKey(updatedParticipantId)) {
                 yield currentSelector.renderResultsFunc([updatedParticipantId], false);
             }
         });
@@ -100,25 +100,25 @@ const ChatAdministrators = () => {
             getSubtitleForElement: (peerId) => __awaiter(void 0, void 0, void 0, function* () {
                 var _a;
                 const participant = (_a = selector()) === null || _a === void 0 ? void 0 : _a.participants.get(peerId);
-                if (!participant) {
+                if(!participant) {
                     return;
                 }
-                if (participant._ === 'channelParticipantCreator' ||
+                if(participant._ === 'channelParticipantCreator' ||
                     participant._ === 'chatParticipantCreator') {
                     return i18n('ChannelCreator');
                 }
                 let promotedBy;
-                if (participant._ === 'channelParticipantAdmin') {
+                if(participant._ === 'channelParticipantAdmin') {
                     promotedBy = participant.promoted_by;
                 }
-                else if (participant._ === 'chatParticipantAdmin') {
+                else if(participant._ === 'chatParticipantAdmin') {
                     promotedBy = participant.inviter_id;
                 }
                 else {
                     return;
                 }
                 return i18n('EditAdminPromotedBy', [
-                    yield wrapPeerTitle({ peerId: promotedBy.toPeerId(false) })
+                    yield wrapPeerTitle({peerId: promotedBy.toPeerId(false)})
                 ]);
             }),
             onSelect: (participantId) => {
@@ -135,7 +135,7 @@ const ChatAdministrators = () => {
     const toggleAntiSpam = (checked) => __awaiter(void 0, void 0, void 0, function* () {
         var _a;
         const antiSpam = (_a = administratorSource()) === null || _a === void 0 ? void 0 : _a.antiSpam;
-        if (!antiSpam || checked === antiSpamChecked()) {
+        if(!antiSpam || checked === antiSpamChecked()) {
             return;
         }
         const previousChecked = antiSpamChecked();
@@ -143,7 +143,7 @@ const ChatAdministrators = () => {
         try {
             yield antiSpam.toggle(checked);
         }
-        catch (error) {
+        catch(error) {
             console.error('toggleAntiSpam error', error);
             setAntiSpamChecked(previousChecked);
         }

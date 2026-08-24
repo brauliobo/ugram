@@ -1,4 +1,4 @@
-import { Show } from 'solid-js';
+import {Show} from 'solid-js';
 import LottieAnimation from '@components/lottieAnimation';
 import classNames from '@helpers/string/classNames';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -29,10 +29,10 @@ function MediaHeader(props) {
 MediaHeader.Sticker = function MediaHeaderSticker(props) {
     var _a, _b;
     const size = () => props.size || 130;
-    if (props.element) {
+    if(props.element) {
         (_a = props.onReady) === null || _a === void 0 ? void 0 : _a.call(props);
     }
-    return (<div class={classNames(styles.sticker, props.class)} style={{ '--sticker-size': size() + 'px' }} ref={props.ref}>
+    return (<div class={classNames(styles.sticker, props.class)} style={{'--sticker-size': size() + 'px'}} ref={props.ref}>
       <Show when={props.name} fallback={typeof (props.element) === 'function' ? props.element() : props.element}>
         <LottieAnimation class={styles.lottie} size={size()} lottieLoader={lottieLoader} restartOnClick={(_b = props.restartOnClick) !== null && _b !== void 0 ? _b : true} name={props.name} onPromise={(promise) => {
             promise.then(props.onReady);

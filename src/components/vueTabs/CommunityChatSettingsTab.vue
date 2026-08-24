@@ -1,25 +1,25 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { getCommunityPeerPresentation, saveCommunityChatSettings } from '@components/vueTabs/communityManagementModel';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {getCommunityPeerPresentation, saveCommunityChatSettings} from '@components/vueTabs/communityManagementModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    bridge: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    peer: { type: Object, required: false },
-    confirmSuggestion: { type: Function, required: false },
-    showPeersLimit: { type: Function, required: false },
-    notify: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    bridge: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    peer: {type: Object, required: false},
+    confirmSuggestion: {type: Function, required: false},
+    showPeersLimit: {type: Function, required: false},
+    notify: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -35,43 +35,43 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function notify(key) {
-    if (props.notify) {
+    if(props.notify) {
         props.notify(key);
         return;
     }
-    void import('@components/toast').then(({ toastNew }) => toastNew({ langPackKey: key }));
+    void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: key}));
 }
 function confirmSuggestion(suggestionKey) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.confirmSuggestion)
+        if(props.confirmSuggestion)
             return props.confirmSuggestion(suggestionKey);
         try {
-            const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
             yield confirmationPopup({
                 titleLangKey: 'Community.AddTo',
                 descriptionLangKey: suggestionKey,
-                button: { langKey: 'Add' }
+                button: {langKey: 'Add'}
             });
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     });
 }
 function showPeersLimit(limit, isBot) {
-    if (props.showPeersLimit) {
+    if(props.showPeersLimit) {
         props.showPeersLimit(limit, isBot);
         return;
     }
-    void import('@components/toast').then(({ toastNew }) => toastNew({
+    void import('@components/toast').then(({toastNew}) => toastNew({
         langPackKey: isBot ? 'Community.BotPeersLimit' : 'Community.PeersLimit',
         langPackArguments: [limit]
     }));
 }
 function renderPeer() {
     peerCleanup === null || peerCleanup === void 0 ? void 0 : peerCleanup();
-    if (!peerHost.value)
+    if(!peerHost.value)
         return;
     peerCleanup = props.bridge.renderPeerList({
         target: peerHost.value,
@@ -84,7 +84,7 @@ function renderPeer() {
 }
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (saving.value)
+        if(saving.value)
             return;
         saving.value = true;
         try {
@@ -108,7 +108,7 @@ function save() {
                 addedKey: presentation.value.addedKey
             });
         }
-        catch (error) {
+        catch(error) {
             console.error('save community chat settings error', error);
         }
         finally {
@@ -123,7 +123,8 @@ onMounted(renderPeer);
 onBeforeUnmount(() => {
     peerCleanup === null || peerCleanup === void 0 ? void 0 : peerCleanup();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.community-chat-settings-tab(data-testid="community-chat-settings-tab")

@@ -6,9 +6,9 @@
  *
  * Pure presentation; the parent owns the hash signal + lifecycle.
  */
-import { For, Show } from 'solid-js';
+import {For, Show} from 'solid-js';
 import classNames from '@helpers/string/classNames';
-import { emojiFingerprint } from '@lib/calls/e2e/emojiFingerprint';
+import {emojiFingerprint} from '@lib/calls/e2e/emojiFingerprint';
 const FingerprintBadge = (props) => {
     // No memoization needed — re-deriving 4 emojis from 32 bytes is well under
     // a microsecond, far cheaper than a Solid memo cell.

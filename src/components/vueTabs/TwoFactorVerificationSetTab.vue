@@ -1,12 +1,12 @@
-<script setup>import { onMounted, ref } from 'vue';
-import { createI18nAdapter } from '@/vue/adapters';
+<script setup>import {onMounted, ref} from 'vue';
+import {createI18nAdapter} from '@/vue/adapters';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    staticVisuals: { type: Boolean, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    staticVisuals: {type: Boolean, required: false}
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -18,7 +18,8 @@ function t(key) {
 }
 onMounted(() => {
     void props.navigation.sliceToSettings(props.tab);
-});</script>
+});
+</script>
 
 <template lang="pug">
 TwoFactorSection(:tab="props.tab" variant="two-step-verification-set" :caption="caption()" test-id="two-factor-set")

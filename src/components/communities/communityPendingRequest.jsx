@@ -1,33 +1,33 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { Show } from 'solid-js';
+import {Show} from 'solid-js';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { i18n } from '@lib/langPack';
-import { AvatarNewTsx } from '@components/avatarNew';
+import {i18n} from '@lib/langPack';
+import {AvatarNewTsx} from '@components/avatarNew';
 import Button from '@components/buttonTsx';
-import { IconTsx } from '@components/iconTsx';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {IconTsx} from '@components/iconTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import Row from '@components/rowTsx';
-import { toastNew } from '@components/toast';
-import { getCommunityPeerParticipantsCount } from '@components/communities/communityPeerStatus';
+import {toastNew} from '@components/toast';
+import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import showCommunityPrivateChat from '@components/popups/communityPrivateChat';
-import { isCommunityRequestPrivate } from '@components/communities/communityRequestNavigation';
+import {isCommunityRequestPrivate} from '@components/communities/communityRequestNavigation';
 import styles from '@components/communities/communityManagement.module.scss';
 import sharedStyles from '@components/communities/communityShared.module.scss';
 import formatNumber from '@helpers/number/formatNumber';
-export { getCommunityRequestOpenPeerId, isCommunityRequestPrivate } from '@components/communities/communityRequestNavigation';
+export {getCommunityRequestOpenPeerId, isCommunityRequestPrivate} from '@components/communities/communityRequestNavigation';
 export function showCommunityRequestError(options) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
-        if (options.error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
+        if(options.error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
             try {
                 const isBot = !!((_a = options.peerId) === null || _a === void 0 ? void 0 : _a.isUser());
                 const limit = yield options.managers.appCommunitiesManager
@@ -40,7 +40,7 @@ export function showCommunityRequestError(options) {
                 });
                 return;
             }
-            catch (_b) {
+            catch(_b) {
                 // Fall through to the request error below.
             }
         }
@@ -53,10 +53,10 @@ export function showCommunityRequestError(options) {
 }
 function getSuggestedKey(peerId) {
     const peer = apiManagerProxy.getPeer(peerId);
-    if ((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot) {
+    if((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot) {
         return 'Community.SuggestedBot';
     }
-    if ((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast) {
+    if((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast) {
         return 'Community.SuggestedChannel';
     }
     return 'Community.SuggestedGroup';
@@ -68,7 +68,7 @@ export function CommunityPendingRequestRow(props) {
     const peer = apiManagerProxy.getPeer(peerId);
     const membersCount = getCommunityPeerParticipantsCount(peer);
     const openRequest = () => {
-        if (props.disabled) {
+        if(props.disabled) {
             return;
         }
         showCommunityPrivateChat({
@@ -79,7 +79,7 @@ export function CommunityPendingRequestRow(props) {
         });
     };
     const onKeyDown = (event) => {
-        if (!props.disabled && (event.key === 'Enter' || event.key === ' ')) {
+        if(!props.disabled && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             event.currentTarget.dispatchEvent(new MouseEvent('click', {
                 bubbles: true,

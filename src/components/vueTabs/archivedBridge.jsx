@@ -1,22 +1,22 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { render } from 'solid-js/web';
+import {render} from 'solid-js/web';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
-import { getArchiveContextMenuButtons } from '@components/archiveDialogContextMenu';
+import {getArchiveContextMenuButtons} from '@components/archiveDialogContextMenu';
 import appDialogsManager from '@lib/appDialogsManager';
-import { FOLDER_ID_ARCHIVE } from '@appManagers/constants';
+import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import StoriesList from '@components/stories/list';
-import { fastSmoothScrollToStart } from '@helpers/fastSmoothScroll';
+import {fastSmoothScrollToStart} from '@helpers/fastSmoothScroll';
 function createDialogList(filterId) {
-    if (!appDialogsManager.xds[filterId]) {
-        const { ul, scrollable } = appDialogsManager.l({
+    if(!appDialogsManager.xds[filterId]) {
+        const {ul, scrollable} = appDialogsManager.l({
             title: undefined,
             id: filterId,
             localId: filterId

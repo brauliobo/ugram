@@ -1,6 +1,6 @@
-import { Show } from 'solid-js';
-import { getDirection } from '@helpers/dom/setInnerHTML';
-import { generateTail, makeTime } from '@components/chat/utils';
+import {Show} from 'solid-js';
+import {getDirection} from '@helpers/dom/setInnerHTML';
+import {generateTail, makeTime} from '@components/chat/utils';
 export const MinimalBubbleMessageContent = (props) => {
     return (<div class="bubble-content-wrapper">
       <div class="bubble-content">

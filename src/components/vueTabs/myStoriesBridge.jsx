@@ -1,6 +1,6 @@
-import { render } from 'solid-js/web';
+import {render} from 'solid-js/web';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
-import { StoriesProfileList, profileStoriesButtonMenu } from '@components/stories/profileList';
+import {StoriesProfileList, profileStoriesButtonMenu} from '@components/stories/profileList';
 import rootScope from '@lib/rootScope';
 function createProfileList(options) {
     var _a, _b;
@@ -52,18 +52,18 @@ function createMenu(options) {
             verify: () => !!(selection === null || selection === void 0 ? void 0 : selection.isSelecting)
         }
     ];
-    if (buttons[0])
+    if(buttons[0])
         buttons[0].onClick = options.onOpenArchive;
     const element = ButtonMenuToggle({
         listenerSetter: options.tab.listenerSetter,
         direction: 'bottom-left',
         buttons
     });
-    return { element };
+    return {element};
 }
 export function createMyStoriesLegacyBridge(options) {
     return {
         createProfileList,
-        createMenu: (menuOptions) => createMenu(Object.assign(Object.assign({}, menuOptions), { slider: options.slider }))
+        createMenu: (menuOptions) => createMenu(Object.assign(Object.assign({}, menuOptions), {slider: options.slider}))
     };
 }

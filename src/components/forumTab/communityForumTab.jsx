@@ -1,28 +1,28 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createRoot, on } from 'solid-js';
-import { render } from 'solid-js/web';
+import {createEffect, createRoot, on} from 'solid-js';
+import {render} from 'solid-js/web';
 import appDialogsManager from '@lib/appDialogsManager';
 import appImManager from '@lib/appImManager';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
-import { AutonomousCommunityDialogList } from '@components/autonomousDialogList/communityDialogs';
+import {AutonomousCommunityDialogList} from '@components/autonomousDialogList/communityDialogs';
 import appSidebarLeft from '@components/sidebarLeft';
-import ButtonMenuToggle, { createButtonMenuVisibility } from '@components/buttonMenuToggle';
-import { i18n } from '@lib/langPack';
-import { toast } from '@components/toast';
+import ButtonMenuToggle, {createButtonMenuVisibility} from '@components/buttonMenuToggle';
+import {i18n} from '@lib/langPack';
+import {toast} from '@components/toast';
 import CommunityChats from '@components/forumTab/communityChats';
-import { shouldCloseCommunityForum } from '@components/forumTab/communityChatsModel';
-import { ForumTab } from '@components/forumTab/forumTab';
-import { AppAddChatToCommunityTab, AppEditCommunityTab } from '@components/solidJsTabs/tabs';
-import { useCommunity, useCommunityDialog, useJoinedCommunities } from '@stores/communities';
-import { showCommunityMutePopup, unmuteCommunity } from '@components/communities/communityMute';
+import {shouldCloseCommunityForum} from '@components/forumTab/communityChatsModel';
+import {ForumTab} from '@components/forumTab/forumTab';
+import {AppAddChatToCommunityTab, AppEditCommunityTab} from '@components/solidJsTabs/tabs';
+import {useCommunity, useCommunityDialog, useJoinedCommunities} from '@stores/communities';
+import {showCommunityMutePopup, unmuteCommunity} from '@components/communities/communityMute';
 import openCommunityPendingRequests from '@components/communities/openCommunityPendingRequests';
 import openCommunityLinkedChat from '@components/communities/openCommunityLinkedChat';
 export class CommunityForumTab extends ForumTab {
@@ -31,10 +31,10 @@ export class CommunityForumTab extends ForumTab {
         this.membershipCloseRequested = false;
         this.joiningPeerIds = new Set();
         this.openLinkedChat = (options) => __awaiter(this, void 0, void 0, function* () {
-            return openCommunityLinkedChat(Object.assign(Object.assign({}, options), { communityId: this.peerId.toChatId(), managers: this.managers, joiningPeerIds: this.joiningPeerIds, openPeer: this.openChat }));
+            return openCommunityLinkedChat(Object.assign(Object.assign({}, options), {communityId: this.peerId.toChatId(), managers: this.managers, joiningPeerIds: this.joiningPeerIds, openPeer: this.openChat}));
         });
         this.loadPendingRequests = () => {
-            if (this.pendingRequestsPromise) {
+            if(this.pendingRequestsPromise) {
                 return this.pendingRequestsPromise;
             }
             const promise = this.managers.appCommunitiesManager
@@ -44,7 +44,7 @@ export class CommunityForumTab extends ForumTab {
             })
                 .then(() => { })
                 .finally(() => {
-                if (this.pendingRequestsPromise === promise) {
+                if(this.pendingRequestsPromise === promise) {
                     this.pendingRequestsPromise = undefined;
                 }
             });
@@ -63,13 +63,13 @@ export class CommunityForumTab extends ForumTab {
             });
         };
         this.openChat = (peerId) => __awaiter(this, void 0, void 0, function* () {
-            yield appImManager.setPeer({ peerId });
+            yield appImManager.setPeer({peerId});
         });
         this.toggleAsOne = (collapsed) => __awaiter(this, void 0, void 0, function* () {
             try {
                 yield this.managers.appCommunitiesManager.toggleCollapsedInDialogs(this.peerId.toChatId(), collapsed);
             }
-            catch (error) {
+            catch(error) {
                 toast((error === null || error === void 0 ? void 0 : error.type) || i18n('Error.AnError'));
             }
         });
@@ -86,7 +86,7 @@ export class CommunityForumTab extends ForumTab {
             void unmuteCommunity(this.peerId.toChatId(), this.managers);
         };
         this.openEdit = () => __awaiter(this, void 0, void 0, function* () {
-            if (!(yield this.canEditCommunity())) {
+            if(!(yield this.canEditCommunity())) {
                 return;
             }
             appSidebarLeft.createTab(AppEditCommunityTab).open({
@@ -118,7 +118,7 @@ export class CommunityForumTab extends ForumTab {
             createEffect(() => {
                 const currentDialog = communityDialog();
                 hadCommunityDialog || (hadCommunityDialog = !!currentDialog);
-                if (!this.membershipCloseRequested &&
+                if(!this.membershipCloseRequested &&
                     shouldCloseCommunityForum({
                         communityId,
                         community: community(),
@@ -170,7 +170,7 @@ export class CommunityForumTab extends ForumTab {
     }
     asyncInit() {
         const _super = Object.create(null, {
-            asyncInit: { get: () => super.asyncInit }
+            asyncInit: {get: () => super.asyncInit}
         });
         return __awaiter(this, void 0, void 0, function* () {
             yield _super.asyncInit.call(this);

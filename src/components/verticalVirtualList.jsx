@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount, createSelector, createMemo, For, Show, createComputed, on, untrack } from 'solid-js';
+import {createSignal, onCleanup, onMount, createSelector, createMemo, For, Show, createComputed, on, untrack} from 'solid-js';
 import createAnimatedValue from '@helpers/solid/createAnimatedValue';
 import ListenerSetter from '@helpers/listenerSetter';
 import useElementSize from '@hooks/useElementSize';
@@ -53,7 +53,7 @@ const VerticalVirtualList = (props) => {
  * For example when a new chat appears on top, and we have some scroll, prevent all the chats from viewport
  * moving at the same time
  */
-function useShouldAnimate({ list, scrollAmount, hostHeight, itemHeight, onScrollShift }) {
+function useShouldAnimate({list, scrollAmount, hostHeight, itemHeight, onScrollShift}) {
     const [shouldAnimate, setShouldAnimate] = createSignal(true);
     const isActuallyVisible = createSelector(() => [scrollAmount(), hostHeight(), itemHeight()], (idx, [scrollAmount, hostHeight, itemHeight]) => ((idx + 1) * itemHeight >= scrollAmount &&
         idx * itemHeight <= scrollAmount + hostHeight));
@@ -63,29 +63,29 @@ function useShouldAnimate({ list, scrollAmount, hostHeight, itemHeight, onScroll
         const visiblePrevAndNow = Array.from(new Set([...visibleNow, ...visiblePrev]));
         let allChangedTheSameAmount = true;
         let prevDiff;
-        for (const item of visiblePrevAndNow) {
+        for(const item of visiblePrevAndNow) {
             const prevIdx = prev.indexOf(item);
             const currentIdx = current.indexOf(item);
-            if (prevIdx === -1 || currentIdx === -1) {
+            if(prevIdx === -1 || currentIdx === -1) {
                 allChangedTheSameAmount = false;
                 break;
             }
             const diff = prevIdx - currentIdx;
-            if (typeof prevDiff === 'undefined') {
+            if(typeof prevDiff === 'undefined') {
                 prevDiff = diff;
                 continue;
             }
-            if (prevDiff !== diff) {
+            if(prevDiff !== diff) {
                 allChangedTheSameAmount = false;
                 break;
             }
         }
-        if (!visiblePrevAndNow.length) {
+        if(!visiblePrevAndNow.length) {
             allChangedTheSameAmount = false;
             prevDiff = 0;
         }
         setShouldAnimate(!allChangedTheSameAmount);
-        if (allChangedTheSameAmount) {
+        if(allChangedTheSameAmount) {
             onScrollShift(prevDiff * itemHeight());
         }
         return current;

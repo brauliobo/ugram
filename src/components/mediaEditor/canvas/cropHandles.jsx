@@ -1,18 +1,18 @@
 import _getConvenientPositioning from '@components/mediaEditor/canvas/getConvenientPositioning';
-import { useCropOffset } from '@components/mediaEditor/canvas/useCropOffset';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
-import { snapToViewport } from '@components/mediaEditor/utils';
+import {useCropOffset} from '@components/mediaEditor/canvas/useCropOffset';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
+import {snapToViewport} from '@components/mediaEditor/utils';
 import SwipeHandler from '@components/swipeHandler';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { animateValue } from '@helpers/animateValue';
-import { lerp, lerpArray } from '@helpers/lerp';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {animateValue} from '@helpers/animateValue';
+import {lerp, lerpArray} from '@helpers/lerp';
 import throttle from '@helpers/schedulers/throttle';
-import { withCurrentOwner } from '@helpers/solid/withCurrentOwner';
-import { batch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js';
-import { modifyMutable, produce } from 'solid-js/store';
+import {withCurrentOwner} from '@helpers/solid/withCurrentOwner';
+import {batch, createEffect, createMemo, createSignal, on, onCleanup, onMount} from 'solid-js';
+import {modifyMutable, produce} from 'solid-js/store';
 const MAX_SCALE = 20;
 export default function CropHandles() {
-    const { editorState, mediaState, isEditingForAvatar, isEditingForumAvatar } = useMediaEditorContext();
+    const {editorState, mediaState, isEditingForAvatar, isEditingForumAvatar} = useMediaEditorContext();
     const isCropping = () => editorState.currentTab === 'crop';
     const cropOffset = useCropOffset();
     const [leftTop, setLeftTop] = createSignal([0, 0]);
@@ -31,7 +31,7 @@ export default function CropHandles() {
         };
     };
     createEffect(on(cropOffset, () => {
-        const { leftTop, size } = getNewLeftTopAndSize();
+        const {leftTop, size} = getNewLeftTopAndSize();
         setLeftTop(leftTop);
         setSize(size);
     }));
@@ -43,7 +43,7 @@ export default function CropHandles() {
         const initialSize = size();
         const targetDiff = [0, 0];
         const targetLeftTopDiff = [0, 0];
-        const { leftTop: targetLeftTop, size: targetSize } = getNewLeftTopAndSize();
+        const {leftTop: targetLeftTop, size: targetSize} = getNewLeftTopAndSize();
         cancelSizeAnimation === null || cancelSizeAnimation === void 0 ? void 0 : cancelSizeAnimation();
         cancelSizeAnimation = animateValue(0, 1, 200, (progress) => {
             batch(() => {
@@ -55,14 +55,14 @@ export default function CropHandles() {
         });
     }
     function resetSize() {
-        const { leftTop: targetLeftTop, size: targetSize } = getNewLeftTopAndSize();
+        const {leftTop: targetLeftTop, size: targetSize} = getNewLeftTopAndSize();
         batch(() => {
             setLeftTop(targetLeftTop);
             setSize(targetSize);
         });
     }
     createEffect(on(() => mediaState.currentImageRatio, (_, prev) => {
-        if (!prev)
+        if(!prev)
             resetSize();
         else
             resetSizeWithAnimation();
@@ -71,20 +71,20 @@ export default function CropHandles() {
     }));
     onMount(() => {
         const multipliers = [
-            { el: leftTopHandle, left: -1, top: -1 },
-            { el: rightTopHandle, left: 1, top: -1 },
-            { el: leftBottomHandle, left: -1, top: 1 },
-            { el: rightBottomHandle, left: 1, top: 1 },
-            { el: leftHandle, left: -1, top: 0 },
-            { el: topHandle, left: 0, top: -1 },
-            { el: rightHandle, left: 1, top: 0 },
-            { el: bottomHandle, left: 0, top: 1 }
+            {el: leftTopHandle, left: -1, top: -1},
+            {el: rightTopHandle, left: 1, top: -1},
+            {el: leftBottomHandle, left: -1, top: 1},
+            {el: rightBottomHandle, left: 1, top: 1},
+            {el: leftHandle, left: -1, top: 0},
+            {el: topHandle, left: 0, top: -1},
+            {el: rightHandle, left: 1, top: 0},
+            {el: bottomHandle, left: 0, top: 1}
         ];
         let boundDiff;
         let initialScale;
         let initialTranslation;
         let firstTarget;
-        const resizeSwipeHandlers = multipliers.map(({ el, left, top }) => {
+        const resizeSwipeHandlers = multipliers.map(({el, left, top}) => {
             return new SwipeHandler({
                 element: el,
                 setCursorTo: getOverlayRoot(),
@@ -95,16 +95,16 @@ export default function CropHandles() {
                     el.classList.add('media-editor__crop-handles-circle--anti-flicker');
                 },
                 onSwipe(xDiff, yDiff, e) {
-                    if (!firstTarget)
+                    if(!firstTarget)
                         firstTarget = e.target;
-                    if (firstTarget !== el)
+                    if(firstTarget !== el)
                         return;
                     const fixed = editorState.fixedImageRatioKey;
                     let ratio = mediaState.currentImageRatio;
-                    if (left < 0) {
+                    if(left < 0) {
                         ratio = -ratio;
                     }
-                    if (top < 0) {
+                    if(top < 0) {
                         ratio = -ratio;
                     }
                     const [w, h] = size();
@@ -112,11 +112,11 @@ export default function CropHandles() {
                     const minH = Math.min(h, (cropOffset().height / MAX_SCALE) * Math.min(MAX_SCALE, initialScale));
                     xDiff = Math.max(xDiff * left, minW - w) * left;
                     yDiff = Math.max(yDiff * top, minH - h) * top;
-                    if (fixed) {
-                        if (top === 0) {
+                    if(fixed) {
+                        if(top === 0) {
                             yDiff = xDiff / ratio;
                         }
-                        else if (left === 0) {
+                        else if(left === 0) {
                             xDiff = yDiff * ratio;
                         }
                         else {
@@ -125,10 +125,10 @@ export default function CropHandles() {
                             yDiff = (xd / ratio + yDiff) / 2;
                         }
                     }
-                    if (fixed && top === 0) {
+                    if(fixed && top === 0) {
                         setDiff([left * xDiff, yDiff]);
                     }
-                    else if (fixed && left === 0) {
+                    else if(fixed && left === 0) {
                         setDiff([xDiff, top * yDiff]);
                     }
                     else {
@@ -138,7 +138,7 @@ export default function CropHandles() {
                         fixed && left === 0 ? -xDiff / 2 : Number(left < 0) * xDiff,
                         fixed && top === 0 ? -yDiff / 2 : Number(top < 0) * yDiff
                     ]);
-                    const { cropMinX, cropMaxX, cropMinY, cropMaxY, imageMinX, imageMaxX, imageMinY, imageMaxY } = getConvenientPositioning({
+                    const {cropMinX, cropMaxX, cropMinY, cropMaxY, imageMinX, imageMaxX, imageMinY, imageMaxY} = getConvenientPositioning({
                         scale: initialScale,
                         rotation: mediaState.rotation,
                         translation: initialTranslation,
@@ -157,33 +157,33 @@ export default function CropHandles() {
                     const imageCenter = [imageMinX + halfImageWidth, imageMinY + halfImageHeight];
                     let additionalScaleX = 1;
                     let additionalScaleY = 1;
-                    if (imageMinX > cropMinX)
+                    if(imageMinX > cropMinX)
                         additionalScaleX *= 1 + ((imageCenter[0] - cropMinX) / halfImageWidth - 1) / 2;
-                    if (imageMaxX < cropMaxX)
+                    if(imageMaxX < cropMaxX)
                         additionalScaleX *= 1 + ((cropMaxX - imageCenter[0]) / halfImageWidth - 1) / 2;
-                    if (imageMinY > cropMinY)
+                    if(imageMinY > cropMinY)
                         additionalScaleY *= 1 + ((imageCenter[1] - cropMinY) / halfImageHeight - 1) / 2;
-                    if (imageMaxY < cropMaxY)
+                    if(imageMaxY < cropMaxY)
                         additionalScaleY *= 1 + ((cropMaxY - imageCenter[1]) / halfImageHeight - 1) / 2;
                     const additionalScale = Math.max(additionalScaleX, additionalScaleY);
-                    if (additionalScale > 1) {
+                    if(additionalScale > 1) {
                         mediaState.scale = initialScale * additionalScale;
                     }
                     let boundDiff = [0, 0];
-                    if (imageMinX > cropMinX)
+                    if(imageMinX > cropMinX)
                         boundDiff[0] += imageMinX - cropMinX;
-                    if (imageMaxX < cropMaxX)
+                    if(imageMaxX < cropMaxX)
                         boundDiff[0] += imageMaxX - cropMaxX;
-                    if (imageMinY > cropMinY)
+                    if(imageMinY > cropMinY)
                         boundDiff[1] += imageMinY - cropMinY;
-                    if (imageMaxY < cropMaxY)
+                    if(imageMaxY < cropMaxY)
                         boundDiff[1] += imageMaxY - cropMaxY;
                     const r = [Math.sin(mediaState.rotation), Math.cos(mediaState.rotation)];
                     boundDiff = [boundDiff[0] * r[1] - boundDiff[1] * r[0], boundDiff[1] * r[1] + boundDiff[0] * r[0]];
                     mediaState.translation = [initialTranslation[0] - boundDiff[0] / 2, initialTranslation[1] - boundDiff[1] / 2];
                 },
                 onReset() {
-                    if (firstTarget !== el)
+                    if(firstTarget !== el)
                         return (firstTarget = undefined);
                     firstTarget = undefined;
                     const newWidth = size()[0] + diff()[0], newHeight = size()[1] + diff()[1];
@@ -217,23 +217,23 @@ export default function CropHandles() {
                 editorState.isMoving = true;
             },
             onSwipe(xDiff, yDiff, e) {
-                if (!firstTarget)
+                if(!firstTarget)
                     firstTarget = e.target;
-                if (firstTarget !== cropArea)
+                if(firstTarget !== cropArea)
                     return;
-                const { cropMinX, cropMaxX, cropMinY, cropMaxY, imageMinX, imageMaxX, imageMinY, imageMaxY } = getConvenientPositioning({
+                const {cropMinX, cropMaxX, cropMinY, cropMaxY, imageMinX, imageMaxX, imageMinY, imageMaxY} = getConvenientPositioning({
                     scale: mediaState.scale,
                     rotation: mediaState.rotation,
                     translation: [initialTranslation[0] + xDiff, initialTranslation[1] + yDiff]
                 });
                 boundDiff = [0, 0];
-                if (imageMinX > cropMinX)
+                if(imageMinX > cropMinX)
                     boundDiff[0] = imageMinX - cropMinX;
-                if (imageMaxX < cropMaxX)
+                if(imageMaxX < cropMaxX)
                     boundDiff[0] = imageMaxX - cropMaxX;
-                if (imageMinY > cropMinY)
+                if(imageMinY > cropMinY)
                     boundDiff[1] = imageMinY - cropMinY;
-                if (imageMaxY < cropMaxY)
+                if(imageMaxY < cropMaxY)
                     boundDiff[1] = imageMaxY - cropMaxY;
                 const r = [Math.sin(mediaState.rotation), Math.cos(mediaState.rotation)];
                 boundDiff = [boundDiff[0] * r[1] - boundDiff[1] * r[0], boundDiff[1] * r[1] + boundDiff[0] * r[0]];
@@ -245,7 +245,7 @@ export default function CropHandles() {
                 boundDiff = [boundDiff[0] / resistance, boundDiff[1] / resistance];
             },
             onReset() {
-                if (firstTarget !== cropArea)
+                if(firstTarget !== cropArea)
                     return (firstTarget = undefined);
                 firstTarget = undefined;
                 const prevTranslation = mediaState.translation;
@@ -255,7 +255,7 @@ export default function CropHandles() {
             }
         });
         const wheelListener = (e) => {
-            if (!isCropping())
+            if(!isCropping())
                 return;
             e.preventDefault();
             zoomBy(e.deltaY);
@@ -268,7 +268,7 @@ export default function CropHandles() {
     });
     const zoomBy = throttle((delta) => {
         let zoomFactor = delta < 0 ? 0.9 : 1.1;
-        const { cropMinX, cropMaxX, cropMinY, cropMaxY, imageMinX, imageMaxX, imageMinY, imageMaxY } = getConvenientPositioning({
+        const {cropMinX, cropMaxX, cropMinY, cropMaxY, imageMinX, imageMaxX, imageMinY, imageMaxY} = getConvenientPositioning({
             scale: mediaState.scale * zoomFactor,
             rotation: mediaState.rotation,
             translation: mediaState.translation
@@ -276,13 +276,13 @@ export default function CropHandles() {
         const halfImageWidth = (imageMaxX - imageMinX) / 2, halfImageHeight = (imageMaxY - imageMinY) / 2;
         const imageCenter = [imageMinX + halfImageWidth, imageMinY + halfImageHeight];
         let additionalScale = 1;
-        if (imageMinX > cropMinX)
+        if(imageMinX > cropMinX)
             additionalScale = Math.max(additionalScale, (imageCenter[0] - cropMinX) / halfImageWidth);
-        if (imageMaxX < cropMaxX)
+        if(imageMaxX < cropMaxX)
             additionalScale = Math.max(additionalScale, (cropMaxX - imageCenter[0]) / halfImageWidth);
-        if (imageMinY > cropMinY)
+        if(imageMinY > cropMinY)
             additionalScale = Math.max(additionalScale, (imageCenter[1] - cropMinY) / halfImageHeight);
-        if (imageMaxY < cropMaxY)
+        if(imageMaxY < cropMaxY)
             additionalScale = Math.max(additionalScale, (cropMaxY - imageCenter[1]) / halfImageHeight);
         zoomFactor *= additionalScale;
         const targetScale = Math.min(MAX_SCALE, mediaState.scale * zoomFactor);
@@ -315,7 +315,7 @@ export default function CropHandles() {
     const height = createMemo(() => lerp(normalSpotlightPosition().height, cropSpotlightPosition().height, editorState.cropTabAnimationProgress));
     const spotlightId = `spotlight-${Math.random().toString(36).substring(2)}`;
     const cropSpotlightRoundness = createMemo(() => {
-        if (isEditingForAvatar) {
+        if(isEditingForAvatar) {
             return Math.min(width(), height()) / (isEditingForumAvatar ? 3 : 2);
         }
         return 0;
@@ -340,10 +340,10 @@ export default function CropHandles() {
             width: width() + 'px',
             height: height() + 'px'
         }}>
-        <div class="media-editor__crop-handles-line-h" style={{ top: '33%' }}/>
-        <div class="media-editor__crop-handles-line-h" style={{ top: '66%' }}/>
-        <div class="media-editor__crop-handles-line-v" style={{ left: '33%' }}/>
-        <div class="media-editor__crop-handles-line-v" style={{ left: '66%' }}/>
+        <div class="media-editor__crop-handles-line-h" style={{top: '33%'}}/>
+        <div class="media-editor__crop-handles-line-h" style={{top: '66%'}}/>
+        <div class="media-editor__crop-handles-line-v" style={{left: '33%'}}/>
+        <div class="media-editor__crop-handles-line-v" style={{left: '66%'}}/>
 
         <div ref={leftHandle} class="media-editor__crop-handles-side media-editor__crop-handles-side--w"/>
         <div ref={topHandle} class="media-editor__crop-handles-side media-editor__crop-handles-side--n"/>
@@ -359,7 +359,7 @@ export default function CropHandles() {
 }
 const SpotlightMask = (props) => {
     var _a, _b;
-    const { editorState } = useMediaEditorContext();
+    const {editorState} = useMediaEditorContext();
     return (<>
       <div class="media-editor__spotlight-background" style={{
             mask: `url(#${props.id})`

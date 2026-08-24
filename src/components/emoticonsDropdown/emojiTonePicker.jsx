@@ -1,10 +1,10 @@
 import cancelEvent from '@helpers/dom/cancelEvent';
 import clamp from '@helpers/number/clamp';
 import contextMenuController from '@helpers/contextMenuController';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { createRoot, For, onCleanup, onMount, Show } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {createRoot, For, onCleanup, onMount, Show} from 'solid-js';
+import {Portal} from 'solid-js/web';
 function EmojiTonePickerButton(props) {
     let button;
     const emojiElement = props.renderEmoji(props.emoji);
@@ -17,7 +17,7 @@ function EmojiTonePickerButton(props) {
         });
         onCleanup(detachClickEvent);
     });
-    return (<button ref={button} class="btn-icon emoji-tone-picker-button" classList={{ active: props.selected }} type="button" aria-label={props.emoji} aria-pressed={props.selected}>
+    return (<button ref={button} class="btn-icon emoji-tone-picker-button" classList={{active: props.selected}} type="button" aria-label={props.emoji} aria-pressed={props.selected}>
       {emojiElement}
     </button>);
 }
@@ -37,7 +37,7 @@ function EmojiTonePicker(props) {
       </div>
     </div>);
 }
-export default function showEmojiTonePicker({ event, variants, selectedTone, renderEmoji, onSelect }) {
+export default function showEmojiTonePicker({event, variants, selectedTone, renderEmoji, onSelect}) {
     cancelEvent(event);
     const overlayRoot = getOverlayRoot();
     const doc = overlayRoot.ownerDocument;
@@ -69,7 +69,7 @@ export default function showEmojiTonePicker({ event, variants, selectedTone, ren
             container.classList.add('is-visible');
         },
         cleanup: () => {
-            if (cleanupTimeout) {
+            if(cleanupTimeout) {
                 return;
             }
             container.classList.remove('is-visible');

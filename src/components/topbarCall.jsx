@@ -1,4 +1,4 @@
-import { createSignal, Show } from 'solid-js';
+import {createSignal, Show} from 'solid-js';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import ListenerSetter from '@helpers/listenerSetter';
 import replaceContent from '@helpers/dom/replaceContent';
@@ -9,7 +9,7 @@ import RTMP_STATE from '@lib/calls/rtmpState';
 import rootScope from '@lib/rootScope';
 import callsController from '@lib/calls/callsController';
 import groupCallsController from '@lib/calls/groupCallsController';
-import rtmpCallsController, { RtmpCallInstance } from '@lib/calls/rtmpCallsController';
+import rtmpCallsController, {RtmpCallInstance} from '@lib/calls/rtmpCallsController';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import CallInstance from '@lib/calls/callInstance';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -22,13 +22,13 @@ import GroupCallTitleElement from '@components/groupCall/title';
 import GroupCallDescriptionElement from '@components/groupCall/description';
 import CallDescriptionElement from '@components/call/description';
 import RtmpDescriptionElement from '@components/rtmp/description';
-import { AppMediaViewerRtmp } from '@components/mediaViewer/rtmp';
+import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
 import Button from '@components/buttonTsx';
-import { IconTsx } from '@components/iconTsx';
-import TopbarPlate, { createTopbarPlate } from '@components/chat/topbarPlate';
-import { StackedAvatarsTsx } from '@components/stackedAvatars';
+import {IconTsx} from '@components/iconTsx';
+import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
+import {StackedAvatarsTsx} from '@components/stackedAvatars';
 function convertCallStateToGroupState(state, isMuted) {
-    switch (state) {
+    switch(state) {
         case CALL_STATE.CLOSING:
         case CALL_STATE.CLOSED:
             return GROUP_CALL_STATE.CLOSED;
@@ -39,7 +39,7 @@ function convertCallStateToGroupState(state, isMuted) {
     }
 }
 function convertRtmpStateToGroupState(state) {
-    switch (state) {
+    switch(state) {
         case RTMP_STATE.CLOSED:
             return GROUP_CALL_STATE.CLOSED;
         case RTMP_STATE.CONNECTING:
@@ -82,7 +82,7 @@ export default function createTopbarCall(managers) {
     let rtmpDescription;
     let currentDescription;
     const ensureWidgets = () => {
-        if (groupCallTitle)
+        if(groupCallTitle)
             return;
         groupCallTitle = new GroupCallTitleElement(titleEl);
         groupCallDescription = new GroupCallDescriptionElement(statusEl, true);
@@ -90,17 +90,17 @@ export default function createTopbarCall(managers) {
         rtmpDescription = new RtmpDescriptionElement(statusEl, extraEl);
     };
     const setKindClasses = (inst) => {
-        for (const [name, ctor] of KIND_CLASSES) {
+        for(const [name, ctor] of KIND_CLASSES) {
             plate.container.classList.toggle(`is-${name}`, !!inst && inst instanceof ctor);
         }
     };
     const setStateClass = (state) => {
-        for (const [name, s] of STATE_CLASSES) {
+        for(const [name, s] of STATE_CLASSES) {
             plate.container.classList.toggle(`is-${name}`, state === s);
         }
     };
     const toggleActivity = (active) => {
-        if (!currentActivityName)
+        if(!currentActivityName)
             return;
         apiManagerProxy.invoke('toggleUninteruptableActivity', {
             activity: currentActivityName,
@@ -108,20 +108,20 @@ export default function createTopbarCall(managers) {
         });
     };
     const setTitle = (inst) => {
-        if (inst instanceof RtmpCallInstance) {
-            replaceContent(titleEl, new PeerTitle({ peerId: inst.peerId }).element);
+        if(inst instanceof RtmpCallInstance) {
+            replaceContent(titleEl, new PeerTitle({peerId: inst.peerId}).element);
         }
-        else if (inst instanceof GroupCallInstance) {
+        else if(inst instanceof GroupCallInstance) {
             groupCallTitle.update(inst);
         }
         else {
-            replaceContent(titleEl, new PeerTitle({ peerId: inst.interlocutorUserId.toPeerId() }).element);
+            replaceContent(titleEl, new PeerTitle({peerId: inst.interlocutorUserId.toPeerId()}).element);
         }
     };
     // Detach listeners + drop instance references — no DOM mutation. Used to
     // close out a finished call without disturbing the panel's visible state.
     const detachInstance = () => {
-        if (!instance())
+        if(!instance())
             return;
         setInstance(undefined);
         instanceListenerSetter === null || instanceListenerSetter === void 0 ? void 0 : instanceListenerSetter.removeAll();
@@ -134,13 +134,13 @@ export default function createTopbarCall(managers) {
     // instance is about to take over (so the user never sees the empty frame
     // between calls), NOT mid-hide-animation.
     const clearCurrentInstance = () => {
-        if (!instance() && !currentDescription)
+        if(!instance() && !currentDescription)
             return;
         titleEl === null || titleEl === void 0 ? void 0 : titleEl.replaceChildren();
         statusEl === null || statusEl === void 0 ? void 0 : statusEl.replaceChildren();
         extraEl === null || extraEl === void 0 ? void 0 : extraEl.replaceChildren();
         setAvatarPeers([]);
-        if (currentDescription) {
+        if(currentDescription) {
             currentDescription.detach();
             currentDescription = undefined;
         }
@@ -158,7 +158,7 @@ export default function createTopbarCall(managers) {
     // circle — better no avatars than one empty one.
     const refreshConferenceAvatars = (inst) => {
         void inst.participants.then((participants) => {
-            if (instance() !== inst)
+            if(instance() !== inst)
                 return; // instance changed while the fetch was in flight
             setAvatarPeers(Array.from(participants.keys()).filter(Boolean));
         }).catch(() => { });
@@ -168,20 +168,20 @@ export default function createTopbarCall(managers) {
         var _a;
         ensureWidgets();
         const isChangingInstance = instance() !== newInstance;
-        if (isChangingInstance) {
+        if(isChangingInstance) {
             clearCurrentInstance();
             setInstance(newInstance);
-            if (newInstance) {
+            if(newInstance) {
                 instanceListenerSetter = new ListenerSetter();
                 instanceListenerSetter.add(newInstance)('state', onState);
-                if (newInstance instanceof GroupCallInstance) {
+                if(newInstance instanceof GroupCallInstance) {
                     currentDescription = groupCallDescription;
                 }
-                else if (newInstance instanceof CallInstance) {
+                else if(newInstance instanceof CallInstance) {
                     currentDescription = callDescription;
                     instanceListenerSetter.add(newInstance)('muted', onState);
                 }
-                else if (newInstance instanceof RtmpCallInstance) {
+                else if(newInstance instanceof RtmpCallInstance) {
                     currentDescription = rtmpDescription;
                 }
                 setKindClasses(newInstance);
@@ -192,16 +192,16 @@ export default function createTopbarCall(managers) {
             undefined :
             !inst || inst.isMuted;
         let state;
-        if (!inst)
+        if(!inst)
             state = GROUP_CALL_STATE.CLOSED;
-        else if (inst instanceof GroupCallInstance)
+        else if(inst instanceof GroupCallInstance)
             state = inst.state;
-        else if (inst instanceof RtmpCallInstance)
+        else if(inst instanceof RtmpCallInstance)
             state = convertRtmpStateToGroupState(inst.state);
         else
             state = convertCallStateToGroupState(inst.connectionState, muted);
         const isClosed = state === GROUP_CALL_STATE.CLOSED;
-        if ((!document.body.classList.contains('is-calling') || isChangingInstance) || isClosed) {
+        if((!document.body.classList.contains('is-calling') || isChangingInstance) || isClosed) {
             const closingInstance = instance();
             SetTransition({
                 element: document.body,
@@ -216,14 +216,14 @@ export default function createTopbarCall(managers) {
                 // (inside the `isChangingInstance` branch), which fires while the
                 // panel is still off-screen.
                 onTransitionEnd: isClosed ? () => {
-                    if (instance() !== closingInstance)
+                    if(instance() !== closingInstance)
                         return;
                     setPlateHidden(true);
                     detachInstance();
                 } : undefined
             });
         }
-        if (isClosed) {
+        if(isClosed) {
             toggleActivity(false);
             return;
         }
@@ -232,8 +232,8 @@ export default function createTopbarCall(managers) {
         toggleActivity(true);
         setStateClass(state);
         setTitle(inst);
-        if (inst instanceof GroupCallInstance) {
-            if (inst.chatId) {
+        if(inst instanceof GroupCallInstance) {
+            if(inst.chatId) {
                 // Legacy voice chat bound to a chat — show the chat's avatar.
                 setAvatarPeers([inst.chatId.toPeerId(true)]);
             }
@@ -242,10 +242,10 @@ export default function createTopbarCall(managers) {
                 refreshConferenceAvatars(inst);
             }
         }
-        else if (inst instanceof CallInstance) {
+        else if(inst instanceof CallInstance) {
             setAvatarPeers([inst.interlocutorUserId.toPeerId()]);
         }
-        else if (inst instanceof RtmpCallInstance) {
+        else if(inst instanceof RtmpCallInstance) {
             setAvatarPeers([inst.peerId]);
         }
         currentDescription === null || currentDescription === void 0 ? void 0 : currentDescription.update(inst);
@@ -253,13 +253,13 @@ export default function createTopbarCall(managers) {
         setIsRtmp(inst instanceof RtmpCallInstance);
     };
     // ───────────────────────── Global listeners ─────────────────────────
-    listenerSetter.add(callsController)('instance', ({ instance: i }) => {
-        if (!instance()) {
+    listenerSetter.add(callsController)('instance', ({instance: i}) => {
+        if(!instance()) {
             updateInstance(i);
         }
     });
     listenerSetter.add(callsController)('accepting', (i) => {
-        if (instance() !== i) {
+        if(instance() !== i) {
             updateInstance(i);
         }
     });
@@ -272,14 +272,14 @@ export default function createTopbarCall(managers) {
         // GroupCall.id is `string | number` and comes back as a number for ids that
         // fit a JS safe integer — a strict `===` here silently misses every update,
         // freezing the topbar's participant count at its connect-time value.
-        if (i && String(i.id) === String(groupCall.id)) {
+        if(i && String(i.id) === String(groupCall.id)) {
             updateInstance(i);
         }
     });
     // Keep the conference avatar stack fresh as participants join/leave.
-    listenerSetter.add(rootScope)('group_call_participant', ({ groupCallId }) => {
+    listenerSetter.add(rootScope)('group_call_participant', ({groupCallId}) => {
         const i = instance();
-        if (i instanceof GroupCallInstance && !i.chatId && String(i.id) === String(groupCallId)) {
+        if(i instanceof GroupCallInstance && !i.chatId && String(i.id) === String(groupCallId)) {
             refreshConferenceAvatars(i);
         }
     });
@@ -289,18 +289,18 @@ export default function createTopbarCall(managers) {
     // ───────────────────────── Click handlers ─────────────────────────
     const throttledMuteClick = throttle(() => {
         const inst = instance();
-        if (inst && !(inst instanceof RtmpCallInstance)) {
+        if(inst && !(inst instanceof RtmpCallInstance)) {
             inst.toggleMuted();
         }
     }, 600, true);
     const onHangUp = () => {
         const inst = instance();
-        if (!inst)
+        if(!inst)
             return;
-        if (inst instanceof RtmpCallInstance) {
+        if(inst instanceof RtmpCallInstance) {
             rtmpCallsController.leaveCall();
         }
-        else if (inst instanceof GroupCallInstance) {
+        else if(inst instanceof GroupCallInstance) {
             inst.hangUp();
         }
         else {
@@ -309,19 +309,19 @@ export default function createTopbarCall(managers) {
     };
     const onPlateClick = () => {
         const inst = instance();
-        if (!inst)
+        if(!inst)
             return;
-        if (inst instanceof RtmpCallInstance) {
+        if(inst instanceof RtmpCallInstance) {
             AppMediaViewerRtmp.closeActivePip();
         }
-        else if (inst instanceof GroupCallInstance) {
-            if (PopupElement.getPopups(PopupGroupCall).length)
+        else if(inst instanceof GroupCallInstance) {
+            if(PopupElement.getPopups(PopupGroupCall).length)
                 return;
             PopupElement.createPopup(PopupGroupCall).show();
         }
-        else if (inst instanceof CallInstance) {
+        else if(inst instanceof CallInstance) {
             const popups = PopupElement.getPopups(PopupCall);
-            if (popups.find((popup) => popup.getCallInstance() === inst))
+            if(popups.find((popup) => popup.getCallInstance() === inst))
                 return;
             PopupElement.createPopup(PopupCall, inst).show();
         }
@@ -331,7 +331,7 @@ export default function createTopbarCall(managers) {
         modifier: 'call',
         height: 24,
         initiallyHidden: true,
-        render: ({ setHidden }) => {
+        render: ({setHidden}) => {
             setPlateHidden = setHidden;
             return (<TopbarPlate.Body onClick={onPlateClick} noRipple>
         <Show when={!isRtmp() && isMuted() !== undefined}>

@@ -1,6 +1,6 @@
-import { createRoot } from 'solid-js';
-import { render } from 'solid-js/web';
-export const renderComponent = ({ element, Component, props, middleware, HotReloadGuard }) => {
+import {createRoot} from 'solid-js';
+import {render} from 'solid-js/web';
+export const renderComponent = ({element, Component, props, middleware, HotReloadGuard}) => {
     const ToRender = HotReloadGuard ?
         () => <HotReloadGuard><Component {...(props || {})}/></HotReloadGuard> :
         () => <Component {...(props || {})}/>;

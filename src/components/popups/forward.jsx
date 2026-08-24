@@ -1,8 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -11,15 +11,15 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import flatten from '@helpers/array/flatten';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import showPickUserPopup from '@components/popups/pickUser';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { i18n, join } from '@lib/langPack';
-import { useAppConfig, useIsFrozen } from '@stores/appState';
-import { createMemo, createRoot, Show } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {i18n, join} from '@lib/langPack';
+import {useAppConfig, useIsFrozen} from '@stores/appState';
+import {createMemo, createRoot, Show} from 'solid-js';
+import {createStore} from 'solid-js/store';
 import Animated from '@helpers/solid/animations';
 import classNames from '@helpers/string/classNames';
 import InputFieldMessage from '@components/inputFieldMessage';
@@ -29,9 +29,9 @@ import ListenerSetter from '@helpers/listenerSetter';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import SendMenu from '@components/chat/sendContextMenu';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
-import { getMiddleware } from '@helpers/middleware';
-import { SEND_WHEN_ONLINE_TIMESTAMP } from '@appManagers/constants';
-import { getForwardFooterMode, getForwardSelectionPeerIds } from '@components/popups/forwardShareSelection';
+import {getMiddleware} from '@helpers/middleware';
+import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
+import {getForwardFooterMode, getForwardSelectionPeerIds} from '@components/popups/forwardShareSelection';
 function resolveChatRightsActions(peerIdMids) {
     return __awaiter(this, void 0, void 0, function* () {
         const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
@@ -43,13 +43,13 @@ function resolveChatRightsActions(peerIdMids) {
         const messages = yield Promise.all(flatten(messagesPromises));
         const actions = new Set();
         messages.forEach((message) => {
-            if (!message) {
+            if(!message) {
                 return;
             }
             const media = getMediaFromMessage(message);
             let action;
-            if (!media) {
-                if (message.viaBotId) {
+            if(!media) {
+                if(message.viaBotId) {
                     action = 'send_inline';
                 }
                 else {
@@ -57,17 +57,17 @@ function resolveChatRightsActions(peerIdMids) {
                 }
             }
             else {
-                if (media._ === 'webPage') {
+                if(media._ === 'webPage') {
                     action = 'embed_links';
                 }
-                else if (media._ === 'photo') {
+                else if(media._ === 'photo') {
                     action = 'send_photos';
                 }
-                else if (media._ === 'game') {
+                else if(media._ === 'game') {
                     action = 'send_games';
                 }
                 else {
-                    switch (media.type) {
+                    switch(media.type) {
                         case 'audio':
                             action = 'send_audios';
                             break;
@@ -92,7 +92,7 @@ function resolveChatRightsActions(peerIdMids) {
                     }
                 }
             }
-            if (action) {
+            if(action) {
                 actions.add(action);
             }
         });
@@ -105,12 +105,12 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
         // Keep the positional argument for callers that pass an onClose callback.
         void noTopics;
         const chatRightsActions = peerIdMids ? yield resolveChatRightsActions(peerIdMids) : [];
-        if (!chatRightsActions.length) {
+        if(!chatRightsActions.length) {
             chatRightsActions.push('send_plain');
         }
         let canCopyLink = false, messageCount = 0;
-        if (peerIdMids) {
-            for (const fromPeerId in peerIdMids) {
+        if(peerIdMids) {
+            for(const fromPeerId in peerIdMids) {
                 const mids = peerIdMids[fromPeerId];
                 messageCount += mids.length;
             }
@@ -120,7 +120,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             const firstMessage = yield rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId, mid);
             canCopyLink = !!((_a = firstMessage === null || firstMessage === void 0 ? void 0 : firstMessage.pFlags) === null || _a === void 0 ? void 0 : _a.post);
         }
-        const { message_length_max: MAX_MESSAGE_LENGTH } = yield rootScope.managers.apiManager.getConfig();
+        const {message_length_max: MAX_MESSAGE_LENGTH} = yield rootScope.managers.apiManager.getConfig();
         const listenerSetter = new ListenerSetter();
         const sendMenuMiddleware = getMiddleware();
         let sendMenu;
@@ -141,7 +141,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             });
             const messageMsgCount = createMemo(() => {
                 const len = store.messageLength;
-                if (!len)
+                if(!len)
                     return 0;
                 return Math.max(1, Math.ceil(len / MAX_MESSAGE_LENGTH));
             });
@@ -150,21 +150,21 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 var _a;
                 store.starsTick;
                 const msgs = totalMessages();
-                if (!msgs)
+                if(!msgs)
                     return 0;
                 const map = (_a = handle === null || handle === void 0 ? void 0 : handle.selector) === null || _a === void 0 ? void 0 : _a.starsAmountByPeer;
-                if (!map)
+                if(!map)
                     return 0;
                 const peers = store.selectedPeers;
-                if (!peers.length)
+                if(!peers.length)
                     return 0;
                 let sum = 0;
-                for (const peerId of peers) {
+                for(const peerId of peers) {
                     sum += (map.get(peerId) || 0) * msgs;
                 }
                 return sum;
             });
-            return { store, set, totalStars };
+            return {store, set, totalStars};
         });
         const handleCopyLink = () => __awaiter(this, void 0, void 0, function* () {
             const fromPeerIdStr = Object.keys(peerIdMids)[0];
@@ -173,26 +173,26 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             const username = yield rootScope.managers.appPeersManager.getPeerUsername(fromPeerId);
             const msgId = getServerMessageId(mid);
             let url = 'https://t.me/';
-            if (username) {
+            if(username) {
                 url += username + '/' + msgId;
             }
             else {
                 url += 'c/' + fromPeerId.toChatId() + '/' + msgId;
             }
             copyTextToClipboard(url);
-            toastNew({ langPackKey: 'LinkCopied' });
+            toastNew({langPackKey: 'LinkCopied'});
             handle.hide();
         });
-        const processSingle = (_a, openChat_1) => __awaiter(this, [_a, openChat_1], void 0, function* ({ peerId, threadId, monoforumThreadId }, openChat) {
-            if (_onSelect) {
+        const processSingle = (_a, openChat_1) => __awaiter(this, [_a, openChat_1], void 0, function* ({peerId, threadId, monoforumThreadId}, openChat) {
+            if(_onSelect) {
                 const res = _onSelect(peerId, threadId);
-                if (res instanceof Promise) {
+                if(res instanceof Promise) {
                     yield res;
                 }
             }
             let success;
-            if (openChat) {
-                yield appImManager.setInnerPeer({ peerId, threadId, monoforumThreadId });
+            if(openChat) {
+                yield appImManager.setInnerPeer({peerId, threadId, monoforumThreadId});
                 appImManager.chat.input.initMessagesForward(peerIdMids);
             }
             else {
@@ -218,7 +218,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
         });
         const updateSendMenuPeerParams = () => {
             var _a, _b, _c;
-            if (!sendMenu)
+            if(!sendMenu)
                 return;
             const peerIds = getForwardSelectionPeerIds((_a = handle === null || handle === void 0 ? void 0 : handle.getSelected()) !== null && _a !== void 0 ? _a : []);
             const allSelf = peerIds.length > 0 && peerIds.every((p) => p === rootScope.myId);
@@ -227,15 +227,15 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 ((_b = peerIds.find((p) => p !== rootScope.myId)) !== null && _b !== void 0 ? _b : rootScope.myId);
             const map = (_c = handle === null || handle === void 0 ? void 0 : handle.selector) === null || _c === void 0 ? void 0 : _c.starsAmountByPeer;
             const isPaid = map ? peerIds.some((p) => (map.get(p) || 0) > 0) : false;
-            sendMenu.setPeerParams({ peerId, isPaid });
+            sendMenu.setPeerParams({peerId, isPaid});
         };
         const setupSendMenu = (btn) => {
-            if (!btn)
+            if(!btn)
                 return;
             sendMenuElement === null || sendMenuElement === void 0 ? void 0 : sendMenuElement.remove();
             sendMenuElement = undefined;
             sendMenuMiddleware.clean();
-            if (!popupContainerEl)
+            if(!popupContainerEl)
                 return;
             sendMenu = new SendMenu({
                 onSilentClick: () => {
@@ -262,16 +262,16 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 canSendWhenOnline: () => __awaiter(this, void 0, void 0, function* () {
                     var _a, _b, _c;
                     const peerIds = getForwardSelectionPeerIds((_a = handle === null || handle === void 0 ? void 0 : handle.getSelected()) !== null && _a !== void 0 ? _a : []);
-                    if (peerIds.length !== 1)
+                    if(peerIds.length !== 1)
                         return false;
                     const peerId = peerIds[0];
-                    if (peerId === rootScope.myId || !peerId.isUser())
+                    if(peerId === rootScope.myId || !peerId.isUser())
                         return false;
-                    if (!(yield rootScope.managers.appUsersManager.isUserOnlineVisible(peerId.toUserId()))) {
+                    if(!(yield rootScope.managers.appUsersManager.isUserOnlineVisible(peerId.toUserId()))) {
                         return false;
                     }
                     const user = yield rootScope.managers.appUsersManager.getUser(peerId.toUserId());
-                    if ((_b = user === null || user === void 0 ? void 0 : user.pFlags) === null || _b === void 0 ? void 0 : _b.bot)
+                    if((_b = user === null || user === void 0 ? void 0 : user.pFlags) === null || _b === void 0 ? void 0 : _b.bot)
                         return false;
                     return ((_c = user === null || user === void 0 ? void 0 : user.status) === null || _c === void 0 ? void 0 : _c._) !== 'userStatusOnline';
                 }),
@@ -296,7 +296,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             scheduleRepeatPeriod = undefined;
         };
         let onSelect;
-        if (!peerIdMids && _onSelect) {
+        if(!peerIdMids && _onSelect) {
             onSelect = (chosen) => _onSelect(chosen[0].peerId, chosen[0].threadId);
         }
         else {
@@ -307,21 +307,21 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                     chosen[0].peerId === rootScope.myId &&
                     !starsState.store.messageLength;
                 const openChat = chosen.length === 1 && !finalizingThroughButton && !isSavedMessagesNoText;
-                for (const item of chosen) {
+                for(const item of chosen) {
                     const success = yield processSingle(item, openChat);
-                    if (success) {
+                    if(success) {
                         sentToPeerIds.add(item.peerId);
                         succeeded.push(item);
                     }
                 }
-                if (sentToPeerIds.size === 1 && [...sentToPeerIds.values()][0] === rootScope.myId) {
+                if(sentToPeerIds.size === 1 && [...sentToPeerIds.values()][0] === rootScope.myId) {
                     toastNew({
                         langPackKey: messageCount > 1 ? 'FwdMessagesToSavedMessages' : 'FwdMessageToSavedMessages'
                     });
                 }
-                else if (sentToPeerIds.size) {
+                else if(sentToPeerIds.size) {
                     const peerTitles = sentToPeerIds.size <= 3 ? yield Promise.all(Array.from(sentToPeerIds).map((peerId) => {
-                        return wrapPeerTitle({ peerId, dialog: true });
+                        return wrapPeerTitle({peerId, dialog: true});
                     })) : [];
                     const boldPeerTitles = peerTitles.map((element) => {
                         const b = document.createElement('b');
@@ -334,21 +334,21 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                     });
                 }
                 // * deselect failed
-                if (!openChat && succeeded.length !== chosen.length) {
-                    handle.selector.removeBatch(succeeded.map(({ key }) => key));
+                if(!openChat && succeeded.length !== chosen.length) {
+                    handle.selector.removeBatch(succeeded.map(({key}) => key));
                     throw new Error();
                 }
             });
         }
         let btnRef, inputField, popupContainerEl;
-        handle = showPickUserPopup(Object.assign(Object.assign({ peerType: ['dialogs', 'contacts'], containerProps: { ref: (el) => popupContainerEl = el }, onSelect, onChange: () => {
+        handle = showPickUserPopup(Object.assign(Object.assign({peerType: ['dialogs', 'contacts'], containerProps: {ref: (el) => popupContainerEl = el}, onSelect, onChange: () => {
                 const peerIds = getForwardSelectionPeerIds(handle.getSelected());
                 starsState.set('selectedPeers', peerIds);
                 updateSendMenuPeerParams();
             }, onSelectionChange: (selected) => {
                 starsState.set('selectedPeers', getForwardSelectionPeerIds(selected));
                 updateSendMenuPeerParams();
-            }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: true, showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: IS_TOUCH_SUPPORTED, recipientGrid: !IS_TOUCH_SUPPORTED }, (useIsFrozen() && {
+            }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: true, showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: IS_TOUCH_SUPPORTED, recipientGrid: !IS_TOUCH_SUPPORTED}, (useIsFrozen() && {
             getMoreCustom: () => __awaiter(this, void 0, void 0, function* () {
                 const appConfig = useAppConfig();
                 const peer = yield rootScope.managers.appUsersManager.resolveUsername(appConfig.freeze_appeal_url.split('/').pop());
@@ -360,7 +360,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             peerType: ['custom'],
             noSearch: true,
             headerLangPackKey: 'Forward'
-        })), { footer: () => {
+        })), {footer: () => {
                 const hasMessage = () => !!starsState.store.messageLength;
                 const hasSelection = () => !!starsState.store.selectedPeers.length;
                 const footerMode = () => getForwardFooterMode({
@@ -396,8 +396,8 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 starsStateDispose === null || starsStateDispose === void 0 ? void 0 : starsStateDispose();
                 handle.selector && (handle.selector.onStarsAmountUpdate = undefined);
                 onClose === null || onClose === void 0 ? void 0 : onClose();
-            }, btnConfirmOnEnter: () => btnRef }));
-        if (handle.selector) {
+            }, btnConfirmOnEnter: () => btnRef}));
+        if(handle.selector) {
             handle.selector.onStarsAmountUpdate = () => {
                 starsState.set('starsTick', (t) => t + 1);
             };

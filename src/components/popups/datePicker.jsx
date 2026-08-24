@@ -1,24 +1,24 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import PopupElement, { createPopup } from '@components/popups/indexTsx';
-import { batch, createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import PopupElement, {createPopup} from '@components/popups/indexTsx';
+import {batch, createEffect, createMemo, createSignal, For, onCleanup, onMount, Show} from 'solid-js';
 import classNames from '@helpers/string/classNames';
 import mediaSizes from '@helpers/mediaSizes';
-import I18n, { i18n } from '@lib/langPack';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
+import I18n, {i18n} from '@lib/langPack';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
 import InputField from '@components/inputField';
 import rootScope from '@lib/rootScope';
 import ListenerSetter from '@helpers/listenerSetter';
-import { formatTime, earliestSelectableMinuteMs } from '@helpers/date';
+import {formatTime, earliestSelectableMinuteMs} from '@helpers/date';
 import suggestPostStyles from '@components/chat/suggestPostPopup/styles.module.scss';
-import { wrapReplyMedia } from '@components/chat/replyContainer';
+import {wrapReplyMedia} from '@components/chat/replyContainer';
 import createMiddleware from '@helpers/solid/createMiddleware';
 const MILLIS_IN_MINUTE = 60 * 1000;
 // Layout constants — keep in sync with _datePicker.scss
@@ -37,7 +37,7 @@ const getMaxScheduleDate = () => {
 };
 const checkDate = (date, addMinutes) => {
     const ret = date.getTime() > getMaxScheduleDate().getTime() ? new Date() : date;
-    if (addMinutes) {
+    if(addMinutes) {
         ret.setMinutes(ret.getMinutes() + addMinutes);
     }
     return ret;
@@ -54,19 +54,19 @@ const dayKeyFromTimestamp = (ts) => {
 let weekendDaysCache;
 function getWeekendDays() {
     var _a;
-    if (weekendDaysCache)
+    if(weekendDaysCache)
         return weekendDaysCache;
     try {
         const langCode = ((_a = I18n.getLastRequestedLangCode) === null || _a === void 0 ? void 0 : _a.call(I18n)) || 'en';
         const locale = new Intl.Locale(langCode);
         const info = typeof locale.getWeekInfo === 'function' ? locale.getWeekInfo() : locale.weekInfo;
-        if (info && Array.isArray(info.weekend)) {
+        if(info && Array.isArray(info.weekend)) {
             // Intl spec: 1=Mon ... 7=Sun. Map to JS getDay(): 7→0 (Sunday), others unchanged.
             weekendDaysCache = new Set(info.weekend.map((d) => d % 7));
             return weekendDaysCache;
         }
     }
-    catch (_b) { }
+    catch(_b) { }
     weekendDaysCache = new Set([0, 6]);
     return weekendDaysCache;
 }
@@ -78,14 +78,14 @@ export default function showDatePickerPopup(opts) {
     const maxDate = opts.maxDate || (opts.withTime ? getMaxScheduleDate() : new Date());
     maxDate.setHours(0, 0, 0, 0);
     const initDate = checkDate(opts.initDate, opts.addMinutes ? 10 : undefined);
-    if (initDate < minDate) {
+    if(initDate < minDate) {
         initDate.setFullYear(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
     }
-    if (opts.minTimeDate) {
+    if(opts.minTimeDate) {
         // Seed the inputs no lower than the earliest selectable minute, so the popup
         // opens with Confirm enabled (the current minute's :00 may already be past).
         const minInit = earliestSelectableMinuteMs(opts.minTimeDate.getTime(), Date.now());
-        if (initDate.getTime() < minInit)
+        if(initDate.getTime() < minInit)
             initDate.setTime(minInit);
     }
     const initHours = initDate.getHours();
@@ -134,21 +134,21 @@ export default function showDatePickerPopup(opts) {
         // Time inputs (kept imperative — InputField is a legacy DOM construction helper)
         let hoursInputField;
         let minutesInputField;
-        if (opts.withTime) {
-            hoursInputField = new InputField({ plainText: true });
-            minutesInputField = new InputField({ plainText: true });
+        if(opts.withTime) {
+            hoursInputField = new InputField({plainText: true});
+            minutesInputField = new InputField({plainText: true});
             hoursInputField.setValueSilently(hoursValue());
             minutesInputField.setValueSilently(minutesValue());
             const handleTimeInput = (max, inputField, setStateValue, onInput, onOverflow) => {
                 const maxString = '' + max;
                 listenerSetter.add(inputField.input)('input', () => {
                     let value = inputField.value.replace(/\D/g, '');
-                    if (value.length > 2) {
+                    if(value.length > 2) {
                         value = value.slice(0, 2);
                     }
                     else {
-                        if ((value.length === 1 && +value[0] > +maxString[0]) || (value.length === 2 && +value > max)) {
-                            if (value.length === 2 && onOverflow) {
+                        if((value.length === 1 && +value[0] > +maxString[0]) || (value.length === 2 && +value > max)) {
+                            if(value.length === 2 && onOverflow) {
                                 onOverflow(+value[1]);
                             }
                             value = '0' + value[0];
@@ -160,7 +160,7 @@ export default function showDatePickerPopup(opts) {
                 });
             };
             handleTimeInput(23, hoursInputField, setHoursValue, (length) => {
-                if (length === 2)
+                if(length === 2)
                     minutesInputField.input.focus();
             }, (number) => {
                 const next = (number + minutesInputField.value).slice(0, 2);
@@ -168,7 +168,7 @@ export default function showDatePickerPopup(opts) {
                 setMinutesValue(next);
             });
             handleTimeInput(59, minutesInputField, setMinutesValue, (length) => {
-                if (!length)
+                if(!length)
                     hoursInputField.input.focus();
             });
         }
@@ -180,7 +180,7 @@ export default function showDatePickerPopup(opts) {
             const list = [];
             const cursor = new Date(minMonth);
             let runningOffset = 0;
-            while (cursor <= maxMonth) {
+            while(cursor <= maxMonth) {
                 const cells = buildMonthCells(cursor);
                 const rows = Math.ceil(cells.length / 7);
                 // row-gap only sits BETWEEN rows in the grid (not above the first row),
@@ -211,10 +211,10 @@ export default function showDatePickerPopup(opts) {
             const monthKeyStr = monthKey(firstDate);
             // Leading padding (Mon-first week). Sunday=0 ⇒ 6 leading; Mon=1 ⇒ 0; etc.
             let leading = firstDate.getDay() - 1;
-            if (leading === -1)
+            if(leading === -1)
                 leading = 6;
-            for (let i = 0; i < leading; ++i) {
-                cells.push({ kind: 'spacer', key: `${monthKeyStr}-pre-${i}` });
+            for(let i = 0; i < leading; ++i) {
+                cells.push({kind: 'spacer', key: `${monthKeyStr}-pre-${i}`});
             }
             // Days of the month.
             const dayCursor = new Date(firstDate);
@@ -226,12 +226,12 @@ export default function showDatePickerPopup(opts) {
                     disabled: dayCursor < minDate || dayCursor > maxDate
                 });
                 dayCursor.setDate(dayCursor.getDate() + 1);
-            } while (dayCursor.getDate() !== 1);
+            } while(dayCursor.getDate() !== 1);
             // Trailing padding to complete the final week row.
             const remainder = cells.length % 7;
-            if (remainder) {
-                for (let i = remainder; i < 7; ++i) {
-                    cells.push({ kind: 'spacer', key: `${monthKeyStr}-post-${i}` });
+            if(remainder) {
+                for(let i = remainder; i < 7; ++i) {
+                    cells.push({kind: 'spacer', key: `${monthKeyStr}-post-${i}`});
                 }
             }
             return cells;
@@ -245,11 +245,11 @@ export default function showDatePickerPopup(opts) {
             const top = scrollTop();
             const bottom = top + Math.max(viewportHeight(), CELL_HEIGHT * 6);
             const result = [];
-            for (const section of monthSections) {
+            for(const section of monthSections) {
                 const sectionBottom = section.offset + section.height;
-                if (sectionBottom < top - SCROLL_BUFFER_PX)
+                if(sectionBottom < top - SCROLL_BUFFER_PX)
                     continue;
-                if (section.offset > bottom + SCROLL_BUFFER_PX)
+                if(section.offset > bottom + SCROLL_BUFFER_PX)
                     break;
                 result.push(section);
             }
@@ -265,14 +265,14 @@ export default function showDatePickerPopup(opts) {
         // INSIDE the second-to-last month — so the title would show that month and
         // the up arrow would skip ahead by two.
         const topMostSection = createMemo(() => {
-            if (!monthSections.length)
+            if(!monthSections.length)
                 return undefined;
             const top = scrollTop();
             const vh = viewportHeight();
             // Fall back to top-of-viewport while we don't have a measured height yet.
             const probe = vh > 0 ? top + vh / 2 : top + 1;
-            for (const m of monthSections) {
-                if (m.offset + m.height > probe)
+            for(const m of monthSections) {
+                if(m.offset + m.height > probe)
                     return m;
             }
             return monthSections[monthSections.length - 1];
@@ -289,7 +289,7 @@ export default function showDatePickerPopup(opts) {
             return !top || top.key === ((_a = monthSections[monthSections.length - 1]) === null || _a === void 0 ? void 0 : _a.key);
         });
         function scrollToSection(section, smooth = true) {
-            if (!scrollableHostRef)
+            if(!scrollableHostRef)
                 return;
             // Use the host element directly — Scrollable's setScrollPositionSilently
             // would suppress the scroll event we need to update reactive state.
@@ -300,26 +300,26 @@ export default function showDatePickerPopup(opts) {
         }
         function onPrev() {
             const top = topMostSection();
-            if (!top)
+            if(!top)
                 return;
             const idx = monthSections.indexOf(top);
-            if (idx > 0)
+            if(idx > 0)
                 scrollToSection(monthSections[idx - 1]);
         }
         function onNext() {
             const top = topMostSection();
-            if (!top)
+            if(!top)
                 return;
             const idx = monthSections.indexOf(top);
-            if (idx < monthSections.length - 1)
+            if(idx < monthSections.length - 1)
                 scrollToSection(monthSections[idx + 1]);
         }
         function fetchMonthMedia(section) {
             return __awaiter(this, void 0, void 0, function* () {
                 var _a;
-                if (!opts.peerId)
+                if(!opts.peerId)
                     return;
-                if (requestedMonths.has(section.key))
+                if(requestedMonths.has(section.key))
                     return;
                 requestedMonths.add(section.key);
                 // Last day of the section's month (server returns messages ≤ offset_date).
@@ -331,28 +331,28 @@ export default function showDatePickerPopup(opts) {
                     const result = yield rootScope.managers.appMessagesManager.getSearchResultsCalendar({
                         peerId: opts.peerId,
                         threadId: opts.threadId,
-                        filter: { _: opts.mediaFilter || 'inputMessagesFilterPhotoVideo' },
+                        filter: {_: opts.mediaFilter || 'inputMessagesFilterPhotoVideo'},
                         offsetDate: Math.floor(lastDay.getTime() / 1000)
                     });
-                    if (!((_a = result.messages) === null || _a === void 0 ? void 0 : _a.length))
+                    if(!((_a = result.messages) === null || _a === void 0 ? void 0 : _a.length))
                         return;
                     const next = new Map(mediaByDay());
                     let added = 0;
-                    for (const message of result.messages) {
-                        if (message._ !== 'message')
+                    for(const message of result.messages) {
+                        if(message._ !== 'message')
                             continue;
-                        if (!message.media)
+                        if(!message.media)
                             continue;
                         const key = dayKeyFromTimestamp(message.date * 1000);
-                        if (!next.has(key)) {
+                        if(!next.has(key)) {
                             next.set(key, message);
                             ++added;
                         }
                     }
-                    if (added)
+                    if(added)
                         setMediaByDay(next);
                 }
-                catch (err) {
+                catch(err) {
                     // Swallow — the calendar still works without thumbnails.
                     // Re-mark as not-requested so a later visit may retry.
                     requestedMonths.delete(section.key);
@@ -361,11 +361,11 @@ export default function showDatePickerPopup(opts) {
         }
         // Kick off media fetches for any visible section we haven't requested yet.
         createEffect(() => {
-            if (!opts.peerId)
+            if(!opts.peerId)
                 return;
             const sections = visibleSections();
-            for (const section of sections) {
-                if (!requestedMonths.has(section.key)) {
+            for(const section of sections) {
+                if(!requestedMonths.has(section.key)) {
                     fetchMonthMedia(section);
                 }
             }
@@ -373,17 +373,17 @@ export default function showDatePickerPopup(opts) {
         // ─── selected day count (multi-select only) ───────────────────────────
         const selectedDayCount = createMemo(() => {
             const start = selectionStart();
-            if (!start)
+            if(!start)
                 return 0;
             const end = selectionEnd();
-            if (!end)
+            if(!end)
                 return 1;
             const ms = end.getTime() - start.getTime();
             return Math.round(ms / (24 * 60 * 60 * 1000)) + 1;
         });
         // ─── title (month name, or "N days selected" when multi-select active) ─
         const monthTitleEl = createMemo(() => {
-            if (multiSelectActive() && selectedDayCount() > 0) {
+            if(multiSelectActive() && selectedDayCount() > 0) {
                 return i18n('Calendar.SelectedDays', [selectedDayCount()]);
             }
             const section = topMostSection();
@@ -404,12 +404,12 @@ export default function showDatePickerPopup(opts) {
         const weekdayInfo = (() => {
             const cursor = new Date();
             const day = cursor.getDay();
-            if (day !== 1)
+            if(day !== 1)
                 cursor.setHours(-24 * (day - 1));
             const out = [];
-            for (let i = 0; i < 7; ++i) {
+            for(let i = 0; i < 7; ++i) {
                 out.push({
-                    name: new I18n.IntlDateElement({ date: cursor, options: { weekday: 'narrow' } }).element.textContent,
+                    name: new I18n.IntlDateElement({date: cursor, options: {weekday: 'narrow'}}).element.textContent,
                     weekend: isWeekend(cursor)
                 });
                 cursor.setDate(cursor.getDate() + 1);
@@ -421,21 +421,21 @@ export default function showDatePickerPopup(opts) {
         // action explicitly opts into it (e.g. Clear History in chat).
         const confirmColor = createMemo(() => {
             var _a;
-            if (multiSelectActive() && ((_a = opts.multiSelectAction) === null || _a === void 0 ? void 0 : _a.isDanger))
+            if(multiSelectActive() && ((_a = opts.multiSelectAction) === null || _a === void 0 ? void 0 : _a.isDanger))
                 return 'danger';
             return 'primary';
         });
         const confirmLabel = createMemo(() => {
             var _a, _b;
-            if (multiSelectActive() && opts.multiSelectAction) {
+            if(multiSelectActive() && opts.multiSelectAction) {
                 return i18n(opts.multiSelectAction.langKey);
             }
-            if (opts.btnConfirmLangKey)
+            if(opts.btnConfirmLangKey)
                 return i18n(opts.btnConfirmLangKey);
-            if (multiSelectActive() && selectedDayCount() > 0) {
+            if(multiSelectActive() && selectedDayCount() > 0) {
                 return i18n('Calendar.SelectedDays', [selectedDayCount()]);
             }
-            if (!opts.withTime)
+            if(!opts.withTime)
                 return i18n('JumpToDate');
             let key;
             const args = [];
@@ -443,20 +443,20 @@ export default function showDatePickerPopup(opts) {
             today.setHours(0, 0, 0, 0);
             const sendDate = new Date(selectedDate().getTime());
             sendDate.setHours(+hoursValue() || 0, +minutesValue() || 0);
-            if (selectedDate().getTime() === today.getTime()) {
+            if(selectedDate().getTime() === today.getTime()) {
                 key = (_a = opts.sendTodayLangKey) !== null && _a !== void 0 ? _a : 'Schedule.SendToday';
             }
             else {
                 key = (_b = opts.sendDateLangKey) !== null && _b !== void 0 ? _b : 'Schedule.SendDate';
-                const dateOptions = { month: 'short', day: 'numeric' };
-                if (sendDate.getFullYear() !== today.getFullYear()) {
+                const dateOptions = {month: 'short', day: 'numeric'};
+                if(sendDate.getFullYear() !== today.getFullYear()) {
                     dateOptions.year = 'numeric';
                 }
-                args.push(new I18n.IntlDateElement({ date: sendDate, options: dateOptions }).element);
+                args.push(new I18n.IntlDateElement({date: sendDate, options: dateOptions}).element);
             }
             args.push(new I18n.IntlDateElement({
                 date: sendDate,
-                options: { minute: '2-digit', hour: '2-digit' }
+                options: {minute: '2-digit', hour: '2-digit'}
             }).element);
             return i18n(key, args);
         });
@@ -466,10 +466,10 @@ export default function showDatePickerPopup(opts) {
         // granularity (the caption is HH:MM, the bound is minute-bucketed), so the
         // dependent memos recompute at most once a minute, not every tick.
         const [nowMinute, setNowMinute] = createSignal(Math.floor(Date.now() / MILLIS_IN_MINUTE));
-        if (opts.minTimeDate) {
+        if(opts.minTimeDate) {
             const interval = setInterval(() => {
                 const minute = Math.floor(Date.now() / MILLIS_IN_MINUTE);
-                if (minute !== nowMinute())
+                if(minute !== nowMinute())
                     setNowMinute(minute);
             }, 1000);
             onCleanup(() => clearInterval(interval));
@@ -481,17 +481,17 @@ export default function showDatePickerPopup(opts) {
                 new Date();
         });
         const isConfirmDisabled = createMemo(() => {
-            if (multiSelectActive()) {
+            if(multiSelectActive()) {
                 // multiSelectAction enables the button as soon as one day is picked
                 // (single-day range = same day for both endpoints). onPickRange wants
                 // an explicit two-endpoint range. With neither, fall back to single
                 // pick — also enabled with one click.
-                if (opts.onPickRange) {
+                if(opts.onPickRange) {
                     return !selectionStart() || !selectionEnd();
                 }
                 return !selectionStart();
             }
-            if (!opts.minTimeDate)
+            if(!opts.minTimeDate)
                 return false;
             const minTime = effectiveMinTime();
             const sendDate = new Date(selectedDate().getTime());
@@ -500,7 +500,7 @@ export default function showDatePickerPopup(opts) {
                 (sendDate.valueOf() / MILLIS_IN_MINUTE | 0) < (minTime.valueOf() / MILLIS_IN_MINUTE | 0);
         });
         const isMinTimeCaptionVisible = createMemo(() => {
-            if (!opts.minTimeDate)
+            if(!opts.minTimeDate)
                 return true;
             const minTime = effectiveMinTime();
             const sendDate = new Date(selectedDate().getTime());
@@ -509,22 +509,22 @@ export default function showDatePickerPopup(opts) {
         });
         // ─── cell click handling ───────────────────────────────────────────────
         function onCellClick(cell) {
-            if (cell.kind !== 'day')
+            if(cell.kind !== 'day')
                 return;
-            if (cell.disabled)
+            if(cell.disabled)
                 return;
-            if (multiSelectActive()) {
+            if(multiSelectActive()) {
                 batch(() => {
                     const start = selectionStart();
                     const end = selectionEnd();
-                    if (!start || (start && end)) {
+                    if(!start || (start && end)) {
                         // First click, or third click after a complete pair → start a new range.
                         setSelectionStart(cell.date);
                         setSelectionEnd(null);
                     }
                     else {
                         // Second click → close the range. Swap if user picked an earlier date.
-                        if (cell.date < start) {
+                        if(cell.date < start) {
                             setSelectionStart(cell.date);
                             setSelectionEnd(start);
                         }
@@ -540,14 +540,14 @@ export default function showDatePickerPopup(opts) {
         }
         function onConfirm() {
             return __awaiter(this, void 0, void 0, function* () {
-                if (multiSelectActive()) {
+                if(multiSelectActive()) {
                     const start = selectionStart();
-                    if (!start)
+                    if(!start)
                         return;
                     // multiSelectAction takes priority: lets a caller fully replace the
                     // primary action while in multi-select (Clear History in chat, etc.).
                     // Single-day pick is treated as a 1-day range (to defaults to start).
-                    if (opts.multiSelectAction) {
+                    if(opts.multiSelectAction) {
                         const end = selectionEnd() || start;
                         const from = new Date(start);
                         from.setHours(0, 0, 0, 0);
@@ -560,9 +560,9 @@ export default function showDatePickerPopup(opts) {
                         yield opts.multiSelectAction.callback(from.getTime() / 1000 | 0, to.getTime() / 1000 | 0);
                         return;
                     }
-                    if (opts.onPickRange) {
+                    if(opts.onPickRange) {
                         const end = selectionEnd();
-                        if (!end)
+                        if(!end)
                             return;
                         const from = new Date(start);
                         from.setHours(0, 0, 0, 0);
@@ -574,7 +574,7 @@ export default function showDatePickerPopup(opts) {
                     return opts.onPick(start.getTime() / 1000 | 0);
                 }
                 const date = new Date(selectedDate());
-                if (opts.withTime) {
+                if(opts.withTime) {
                     date.setHours(+hoursValue() || 0, +minutesValue() || 0, 0, 0);
                 }
                 opts.onPick(date.getTime() / 1000 | 0);
@@ -589,22 +589,22 @@ export default function showDatePickerPopup(opts) {
         // commit the pick. The two extra side buttons stay opt-in.
         // ─── scroll plumbing ───────────────────────────────────────────────────
         const onScroll = () => {
-            if (!scrollableContextRef)
+            if(!scrollableContextRef)
                 return;
             setScrollTop(scrollableContextRef.scrollPosition);
         };
         onMount(() => {
             // Defer to after first layout so the scrollable has its real dimensions.
             queueMicrotask(() => {
-                if (scrollableContextRef) {
+                if(scrollableContextRef) {
                     setViewportHeight(scrollableContextRef.clientSize);
                 }
-                if (!didInitialScroll && scrollableHostRef && monthSections[initialMonthIndex]) {
+                if(!didInitialScroll && scrollableHostRef && monthSections[initialMonthIndex]) {
                     didInitialScroll = true;
                     scrollableHostRef.scrollTop = monthSections[initialMonthIndex].offset;
                     // setScrollTop manually because scrollTop assignment may not fire onScroll
                     // synchronously in all browsers.
-                    if (scrollableContextRef)
+                    if(scrollableContextRef)
                         setScrollTop(scrollableContextRef.scrollPosition);
                 }
             });
@@ -619,47 +619,47 @@ export default function showDatePickerPopup(opts) {
         //   .range-edge-right  — round the right edge of the bar (row end or range end)
         // .active is reserved for single-pick mode and the partial (start-only) state.
         function isCellSelected(cell) {
-            if (multiSelectActive()) {
+            if(multiSelectActive()) {
                 const start = selectionStart();
-                if (!start)
+                if(!start)
                     return false;
                 // Both endpoints visually render as filled primary circles; the .in-range
                 // bar paints only the cells BETWEEN them (via the .range-edge-* clipping).
-                if (cell.date.getTime() === start.getTime())
+                if(cell.date.getTime() === start.getTime())
                     return true;
                 const end = selectionEnd();
-                if (end && cell.date.getTime() === end.getTime())
+                if(end && cell.date.getTime() === end.getTime())
                     return true;
                 return false;
             }
             return cell.timestamp === selectedDate().getTime();
         }
         function isCellInRange(cell) {
-            if (!multiSelectActive())
+            if(!multiSelectActive())
                 return false;
             const start = selectionStart();
             const end = selectionEnd();
-            if (!start || !end)
+            if(!start || !end)
                 return false;
             return cell.date >= start && cell.date <= end;
         }
         function isCellRangeEdgeLeft(cell, idx, cells) {
-            if (!isCellInRange(cell))
+            if(!isCellInRange(cell))
                 return false;
-            if (idx % 7 === 0)
+            if(idx % 7 === 0)
                 return true;
             const prev = cells[idx - 1];
-            if (!prev || prev.kind !== 'day')
+            if(!prev || prev.kind !== 'day')
                 return true;
             return !isCellInRange(prev);
         }
         function isCellRangeEdgeRight(cell, idx, cells) {
-            if (!isCellInRange(cell))
+            if(!isCellInRange(cell))
                 return false;
-            if (idx % 7 === 6)
+            if(idx % 7 === 6)
                 return true;
             const next = cells[idx + 1];
-            if (!next || next.kind !== 'day')
+            if(!next || next.kind !== 'day')
                 return true;
             return !isCellInRange(next);
         }
@@ -668,14 +668,14 @@ export default function showDatePickerPopup(opts) {
         // center (where the .active circle sits); row-boundary non-endpoints round
         // the bar's outer edge.
         function isCellRangeStart(cell) {
-            if (!multiSelectActive())
+            if(!multiSelectActive())
                 return false;
             const start = selectionStart();
             const end = selectionEnd();
             return !!(start && end && cell.date.getTime() === start.getTime());
         }
         function isCellRangeEnd(cell) {
-            if (!multiSelectActive())
+            if(!multiSelectActive())
                 return false;
             const start = selectionStart();
             const end = selectionEnd();
@@ -703,12 +703,12 @@ export default function showDatePickerPopup(opts) {
         </PopupElement.Header>
 
         <PopupElement.Scrollable class="date-picker-scrollable" ref={(el) => scrollableHostRef = el} contextRef={(ctx) => scrollableContextRef = ctx} onScroll={onScroll} withBorders="both">
-          <div class="date-picker-months" style={{ height: totalHeight + 'px' }}>
-            <For each={visibleSections()}>{(section) => (<div class="date-picker-month-section" style={{ transform: `translateY(${section.offset}px)`, height: section.height + 'px' }}>
+          <div class="date-picker-months" style={{height: totalHeight + 'px'}}>
+            <For each={visibleSections()}>{(section) => (<div class="date-picker-month-section" style={{transform: `translateY(${section.offset}px)`, height: section.height + 'px'}}>
                 <div class="date-picker-month-label">
                   {new I18n.IntlDateElement({
                     date: section.date,
-                    options: { year: 'numeric', month: 'long' }
+                    options: {year: 'numeric', month: 'long'}
                 }).element}
                 </div>
                 <div class="date-picker-weekdays">
@@ -716,7 +716,7 @@ export default function showDatePickerPopup(opts) {
                 </div>
                 <div class="date-picker-month-grid">
                   <For each={section.cells}>{(cell, index) => {
-                    if (cell.kind === 'spacer') {
+                    if(cell.kind === 'spacer') {
                         return <div class="date-picker-spacer"/>;
                     }
                     const media = createMemo(() => getCellMedia(cell));
@@ -727,7 +727,7 @@ export default function showDatePickerPopup(opts) {
                     const rangeStart = createMemo(() => isCellRangeStart(cell));
                     const rangeEnd = createMemo(() => isCellRangeEnd(cell));
                     const cellWeekend = isWeekend(cell.date); // static per cell
-                    return (<button class={classNames('btn-icon', 'date-picker-month-date', selected() && 'active', inRange() && 'in-range', edgeLeft() && 'range-edge-left', edgeRight() && 'range-edge-right', rangeStart() && 'range-start', rangeEnd() && 'range-end', media() && 'with-media', 
+                    return (<button class={classNames('btn-icon', 'date-picker-month-date', selected() && 'active', inRange() && 'in-range', edgeLeft() && 'range-edge-left', edgeRight() && 'range-edge-right', rangeStart() && 'range-start', rangeEnd() && 'range-end', media() && 'with-media',
                         // .danger uses !important globally — only apply when
                         // it won't fight selection/range colors.
                         cellWeekend && !selected() && !inRange() && 'danger')} disabled={cell.disabled} onClick={() => onCellClick(cell)}>

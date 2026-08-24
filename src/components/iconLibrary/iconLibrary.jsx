@@ -1,7 +1,7 @@
-import { createSignal } from 'solid-js';
+import {createSignal} from 'solid-js';
 import Icons from '@/icons';
 import Scrollable from '@components/scrollable2';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import styles from '@components/iconLibrary/iconLibrary.module.scss';
 const icons = Object.keys(Icons);
 const IconLibrary = () => {

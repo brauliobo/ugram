@@ -1,13 +1,13 @@
-import { batch, createComputed, Show } from 'solid-js';
-import { Transition } from 'solid-transition-group';
-import { IS_MOBILE } from '@environment/userAgent';
+import {batch, createComputed, Show} from 'solid-js';
+import {Transition} from 'solid-transition-group';
+import {IS_MOBILE} from '@environment/userAgent';
 import track from '@helpers/solid/track';
-import { FlagFilters } from '@components/sidebarRight/tabs/adminRecentActions/filters/flagFilters';
+import {FlagFilters} from '@components/sidebarRight/tabs/adminRecentActions/filters/flagFilters';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/filters/styles.module.scss';
-import { useFlagFilters } from '@components/sidebarRight/tabs/adminRecentActions/filters/useFlagFilters';
+import {useFlagFilters} from '@components/sidebarRight/tabs/adminRecentActions/filters/useFlagFilters';
 const focusDelay = 100;
 export const Filters = (props) => {
-    const filtersControls = useFlagFilters({ channelId: () => props.channelId, isBroadcast: () => props.isBroadcast });
+    const filtersControls = useFlagFilters({channelId: () => props.channelId, isBroadcast: () => props.isBroadcast});
     createComputed(() => {
         track(() => props.open);
         filtersControls.setFromCommittedFilters(props.committedFilters);
@@ -23,7 +23,7 @@ export const Filters = (props) => {
         (_a = props.onClose) === null || _a === void 0 ? void 0 : _a.call(props);
     });
     const onInputRef = (el) => {
-        if (IS_MOBILE)
+        if(IS_MOBILE)
             return;
         setTimeout(() => el.focus(), focusDelay);
     };

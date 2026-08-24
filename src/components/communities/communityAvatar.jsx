@@ -1,7 +1,7 @@
-import { createMemo, onCleanup, Show } from 'solid-js';
-import { unwrap } from 'solid-js/store';
-import { Portal } from 'solid-js/web';
-import { AvatarNewTsx } from '@components/avatarNew';
+import {createMemo, onCleanup, Show} from 'solid-js';
+import {unwrap} from 'solid-js/store';
+import {Portal} from 'solid-js/web';
+import {AvatarNewTsx} from '@components/avatarNew';
 import classNames from '@helpers/string/classNames';
 import styles from '@components/communities/communityAvatar.module.scss';
 export function getCommunityAvatarStyle(size) {
@@ -16,11 +16,11 @@ function CommunityAvatarDecoration(props) {
     </svg>);
 }
 export function getCloneableCommunityAvatarPeer(community, title) {
-    if (!community) {
+    if(!community) {
         return;
     }
     const peer = unwrap(community);
-    return title === undefined ? peer : Object.assign(Object.assign({}, peer), { title });
+    return title === undefined ? peer : Object.assign(Object.assign({}, peer), {title});
 }
 export default function CommunityAvatar(props) {
     const avatarSource = createMemo(() => {

@@ -1,26 +1,26 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createSignal, on } from 'solid-js';
+import {createEffect, createSignal, on} from 'solid-js';
 import PopupElement from '.';
 import safeAssign from '@helpers/object/safeAssign';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {I18nTsx} from '@helpers/solid/i18n';
 import rootScope from '@lib/rootScope';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import styles from '@components/popups/buyResaleGift.module.scss';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import { STARS_CURRENCY, TON_CURRENCY } from '@appManagers/constants';
+import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
-import { FloatingStarsBalance } from '@components/popups/floatingStarsBalance';
+import {FloatingStarsBalance} from '@components/popups/floatingStarsBalance';
 import PopupPayment from '@components/popups/payment';
-import { StarGiftTransferPreview } from '@components/stargifts/transferPreview';
-import { ChipTab, ChipTabs } from '@components/chipTabs';
+import {StarGiftTransferPreview} from '@components/stargifts/transferPreview';
+import {ChipTab, ChipTabs} from '@components/chipTabs';
 export default class PopupBuyResaleGift extends PopupElement {
     constructor(options) {
         super(styles.popup, {
@@ -29,7 +29,7 @@ export default class PopupBuyResaleGift extends PopupElement {
         });
         this.finished = false;
         this.addEventListener('close', () => {
-            if (!this.finished) {
+            if(!this.finished) {
                 this.dispatchEvent('finish', false);
             }
         });
@@ -59,7 +59,7 @@ export default class PopupBuyResaleGift extends PopupElement {
                         const popup = yield PopupPayment.create({
                             inputInvoice: {
                                 _: 'inputInvoiceStarGiftResale',
-                                pFlags: { ton: ton ? true : undefined },
+                                pFlags: {ton: ton ? true : undefined},
                                 slug: gift.slug,
                                 to_id: yield rootScope.managers.appPeersManager.getInputPeerById(this.recipientId)
                             },
@@ -67,7 +67,7 @@ export default class PopupBuyResaleGift extends PopupElement {
                             purpose: 'stargift'
                         });
                         popup.addEventListener('finish', (result) => {
-                            if (result === 'paid' || result === 'pending') {
+                            if(result === 'paid' || result === 'pending') {
                                 this.finished = true;
                                 this.dispatchEvent('finish', true);
                                 this.hide();

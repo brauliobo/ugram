@@ -1,19 +1,19 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js';
-import { doubleRaf } from '@helpers/schedulers';
-import { hexToRgb } from '@helpers/color';
+import {createEffect, createMemo, createSignal, on, onCleanup, onMount} from 'solid-js';
+import {doubleRaf} from '@helpers/schedulers';
+import {hexToRgb} from '@helpers/color';
 import _ColorPicker from '@components/colorPicker';
 import ripple from '@components/ripple';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
-import { delay } from '@components/mediaEditor/utils';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
+import {delay} from '@components/mediaEditor/utils';
 export const colorPickerSwatches = [
     '#ffffff',
     '#fe4438',
@@ -29,14 +29,14 @@ const pickerHeight = 120;
 const normalSliderWidth = 304;
 const normalContainerSize = 384;
 export default function ColorPicker(props) {
-    const { actions } = useMediaEditorContext();
+    const {actions} = useMediaEditorContext();
     const [collapsed, setCollapsed] = createSignal(colorPickerSwatches.includes(props.value));
     const [collapsing, setCollapsing] = createSignal(false);
     const [containerSize, setContainerSize] = createSignal(normalContainerSize);
     const pickerBoxWidth = createMemo(() => Math.max(0, normalPickerWidth + containerSize() - normalContainerSize));
     const sliderWidth = createMemo(() => Math.max(0, normalSliderWidth + containerSize() - normalContainerSize));
     let sizeContainer;
-    const swatch = (hexColor, i) => (<div class="media-editor__color-picker-swatch" classList={{ 'media-editor__color-picker-swatch--active': props.value === hexColor && collapsed() }} style={{
+    const swatch = (hexColor, i) => (<div class="media-editor__color-picker-swatch" classList={{'media-editor__color-picker-swatch--active': props.value === hexColor && collapsed()}} style={{
             '--color-rgb': hexToRgb(hexColor).join(' '),
             '--i': i
         }} onClick={() => props.onChange(hexColor)}>
@@ -44,7 +44,7 @@ export default function ColorPicker(props) {
     </div>);
     const onCollapseToggle = () => __awaiter(this, void 0, void 0, function* () {
         setCollapsed((prev) => !prev);
-        if (collapsed()) {
+        if(collapsed()) {
             setCollapsing(true);
             props.onChange(props.previousColor || colorPickerSwatches[0]);
             yield delay(200);
@@ -53,10 +53,10 @@ export default function ColorPicker(props) {
     });
     const colorPicker = new _ColorPicker({
         buildLayout: (parts) => {
-            return (<div class="media-editor__color-picker" classList={{ 'media-editor__color-picker--collapsed': collapsed() }} style={{ '--picker-height': pickerHeight + 'px' }}>
+            return (<div class="media-editor__color-picker" classList={{'media-editor__color-picker--collapsed': collapsed()}} style={{'--picker-height': pickerHeight + 'px'}}>
           <div class="media-editor__color-picker-swatches">
             {colorPickerSwatches.map(swatch)}
-            <div class="media-editor__color-picker-swatch media-editor__color-picker-swatch--gradient" classList={{ 'media-editor__color-picker-swatch--active': !collapsed() }} onClick={onCollapseToggle}>
+            <div class="media-editor__color-picker-swatch media-editor__color-picker-swatch--gradient" classList={{'media-editor__color-picker-swatch--active': !collapsed()}} onClick={onCollapseToggle}>
               <div class="media-editor__color-picker-swatch-color"/>
             </div>
 
@@ -80,7 +80,7 @@ export default function ColorPicker(props) {
         thickSlider: true
     });
     colorPicker.onChange = (color) => {
-        if (color.hex !== props.value)
+        if(color.hex !== props.value)
             props.onChange(color.hex);
         actions.abortDrawerSlide();
     };
@@ -107,9 +107,9 @@ export default function ColorPicker(props) {
     createEffect(on(() => props.colorKey, () => __awaiter(this, void 0, void 0, function* () {
         yield delay(0);
         const newCollapsed = colorPickerSwatches.includes(props.value);
-        if (newCollapsed !== collapsed()) {
+        if(newCollapsed !== collapsed()) {
             setCollapsed(newCollapsed);
-            if (newCollapsed) {
+            if(newCollapsed) {
                 setCollapsing(true);
                 delay(200).then(() => setCollapsing(false));
             }
@@ -117,7 +117,7 @@ export default function ColorPicker(props) {
     })));
     createEffect(on(() => [collapsing(), props.value], () => __awaiter(this, void 0, void 0, function* () {
         yield doubleRaf();
-        if (!collapsing() && props.value !== colorPicker.getCurrentColor().hex) {
+        if(!collapsing() && props.value !== colorPicker.getCurrentColor().hex) {
             colorPicker.setColor(props.value);
         }
     })));

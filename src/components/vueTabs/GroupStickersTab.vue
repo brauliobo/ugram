@@ -1,30 +1,30 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { getStickerSetInputByStickerSet } from '@lib/appManagers/utils/stickers/getStickerSetInput';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {getStickerSetInputByStickerSet} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { getIconContent } from '@components/icon';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createGroupStickersController, isGroupStickerSetCurrent } from '@components/vueTabs/groupStickersModel';
+import {getIconContent} from '@components/icon';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createGroupStickersController, isGroupStickerSetCurrent} from '@components/vueTabs/groupStickersModel';
 import styles from '@components/sidebarRight/tabs/groupStickers.module.scss';
 import radioStyles from '@components/staticRadio.module.scss';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    eventSource: { type: Object, required: false },
-    renderThumb: { type: Function, required: false },
-    openSetAction: { type: Function, required: false },
-    showToastAction: { type: Function, required: false },
-    showLevelToastAction: { type: Function, required: false },
-    openStickersBotAction: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    eventSource: {type: Object, required: false},
+    renderThumb: {type: Function, required: false},
+    openSetAction: {type: Function, required: false},
+    showToastAction: {type: Function, required: false},
+    showLevelToastAction: {type: Function, required: false},
+    openStickersBotAction: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -33,7 +33,7 @@ const managers = props.managers || {
     appChatsManager: managerAccess.get('appChatsManager'),
     appProfileManager: managerAccess.get('appProfileManager'),
     appStickersManager: managerAccess.get('appStickersManager'),
-    getAppConfig: () => import('@lib/apiManagerProxy').then(({ default: apiManagerProxy }) => apiManagerProxy.getAppConfig())
+    getAppConfig: () => import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig())
 };
 const state = shallowRef({
     status: 'loading',
@@ -65,7 +65,7 @@ const controller = createGroupStickersController({
     managers,
     eventSource: props.eventSource,
     onError: (error) => {
-        if (!disposed)
+        if(!disposed)
             console.error('group stickers error', error);
     }
 });
@@ -79,15 +79,15 @@ const displayedSet = computed(() => state.value.searching || state.value.searchF
 const requiredLevel = computed(() => { var _a; return (_a = state.value.appConfig.group_emoji_stickers_level_min) !== null && _a !== void 0 ? _a : 0; });
 function getThumbRenderer() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.renderThumb)
+        if(props.renderThumb)
             return props.renderThumb;
-        if (thumbRenderer)
+        if(thumbRenderer)
             return thumbRenderer;
-        const [{ default: LazyLoadQueue }, { default: wrapStickerSetThumb }] = yield Promise.all([
+        const [{default: LazyLoadQueue}, {default: wrapStickerSetThumb}] = yield Promise.all([
             import('@components/lazyLoadQueue'),
             import('@components/wrappers/stickerSetThumb')
         ]);
-        if (disposed)
+        if(disposed)
             return;
         thumbQueue = new LazyLoadQueue();
         thumbRenderer = (set, host) => {
@@ -106,59 +106,59 @@ function getThumbRenderer() {
     });
 }
 function setThumbHost(set, element) {
-    if (!set)
+    if(!set)
         return;
     const key = setKey(set);
-    if (!(element instanceof HTMLElement)) {
+    if(!(element instanceof HTMLElement)) {
         const host = thumbHosts.get(key);
-        if (host)
+        if(host)
             thumbHostKeys.delete(host);
         thumbHosts.delete(key);
         return;
     }
-    if (thumbHostKeys.get(element) === key && (element.childNodes.length || renderingThumbHosts.has(element)))
+    if(thumbHostKeys.get(element) === key && (element.childNodes.length || renderingThumbHosts.has(element)))
         return;
     element.replaceChildren();
     thumbHostKeys.set(element, key);
     thumbHosts.set(key, element);
     renderingThumbHosts.add(element);
     void getThumbRenderer().then((renderer) => {
-        if (!renderer || disposed || !thumbHosts.has(key))
+        if(!renderer || disposed || !thumbHosts.has(key))
             return;
         renderer(set, element);
     }).finally(() => renderingThumbHosts.delete(element));
 }
 function openSet(set) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.openSetAction) {
+        if(props.openSetAction) {
             yield props.openSetAction(set, isEmoji);
             return;
         }
-        const { default: showStickersPopup } = yield import('@components/popups/stickers');
-        if (disposed)
+        const {default: showStickersPopup} = yield import('@components/popups/stickers');
+        if(disposed)
             return;
         showStickersPopup(getStickerSetInputByStickerSet(set), isEmoji);
     });
 }
 function openStickersBot() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.openStickersBotAction) {
+        if(props.openStickersBotAction) {
             yield props.openStickersBotAction();
             return;
         }
-        const { default: appImManager } = yield import('@lib/appImManager');
-        if (disposed)
+        const {default: appImManager} = yield import('@lib/appImManager');
+        if(disposed)
             return;
-        appImManager.openUsername({ userName: 'stickers' });
+        appImManager.openUsername({userName: 'stickers'});
     });
 }
 function renderCreateInfo() {
     return __awaiter(this, void 0, void 0, function* () {
-        const [{ default: anchorCallback }, { default: I18n }] = yield Promise.all([
+        const [{default: anchorCallback}, {default: I18n}] = yield Promise.all([
             import('@helpers/dom/anchorCallback'),
             import('@lib/langPack')
         ]);
-        if (disposed || !createInfoHost.value)
+        if(disposed || !createInfoHost.value)
             return;
         const anchor = anchorCallback(() => void openStickersBot());
         createInfoHost.value.replaceChildren(I18n.i18n(isEmoji ? 'GroupEmojiPack.CreateInfo' : 'GroupStickers.CreateInfo', [anchor]));
@@ -166,16 +166,16 @@ function renderCreateInfo() {
 }
 function showLevelToast() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.showLevelToastAction) {
+        if(props.showLevelToastAction) {
             yield props.showLevelToastAction(requiredLevel.value);
             return;
         }
-        const [{ default: anchorCallback }, { hideToast, toastNew }, { default: openBoosts }] = yield Promise.all([
+        const [{default: anchorCallback}, {hideToast, toastNew}, {default: openBoosts}] = yield Promise.all([
             import('@helpers/dom/anchorCallback'),
             import('@components/toast'),
             import('@components/openBoosts')
         ]);
-        if (disposed)
+        if(disposed)
             return;
         toastNew({
             langPackKey: 'GroupEmojiPack.LevelMin',
@@ -199,25 +199,25 @@ function showLevelToast() {
 }
 function showToast(langPackKey) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.showToastAction) {
+        if(props.showToastAction) {
             yield props.showToastAction(langPackKey);
             return;
         }
-        const { toastNew } = yield import('@components/toast');
-        if (!disposed)
-            toastNew({ langPackKey });
+        const {toastNew} = yield import('@components/toast');
+        if(!disposed)
+            toastNew({langPackKey});
     });
 }
 function applySet(set) {
     return __awaiter(this, void 0, void 0, function* () {
         const result = yield controller.applySet(set);
-        if (result === 'level-required') {
+        if(result === 'level-required') {
             yield showLevelToast();
         }
-        else if (result === 'failed') {
+        else if(result === 'failed') {
             yield showToast('Error.AnError');
         }
-        else if (result === 'applied') {
+        else if(result === 'applied') {
             yield showToast(set ? (isEmoji ? 'GroupEmojiPack.Updated' : 'GroupStickers.Updated') : (isEmoji ? 'GroupEmojiPack.Removed' : 'GroupStickers.Removed'));
         }
     });
@@ -226,10 +226,10 @@ function onQuery(event) {
     controller.setQuery(event.currentTarget.value);
 }
 function onOwnSetKeydown(set, event) {
-    if (event.key !== 'Enter' && event.key !== ' ')
+    if(event.key !== 'Enter' && event.key !== ' ')
         return;
     event.preventDefault();
-    if (!isGroupStickerSetCurrent(state.value.currentSet, set))
+    if(!isGroupStickerSetCurrent(state.value.currentSet, set))
         void applySet(set);
 }
 function isCurrent(set) {
@@ -255,7 +255,8 @@ onBeforeUnmount(() => {
     thumbHosts.clear();
     props.tab.container.classList.remove('group-stickers-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.group-stickers-tab(

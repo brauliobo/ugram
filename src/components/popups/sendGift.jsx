@@ -1,74 +1,74 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import bigInt from 'big-integer';
 import PopupElement from '.';
-import { STARS_CURRENCY } from '@appManagers/constants';
-import { AvatarNewTsx } from '@components/avatarNew';
-import { i18n } from '@lib/langPack';
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
+import {STARS_CURRENCY} from '@appManagers/constants';
+import {AvatarNewTsx} from '@components/avatarNew';
+import {i18n} from '@lib/langPack';
+import {createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show} from 'solid-js';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import { StarsBalance, StarsStar } from '@components/popups/stars';
+import {StarsBalance, StarsStar} from '@components/popups/stars';
 import LottieAnimation from '@components/lottieAnimation';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import classNames from '@helpers/string/classNames';
-import { StarGiftsGrid } from '@components/stargifts/stargiftsGrid';
-import { fastRaf } from '@helpers/schedulers';
+import {StarGiftsGrid} from '@components/stargifts/stargiftsGrid';
+import {fastRaf} from '@helpers/schedulers';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
-import { FakeBubbles } from '@components/chat/bubbles/fakeBubbles';
-import { ServiceBubble } from '@components/chat/bubbles/service';
-import { StarGiftBubble } from '@components/chat/bubbles/starGift';
-import { InputFieldTsx } from '@components/inputFieldTsx';
+import {FakeBubbles} from '@components/chat/bubbles/fakeBubbles';
+import {ServiceBubble} from '@components/chat/bubbles/service';
+import {StarGiftBubble} from '@components/chat/bubbles/starGift';
+import {InputFieldTsx} from '@components/inputFieldTsx';
 import rootScope from '@lib/rootScope';
 import Row from '@components/rowTsx';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
 import Button from '@components/buttonTsx';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
-import { PremiumGiftBubble } from '@components/chat/bubbles/premiumGift';
-import { formatMonthsDuration } from '@helpers/date';
+import {PremiumGiftBubble} from '@components/chat/bubbles/premiumGift';
+import {formatMonthsDuration} from '@helpers/date';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import { render } from 'solid-js/web';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import numberThousandSplitter, { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
+import {render} from 'solid-js/web';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import numberThousandSplitter, {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import PopupPayment from '@components/popups/payment';
-import { TransitionSliderTsx } from '@components/transitionTsx';
+import {TransitionSliderTsx} from '@components/transitionTsx';
 import maybe2x from '@helpers/maybe2x';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { StarGiftBadge } from '@components/stargifts/stargiftBadge';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {StarGiftBadge} from '@components/stargifts/stargiftBadge';
 import Scrollable from '@components/scrollable2';
-import { approxEquals } from '@helpers/number/approxEquals';
-import { useAppState } from '@stores/appState';
+import {approxEquals} from '@helpers/number/approxEquals';
+import {useAppState} from '@stores/appState';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
-import { IconTsx } from '@components/iconTsx';
-import { ButtonMenuSelect, ButtonMenuSelectText } from '@components/buttonMenuSelect';
-import { rgbIntToHex } from '@helpers/color';
-import { PreloaderTsx } from '@components/putPreloader';
-import { FloatingStarsBalance } from '@components/popups/floatingStarsBalance';
-import { positionMenuTrigger } from '@helpers/positionMenu';
+import {IconTsx} from '@components/iconTsx';
+import {ButtonMenuSelect, ButtonMenuSelectText} from '@components/buttonMenuSelect';
+import {rgbIntToHex} from '@helpers/color';
+import {PreloaderTsx} from '@components/putPreloader';
+import {FloatingStarsBalance} from '@components/popups/floatingStarsBalance';
+import {positionMenuTrigger} from '@helpers/positionMenu';
 import appNavigationController from '@components/appNavigationController';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
-import { inputStarGiftEquals } from '@appManagers/utils/gifts/inputStarGiftEquals';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
+import {inputStarGiftEquals} from '@appManagers/utils/gifts/inputStarGiftEquals';
 import getStarGiftSendPolicy from '@appManagers/utils/gifts/getStarGiftSendPolicy';
-import { updateStarGift } from '@appManagers/utils/gifts/updateStarGift';
-import { ChipTab, ChipTabs } from '@components/chipTabs';
+import {updateStarGift} from '@appManagers/utils/gifts/updateStarGift';
+import {ChipTab, ChipTabs} from '@components/chipTabs';
 import safeAssign from '@helpers/object/safeAssign';
 import PopupPremium from '@components/popups/premium';
 import tsNow from '@helpers/tsNow';
 import confirmationPopup from '@components/confirmationPopup';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import createStarGiftUpgradePopup from '@components/popups/starGiftUpgrade';
-import { createProfileGiftsStore } from '@components/stargifts/profileStore';
+import {createProfileGiftsStore} from '@components/stargifts/profileStore';
 import transferStarGift from '@components/popups/transferStarGift';
-import { unwrap } from 'solid-js/store';
+import {unwrap} from 'solid-js/store';
 import styles from '@components/popups/sendGift.module.scss';
 import Animated from '@helpers/solid/animations';
 function prioritizeBirthdayGifts(gifts) {
@@ -83,7 +83,7 @@ function isStarGiftAllowed(gift, disallowedGifts) {
     return getStarGiftSendPolicy(gift, disallowedGifts).allowed;
 }
 function isBirthdayNearby(birthday) {
-    if (!birthday)
+    if(!birthday)
         return false;
     const now = new Date();
     return [-1, 0, 1].some((offset) => {
@@ -140,50 +140,50 @@ function GiftOptionsPage(props) {
         const wasPinned = isPinned();
         setCategory(it);
         fastRaf(() => {
-            container.scrollTo({ top: categoriesContainer.offsetTop - 56, behavior: wasPinned ? 'instant' : 'smooth' });
+            container.scrollTo({top: categoriesContainer.offsetTop - 56, behavior: wasPinned ? 'instant' : 'smooth'});
         });
     };
     const allowedOwnedGifts = createMemo(() => (unwrap(props.profileStore.items).filter((gift) => isStarGiftAllowed(gift, props.disallowedGifts))));
     const filteredGiftOptions = createMemo(() => {
         const category$ = category();
-        if (category$ === 'All')
+        if(category$ === 'All')
             return props.giftOptions;
-        if (category$ === 'Collectibles') {
+        if(category$ === 'Collectibles') {
             return props.giftOptions.filter((it) => (it.raw.availability_remains > 0 && it.raw.upgrade_stars !== undefined) ||
                 it.isResale);
         }
         return allowedOwnedGifts();
     });
     const handleGiftClick = (item) => __awaiter(this, void 0, void 0, function* () {
-        if (category() === 'Owned') {
+        if(category() === 'Owned') {
             transferStarGift(item, props.peerId).then((result) => {
-                if (result) {
+                if(result) {
                     props.onClose();
                 }
             });
             return;
         }
         const gift = item.raw;
-        if (gift.availability_remains === 0 && !gift.resell_min_stars) {
-            PopupElement.createPopup(PopupStarGiftInfo, { gift: item });
+        if(gift.availability_remains === 0 && !gift.resell_min_stars) {
+            PopupElement.createPopup(PopupStarGiftInfo, {gift: item});
             return;
         }
-        if (gift.pFlags.require_premium && !rootScope.premium) {
+        if(gift.pFlags.require_premium && !rootScope.premium) {
             PopupPremium.show();
             return;
         }
-        if (gift.per_user_total && !gift.per_user_remains) {
-            toastNew({ langPackKey: 'StarGiftLimitReached', langPackArguments: [gift.per_user_total] });
+        if(gift.per_user_total && !gift.per_user_remains) {
+            toastNew({langPackKey: 'StarGiftLimitReached', langPackArguments: [gift.per_user_total]});
             return;
         }
-        if (gift.locked_until_date > tsNow(true)) {
+        if(gift.locked_until_date > tsNow(true)) {
             const result = yield rootScope.managers.apiManager.invokeApi('payments.checkCanSendGift', {
                 gift_id: gift.id
             });
-            if (result._ === 'payments.checkCanSendGiftResultFail') {
+            if(result._ === 'payments.checkCanSendGiftResultFail') {
                 confirmationPopup({
-                    button: { langKey: 'OK', isCancel: true },
-                    description: wrapRichText(result.reason.text, { entities: result.reason.entities })
+                    button: {langKey: 'OK', isCancel: true},
+                    description: wrapRichText(result.reason.text, {entities: result.reason.entities})
                 });
                 return;
             }
@@ -201,7 +201,7 @@ function GiftOptionsPage(props) {
             const rect = categoriesContainer.getBoundingClientRect();
             setIsPinned(approxEquals(rect.top - containerRect.top, 56, 0.1));
         }} onScrolledBottom={() => {
-            if (category() === 'Owned') {
+            if(category() === 'Owned') {
                 props.profileStoreActions.loadNext();
             }
         }}>
@@ -255,12 +255,12 @@ function createSomeOrAll(options) {
     return [
         () => {
             const chosen$ = chosen();
-            if (chosen$ === null)
+            if(chosen$ === null)
                 return options();
             return chosen$;
         },
         (value) => {
-            if (value && (value.length === options().length || value.length === 0)) {
+            if(value && (value.length === options().length || value.length === 0)) {
                 value = null;
             }
             setChosen(value);
@@ -282,8 +282,8 @@ function ResaleOptionsPage(props) {
     const [backdropOptions, setBackdropOptions] = createSignal([]);
     const [chosenBackdropOptions, setChosenBackdropOptions, hasChosenBackdropOptions] = createSomeOrAll(backdropOptions);
     const [backdropPopupVisible, setBackdropPopupVisible] = createSignal(false);
-    if (props.initialFilter) {
-        switch (props.initialFilter._) {
+    if(props.initialFilter) {
+        switch(props.initialFilter._) {
             case 'starGiftAttributeModel':
                 setChosenModelOptions([props.initialFilter]);
                 break;
@@ -300,7 +300,7 @@ function ResaleOptionsPage(props) {
     let tempId = 0;
     const countersMap = new Map();
     function getCounterKey(attribute) {
-        switch (attribute._) {
+        switch(attribute._) {
             case 'starGiftAttributeModel':
             case 'starGiftAttributePattern':
                 return `model:${attribute.document.id}`;
@@ -316,25 +316,25 @@ function ResaleOptionsPage(props) {
     function loadMore() {
         return __awaiter(this, void 0, void 0, function* () {
             const _tempId = tempId;
-            if (lastRequestedOffset === offset)
+            if(lastRequestedOffset === offset)
                 return;
-            if (offset === undefined)
+            if(offset === undefined)
                 return; // no more items
             lastRequestedOffset = offset;
             const filters = [];
-            if (hasChosenModelOptions()) {
-                for (const option of chosenModelOptions()) {
-                    filters.push({ _: 'starGiftAttributeIdModel', document_id: option.document.id });
+            if(hasChosenModelOptions()) {
+                for(const option of chosenModelOptions()) {
+                    filters.push({_: 'starGiftAttributeIdModel', document_id: option.document.id});
                 }
             }
-            if (hasChosenPatternOptions()) {
-                for (const option of chosenPatternOptions()) {
-                    filters.push({ _: 'starGiftAttributeIdPattern', document_id: option.document.id });
+            if(hasChosenPatternOptions()) {
+                for(const option of chosenPatternOptions()) {
+                    filters.push({_: 'starGiftAttributeIdPattern', document_id: option.document.id});
                 }
             }
-            if (hasChosenBackdropOptions()) {
-                for (const option of chosenBackdropOptions()) {
-                    filters.push({ _: 'starGiftAttributeIdBackdrop', backdrop_id: option.backdrop_id });
+            if(hasChosenBackdropOptions()) {
+                for(const option of chosenBackdropOptions()) {
+                    filters.push({_: 'starGiftAttributeIdBackdrop', backdrop_id: option.backdrop_id});
                 }
             }
             const res = yield rootScope.managers.appGiftsManager.getResaleOptions({
@@ -344,14 +344,14 @@ function ResaleOptionsPage(props) {
                 filters,
                 offset
             });
-            if (_tempId !== tempId)
+            if(_tempId !== tempId)
                 return;
-            if (res.counters) {
-                for (const it of res.counters) {
+            if(res.counters) {
+                for(const it of res.counters) {
                     countersMap.set(getCounterKey(it.attribute), it.count);
                 }
             }
-            if (res.attributes) {
+            if(res.attributes) {
                 // ! filter attributes with 0 counts because they dont work server-side
                 setModelOptions(res.attributes.models.filter(it => { var _a; return (_a = countersMap.get(getCounterKey(it))) !== null && _a !== void 0 ? _a : 0 > 0; }));
                 setPatternOptions(res.attributes.patterns.filter(it => { var _a; return (_a = countersMap.get(getCounterKey(it))) !== null && _a !== void 0 ? _a : 0 > 0; }));
@@ -379,8 +379,8 @@ function ResaleOptionsPage(props) {
     }
     subscribeOn(rootScope)('star_gift_update', (event) => {
         const idx = items().findIndex((it) => inputStarGiftEquals(it, event.input));
-        if (idx !== -1) {
-            if (event.resalePrice) {
+        if(idx !== -1) {
+            if(event.resalePrice) {
                 loadFromStart();
             }
             else {
@@ -388,7 +388,7 @@ function ResaleOptionsPage(props) {
             }
         }
     });
-    createEffect(on(() => [sort(), hasChosenModelOptions(), hasChosenPatternOptions(), hasChosenBackdropOptions()], loadFromStart, { defer: true }));
+    createEffect(on(() => [sort(), hasChosenModelOptions(), hasChosenPatternOptions(), hasChosenBackdropOptions()], loadFromStart, {defer: true}));
     const SORT_OPTIONS = {
         price: {
             icon: 'sort_price',
@@ -420,7 +420,7 @@ function ResaleOptionsPage(props) {
                 container: el,
                 appendTo: getOverlayRoot(),
                 onOpen: (e, menu) => {
-                    positionMenuTrigger(el, menu, 'bottom-right', { top: 8 });
+                    positionMenuTrigger(el, menu, 'bottom-right', {top: 8});
                 },
                 direction: 'bottom-right',
                 buttons: [
@@ -496,7 +496,7 @@ function ResaleOptionsPage(props) {
               </div>
             </ButtonMenuSelect>
 
-            <ButtonMenuSelect class={styles.resaleFilterSelect} value={chosenPatternOptions()} onValueChange={setChosenPatternOptions} options={patternOptions()} deselectAllOnFirstSelect needStickerRenderer stickerOptions={{ textColor: 'primary-text-color' }} renderOption={(props) => {
+            <ButtonMenuSelect class={styles.resaleFilterSelect} value={chosenPatternOptions()} onValueChange={setChosenPatternOptions} options={patternOptions()} deselectAllOnFirstSelect needStickerRenderer stickerOptions={{textColor: 'primary-text-color'}} renderOption={(props) => {
             var _a;
             let stickerRef;
             onMount(() => {
@@ -537,7 +537,7 @@ function ResaleOptionsPage(props) {
                 resaleRecipient: props.peerId,
                 onClickAway: props.onClose,
                 onAttributeClick: (attribute) => {
-                    switch (attribute._) {
+                    switch(attribute._) {
                         case 'starGiftAttributeModel':
                             setChosenModelOptions([attribute]);
                             break;
@@ -565,7 +565,7 @@ function StarGiftLimitedProgress(props) {
     const progress = 100 * props.gift.availability_remains / props.gift.availability_total;
     return (<div class={styles.limitedProgressWrap}>
       <div class={styles.limitedProgressBar}>
-        <div class={styles.limitedProgressProgress} style={{ width: `${100 * props.gift.availability_remains / props.gift.availability_total}%` }}/>
+        <div class={styles.limitedProgressProgress} style={{width: `${100 * props.gift.availability_remains / props.gift.availability_total}%`}}/>
         <div class={styles.limitedProgressText} style={{
             'background-image': `linear-gradient(90deg, #fff ${progress}%, var(--secondary-text-color) ${progress}%)`
         }}>
@@ -585,9 +585,9 @@ function ChosenGiftPage(props) {
     const [sending, setSending] = createSignal(false);
     const message = createMemo(() => ({
         _: 'messageService',
-        pFlags: { out: true },
+        pFlags: {out: true},
         id: 0,
-        peer_id: { _: 'peerUser', user_id: props.peerId.toUserId() },
+        peer_id: {_: 'peerUser', user_id: props.peerId.toUserId()},
         date: 0,
         action: props.chosenGift.type === 'stargift' ? {
             _: 'messageActionStarGift',
@@ -604,7 +604,7 @@ function ChosenGiftPage(props) {
         return __awaiter(this, void 0, void 0, function* () {
             setSending(true);
             let invoice;
-            if (props.chosenGift.type === 'stargift') {
+            if(props.chosenGift.type === 'stargift') {
                 const peer = yield rootScope.managers.appPeersManager.getInputPeerById(props.peerId);
                 invoice = {
                     _: 'inputInvoiceStarGift',
@@ -620,7 +620,7 @@ function ChosenGiftPage(props) {
             else {
                 const payWithStars$ = payWithStars();
                 const inputUser = yield rootScope.managers.appUsersManager.getUserInput(props.peerId.toUserId());
-                if (payWithStars$) {
+                if(payWithStars$) {
                     invoice = {
                         _: 'inputInvoicePremiumGiftStars',
                         user_id: inputUser,
@@ -649,9 +649,9 @@ function ChosenGiftPage(props) {
                     purpose: 'stargift'
                 });
                 popup.addEventListener('finish', (result) => {
-                    if (result === 'paid' || result === 'pending') {
+                    if(result === 'paid' || result === 'pending') {
                         props.onClose();
-                        if (props.chosenGift.type === 'stargift' &&
+                        if(props.chosenGift.type === 'stargift' &&
                             props.chosenGift.raw._ === 'starGift' &&
                             props.chosenGift.raw.per_user_total &&
                             props.chosenGift.raw.per_user_remains) {
@@ -666,9 +666,9 @@ function ChosenGiftPage(props) {
                     }
                 });
             }
-            catch (err) {
+            catch(err) {
                 setSending(false);
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
                 console.error('send gift error', err);
             }
         });
@@ -686,8 +686,8 @@ function ChosenGiftPage(props) {
         <Scrollable>
           <FakeBubbles peerId={props.peerId} class={styles.bubblesContainer}>
             <ServiceBubble message={message()}>
-              {props.chosenGift.type === 'stargift' ? (<StarGiftBubble gift={props.chosenGift} fromId={rootScope.myId} asUpgrade={withUpgrade()} ownerId={props.peerId} message={textWithEntities()} wrapStickerOptions={{ play: true, loop: false }}/>) : (<PremiumGiftBubble title={i18n('ActionGiftPremiumTitle2', [formatMonthsDuration(props.chosenGift.months, false)])} subtitle={textWithEntities() ?
-                wrapRichText(textWithEntities().text, { entities: textWithEntities().entities }) :
+              {props.chosenGift.type === 'stargift' ? (<StarGiftBubble gift={props.chosenGift} fromId={rootScope.myId} asUpgrade={withUpgrade()} ownerId={props.peerId} message={textWithEntities()} wrapStickerOptions={{play: true, loop: false}}/>) : (<PremiumGiftBubble title={i18n('ActionGiftPremiumTitle2', [formatMonthsDuration(props.chosenGift.months, false)])} subtitle={textWithEntities() ?
+                wrapRichText(textWithEntities().text, {entities: textWithEntities().entities}) :
                 i18n('ActionGiftPremiumSubtitle2')} buttonText={i18n('ActionGiftPremiumView')} assetName={`Gift${props.chosenGift.months}`}/>)}
             </ServiceBubble>
           </FakeBubbles>
@@ -766,15 +766,15 @@ function ChosenGiftPage(props) {
 
       <Button class={`${styles.formSend} btn-primary btn-color-primary`} onClick={handleSubmit} disabled={sending()}>
         <I18nTsx key="StarGiftSend" args={[(() => {
-                if (props.chosenGift.type === 'stargift') {
+                if(props.chosenGift.type === 'stargift') {
                     const gift = props.chosenGift.raw;
                     let stars = gift.stars;
-                    if (withUpgrade()) {
+                    if(withUpgrade()) {
                         stars = bigInt(stars).add(gift.upgrade_stars).toString();
                     }
                     return paymentsWrapCurrencyAmount(stars, STARS_CURRENCY);
                 }
-                if (payWithStars()) {
+                if(payWithStars()) {
                     return paymentsWrapCurrencyAmount(props.chosenGift.priceStars, STARS_CURRENCY);
                 }
                 return paymentsWrapCurrencyAmount(props.chosenGift.price, props.chosenGift.currency);
@@ -791,7 +791,7 @@ export default class PopupSendGift extends PopupElement {
             overlayClosable: true,
             body: true,
             onBackClick: () => {
-                if (this.chosenGift()) {
+                if(this.chosenGift()) {
                     this.setChosenGift(undefined);
                 }
             }
@@ -828,18 +828,18 @@ export default class PopupSendGift extends PopupElement {
             const hasAvailableGift = premiumOptions.length > 0 ||
                 giftOptions.length > 0 ||
                 allowedOwnedGifts.length > 0;
-            if (!this.resaleParams && peer._ === 'user' && this.peerId !== rootScope.myId && !hasAvailableGift) {
+            if(!this.resaleParams && peer._ === 'user' && this.peerId !== rootScope.myId && !hasAvailableGift) {
                 this.hide();
-                toastNew({ langPackKey: 'GiftRecipientDoesNotAccept' });
+                toastNew({langPackKey: 'GiftRecipientDoesNotAccept'});
                 return;
             }
             const [chosenGift, setChosenGift] = createSignal();
-            if (this.resaleParams) {
+            if(this.resaleParams) {
                 const selectedGift = giftOptions.find((it) => it.raw.id === this.resaleParams.giftId && it.isResale);
-                if (!selectedGift && disallowedGifts &&
+                if(!selectedGift && disallowedGifts &&
                     loadedGiftOptions.some((it) => it.raw.id === this.resaleParams.giftId && it.isResale)) {
                     this.hide();
-                    toastNew({ langPackKey: 'GiftRecipientDoesNotAccept' });
+                    toastNew({langPackKey: 'GiftRecipientDoesNotAccept'});
                     return;
                 }
                 setChosenGift(selectedGift);
@@ -860,14 +860,14 @@ export default class PopupSendGift extends PopupElement {
                 return (<>
         <TransitionSliderTsx type="navigation" transitionTime={150} animateFirst={false} onTransitionStart={(id) => {
                         this.container.classList.toggle(styles.isChosenGift, id === 1);
-                        if (id === 0) {
+                        if(id === 0) {
                             appNavigationController.removeItem(secondPageNavigationItem);
                         }
                         else {
                             appNavigationController.pushItem(secondPageNavigationItem);
                         }
                     }} onTransitionEnd={(id) => {
-                        if (id === 0) {
+                        if(id === 0) {
                             this.setChosenGift(undefined);
                         }
                     }} currentPage={currentPage()}>

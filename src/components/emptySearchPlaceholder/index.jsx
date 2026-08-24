@@ -1,12 +1,12 @@
-import { Show } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {Show} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
 import LottieAnimation from '@components/lottieAnimation';
 import ripple from '@components/ripple';
 import styles from '@components/emptySearchPlaceholder/styles.module.scss';
 ripple;
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 const EmptySearchPlaceholder = defineSolidElement({
     name: 'empty-search-placeholder',

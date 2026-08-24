@@ -1,8 +1,8 @@
 import classNames from '@helpers/string/classNames';
-import { batch, createMemo, createSignal, mergeProps, onCleanup, onMount } from 'solid-js';
+import {batch, createMemo, createSignal, mergeProps, onCleanup, onMount} from 'solid-js';
 import styles from './autoHeight.module.scss';
 export const AutoHeight = (inProps) => {
-    const props = mergeProps({ hasTransition: true }, inProps);
+    const props = mergeProps({hasTransition: true}, inProps);
     let contentRef;
     const [canHaveHeight, setCanHaveHeight] = createSignal(false);
     const [height, setHeight] = createSignal(0);

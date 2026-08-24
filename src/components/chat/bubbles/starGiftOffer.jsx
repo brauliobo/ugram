@@ -1,33 +1,33 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { Match, Switch } from 'solid-js';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { i18n } from '@lib/langPack';
+import {Match, Switch} from 'solid-js';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {i18n} from '@lib/langPack';
 import tsNow from '@helpers/tsNow';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
-import formatDuration, { DurationType } from '@helpers/formatDuration';
-import { createCurrentTime } from '@helpers/solid/createCurrentTime';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
+import formatDuration, {DurationType} from '@helpers/formatDuration';
+import {createCurrentTime} from '@helpers/solid/createCurrentTime';
 import styles from '@components/chat/bubbles/starGiftOffer.module.scss';
-import { StarGiftBackdrop } from '@components/stargifts/stargiftBackdrop';
-import { StickerTsx } from '@components/wrappers/sticker';
+import {StarGiftBackdrop} from '@components/stargifts/stargiftBackdrop';
+import {StickerTsx} from '@components/wrappers/sticker';
 import Icon from '@components/icon';
 import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
 import confirmationPopup from '@components/confirmationPopup';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
-import { transferStarGiftConfirmationPopup } from '@components/popups/transferStarGift';
+import {transferStarGiftConfirmationPopup} from '@components/popups/transferStarGift';
 import PopupElement from '../../popups';
 import PopupStarGiftInfo from '../../popups/starGiftInfo';
 function wrapExpiresIn(duration) {
     const formatted = formatDuration(duration, 2);
-    if (formatted[0].type <= DurationType.Minutes) {
+    if(formatted[0].type <= DurationType.Minutes) {
         formatted.splice(1, Infinity);
     }
     return wrapFormattedDuration(formatted);
@@ -39,11 +39,11 @@ export function StarGiftOfferBubble(props) {
     });
     const expired = () => props.action.expires_at < now();
     return (<div class={/* @once */styles.wrap} onClick={() => {
-            PopupElement.createPopup(PopupStarGiftInfo, { gift: props.gift });
+            PopupElement.createPopup(PopupStarGiftInfo, {gift: props.gift});
         }}>
       <div class={/* @once */styles.giftWrap}>
         <StarGiftBackdrop backdrop={props.gift.collectibleAttributes.backdrop} patternEmoji={props.gift.collectibleAttributes.pattern.document} small canvasClass={/* @once */styles.giftBackdropCanvas}/>
-        <StickerTsx sticker={props.gift.collectibleAttributes.model.document} width={48} height={48} autoStyle extraOptions={{ play: true }}/>
+        <StickerTsx sticker={props.gift.collectibleAttributes.model.document} width={48} height={48} autoStyle extraOptions={{play: true}}/>
       </div>
 
       <div class={/* @once */styles.title}>
@@ -74,7 +74,7 @@ export function StarGiftOfferReplyMarkup(props) {
         yield confirmationPopup({
             titleLangKey: 'StarGiftOffer.RejectOfferTitle',
             descriptionLangKey: 'StarGiftOffer.RejectOfferText',
-            descriptionLangArgs: [yield wrapPeerTitle({ peerId: props.message.peerId })],
+            descriptionLangArgs: [yield wrapPeerTitle({peerId: props.message.peerId})],
             button: {
                 langKey: 'StarGiftOffer.Reject',
                 isDanger: true

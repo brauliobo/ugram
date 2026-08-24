@@ -1,8 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -11,7 +11,7 @@ import PopupElement from '.';
 import deferredPromise from '@helpers/cancellablePromise';
 import safeAssign from '@helpers/object/safeAssign';
 import appImManager from '@lib/appImManager';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import useContentSettings from '@stores/contentSettings';
 import Button from '@components/buttonTsx';
 import styles from '@components/popups/ageVerification.module.scss';
@@ -30,12 +30,12 @@ export class AgeVerificationPopup extends PopupElement {
     construct() {
         return __awaiter(this, void 0, void 0, function* () {
             const appConfig = yield this.managers.apiManager.getAppConfig();
-            this.appendSolidBody(() => this._construct({ appConfig }));
+            this.appendSolidBody(() => this._construct({appConfig}));
         });
     }
-    _construct({ appConfig }) {
+    _construct({appConfig}) {
         let textKey;
-        if (appConfig.verify_age_country === 'GB') {
+        if(appConfig.verify_age_country === 'GB') {
             textKey = 'AgeVerification.TextGB';
         }
         else {
@@ -71,7 +71,7 @@ export class AgeVerificationPopup extends PopupElement {
             onVerify: (verified) => promise.resolve(verified)
         });
         popup.addEventListener('close', () => {
-            if (!popup._switchedToWebApp) {
+            if(!popup._switchedToWebApp) {
                 promise.resolve(false);
             }
         });

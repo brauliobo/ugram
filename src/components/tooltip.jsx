@@ -1,17 +1,17 @@
 import clamp from '@helpers/number/clamp';
 import OverlayClickHandler from '@helpers/overlayClickHandler';
-import { getOverlayRoot } from '@helpers/appWindow';
+import {getOverlayRoot} from '@helpers/appWindow';
 import classNames from '@helpers/string/classNames';
-import { createRoot, createSignal, onMount } from 'solid-js';
-import { Portal } from 'solid-js/web';
-import { IconTsx } from '@components/iconTsx';
+import {createRoot, createSignal, onMount} from 'solid-js';
+import {Portal} from 'solid-js/web';
+import {IconTsx} from '@components/iconTsx';
 import SetTransition from '@components/singleTransition';
 const KEEP_TOOLTIP = true;
 const tooltipOverlayClickHandler = new OverlayClickHandler(undefined, true);
-export default function showTooltip({ element, class: className, container = element.parentElement, vertical, textElement, subtitleElement, paddingX = 0, offsetY = 0, centerVertically, onClose, icon, auto, 
+export default function showTooltip({element, class: className, container = element.parentElement, vertical, textElement, subtitleElement, paddingX = 0, offsetY = 0, centerVertically, onClose, icon, auto,
 // Mount into the active window's body so a tooltip shown while the client is popped out renders in
 // the Document PiP window. Falls back to the main body when not popped out — same as before.
-mountOn = getOverlayRoot(), relative, absolute, lighter, rightElement, useOverlay = mountOn === getOverlayRoot() }) {
+mountOn = getOverlayRoot(), relative, absolute, lighter, rightElement, useOverlay = mountOn === getOverlayRoot()}) {
     const containerRect = !relative && container.getBoundingClientRect();
     const elementRect = !relative && element.getBoundingClientRect();
     const mountRect = absolute && mountOn.getBoundingClientRect();
@@ -23,10 +23,10 @@ mountOn = getOverlayRoot(), relative, absolute, lighter, rightElement, useOverla
                 'max-width': Math.min(containerRect.width - paddingX * 2, 320) + 'px'
             };
             // when anchored inside `mountOn`, switch to absolute so the tooltip travels with the scroll
-            if (absolute)
+            if(absolute)
                 css.position = 'absolute';
             const rect = getRect();
-            if (!rect) {
+            if(!rect) {
                 return css;
             }
             // everything below is computed in viewport space, then shifted into `mountOn`'s frame for absolute mode
@@ -37,7 +37,7 @@ mountOn = getOverlayRoot(), relative, absolute, lighter, rightElement, useOverla
             const centerX = elementRect.left + (elementRect.width - rect.width) / 2;
             const left = clamp(centerX, minX, maxX);
             const verticalOffset = 12;
-            if (vertical === 'top')
+            if(vertical === 'top')
                 css.top = (centerVertically ? elementRect.top + elementRect.height / 2 : elementRect.top) - rect.height - verticalOffset + offsetY - mountTop + 'px';
             else
                 css.top = elementRect.bottom + verticalOffset - mountTop + 'px';
@@ -75,7 +75,7 @@ mountOn = getOverlayRoot(), relative, absolute, lighter, rightElement, useOverla
         });
         let closed = false;
         const onToggle = (open) => {
-            if (open) {
+            if(open) {
                 return;
             }
             closed = true;
@@ -92,10 +92,10 @@ mountOn = getOverlayRoot(), relative, absolute, lighter, rightElement, useOverla
             });
         };
         close = () => {
-            if (closed) {
+            if(closed) {
                 return;
             }
-            if (useOverlay)
+            if(useOverlay)
                 tooltipOverlayClickHandler.close();
             else
                 onToggle(false);
@@ -103,8 +103,8 @@ mountOn = getOverlayRoot(), relative, absolute, lighter, rightElement, useOverla
         const timeout = KEEP_TOOLTIP && !auto ? 0 : window.setTimeout(close, 3000);
         useOverlay && Promise.resolve().then(() => {
             tooltipOverlayClickHandler.open(mountOn);
-            tooltipOverlayClickHandler.addEventListener('toggle', onToggle, { once: true });
+            tooltipOverlayClickHandler.addEventListener('toggle', onToggle, {once: true});
         });
     });
-    return { close };
+    return {close};
 }

@@ -1,25 +1,25 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { render } from 'solid-js/web';
-import { getIconContent } from '@components/icon';
-import { toastNew } from '@components/toast';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {render} from 'solid-js/web';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createEditBotController, isEditBotDirty, loadEditBotData } from '@components/vueTabs/editBotModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createEditBotController, isEditBotDirty, loadEditBotData} from '@components/vueTabs/editBotModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    legacyWidgets: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    legacyWidgets: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -72,8 +72,8 @@ function t(key) {
 function loadPurchaseCaption() {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
-        const { purchaseUsernameCaption } = yield import('@components/sidebarLeft/tabs/purchaseUsernameCaption');
-        if (lifecycle.disposed)
+        const {purchaseUsernameCaption} = yield import('@components/sidebarLeft/tabs/purchaseUsernameCaption');
+        if(lifecycle.disposed)
             return;
         purchaseCaption = purchaseUsernameCaption();
         (_a = purchaseHost.value) === null || _a === void 0 ? void 0 : _a.append(purchaseCaption.element);
@@ -84,9 +84,9 @@ const usernameChanged = computed(() => {
     return !!(usernameInput === null || usernameInput === void 0 ? void 0 : usernameInput.isValidToChange());
 });
 const isDirty = computed(() => {
-    if (!data.value)
+    if(!data.value)
         return false;
-    return isEditBotDirty({ firstName: firstName.value, about: about.value }, data.value, usernameChanged.value, hasAvatarPreview.value);
+    return isEditBotDirty({firstName: firstName.value, about: about.value}, data.value, usernameChanged.value, hasAvatarPreview.value);
 });
 const canSave = computed(() => isDirty.value && !isLoading.value && !isSaving.value);
 function currentDraft() {
@@ -108,20 +108,20 @@ function iconContent(icon) {
 function mountAvatar(loaded) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a, _b;
-        if ((_a = props.legacyWidgets) === null || _a === void 0 ? void 0 : _a.avatarEditor) {
+        if((_a = props.legacyWidgets) === null || _a === void 0 ? void 0 : _a.avatarEditor) {
             avatarEditor = props.legacyWidgets.avatarEditor;
             (_b = avatarHost.value) === null || _b === void 0 ? void 0 : _b.append(avatarEditor.container);
             return;
         }
-        const [{ default: AvatarEdit }, { AvatarNewTsx }, { default: SolidJSHotReloadGuardProvider }] = yield Promise.all([
+        const [{default: AvatarEdit}, {AvatarNewTsx}, {default: SolidJSHotReloadGuardProvider}] = yield Promise.all([
             import('@components/avatarEdit'),
             import('@components/avatarNew'),
             import('@lib/solidjs/hotReloadGuardProvider')
         ]);
-        if (lifecycle.disposed || !avatarHost.value)
+        if(lifecycle.disposed || !avatarHost.value)
             return;
         const editor = new AvatarEdit((payload) => {
-            if (lifecycle.disposed)
+            if(lifecycle.disposed)
                 return;
             uploadAvatar = payload;
             hasAvatarPreview.value = true;
@@ -152,8 +152,8 @@ function mountAvatar(loaded) {
 function mountUsernameControls(loaded) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
-        const { UsernameInputField } = yield import('@components/usernameInputField');
-        if (lifecycle.disposed || !usernameHost.value)
+        const {UsernameInputField} = yield import('@components/usernameInputField');
+        if(lifecycle.disposed || !usernameHost.value)
             return;
         const field = new UsernameInputField({
             label: 'Username',
@@ -162,7 +162,7 @@ function mountUsernameControls(loaded) {
             listenerSetter: props.tab.listenerSetter,
             onChange: () => {
                 var _a;
-                if (!usernameInput)
+                if(!usernameInput)
                     return;
                 username.value = usernameInput.value;
                 usernameStateVersion.value++;
@@ -179,10 +179,10 @@ function mountUsernameControls(loaded) {
         usernameInput = field;
         username.value = field.value;
         usernameHost.value.append(field.container);
-        if (((_a = props.legacyWidgets) === null || _a === void 0 ? void 0 : _a.mountUsernamesSection) === false || !usernamesHost.value)
+        if(((_a = props.legacyWidgets) === null || _a === void 0 ? void 0 : _a.mountUsernamesSection) === false || !usernamesHost.value)
             return;
-        const { default: UsernamesSection } = yield import('@components/usernamesSection');
-        if (lifecycle.disposed)
+        const {default: UsernamesSection} = yield import('@components/usernamesSection');
+        if(lifecycle.disposed)
             return;
         const section = new UsernamesSection({
             peerId: loaded.peerId,
@@ -198,15 +198,15 @@ function mountUsernameControls(loaded) {
 function mountCommunity(loaded) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
-        if (((_a = props.legacyWidgets) === null || _a === void 0 ? void 0 : _a.mountCommunity) === false ||
+        if(((_a = props.legacyWidgets) === null || _a === void 0 ? void 0 : _a.mountCommunity) === false ||
             !loaded.user.pFlags.bot || !loaded.user.pFlags.bot_can_edit || !communityHost.value) {
             return;
         }
-        const [{ default: CommunitySection }, { default: SolidJSHotReloadGuardProvider }] = yield Promise.all([
+        const [{default: CommunitySection}, {default: SolidJSHotReloadGuardProvider}] = yield Promise.all([
             import('@components/communities/editBotCommunitySection'),
             import('@lib/solidjs/hotReloadGuardProvider')
         ]);
-        if (lifecycle.disposed || !communityHost.value)
+        if(lifecycle.disposed || !communityHost.value)
             return;
         const legacyTab = props.tab;
         communityDispose = render(() => SolidJSHotReloadGuardProvider({
@@ -224,7 +224,7 @@ function mountCommunity(loaded) {
 function load() {
     return __awaiter(this, void 0, void 0, function* () {
         const loaded = yield loadEditBotData(props.payload, managers);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         data.value = loaded;
         firstName.value = loaded.user.first_name;
@@ -237,7 +237,7 @@ function load() {
             close: () => props.tab.close(),
             onError: (error) => {
                 console.error('edit bot error', error);
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
             }
         });
         isLoading.value = false;
@@ -247,14 +247,14 @@ function load() {
             mountCommunity(loaded),
             loadPurchaseCaption()
         ]).catch((error) => {
-            if (!lifecycle.disposed)
+            if(!lifecycle.disposed)
                 console.error('edit bot legacy widget error', error);
         });
     });
 }
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!controller || !data.value || !canSave.value)
+        if(!controller || !data.value || !canSave.value)
             return;
         isSaving.value = true;
         try {
@@ -276,7 +276,7 @@ i18nAdapter.subscribe(() => {
 onMounted(() => {
     props.tab.container.classList.add('edit-profile-container');
     void load().catch((error) => {
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         console.error('load edit bot error', error);
         isLoading.value = false;
@@ -293,7 +293,8 @@ onBeforeUnmount(() => {
     purchaseCaption === null || purchaseCaption === void 0 ? void 0 : purchaseCaption.element.remove();
     props.tab.container.classList.remove('edit-profile-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.edit-bot-tab(data-testid="edit-bot-tab" :aria-busy="isLoading || isSaving")

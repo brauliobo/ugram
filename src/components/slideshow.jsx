@@ -1,10 +1,10 @@
-import { createEffect, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import {createEffect, createSignal, For, onCleanup, onMount, Show} from 'solid-js';
 import SwipeHandler from '@components/swipeHandler';
 import styles from '@components/slideshow.module.scss';
 import classNames from '@helpers/string/classNames';
-import { fastRaf } from '@helpers/schedulers';
+import {fastRaf} from '@helpers/schedulers';
 import findUpClassName from '@helpers/dom/findUpClassName';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 const SCALE = 1;
 const TRANSLATE_TEMPLATE = 'translate({x}, 0)';
 export default function Slideshow(props) {
@@ -23,15 +23,15 @@ export default function Slideshow(props) {
                 xDiff *= -1;
                 lastDiffX = xDiff;
                 let lastX = x + xDiff * -SCALE;
-                if (lastX > 0)
+                if(lastX > 0)
                     lastX = 0;
-                else if (lastX < minX)
+                else if(lastX < minX)
                     lastX = minX;
                 itemsContainer.style.transform = TRANSLATE_TEMPLATE.replace('{x}', lastX + 'px');
                 return false;
             },
             verifyTouchTarget: (e) => {
-                if (getCount() <= 1)
+                if(getCount() <= 1)
                     return false;
                 return true;
             },
@@ -50,9 +50,9 @@ export default function Slideshow(props) {
                 setNoTransition(false);
                 fastRaf(() => {
                     let newIndex = index() + addIndex;
-                    if (newIndex < 0)
+                    if(newIndex < 0)
                         newIndex = 0;
-                    if (newIndex >= getCount())
+                    if(newIndex >= getCount())
                         newIndex = getCount() - 1;
                     setIndex(newIndex);
                     setIsSwiping(false);
@@ -64,32 +64,32 @@ export default function Slideshow(props) {
         swipeHandler === null || swipeHandler === void 0 ? void 0 : swipeHandler.removeListeners();
     });
     createEffect(() => {
-        if (props.activeIndex !== undefined && props.activeIndex !== index()) {
+        if(props.activeIndex !== undefined && props.activeIndex !== index()) {
             setIndex(props.activeIndex);
         }
     });
     createEffect(() => {
         const i = index();
-        if (itemsContainer) {
+        if(itemsContainer) {
             itemsContainer.style.transform = TRANSLATE_TEMPLATE.replace('{x}', `${-i * 100}%`);
         }
     });
     const handleClick = (e) => {
         var _a;
-        if (isSwiping())
+        if(isSwiping())
             return;
         // Check if clicked buttons
         const target = e.target;
-        if (findUpClassName(target, styles.Arrow))
+        if(findUpClassName(target, styles.Arrow))
             return;
         const rect = container.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const isLeft = x < (rect.width / 3);
         const isRight = x > (rect.width * 2 / 3);
-        if (isLeft) {
+        if(isLeft) {
             handlePrev(e);
         }
-        else if (isRight) {
+        else if(isRight) {
             handleNext(e);
         }
         else {
@@ -99,7 +99,7 @@ export default function Slideshow(props) {
     const handlePrev = (e) => {
         var _a;
         e.stopPropagation();
-        if (index() > 0) {
+        if(index() > 0) {
             const newIndex = index() - 1;
             setIndex(newIndex);
             (_a = props.onIndexChange) === null || _a === void 0 ? void 0 : _a.call(props, newIndex);
@@ -108,7 +108,7 @@ export default function Slideshow(props) {
     const handleNext = (e) => {
         var _a;
         e.stopPropagation();
-        if (index() < (getCount() - 1)) {
+        if(index() < (getCount() - 1)) {
             const newIndex = index() + 1;
             setIndex(newIndex);
             (_a = props.onIndexChange) === null || _a === void 0 ? void 0 : _a.call(props, newIndex);

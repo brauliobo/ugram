@@ -1,18 +1,18 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onCleanup, onMount } from 'solid-js';
-import { Transition } from 'solid-transition-group';
-import { Portal } from 'solid-js/web';
+import {onCleanup, onMount} from 'solid-js';
+import {Transition} from 'solid-transition-group';
+import {Portal} from 'solid-js/web';
 import pause from '@helpers/schedulers/pause';
-import { getAppWindow } from '@helpers/appWindow';
-import { i18n } from '@lib/langPack';
+import {getAppWindow} from '@helpers/appWindow';
+import {i18n} from '@lib/langPack';
 import ripple from '@components/ripple';
 ripple; // keep
 import styles from '@components/passcodeLock/simplePopup.module.scss';
@@ -20,7 +20,7 @@ const SimplePopup = (props) => {
     onMount(() => {
         const listener = (e) => {
             var _a;
-            if (e.key === 'Escape')
+            if(e.key === 'Escape')
                 (_a = props.onClose) === null || _a === void 0 ? void 0 : _a.call(props);
         };
         getAppWindow().document.addEventListener('keydown', listener);
@@ -41,7 +41,7 @@ const SimplePopup = (props) => {
         })}>
         {props.visible && <div class={'popup popup-peer popup-confirmation ' + styles.Popup} onClick={(e) => {
                 var _a;
-                if (e.target === e.currentTarget) {
+                if(e.target === e.currentTarget) {
                     (_a = props.onClose) === null || _a === void 0 ? void 0 : _a.call(props);
                 }
             }}>

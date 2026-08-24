@@ -1,22 +1,22 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { canSaveEditChat, createEditChatController } from '@components/vueTabs/editChatModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    navigation: { type: Object, required: false },
-    onDelete: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    navigation: {type: Object, required: false},
+    onDelete: {type: Function, required: false}
 });
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
@@ -68,7 +68,7 @@ function onAboutInput(event) {
     controller.setAbout(event.target.value);
 }
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     saveButton.classList.toggle('hide', !canSave.value);
     saveButton.disabled = snapshot.value.isSaving || !canSave.value;
@@ -76,10 +76,10 @@ function updateSaveButton() {
 }
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!canSave.value)
+        if(!canSave.value)
             return;
         const saved = yield controller.save();
-        if (saved)
+        if(saved)
             props.tab.close();
     });
 }
@@ -89,7 +89,7 @@ function openInviteLinks() {
 }
 function openChatType() {
     var _a, _b;
-    if (snapshot.value.chatFull)
+    if(snapshot.value.chatFull)
         void ((_b = (_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openChatType) === null || _b === void 0 ? void 0 : _b.call(_a, props.payload.chatId, snapshot.value.chatFull));
 }
 function toggleTopics(value) {
@@ -112,7 +112,7 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 onMounted(() => {
     props.tab.container.classList.add('edit-peer-container', 'edit-group-container');
-    saveButton = ButtonIcon('check blue', { noRipple: true });
+    saveButton = ButtonIcon('check blue', {noRipple: true});
     saveButton.dataset.testid = 'edit-chat-save';
     saveButton.addEventListener('click', () => void save());
     props.tab.header.append(saveButton);
@@ -128,7 +128,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     props.tab.container.classList.remove('edit-peer-container', 'edit-group-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === 'ready'")

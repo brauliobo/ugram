@@ -1,37 +1,37 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { ButtonIconTsx } from '@components/buttonIconTsx';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
 import EmojiDocumentIcon from '@components/emojiDocumentIcon';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import ripple from '@components/ripple';
 import Scrollable from '@components/scrollable2';
-import { Skeleton } from '@components/skeleton';
+import {Skeleton} from '@components/skeleton';
 import deferredPromise from '@helpers/cancellablePromise';
-import { copyTextToClipboard } from '@helpers/clipboard';
+import {copyTextToClipboard} from '@helpers/clipboard';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import { keepMe } from '@helpers/keepMe';
+import {keepMe} from '@helpers/keepMe';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { requestRAF } from '@helpers/solid/requestRAF';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {requestRAF} from '@helpers/solid/requestRAF';
 import classNames from '@helpers/string/classNames';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { children, createComputed, createEffect, createMemo, createReaction, createResource, createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js';
-import { Transition, TransitionGroup } from 'solid-transition-group';
-import { EmojifyCheckbox, previewStyles, processEntities } from '@components/popups/previewCard';
-import { usePopupContext } from '../indexTsx';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {children, createComputed, createEffect, createMemo, createReaction, createResource, createSignal, For, Match, onCleanup, Show, Switch} from 'solid-js';
+import {Transition, TransitionGroup} from 'solid-transition-group';
+import {EmojifyCheckbox, previewStyles, processEntities} from '@components/popups/previewCard';
+import {usePopupContext} from '../indexTsx';
 import styles from './bodyContent.module.scss';
-import { useAiEditorPopupContext } from './context';
+import {useAiEditorPopupContext} from './context';
 import showCreateTonePopup from './createTonePopup';
-export { Divider, Original } from '@components/popups/previewCard';
+export {Divider, Original} from '@components/popups/previewCard';
 keepMe(ripple);
 export const Tabs = (props) => {
     return (<div class={styles.padded}>
@@ -51,7 +51,7 @@ const getCachedComposedMessageKey = (args) => {
     try {
         return JSON.stringify(args);
     }
-    catch (_a) {
+    catch(_a) {
         return undefined;
     }
 };
@@ -62,7 +62,7 @@ const getCachedComposedMessage = (args) => {
 const setCachedComposedMessage = (key, data) => {
     cachedComposedMessages.set(key, data);
     // Keep the cache bounded — evict the oldest entry (Map preserves insertion order)
-    if (cachedComposedMessages.size > MAX_CACHED_COMPOSED_MESSAGES) {
+    if(cachedComposedMessages.size > MAX_CACHED_COMPOSED_MESSAGES) {
         cachedComposedMessages.delete(cachedComposedMessages.keys().next().value);
     }
 };
@@ -74,11 +74,11 @@ class ComposeError extends Error {
     }
 }
 export const Result = (props) => {
-    const { rootScope, toastNew, wrapRichText, PopupPremium } = useHotReloadGuard();
-    const { resultTextSignal: [, setResultText] } = useAiEditorPopupContext();
+    const {rootScope, toastNew, wrapRichText, PopupPremium} = useHotReloadGuard();
+    const {resultTextSignal: [, setResultText]} = useAiEditorPopupContext();
     const popupContext = usePopupContext();
     let appearDeferred = props.isAppearing ? deferredPromise() : undefined;
-    if (appearDeferred) {
+    if(appearDeferred) {
         const track = createReaction(() => {
             var _a;
             (_a = appearDeferred === null || appearDeferred === void 0 ? void 0 : appearDeferred.resolve) === null || _a === void 0 ? void 0 : _a.call(appearDeferred);
@@ -88,14 +88,14 @@ export const Result = (props) => {
     }
     const [composedMessage] = createResource(() => props.composeMessageWithAiArgs, (args) => {
         const cached = getCachedComposedMessage(args);
-        if (cached)
+        if(cached)
             return cached;
         return (() => __awaiter(void 0, void 0, void 0, function* () {
             const [result] = yield Promise.all([rootScope.managers.aiTonesManager.composeMessageWithAi(args), appearDeferred]);
-            if (result.ok === false)
+            if(result.ok === false)
                 throw new ComposeError(result.isPremiumFlood);
             const key = getCachedComposedMessageKey(args);
-            if (key)
+            if(key)
                 setCachedComposedMessage(key, result.data);
             return result.data;
         }))();
@@ -106,15 +106,15 @@ export const Result = (props) => {
     const [skeletonHeight, setSkeletonHeight] = createSignal();
     const isPremiumFloodError = createMemo(() => composedMessage.error instanceof ComposeError && composedMessage.error.isPremiumFlood);
     const textToRender = createMemo(() => {
-        if (composedMessage.state !== 'ready')
+        if(composedMessage.state !== 'ready')
             return;
         const localComposedMessage = composedMessage();
-        if (props.useDiffText)
+        if(props.useDiffText)
             return localComposedMessage.diffText || localComposedMessage.resultText;
         return localComposedMessage.resultText;
     });
     createComputed(() => {
-        if (composedMessage.state !== 'ready')
+        if(composedMessage.state !== 'ready')
             return;
         setResultText(composedMessage().resultText);
         // Note that it needs to be cleared when switching to another tab
@@ -123,21 +123,21 @@ export const Result = (props) => {
         });
     });
     createEffect(() => {
-        if (composedMessage.state !== 'ready' && (scrollableRef === null || scrollableRef === void 0 ? void 0 : scrollableRef.isConnected)) {
+        if(composedMessage.state !== 'ready' && (scrollableRef === null || scrollableRef === void 0 ? void 0 : scrollableRef.isConnected)) {
             setSkeletonHeight(scrollableRef.clientHeight);
         }
     });
     const onCopyClick = () => __awaiter(void 0, void 0, void 0, function* () {
-        if (composedMessage.state !== 'ready')
+        if(composedMessage.state !== 'ready')
             return;
-        const { text, html } = prepareTextWithEntitiesForCopying(composedMessage().resultText);
+        const {text, html} = prepareTextWithEntitiesForCopying(composedMessage().resultText);
         try {
-            yield copyTextToClipboard(text, html, { rethrow: true });
+            yield copyTextToClipboard(text, html, {rethrow: true});
             toastNew({
                 langPackKey: 'TextCopied'
             });
         }
-        catch (_a) {
+        catch(_a) {
             toastNew({
                 langPackKey: 'TextCopyFailed'
             });
@@ -159,7 +159,7 @@ export const Result = (props) => {
       </div>
       <div class={previewStyles.resultContent}>
         <Transition name='fade-2' mode='outin' onAfterEnter={(el) => {
-            if (el === scrollableRef)
+            if(el === scrollableRef)
                 requestRAF(() => {
                     var _a;
                     (_a = scrollableContextRef === null || scrollableContextRef === void 0 ? void 0 : scrollableContextRef.onSizeChange) === null || _a === void 0 ? void 0 : _a.call(scrollableContextRef);
@@ -169,7 +169,7 @@ export const Result = (props) => {
             <Match when={textToRender()} keyed>
               {(text) => (<Scrollable ref={scrollableRef} contextRef={(value) => void (scrollableContextRef = value)} relative class={previewStyles.richTextScrollable} withBorders='manual'>
                   <div class={classNames(previewStyles.richTextScrollableContent, previewStyles.nonInteractive)}>
-                    {wrapRichText(text.text, { entities: processEntities(text.entities), middleware: createMiddleware().get() })}
+                    {wrapRichText(text.text, {entities: processEntities(text.entities), middleware: createMiddleware().get()})}
                   </div>
                 </Scrollable>)}
             </Match>
@@ -194,15 +194,15 @@ export const Result = (props) => {
     </>);
 };
 const ResultSkeleton = (props) => {
-    return (<Skeleton.Div class={previewStyles.resultSkeleton} secondary style={props.height ? { height: props.height + 'px' } : undefined}/>);
+    return (<Skeleton.Div class={previewStyles.resultSkeleton} secondary style={props.height ? {height: props.height + 'px'} : undefined}/>);
 };
 export const Tone = (props) => {
-    const { rootScope } = useHotReloadGuard();
+    const {rootScope} = useHotReloadGuard();
     let div;
     createEffect(() => {
-        if (!props.withContextMenu)
+        if(!props.withContextMenu)
             return;
-        const { destroy } = createContextMenu({
+        const {destroy} = createContextMenu({
             buttons: [
                 ...(props.withContextMenu.onEdit ? [
                     {
@@ -238,7 +238,7 @@ export const Tone = (props) => {
     </div>);
 };
 export const CreateTone = (props) => {
-    const { HotReloadGuard, rootScope } = useHotReloadGuard();
+    const {HotReloadGuard, rootScope} = useHotReloadGuard();
     return (<div class={styles.tone} use:ripple onClick={() => {
             showCreateTonePopup({
                 onSubmit: (args) => __awaiter(void 0, void 0, void 0, function* () {

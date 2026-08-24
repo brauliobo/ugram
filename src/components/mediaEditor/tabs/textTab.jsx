@@ -1,20 +1,20 @@
-import { onMount, createEffect, untrack } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {onMount, createEffect, untrack} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import ripple from '@components/ripple';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import Space from '@components/space';
-import { createStoredColor } from '@components/mediaEditor/createStoredColor';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
+import {createStoredColor} from '@components/mediaEditor/createStoredColor';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
 import ColorPicker from '@components/mediaEditor/colorPicker';
 import LargeButton from '@components/mediaEditor/largeButton';
 import RangeInput from '@components/mediaEditor/rangeInput';
-import { fontInfoMap, textLayerInfoDefaults } from '@components/mediaEditor/utils';
-import { createStoredValue, Optional } from '../createStoredValue';
+import {fontInfoMap, textLayerInfoDefaults} from '@components/mediaEditor/utils';
+import {createStoredValue, Optional} from '../createStoredValue';
 const textSizeMin = 16;
 const textSizeMax = 64;
 export default function TextTab() {
     var _a;
-    const { editorState } = useMediaEditorContext();
+    const {editorState} = useMediaEditorContext();
     const [savedColor, setSavedColor] = createStoredColor('textColor', textLayerInfoDefaults.color);
     const [savedFont, setSavedFont] = createStoredValue({
         key: 'textFont',
@@ -38,7 +38,7 @@ export default function TextTab() {
         defaultValue: textLayerInfoDefaults.size,
         validate: (value) => {
             const parsed = Number(value);
-            if (isNaN(parsed) || parsed < textSizeMin || parsed > textSizeMax) {
+            if(isNaN(parsed) || parsed < textSizeMin || parsed > textSizeMax) {
                 return Optional.none();
             }
             return Optional.value(parsed | 0);
@@ -49,7 +49,7 @@ export default function TextTab() {
     createSyncedLayerInfoProp('alignment', savedAlignment);
     createSyncedLayerInfoProp('style', savedStyle);
     createSyncedLayerInfoProp('size', savedSize);
-    const toggleButton = (icon, value, currentValue, setValue) => (<div class="media-editor__toggle-button" classList={{ 'media-editor__toggle-button--active': value === currentValue() }} onClick={() => setValue(value)}>
+    const toggleButton = (icon, value, currentValue, setValue) => (<div class="media-editor__toggle-button" classList={{'media-editor__toggle-button--active': value === currentValue()}} onClick={() => setValue(value)}>
       <IconTsx icon={icon}/>
     </div>);
     onMount(() => {
@@ -97,7 +97,7 @@ export default function TextTab() {
     </>);
 }
 function createSyncedLayerInfoProp(key, getter) {
-    const { editorState } = useMediaEditorContext();
+    const {editorState} = useMediaEditorContext();
     editorState.currentTextLayerInfo[key] = getter();
     createEffect(() => {
         untrack(() => editorState.currentTextLayerInfo)[key] = getter();

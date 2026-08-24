@@ -1,25 +1,25 @@
-import { batch, createEffect, createMemo, For, on, onCleanup, onMount, Show } from 'solid-js';
-import { createMutable, modifyMutable, produce } from 'solid-js/store';
-import { Portal } from 'solid-js/web';
+import {batch, createEffect, createMemo, For, on, onCleanup, onMount, Show} from 'solid-js';
+import {createMutable, modifyMutable, produce} from 'solid-js/store';
+import {Portal} from 'solid-js/web';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import { observeResize } from '@components/resizeObserver';
-import SwipeHandler, { getEvent } from '@components/swipeHandler';
-import { HistoryItem, useMediaEditorContext } from '@components/mediaEditor/context';
+import {observeResize} from '@components/resizeObserver';
+import SwipeHandler, {getEvent} from '@components/swipeHandler';
+import {HistoryItem, useMediaEditorContext} from '@components/mediaEditor/context';
 import useIsMobile from '@components/mediaEditor/useIsMobile';
 import StickerLayerContent from '@components/mediaEditor/canvas/stickerLayerContent';
 import TextLayerContent from '@components/mediaEditor/canvas/textLayerContent';
 import useNormalizePoint from '@components/mediaEditor/canvas/useNormalizePoint';
 import useProcessPoint from '@components/mediaEditor/canvas/useProcessPoint';
-import { withCurrentOwner } from '@helpers/solid/withCurrentOwner';
+import {withCurrentOwner} from '@helpers/solid/withCurrentOwner';
 export default function ResizableLayers() {
     const context = useMediaEditorContext();
-    const { editorState, mediaState, actions } = context;
+    const {editorState, mediaState, actions} = context;
     const isTextTab = () => editorState.currentTab === 'text';
     const canClick = () => ['stickers', 'text', 'adjustments'].includes(editorState.currentTab);
     function moveSelectedLayerOnTop() {
         const layers = mediaState.resizableLayers;
         const idx = layers.findIndex(layer => layer.id === editorState.selectedResizableLayer);
-        if (idx < 0)
+        if(idx < 0)
             return;
         const layer = layers.splice(idx, 1)[0];
         layer && layers.push(layer);
@@ -36,13 +36,13 @@ export default function ResizableLayers() {
     let container;
     const normalizePoint = useNormalizePoint();
     function addLayer(e) {
-        if (e.target !== container)
+        if(e.target !== container)
             return;
-        if (editorState.selectedResizableLayer) {
+        if(editorState.selectedResizableLayer) {
             editorState.selectedResizableLayer = undefined;
             return;
         }
-        if (!isTextTab())
+        if(!isTextTab())
             return;
         const bcr = container.getBoundingClientRect();
         const transform = editorState.finalTransform;
@@ -89,7 +89,7 @@ export default function ResizableLayers() {
     </div>);
 }
 export function ResizableContainer(props) {
-    const { editorState, mediaState } = useMediaEditorContext();
+    const {editorState, mediaState} = useMediaEditorContext();
     const isMobile = useIsMobile();
     const processPoint = useProcessPoint(false);
     const handleTyping = () => undefined;
@@ -121,7 +121,7 @@ export function ResizableContainer(props) {
             diff: store.diff,
             processedLayer
         });
-        useContextMenu({ container, layer: props.layer });
+        useContextMenu({container, layer: props.layer});
         const unobserve = observeResize(container, () => {
             store.containerWidth = container.clientWidth;
             store.containerHeight = container.clientHeight;
@@ -148,33 +148,33 @@ export function ResizableContainer(props) {
                 'height': store.containerHeight * processedLayer().scale + 'px',
                 '--rotation': (processedLayer().rotation / Math.PI) * 180 + 'deg'
             }}>
-          <div class="media-editor__resizable-container-border media-editor__resizable-container-border--vertical" style={{ left: 0 }}/>
-          <div class="media-editor__resizable-container-border media-editor__resizable-container-border--vertical" style={{ right: 0 }}/>
-          <div class="media-editor__resizable-container-border media-editor__resizable-container-border--horizontal" style={{ top: 0 }}/>
-          <div class="media-editor__resizable-container-border media-editor__resizable-container-border--horizontal" style={{ bottom: 0 }}/>
-          <div ref={(el) => store.leftTopEl = el} class="media-editor__resizable-container-circle" style={{ left: circleOffset(), top: circleOffset() }}/>
-          <div ref={(el) => store.rightTopEl = el} class="media-editor__resizable-container-circle" style={{ right: circleOffset(), top: circleOffset() }}/>
-          <div ref={(el) => store.leftBottomEl = el} class="media-editor__resizable-container-circle" style={{ left: circleOffset(), bottom: circleOffset() }}/>
-          <div ref={(el) => store.rightBottomEl = el} class="media-editor__resizable-container-circle" style={{ right: circleOffset(), bottom: circleOffset() }}/>
+          <div class="media-editor__resizable-container-border media-editor__resizable-container-border--vertical" style={{left: 0}}/>
+          <div class="media-editor__resizable-container-border media-editor__resizable-container-border--vertical" style={{right: 0}}/>
+          <div class="media-editor__resizable-container-border media-editor__resizable-container-border--horizontal" style={{top: 0}}/>
+          <div class="media-editor__resizable-container-border media-editor__resizable-container-border--horizontal" style={{bottom: 0}}/>
+          <div ref={(el) => store.leftTopEl = el} class="media-editor__resizable-container-circle" style={{left: circleOffset(), top: circleOffset()}}/>
+          <div ref={(el) => store.rightTopEl = el} class="media-editor__resizable-container-circle" style={{right: circleOffset(), top: circleOffset()}}/>
+          <div ref={(el) => store.leftBottomEl = el} class="media-editor__resizable-container-circle" style={{left: circleOffset(), bottom: circleOffset()}}/>
+          <div ref={(el) => store.rightBottomEl = el} class="media-editor__resizable-container-circle" style={{right: circleOffset(), bottom: circleOffset()}}/>
         </div>
       </Portal>}
     </div>);
 }
-function useResizeHandles({ container, leftTopEl, rightTopEl, leftBottomEl, rightBottomEl, diff, layer, processedLayer }) {
-    const { editorState, mediaState } = useMediaEditorContext();
+function useResizeHandles({container, leftTopEl, rightTopEl, leftBottomEl, rightBottomEl, diff, layer, processedLayer}) {
+    const {editorState, mediaState} = useMediaEditorContext();
     const normalizePoint = useNormalizePoint();
     let firstTarget;
     let swipeStarted = false;
     const multipliers = [
-        { el: leftTopEl, x: -1, y: -1 },
-        { el: rightTopEl, x: 1, y: -1 },
-        { el: leftBottomEl, x: -1, y: 1 },
-        { el: rightBottomEl, x: 1, y: 1 }
+        {el: leftTopEl, x: -1, y: -1},
+        {el: rightTopEl, x: 1, y: -1},
+        {el: leftBottomEl, x: -1, y: 1},
+        {el: rightBottomEl, x: 1, y: 1}
     ];
-    multipliers.forEach(({ el, x, y }) => {
+    multipliers.forEach(({el, x, y}) => {
         createEffect(() => {
             const element = el();
-            if (!element)
+            if(!element)
                 return;
             const swipeHandler = new SwipeHandler({
                 element,
@@ -183,9 +183,9 @@ function useResizeHandles({ container, leftTopEl, rightTopEl, leftBottomEl, righ
                 },
                 onSwipe(_, __, _e) {
                     const e = getEvent(_e);
-                    if (!firstTarget)
+                    if(!firstTarget)
                         firstTarget = e.target;
-                    if (firstTarget !== element)
+                    if(firstTarget !== element)
                         return;
                     const initialVector = [
                         (container.clientWidth / 2) * x * editorState.finalTransform.scale,
@@ -213,11 +213,11 @@ function useResizeHandles({ container, leftTopEl, rightTopEl, leftBottomEl, righ
     const moveHandler = new SwipeHandler({
         element: container,
         onSwipe(xDiff, yDiff, e) {
-            if (!firstTarget)
+            if(!firstTarget)
                 firstTarget = e.target;
-            if (multipliers.find(({ el }) => el() === firstTarget))
+            if(multipliers.find(({el}) => el() === firstTarget))
                 return;
-            if (!swipeStarted) {
+            if(!swipeStarted) {
                 // onStart messes up the typing
                 swipeStarted = true;
                 editorState.selectedResizableLayer = layer.id;
@@ -235,12 +235,12 @@ function useResizeHandles({ container, leftTopEl, rightTopEl, leftBottomEl, righ
         moveHandler.removeListeners();
     });
 }
-function useContextMenu({ container, layer }) {
-    const { editorState, mediaState, actions } = useMediaEditorContext();
+function useContextMenu({container, layer}) {
+    const {editorState, mediaState, actions} = useMediaEditorContext();
     function onClick() {
         const layers = mediaState.resizableLayers;
         const idx = layers.findIndex(otherLayer => otherLayer.id === layer.id);
-        if (idx < 0)
+        if(idx < 0)
             return;
         batch(() => {
             editorState.selectedResizableLayer = undefined;

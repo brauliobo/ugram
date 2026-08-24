@@ -1,20 +1,20 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import rootScope from '@lib/rootScope';
-import { applyArchiveSettings, archiveSettingsEqual, createArchiveSettingsDraft, readArchiveSettings } from '@components/vueTabs/archiveSettingsModel';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
+import {applyArchiveSettings, archiveSettingsEqual, createArchiveSettingsDraft, readArchiveSettings} from '@components/vueTabs/archiveSettingsModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 const props = defineProps({
-    tab: { type: Object, required: true }
+    tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -49,7 +49,7 @@ function loadSettings() {
     return __awaiter(this, void 0, void 0, function* () {
         try {
             const settings = yield privacyManager.getGlobalPrivacySettings();
-            if (lifecycle.disposed)
+            if(lifecycle.disposed)
                 return;
             globalPrivacy.value = settings;
             const nextDraft = readArchiveSettings(settings);
@@ -57,14 +57,14 @@ function loadSettings() {
             initialValues.value = Object.assign({}, nextDraft);
             isReady.value = true;
         }
-        catch (error) {
+        catch(error) {
             console.error('Failed to load archive settings', error);
         }
     });
 }
 function saveSettings() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!globalPrivacy.value || !hasChanges.value || isSaving.value)
+        if(!globalPrivacy.value || !hasChanges.value || isSaving.value)
             return;
         isSaving.value = true;
         try {
@@ -83,9 +83,9 @@ function saveSettings() {
 }
 function confirmClose() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!hasChanges.value)
+        if(!hasChanges.value)
             return;
-        const saveButtonOptions = { langKey: 'Save' };
+        const saveButtonOptions = {langKey: 'Save'};
         try {
             yield confirmationPopup({
                 titleLangKey: 'UnsavedChanges',
@@ -93,14 +93,14 @@ function confirmClose() {
                 button: saveButtonOptions,
                 buttons: [
                     saveButtonOptions,
-                    { isCancel: true, langKey: 'Discard' }
+                    {isCancel: true, langKey: 'Discard'}
                 ],
                 rejectWithReason: true
             });
         }
-        catch (reason) {
+        catch(reason) {
             const rejectReason = reason;
-            if (rejectReason === 'closed')
+            if(rejectReason === 'closed')
                 throw new Error();
             return true;
         }
@@ -109,13 +109,13 @@ function confirmClose() {
     });
 }
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     saveButton.classList.toggle('hide', !hasChanges.value);
     saveButton.disabled = isSaving.value;
     saveButton.setAttribute('aria-label', t('Save'));
 }
-watch([hasChanges, isSaving, languageVersion], updateSaveButton, { immediate: true });
+watch([hasChanges, isSaving, languageVersion], updateSaveButton, {immediate: true});
 onMounted(() => {
     saveButton = document.createElement('button');
     saveButton.type = 'button';
@@ -131,7 +131,8 @@ onBeforeUnmount(() => {
     props.tab.setConfirmationGuard();
     saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.archive-settings(data-testid="archive-settings" :aria-busy="!isReady")

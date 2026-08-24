@@ -1,8 +1,8 @@
-import { horizontalMenu } from '@components/horizontalMenu';
+import {horizontalMenu} from '@components/horizontalMenu';
 import Scrollable from '@components/scrollable2';
 import ListenerSetter from '@helpers/listenerSetter';
 import classNames from '@helpers/string/classNames';
-import { For, onCleanup, createContext, untrack } from 'solid-js';
+import {For, onCleanup, createContext, untrack} from 'solid-js';
 const TabsContext = createContext();
 const Tabs = (props) => {
     return (<TabsContext.Provider value={{}}>

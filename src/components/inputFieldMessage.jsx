@@ -1,22 +1,22 @@
 import Button from '@components/buttonTsx';
 import createEmojiDropdownButton from '@components/emojiDropdownButton';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import InputFieldAnimated from '@components/inputFieldAnimated';
-import { getTransition } from '@config/transitions';
+import {getTransition} from '@config/transitions';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import liteMode from '@helpers/liteMode';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import throttle from '@helpers/schedulers/throttle';
 import Animated from '@helpers/solid/animations';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import classNames from '@helpers/string/classNames';
 import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
-import { createEffect, createSignal, onCleanup, Show, untrack } from 'solid-js';
-import { Portal } from 'solid-js/web';
-import { AiEditorButton } from './chat/inputState/aiEditorButton';
+import {createEffect, createSignal, onCleanup, Show, untrack} from 'solid-js';
+import {Portal} from 'solid-js/web';
+import {AiEditorButton} from './chat/inputState/aiEditorButton';
 const InputFieldMessage = (props) => {
     var _a, _b, _c, _d;
     const [container, setContainer] = createSignal();
@@ -44,7 +44,7 @@ const InputFieldMessage = (props) => {
         </Show>
       </Animated>);
         };
-        if (btnConfirm) {
+        if(btnConfirm) {
             btnConfirm.classList.add(_additionalClass);
             <Portal mount={btnConfirm} ref={(el) => {
                     contentWrapper = el;
@@ -70,16 +70,16 @@ const InputFieldMessage = (props) => {
             (_a = props.stars) === null || _a === void 0 ? void 0 : _a.call(props);
             queueMicrotask(() => {
                 const last = contentWrapper === null || contentWrapper === void 0 ? void 0 : contentWrapper.lastElementChild;
-                if (!(last === null || last === void 0 ? void 0 : last.offsetWidth))
+                if(!(last === null || last === void 0 ? void 0 : last.offsetWidth))
                     return;
                 const style = getComputedStyle(btnConfirm);
                 const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
                 const minWidth = parseFloat(style.minWidth) || 0;
                 const currentWidth = Math.max(last.offsetWidth + padding, minWidth);
-                if (prevWidth !== undefined && prevWidth !== currentWidth && liteMode.isAvailable('animations')) {
+                if(prevWidth !== undefined && prevWidth !== currentWidth && liteMode.isAvailable('animations')) {
                     btnConfirm.animate([
-                        { width: prevWidth + 'px' },
-                        { width: currentWidth + 'px' }
+                        {width: prevWidth + 'px'},
+                        {width: currentWidth + 'px'}
                     ], {
                         duration: 200,
                         easing: getTransition('standard').easing
@@ -89,7 +89,7 @@ const InputFieldMessage = (props) => {
             });
         });
     }
-    if (props.animationGroup) {
+    if(props.animationGroup) {
         inputField.input.dataset.animationGroup = props.animationGroup;
     }
     [inputField.input, inputField.inputFake].forEach((input) => {
@@ -97,23 +97,23 @@ const InputFieldMessage = (props) => {
         input.classList.add(additionalClass + '-input');
     });
     inputField.placeholder.classList.add('input-message-placeholder', additionalClass + '-placeholder');
-    if (props.listenerSetter) {
-        if (props.onScroll) {
+    if(props.listenerSetter) {
+        if(props.onScroll) {
             props.listenerSetter.add(inputField.input)('scroll', props.onScroll);
         }
-        if (props.onInput) {
+        if(props.onInput) {
             props.listenerSetter.add(inputField.input)('input', throttle(() => {
-                const { value } = getRichValueWithCaret(inputField.input);
+                const {value} = getRichValueWithCaret(inputField.input);
                 const trimmed = value.trim();
                 props.onInput(!!trimmed, trimmed ? value.length : 0);
             }, 120, true));
         }
     }
-    if (props.draft !== undefined) {
+    if(props.draft !== undefined) {
         inputField.setValueSilently(props.draft);
     }
     let emoticonsDropdown;
-    const { button: emojiButton, dispose } = createEmojiDropdownButton({
+    const {button: emojiButton, dispose} = createEmojiDropdownButton({
         inputField,
         class: additionalClass + '-emoji',
         animationGroup: props.animationGroup,
@@ -123,8 +123,8 @@ const InputFieldMessage = (props) => {
             emoticonsDropdown.getElement().style.transformOrigin = '0 100%';
         },
         getOpenPosition: () => {
-            if (!container())
-                return { top: 0, left: 0, width: 0, height: 0, bottom: 0, right: 0 };
+            if(!container())
+                return {top: 0, left: 0, width: 0, height: 0, bottom: 0, right: 0};
             const rect = container().getBoundingClientRect();
             const cloned = cloneDOMRect(rect);
             cloned.left = rect.left;

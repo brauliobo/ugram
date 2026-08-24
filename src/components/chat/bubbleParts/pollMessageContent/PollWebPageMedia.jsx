@@ -1,31 +1,31 @@
-import { IconTsx } from '@components/iconTsx';
-import { openPollLinkPreviewPopup } from '@components/popups/pollLink';
+import {IconTsx} from '@components/iconTsx';
+import {openPollLinkPreviewPopup} from '@components/popups/pollLink';
 import PhotoTsx from '@components/wrappers/photoTsx';
 import classNames from '@helpers/string/classNames';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { Show } from 'solid-js';
-import { unwrap } from 'solid-js/store';
-import { usePollMessageContentProps } from './context';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {Show} from 'solid-js';
+import {unwrap} from 'solid-js/store';
+import {usePollMessageContentProps} from './context';
 import styles from './styles.module.scss';
 const boxSize = 32;
 export const PollWebPageMedia = (props) => {
-    const { HotReloadGuard } = useHotReloadGuard();
+    const {HotReloadGuard} = useHotReloadGuard();
     const contextProps = usePollMessageContentProps();
     const openPreview = (trigger) => {
-        if (!props.webPage.url)
+        if(!props.webPage.url)
             return;
         openPollLinkPreviewPopup({
             url: props.webPage.url,
             preview: props.webPage.media,
             message: contextProps.message,
             onClose: () => {
-                if (trigger.isConnected)
+                if(trigger.isConnected)
                     trigger.focus();
             }
         }, HotReloadGuard);
     };
     const handleClick = (event) => {
-        if (!clickable())
+        if(!clickable())
             return;
         event.preventDefault();
         event.stopPropagation();
@@ -34,7 +34,7 @@ export const PollWebPageMedia = (props) => {
         openPreview(trigger);
     };
     const handleKeyDown = (event) => {
-        if (event.key !== 'Enter' && event.key !== ' ')
+        if(event.key !== 'Enter' && event.key !== ' ')
             return;
         event.preventDefault();
         event.stopPropagation();

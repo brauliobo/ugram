@@ -1,5 +1,5 @@
-import { onCleanup, onMount } from 'solid-js';
-import { mountVue } from '@/vue';
+import {onCleanup, onMount} from 'solid-js';
+import {mountVue} from '@/vue';
 import CallCameraSectionVue from '@/vue/call/CallCameraSection.vue';
 // Compatibility boundary for the remaining Solid Speakers-and-Camera caller.
 // The camera section DOM, media lifecycle, and device switching live in Vue;

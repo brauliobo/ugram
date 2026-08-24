@@ -1,29 +1,29 @@
 /* @refresh reload */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '.';
 import maybe2x from '@helpers/maybe2x';
-import I18n, { i18n } from '@lib/langPack';
+import I18n, {i18n} from '@lib/langPack';
 import Section from '@components/section';
-import { createMemo, createRoot, createSignal, For, Show, untrack } from 'solid-js';
-import paymentsWrapCurrencyAmount, { formatNanoton } from '@helpers/paymentsWrapCurrencyAmount';
+import {createMemo, createRoot, createSignal, For, Show, untrack} from 'solid-js';
+import paymentsWrapCurrencyAmount, {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import classNames from '@helpers/string/classNames';
 import PopupPayment from '@components/popups/payment';
-import useStars, { prefetchStars } from '@stores/stars';
+import useStars, {prefetchStars} from '@stores/stars';
 import safeAssign from '@helpers/object/safeAssign';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { renderImageFromUrlPromise } from '@helpers/dom/renderImageFromUrl';
-import { createLoadableList } from '@components/sidebarRight/tabs/statistics';
+import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
+import {createLoadableList} from '@components/sidebarRight/tabs/statistics';
 import Row from '@components/rowTsx';
-import { formatFullSentTime } from '@helpers/date';
-import { avatarNew } from '@components/avatarNew';
+import {formatFullSentTime} from '@helpers/date';
+import {avatarNew} from '@components/avatarNew';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import Icon from '@components/icon';
@@ -31,22 +31,22 @@ import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/gene
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';
 import currencyStarIcon from '@components/currencyStarIcon';
-import { wrapChatInviteAvatar, wrapChatInviteTitle } from '@components/popups/joinChatInvite';
+import {wrapChatInviteAvatar, wrapChatInviteTitle} from '@components/popups/joinChatInvite';
 import tsNow from '@helpers/tsNow';
 import Button from '@components/buttonTsx';
-import showPickUserPopup, { showContactPickerPopup } from '@components/popups/pickUser';
+import showPickUserPopup, {showContactPickerPopup} from '@components/popups/pickUser';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
-import { toastNew } from '@components/toast';
-import { MoreButton } from '@components/sidebarRight/tabs/statistics';
+import {toastNew} from '@components/toast';
+import {MoreButton} from '@components/sidebarRight/tabs/statistics';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import bigInt from 'big-integer';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import Tabs from '@components/tabs';
-import { GrowHeightReveal } from '@helpers/solid/animations';
+import {GrowHeightReveal} from '@helpers/solid/animations';
 import getStarsSpendPurposePeerId from '@helpers/getStarsSpendPurposePeerId';
 import confirmationPopup from '@components/confirmationPopup';
 export function StarsStrokeStar(props) {
@@ -76,21 +76,21 @@ export function StarsStrokeStar(props) {
 }
 export function StarsStackedStars(props) {
     let icons = 1;
-    if (props.stars >= 2500)
+    if(props.stars >= 2500)
         icons = 6;
-    else if (props.stars >= 1000)
+    else if(props.stars >= 1000)
         icons = 5;
-    else if (props.stars >= 500)
+    else if(props.stars >= 500)
         icons = 4;
-    else if (props.stars >= 250)
+    else if(props.stars >= 250)
         icons = 3;
-    else if (props.stars >= 50)
+    else if(props.stars >= 50)
         icons = 2;
     let iconsElements;
     const m = props.size + (props.size === 18 ? 4 : 6);
-    if (icons > 1) {
+    if(icons > 1) {
         iconsElements = [];
-        for (let i = 0; i < icons; ++i)
+        for(let i = 0; i < icons; ++i)
             iconsElements.push((<StarsStrokeStar stroke={i !== (icons - 1)} style={{
                     'margin-right': (Math.min(i, 1) * -m) + 'px'
                 }}/>));
@@ -132,10 +132,10 @@ export function StarsChange(props) {
 }
 export function getStarsTransactionTitle(transaction) {
     var _a;
-    if (transaction.subscription_period) {
+    if(transaction.subscription_period) {
         return i18n('Stars.Subscription.Title');
     }
-    if (transaction.pFlags.gift) {
+    if(transaction.pFlags.gift) {
         return i18n('StarsGiftReceived');
     }
     const map = {
@@ -151,10 +151,10 @@ export function getExamplesAnchor(hide) {
     let loading = false;
     const popularAppBotsPromise = rootScope.managers.appAttachMenuBotsManager.getPopularAppBots();
     const anchor = anchorCallback(() => __awaiter(this, void 0, void 0, function* () {
-        if (loading)
+        if(loading)
             return;
         loading = true;
-        const { userIds: botIds } = yield popularAppBotsPromise;
+        const {userIds: botIds} = yield popularAppBotsPromise;
         loading = false;
         showPickUserPopup({
             onSelect: ([obj]) => {
@@ -176,19 +176,19 @@ export function getExamplesAnchor(hide) {
     return anchor;
 }
 export function getStarsTransactionTitleAndMedia(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ transaction, middleware, size, paidMedia, paidMediaPeerId, chatInvite, subscription, photo }) {
+    return __awaiter(this, arguments, void 0, function* ({transaction, middleware, size, paidMedia, paidMediaPeerId, chatInvite, subscription, photo}) {
         const [title, media] = yield Promise.all([
             (() => {
-                if (subscription) {
-                    return wrapPeerTitle({ peerId: getPeerId(subscription.peer) });
+                if(subscription) {
+                    return wrapPeerTitle({peerId: getPeerId(subscription.peer)});
                 }
-                if (chatInvite) {
+                if(chatInvite) {
                     return wrapChatInviteTitle(chatInvite, middleware);
                 }
-                if (paidMedia || (transaction === null || transaction === void 0 ? void 0 : transaction.extended_media)) {
-                    return wrapPeerTitle({ peerId: paidMediaPeerId || getPeerId(transaction.peer.peer) });
+                if(paidMedia || (transaction === null || transaction === void 0 ? void 0 : transaction.extended_media)) {
+                    return wrapPeerTitle({peerId: paidMediaPeerId || getPeerId(transaction.peer.peer)});
                 }
-                if (!transaction || transaction.peer._ === 'starsTransactionPeer') {
+                if(!transaction || transaction.peer._ === 'starsTransactionPeer') {
                     return wrapPeerTitle({
                         peerId: transaction ? getPeerId(transaction.peer.peer) : paidMediaPeerId
                     });
@@ -206,24 +206,24 @@ export function getStarsTransactionTitleAndMedia(_a) {
                         middleware,
                         loadPromises,
                         withoutPreloader: true,
-                        size: photo._ === 'webDocument' ? { _: 'photoSizeEmpty', type: '' } : undefined
+                        size: photo._ === 'webDocument' ? {_: 'photoSizeEmpty', type: ''} : undefined
                     });
                     yield Promise.all(loadPromises);
                 });
-                if (photo) {
+                if(photo) {
                     const container = document.createElement('div');
                     container.classList.add('popup-stars-pay-item');
                     yield _wrapPhoto(container, photo);
                     return container;
                 }
-                if (chatInvite) {
+                if(chatInvite) {
                     const avatar = yield wrapChatInviteAvatar(chatInvite, middleware, 90);
                     return avatar.node;
                 }
-                if (paidMedia || (transaction === null || transaction === void 0 ? void 0 : transaction.extended_media)) {
+                if(paidMedia || (transaction === null || transaction === void 0 ? void 0 : transaction.extended_media)) {
                     const array = (paidMedia === null || paidMedia === void 0 ? void 0 : paidMedia.extended_media) || transaction.extended_media;
                     let media;
-                    if (paidMedia) {
+                    if(paidMedia) {
                         const extendedMedia = paidMedia.extended_media[0];
                         media = generatePhotoForExtendedMediaPreview(extendedMedia);
                     }
@@ -234,7 +234,7 @@ export function getStarsTransactionTitleAndMedia(_a) {
                     }
                     const container = document.createElement('div');
                     container.classList.add('popup-stars-transaction-media', 'is-paid-media');
-                    if (paidMedia) {
+                    if(paidMedia) {
                         const spoilerContainer = yield wrapMediaSpoiler({
                             media,
                             animationGroup: 'chat',
@@ -248,7 +248,7 @@ export function getStarsTransactionTitleAndMedia(_a) {
                         yield _wrapPhoto(container, media);
                     }
                     const length = array.length;
-                    if (length > 1) {
+                    if(length > 1) {
                         const counter = document.createElement('span');
                         counter.classList.add('popup-stars-transaction-media-counter');
                         counter.textContent = '' + length;
@@ -256,24 +256,24 @@ export function getStarsTransactionTitleAndMedia(_a) {
                     }
                     return container;
                 }
-                if (transaction === null || transaction === void 0 ? void 0 : transaction.photo) {
+                if(transaction === null || transaction === void 0 ? void 0 : transaction.photo) {
                     const container = document.createElement('div');
                     container.classList.add('popup-stars-transaction-media', 'is-paid-media');
                     yield _wrapPhoto(container, transaction === null || transaction === void 0 ? void 0 : transaction.photo);
                     return container;
                 }
                 let peerId;
-                if (subscription) {
+                if(subscription) {
                     peerId = getPeerId(subscription.peer);
                 }
-                else if (transaction && transaction.peer._ === 'starsTransactionPeer') {
+                else if(transaction && transaction.peer._ === 'starsTransactionPeer') {
                     peerId = getPeerId(transaction.peer.peer);
                 }
-                else if (paidMediaPeerId) {
+                else if(paidMediaPeerId) {
                     peerId = paidMediaPeerId;
                 }
-                if (peerId) {
-                    const avatar = avatarNew({ peerId, size, middleware });
+                if(peerId) {
+                    const avatar = avatarNew({peerId, size, middleware});
                     yield avatar.readyThumbPromise;
                     return avatar.node;
                 }
@@ -283,7 +283,7 @@ export function getStarsTransactionTitleAndMedia(_a) {
                 return div;
             }))()
         ]);
-        return { title, media };
+        return {title, media};
     });
 }
 export default class PopupStars extends PopupElement {
@@ -298,7 +298,7 @@ export default class PopupStars extends PopupElement {
         });
         this.renderTransaction = (transaction) => __awaiter(this, void 0, void 0, function* () {
             const middleware = this.middlewareHelper.get();
-            const { title, media } = yield getStarsTransactionTitleAndMedia({
+            const {title, media} = yield getStarsTransactionTitleAndMedia({
                 transaction,
                 middleware,
                 size: 42
@@ -307,34 +307,34 @@ export default class PopupStars extends PopupElement {
                 middleware.onDestroy(dispose);
                 const _title = transaction.extended_media ? i18n('StarMediaPurchase') : title;
                 let midtitle;
-                if (transaction.extended_media) {
+                if(transaction.extended_media) {
                     midtitle = title;
                 }
-                else if (transaction.description) {
+                else if(transaction.description) {
                     midtitle = wrapEmojiText(transaction.description);
                 }
-                else if (transaction.pFlags.reaction) {
+                else if(transaction.pFlags.reaction) {
                     midtitle = i18n('StarsReactionTitle');
                 }
-                else if (transaction.giveaway_post_id) {
+                else if(transaction.giveaway_post_id) {
                     midtitle = i18n('StarsGiveawayPrizeReceived');
                 }
-                else if (transaction.paid_messages) {
+                else if(transaction.paid_messages) {
                     midtitle = i18n('PaidMessages.FeeForMessages', [transaction.paid_messages]);
                 }
-                else if (formatStarsAmount(transaction.amount) > 0) {
+                else if(formatStarsAmount(transaction.amount) > 0) {
                     midtitle = transaction.pFlags.gift ? i18n('StarsGiftReceived') : i18n('Stars.TopUp');
                 }
-                else if (transaction.subscription_period) {
+                else if(transaction.subscription_period) {
                     midtitle = i18n('Stars.Subscription.Title');
                 }
                 const subtitle = formatFullSentTime(transaction.date);
                 let subtitleStatus;
-                if (transaction.pFlags.refund)
+                if(transaction.pFlags.refund)
                     subtitleStatus = i18n('StarsRefunded');
-                else if (transaction.pFlags.failed)
+                else if(transaction.pFlags.failed)
                     subtitleStatus = i18n('StarsFailed');
-                else if (transaction.pFlags.pending)
+                else if(transaction.pFlags.pending)
                     subtitleStatus = i18n('StarsPending');
                 let container;
                 (<Row ref={container} clickable={() => {
@@ -354,9 +354,9 @@ export default class PopupStars extends PopupElement {
         this.renderSubscription = (subscription) => __awaiter(this, void 0, void 0, function* () {
             const middleware = this.middlewareHelper.get();
             const peerId = getPeerId(subscription.peer);
-            const title = yield wrapPeerTitle({ peerId });
+            const title = yield wrapPeerTitle({peerId});
             title.classList.add('text-bold');
-            const avatar = untrack(() => avatarNew({ peerId, size: 42, middleware }));
+            const avatar = untrack(() => avatarNew({peerId, size: 42, middleware}));
             yield avatar.readyThumbPromise;
             const isCancelled = !!subscription.pFlags.canceled;
             const isExpired = tsNow(true) > subscription.until_date;
@@ -369,7 +369,7 @@ export default class PopupStars extends PopupElement {
                             noPaymentForm: true
                         });
                         popup.addEventListener('finish', (result) => {
-                            if (result === 'paid') {
+                            if(result === 'paid') {
                                 this.hide();
                             }
                         });
@@ -389,21 +389,21 @@ export default class PopupStars extends PopupElement {
         this.construct();
     }
     _construct(image, peerTitle, avatar) {
-        if (!this.ton) {
+        if(!this.ton) {
             this.header.append(StarsBalance());
         }
         const stars = useStars(this.ton);
         const starsNeeded = createMemo(() => {
-            if (!this.itemPrice)
+            if(!this.itemPrice)
                 return bigInt.zero;
             return bigInt(this.itemPrice.toString()).minus(stars());
         });
         const topupOptions = createMemo(() => {
-            if (this.ton)
+            if(this.ton)
                 return [];
-            if (this.itemPrice) {
+            if(this.itemPrice) {
                 const filtered = this.options.filter((option) => starsNeeded().lt(option.stars));
-                if (!filtered.length) {
+                if(!filtered.length) {
                     return [this.options[this.options.length - 1]];
                 }
                 return filtered;
@@ -415,43 +415,43 @@ export default class PopupStars extends PopupElement {
         const displayingRows = createMemo(() => Math.ceil((extended() ? topupOptions().length : alwaysVisible.length) / 2));
         let busy = false;
         let title;
-        if (this.giftPeerId && !this.itemPrice) {
+        if(this.giftPeerId && !this.itemPrice) {
             title = i18n('GiftStarsTitle');
         }
-        else if (this.itemPrice) {
-            if (this.ton) {
+        else if(this.itemPrice) {
+            if(this.ton) {
                 title = i18n('TonNeededTitle', [formatNanoton(starsNeeded().toString())]);
             }
             else {
                 title = i18n('StarsNeededTitle', [starsNeeded().toJSNumber()]);
             }
         }
-        else if (this.ton) {
+        else if(this.ton) {
             title = i18n('GramBalance');
         }
         else {
             title = i18n('TelegramStars');
         }
         let subtitle;
-        if (this.giftPeerId && !this.purpose) {
+        if(this.giftPeerId && !this.purpose) {
             subtitle = (<>
           {i18n('GiftStarsSubtitle', [peerTitle])}
           {' '}
           {getExamplesAnchor(this.hideWithCallback)}
         </>);
         }
-        else if (this.ton) {
+        else if(this.ton) {
             subtitle = i18n('TonNeededText');
         }
-        else if (this.purpose) {
+        else if(this.purpose) {
             let langPackKey;
-            if (this.purpose === 'reaction') {
+            if(this.purpose === 'reaction') {
                 langPackKey = 'Stars.TopUp.Reaction';
             }
             else {
                 const key = `Stars.TopUp.Label_`;
                 // @ts-ignore
-                if (I18n.strings.get(key + this.purpose)) {
+                if(I18n.strings.get(key + this.purpose)) {
                     // @ts-ignore
                     langPackKey = key + this.purpose;
                 }
@@ -462,14 +462,14 @@ export default class PopupStars extends PopupElement {
             }
             subtitle = i18n(langPackKey, [peerTitle]);
         }
-        else if (this.itemPrice) {
+        else if(this.itemPrice) {
             subtitle = i18n(this.paymentForm ? 'StarsNeededText' : 'Stars.Subscribe.Need', [peerTitle]);
         }
         else {
             subtitle = i18n(this.purchaseBlocked ? 'StarsPurchaseUnavailable' : 'TelegramStarsInfo');
         }
         const firstSection = !this.purchaseBlocked && (<Section caption="Stars.TOS">
-        <div class="popup-stars-options" style={{ height: (displayingRows() * 79 + (displayingRows() - 1) * 8) + 'px' }}>
+        <div class="popup-stars-options" style={{height: (displayingRows() * 79 + (displayingRows() - 1) * 8) + 'px'}}>
           <Show when={this.ton}>
             <Button class="btn-primary btn-color-primary" text="FragmentTopUp" onClick={() => {
                 safeWindowOpen(this.appConfig.ton_topup_url);
@@ -480,17 +480,17 @@ export default class PopupStars extends PopupElement {
                 const translateX = createMemo(() => (index() % 2) ? 'calc(100% + .5rem)' : '0');
                 const translateY = createMemo(() => (Math.floor(index() / 2) * 79 + Math.floor(index() / 2) * 8) + 'px');
                 const isFullWidth = createMemo(() => {
-                    if (!((extended() ? topupOptions() : alwaysVisible).length % 2)) {
+                    if(!((extended() ? topupOptions() : alwaysVisible).length % 2)) {
                         return false;
                     }
-                    if (extended() || option.pFlags.extended) {
+                    if(extended() || option.pFlags.extended) {
                         return index() === (topupOptions().length - 1);
                     }
                     return index() === (alwaysVisible.length - 1);
                 });
-                const iconsElements = StarsStackedStars({ stars: +option.stars, size: 26 });
-                return (<div class="popup-stars-option" classList={{ invisible: option.pFlags.extended && !extended(), full: isFullWidth() }} style={{ transform: `translate(${translateX()}, ${translateY()})` }} onClick={() => __awaiter(this, void 0, void 0, function* () {
-                        if (busy) {
+                const iconsElements = StarsStackedStars({stars: +option.stars, size: 26});
+                return (<div class="popup-stars-option" classList={{invisible: option.pFlags.extended && !extended(), full: isFullWidth()}} style={{transform: `translate(${translateX()}, ${translateY()})`}} onClick={() => __awaiter(this, void 0, void 0, function* () {
+                        if(busy) {
                             return;
                         }
                         busy = true;
@@ -520,16 +520,16 @@ export default class PopupStars extends PopupElement {
                                 paymentForm
                             });
                             popup.addEventListener('finish', (result) => {
-                                if (result === 'paid') {
+                                if(result === 'paid') {
                                     this.toppedUp = true;
-                                    if (this.onTopup) {
+                                    if(this.onTopup) {
                                         this.hide();
                                         this.onTopup(+option.amount);
                                     }
                                 }
                             });
                         }
-                        catch (err) {
+                        catch(err) {
                             console.error('stars error', err);
                         }
                         busy = false;
@@ -547,21 +547,21 @@ export default class PopupStars extends PopupElement {
             const middleware = this.middlewareHelper.get();
             let offset = '', loading = false;
             const loadMore = () => __awaiter(this, void 0, void 0, function* () {
-                if (loading) {
+                if(loading) {
                     return;
                 }
                 loading = true;
                 const starsStatus = yield this.managers.appPaymentsManager.getStarsTransactions(offset, inbound, this.ton);
-                if (!middleware())
+                if(!middleware())
                     return;
                 const promises = (starsStatus.history || []).map(this.renderTransaction);
                 const rendered = yield Promise.all(promises);
-                if (!middleware())
+                if(!middleware())
                     return;
                 setF((value) => {
                     // value.count = starsStatus.count;
                     offset = starsStatus.next_offset;
-                    if (!offset) {
+                    if(!offset) {
                         value.loadMore = undefined;
                     }
                     value.rendered.push(...rendered);
@@ -569,7 +569,7 @@ export default class PopupStars extends PopupElement {
                 });
                 loading = false;
             });
-            const [f, setF] = createLoadableList({ loadMore });
+            const [f, setF] = createLoadableList({loadMore});
             return f;
         };
         const lists = [undefined, true, false].map((inbound) => {
@@ -587,17 +587,17 @@ export default class PopupStars extends PopupElement {
         let subscriptionsOffset;
         const loadMoreSubscriptions = () => __awaiter(this, void 0, void 0, function* () {
             const starsStatus = yield this.managers.appPaymentsManager.getStarsSubscriptions(subscriptionsOffset);
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
             const promises = (starsStatus.subscriptions || []).map(this.renderSubscription);
             const rendered = yield Promise.all(promises);
-            if (!middleware())
+            if(!middleware())
                 return;
             setSubscriptionsLoader((value) => {
                 value.count += rendered.length;
                 subscriptionsOffset = starsStatus.subscriptions_next_offset;
-                if (!subscriptionsOffset) {
+                if(!subscriptionsOffset) {
                     value.loadMore = undefined;
                 }
                 value.rendered.push(...rendered);
@@ -633,7 +633,7 @@ export default class PopupStars extends PopupElement {
                         onTopup: (stars) => __awaiter(this, void 0, void 0, function* () {
                             toastNew({
                                 langPackKey: 'StarsGiftSentPopupInfo',
-                                langPackArguments: [stars, yield wrapPeerTitle({ peerId })]
+                                langPackArguments: [stars, yield wrapPeerTitle({peerId})]
                             });
                         })
                     });
@@ -656,7 +656,7 @@ export default class PopupStars extends PopupElement {
             var _a, _b, _c;
             const [image, peerTitle, options, avatar, appConfig, _] = yield Promise.all([
                 (() => __awaiter(this, void 0, void 0, function* () {
-                    if (this.ton) {
+                    if(this.ton) {
                         const stickerDiv = document.createElement('div');
                         stickerDiv.classList.add('popup-stars-image');
                         stickerDiv.style.width = stickerDiv.style.height = '100px';
@@ -667,7 +667,7 @@ export default class PopupStars extends PopupElement {
                             middleware: this.middlewareHelper.get(),
                             loop: true,
                             autoplay: true
-                        }).then(({ container }) => {
+                        }).then(({container}) => {
                             stickerDiv.append(container);
                             return stickerDiv;
                         });
@@ -677,10 +677,10 @@ export default class PopupStars extends PopupElement {
                     yield renderImageFromUrlPromise(img, `assets/img/${maybe2x(this.giftPeerId ? 'stars_pay' : 'stars')}.png`);
                     return img;
                 }))(),
-                this.peerId || ((_a = this.paymentForm) === null || _a === void 0 ? void 0 : _a.bot_id) || this.giftPeerId ? wrapPeerTitle({ peerId: this.peerId || this.giftPeerId || this.paymentForm.bot_id.toPeerId(false) }) : undefined,
+                this.peerId || ((_a = this.paymentForm) === null || _a === void 0 ? void 0 : _a.bot_id) || this.giftPeerId ? wrapPeerTitle({peerId: this.peerId || this.giftPeerId || this.paymentForm.bot_id.toPeerId(false)}) : undefined,
                 this.giftPeerId ? this.managers.appPaymentsManager.getStarsGiftOptions(this.giftPeerId.toUserId()) : this.managers.appPaymentsManager.getStarsTopupOptions(),
                 this.giftPeerId && (() => __awaiter(this, void 0, void 0, function* () {
-                    const avatar = avatarNew({ peerId: this.giftPeerId, size: 100, middleware: this.middlewareHelper.get() });
+                    const avatar = avatarNew({peerId: this.giftPeerId, size: 100, middleware: this.middlewareHelper.get()});
                     yield avatar.readyThumbPromise;
                     avatar.node.classList.add('popup-stars-gift-avatar');
                     return avatar.node;
@@ -692,26 +692,26 @@ export default class PopupStars extends PopupElement {
             this.appConfig = appConfig;
             // * stars can be unavailable for purchase at all, then only the balance and the history are left
             this.purchaseBlocked = !this.ton && !!appConfig.stars_purchase_blocked;
-            if (this.purchaseBlocked && (this.itemPrice || this.giftPeerId)) {
+            if(this.purchaseBlocked && (this.itemPrice || this.giftPeerId)) {
                 confirmationPopup({
                     titleLangKey: 'StarsNotAvailableTitle',
                     descriptionLangKey: 'StarsNotAvailableText',
-                    button: { langKey: 'OK', isCancel: true }
+                    button: {langKey: 'OK', isCancel: true}
                 }).catch(() => { });
                 this.hide();
                 (_b = this.onCancel) === null || _b === void 0 ? void 0 : _b.call(this);
                 return;
             }
             // * topping up for a spend on a bot or a channel can be forbidden, then there's nothing to offer
-            if (!this.ton && this.purposePeerId && appConfig.stars_spend_topup_invoice_disabled) {
-                toastNew({ langPackKey: 'PaymentInvoiceDisabledStarsText' });
+            if(!this.ton && this.purposePeerId && appConfig.stars_spend_topup_invoice_disabled) {
+                toastNew({langPackKey: 'PaymentInvoiceDisabledStarsText'});
                 this.hide();
                 (_c = this.onCancel) === null || _c === void 0 ? void 0 : _c.call(this);
                 return;
             }
             this.appendSolid(() => this._construct(image, peerTitle, avatar));
             this.addEventListener('close', () => {
-                if (!this.toppedUp && this.onCancel) {
+                if(!this.toppedUp && this.onCancel) {
                     this.onCancel();
                 }
             });

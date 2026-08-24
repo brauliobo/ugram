@@ -1,13 +1,13 @@
-<script setup>import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { createAddGroupController, getCommunityPeerPresentation } from '@components/vueTabs/communityManagementModel';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {createAddGroupController, getCommunityPeerPresentation} from '@components/vueTabs/communityManagementModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    bridge: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    peer: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    bridge: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    peer: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -29,7 +29,7 @@ function t(key) {
 }
 function renderAvatar() {
     avatarCleanup === null || avatarCleanup === void 0 ? void 0 : avatarCleanup();
-    if (!avatarHost.value)
+    if(!avatarHost.value)
         return;
     avatarCleanup = props.bridge.renderAvatar({
         target: avatarHost.value,
@@ -40,7 +40,7 @@ function renderAvatar() {
 }
 function renderCommunities() {
     communitiesCleanup === null || communitiesCleanup === void 0 ? void 0 : communitiesCleanup();
-    if (!communitiesHost.value || !snapshot.value.isReady)
+    if(!communitiesHost.value || !snapshot.value.isReady)
         return;
     communitiesCleanup = props.bridge.renderCommunityList({
         target: communitiesHost.value,
@@ -68,8 +68,8 @@ i18nAdapter.subscribe(() => {
 watch(presentation, (next) => {
     props.tab.title.replaceChildren(document.createTextNode(t(next.titleKey)));
     renderAvatar();
-}, { immediate: true });
-watch([communitiesHost, () => snapshot.value.isReady, () => snapshot.value.communities], renderCommunities, { deep: true, flush: 'post' });
+}, {immediate: true});
+watch([communitiesHost, () => snapshot.value.isReady, () => snapshot.value.communities], renderCommunities, {deep: true, flush: 'post'});
 onMounted(() => {
     controller = createAddGroupController({
         managers: props.managers.appCommunitiesManager,
@@ -86,7 +86,8 @@ onBeforeUnmount(() => {
     communitiesCleanup === null || communitiesCleanup === void 0 ? void 0 : communitiesCleanup();
     controller === null || controller === void 0 ? void 0 : controller.dispose();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.community-add-group-tab(data-testid="community-add-group-tab" :data-ready="snapshot.isReady ? 'true' : 'false'")

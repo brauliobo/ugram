@@ -1,12 +1,12 @@
-import { Show } from 'solid-js';
-import { monthsLocalized } from '@helpers/date';
+import {Show} from 'solid-js';
+import {monthsLocalized} from '@helpers/date';
 import liteMode from '@helpers/liteMode';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {I18nTsx} from '@helpers/solid/i18n';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import LottieAnimation from '@components/lottieAnimation';
 import styles from '@components/chat/bubbles/suggestBirthday.module.scss';
 import Button from '@components/buttonTsx';
-import showBirthdayPopup, { saveMyBirthday } from '@components/popups/birthday';
+import showBirthdayPopup, {saveMyBirthday} from '@components/popups/birthday';
 export function SuggestBirthdayBubble(props) {
     return (<div class={/* @once */styles.wrap}>
       <LottieAnimation class={/* @once */styles.cake} size={96} name="Cake" lottieLoader={lottieLoader} needRaf lottieOptions={{

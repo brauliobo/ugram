@@ -1,17 +1,17 @@
-<script setup>import { onBeforeUnmount, onMounted } from 'vue';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+<script setup>import {onBeforeUnmount, onMounted} from 'vue';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import AppSearch from '@components/appSearch';
-import { createSearchGroup } from '@components/searchGroup';
+import {createSearchGroup} from '@components/searchGroup';
 import ButtonIcon from '@components/buttonIcon';
 import InputSearch from '@components/inputSearch';
 import showDatePickerPopup from '@components/popups/datePicker';
 import rootScope from '@lib/rootScope';
-import { getPrivateSearchQuery, getPrivateSearchThreadId } from '@components/vueTabs/privateSearchModel';
+import {getPrivateSearchQuery, getPrivateSearchThreadId} from '@components/vueTabs/privateSearchModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    searchFactory: { type: Function, required: false },
-    openSidebar: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    searchFactory: {type: Function, required: false},
+    openSidebar: {type: Function, required: false}
 });
 let inputSearch;
 let appSearch;
@@ -22,15 +22,15 @@ onMounted(() => {
     const peerId = props.payload.peerId;
     props.tab.container.id = 'search-private-container';
     props.tab.container.classList.add('chatlist-container');
-    inputSearch = new InputSearch({ placeholder: 'Search' });
+    inputSearch = new InputSearch({placeholder: 'Search'});
     props.tab.title.replaceWith(inputSearch.container);
     dateButton = ButtonIcon('calendar sidebar-header-right');
     dateButton.dataset.testid = 'private-search-date';
     props.tab.header.append(dateButton);
-    if (props.payload.onDatePick) {
+    if(props.payload.onDatePick) {
         attachClickEvent(dateButton, () => {
-            showDatePickerPopup({ initDate: new Date(), onPick: props.payload.onDatePick });
-        }, { listenerSetter: props.tab.listenerSetter });
+            showDatePickerPopup({initDate: new Date(), onPick: props.payload.onDatePick});
+        }, {listenerSetter: props.tab.listenerSetter});
     }
     else {
         dateButton.classList.add('hide');
@@ -39,7 +39,7 @@ onMounted(() => {
     searchContainer.className = 'chatlist-container';
     searchContainer.dataset.testid = 'private-search-tab';
     const scrollableContainer = props.tab.scrollable.container;
-    if (scrollableContainer)
+    if(scrollableContainer)
         scrollableContainer.replaceWith(searchContainer);
     else
         props.tab.container.append(searchContainer);
@@ -52,14 +52,14 @@ onMounted(() => {
                 middleware: props.tab.middleware
             })
         }, props.tab.middleware, undefined, undefined, !!(peerId === rootScope.myId && threadId));
-    if (query)
+    if(query)
         inputSearch.inputField.setValueSilently(query);
     appSearch.beginSearch(peerId, threadId, query);
-    if (props.openSidebar) {
+    if(props.openSidebar) {
         void props.openSidebar();
     }
     else {
-        void import('@components/sidebarRight').then(({ default: appSidebarRight }) => {
+        void import('@components/sidebarRight').then(({default: appSidebarRight}) => {
             appSidebarRight.toggleSidebar(true);
         });
     }
@@ -72,7 +72,8 @@ onBeforeUnmount(() => {
     inputSearch === null || inputSearch === void 0 ? void 0 : inputSearch.container.remove();
     props.tab.container.classList.remove('chatlist-container');
     props.tab.container.removeAttribute('id');
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.private-search-tab

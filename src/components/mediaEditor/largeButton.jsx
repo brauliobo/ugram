@@ -1,4 +1,4 @@
-import { onMount } from 'solid-js';
+import {onMount} from 'solid-js';
 import ripple from '@components/ripple';
 export default function LargeButton(props) {
     let element;

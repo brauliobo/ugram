@@ -1,21 +1,21 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { render } from 'solid-js/web';
-import { getIconContent } from '@components/icon';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {render} from 'solid-js/web';
+import {getIconContent} from '@components/icon';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import contextMenuController from '@helpers/contextMenuController';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
-import { formatNanoton } from '@helpers/paymentsWrapCurrencyAmount';
+import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
@@ -28,10 +28,10 @@ import showPickUserPopup from '@components/popups/pickUser';
 import PeerProfile from '@components/peerProfile';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import rootScope from '@lib/rootScope';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
-import { getActiveSessionsCount, SETTINGS_NAVIGATION_ROWS, shouldShowTonStars } from '@components/vueTabs/settingsModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {getActiveSessionsCount, SETTINGS_NAVIGATION_ROWS, shouldShowTonStars} from '@components/vueTabs/settingsModel';
 const props = defineProps({
-    tab: { type: Object, required: true }
+    tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -53,7 +53,7 @@ const activeSessionsCount = computed(() => authorizations.value ? getActiveSessi
 const showTonStars = computed(() => shouldShowTonStars(hasTonTransactions.value, tonBalance.value));
 const filteredNavigationRows = computed(() => {
     const query = settingsSearchQuery.value.trim().toLocaleLowerCase();
-    if (!query)
+    if(!query)
         return SETTINGS_NAVIGATION_ROWS;
     return SETTINGS_NAVIGATION_ROWS.filter((row) => t(row.label).toLocaleLowerCase().includes(query));
 });
@@ -65,7 +65,7 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function handleRowKeydown(event, action) {
-    if (event.key !== 'Enter' && event.key !== ' ')
+    if(event.key !== 'Enter' && event.key !== ' ')
         return;
     event.preventDefault();
     action();
@@ -74,11 +74,11 @@ function openNavigation(target) {
     props.tab.open[target]();
 }
 function getAuthorizations(overwrite = false) {
-    if (getAuthorizationsPromise && !overwrite)
+    if(getAuthorizationsPromise && !overwrite)
         return getAuthorizationsPromise;
     const promise = getAuthorizationsPromise = accountManager.getAuthorizations();
     void promise.finally(() => {
-        if (getAuthorizationsPromise === promise)
+        if(getAuthorizationsPromise === promise)
             getAuthorizationsPromise = undefined;
     });
     return promise;
@@ -93,7 +93,7 @@ function updateActiveSessions() {
             getAuthorizations(overwrite),
             botPromise
         ]);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         authorizations.value = nextAuthorizations.authorizations;
     });
@@ -105,7 +105,7 @@ function loadStars() {
             paymentsManager.getStarsStatus(overwrite),
             paymentsManager.getStarsStatusTon(overwrite)
         ]);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         starsBalance.value = Number(formatStarsAmount(starsStatus.balance));
         tonBalance.value = String(tonStatus.balance.amount);
@@ -114,12 +114,12 @@ function loadStars() {
 }
 function onDevicesClick() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!authorizations.value)
+        if(!authorizations.value)
             yield updateActiveSessions();
         try {
             connectedBot.value = yield businessManager.getConnectedBot(true);
         }
-        catch (_a) {
+        catch(_a) {
             // Keep the latest event-backed snapshot while the sessions tab opens.
         }
         props.tab.open.activeSessions({
@@ -140,14 +140,14 @@ function onSendGiftClick() {
         selfPresence: 'SendGiftSelfCaption',
         meAsSaved: false,
         onSelect: (chosen) => {
-            PopupElement.createPopup(PopupSendGift, { peerId: chosen[0].peerId });
+            PopupElement.createPopup(PopupSendGift, {peerId: chosen[0].peerId});
         },
         filterPeerTypeBy: ['isRegularUser', 'isBroadcast']
     });
 }
 function mountProfile() {
     const host = profileHost.value;
-    if (!host)
+    if(!host)
         return;
     profileDispose = render(() => SolidJSHotReloadGuardProvider({
         get children() {
@@ -181,8 +181,8 @@ function mountHeaderActions() {
     headerActionsHost.style.display = 'contents';
     headerActionsHost.append(qrButton, editButton, menuButton);
     props.tab.header.append(headerActionsHost);
-    attachClickEvent(qrButton, () => void showMyQrCodePopup(), { listenerSetter: props.tab.listenerSetter });
-    attachClickEvent(editButton, props.tab.open.editProfile, { listenerSetter: props.tab.listenerSetter });
+    attachClickEvent(qrButton, () => void showMyQrCodePopup(), {listenerSetter: props.tab.listenerSetter});
+    attachClickEvent(editButton, props.tab.open.editProfile, {listenerSetter: props.tab.listenerSetter});
 }
 i18nAdapter.subscribe(() => {
     languageVersion.value += 1;
@@ -208,7 +208,7 @@ onMounted(() => {
     void updateActiveSessions();
     void loadStars(true);
     void Promise.resolve(apiManagerProxy.isPremiumPurchaseBlocked()).then((blocked) => {
-        if (!lifecycle.disposed)
+        if(!lifecycle.disposed)
             premiumBlocked.value = blocked;
     });
 });
@@ -220,7 +220,8 @@ onBeforeUnmount(() => {
     headerActionsHost === null || headerActionsHost === void 0 ? void 0 : headerActionsHost.remove();
     headerActionsHost = undefined;
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr'")

@@ -1,25 +1,25 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, ref } from 'vue';
-import { createI18nAdapter } from '@/vue/adapters';
-import { toastNew } from '@components/toast';
+import {computed, ref} from 'vue';
+import {createI18nAdapter} from '@/vue/adapters';
+import {toastNew} from '@components/toast';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    confirmDisable: { type: Function, required: false },
-    onToast: { type: Function, required: false },
-    staticVisuals: { type: Boolean, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    confirmDisable: {type: Function, required: false},
+    onToast: {type: Function, required: false},
+    staticVisuals: {type: Boolean, required: false}
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -31,16 +31,16 @@ function t(key) {
 }
 function defaultConfirmDisable() {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
         try {
             yield confirmationPopup({
                 titleLangKey: 'TurnPasswordOffQuestionTitle',
                 descriptionLangKey: 'TurnPasswordOffQuestion',
-                button: { langKey: 'Disable', isDanger: true }
+                button: {langKey: 'Disable', isDanger: true}
             });
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     });
@@ -48,20 +48,20 @@ function defaultConfirmDisable() {
 function disablePassword() {
     return __awaiter(this, void 0, void 0, function* () {
         const confirmed = yield (props.confirmDisable || defaultConfirmDisable)();
-        if (!confirmed)
+        if(!confirmed)
             return;
         try {
-            yield props.managers.passwordManager.updateSettings({ currentPassword: props.payload.plainPassword });
+            yield props.managers.passwordManager.updateSettings({currentPassword: props.payload.plainPassword});
             yield props.navigation.sliceToSettings(props.tab);
             props.tab.close();
         }
-        catch (_a) {
-            (props.onToast || ((key) => toastNew({ langPackKey: key })))('Error.AnError');
+        catch(_a) {
+            (props.onToast || ((key) => toastNew({langPackKey: key})))('Error.AnError');
         }
     });
 }
 function openSetPassword() {
-    void props.navigation.openEnterPassword({ state: props.payload.state });
+    void props.navigation.openEnterPassword({state: props.payload.state});
 }
 function openChangePassword() {
     void props.navigation.openEnterPassword({
@@ -77,7 +77,8 @@ function openEmail() {
         newPassword: props.payload.plainPassword,
         isFirst: true
     });
-}</script>
+}
+</script>
 
 <template lang="pug">
 TwoFactorSection(:tab="props.tab" variant="two-step-verification-main" :caption="caption" test-id="two-factor-main")

@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import Button from '@components/buttonTsx';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import RippleElement from '@components/rippleElement';
 import createBirthdaySuggestions from '@components/sidebarLeft/birthdaySuggestions';
 import createEmailSetupSuggestion from '@components/sidebarLeft/emailSetupSuggestion';
@@ -17,17 +17,17 @@ import createNotificationsSuggestion from '@components/sidebarLeft/notifications
 import createPasskeySetupSuggestion from '@components/sidebarLeft/passkeySetupSuggestion';
 import styles from '@components/sidebarLeft/pendingSuggestion.module.scss';
 import selectPendingSuggestion from '@components/sidebarLeft/selectPendingSuggestion';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import Animated from '@helpers/solid/animations';
 import classNames from '@helpers/string/classNames';
-import I18n, { i18n } from '@lib/langPack';
+import I18n, {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import useBotConnectionReviews from '@stores/chatAutomation';
-import { useIsSidebarCollapsed } from '@stores/foldersSidebar';
-import { createEffect, createMemo, createSignal, Show } from 'solid-js';
-import { render } from 'solid-js/web';
+import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
+import {createEffect, createMemo, createSignal, Show} from 'solid-js';
+import {render} from 'solid-js/web';
 function BotConnectionReviewSuggestion() {
     const reviews = useBotConnectionReviews();
     const review = createMemo(() => reviews()[0]);
@@ -36,14 +36,14 @@ function BotConnectionReviewSuggestion() {
     const [processing, setProcessing] = createSignal(false);
     const performAction = (confirm) => __awaiter(this, void 0, void 0, function* () {
         const currentReview = review();
-        if (!currentReview || processing())
+        if(!currentReview || processing())
             return;
         setProcessing(true);
         try {
             const result = yield (confirm ?
                 rootScope.managers.appBusinessManager.confirmBotConnection(currentReview.botId) :
                 rootScope.managers.appBusinessManager.rejectBotConnection(currentReview.botId));
-            if (result) {
+            if(result) {
                 toastNew({
                     langPackKey: confirm ?
                         'ChatAutomation.ConnectionReview.Confirmed' :
@@ -51,8 +51,8 @@ function BotConnectionReviewSuggestion() {
                 });
             }
         }
-        catch (err) {
-            toastNew({ langPackKey: 'Error.AnError' });
+        catch(err) {
+            toastNew({langPackKey: 'Error.AnError'});
         }
         finally {
             setProcessing(false);
@@ -97,7 +97,7 @@ export function renderPendingSuggestion(toElement) {
         const [element, setElement] = createSignal();
         const botConnectionReviews = useBotConnectionReviews();
         const suggestionConstructor = createMemo(() => {
-            if (botConnectionReviews().length) {
+            if(botConnectionReviews().length) {
                 return BotConnectionReviewSuggestion;
             }
             const type = selectPendingSuggestion({

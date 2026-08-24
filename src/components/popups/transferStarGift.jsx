@@ -1,8 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -12,30 +12,30 @@ import rootScope from '@lib/rootScope';
 import PopupPayment from '@components/popups/payment';
 import showPickUserPopup from '@components/popups/pickUser';
 import confirmationPopup from '@components/confirmationPopup';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
-import { toastNew } from '@components/toast';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {toastNew} from '@components/toast';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 import tsNow from '@helpers/tsNow';
 import Row from '@components/row';
-import { getCollectibleName } from '@appManagers/utils/gifts/getCollectibleName';
-import { passwordPopup } from '@components/popups/password';
+import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
+import {passwordPopup} from '@components/popups/password';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
-import { createMemo, createSignal } from 'solid-js';
-import PopupElement, { createPopup } from '@components/popups/indexTsx';
+import {createMemo, createSignal} from 'solid-js';
+import PopupElement, {createPopup} from '@components/popups/indexTsx';
 import styles from '@components/popups/transferStarGift.module.scss';
-import { i18n } from '@lib/langPack';
-import { StarGiftTransferPreview } from '@components/stargifts/transferPreview';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {i18n} from '@lib/langPack';
+import {StarGiftTransferPreview} from '@components/stargifts/transferPreview';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import Table from '@components/table';
-import { AttributeValue } from '@components/popups/starGiftInfo';
-import paymentsWrapCurrencyAmount, { formatNanoton } from '@helpers/paymentsWrapCurrencyAmount';
-import { FloatingStarsBalance } from '@components/popups/floatingStarsBalance';
-import { doubleRaf } from '@helpers/schedulers';
-import { useAppConfig } from '@stores/appState';
+import {AttributeValue} from '@components/popups/starGiftInfo';
+import paymentsWrapCurrencyAmount, {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
+import {FloatingStarsBalance} from '@components/popups/floatingStarsBalance';
+import {doubleRaf} from '@helpers/schedulers';
+import {useAppConfig} from '@stores/appState';
 import bigInt from 'big-integer';
-import { STARS_CURRENCY, TON_CURRENCY } from '@appManagers/constants';
+import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 export function transferStarGiftConfirmationPopup(options) {
     var _a, _b;
     const appConfig = useAppConfig();
@@ -43,15 +43,15 @@ export function transferStarGiftConfirmationPopup(options) {
     const isFreeTransfer = !options.fromOffer && Number((_b = (_a = options.gift.saved) === null || _a === void 0 ? void 0 : _a.transfer_stars) !== null && _b !== void 0 ? _b : '0') === 0;
     let submitted = false;
     const tableContent = createMemo(() => {
-        const { gift: { raw: gift, collectibleAttributes } } = options;
-        if (gift._ !== 'starGiftUnique')
+        const {gift: {raw: gift, collectibleAttributes}} = options;
+        if(gift._ !== 'starGiftUnique')
             return [];
         const rows = [
             ['StarGiftModel', (<AttributeValue name={collectibleAttributes.model.name} rarity={collectibleAttributes.model.rarity}/>)],
             ['StarGiftBackdrop', (<AttributeValue name={collectibleAttributes.backdrop.name} rarity={collectibleAttributes.backdrop.rarity}/>)],
             ['StarGiftPattern', (<AttributeValue name={collectibleAttributes.pattern.name} rarity={collectibleAttributes.pattern.rarity}/>)]
         ];
-        if (gift.value_amount) {
+        if(gift.value_amount) {
             rows.push([
                 'StarGiftValue',
                 `~${paymentsWrapCurrencyAmount(gift.value_amount, gift.value_currency)}`
@@ -60,10 +60,10 @@ export function transferStarGiftConfirmationPopup(options) {
         return rows;
     });
     const popupText = () => {
-        if (options.fromOffer) {
+        if(options.fromOffer) {
             let amount;
             let amountAfterComission;
-            if (options.fromOffer.price._ === 'starsTonAmount') {
+            if(options.fromOffer.price._ === 'starsTonAmount') {
                 amount = i18n('SuggestedPosts.TONAmount', [formatNanoton(options.fromOffer.price.amount, 2)]);
                 const commission = appConfig.ton_stargift_resale_commission_permille;
                 const nanotonAfter = bigInt(options.fromOffer.price.amount).multiply(commission).divide(1000).toString();
@@ -88,13 +88,13 @@ export function transferStarGiftConfirmationPopup(options) {
             ]}/>);
     };
     const submitButtonText = () => {
-        if (options.fromOffer) {
+        if(options.fromOffer) {
             const ton = options.fromOffer.price._ === 'starsTonAmount';
             return (<I18nTsx key="StarGiftOffer.AcceptOfferButton" args={[
                     paymentsWrapCurrencyAmount(options.fromOffer.price.amount, ton ? TON_CURRENCY : STARS_CURRENCY)
                 ]}/>);
         }
-        if (isFreeTransfer)
+        if(isFreeTransfer)
             return <I18nTsx key="StarGiftTransferFull"/>;
         return (<I18nTsx key="StarGiftTransferFullFor" args={[paymentsWrapCurrencyAmount(options.gift.saved.transfer_stars, STARS_CURRENCY)]}/>);
     };
@@ -102,7 +102,7 @@ export function transferStarGiftConfirmationPopup(options) {
         doubleRaf().then(() => setShow(true));
         return (<PopupElement class={styles.popup} containerClass={styles.popupContainer} show={show()} onClose={() => {
                 var _a;
-                if (!submitted) {
+                if(!submitted) {
                     (_a = options.handleCancel) === null || _a === void 0 ? void 0 : _a.call(options);
                 }
             }}>
@@ -135,10 +135,10 @@ export function transferStarGiftConfirmationPopup(options) {
     });
 }
 export default function transferStarGift(gift, toPeerId) {
-    const { saved, input } = gift;
+    const {saved, input} = gift;
     const raw = gift.raw;
     const now = tsNow(true);
-    if (saved.can_transfer_at !== undefined && saved.can_transfer_at > now) {
+    if(saved.can_transfer_at !== undefined && saved.can_transfer_at > now) {
         toastNew({
             langPackKey: 'StarGiftTransferCooldown',
             langPackArguments: [wrapFormattedDuration(formatDuration(saved.can_transfer_at - now, 2))]
@@ -149,10 +149,10 @@ export default function transferStarGift(gift, toPeerId) {
     let peerSelectorResolved = false;
     function handleSelection(peerId) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (peerSelectorResolved)
+            if(peerSelectorResolved)
                 return;
             peerSelectorResolved = true;
-            if (peerId === 'fragment') {
+            if(peerId === 'fragment') {
                 try {
                     yield confirmationPopup({
                         titleLangKey: 'StarGiftFragmentTransferTitle',
@@ -177,7 +177,7 @@ export default function transferStarGift(gift, toPeerId) {
                     safeWindowOpen(url.url);
                     deferred.resolve(true);
                 }
-                catch (e) {
+                catch(e) {
                     deferred.resolve(false);
                 }
                 return;
@@ -188,7 +188,7 @@ export default function transferStarGift(gift, toPeerId) {
                 handleSubmit: () => __awaiter(this, void 0, void 0, function* () {
                     var _a;
                     const inputPeer = yield rootScope.managers.appPeersManager.getInputPeerById(peerId);
-                    if (Number((_a = saved === null || saved === void 0 ? void 0 : saved.transfer_stars) !== null && _a !== void 0 ? _a : '0') === 0) {
+                    if(Number((_a = saved === null || saved === void 0 ? void 0 : saved.transfer_stars) !== null && _a !== void 0 ? _a : '0') === 0) {
                         yield rootScope.managers.appGiftsManager.transferStarGift(gift.input, peerId, gift.ownerId);
                         deferred.resolve(true);
                     }
@@ -202,11 +202,11 @@ export default function transferStarGift(gift, toPeerId) {
                             noShowIfStars: true
                         });
                         popup.addEventListener('finish', (result) => {
-                            if (result === 'paid') {
-                                if (gift.ownerId !== undefined) {
-                                    rootScope.dispatchEvent('star_gift_list_update', { peerId: gift.ownerId });
+                            if(result === 'paid') {
+                                if(gift.ownerId !== undefined) {
+                                    rootScope.dispatchEvent('star_gift_list_update', {peerId: gift.ownerId});
                                 }
-                                rootScope.dispatchEvent('star_gift_list_update', { peerId });
+                                rootScope.dispatchEvent('star_gift_list_update', {peerId});
                                 deferred.resolve(true);
                             }
                             else {
@@ -219,25 +219,25 @@ export default function transferStarGift(gift, toPeerId) {
             });
         });
     }
-    if (toPeerId) {
+    if(toPeerId) {
         handleSelection(toPeerId);
         return deferred;
     }
     const isOwnedByChannel = gift.ownerId && gift.ownerId.isAnyChat();
     const popup = showPickUserPopup({
         placeholder: 'StarGiftTransferTo',
-        onSelect: ([{ peerId }]) => handleSelection(peerId),
+        onSelect: ([{peerId}]) => handleSelection(peerId),
         exceptSelf: !isOwnedByChannel,
         selfPresence: 'StarGiftTransferToMyself',
         filterPeerTypeBy: ['isRegularUser', 'isBroadcast'],
         titleLangKey: 'StarGiftTransferTo',
         onClose: () => {
-            if (!peerSelectorResolved) {
+            if(!peerSelectorResolved) {
                 deferred.resolve(false);
             }
         }
     });
-    if (saved.can_export_at !== undefined && saved.can_export_at < now) {
+    if(saved.can_export_at !== undefined && saved.can_export_at < now) {
         const fragmentRow = new Row({
             titleLangKey: 'StarGiftFragmentTransferItem',
             icon: 'ton',

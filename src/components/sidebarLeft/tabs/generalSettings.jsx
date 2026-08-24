@@ -1,23 +1,23 @@
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import { GrowHeightReveal } from '@helpers/solid/animations';
+import {createSignal, For, onCleanup, onMount, Show} from 'solid-js';
+import {GrowHeightReveal} from '@helpers/solid/animations';
 import Section from '@components/section';
 import Row from '@components/rowTsx';
 import RangeSettingSelector from '@components/rangeSettingSelector';
 import Button from '@components/buttonTsx';
 import RadioField from '@components/radioField';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
-import { useAppSettings } from '@stores/appSettings';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {useAppSettings} from '@stores/appSettings';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
-import { getAccentPresetsForBase, presetThemeId } from '@config/themePresets';
+import {getAccentPresetsForBase, presetThemeId} from '@config/themePresets';
 import Scrollable from '@components/scrollable2';
 import themeController from '@helpers/themeController';
-import { joinDeepPath } from '@helpers/object/setDeepProperty';
+import {joinDeepPath} from '@helpers/object/setDeepProperty';
 import eachMinute from '@helpers/eachMinute';
-import { AppChatBackgroundTab, AppPowerSavingTab } from '@components/solidJsTabs/tabs';
+import {AppChatBackgroundTab, AppPowerSavingTab} from '@components/solidJsTabs/tabs';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import ChatThemesPicker from '@components/chatThemesPicker';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
@@ -31,7 +31,7 @@ const SettingsSection = () => {
     const liteModeStatus = () => appSettings.liteMode.all ? 'Checkbox.Enabled' : 'Checkbox.Disabled';
     const liteModeStatusEl = new I18n.IntlElement();
     const onUpdate = () => {
-        liteModeStatusEl.compareAndUpdate({ key: liteModeStatus() });
+        liteModeStatusEl.compareAndUpdate({key: liteModeStatus()});
     };
     onMount(() => {
         onUpdate();
@@ -91,7 +91,7 @@ const ThemeSection = () => {
     const readThemeState = () => {
         var _a;
         const theme = themeController.getTheme();
-        return { id: String((_a = theme.id) !== null && _a !== void 0 ? _a : ''), name: theme.name };
+        return {id: String((_a = theme.id) !== null && _a !== void 0 ? _a : ''), name: theme.name};
     };
     const [themeState, setThemeState] = createSignal(readThemeState(), {
         equals: (a, b) => a.id === b.id && a.name === b.name
@@ -102,15 +102,15 @@ const ThemeSection = () => {
     // Theme variant changes flow through the radio's `stateKey`. Bridge the
     // resulting `settings_updated` to a `theme_change` dispatch (preserved from
     // the legacy tab — this is what reapplies the picked theme everywhere).
-    subscribeOn(rootScope)('settings_updated', ({ key }) => {
-        if (key === stateKey) {
+    subscribeOn(rootScope)('settings_updated', ({key}) => {
+        if(key === stateKey) {
             rootScope.dispatchEvent('theme_change');
         }
     });
     // Theme variant rows (day / night / light / tinted / system) — imperative
     // RadioFields with stateKey for two-way state binding. They share `name`
     // which radio-groups them in the DOM.
-    const radios = THEME_VARIANTS.map(([value, langKey]) => new RadioField({ langKey, name: 'theme', value, stateKey }));
+    const radios = THEME_VARIANTS.map(([value, langKey]) => new RadioField({langKey, name: 'theme', value, stateKey}));
     // Accent-color picker is Dark-only: only `baseThemeTinted` has the per-base wallpaper map and
     // surface-derivation formulas wired up (see themeController + themePresets). For day/night/light
     // the picker would render but selections wouldn't visually behave — hide and grow-height-reveal
@@ -123,7 +123,7 @@ const ThemeSection = () => {
             dispatches theme_changed, which feeds selectedThemeId back to re-stripe
             the active tile. baseTheme repaints thumbnails on day/night/tinted switch. */}
       <ChatThemesPicker selectedId={selectedThemeId} baseTheme={pickerBaseTheme} onSelect={(theme) => themeController.applyNewTheme(theme)} recenterOnBaseChange/>
-      <form style={{ 'margin-top': '.5rem' }}>
+      <form style={{'margin-top': '.5rem'}}>
         {radios.map((radio) => (<Row>
             <Row.RadioField>{radio.label}</Row.RadioField>
           </Row>))}
@@ -155,17 +155,17 @@ const AccentPickerRow = () => {
         let activeId = String((_a = theme.id) !== null && _a !== void 0 ? _a : '');
         // Tinted factory state has theme.id === '' but the same accent/bubble values as the blue
         // base preset — surface that to the picker so blue reads as active right after install/reset.
-        if (isTinted && activeId === '' && presets.length) {
+        if(isTinted && activeId === '' && presets.length) {
             activeId = presetThemeId(presets[0]);
         }
-        return { presets, activeId, showDefault: !isTinted };
+        return {presets, activeId, showDefault: !isTinted};
     };
     const [state, setState] = createSignal(computeState());
     // Center the active circle horizontally — mirrors the .themes-container behavior where the
     // active thumbnail is auto-scrolled into view after a theme_changed (see ThemeSection).
     const scrollActiveIntoView = () => {
         const active = scrollableEl === null || scrollableEl === void 0 ? void 0 : scrollableEl.querySelector('.accent-circle--active');
-        if (!active)
+        if(!active)
             return;
         fastSmoothScroll({
             element: active,
@@ -182,7 +182,7 @@ const AccentPickerRow = () => {
     const onPreset = (preset) => themeController.applyAccentPreset(preset);
     return (<Scrollable axis="x" class="accent-picker" ref={(el) => (scrollableEl = el)}>
       <Show when={state().showDefault}>
-        <div class="accent-circle accent-circle--default" classList={{ 'accent-circle--active': state().activeId === '' }} onClick={onDefault} title="Default">
+        <div class="accent-circle accent-circle--default" classList={{'accent-circle--active': state().activeId === ''}} onClick={onDefault} title="Default">
           <div class="accent-circle__inner"/>
         </div>
       </Show>
@@ -191,7 +191,7 @@ const AccentPickerRow = () => {
             const accent = hexFromInt(preset.accent_color);
             const fill1 = hexFromInt((_a = preset.message_colors[0]) !== null && _a !== void 0 ? _a : preset.accent_color);
             const fill2 = preset.message_colors[1] !== undefined ? hexFromInt(preset.message_colors[1]) : fill1;
-            return (<div class="accent-circle" classList={{ 'accent-circle--active': state().activeId === presetThemeId(preset) }} style={{
+            return (<div class="accent-circle" classList={{'accent-circle--active': state().activeId === presetThemeId(preset)}} style={{
                     '--accent-circle-ring': accent,
                     '--accent-circle-fill-1': fill1,
                     '--accent-circle-fill-2': fill2
@@ -213,7 +213,7 @@ const DistanceUnitsSection = () => {
     return (<Section name="DistanceUnitsTitle">
       <form>
         {radios.map(([value, langKey]) => {
-            const field = new RadioField({ langKey, name: 'distance-unit', value, stateKey });
+            const field = new RadioField({langKey, name: 'distance-unit', value, stateKey});
             return <Row><Row.RadioField>{field.label}</Row.RadioField></Row>;
         })}
       </form>
@@ -230,13 +230,13 @@ const TimeFormatSection = () => {
     ];
     // Pre-create radios so the same instances drive both DOM and subtitle refs.
     const items = formats.map(([format, langKey]) => {
-        const radio = new RadioField({ langKey, name: 'time-format', value: format, stateKey });
+        const radio = new RadioField({langKey, name: 'time-format', value: format, stateKey});
         const [subtitle, setSubtitle] = createSignal('');
-        return { format, langKey, radio, subtitle, setSubtitle };
+        return {format, langKey, radio, subtitle, setSubtitle};
     });
     const updateAll = () => {
         const date = new Date();
-        items.forEach(({ format, setSubtitle }) => {
+        items.forEach(({format, setSubtitle}) => {
             const str = date.toLocaleTimeString('en-us-u-hc-' + format, {
                 hour: '2-digit',
                 minute: '2-digit'
@@ -249,7 +249,7 @@ const TimeFormatSection = () => {
     onCleanup(cancel);
     return (<Section name="General.TimeFormat">
       <form>
-        {items.map(({ radio, subtitle }) => (<Row>
+        {items.map(({radio, subtitle}) => (<Row>
             <Row.RadioField>{radio.label}</Row.RadioField>
             <Row.Subtitle>{subtitle()}</Row.Subtitle>
           </Row>))}

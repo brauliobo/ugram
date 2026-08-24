@@ -1,27 +1,27 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { getMiddleware } from '@helpers/middleware';
+import {getMiddleware} from '@helpers/middleware';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import deferredPromise from '@helpers/cancellablePromise';
-import { createSignal, createEffect, createMemo, onCleanup, createRoot, Show, on, createComputed } from 'solid-js';
+import {createSignal, createEffect, createMemo, onCleanup, createRoot, Show, on, createComputed} from 'solid-js';
 import rootScope from '@lib/rootScope';
-import { NULL_PEER_ID, REPLIES_PEER_ID, HIDDEN_PEER_ID } from '@appManagers/constants';
-import { getPeerAvatarColorByPeer } from '@appManagers/utils/peers/getPeerColorById';
+import {NULL_PEER_ID, REPLIES_PEER_ID, HIDDEN_PEER_ID} from '@appManagers/constants';
+import {getPeerAvatarColorByPeer} from '@appManagers/utils/peers/getPeerColorById';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import wrapAbbreviation from '@lib/richTextProcessor/wrapAbbreviation';
 import getPeerInitials from '@components/wrappers/getPeerInitials';
 import liteMode from '@helpers/liteMode';
-import renderImageFromUrl, { renderImageFromUrlPromise } from '@helpers/dom/renderImageFromUrl';
+import renderImageFromUrl, {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
 import getPreviewURLFromBytes from '@helpers/bytes/getPreviewURLFromBytes';
 import classNames from '@helpers/string/classNames';
-import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
+import {wrapTopicIcon} from '@components/wrappers/messageActionTextNewUnsafe';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import DashedCircle from '@helpers/canvas/dashedCircle';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -32,10 +32,10 @@ import wrapPhoto from '@components/wrappers/photo';
 import customProperties from '@helpers/dom/customProperties';
 import useIsNightTheme from '@hooks/useIsNightTheme';
 import currencyStarIcon from '@components/currencyStarIcon';
-import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
-import { appSettings } from '@stores/appSettings';
-import { createAutoDeleteIcon } from '@components/autoDeleteIcon';
-import { resolveElements } from '@solid-primitives/refs';
+import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
+import {appSettings} from '@stores/appSettings';
+import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
+import {resolveElements} from '@solid-primitives/refs';
 import toArray from '@helpers/array/toArray';
 import computeLockColor from '@helpers/computeLockColor';
 import createLoopingMutedVideo from '@helpers/dom/createLoopingMutedVideo';
@@ -48,34 +48,34 @@ const seen = new Set();
 function getAvatarQueueKey(peerId, threadId) {
     return peerId + (threadId ? '_' + threadId : '');
 }
-const onAvatarUpdate = ({ peerId, threadId }) => {
+const onAvatarUpdate = ({peerId, threadId}) => {
     const key = getAvatarQueueKey(peerId, threadId);
     const set = avatarsMap.get(key);
-    if (!(set === null || set === void 0 ? void 0 : set.size)) {
+    if(!(set === null || set === void 0 ? void 0 : set.size)) {
         return;
     }
-    for (const avatar of set) {
+    for(const avatar of set) {
         avatar.render();
     }
 };
-const onAvatarStoriesUpdate = ({ peerId }) => {
+const onAvatarStoriesUpdate = ({peerId}) => {
     const key = getAvatarQueueKey(peerId);
     const set = avatarsMap.get(key);
-    if (!(set === null || set === void 0 ? void 0 : set.size)) {
+    if(!(set === null || set === void 0 ? void 0 : set.size)) {
         return;
     }
-    for (const avatar of set) {
+    for(const avatar of set) {
         avatar.updateStoriesSegments();
     }
 };
 rootScope.addEventListener('avatar_update', onAvatarUpdate);
 rootScope.addEventListener('peer_title_edit', (data) => __awaiter(void 0, void 0, void 0, function* () {
-    if (!data.threadId && (yield rootScope.managers.appAvatarsManager.isAvatarCached(data.peerId)))
+    if(!data.threadId && (yield rootScope.managers.appAvatarsManager.isAvatarCached(data.peerId)))
         return;
     onAvatarUpdate(data);
 }));
-rootScope.addEventListener('peer_stories', ({ peerId }) => {
-    onAvatarStoriesUpdate({ peerId });
+rootScope.addEventListener('peer_stories', ({peerId}) => {
+    onAvatarStoriesUpdate({peerId});
 });
 rootScope.addEventListener('stories_read', onAvatarStoriesUpdate);
 rootScope.addEventListener('story_deleted', onAvatarStoriesUpdate);
@@ -97,7 +97,7 @@ function createAvatarVideo(url, startTime, middleware) {
     return video;
 }
 const getStoriesSegments = (peerId, storyId) => __awaiter(void 0, void 0, void 0, function* () {
-    if (storyId) {
+    if(storyId) {
         const storyUnreadType = yield rootScope.managers.appStoriesManager.getUnreadType(peerId, storyId);
         const segments = [{
                 length: 1,
@@ -124,7 +124,7 @@ const createCloseGradient = (context, size, dpr) => {
 };
 export function findUpAvatar(target) {
     let avatar = findUpClassName(target, 'avatar');
-    if (avatar)
+    if(avatar)
         avatar = findUpClassName(avatar, 'has-stories') || avatar;
     return avatar;
 }
@@ -136,7 +136,7 @@ function loadAvatarVideoOverlay(peerId_1, photo_1, middleware_1) {
             Promise.resolve(apiManagerProxy.loadAvatar(peerId, photo, videoSize)).catch(() => undefined),
             rootScope.managers.appAvatarsManager.getAvatarVideoStartTs(peerId, photo, videoSize === 'photo_video_full').catch(() => undefined)
         ]);
-        if (!url || !middleware()) {
+        if(!url || !middleware()) {
             return;
         }
         // Muted-autoplay setup with src assigned last (see helper) — retry on
@@ -179,17 +179,17 @@ export function wrapPhotoToAvatar(avatarElem, photo, boxSize = 100, photoSize) {
         avatarElem.node.classList.replace('media-container', 'avatar-relative');
         avatarElem.node.style.width = avatarElem.node.style.height = '';
         [result.images.thumb, result.images.full].forEach((image) => {
-            if (!image) {
+            if(!image) {
                 return;
             }
             image.classList.replace('media-photo', 'avatar-photo');
         });
-        if (result.images.thumb) {
+        if(result.images.thumb) {
             result.images.thumb.classList.add('avatar-photo-thumbnail');
         }
         // For photos that include a video variant (animated profile photo), overlay
         // a muted looping <video> on top of the still image once it is loaded.
-        if ((_a = photo === null || photo === void 0 ? void 0 : photo.video_sizes) === null || _a === void 0 ? void 0 : _a.length) {
+        if((_a = photo === null || photo === void 0 ? void 0 : photo.video_sizes) === null || _a === void 0 ? void 0 : _a.length) {
             attachAvatarVideoFromPhoto(avatarElem.node, photo, middleware);
         }
         return result.loadPromises.thumb;
@@ -197,18 +197,18 @@ export function wrapPhotoToAvatar(avatarElem, photo, boxSize = 100, photoSize) {
 }
 function attachAvatarVideoFromPhoto(container, photo, middleware) {
     return __awaiter(this, void 0, void 0, function* () {
-        const [{ default: chooseProfileVideoSize }, { default: appDownloadManager }] = yield Promise.all([
+        const [{default: chooseProfileVideoSize}, {default: appDownloadManager}] = yield Promise.all([
             import('@appManagers/utils/photos/chooseProfileVideoSize'),
             import('@lib/appDownloadManager')
         ]);
         const videoSize = chooseProfileVideoSize(photo, 'full');
-        if (!videoSize)
+        if(!videoSize)
             return;
         const url = yield appDownloadManager.downloadMediaURL({
             media: photo,
             thumb: videoSize
         });
-        if (!middleware())
+        if(!middleware())
             return;
         container.appendChild(createAvatarVideo(url, videoSize.video_start_ts, middleware));
     });
@@ -216,10 +216,10 @@ function attachAvatarVideoFromPhoto(container, photo, middleware) {
 export function StoriesSegments(props) {
     const [storiesSegments, setStoriesSegments] = createSignal();
     const storyDimensions = createMemo((previousDimensions) => {
-        if (storiesSegments() === undefined) {
+        if(storiesSegments() === undefined) {
             return;
         }
-        if ((previousDimensions === null || previousDimensions === void 0 ? void 0 : previousDimensions.size) === props.size) {
+        if((previousDimensions === null || previousDimensions === void 0 ? void 0 : previousDimensions.size) === props.size) {
             return previousDimensions;
         }
         return calculateSegmentsDimensions(props.size);
@@ -229,33 +229,33 @@ export function StoriesSegments(props) {
         //   return;
         // }
         const dimensions = storyDimensions();
-        if (!dimensions) {
+        if(!dimensions) {
             return;
         }
         let simple;
-        if (props.isStoryFolded !== undefined || props.simple) {
+        if(props.isStoryFolded !== undefined || props.simple) {
             const status = createMemo(() => {
                 const segments = storiesSegments();
                 const firstCloseSegment = segments.find((segment) => segment.type === 'close');
                 const segment = firstCloseSegment || segments.find((segment) => segment.type === 'unread') || segments[0];
                 return segment.type;
             });
-            simple = (<div class="avatar-stories-simple" classList={{ ['is-' + status()]: true }}>
+            simple = (<div class="avatar-stories-simple" classList={{['is-' + status()]: true}}>
 
         </div>);
-            if (props.simple)
+            if(props.simple)
                 return simple;
         }
         const segmentToSection = (segment, unreadAsClose) => {
             var _a;
-            if (segment.type === 'read') {
+            if(segment.type === 'read') {
                 return {
                     color: ((_a = props.colors) === null || _a === void 0 ? void 0 : _a.read) || customProperties.getProperty('avatar-color-story-read'),
                     length: segment.length,
                     lineWidth: dimensions.strokeWidth / 2
                 };
             }
-            if (segment.type === 'close' || unreadAsClose) {
+            if(segment.type === 'close' || unreadAsClose) {
                 return {
                     color: closeGradient !== null && closeGradient !== void 0 ? closeGradient : (closeGradient = createCloseGradient(context, canvas.width, dpr)),
                     length: segment.length,
@@ -271,7 +271,7 @@ export function StoriesSegments(props) {
             }
         };
         const dashedCircle = new DashedCircle();
-        const { canvas, context, dpr } = dashedCircle;
+        const {canvas, context, dpr} = dashedCircle;
         dashedCircle.prepare({
             radius: dimensions.size / 2,
             gap: 4 * dimensions.multiplier,
@@ -286,8 +286,8 @@ export function StoriesSegments(props) {
             const firstCloseSegment = segments.find((segment) => segment.type === 'close');
             let sections = segments.map((segment) => segmentToSection(segment, !!firstCloseSegment));
             const totalLength = sections.reduce((sum, section) => sum + section.length, 0);
-            if (totalLength > 30) {
-                sections = sections.map((section) => (Object.assign(Object.assign({}, section), { length: Math.floor(section.length / totalLength * 30) }))).filter((section) => section.length > 0);
+            if(totalLength > 30) {
+                sections = sections.map((section) => (Object.assign(Object.assign({}, section), {length: Math.floor(section.length / totalLength * 30)}))).filter((section) => section.length > 0);
             }
             dashedCircle.render(sections);
         };
@@ -301,7 +301,7 @@ export function StoriesSegments(props) {
         {simple}
       </>) : canvas;
     });
-    return { setStoriesSegments, storyDimensions, storiesCircle };
+    return {setStoriesSegments, storyDimensions, storiesCircle};
 }
 export const AvatarNew = (props) => {
     var _a, _b;
@@ -316,7 +316,7 @@ export const AvatarNew = (props) => {
     const [isTopic, setIsTopic] = createSignal(false);
     const [isMonoforum, setIsMonoforum] = createSignal(false);
     const [isSubscribed, setIsSubscribed] = createSignal(false);
-    const { setStoriesSegments, storyDimensions, storiesCircle } = StoriesSegments({
+    const {setStoriesSegments, storyDimensions, storiesCircle} = StoriesSegments({
         size: props.size,
         colors: props.storyColors,
         isStoryFolded: props.isStoryFolded
@@ -324,10 +324,10 @@ export const AvatarNew = (props) => {
     const [autoDeletePeriod, setAutoDeletePeriod] = createSignal();
     createComputed(() => { var _a; return setAutoDeletePeriod((_a = props.autoDeletePeriod) !== null && _a !== void 0 ? _a : 0); });
     const autoDeletePeriodBackground = createMemo(() => {
-        if (!autoDeletePeriod())
+        if(!autoDeletePeriod())
             return;
         const mediaElement = toArray(resolveElements(media, (el) => el instanceof HTMLImageElement)())[0];
-        if (!mediaElement)
+        if(!mediaElement)
             return;
         const smallSize = 20;
         const canvas = document.createElement('canvas');
@@ -351,7 +351,7 @@ export const AvatarNew = (props) => {
         middlewareHelper.destroy();
         readyPromise.resolve();
         cleanLastKey();
-        (_a = props.lazyLoadQueue) === null || _a === void 0 ? void 0 : _a.delete({ div: node });
+        (_a = props.lazyLoadQueue) === null || _a === void 0 ? void 0 : _a.delete({div: node});
     });
     // const owner = getOwner();
     const _setMedia = (media) => {
@@ -367,36 +367,36 @@ export const AvatarNew = (props) => {
     };
     const getKey = () => getAvatarQueueKey(props.peerId, props.threadId);
     const cleanLastKey = () => {
-        if (!lastKey) {
+        if(!lastKey) {
             return;
         }
         const set = believeMe.get(lastKey);
-        if (set) {
+        if(set) {
             set.delete(this);
-            if (!set.size) {
+            if(!set.size) {
                 believeMe.delete(lastKey);
             }
         }
         const avatarsSet = avatarsMap.get(lastKey);
-        if (!(avatarsSet === null || avatarsSet === void 0 ? void 0 : avatarsSet.delete(ret))) {
+        if(!(avatarsSet === null || avatarsSet === void 0 ? void 0 : avatarsSet.delete(ret))) {
             return;
         }
-        if (!avatarsSet.size) {
+        if(!avatarsSet.size) {
             avatarsMap.delete(lastKey);
         }
     };
     const putAvatar = (options) => __awaiter(void 0, void 0, void 0, function* () {
         var _a, _b, _c;
         const middleware = middlewareHelper.get();
-        const { peerId, useCache } = props;
-        const { photo, size } = options;
+        const {peerId, useCache} = props;
+        const {photo, size} = options;
         // Drop any previously rendered video overlay — the new avatar load will
         // re-issue the lazy video fetch if this photo also has a video variant.
         // Must clear for the FINAL size of this avatar (photo_big for big avatars,
         // photo_small for dialog/topbar), otherwise a recycled small avatar keeps
         // playing the previous peer's video.
         const finalSizeForClear = props.isBig ? 'photo_big' : 'photo_small';
-        if (size === finalSizeForClear)
+        if(size === finalSizeForClear)
             setVideo();
         const result = apiManagerProxy.loadAvatar(peerId, photo, size, props.accountNumber);
         const loadPromise = result;
@@ -408,40 +408,40 @@ export const AvatarNew = (props) => {
         let renderThumbPromise;
         let callback;
         let thumbImage, thumbElement;
-        if (cached) {
+        if(cached) {
             callback = () => {
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 _setMedia(element);
             };
         }
         else {
-            if (size === 'photo_big') { // let's load small photo first
-                const res = yield putAvatar({ photo, size: 'photo_small' });
-                if (!middleware()) {
+            if(size === 'photo_big') { // let's load small photo first
+                const res = yield putAvatar({photo, size: 'photo_small'});
+                if(!middleware()) {
                     return;
                 }
                 renderThumbPromise = res.loadThumbPromise || res.loadPromise;
                 thumbImage = res.thumbImage;
             }
-            else if (photo.stripped_thumb) {
+            else if(photo.stripped_thumb) {
                 thumbElement = thumbImage = document.createElement('img');
                 thumbImage.className = 'avatar-photo avatar-photo-thumbnail';
                 const url = getPreviewURLFromBytes(photo.stripped_thumb);
                 renderThumbPromise = renderImageFromUrlPromise(thumbImage, url, props.useCache, props.processImageOnLoad).then(() => {
-                    if (media() || !middleware()) {
+                    if(media() || !middleware()) {
                         return;
                     }
                     _setThumb(thumbElement);
                 });
             }
             callback = () => {
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 _setMedia(element);
-                if (animate) {
+                if(animate) {
                     setTimeout(() => {
                         image.classList.remove('fade-in');
                         setThumb();
@@ -463,7 +463,7 @@ export const AvatarNew = (props) => {
             callbackify(result, callback);
             return result instanceof Promise ? result : Promise.resolve(result);
         }).then(() => true, () => {
-            if (middleware()) {
+            if(middleware()) {
                 setReady(true);
                 readyPromise.resolve();
                 readyThumbPromise.resolve();
@@ -491,15 +491,15 @@ export const AvatarNew = (props) => {
             !!((_c = (_b = apiManagerProxy.getUser(peerId.toUserId())) === null || _b === void 0 ? void 0 : _b.pFlags) === null || _c === void 0 ? void 0 : _c.premium);
         const wantsVideo = (props.isBig || (props.withVideoAvatar && ownerIsPremiumUser)) &&
             liteMode.isAvailable('video');
-        if (wantsVideo && photoHasVideo && size === finalSize) {
+        if(wantsVideo && photoHasVideo && size === finalSize) {
             renderPromise.then((rendered) => {
-                if (!rendered || !middleware())
+                if(!rendered || !middleware())
                     return;
                 // Big profile avatar gets the full-quality video ('u'); chat list /
                 // topbar use the small preview ('p') to save bandwidth.
                 const videoSize = props.isBig ? 'photo_video_full' : 'photo_video';
                 loadAvatarVideoOverlay(peerId, photo, middleware, videoSize).then((videoElement) => {
-                    if (!middleware() || !videoElement)
+                    if(!middleware() || !videoElement)
                         return;
                     setVideo(videoElement);
                 });
@@ -515,7 +515,7 @@ export const AvatarNew = (props) => {
             element
         };
     });
-    const set = ({ abbreviature, icon, color, isForum, isTopic, isSubscribed, isMonoforum, storiesSegments }) => {
+    const set = ({abbreviature, icon, color, isForum, isTopic, isSubscribed, isMonoforum, storiesSegments}) => {
         setThumb();
         setMedia();
         setVideo();
@@ -529,11 +529,11 @@ export const AvatarNew = (props) => {
         setStoriesSegments(storiesSegments);
     };
     const updateStoriesSegments = () => __awaiter(void 0, void 0, void 0, function* () {
-        if (!props.withStories || (props.peerId === rootScope.myId && props.isDialog)) {
+        if(!props.withStories || (props.peerId === rootScope.myId && props.isDialog)) {
             return;
         }
         const segments = yield (yield getStoriesSegments(props.peerId, props.storyId)).result;
-        if (lastRenderPromise) {
+        if(lastRenderPromise) {
             const result = yield lastRenderPromise;
             yield (result === null || result === void 0 ? void 0 : result.loadThumbPromise);
         }
@@ -542,35 +542,35 @@ export const AvatarNew = (props) => {
     const _render = (onlyThumb) => __awaiter(void 0, void 0, void 0, function* () {
         var _a, _b, _c, _d, _e, _f, _g;
         const middleware = middlewareHelper.get();
-        const { isDialog, withStories, storyId, isBig, peerTitle: title, wrapOptions } = props;
-        let { peerId, threadId } = props;
-        if (title !== undefined) {
+        const {isDialog, withStories, storyId, isBig, peerTitle: title, wrapOptions} = props;
+        let {peerId, threadId} = props;
+        if(title !== undefined) {
             peerId = NULL_PEER_ID;
         }
-        if (props.asAllChats) {
+        if(props.asAllChats) {
             set({
                 icon: 'round_chats_filled'
             });
             return;
         }
-        if (peerId === myId && isDialog) {
+        if(peerId === myId && isDialog) {
             set({
                 icon: props.meAsNotes ? 'mynotes' : 'saved',
                 isForum: !props.meAsNotes && appSettings.savedAsForum
             });
             !props.meAsNotes && createRoot((dispose) => {
-                createEffect(on(() => appSettings.savedAsForum, setIsForum, { defer: true }));
+                createEffect(on(() => appSettings.savedAsForum, setIsForum, {defer: true}));
                 middleware.onDestroy(dispose);
             });
             return;
         }
         // * fix monoforum
-        if (threadId && apiManagerProxy.isMonoforum(peerId)) {
+        if(threadId && apiManagerProxy.isMonoforum(peerId)) {
             peerId = threadId;
             threadId = undefined;
         }
         const peer = (_a = props.peer) !== null && _a !== void 0 ? _a : apiManagerProxy.getPeer(peerId);
-        if (title) {
+        if(title) {
             const color = getPeerAvatarColorByPeer(peer);
             const abbr = wrapAbbreviation(title);
             set({
@@ -579,27 +579,27 @@ export const AvatarNew = (props) => {
             });
             return;
         }
-        if (threadId) {
+        if(threadId) {
             const topic = yield managers.dialogsStorage.getForumTopic(peerId, threadId);
-            set({ isTopic: true });
-            return wrapTopicIcon(Object.assign(Object.assign({}, wrapOptions), { middleware,
-                topic, lazyLoadQueue: false })).then((icon) => {
+            set({isTopic: true});
+            return wrapTopicIcon(Object.assign(Object.assign({}, wrapOptions), {middleware,
+                topic, lazyLoadQueue: false})).then((icon) => {
                 _setMedia(icon);
                 return undefined;
             });
         }
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
-        if (peerId !== NULL_PEER_ID && peerId.isUser() && ((_b = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _b === void 0 ? void 0 : _b.deleted)) {
-            set({ color: 'archive', icon: 'deletedaccount' });
+        if(peerId !== NULL_PEER_ID && peerId.isUser() && ((_b = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _b === void 0 ? void 0 : _b.deleted)) {
+            set({color: 'archive', icon: 'deletedaccount'});
             return;
         }
         const _isForum = !!((_c = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _c === void 0 ? void 0 : _c.forum);
         const _isSubscribed = (_d = props.isSubscribed) !== null && _d !== void 0 ? _d : !!(peer === null || peer === void 0 ? void 0 : peer.subscription_until_date);
         const storiesSegmentsResult = withStories && ((peer === null || peer === void 0 ? void 0 : peer.stories_max_id) || storyId) && (yield getStoriesSegments(peerId, storyId));
         const storiesSegments = (storiesSegmentsResult === null || storiesSegmentsResult === void 0 ? void 0 : storiesSegmentsResult.cached) ? yield storiesSegmentsResult.result : undefined;
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
         const size = isBig ? 'photo_big' : 'photo_small';
@@ -613,24 +613,24 @@ export const AvatarNew = (props) => {
         // thumb usually is (loaded by the chat list). Treat it as cached so we render
         // that thumb instantly instead of flashing the colour placeholder while
         // photo_big downloads (the visible "blink" when opening/switching profiles).
-        if (!isAvatarCached && isBig && avatarAvailable && sameAccount) {
+        if(!isAvatarCached && isBig && avatarAvailable && sameAccount) {
             isAvatarCached = apiManagerProxy.isAvatarCached(peerId, 'photo_small');
         }
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
         let isSet = false;
-        if (!avatarRendered && !isAvatarCached) {
+        if(!avatarRendered && !isAvatarCached) {
             let color;
-            if (peerId && (peerId !== myId || !isDialog)) {
+            if(peerId && (peerId !== myId || !isDialog)) {
                 color = getPeerAvatarColorByPeer(peer);
             }
-            if (peerId === REPLIES_PEER_ID) {
-                set({ color, icon: 'reply_filled' });
+            if(peerId === REPLIES_PEER_ID) {
+                set({color, icon: 'reply_filled'});
                 return;
             }
-            if (peerId === HIDDEN_PEER_ID) {
-                set({ color: 'violet', icon: 'author_hidden' });
+            if(peerId === HIDDEN_PEER_ID) {
+                set({color: 'violet', icon: 'author_hidden'});
                 return;
             }
             const abbr = /* title ? wrapAbbreviation(title) :  */ getPeerInitials(peer);
@@ -645,31 +645,31 @@ export const AvatarNew = (props) => {
             isSet = true;
             // return Promise.resolve(true);
         }
-        if (storiesSegmentsResult && !storiesSegmentsResult.cached) {
+        if(storiesSegmentsResult && !storiesSegmentsResult.cached) {
             updateStoriesSegments();
         }
-        if (avatarAvailable /*  && false */) {
-            const promise = putAvatar({ photo, size, onlyThumb });
-            if (isSet) {
+        if(avatarAvailable /*  && false */) {
+            const promise = putAvatar({photo, size, onlyThumb});
+            if(isSet) {
                 return promise;
             }
             const changeSegments = !!storiesSegments;
             const changeForum = _isForum !== isForum();
             const changeIsSubcribed = _isSubscribed !== isSubscribed();
-            promise.then(({ loadThumbPromise }) => loadThumbPromise).then(() => {
-                if (!middleware()) {
+            promise.then(({loadThumbPromise}) => loadThumbPromise).then(() => {
+                if(!middleware()) {
                     return;
                 }
-                if (changeSegments) {
+                if(changeSegments) {
                     setStoriesSegments(storiesSegments);
                 }
-                if (changeForum) {
+                if(changeForum) {
                     setIsForum(_isForum);
                 }
-                if (changeIsSubcribed) {
+                if(changeIsSubcribed) {
                     setIsSubscribed(_isSubscribed);
                 }
-                if (TEST_SWAPPING && peerId === TEST_SWAPPING) {
+                if(TEST_SWAPPING && peerId === TEST_SWAPPING) {
                     let i = true;
                     setInterval(() => {
                         i = !i;
@@ -683,7 +683,7 @@ export const AvatarNew = (props) => {
         }
     });
     const processResult = (result) => {
-        if (!result && !isTopic()) {
+        if(!result && !isTopic()) {
             _setMedia();
         }
         lastRenderPromise = undefined;
@@ -692,30 +692,30 @@ export const AvatarNew = (props) => {
     let lastKey;
     const render = (_props) => __awaiter(void 0, void 0, void 0, function* () {
         const key = getKey();
-        if (key !== lastKey) {
+        if(key !== lastKey) {
             cleanLastKey();
             lastKey = key;
             let set = avatarsMap.get(key);
-            if (!set) {
+            if(!set) {
                 avatarsMap.set(key, set = new Set());
             }
             set.add(ret);
         }
-        if ((_props === null || _props === void 0 ? void 0 : _props.peerId) !== undefined && props.peerId !== _props.peerId) {
+        if((_props === null || _props === void 0 ? void 0 : _props.peerId) !== undefined && props.peerId !== _props.peerId) {
             node.dataset.peerId = '' + _props.peerId;
         }
-        if (_props)
+        if(_props)
             Object.assign(props, _props);
         middlewareHelper.clean();
         const middleware = middlewareHelper.get();
-        if (props.lazyLoadQueue) {
-            if (!seen.has(props.peerId)) {
-                if (addedToQueue)
+        if(props.lazyLoadQueue) {
+            if(!seen.has(props.peerId)) {
+                if(addedToQueue)
                     return;
                 addedToQueue = true;
                 const key = getKey();
                 let set = believeMe.get(key);
-                if (!set) {
+                if(!set) {
                     believeMe.set(key, set = new Set());
                 }
                 set.add(ret);
@@ -728,36 +728,36 @@ export const AvatarNew = (props) => {
                 });
                 const promise = lastRenderPromise = _render(true);
                 const result = yield promise;
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 return processResult(result);
             }
-            else if (addedToQueue) {
-                props.lazyLoadQueue.delete({ div: node });
+            else if(addedToQueue) {
+                props.lazyLoadQueue.delete({div: node});
             }
         }
         seen.add(props.peerId);
         const promise = lastRenderPromise = _render();
         const set = believeMe.get(key);
-        if (set) {
+        if(set) {
             set.delete(ret);
             const arr = Array.from(set);
             believeMe.delete(key);
-            for (let i = 0, length = arr.length; i < length; ++i) {
+            for(let i = 0, length = arr.length; i < length; ++i) {
                 arr[i].render();
             }
         }
         const result = yield promise;
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
-        if (addedToQueue) {
+        if(addedToQueue) {
             addedToQueue = false;
         }
         return processResult(result);
     });
-    if (props.onStoriesStatus) {
+    if(props.onStoriesStatus) {
         createEffect(() => {
             props.onStoriesStatus(!!storyDimensions());
         });
@@ -774,7 +774,7 @@ export const AvatarNew = (props) => {
         };
     };
     const classList = () => {
-        return Object.assign(Object.assign({}, (!storiesCircle() && innerClassList())), { 'has-stories': !!storyDimensions() });
+        return Object.assign(Object.assign({}, (!storiesCircle() && innerClassList())), {'has-stories': !!storyDimensions()});
     };
     const style = () => {
         var _a, _b;
@@ -789,7 +789,7 @@ export const AvatarNew = (props) => {
       {thumb()}
       {[media(), abbreviature()].find(Boolean)}
       {video()}
-      {isSubscribed() && currencyStarIcon({ class: 'avatar-star', stroke: true })}
+      {isSubscribed() && currencyStarIcon({class: 'avatar-star', stroke: true})}
       {autoDeletePeriod() && (<div class="avatar-auto-delete-timer">
           <Show when={autoDeletePeriodBackground() || color()}>
             <div class="avatar-auto-delete-timer__background" classList={{
@@ -833,7 +833,7 @@ export const AvatarNew = (props) => {
         set,
         color
     };
-    if (props.peerId !== undefined ||
+    if(props.peerId !== undefined ||
         props.peerTitle !== undefined ||
         props.peer !== undefined) {
         render();

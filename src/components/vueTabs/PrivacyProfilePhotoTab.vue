@@ -1,23 +1,23 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 var _a;
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import ProgressivePreloader from '@components/preloader';
 import PrivacyTab from '@components/vueTabs/PrivacyTab.vue';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import rootScope from '@lib/rootScope';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    privacyManagers: { type: Object, required: false },
-    uploadFallback: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    privacyManagers: {type: Object, required: false},
+    uploadFallback: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -45,13 +45,13 @@ function clearAvatar() {
 function renderAvatar(photo) {
     return __awaiter(this, void 0, void 0, function* () {
         clearAvatar();
-        if (!photo || !avatarHost.value || disposed)
+        if(!photo || !avatarHost.value || disposed)
             return;
-        const [{ avatarNew, wrapPhotoToAvatar }, { getMiddleware }] = yield Promise.all([
+        const [{avatarNew, wrapPhotoToAvatar}, {getMiddleware}] = yield Promise.all([
             import('@components/avatarNew'),
             import('@helpers/middleware')
         ]);
-        if (disposed || !avatarHost.value)
+        if(disposed || !avatarHost.value)
             return;
         const middleware = getMiddleware();
         const avatar = avatarNew({
@@ -61,23 +61,23 @@ function renderAvatar(photo) {
         });
         avatarMiddleware = middleware;
         avatarHost.value.append(avatar.node);
-        yield wrapPhotoToAvatar(avatar, Object.assign(Object.assign({}, photo), { video_sizes: undefined }), 36);
+        yield wrapPhotoToAvatar(avatar, Object.assign(Object.assign({}, photo), {video_sizes: undefined}), 36);
     });
 }
 function refreshFallback() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (disposed || uploadProgress)
+        if(disposed || uploadProgress)
             return;
         isLoading.value = true;
         try {
             const userFull = yield profileManager.getProfile(rootScope.myId.toUserId());
-            if (disposed)
+            if(disposed)
                 return;
             fallback.value = userFull === null || userFull === void 0 ? void 0 : userFull.fallback_photo;
             void renderAvatar(fallback.value);
         }
         finally {
-            if (!disposed)
+            if(!disposed)
                 isLoading.value = false;
         }
     });
@@ -91,13 +91,13 @@ function finishUpload() {
 function showUploadProgress(progress) {
     uploadProgress = progress;
     isUploading.value = true;
-    uploadPreloader !== null && uploadPreloader !== void 0 ? uploadPreloader : (uploadPreloader = new ProgressivePreloader({ isUpload: true, cancelable: false }));
+    uploadPreloader !== null && uploadPreloader !== void 0 ? uploadPreloader : (uploadPreloader = new ProgressivePreloader({isUpload: true, cancelable: false}));
     void nextTick(() => {
-        if (uploadProgress === progress && avatarHost.value)
+        if(uploadProgress === progress && avatarHost.value)
             uploadPreloader === null || uploadPreloader === void 0 ? void 0 : uploadPreloader.attach(avatarHost.value, true, progress);
     });
     progress.catch(() => {
-        if (uploadProgress === progress)
+        if(uploadProgress === progress)
             finishUpload();
     });
 }
@@ -107,12 +107,12 @@ function setFallback() {
             onUploadStart: showUploadProgress,
             onUploaded: finishUpload
         };
-        if (props.uploadFallback) {
+        if(props.uploadFallback) {
             props.uploadFallback(options);
             return;
         }
-        const { pickAvatarAndUpload } = yield import('@components/avatarEdit');
-        if (disposed)
+        const {pickAvatarAndUpload} = yield import('@components/avatarEdit');
+        if(disposed)
             return;
         pickAvatarAndUpload({
             managers: rootScope.managers,
@@ -124,17 +124,17 @@ function setFallback() {
 }
 function removeFallback() {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
-        if (disposed)
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
+        if(disposed)
             return;
         try {
             yield confirmationPopup({
                 titleLangKey: 'PrivacySettingsController.RemovePublicPhotoConfirmTitle',
                 descriptionLangKey: 'PrivacySettingsController.RemovePublicPhotoConfirmDescription',
-                button: { langKey: 'Remove', isDanger: true }
+                button: {langKey: 'Remove', isDanger: true}
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         yield profileManager.clearFallbackProfilePhoto();
@@ -143,7 +143,7 @@ function removeFallback() {
 }
 function onFallbackRowClick() {
     var _a;
-    if (uploadProgress) {
+    if(uploadProgress) {
         (_a = uploadProgress.cancel) === null || _a === void 0 ? void 0 : _a.call(uploadProgress);
         return;
     }
@@ -151,7 +151,7 @@ function onFallbackRowClick() {
 }
 i18nAdapter.subscribe(() => languageVersion.value++, lifecycle);
 subscribeToRootScopeEvent('user_full_update', (userId) => {
-    if (userId === rootScope.myId.toUserId())
+    if(userId === rootScope.myId.toUserId())
         void refreshFallback();
 }, lifecycle);
 onMounted(() => {
@@ -166,7 +166,8 @@ onBeforeUnmount(() => {
     clearAvatar();
     lifecycle.dispose();
     props.tab.container.classList.remove('privacy-tab', 'privacy-profile-photo');
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.privacy-profile-photo-tab(data-testid="privacy-profile-photo-tab")

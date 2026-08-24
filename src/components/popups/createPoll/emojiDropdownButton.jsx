@@ -1,14 +1,14 @@
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
-import { attachClassName } from '@helpers/solid/classname';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createMemo, onCleanup } from 'solid-js';
-import { getOverlayRoot } from '@helpers/appWindow';
+import {attachClassName} from '@helpers/solid/classname';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createMemo, onCleanup} from 'solid-js';
+import {getOverlayRoot} from '@helpers/appWindow';
 export const EmojiDropdownButton = (props) => {
-    const { createEmojiDropdownButton } = useHotReloadGuard();
+    const {createEmojiDropdownButton} = useHotReloadGuard();
     const button = createMemo(() => {
         let emoticonsDropdown;
-        const { button } = createEmojiDropdownButton({
+        const {button} = createEmojiDropdownButton({
             inputField: props.inputField,
             customParentElement: getOverlayRoot,
             onEmoticonsDropdown: (value) => {

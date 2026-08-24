@@ -1,4 +1,4 @@
-import { createMemo, createSelector, For } from 'solid-js';
+import {createMemo, createSelector, For} from 'solid-js';
 import clamp from '@helpers/number/clamp';
 export default function StepInput(props) {
     const stepIndex = createMemo(() => props.steps.findIndex(step => step.value === props.value));

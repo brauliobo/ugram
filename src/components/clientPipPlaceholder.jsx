@@ -3,7 +3,7 @@
  * Copyright (C) 2019-2021 Eduard Kuzmenko
  * https://github.com/morethanwords/tweb/blob/master/LICENSE
  */
-import { I18nTsx } from '@helpers/solid/i18n';
+import {I18nTsx} from '@helpers/solid/i18n';
 import classNames from '@helpers/string/classNames';
 import styles from './clientPipPlaceholder.module.scss';
 /**

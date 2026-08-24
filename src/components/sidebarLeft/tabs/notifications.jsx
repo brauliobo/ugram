@@ -1,38 +1,38 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { SETTINGS_INIT } from '@config/state';
+import {SETTINGS_INIT} from '@config/state';
 import copy from '@helpers/object/copy';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
-import { i18n } from '@lib/langPack';
-import { MUTE_UNTIL } from '@appManagers/constants';
+import {i18n} from '@lib/langPack';
+import {MUTE_UNTIL} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
-import { useAppSettings } from '@stores/appSettings';
+import {useAppSettings} from '@stores/appSettings';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
 import RangeSettingSelector from '@components/rangeSettingSelector';
 import Row from '@components/rowTsx';
 import Section from '@components/section';
-import { createEffect, createMemo, createSignal, getOwner, onCleanup, runWithOwner, Show } from 'solid-js';
-import { toastNew } from '@components/toast';
+import {createEffect, createMemo, createSignal, getOwner, onCleanup, runWithOwner, Show} from 'solid-js';
+import {toastNew} from '@components/toast';
 import Button from '@components/buttonTsx';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
 const NotifySection = (props) => {
     const [enabled, setEnabled] = createSignal(true);
     const [showPreviews, setShowPreviews] = createSignal(true);
     const [notifySettings, setNotifySettings] = createSignal();
-    const inputNotifyPeer = { _: props.inputKey };
+    const inputNotifyPeer = {_: props.inputKey};
     createEffect(() => __awaiter(void 0, void 0, void 0, function* () {
         const _notifySettings = notifySettings();
-        if (!_notifySettings) {
+        if(!_notifySettings) {
             return;
         }
         const muted = yield rootScope.managers.appNotificationsManager.isMuted(_notifySettings);
@@ -45,7 +45,7 @@ const NotifySection = (props) => {
         const _showPreviews = showPreviews();
         const _notifySettings = notifySettings();
         const isMuted = yield rootScope.managers.appNotificationsManager.isMuted(_notifySettings);
-        if (mute === isMuted &&
+        if(mute === isMuted &&
             _showPreviews === _notifySettings.show_previews) {
             return;
         }
@@ -57,13 +57,13 @@ const NotifySection = (props) => {
     }));
     subscribeOn(rootScope)('notify_settings', (update) => {
         const inputKey = convertKeyToInputKey(update.peer._);
-        if (props.inputKey === inputKey) {
+        if(props.inputKey === inputKey) {
             setNotifySettings(update.notify_settings);
         }
     });
     const ret = rootScope.managers.appNotificationsManager.getNotifySettings(inputNotifyPeer);
     (ret instanceof Promise ? ret : Promise.resolve(ret)).then((_notifySettings) => {
-        if (!notifySettings()) {
+        if(!notifySettings()) {
             setNotifySettings(_notifySettings);
         }
     });
@@ -96,10 +96,10 @@ const StoriesNotifySection = () => {
     const [important, setImportant] = createSignal(true); // when !enabled: important-only vs off
     const [showSender, setShowSender] = createSignal(true);
     const [notifySettings, setNotifySettings] = createSignal();
-    const inputNotifyPeer = { _: 'inputNotifyUsers' };
+    const inputNotifyPeer = {_: 'inputNotifyUsers'};
     createEffect(() => {
         const _notifySettings = notifySettings();
-        if (!_notifySettings) {
+        if(!_notifySettings) {
             return;
         }
         const muted = _notifySettings.stories_muted; // true | false | undefined
@@ -109,23 +109,23 @@ const StoriesNotifySection = () => {
     });
     const save = () => {
         const _notifySettings = notifySettings();
-        if (!_notifySettings) {
+        if(!_notifySettings) {
             return;
         }
         // false → all, undefined → important-only (server default), true → none
         const storiesMuted = enabled() ? false : (important() ? undefined : true);
         const hideSender = !showSender();
-        if (storiesMuted === _notifySettings.stories_muted &&
+        if(storiesMuted === _notifySettings.stories_muted &&
             hideSender === !!_notifySettings.stories_hide_sender) {
             return;
         }
         const inputSettings = copy(_notifySettings);
         inputSettings._ = 'inputPeerNotifySettings';
-        if (storiesMuted === undefined)
+        if(storiesMuted === undefined)
             delete inputSettings.stories_muted;
         else
             inputSettings.stories_muted = storiesMuted;
-        if (hideSender)
+        if(hideSender)
             inputSettings.stories_hide_sender = true;
         else
             delete inputSettings.stories_hide_sender;
@@ -138,13 +138,13 @@ const StoriesNotifySection = () => {
     };
     subscribeOn(rootScope)('notify_settings', (update) => {
         const inputKey = convertKeyToInputKey(update.peer._);
-        if (inputNotifyPeer._ === inputKey) {
+        if(inputNotifyPeer._ === inputKey) {
             setNotifySettings(update.notify_settings);
         }
     });
     const ret = rootScope.managers.appNotificationsManager.getNotifySettings(inputNotifyPeer);
     (ret instanceof Promise ? ret : Promise.resolve(ret)).then((_notifySettings) => {
-        if (!notifySettings()) {
+        if(!notifySettings()) {
             setNotifySettings(_notifySettings);
         }
     });
@@ -189,10 +189,10 @@ const ReactionsNotifySection = () => {
     const [settings, setSettings] = createSignal();
     const fromToStr = (from) => !from ? 'off' : (from._ === 'reactionNotificationsFromAll' ? 'all' : 'contacts');
     const strToFrom = (v) => v === 'off' ? undefined :
-        v === 'all' ? { _: 'reactionNotificationsFromAll' } : { _: 'reactionNotificationsFromContacts' };
+        v === 'all' ? {_: 'reactionNotificationsFromAll'} : {_: 'reactionNotificationsFromContacts'};
     createEffect(() => {
         const s = settings();
-        if (!s) {
+        if(!s) {
             return;
         }
         setMessages(fromToStr(s.messages_notify_from));
@@ -201,7 +201,7 @@ const ReactionsNotifySection = () => {
     });
     const save = () => {
         const s = settings();
-        if (!s) {
+        if(!s) {
             return;
         }
         rootScope.managers.appNotificationsManager.setReactionsNotifySettings({
@@ -214,7 +214,7 @@ const ReactionsNotifySection = () => {
         }).then(setSettings);
     };
     rootScope.managers.appNotificationsManager.getReactionsNotifySettings().then((s) => {
-        if (!settings()) {
+        if(!settings()) {
             setSettings(s);
         }
     });
@@ -270,7 +270,7 @@ const OtherSection = () => {
         setContactJoined(enabled);
         runWithOwner(owner, () => onCleanup(() => {
             const _enabled = contactJoined();
-            if (_enabled !== enabled) {
+            if(_enabled !== enabled) {
                 rootScope.managers.appNotificationsManager.setContactSignUpNotification(!_enabled);
             }
         }));
@@ -285,20 +285,20 @@ const OtherSection = () => {
     </Section>);
 };
 const NotificationsSection = () => {
-    const { uiNotificationsManager } = useHotReloadGuard();
+    const {uiNotificationsManager} = useHotReloadGuard();
     const [appSettings, setAppSettings] = useAppSettings();
     const [permission, setPermission] = createSignal(IS_NOTIFICATION_SUPPORTED ? Notification.permission : 'denied');
     const isGranted = createMemo(() => permission() === 'granted');
     const onClick = (e) => {
         cancelEvent(e);
-        if (!IS_NOTIFICATION_SUPPORTED) {
-            toastNew({ langPackKey: 'Notifications.Restricted' });
+        if(!IS_NOTIFICATION_SUPPORTED) {
+            toastNew({langPackKey: 'Notifications.Restricted'});
             return;
         }
         // const now = Date.now();
         Notification.requestPermission().then((permission) => {
             setPermission(permission);
-            if (permission === 'granted') {
+            if(permission === 'granted') {
                 uiNotificationsManager.onPushConditionsChange();
             }
             else {
@@ -306,7 +306,7 @@ const NotificationsSection = () => {
             }
         }, () => {
             // if((Date.now() - now) < 100) {
-            toastNew({ langPackKey: 'Notifications.Restricted' });
+            toastNew({langPackKey: 'Notifications.Restricted'});
             // }
         });
     };
@@ -339,13 +339,13 @@ const NotificationsSection = () => {
     </Section>);
 };
 const SoundSection = () => {
-    const { uiNotificationsManager } = useHotReloadGuard();
+    const {uiNotificationsManager} = useHotReloadGuard();
     const [appSettings, setAppSettings] = useAppSettings();
     return (<Section name="Notifications.Sound.Section" caption="Notifications.Sound.Caption">
       <Row>
         <Row.CheckboxFieldToggle>
           <CheckboxFieldTsx checked={appSettings.notifications.sound} onChange={(value) => {
-            if (value && !appSettings.notifications.volume) {
+            if(value && !appSettings.notifications.volume) {
                 setAppSettings('notifications', 'volume', SETTINGS_INIT.notifications.volume);
             }
             setAppSettings('notifications', 'sound', value);
@@ -355,7 +355,7 @@ const SoundSection = () => {
       </Row>
       <RangeSettingSelector textLeft={i18n('Notifications.Sound.Volume')} textRight={(value) => '' + Math.floor(value * 100) + '%'} step={0.01} value={appSettings.notifications.volume} minValue={0} maxValue={1} onChange={(value) => {
             value = +value.toFixed(2);
-            if (!value) {
+            if(!value) {
                 setAppSettings('notifications', 'sound', false);
             }
             setAppSettings('notifications', 'volume', value);

@@ -1,11 +1,11 @@
-import { useMediaEditorContext } from '@components/mediaEditor/context';
-import { snapToViewport } from '@components/mediaEditor/utils';
-import { useCropOffset } from '@components/mediaEditor/canvas/useCropOffset';
-export default function getConvenientPositioning({ scale, translation, rotation, extendCrop = [
+import {useMediaEditorContext} from '@components/mediaEditor/context';
+import {snapToViewport} from '@components/mediaEditor/utils';
+import {useCropOffset} from '@components/mediaEditor/canvas/useCropOffset';
+export default function getConvenientPositioning({scale, translation, rotation, extendCrop = [
     [0, 0],
     [0, 0]
-] }) {
-    const { editorState, mediaState } = useMediaEditorContext();
+]}) {
+    const {editorState, mediaState} = useMediaEditorContext();
     const cropOffset = useCropOffset();
     const [w, h] = editorState.mediaSize;
     const [imageWidth, imageHeight] = snapToViewport(w / h, cropOffset().width, cropOffset().height);

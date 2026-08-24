@@ -1,13 +1,13 @@
-import { batch, createEffect, createMemo, createRoot, createSignal, onCleanup } from 'solid-js';
-import { createStore } from 'solid-js/store';
-import { Portal } from 'solid-js/web';
+import {batch, createEffect, createMemo, createRoot, createSignal, onCleanup} from 'solid-js';
+import {createStore} from 'solid-js/store';
+import {Portal} from 'solid-js/web';
 import clamp from '@helpers/number/clamp';
-import { attachHotClassName } from '@helpers/solid/classname';
+import {attachHotClassName} from '@helpers/solid/classname';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { IconTsx } from '@components/iconTsx';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {IconTsx} from '@components/iconTsx';
 import styles from '@components/chat/bubbleParts/chatThreadSeparator.module.scss';
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 const PADDING = 2;
 const SEPARATOR_HEIGHT = 30; // it's actually 29, but let's have it rounded up)
@@ -18,19 +18,19 @@ const createIntersectorRoot = (rootElement) => createRoot((dispose) => {
     const observer = new IntersectionObserver((entries) => {
         batch(() => entries.forEach(entry => {
             const element = entry.target;
-            if (!map.has(element))
+            if(!map.has(element))
                 return;
             const targetMapValue = map.get(element);
             const [, setState] = targetMapValue.signal;
             const floating = entry.boundingClientRect.bottom < entry.rootBounds.top;
-            setState({ floating });
+            setState({floating});
             const sortedMapValues = Array.from(map.values()).sort((a, b) => a.index - b.index);
             const n = sortedMapValues.length;
-            for (let i = 0; i < n - 1; i++) {
+            for(let i = 0; i < n - 1; i++) {
                 const [, setCurrent] = sortedMapValues[i].signal;
                 const [next] = sortedMapValues[i + 1].signal;
-                setCurrent({ hidden: next.floating });
-                if (sortedMapValues[i + 1] === targetMapValue) {
+                setCurrent({hidden: next.floating});
+                if(sortedMapValues[i + 1] === targetMapValue) {
                     setCurrent({
                         nextIntersectionRatio: entry.boundingClientRect.bottom < entry.rootBounds.bottom ? entry.intersectionRatio : 1
                     });
@@ -50,10 +50,10 @@ const createIntersectorRoot = (rootElement) => createRoot((dispose) => {
     return {
         observe(element, index) {
             setTimeout(() => {
-                if (!cleaned)
+                if(!cleaned)
                     observer.observe(element);
             }, 0);
-            const [state, setState] = createStore({ floating: false, hidden: false });
+            const [state, setState] = createStore({floating: false, hidden: false});
             map.set(element, {
                 index,
                 signal: [state, setState]
@@ -68,20 +68,20 @@ const createIntersectorRoot = (rootElement) => createRoot((dispose) => {
         dispose
     };
 });
-function useIntersector({ bubbles, element, index }) {
+function useIntersector({bubbles, element, index}) {
     var _a;
     const root = (_a = bubbles.separatorIntersectorRoot) !== null && _a !== void 0 ? _a : (bubbles.separatorIntersectorRoot = createIntersectorRoot(bubbles.scrollable.container));
     root.count++;
     onCleanup(() => {
         root.count--;
-        if (root.count <= 0) {
+        if(root.count <= 0) {
             root.dispose();
             bubbles.separatorIntersectorRoot = undefined;
         }
     });
     return createMemo(() => {
         const el = element();
-        if (!el)
+        if(!el)
             return {};
         const state = root.observe(el, index());
         onCleanup(() => root.unobserve(el));
@@ -91,7 +91,7 @@ function useIntersector({ bubbles, element, index }) {
 const ChatThreadSeparator = defineSolidElement({
     name: 'chat-thread-separator',
     component: (props) => {
-        const { appImManager, PeerTitleTsx } = useHotReloadGuard();
+        const {appImManager, PeerTitleTsx} = useHotReloadGuard();
         attachHotClassName(props.element, styles.Container);
         let clickTriggerEl;
         let scaledEl;
@@ -113,7 +113,7 @@ const ChatThreadSeparator = defineSolidElement({
         const scale = createMemo(() => { var _a; return clamp(((_a = state().nextIntersectionRatio) !== null && _a !== void 0 ? _a : 1), 0, 1); });
         const isScaling = createMemo(() => scale() < 1);
         createEffect(() => {
-            if (!isScaling() || !scaledEl)
+            if(!isScaling() || !scaledEl)
                 return;
             const emojiElements = Array.from(scaledEl.querySelectorAll('custom-emoji-element'))
                 .filter(emojiElement => !(emojiElement === null || emojiElement === void 0 ? void 0 : emojiElement.paused));

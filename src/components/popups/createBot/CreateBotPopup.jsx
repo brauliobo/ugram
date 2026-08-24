@@ -1,8 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -11,10 +11,10 @@ import styles from '@components/popups/createBot/createBot.module.scss';
 import PopupElement from '@components/popups/indexTsx';
 import SimpleFormField from '@components/simpleFormField';
 import Space from '@components/space';
-import { createMutation } from '@helpers/solid/createMutation';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createComputed, createMemo, createSignal, on, onCleanup, Show } from 'solid-js';
+import {createMutation} from '@helpers/solid/createMutation';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createComputed, createMemo, createSignal, on, onCleanup, Show} from 'solid-js';
 const USERNAME_SUFFIX = 'bot';
 const USERNAME_PREFIX = '@';
 const MIN_USERNAME_LENGTH = 3;
@@ -23,22 +23,22 @@ const MAX_BOT_NAME_LENGTH = 128;
 const USERNAME_REGEX = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 const CreateBotPopup = (props) => {
     var _a, _b;
-    const { PeerTitleTsx, AvatarNewTsx, rootScope } = useHotReloadGuard();
+    const {PeerTitleTsx, AvatarNewTsx, rootScope} = useHotReloadGuard();
     const [show, setShow] = createSignal(true);
     const [botName, setBotName] = createSignal((_a = props.suggestedBotName) !== null && _a !== void 0 ? _a : '');
     const [usernameValue, setUsernameValue] = createSignal((_b = props.suggestedUsername) !== null && _b !== void 0 ? _b : '');
-    const [usernameStatus, setUsernameStatus] = createSignal({ state: 'idle' });
+    const [usernameStatus, setUsernameStatus] = createSignal({state: 'idle'});
     const trimmedName = createMemo(() => botName().trim());
     const nameError = createMemo(() => {
         const name = trimmedName();
-        if (!name)
+        if(!name)
             return 'empty';
-        if (name.length > MAX_BOT_NAME_LENGTH)
+        if(name.length > MAX_BOT_NAME_LENGTH)
             return 'tooLong';
         return undefined;
     });
     const submitMutation = createMutation(() => __awaiter(void 0, void 0, void 0, function* () {
-        if (!isValid())
+        if(!isValid())
             return false;
         const ok = yield props.onCreate({
             name: trimmedName(),
@@ -47,45 +47,45 @@ const CreateBotPopup = (props) => {
         return ok;
     }));
     function validateUsernameLocally(value) {
-        if (!value)
-            return { state: 'idle' };
-        if (!/^[a-zA-Z]/.test(value)) {
-            return { state: 'invalid', reason: 'mustStartLetter' };
+        if(!value)
+            return {state: 'idle'};
+        if(!/^[a-zA-Z]/.test(value)) {
+            return {state: 'invalid', reason: 'mustStartLetter'};
         }
-        if (!USERNAME_REGEX.test(value)) {
-            return { state: 'invalid', reason: 'invalidChars' };
+        if(!USERNAME_REGEX.test(value)) {
+            return {state: 'invalid', reason: 'invalidChars'};
         }
-        if (value.length < MIN_USERNAME_LENGTH) {
-            return { state: 'invalid', reason: 'tooShort' };
+        if(value.length < MIN_USERNAME_LENGTH) {
+            return {state: 'invalid', reason: 'tooShort'};
         }
-        if (value.length > MAX_USERNAME_LENGTH) {
-            return { state: 'invalid', reason: 'tooLong' };
+        if(value.length > MAX_USERNAME_LENGTH) {
+            return {state: 'invalid', reason: 'tooLong'};
         }
         return undefined;
     }
     // Constantly check username availability when it changes
     createComputed(on(usernameValue, (value) => {
         const localResult = validateUsernameLocally(value);
-        if (localResult) {
+        if(localResult) {
             setUsernameStatus(localResult);
             return;
         }
-        setUsernameStatus({ state: 'loading' });
+        setUsernameStatus({state: 'loading'});
         let cancelled = false;
         const timeout = self.setTimeout(() => __awaiter(void 0, void 0, void 0, function* () {
-            if (cancelled)
+            if(cancelled)
                 return;
             const fullUsername = value + USERNAME_SUFFIX;
             const result = yield rootScope.managers.appBotsManager.checkUsername(fullUsername);
-            if (cancelled)
+            if(cancelled)
                 return;
-            if (usernameValue() !== value)
+            if(usernameValue() !== value)
                 return; // out-of-date result
-            if (result === 'invalid') {
-                setUsernameStatus({ state: 'invalid', reason: 'unknown' });
+            if(result === 'invalid') {
+                setUsernameStatus({state: 'invalid', reason: 'unknown'});
             }
             else {
-                setUsernameStatus({ state: result });
+                setUsernameStatus({state: result});
             }
         }), 500);
         onCleanup(() => {
@@ -100,20 +100,20 @@ const CreateBotPopup = (props) => {
     function handleUsernameChange(value) {
         // Sanitize: lowercase, strip non-allowed chars, prevent typing the suffix manually
         let cleaned = value.replace(/[^a-zA-Z0-9_]/g, '');
-        if (cleaned.length > MAX_USERNAME_LENGTH) {
+        if(cleaned.length > MAX_USERNAME_LENGTH) {
             cleaned = cleaned.slice(0, MAX_USERNAME_LENGTH);
         }
         setUsernameValue(cleaned);
     }
     const usernameStatusKey = createMemo(() => {
         const s = usernameStatus();
-        switch (s.state) {
+        switch(s.state) {
             case 'idle': return 'CreateBot.Username.Caption';
             case 'loading': return 'CreateBot.Username.Checking';
             case 'available': return 'CreateBot.Username.Available';
             case 'taken': return 'CreateBot.Username.Taken';
             case 'invalid':
-                switch (s.reason) {
+                switch(s.reason) {
                     case 'tooShort': return 'CreateBot.Username.TooShort';
                     case 'tooLong': return 'CreateBot.Username.TooLong';
                     case 'mustStartLetter': return 'CreateBot.Username.MustStartLetter';
@@ -126,11 +126,11 @@ const CreateBotPopup = (props) => {
     });
     const usernameStatusClass = createMemo(() => {
         const s = usernameStatus();
-        if (s.state === 'available')
+        if(s.state === 'available')
             return styles.statusSuccess;
-        if (s.state === 'taken' || s.state === 'invalid')
+        if(s.state === 'taken' || s.state === 'invalid')
             return styles.statusError;
-        if (s.state === 'loading')
+        if(s.state === 'loading')
             return styles.statusLoading;
         return undefined;
     });

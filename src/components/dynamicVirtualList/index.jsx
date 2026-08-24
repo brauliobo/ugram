@@ -1,11 +1,11 @@
-import { batch, createComputed, createEffect, createMemo, createSignal, For, getOwner, mapArray, mergeProps, on, onCleanup, runWithOwner, untrack } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import { requestRAF } from '@helpers/solid/requestRAF';
+import {batch, createComputed, createEffect, createMemo, createSignal, For, getOwner, mapArray, mergeProps, on, onCleanup, runWithOwner, untrack} from 'solid-js';
+import {Dynamic} from 'solid-js/web';
+import {requestRAF} from '@helpers/solid/requestRAF';
 import useElementSize from '@hooks/useElementSize';
-import { useIsCleaned } from '@hooks/useIsCleaned';
-import { useResizeObserver } from '@hooks/useResizeObserver';
-import { useScrollPosition } from '@hooks/useScrollPosition';
-import { lowerBound } from '@components/dynamicVirtualList/lowerBound';
+import {useIsCleaned} from '@hooks/useIsCleaned';
+import {useResizeObserver} from '@hooks/useResizeObserver';
+import {useScrollPosition} from '@hooks/useScrollPosition';
+import {lowerBound} from '@components/dynamicVirtualList/lowerBound';
 import styles from '@components/dynamicVirtualList/styles.module.scss';
 const viewportThreshold = 0.05;
 const stableResizeTimeout = 50;
@@ -30,7 +30,7 @@ const createListItemStates = (list) => {
     });
     return createMemo(() => rawStates()); // memo is a must here, it reiterates the whole list when accessing directly
 };
-const createListHeight = ({ listItemStates, estimateItemHeight, verticalPadding }) => {
+const createListHeight = ({listItemStates, estimateItemHeight, verticalPadding}) => {
     const [height, setHeight] = createSignal(0);
     createComputed(() => {
         batch(() => {
@@ -46,7 +46,7 @@ const createListHeight = ({ listItemStates, estimateItemHeight, verticalPadding 
     });
     return [height, setHeight];
 };
-const createVirtualRenderState = ({ list, scrollable, maxBatchSize: batchSize, estimateItemHeight, verticalPadding, renderAtLeastFromBottom }) => {
+const createVirtualRenderState = ({list, scrollable, maxBatchSize: batchSize, estimateItemHeight, verticalPadding, renderAtLeastFromBottom}) => {
     const scrollTop = useScrollPosition(scrollable);
     const size = useElementSize(scrollable);
     const clientHeight = () => size.height;
@@ -73,8 +73,8 @@ const createVirtualRenderState = ({ list, scrollable, maxBatchSize: batchSize, e
             prevRenderedItems.reduce((minIdx, item) => Math.min(minIdx, item.idx()), Infinity) :
             0;
         let scrollTopAdjustment = 0;
-        for (const item of prevRenderedItems)
-            if (item.needScrollAdjustment) {
+        for(const item of prevRenderedItems)
+            if(item.needScrollAdjustment) {
                 const height = untrack(item.cachedHeight) || 0;
                 const heightDiff = height - item.prevCachedHeight;
                 scrollTopAdjustment += heightDiff;
@@ -85,11 +85,11 @@ const createVirtualRenderState = ({ list, scrollable, maxBatchSize: batchSize, e
         let totalHeightDiff = 0, queuedCount = 0, currentOffset = 0;
         batch(() => {
             let i = lowerBound(0, prevMinIdx - 1, viewportTop, idx => untrack(() => list[idx].offset() + (list[idx].cachedHeight() || 0)));
-            const fromBottomIdx = list.length - renderAtLeastFromBottom({ clientHeight: localClientHeight });
+            const fromBottomIdx = list.length - renderAtLeastFromBottom({clientHeight: localClientHeight});
             i = Math.min(i, fromBottomIdx);
             i = Math.max(i, 0);
             currentOffset = untrack(() => { var _a; return (_a = list[i]) === null || _a === void 0 ? void 0 : _a.offset(); }) || verticalPadding();
-            for (; i < list.length; i++) {
+            for(; i < list.length; i++) {
                 const item = list[i];
                 const height = untrack(item.cachedHeight) || 0;
                 const heightDiff = height - item.prevCachedHeight;
@@ -99,19 +99,19 @@ const createVirtualRenderState = ({ list, scrollable, maxBatchSize: batchSize, e
                 const top = currentOffset, bottom = top + height;
                 const wasVisible = prevRenderedItems.includes(item);
                 const isVisible = (bottom > viewportTop || i >= fromBottomIdx) && top < viewportBottom;
-                if (!wasVisible && isVisible)
+                if(!wasVisible && isVisible)
                     queuedCount += 1;
                 const tooManyQueued = queuedCount > localBatchSize;
-                if (!tooManyQueued && isVisible) {
+                if(!tooManyQueued && isVisible) {
                     toRender.push(item);
                     item.needScrollAdjustment = i < prevMinIdx;
                 }
-                else if (toRender.length)
+                else if(toRender.length)
                     break;
                 currentOffset += height;
             }
             toRender.forEach(item => void item.cachedHeight()); // the height will be recomputed immediately and rerun this effect (if there are changes)
-            if (Math.abs(scrollTopAdjustment) > scrollAdjustmentThreshold)
+            if(Math.abs(scrollTopAdjustment) > scrollAdjustmentThreshold)
                 untrack(scrollable).scrollTop += scrollTopAdjustment;
             setHeight(prev => prev + totalHeightDiff);
             setRenderedItems(toRender);
@@ -128,14 +128,14 @@ const createVirtualRenderState = ({ list, scrollable, maxBatchSize: batchSize, e
         }
     };
 };
-const createItemComponent = ({ component, measureElementHeight }) => {
+const createItemComponent = ({component, measureElementHeight}) => {
     const registerResizeCallback = useResizeObserver();
     return (props) => {
         let ref;
         const [isMeasuring, setIsMeasuring] = createSignal(false);
         const owner = getOwner();
         const isCleaned = useIsCleaned();
-        const { offset, setCachedHeight, idx } = props.item;
+        const {offset, setCachedHeight, idx} = props.item;
         const [stableOffset, setStableOffset] = createSignal(0);
         const [translation, setTranslation] = createSignal(0);
         let timeoutId;
@@ -145,7 +145,7 @@ const createItemComponent = ({ component, measureElementHeight }) => {
         });
         let afterMeasure = true;
         requestRAF(() => {
-            if (isCleaned())
+            if(isCleaned())
                 return;
             // we're already in a batch
             const height = measureElementHeight(ref);
@@ -153,7 +153,7 @@ const createItemComponent = ({ component, measureElementHeight }) => {
             setIsMeasuring(false);
             afterMeasure = true;
             runWithOwner(owner, () => {
-                registerResizeCallback(ref, ({ size }) => {
+                registerResizeCallback(ref, ({size}) => {
                     // setCachedHeight(size.height);
                     // Looks like the resize observer is giving a little bit different height, especially visible when scrolled to bottom then collapse one element
                     setCachedHeight(measureElementHeight(ref));
@@ -161,13 +161,13 @@ const createItemComponent = ({ component, measureElementHeight }) => {
             });
         });
         createComputed(on(offset, () => {
-            if (afterMeasure) {
+            if(afterMeasure) {
                 afterMeasure = false;
                 setStableOffset(offset());
                 return;
             }
             const diff = offset() - stableOffset();
-            if (!diff)
+            if(!diff)
                 return;
             setTranslation(diff);
             self.clearTimeout(timeoutId);
@@ -187,7 +187,7 @@ export const DynamicVirtualList = (inProps) => {
         verticalPadding: 0,
         renderAtLeastFromBottom: () => 0
     }, inProps);
-    const { scrollTop, clientHeight, height, renderedItems, onMeasure } = createVirtualRenderState({
+    const {scrollTop, clientHeight, height, renderedItems, onMeasure} = createVirtualRenderState({
         list: () => props.list,
         estimateItemHeight: (...args) => props.estimateItemHeight(...args),
         maxBatchSize: () => props.maxBatchSize,
@@ -196,9 +196,9 @@ export const DynamicVirtualList = (inProps) => {
         renderAtLeastFromBottom: (args) => props.renderAtLeastFromBottom(args)
     });
     createEffect(() => {
-        if (!props.onNearBottom)
+        if(!props.onNearBottom)
             return;
-        if (scrollTop() + clientHeight() >= height() - props.nearBottomThreshold) {
+        if(scrollTop() + clientHeight() >= height() - props.nearBottomThreshold) {
             untrack(() => props.onNearBottom());
         }
     });
@@ -209,7 +209,7 @@ export const DynamicVirtualList = (inProps) => {
             return props.measureElementHeight(...args);
         }
     });
-    return (<div class={styles.Container} style={{ '--height': `${height()}px` }}>
+    return (<div class={styles.Container} style={{'--height': `${height()}px`}}>
       <For each={renderedItems()}>{item => <Item item={/* @once */item}/>}</For>
     </div>);
 };

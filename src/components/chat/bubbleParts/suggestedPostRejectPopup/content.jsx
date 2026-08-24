@@ -1,13 +1,13 @@
-import { createSignal } from 'solid-js';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {createSignal} from 'solid-js';
+import {I18nTsx} from '@helpers/solid/i18n';
 import rootScope from '@lib/rootScope';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
-import { InputFieldTsx } from '@components/inputFieldTsx';
+import {InputFieldTsx} from '@components/inputFieldTsx';
 import ripple from '@components/ripple';
 import Space from '@components/space';
 import styles from '@components/chat/bubbleParts/suggestedPostRejectPopup/style.module.scss';
 ripple; // keep
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 const MAX_LENGTH = 100;
 const SuggestedPostRejectPopupContent = defineSolidElement({
@@ -17,7 +17,7 @@ const SuggestedPostRejectPopupContent = defineSolidElement({
         const tooLong = () => comment().length > MAX_LENGTH;
         let isFinishing = false;
         const onFinish = () => {
-            if (isFinishing || tooLong())
+            if(isFinishing || tooLong())
                 return;
             isFinishing = true;
             rootScope.managers.monoforumDialogsStorage.toggleSuggestedPostApproval({

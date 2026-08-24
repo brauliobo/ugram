@@ -1,19 +1,19 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onCleanup, onMount } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {onCleanup, onMount} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import AppSelectPeers from '@components/appSelectPeers';
 import Row from '@components/rowTsx';
 import Section from '@components/section';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { AppCommunityChatSettingsTab, AppNewChannelTab, AppNewGroupTab } from '@components/solidJsTabs/tabs';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {AppCommunityChatSettingsTab, AppNewChannelTab, AppNewGroupTab} from '@components/solidJsTabs/tabs';
 import useCommunityTabGuard from '@components/communities/useCommunityTabGuard';
 import styles from '@components/communities/addChatToCommunity.module.scss';
 export default function AddChatToCommunity() {
@@ -59,7 +59,7 @@ export default function AddChatToCommunity() {
         sectionNameLangPackKey: 'FilterChats',
         getMoreCustom: (query, middleware) => __awaiter(this, void 0, void 0, function* () {
             const [chats, bots] = yield candidatesPromise;
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
             const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -97,7 +97,7 @@ export default function AddChatToCommunity() {
     onCleanup(() => selector.container.remove());
     return (<Section ref={actionsSection}>
       <Row clickable={createGroup} role="button" tabIndex={0} on:keydown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
+            if(event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
                 event.currentTarget.click();
             }
@@ -106,7 +106,7 @@ export default function AddChatToCommunity() {
         <Row.Title>{i18n('NewGroup')}</Row.Title>
       </Row>
       <Row clickable={createChannel} role="button" tabIndex={0} on:keydown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
+            if(event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
                 event.currentTarget.click();
             }

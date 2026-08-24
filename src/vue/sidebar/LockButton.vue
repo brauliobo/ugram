@@ -1,11 +1,11 @@
-<script setup>import { onBeforeUnmount, ref } from 'vue';
+<script setup>import {onBeforeUnmount, ref} from 'vue';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import showTooltip from '@components/tooltip';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 const props = defineProps({
-    button: { type: null, required: true },
-    onLock: { type: Function, required: false }
+    button: {type: null, required: true},
+    onLock: {type: Function, required: false}
 });
 const iconWrapper = ref();
 let tooltipShowTimeout;
@@ -32,9 +32,9 @@ function showLockTooltip() {
 }
 function lock() {
     const icon = iconWrapper.value;
-    if (!icon)
+    if(!icon)
         return;
-    if (props.onLock) {
+    if(props.onLock) {
         props.onLock(icon);
     }
     else {
@@ -44,7 +44,8 @@ function lock() {
         });
     }
 }
-onBeforeUnmount(clearTooltip);</script>
+onBeforeUnmount(clearTooltip);
+</script>
 
 <template lang="pug">
 span.sidebar-lock-button-icon(

@@ -1,85 +1,85 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { batch, createContext, createEffect, createMemo, createResource, createSignal, For, on, onCleanup, Show, useContext } from 'solid-js';
-import { render } from 'solid-js/web';
+import {batch, createContext, createEffect, createMemo, createResource, createSignal, For, on, onCleanup, Show, useContext} from 'solid-js';
+import {render} from 'solid-js/web';
 import Badge from '@components/badge';
 import Section from '@components/section';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
-import { useChat, usePeer } from '@stores/peers';
-import { useFullPeer } from '@stores/fullPeers';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {useChat, usePeer} from '@stores/peers';
+import {useFullPeer} from '@stores/fullPeers';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { Skeleton } from '@components/skeleton';
+import {Skeleton} from '@components/skeleton';
 import pause from '@helpers/schedulers/pause';
 import classNames from '@helpers/string/classNames';
 import Row from '@components/rowTsx';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
-import { copyTextToClipboard } from '@helpers/clipboard';
+import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import anchorCopy from '@helpers/dom/anchorCopy';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import { appState, useAppConfig } from '@stores/appState';
-import { useCommunity, useCommunityFull } from '@stores/communities';
+import {appState, useAppConfig} from '@stores/appState';
+import {useCommunity, useCommunityFull} from '@stores/communities';
 import detectLanguageForTranslation from '@helpers/detectLanguageForTranslation';
 import usePeerTranslation from '@hooks/usePeerTranslation';
 import makeGoogleMapsUrl from '@helpers/makeGoogleMapsUrl';
 import getWebFileLocation from '@helpers/getWebFileLocation';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
-import { StoriesProvider, useStories } from '@components/stories/store';
-import { wrapStarsRatingLevel } from '@components/wrappers/starsRating';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
+import {StoriesProvider, useStories} from '@components/stories/store';
+import {wrapStarsRatingLevel} from '@components/wrappers/starsRating';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { HIDDEN_PEER_ID } from '@appManagers/constants';
-import { rgbIntToHex } from '@helpers/color';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {HIDDEN_PEER_ID} from '@appManagers/constants';
+import {rgbIntToHex} from '@helpers/color';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import ListenerSetter from '@helpers/listenerSetter';
-import { resolveFirst } from '@solid-primitives/refs';
+import {resolveFirst} from '@solid-primitives/refs';
 import differenceInYears from '@helpers/date/differenceInYears';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
 import generateVerifiedIcon from '@components/generateVerifiedIcon';
-import { IconTsx } from './iconTsx';
-import { StoriesSegments } from '@components/avatarNew';
+import {IconTsx} from './iconTsx';
+import {StoriesSegments} from '@components/avatarNew';
 import wrapEmojiText from '../lib/richTextProcessor/wrapEmojiText';
-import { wrapSolidComponent } from '../helpers/solid/wrapSolidComponent';
+import {wrapSolidComponent} from '../helpers/solid/wrapSolidComponent';
 import PopupStarGiftInfo from './popups/starGiftInfo';
 import PopupElement from './popups';
 import AppSavedMusicTab from '@components/sidebarRight/tabs/savedMusic';
 import ripple from '@components/ripple';
-import { keepMe } from '@helpers/keepMe';
+import {keepMe} from '@helpers/keepMe';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import wrapPhoto from './wrappers/photo';
-import { unwrap } from 'solid-js/store';
+import {unwrap} from 'solid-js/store';
 import Button from '@components/buttonTsx';
-import { openBotPrivacyPolicy } from '@helpers/getBotPrivacyPolicy';
+import {openBotPrivacyPolicy} from '@helpers/getBotPrivacyPolicy';
 import showAddBotToChat from '@components/popups/addBotToChat';
 import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction';
 import canReportBot from '@appManagers/utils/bots/canReportBot';
-import { showPeerReport } from '@components/popups/reportAd';
+import {showPeerReport} from '@components/popups/reportAd';
 import appDialogsManager from '@lib/appDialogsManager';
 import CommunityAvatar from '@components/communities/communityAvatar';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 keepMe(ripple);
 const PeerProfileContext = createContext();
 function getUsernamesAlso(usernames) {
-    const { i18n, join } = useHotReloadGuard();
+    const {i18n, join} = useHotReloadGuard();
     const also = usernames.slice(1);
-    if (also.length) {
-        const a = also.map((username) => anchorCopy({ username }));
+    if(also.length) {
+        const a = also.map((username) => anchorCopy({username}));
         const i = i18n('UsernameAlso', [join(a, false)]);
         return i;
     }
 }
 function getStatusHiddenShow(peerId) {
-    const { i18n, PopupElement, PopupToggleReadDate } = useHotReloadGuard();
+    const {i18n, PopupElement, PopupToggleReadDate} = useHotReloadGuard();
     return (<span class="show-when" onClick={(e) => {
             cancelEvent(e);
             PopupElement.createPopup(PopupToggleReadDate, peerId, 'lastSeen');
@@ -88,7 +88,7 @@ function getStatusHiddenShow(peerId) {
     </span>);
 }
 const PeerProfile = (props) => {
-    const { rootScope } = useHotReloadGuard();
+    const {rootScope} = useHotReloadGuard();
     const fullPeer = useFullPeer(props.peerId);
     const [needWhite, setNeedWhite] = createSignal(false);
     const value = {
@@ -118,7 +118,7 @@ const PeerProfile = (props) => {
         },
         canBeDetailed: () => value.peerId !== rootScope.myId || !value.isDialog,
         getDetailsForUse: () => {
-            const { peerId, threadId } = value;
+            const {peerId, threadId} = value;
             return value.isSavedDialog ? {
                 peerId: threadId,
                 threadId: undefined
@@ -128,25 +128,25 @@ const PeerProfile = (props) => {
             };
         },
         verifyContext: (peerId, threadId) => {
-            if (value.peerId !== peerId) {
+            if(value.peerId !== peerId) {
                 return false;
             }
             const isForum = !!value.peer.pFlags.forum;
-            if (isForum && value.threadId ? value.threadId === threadId : true) {
+            if(isForum && value.threadId ? value.threadId === threadId : true) {
                 return true;
             }
             return false;
         }
     };
     props.setCollapsedOn.classList.add('profile-container');
-    if (value.peerId.isUser() && value.peerId !== rootScope.myId) {
+    if(value.peerId.isUser() && value.peerId !== rootScope.myId) {
         const refreshCurrentUser = () => {
             rootScope.managers.appUsersManager.getApiUsers([value.peerId.toUserId()]);
         };
         // * refresh user online status
         subscribeOn(rootScope)('premium_toggle', refreshCurrentUser);
         subscribeOn(rootScope)('privacy_update', (updatePrivacy) => {
-            if (updatePrivacy.key._ === 'privacyKeyStatusTimestamp') {
+            if(updatePrivacy.key._ === 'privacyKeyStatusTimestamp') {
                 refreshCurrentUser();
             }
         });
@@ -169,7 +169,7 @@ const PeerProfile = (props) => {
 PeerProfile.Avatar = () => {
     var _a;
     const context = useContext(PeerProfileContext);
-    const { rootScope, PeerProfileAvatars } = useHotReloadGuard();
+    const {rootScope, PeerProfileAvatars} = useHotReloadGuard();
     const name = (<PeerProfile.Name />);
     const subtitle = (<PeerProfile.Subtitle />);
     const middleware = createMiddleware();
@@ -196,10 +196,10 @@ PeerProfile.Avatar = () => {
 };
 PeerProfile.AutoAvatar = () => {
     const context = useContext(PeerProfileContext);
-    const { rootScope } = useHotReloadGuard();
+    const {rootScope} = useHotReloadGuard();
     const [needAvatar, setNeedAvatar] = createSignal(true);
     subscribeOn(rootScope)('avatar_update', (data) => {
-        if (context.verifyContext(data.peerId, data.threadId)) {
+        if(context.verifyContext(data.peerId, data.threadId)) {
             setNeedAvatar(!needAvatar());
         }
     });
@@ -207,8 +207,8 @@ PeerProfile.AutoAvatar = () => {
 };
 PeerProfile.Name = () => {
     const context = useContext(PeerProfileContext);
-    const { rootScope, wrapPeerTitle } = useHotReloadGuard();
-    const { peerId } = context.getDetailsForUse();
+    const {rootScope, wrapPeerTitle} = useHotReloadGuard();
+    const {peerId} = context.getDetailsForUse();
     const [element] = createResource(() => [context.needWhite], (_a) => __awaiter(void 0, [_a], void 0, function* ([needWhite]) {
         return wrapPeerTitle({
             peerId,
@@ -233,7 +233,7 @@ PeerProfile.Subtitle = () => {
 };
 PeerProfile.SubtitleRating = () => {
     const context = useContext(PeerProfileContext);
-    const { showStarsRatingPopup } = useHotReloadGuard();
+    const {showStarsRatingPopup} = useHotReloadGuard();
     const starsRating = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.stars_rating; });
     return (<Show when={starsRating()}>
       <div class="profile-subtitle-rating" onClick={(e) => {
@@ -249,24 +249,24 @@ PeerProfile.SubtitleRating = () => {
 };
 PeerProfile.SubtitleStatus = () => {
     const context = useContext(PeerProfileContext);
-    const { rootScope, appImManager, wrapTopicNameButton } = useHotReloadGuard();
+    const {rootScope, appImManager, wrapTopicNameButton} = useHotReloadGuard();
     const needWhen = createMemo(() => {
         var _a, _b;
         const user = context.peer;
         return !!((_b = (_a = user.status) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.by_me);
     });
     const needStatus = createMemo(() => {
-        const { peerId, isDialog } = context;
+        const {peerId, isDialog} = context;
         return !(!peerId || (rootScope.myId === peerId && isDialog)) &&
             peerId !== HIDDEN_PEER_ID;
     });
     const status = createMemo(() => {
-        if (!needStatus()) {
+        if(!needStatus()) {
             return;
         }
-        const { peerId, isDialog } = context;
+        const {peerId, isDialog} = context;
         const middleware = createMiddleware().get();
-        if (context.isTopic) {
+        if(context.isTopic) {
             const [element] = createResource(() => {
                 const listenerSetter = new ListenerSetter();
                 onCleanup(() => listenerSetter.removeAll());
@@ -277,10 +277,10 @@ PeerProfile.SubtitleStatus = () => {
                     wrapOptions: {
                         middleware
                     }
-                }).then(({ element }) => {
+                }).then(({element}) => {
                     attachClickEvent(element, (e) => {
-                        appImManager.setPeer({ peerId });
-                    }, { listenerSetter });
+                        appImManager.setPeer({peerId});
+                    }, {listenerSetter});
                     return element;
                 });
             });
@@ -289,7 +289,7 @@ PeerProfile.SubtitleStatus = () => {
         let span;
         const ret = (<span ref={span}></span>);
         let first = true;
-        const [ready, { refetch }] = createResource(() => {
+        const [ready, {refetch}] = createResource(() => {
             const _first = first;
             first = false;
             return appImManager.setPeerStatus({
@@ -301,14 +301,14 @@ PeerProfile.SubtitleStatus = () => {
                 ignoreSelf: !isDialog
             }).then((callback) => (callback === null || callback === void 0 ? void 0 : callback(), true));
         });
-        subscribeOn(rootScope)('peer_typings', ({ peerId }) => {
-            if (context.peerId === peerId) {
+        subscribeOn(rootScope)('peer_typings', ({peerId}) => {
+            if(context.peerId === peerId) {
                 refetch();
             }
         });
-        if (context.peerId.isUser()) {
+        if(context.peerId.isUser()) {
             subscribeOn(rootScope)('user_update', (userId) => {
-                if (context.peerId === userId.toPeerId(false)) {
+                if(context.peerId === userId.toPeerId(false)) {
                     refetch();
                 }
             });
@@ -330,11 +330,11 @@ PeerProfile.SubtitleStatus = () => {
 };
 PeerProfile.PinnedGifts = () => {
     const context = useContext(PeerProfileContext);
-    const { rootScope, wrapSticker } = useHotReloadGuard();
-    const { peerId } = context.getDetailsForUse();
+    const {rootScope, wrapSticker} = useHotReloadGuard();
+    const {peerId} = context.getDetailsForUse();
     const giftsCount = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.stargifts_count; });
     const [pinnedGifts] = createResource(giftsCount, (count) => {
-        if (!peerId.isUser() || !count) {
+        if(!peerId.isUser() || !count) {
             return;
         }
         return rootScope.managers.appGiftsManager.getPinnedGifts(peerId);
@@ -342,7 +342,7 @@ PeerProfile.PinnedGifts = () => {
     const [elements] = createResource(pinnedGifts, (gifts) => __awaiter(void 0, void 0, void 0, function* () {
         var _a;
         (_a = context.onPinnedGiftsChange) === null || _a === void 0 ? void 0 : _a.call(context, gifts);
-        if (!gifts) {
+        if(!gifts) {
             return;
         }
         const middleware = createMiddleware().get();
@@ -363,7 +363,7 @@ PeerProfile.PinnedGifts = () => {
             }).then((r) => r.render);
             attachClickEvent(div, (e) => {
                 cancelEvent(e);
-                PopupElement.createPopup(PopupStarGiftInfo, { gift });
+                PopupElement.createPopup(PopupStarGiftInfo, {gift});
             });
             return div;
         }));
@@ -375,11 +375,11 @@ PeerProfile.PinnedGifts = () => {
 };
 PeerProfile.PersonalChannel = () => {
     const context = useContext(PeerProfileContext);
-    const { appDialogsManager, apiManagerProxy, rootScope, i18n } = useHotReloadGuard();
+    const {appDialogsManager, apiManagerProxy, rootScope, i18n} = useHotReloadGuard();
     const channelId = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.personal_channel_id; });
     const chat = createMemo(() => useChat(channelId()));
     const list = createMemo(() => {
-        if (!channelId()) {
+        if(!channelId()) {
             return;
         }
         const peerId = channelId().toPeerId(true);
@@ -393,7 +393,7 @@ PeerProfile.PersonalChannel = () => {
             rippleEnabled: true,
             avatarSize: 'abitbigger',
             append: true,
-            wrapOptions: { middleware },
+            wrapOptions: {middleware},
             withStories: true,
             loadPromises
         });
@@ -427,7 +427,7 @@ PeerProfile.PersonalChannel = () => {
             setTimeChildren === null || setTimeChildren === void 0 ? void 0 : setTimeChildren(dialogElement.dom.lastTimeSpan);
         }));
         let setSubtitleChildren, setTimeChildren;
-        if (!isCached) {
+        if(!isCached) {
             const _subtitle = dialogElement.subtitle.cloneNode(true);
             dialogElement.subtitle.replaceWith(_subtitle);
             setSubtitleChildren = makeSkeleton({
@@ -441,7 +441,7 @@ PeerProfile.PersonalChannel = () => {
                 middleware
             });
         }
-        if (isCached) {
+        if(isCached) {
             loadPromises.push(readyPromise);
         }
         return list;
@@ -470,7 +470,7 @@ PeerProfile.PersonalChannel = () => {
 PeerProfile.PinnedMusic = () => {
     var _a, _b, _c, _d, _e;
     const context = useContext(PeerProfileContext);
-    const { appSidebarRight } = useHotReloadGuard();
+    const {appSidebarRight} = useHotReloadGuard();
     const openSavedMusic = (e) => {
         cancelEvent(e);
         const tab = appSidebarRight.createTab(AppSavedMusicTab);
@@ -482,7 +482,7 @@ PeerProfile.PinnedMusic = () => {
     const audioAttr = createMemo(() => { var _a; return (_a = music()) === null || _a === void 0 ? void 0 : _a.attributes.find((it) => it._ === 'documentAttributeAudio'); });
     const filenameAttr = createMemo(() => { var _a; return (_a = music()) === null || _a === void 0 ? void 0 : _a.attributes.find((it) => it._ === 'documentAttributeFilename'); });
     return (<div class="profile-music-container">
-      <div class="profile-music" on:click={{ capture: true, handleEvent: openSavedMusic }} use:ripple>
+      <div class="profile-music" on:click={{capture: true, handleEvent: openSavedMusic}} use:ripple>
         <div class="profile-music-inner">
           <IconTsx icon="note" class="profile-music-icon"/>
           <Show when={(_a = audioAttr()) === null || _a === void 0 ? void 0 : _a.performer}>
@@ -502,15 +502,15 @@ PeerProfile.PinnedMusic = () => {
 PeerProfile.Phone = () => {
     var _a;
     const context = useContext(PeerProfileContext);
-    const { I18n, i18n, toast } = useHotReloadGuard();
+    const {I18n, i18n, toast} = useHotReloadGuard();
     const appConfig = useAppConfig();
     const phoneDetails = createMemo(() => {
         var _a, _b;
-        if (!context.peerId.isUser() || !context.canBeDetailed()) {
+        if(!context.peerId.isUser() || !context.canBeDetailed()) {
             return;
         }
         const phone = context.peer.phone;
-        if (!phone) {
+        if(!phone) {
             return;
         }
         return {
@@ -553,9 +553,9 @@ PeerProfile.Phone = () => {
 PeerProfile.Username = () => {
     var _a;
     const context = useContext(PeerProfileContext);
-    const { I18n, i18n, toast, showMyQrCodePopup, rootScope } = useHotReloadGuard();
+    const {I18n, i18n, toast, showMyQrCodePopup, rootScope} = useHotReloadGuard();
     const usernames = createMemo(() => {
-        if (!context.peerId.isUser() || !context.canBeDetailed()) {
+        if(!context.peerId.isUser() || !context.canBeDetailed()) {
             return;
         }
         return getPeerActiveUsernames(context.peer);
@@ -582,7 +582,7 @@ PeerProfile.Username = () => {
 };
 PeerProfile.QrButton = () => {
     const context = useContext(PeerProfileContext);
-    const { showMyQrCodePopup, rootScope } = useHotReloadGuard();
+    const {showMyQrCodePopup, rootScope} = useHotReloadGuard();
     return (<Show when={context.peerId !== rootScope.myId}>
       <Row.RightContent>
         <Button.Icon icon="qr" onClick={(e) => {
@@ -594,11 +594,11 @@ PeerProfile.QrButton = () => {
 };
 PeerProfile.Birthday = () => {
     const context = useContext(PeerProfileContext);
-    const { I18n, i18n, wrapEmojiText, rootScope, PopupElement, PopupSendGift, showBirthdayPopup, saveMyBirthday, toastNew } = useHotReloadGuard();
+    const {I18n, i18n, wrapEmojiText, rootScope, PopupElement, PopupSendGift, showBirthdayPopup, saveMyBirthday, toastNew} = useHotReloadGuard();
     const birthday = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.birthday; });
     const isToday = createMemo(() => {
         const birthday$ = birthday();
-        if (!birthday$)
+        if(!birthday$)
             return false;
         const today = new Date();
         return birthday$.day === today.getDate() && birthday$.month === today.getMonth() + 1;
@@ -606,7 +606,7 @@ PeerProfile.Birthday = () => {
     const text = createMemo(() => {
         var _a;
         const birthday$ = birthday();
-        if (!birthday$)
+        if(!birthday$)
             return '';
         const date = new Date((_a = birthday$.year) !== null && _a !== void 0 ? _a : new Date().getFullYear(), birthday$.month - 1, birthday$.day);
         const el = new I18n.IntlDateElement({
@@ -617,9 +617,9 @@ PeerProfile.Birthday = () => {
                 year: birthday$.year ? 'numeric' : undefined
             }
         }).element;
-        if (isToday())
+        if(isToday())
             el.prepend(wrapEmojiText('🎂 '));
-        if (birthday$.year) {
+        if(birthday$.year) {
             const years = differenceInYears(date, new Date());
             el.append(i18n('BirthdayYearsOld', [years]));
         }
@@ -627,17 +627,17 @@ PeerProfile.Birthday = () => {
     });
     const onCopyClick = () => {
         copyTextToClipboard(text().textContent);
-        toastNew({ langPackKey: 'TextCopied' });
+        toastNew({langPackKey: 'TextCopied'});
     };
     const onClick = createMemo(() => {
-        if (context.peerId === rootScope.myId) {
+        if(context.peerId === rootScope.myId) {
             return () => showBirthdayPopup({
                 initialDate: birthday(),
                 fromProfile: true,
                 onSave: saveMyBirthday
             });
         }
-        if (isToday()) {
+        if(isToday()) {
             return () => PopupElement.createPopup(PopupSendGift, {
                 peerId: context.peerId,
                 birthday: true
@@ -663,18 +663,18 @@ PeerProfile.Birthday = () => {
 };
 PeerProfile.ContactNote = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n, wrapEmojiText, toastNew } = useHotReloadGuard();
+    const {i18n, wrapEmojiText, toastNew} = useHotReloadGuard();
     const note = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.note; });
     const text = createMemo(() => {
         const note$ = note();
-        if (!note$)
+        if(!note$)
             return;
         return wrapEmojiText(note$.text, false, note$.entities);
     });
     const onClick = () => {
-        const { text, html } = prepareTextWithEntitiesForCopying(note());
+        const {text, html} = prepareTextWithEntitiesForCopying(note());
         copyTextToClipboard(text, html);
-        toastNew({ langPackKey: 'TextCopied' });
+        toastNew({langPackKey: 'TextCopied'});
     };
     return (<Show when={text()}>
       <Row clickable={onClick} class="profile-notes" contextMenu={{
@@ -695,11 +695,11 @@ PeerProfile.ContactNote = () => {
 PeerProfile.Location = () => {
     var _a;
     const context = useContext(PeerProfileContext);
-    const { i18n } = useHotReloadGuard();
+    const {i18n} = useHotReloadGuard();
     const location = createMemo(() => {
         var _a;
         const location = (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.location;
-        if ((location === null || location === void 0 ? void 0 : location._) === 'channelLocation') {
+        if((location === null || location === void 0 ? void 0 : location._) === 'channelLocation') {
             return location;
         }
     });
@@ -713,13 +713,13 @@ PeerProfile.Location = () => {
 };
 PeerProfile.Bio = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n, PopupPremium, HotReloadGuard, I18n, wrapRichText, toast } = useHotReloadGuard();
+    const {i18n, PopupPremium, HotReloadGuard, I18n, wrapRichText, toast} = useHotReloadGuard();
     const appConfig = useAppConfig();
     const peerTranslation = usePeerTranslation(context.peerId);
     const about = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.about; });
     const bioLanguagePromise = createMemo(() => detectLanguageForTranslation(about()));
     const aboutWrapped = createMemo(() => {
-        if (!about()) {
+        if(!about()) {
             return;
         }
         return wrapRichText(about(), {
@@ -727,7 +727,7 @@ PeerProfile.Bio = () => {
         });
     });
     const onClick = (e) => {
-        if (e.target.tagName === 'A') {
+        if(e.target.tagName === 'A') {
             return;
         }
         copyTextToClipboard(about());
@@ -749,11 +749,11 @@ PeerProfile.Bio = () => {
                     icon: 'premium_translate',
                     text: 'TranslateMessage',
                     onClick: () => __awaiter(void 0, void 0, void 0, function* () {
-                        if (!peerTranslation.canTranslate(true)) {
-                            PopupPremium.show({ feature: 'translations' });
+                        if(!peerTranslation.canTranslate(true)) {
+                            PopupPremium.show({feature: 'translations'});
                         }
                         else {
-                            const { openTranslatePopup } = yield import('@components/popups/translate');
+                            const {openTranslatePopup} = yield import('@components/popups/translate');
                             openTranslatePopup({
                                 peerId: context.peerId,
                                 textWithEntities: {
@@ -776,33 +776,33 @@ PeerProfile.Bio = () => {
 };
 PeerProfile.Link = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n, I18n, toast, showMyQrCodePopup } = useHotReloadGuard();
+    const {i18n, I18n, toast, showMyQrCodePopup} = useHotReloadGuard();
     const toFill = createMemo(() => {
         var _a;
-        if (context.peerId.isUser()) {
+        if(context.peerId.isUser()) {
             return;
         }
         const usernames = getPeerActiveUsernames(context.peer);
-        if (context.isTopic) {
+        if(context.isTopic) {
             let url = 't.me/';
             const threadId = getServerMessageId(context.threadId);
             const username = usernames[0];
-            if (username) {
+            if(username) {
                 url += `${username}/${threadId}`;
             }
             else {
                 url += `c/${context.peerId.toChatId()}/${threadId}`;
             }
-            return { url };
+            return {url};
         }
-        if (usernames.length) {
+        if(usernames.length) {
             return {
                 url: 't.me/' + usernames[0],
                 also: getUsernamesAlso(usernames)
             };
         }
         const exportedInvite = (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.exported_invite;
-        if ((exportedInvite === null || exportedInvite === void 0 ? void 0 : exportedInvite._) === 'chatInviteExported') {
+        if((exportedInvite === null || exportedInvite === void 0 ? void 0 : exportedInvite._) === 'chatInviteExported') {
             return {
                 url: exportedInvite.link.slice(exportedInvite.link.indexOf('t.me/'))
             };
@@ -834,12 +834,12 @@ PeerProfile.Link = () => {
 };
 PeerProfile.BotPrivacyPolicy = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n, rootScope, appImManager } = useHotReloadGuard();
+    const {i18n, rootScope, appImManager} = useHotReloadGuard();
     const botInfo = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.bot_info; });
     const isBot = createMemo(() => { var _a, _b; return !!((_b = (_a = context.peer) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.bot) && !!botInfo(); });
     const onClick = () => openBotPrivacyPolicy(botInfo(), () => {
-        appImManager.setPeer({ peerId: context.peerId });
-        rootScope.managers.appMessagesManager.sendText({ peerId: context.peerId, text: '/privacy' });
+        appImManager.setPeer({peerId: context.peerId});
+        rootScope.managers.appMessagesManager.sendText({peerId: context.peerId, text: '/privacy'});
     });
     return (<Show when={isBot()}>
       <Row clickable={onClick}>
@@ -850,10 +850,10 @@ PeerProfile.BotPrivacyPolicy = () => {
 };
 PeerProfile.BotAddToChat = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n } = useHotReloadGuard();
+    const {i18n} = useHotReloadGuard();
     const action = createMemo(() => getAddBotToChatAction(context.peer, context.fullPeer));
     return (<Show when={action()}>
-      {(action) => (<Row clickable={() => showAddBotToChat({ botId: context.peerId.toUserId() })}>
+      {(action) => (<Row clickable={() => showAddBotToChat({botId: context.peerId.toUserId()})}>
           <Row.Icon icon="adduser"/>
           <Row.Title>{i18n(action().text)}</Row.Title>
           <Show when={action().about}>
@@ -864,7 +864,7 @@ PeerProfile.BotAddToChat = () => {
 };
 PeerProfile.BotReport = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n } = useHotReloadGuard();
+    const {i18n} = useHotReloadGuard();
     const canReport = createMemo(() => canReportBot(context.peerId, context.peer));
     return (<Show when={canReport()}>
       <Row clickable={() => showPeerReport(context.peerId)}>
@@ -875,7 +875,7 @@ PeerProfile.BotReport = () => {
 };
 PeerProfile.BusinessHours = () => {
     const context = useContext(PeerProfileContext);
-    const { rootScope, BusinessHours } = useHotReloadGuard();
+    const {rootScope, BusinessHours} = useHotReloadGuard();
     const [timezonesList] = createResource(() => {
         return rootScope.managers.apiManager.getTimezonesList();
     });
@@ -886,7 +886,7 @@ PeerProfile.BusinessHours = () => {
         const fullPeer = context.fullPeer;
         const timezones = (_a = timezonesList()) === null || _a === void 0 ? void 0 : _a.timezones;
         batch(() => {
-            if (!fullPeer || !timezones) {
+            if(!fullPeer || !timezones) {
                 setHours();
                 setTimezones();
                 return;
@@ -896,20 +896,20 @@ PeerProfile.BusinessHours = () => {
         });
     });
     return (<Show when={hours() && timezones()}>
-      {BusinessHours({ hours, timezones }).container}
+      {BusinessHours({hours, timezones}).container}
     </Show>);
 };
 PeerProfile.BusinessLocation = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n, wrapPhoto, wrapEmojiText, confirmationPopup, toastNew } = useHotReloadGuard();
+    const {i18n, wrapPhoto, wrapEmojiText, confirmationPopup, toastNew} = useHotReloadGuard();
     const location = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.business_location; });
     const copyAddress = () => {
         copyTextToClipboard(location().address);
-        toastNew({ langPackKey: 'BusinessLocationCopied' });
+        toastNew({langPackKey: 'BusinessLocationCopied'});
     };
     const onClick = () => __awaiter(void 0, void 0, void 0, function* () {
         const _location = location();
-        if (!_location.geo_point) {
+        if(!_location.geo_point) {
             copyAddress();
             return;
         }
@@ -948,16 +948,16 @@ PeerProfile.BusinessLocation = () => {
 };
 PeerProfile.Notifications = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n, rootScope } = useHotReloadGuard();
+    const {i18n, rootScope} = useHotReloadGuard();
     const options = {
         peerId: context.peerId,
         threadId: context.threadId
     };
-    const [muted, { refetch }] = createResource(() => {
-        return rootScope.managers.appNotificationsManager.isPeerLocalMuted(Object.assign(Object.assign({}, options), { respectType: false }));
+    const [muted, {refetch}] = createResource(() => {
+        return rootScope.managers.appNotificationsManager.isPeerLocalMuted(Object.assign(Object.assign({}, options), {respectType: false}));
     });
     subscribeOn(rootScope)('dialog_notify_settings', (dialog) => {
-        if (context.peerId === dialog.peerId) {
+        if(context.peerId === dialog.peerId) {
             refetch();
         }
     });
@@ -979,11 +979,11 @@ PeerProfile.Notifications = () => {
 };
 PeerProfile.BotVerification = () => {
     const context = useContext(PeerProfileContext);
-    const { wrapAdaptiveCustomEmoji, wrapRichText, i18n } = useHotReloadGuard();
+    const {wrapAdaptiveCustomEmoji, wrapRichText, i18n} = useHotReloadGuard();
     const verification = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.bot_verification; });
     const officialVerified = createMemo(() => context.peer.pFlags.verified);
     const content = createMemo(() => {
-        if (verification()) {
+        if(verification()) {
             return {
                 icon: wrapAdaptiveCustomEmoji({
                     docId: verification().icon,
@@ -996,7 +996,7 @@ PeerProfile.BotVerification = () => {
                 text: wrapRichText(verification().description)
             };
         }
-        else if (officialVerified()) {
+        else if(officialVerified()) {
             const isBroadcast = context.peer.pFlags.broadcast;
             return {
                 icon: generateVerifiedIcon(),
@@ -1015,7 +1015,7 @@ PeerProfile.BotVerification = () => {
 };
 PeerProfile.UnofficialWarning = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n, wrapEmojiText } = useHotReloadGuard();
+    const {i18n, wrapEmojiText} = useHotReloadGuard();
     const show = createMemo(() => {
         var _a;
         const user = context.peer;
@@ -1035,12 +1035,12 @@ PeerProfile.UnofficialWarning = () => {
 };
 PeerProfile.BotPermissions = () => {
     const context = useContext(PeerProfileContext);
-    const { i18n, rootScope } = useHotReloadGuard();
+    const {i18n, rootScope} = useHotReloadGuard();
     const botInfo = createMemo(() => { var _a; return (_a = context.fullPeer) === null || _a === void 0 ? void 0 : _a.bot_info; });
     const canManageEmojiStatus = createMemo(() => botInfo() && context.fullPeer.pFlags.bot_can_manage_emoji_status);
     const seenEmojiStatusFlag = createMemo((prev) => prev || canManageEmojiStatus());
     const [locationPermission] = createResource(botInfo, (botInfo) => {
-        if (!botInfo) {
+        if(!botInfo) {
             return null;
         }
         return rootScope.managers.appBotsManager.readBotInternalStorage(context.peerId, 'locationPermission');
@@ -1077,7 +1077,7 @@ PeerProfile.BotPermissions = () => {
     </Show>);
 };
 PeerProfile.StoryPreviews = (props) => {
-    const { rootScope } = useHotReloadGuard();
+    const {rootScope} = useHotReloadGuard();
     const context = useContext(PeerProfileContext);
     const MAX_PREVIEWS = 3;
     const CIRCLE_SIZE = 36;
@@ -1086,7 +1086,7 @@ PeerProfile.StoryPreviews = (props) => {
         const peer = createMemo(() => stories.peers[0]);
         const storyItems = createMemo(() => {
             const p = peer();
-            if (!p)
+            if(!p)
                 return [];
             return p.stories.slice(-MAX_PREVIEWS).reverse();
         });
@@ -1095,24 +1095,24 @@ PeerProfile.StoryPreviews = (props) => {
         });
         const getStorySegment = (story) => {
             const p = peer();
-            if (!p)
+            if(!p)
                 return undefined;
             const maxReadId = p.maxReadId || 0;
             const isUnread = story.id > maxReadId;
-            return [{ length: 1, type: isUnread ? 'unread' : 'read' }];
+            return [{length: 1, type: isUnread ? 'unread' : 'read'}];
         };
         const onCircleClick = (e) => {
             cancelEvent(e);
-            import('@components/stories/viewer').then(({ createStoriesViewerWithPeer }) => {
-                createStoriesViewerWithPeer({ peerId: context.peerId });
+            import('@components/stories/viewer').then(({createStoriesViewerWithPeer}) => {
+                createStoriesViewerWithPeer({peerId: context.peerId});
             });
         };
         const middlewareHelper = createMiddleware();
         const StoryCircle = (props) => {
             let mediaDiv;
-            const { setStoriesSegments, storyDimensions: dims, storiesCircle } = StoriesSegments({
+            const {setStoriesSegments, storyDimensions: dims, storiesCircle} = StoriesSegments({
                 size: CIRCLE_SIZE,
-                colors: { read: 'rgba(0, 0, 0, .2)' },
+                colors: {read: 'rgba(0, 0, 0, .2)'},
                 simple: true
             });
             setStoriesSegments(getStorySegment(props.story));
@@ -1123,7 +1123,7 @@ PeerProfile.StoryPreviews = (props) => {
                 const messageMedia = props.story.media;
                 const media = messageMedia.photo ||
                     messageMedia.document;
-                if (!media)
+                if(!media)
                     return;
                 const size = choosePhotoSize(media, CIRCLE_SIZE, CIRCLE_SIZE);
                 const middleware = middlewareHelper.get();
@@ -1135,7 +1135,7 @@ PeerProfile.StoryPreviews = (props) => {
                     noThumb: true,
                     withoutPreloader: true
                 }).then((result) => {
-                    if (!middleware())
+                    if(!middleware())
                         return;
                     result.images.full.classList.add('profile-story-preview-img');
                 });
@@ -1174,7 +1174,7 @@ PeerProfile.StoryPreviews = (props) => {
 // caption is iOS PeerInfo_AppFooter(Admin).
 PeerProfile.BotMainApp = () => {
     const context = useContext(PeerProfileContext);
-    const { appImManager } = useHotReloadGuard();
+    const {appImManager} = useHotReloadGuard();
     const user = createMemo(() => context.peer);
     const hasMainApp = createMemo(() => { var _a, _b, _c, _d; return !!((_b = (_a = user()) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.bot) && !!((_d = (_c = user()) === null || _c === void 0 ? void 0 : _c.pFlags) === null || _d === void 0 ? void 0 : _d.bot_has_main_app); });
     const footerKey = createMemo(() => { var _a, _b; return ((_b = (_a = user()) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.bot_can_edit) ? 'PeerInfo.AppFooterAdmin' : 'PeerInfo.AppFooter'; });
@@ -1193,7 +1193,7 @@ PeerProfile.BotMainApp = () => {
 };
 function CommunityProfileDialog(props) {
     var _a;
-    const { i18n } = useHotReloadGuard();
+    const {i18n} = useHotReloadGuard();
     const middleware = createMiddleware();
     const peerId = props.community.id.toPeerId(true);
     const list = appDialogsManager.createChatList();
@@ -1206,14 +1206,14 @@ function CommunityProfileDialog(props) {
         append: true,
         fromName: props.community.title,
         noIcons: true,
-        wrapOptions: { middleware: middleware.get() },
+        wrapOptions: {middleware: middleware.get()},
         withStories: false,
         loadPromises
     });
     const communityAvatar = wrapSolidComponent(() => (<CommunityAvatar community={props.community} title={props.community.title} size={42}/>), middleware.get());
     communityAvatar.classList.add('row-media', 'row-media-abitbigger', 'dialog-avatar');
     const avatarNode = (_a = dialogElement.dom.avatarEl) === null || _a === void 0 ? void 0 : _a.node;
-    if (avatarNode) {
+    if(avatarNode) {
         avatarNode.replaceWith(communityAvatar);
     }
     else {
@@ -1242,7 +1242,7 @@ function CommunityProfileDialog(props) {
 }
 PeerProfile.LinkedCommunity = () => {
     const context = useContext(PeerProfileContext);
-    const { rootScope } = useHotReloadGuard();
+    const {rootScope} = useHotReloadGuard();
     const peer = createMemo(() => {
         return typeof (context.peer) === 'function' ?
             context.peer() :
@@ -1253,11 +1253,11 @@ PeerProfile.LinkedCommunity = () => {
     const linkedCommunityFull = useCommunityFull(linkedCommunityId);
     const hasJoinedLinkedCommunity = createMemo(() => {
         const communityId = linkedCommunityId();
-        if (!communityId) {
+        if(!communityId) {
             return false;
         }
         const joinedCommunityIds = appState.joinedCommunityIds;
-        if (joinedCommunityIds) {
+        if(joinedCommunityIds) {
             return joinedCommunityIds.includes(communityId);
         }
         const community = linkedCommunity();
@@ -1265,7 +1265,7 @@ PeerProfile.LinkedCommunity = () => {
     });
     const visibleCommunity = createMemo(() => {
         const value = peer();
-        if (!value ||
+        if(!value ||
             (value._ !== 'channel' &&
                 !(value._ === 'user' && value.pFlags.bot)) ||
             !hasJoinedLinkedCommunity()) {
@@ -1281,7 +1281,7 @@ PeerProfile.LinkedCommunity = () => {
         });
     });
     createEffect(on(linkedCommunityId, (communityId) => {
-        if (!communityId) {
+        if(!communityId) {
             return;
         }
         void Promise.resolve(rootScope.managers.appProfileManager

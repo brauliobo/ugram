@@ -1,10 +1,10 @@
-import { Show } from 'solid-js';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { i18n } from '@lib/langPack';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { limitPeerTitleSymbols } from '@components/sidebarRight/tabs/adminRecentActions/constants';
+import {Show} from 'solid-js';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {i18n} from '@lib/langPack';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {limitPeerTitleSymbols} from '@components/sidebarRight/tabs/adminRecentActions/constants';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/keyValuePair.module.scss';
-import { useParticipantClickHandler } from '@components/sidebarRight/tabs/adminRecentActions/utils';
+import {useParticipantClickHandler} from '@components/sidebarRight/tabs/adminRecentActions/utils';
 export const KeyValuePair = (props) => {
     return (<div class={styles.Container} classList={{
             'interactable': props.interactable || !!props.onClick,
@@ -24,7 +24,7 @@ export const InviteKeyValue = (props) => {
     </Show>);
 };
 export const ParticipantKeyValue = (props) => {
-    const { PeerTitleTsx } = useHotReloadGuard();
+    const {PeerTitleTsx} = useHotReloadGuard();
     return (<Show when={props.peerId}>
       <KeyValuePair label={props.label || <I18nTsx key='AdminRecentActions.Participant'/>} value={<PeerTitleTsx peerId={props.peerId} limitSymbols={limitPeerTitleSymbols}/>} onClick={useParticipantClickHandler(props.peerId)}/>
     </Show>);

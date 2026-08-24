@@ -1,6 +1,6 @@
-import { createEffect, onCleanup, onMount } from 'solid-js';
-import { reactive } from 'vue';
-import { mountVue } from '@/vue/bootstrap';
+import {createEffect, onCleanup, onMount} from 'solid-js';
+import {reactive} from 'vue';
+import {mountVue} from '@/vue/bootstrap';
 import MicrophoneLevelMeterVue from '@/vue/call/MicrophoneLevelMeter.vue';
 // Compatibility boundary for the remaining Solid in-call settings popup.
 // The meter DOM and reactive state live in the Vue SFC; this wrapper only
@@ -20,7 +20,7 @@ export default function MicrophoneLevelMeter(props) {
         mountHandle = mountVue({
             component: MicrophoneLevelMeterVue,
             target: host,
-            props: { options }
+            props: {options}
         });
         onCleanup(() => mountHandle === null || mountHandle === void 0 ? void 0 : mountHandle.unmount());
     });

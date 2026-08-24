@@ -1,9 +1,9 @@
-import { createMemo } from 'solid-js';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
+import {createMemo} from 'solid-js';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import clamp from '@helpers/number/clamp';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import styles from '@components/sidebarLeft/tabs/privacy/messages/starsRangeInput.module.scss';
-import { getStarsRangeState, totalStars, totalUnits, unitsToStars } from '@components/vueTabs/privacyMessagesModel';
+import {getStarsRangeState, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
 const StarRangeInput = (props) => {
     const min = createMemo(() => props.startFromZero ? 0 : 1);
     const rangeState = () => getStarsRangeState(props.value, props.startFromZero);

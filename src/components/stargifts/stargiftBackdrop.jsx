@@ -1,7 +1,7 @@
-import { createEffect, createSignal, on } from 'solid-js';
+import {createEffect, createSignal, on} from 'solid-js';
 import wrapEmojiPattern from '@components/wrappers/emojiPattern';
-import { getMiddleware } from '@helpers/middleware';
-import { rgbIntToHex } from '@helpers/color';
+import {getMiddleware} from '@helpers/middleware';
+import {rgbIntToHex} from '@helpers/color';
 const MIN_OPACITY = .1;
 const MID_OPACITY = .2;
 const MAX_OPACITY = .3;
@@ -11,7 +11,7 @@ const SMALL_CANVAS_WIDTH = 120;
 const SMALL_CANVAS_HEIGHT = 120;
 import styles from '@components/stargifts/stargiftBackdrop.module.scss';
 import classNames from '@helpers/string/classNames';
-import { Transition } from '@vendor/solid-transition-group';
+import {Transition} from '@vendor/solid-transition-group';
 const POSITIONS = [
     [55, 47, 18, MAX_OPACITY],
     [23, 26, 18, MID_OPACITY],
@@ -57,9 +57,9 @@ export function StarGiftBackdrop(props) {
             positions: props.small ? POSITIONS_SMALL : POSITIONS,
             color: rgbIntToHex(props.backdrop.pattern_color)
         }).then((canvas) => {
-            if (!middleware())
+            if(!middleware())
                 return;
-            if (currentEmoji !== props.patternEmoji)
+            if(currentEmoji !== props.patternEmoji)
                 return;
             canvas.classList.add(styles.canvas, props.canvasClass);
             setPatternCanvas(canvas);

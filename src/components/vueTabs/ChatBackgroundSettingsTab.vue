@@ -1,10 +1,10 @@
-<script setup>import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { getIconContent } from '@components/icon';
-import { createChatBackgroundController } from '@components/vueTabs/chatBackgroundModel';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {getIconContent} from '@components/icon';
+import {createChatBackgroundController} from '@components/vueTabs/chatBackgroundModel';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    openColor: { type: Function, required: true }
+    tab: {type: Object, required: true},
+    openColor: {type: Function, required: true}
 });
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -28,7 +28,7 @@ function onBlurChange(event) {
     void (controller === null || controller === void 0 ? void 0 : controller.setBlur(checked));
 }
 onMounted(() => {
-    if (!gridHost.value)
+    if(!gridHost.value)
         return;
     controller = createChatBackgroundController({
         tab: props.tab,
@@ -43,7 +43,8 @@ onBeforeUnmount(() => {
     controller === null || controller === void 0 ? void 0 : controller.dispose();
     controller = undefined;
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.chat-background-settings(data-testid="chat-background-settings")

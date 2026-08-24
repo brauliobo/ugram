@@ -1,4 +1,4 @@
-import { splitProps } from 'solid-js';
+import {splitProps} from 'solid-js';
 import classNames from '@helpers/string/classNames';
 import Icon from '@components/icon';
 import ripple from '@components/ripple';
@@ -8,7 +8,7 @@ export const ButtonIconTsx = (inProps) => {
       {props.icon && Icon(props.icon)}
       {props.children}
     </button>);
-    if (!props.noRipple)
+    if(!props.noRipple)
         ripple(btn);
     return btn;
 };

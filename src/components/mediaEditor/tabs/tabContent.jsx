@@ -1,35 +1,35 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createContext, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
-import { doubleRaf } from '@helpers/schedulers';
+import {createContext, createEffect, createSignal, onCleanup, onMount} from 'solid-js';
+import {doubleRaf} from '@helpers/schedulers';
 import Scrollable from '@components/scrollable';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
-import { delay } from '@components/mediaEditor/utils';
-import { mediaEditorTabsOrder } from '@components/mediaEditor/tabs/tabs';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
+import {delay} from '@components/mediaEditor/utils';
+import {mediaEditorTabsOrder} from '@components/mediaEditor/tabs/tabs';
 export const TabContentContext = createContext();
 export default function TabContent(props) {
-    const { editorState } = useMediaEditorContext();
+    const {editorState} = useMediaEditorContext();
     const [container, setContainer] = createSignal();
     const [scrollAmount, setScrollAmount] = createSignal(0);
     let prevElement;
     let prevTab = editorState.currentTab;
     let scrollable;
     createEffect(() => __awaiter(this, void 0, void 0, function* () {
-        if (prevTab === editorState.currentTab)
+        if(prevTab === editorState.currentTab)
             return;
         const toRight = mediaEditorTabsOrder.indexOf(editorState.currentTab) > mediaEditorTabsOrder.indexOf(prevTab);
         prevTab = editorState.currentTab;
         scrollable.destroy();
         const newElement = (<div>
         <div class="media-editor__tab-content-scrollable-content">
-          <TabContentContext.Provider value={{ container, scrollAmount }}>
+          <TabContentContext.Provider value={{container, scrollAmount}}>
             {props.tabs[editorState.currentTab]()}
           </TabContentContext.Provider>
         </div>
@@ -37,7 +37,7 @@ export default function TabContent(props) {
         setScrollable(newElement);
         const cls = (element, action, modifier) => element.classList[action]('media-editor__tab-content--' + modifier);
         cls(prevElement, 'add', 'exit');
-        if (toRight) {
+        if(toRight) {
             cls(newElement, 'add', 'go-right');
             container().append(newElement);
             yield doubleRaf();
@@ -77,7 +77,7 @@ export default function TabContent(props) {
         }} class="media-editor__tab-content">
       <div ref={prevElement}>
         <div class="media-editor__tab-content-scrollable-content">
-          <TabContentContext.Provider value={{ container, scrollAmount }}>{initialTab}</TabContentContext.Provider>
+          <TabContentContext.Provider value={{container, scrollAmount}}>{initialTab}</TabContentContext.Provider>
         </div>
       </div>
     </div>);

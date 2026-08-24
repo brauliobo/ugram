@@ -1,29 +1,29 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 var _a;
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ButtonCorner from '@components/buttonCorner';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createNewGroupController, validateNewGroupFields } from '@components/vueTabs/newGroupModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createNewGroupController, validateNewGroupFields} from '@components/vueTabs/newGroupModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    navigation: { type: Object, required: false },
-    handleChannelsTooMuch: { type: Function, required: false },
-    handleMissingInvitees: { type: Function, required: false },
-    avatarEditor: { type: Object, required: false },
-    geocoder: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    navigation: {type: Object, required: false},
+    handleChannelsTooMuch: {type: Function, required: false},
+    handleMissingInvitees: {type: Function, required: false},
+    avatarEditor: {type: Object, required: false},
+    geocoder: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -53,14 +53,14 @@ function t(key) {
 }
 const validation = computed(() => validateNewGroupFields(title.value, isGeoChat, address.value, latitude.value, longitude.value));
 function updateNextButton() {
-    if (!nextButton)
+    if(!nextButton)
         return;
     nextButton.classList.toggle('is-visible', validation.value.canSubmit);
     nextButton.classList.toggle('hide', !validation.value.canSubmit);
     nextButton.disabled = !validation.value.canSubmit || isSubmitting.value;
 }
 function updateTitleForLocation() {
-    if (isGeoChat) {
+    if(isGeoChat) {
         props.tab.title.replaceChildren(i18n('NearbyCreateGroup'));
     }
 }
@@ -79,7 +79,7 @@ function defaultGeocoder(currentLatitude, currentLongitude) {
     });
 }
 function startLocating() {
-    if (!isGeoChat || !navigator.geolocation)
+    if(!isGeoChat || !navigator.geolocation)
         return;
     isLocating.value = true;
     address.value = t('Loading');
@@ -110,31 +110,31 @@ function startLocating() {
     });
 }
 function getLimitHandler() {
-    if (props.handleChannelsTooMuch)
+    if(props.handleChannelsTooMuch)
         return props.handleChannelsTooMuch;
     return (getPromise) => import('@components/popups/channelsTooMuch')
-        .then(({ handleChannelsTooMuch }) => handleChannelsTooMuch(getPromise));
+        .then(({handleChannelsTooMuch}) => handleChannelsTooMuch(getPromise));
 }
 function getMissingInviteesHandler() {
-    if (props.handleMissingInvitees)
+    if(props.handleMissingInvitees)
         return props.handleMissingInvitees;
     return (chatId, missingInvitees) => import('@components/addChatUsers')
-        .then(({ handleMissingInvitees }) => handleMissingInvitees(chatId, missingInvitees));
+        .then(({handleMissingInvitees}) => handleMissingInvitees(chatId, missingInvitees));
 }
 function openChat(chatId) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.navigation) {
+        if(props.navigation) {
             yield props.navigation.openChat(chatId);
             return;
         }
-        const { default: appImManager } = yield import('@lib/appImManager');
-        yield appImManager.setInnerPeer({ peerId: chatId.toPeerId(true) });
+        const {default: appImManager} = yield import('@lib/appImManager');
+        yield appImManager.setInnerPeer({peerId: chatId.toPeerId(true)});
     });
 }
 const controller = createNewGroupController({
     managers: managers.chats,
     handleChannelsTooMuch: getLimitHandler(),
-    navigation: { openChat },
+    navigation: {openChat},
     onCreate: props.payload.onCreate,
     close: () => props.tab.close(),
     openAfter: (_a = props.payload.openAfter) !== null && _a !== void 0 ? _a : true,
@@ -143,7 +143,7 @@ const controller = createNewGroupController({
 });
 function submit() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (isSubmitting.value)
+        if(isSubmitting.value)
             return;
         isSubmitting.value = true;
         try {
@@ -167,17 +167,17 @@ function submit() {
 function loadMembers() {
     return __awaiter(this, void 0, void 0, function* () {
         members.value = yield Promise.all(props.payload.peerIds.map((peerId) => managers.users.getUser(peerId.toUserId())));
-        if (props.payload.title || !members.value.length || members.value.length >= 5)
+        if(props.payload.title || !members.value.length || members.value.length >= 5)
             return;
         const self = yield managers.users.getSelf();
         const names = members.value.map((user) => [user.first_name, user.last_name, user.username].find(Boolean)).filter(Boolean);
         names.unshift(self.first_name);
-        if (names.length > 1)
+        if(names.length > 1)
             names[0] = `${names[0]} & ${names.splice(1, 1)[0]}`;
         title.value = names.join(', ');
     });
 }
-watch([validation, isSubmitting, languageVersion], updateNextButton, { immediate: true });
+watch([validation, isSubmitting, languageVersion], updateNextButton, {immediate: true});
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
@@ -185,13 +185,13 @@ onMounted(() => {
     var _a;
     props.tab.container.classList.add('new-group-container');
     updateTitleForLocation();
-    if (avatarEditor) {
+    if(avatarEditor) {
         (_a = avatarHost.value) === null || _a === void 0 ? void 0 : _a.append(avatarEditor.container);
     }
     else {
-        void import('@components/avatarEdit').then(({ default: AvatarEdit }) => {
+        void import('@components/avatarEdit').then(({default: AvatarEdit}) => {
             var _a;
-            if (lifecycle.disposed)
+            if(lifecycle.disposed)
                 return;
             const editor = new AvatarEdit((payload) => {
                 uploadAvatar = payload;
@@ -204,12 +204,12 @@ onMounted(() => {
             (_a = avatarHost.value) === null || _a === void 0 ? void 0 : _a.append(editor.container);
         });
     }
-    nextButton = ButtonCorner({ icon: 'arrow_next' });
+    nextButton = ButtonCorner({icon: 'arrow_next'});
     nextButton.dataset.testid = 'new-group-next';
     nextButton.addEventListener('click', () => void submit());
     props.tab.content.append(nextButton);
     updateNextButton();
-    if (isGeoChat)
+    if(isGeoChat)
         startLocating();
     void loadMembers().catch((error) => console.error('new group members error', error));
 });
@@ -220,7 +220,8 @@ onBeforeUnmount(() => {
     nextButton === null || nextButton === void 0 ? void 0 : nextButton.remove();
     props.tab.container.classList.remove('new-group-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.new-group-tab(data-testid="new-group-tab" :aria-busy="isSubmitting")

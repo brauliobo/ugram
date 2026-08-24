@@ -1,26 +1,26 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import PrivacySectionController from '@components/privacySectionModel';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { getIconContent } from '@components/icon';
-import { toastNew } from '@components/toast';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import rootScope from '@lib/rootScope';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
-import { getPrivacyLeafTabDefinition } from '@components/vueTabs/privacyTabsModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {getPrivacyLeafTabDefinition} from '@components/vueTabs/privacyTabsModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    tabId: { type: String, required: true },
-    managers: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    tabId: {type: String, required: true},
+    managers: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -51,7 +51,7 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function createManagerBridge() {
-    if (props.managers)
+    if(props.managers)
         return props.managers;
     const privacyManager = managerAccess.get('appPrivacyManager');
     const usersManager = managerAccess.get('appUsersManager');
@@ -64,9 +64,9 @@ function createManagerBridge() {
 function buildSections() {
     return __awaiter(this, void 0, void 0, function* () {
         let phoneNumber;
-        if (props.tabId === 'phoneNumber') {
+        if(props.tabId === 'phoneNumber') {
             const self = yield usersManager.getSelf();
-            if (lifecycle.disposed)
+            if(lifecycle.disposed)
                 return;
             phoneNumber = '+' + self.phone;
         }
@@ -80,13 +80,13 @@ function buildSections() {
             const onRadioChange = props.tabId === 'phoneNumber' && index === 0 ? (type) => {
                 addedByPhoneController === null || addedByPhoneController === void 0 ? void 0 : addedByPhoneController.setType(PrivacyType.Everybody, true);
                 const addedByPhone = views[1];
-                if (addedByPhone) {
+                if(addedByPhone) {
                     addedByPhone.hidden = type !== PrivacyType.Nobody;
                     sections.value = [...sections.value];
                 }
             } : undefined;
-            const controller = new PrivacySectionController(Object.assign(Object.assign({}, sectionDefinition), { onRadioChange, managers: managerBridge, premium: premiumSource }));
-            if (props.tabId === 'phoneNumber' && index === 1) {
+            const controller = new PrivacySectionController(Object.assign(Object.assign({}, sectionDefinition), {onRadioChange, managers: managerBridge, premium: premiumSource}));
+            if(props.tabId === 'phoneNumber' && index === 1) {
                 addedByPhoneController = controller;
             }
             views.push({
@@ -104,12 +104,12 @@ function buildSections() {
                 sections.value = [...sections.value];
             });
         });
-        yield Promise.all(views.map(({ controller }) => controller.ready));
-        if (lifecycle.disposed)
+        yield Promise.all(views.map(({controller}) => controller.ready));
+        if(lifecycle.disposed)
             return;
-        if (props.tabId === 'phoneNumber') {
+        if(props.tabId === 'phoneNumber') {
             const addedByPhone = views[1];
-            if (addedByPhone) {
+            if(addedByPhone) {
                 addedByPhone.controller.setType(PrivacyType.Everybody, true);
                 addedByPhone.hidden = views[0].state.type !== PrivacyType.Nobody;
                 sections.value = [...sections.value];
@@ -119,7 +119,7 @@ function buildSections() {
     });
 }
 function selectOption(view, type) {
-    if (view.state.locked && type !== PrivacyType.Everybody) {
+    if(view.state.locked && type !== PrivacyType.Everybody) {
         showPremiumError(view.definition.premiumError);
         return;
     }
@@ -129,7 +129,7 @@ function showPremiumError(langPackKey) {
     toastNew({
         langPackKey,
         langPackArguments: [anchorCallback(() => {
-                void import('@components/popups/premium').then(({ default: PopupPremium }) => {
+                void import('@components/popups/premium').then(({default: PopupPremium}) => {
                     PopupPremium.show();
                 });
             })]
@@ -138,10 +138,10 @@ function showPremiumError(langPackKey) {
 function openException(view, key) {
     return __awaiter(this, void 0, void 0, function* () {
         yield view.controller.ready;
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const exception = view.controller.getSnapshot().exceptions[key];
-        if (!exception.visible)
+        if(!exception.visible)
             return;
         const selection = view.controller.getExceptionSelection(key);
         props.tab.openException({
@@ -155,7 +155,7 @@ function openException(view, key) {
 function summaryText(view, key) {
     const parts = view.state.exceptions[key].summary;
     const delimiter = t('AutoDownloadSettings.Delimeter');
-    return parts.map(({ key: langPackKey, args }) => t(langPackKey, args)).join(delimiter);
+    return parts.map(({key: langPackKey, args}) => t(langPackKey, args)).join(delimiter);
 }
 function isPremiumCaption(caption) {
     return !!caption && typeof caption !== 'string' && caption.kind === 'premium';
@@ -167,7 +167,7 @@ function richCaptionParts(caption) {
     return isPremiumCaption(caption) ? t(caption.key).split('\n\n') : [];
 }
 function plainCaption(caption) {
-    if (!caption || typeof caption !== 'string')
+    if(!caption || typeof caption !== 'string')
         return '';
     return t(caption);
 }
@@ -177,7 +177,7 @@ function phoneCaptionValue(caption) {
 function copyPhoneLink(phone) {
     const link = 'https://t.me/' + phone;
     void copyTextToClipboard(link);
-    toastNew({ langPackKey: 'LinkCopied' });
+    toastNew({langPackKey: 'LinkCopied'});
 }
 onMounted(() => {
     props.tab.container.classList.add('privacy-tab');
@@ -189,10 +189,11 @@ onBeforeUnmount(() => {
         void view.controller.destroy();
     });
     props.tab.container.classList.remove('privacy-tab');
-    if (appliedClass)
+    if(appliedClass)
         props.tab.container.classList.remove(appliedClass);
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.privacy-tab-content(

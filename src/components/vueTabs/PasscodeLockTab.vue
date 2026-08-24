@@ -1,31 +1,31 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { IS_MOBILE } from '@environment/userAgent';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createPasscodeLockController } from '@components/vueTabs/passcodeLockModel';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {IS_MOBILE} from '@environment/userAgent';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createPasscodeLockController} from '@components/vueTabs/passcodeLockModel';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import PasscodeInlineSelect from '@components/vueTabs/PasscodeInlineSelect.vue';
 import PasscodeShortcutBuilder from '@components/vueTabs/PasscodeShortcutBuilder.vue';
 import styles from '@components/sidebarLeft/tabs/passcodeLock/mainTab.module.scss';
 import commonStyles from '@components/sidebarLeft/tabs/passcodeLock/common.module.scss';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    passcodeActions: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    settingsAdapter: { type: null, required: false }
+    tab: {type: Object, required: true},
+    passcodeActions: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    settingsAdapter: {type: null, required: false}
 });
 const managerAccess = props.managers ? undefined : createManagerAccess();
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const controller = createPasscodeLockController({
-    managers: props.managers || { appStateManager: managerAccess.get('appStateManager') },
+    managers: props.managers || {appStateManager: managerAccess.get('appStateManager')},
     settingsAdapter
 });
 const lifecycle = createAdapterLifecycle();
@@ -36,12 +36,12 @@ const isDisabling = ref(false);
 const isSelectOpen = ref(false);
 const autoLockRow = ref();
 const options = computed(() => [
-    { value: 0, label: t('PasscodeLock.Disabled') },
-    { value: 1, label: t('MinutesShort', [1]) },
-    { value: 5, label: t('MinutesShort', [5]) },
-    { value: 10, label: t('MinutesShort', [10]) },
-    { value: 15, label: t('MinutesShort', [15]) },
-    { value: 30, label: t('MinutesShort', [30]) }
+    {value: 0, label: t('PasscodeLock.Disabled')},
+    {value: 1, label: t('MinutesShort', [1])},
+    {value: 5, label: t('MinutesShort', [5])},
+    {value: 10, label: t('MinutesShort', [10])},
+    {value: 15, label: t('MinutesShort', [15])},
+    {value: 30, label: t('MinutesShort', [30])}
 ]);
 const canShowShortcut = computed(() => !IS_MOBILE && state.value.status === 'ready');
 const showSetContent = computed(() => state.value.enabled || isDisabling.value);
@@ -54,7 +54,7 @@ function openEnablePasscode() {
         onSubmit: (passcode, otherTab) => {
             props.tab.openEnterPassword({
                 onSubmit: (nextPasscode, finalTab, actions) => __awaiter(this, void 0, void 0, function* () {
-                    if (nextPasscode !== passcode)
+                    if(nextPasscode !== passcode)
                         throw {};
                     yield actions.enablePasscode(nextPasscode);
                     nextPasscode = '';
@@ -77,7 +77,7 @@ function openChangePasscode() {
         onSubmit: (passcode, otherTab) => {
             props.tab.openEnterPassword({
                 onSubmit: (nextPasscode, finalTab, actions) => __awaiter(this, void 0, void 0, function* () {
-                    if (nextPasscode !== passcode)
+                    if(nextPasscode !== passcode)
                         throw {};
                     yield actions.changePasscode(nextPasscode);
                     nextPasscode = '';
@@ -96,17 +96,17 @@ function openChangePasscode() {
 }
 function disablePasscode() {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
-        if (lifecycle.disposed)
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
+        if(lifecycle.disposed)
             return;
         try {
             yield confirmationPopup({
                 title: t('PasscodeLock.TurnOff.Title'),
                 description: t('PasscodeLock.TurnOff.Description'),
-                button: { langKey: 'PasscodeLock.TurnOff', isDanger: true }
+                button: {langKey: 'PasscodeLock.TurnOff', isDanger: true}
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         isDisabling.value = true;
@@ -131,7 +131,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     lifecycle.dispose();
     props.passcodeActions.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.passcode-lock-settings(data-testid="passcode-lock-settings")

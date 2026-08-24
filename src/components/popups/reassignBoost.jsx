@@ -1,35 +1,35 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { For, createEffect, createMemo, createRoot, createSignal, untrack } from 'solid-js';
-import { formatFullSentTime } from '@helpers/date';
+import {For, createEffect, createMemo, createRoot, createSignal, untrack} from 'solid-js';
+import {formatFullSentTime} from '@helpers/date';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import appImManager from '@lib/appImManager';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import AppSelectPeers from '@components/appSelectPeers';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { BoostsConfirmButton } from '@components/popups/boostsViaGifts';
+import {BoostsConfirmButton} from '@components/popups/boostsViaGifts';
 import PopupPeer from '@components/popups/peer';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import toggleDisability from '@helpers/dom/toggleDisability';
-import { AvatarNew } from '@components/avatarNew';
+import {AvatarNew} from '@components/avatarNew';
 import classNames from '@helpers/string/classNames';
 import filterUnique from '@helpers/array/filterUnique';
-import { resolveElements } from '@solid-primitives/refs';
+import {resolveElements} from '@solid-primitives/refs';
 import liteMode from '@helpers/liteMode';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { hideToast, toastNew } from '@components/toast';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {hideToast, toastNew} from '@components/toast';
 import tsNow from '@helpers/tsNow';
-import { wrapLeftDuration } from '@components/wrappers/wrapDuration';
-import { IconTsx } from '@components/iconTsx';
-import { createListTransition } from '@vendor/createListTransition';
+import {wrapLeftDuration} from '@components/wrappers/wrapDuration';
+import {IconTsx} from '@components/iconTsx';
+import {createListTransition} from '@vendor/createListTransition';
 const className = 'popup-boost';
 export default class PopupReassignBoost extends PopupPeer {
     constructor(peerId, myBoosts, appConfig) {
@@ -69,7 +69,7 @@ export default class PopupReassignBoost extends PopupPeer {
                     avatar.node.append();
                     return avatar;
                 };
-                const avatar = createAvatar({ peerId: this.peerId, right: true });
+                const avatar = createAvatar({peerId: this.peerId, right: true});
                 const peerIds = createMemo((previous) => {
                     const previosIndexes = new Map();
                     previous === null || previous === void 0 ? void 0 : previous.forEach((peerId, index) => {
@@ -81,7 +81,7 @@ export default class PopupReassignBoost extends PopupPeer {
                 });
                 const offset = 26;
                 const realList = (<For each={peerIds()}>{(peerId, index) => {
-                        const { element } = createAvatar({ peerId });
+                        const {element} = createAvatar({peerId});
                         const diff = createMemo(() => peerIds().length - index() - 1);
                         return (<div class={`${className}-avatars-avatar-container`} style={`--offset: ${diff() * -offset}px`}>
               {element}
@@ -90,16 +90,16 @@ export default class PopupReassignBoost extends PopupPeer {
                     }}</For>);
                 const transitionList = createListTransition(resolveElements(() => realList).toArray, {
                     exitMethod: 'keep-index',
-                    onChange: ({ added, removed, finishRemoved }) => {
-                        const options = { duration: liteMode.isAvailable('animations') ? 200 : 0 /* , fill: 'forwards' */, easing: 'ease-in-out' };
-                        const keyframes = [{ transform: 'translateX(var(--offset)) scale(0)' }, { transform: 'translateX(var(--offset)) scale(1)' }];
+                    onChange: ({added, removed, finishRemoved}) => {
+                        const options = {duration: liteMode.isAvailable('animations') ? 200 : 0 /* , fill: 'forwards' */, easing: 'ease-in-out'};
+                        const keyframes = [{transform: 'translateX(var(--offset)) scale(0)'}, {transform: 'translateX(var(--offset)) scale(1)'}];
                         queueMicrotask(() => {
-                            for (const element of added) {
+                            for(const element of added) {
                                 element.animate(keyframes, options);
                             }
                             const reversedKeyframes = keyframes.slice().reverse();
                             const promises = [];
-                            for (const element of removed) {
+                            for(const element of removed) {
                                 const animation = element.animate(reversedKeyframes, options);
                                 promises.push(animation.finished);
                             }
@@ -146,7 +146,7 @@ export default class PopupReassignBoost extends PopupPeer {
                         const [timestamp, setTimestamp] = createSignal(tsNow(true));
                         const leftTime = createMemo((prev) => {
                             const left = Math.max(0, (myBoost.cooldown_until_date || 0) - timestamp());
-                            if (!left && prev !== undefined) {
+                            if(!left && prev !== undefined) {
                                 clearInterval(interval);
                             }
                             return left;
@@ -175,7 +175,7 @@ export default class PopupReassignBoost extends PopupPeer {
             this.selector.add = (...args) => {
                 var _a;
                 const element = this.selector.getElementByKey(args[0].key);
-                if (element.classList.contains('is-unavailable')) {
+                if(element.classList.contains('is-unavailable')) {
                     toastNew({
                         langPackKey: 'Boost.Reassign.Wait',
                         langPackArguments: [
@@ -194,7 +194,7 @@ export default class PopupReassignBoost extends PopupPeer {
             };
             const keys = this.myBoosts.my_boosts.map((myBoost) => {
                 const peerId = getPeerId(myBoost.peer);
-                if (peerId === this.peerId) {
+                if(peerId === this.peerId) {
                     return;
                 }
                 const key = 'S' + myBoost.slot + '_' + peerId;
@@ -219,13 +219,13 @@ export default class PopupReassignBoost extends PopupPeer {
                         langPackArguments: [slots.length, i18n('BoostingFromOtherChannel', [uniquePeers.length])]
                     });
                 }
-                catch (err) {
+                catch(err) {
                     console.error('error replacing boosts', err);
                     toggle();
                 }
                 processing = false;
             });
-            attachClickEvent(this.btnConfirm, onClick, { listenerSetter: this.listenerSetter });
+            attachClickEvent(this.btnConfirm, onClick, {listenerSetter: this.listenerSetter});
             BoostsConfirmButton({
                 button: this.btnConfirm,
                 langKey: () => 'Boost.Reassign',
@@ -233,13 +233,13 @@ export default class PopupReassignBoost extends PopupPeer {
                 boosts: count
             });
             createEffect(() => {
-                if (processing) {
+                if(processing) {
                     return;
                 }
                 toggleDisability(this.btnConfirm, !count());
             });
             this.description.append(i18n('Boost.Reassign.Description', [
-                yield wrapPeerTitle({ peerId: this.peerId }),
+                yield wrapPeerTitle({peerId: this.peerId}),
                 i18n('Boost.GiftPremium', [
                     anchorCallback(() => {
                         this.hideWithCallback(() => {

@@ -1,11 +1,11 @@
-import { createMemo, createSignal } from 'solid-js';
-import { i18n } from '@lib/langPack';
-import { IconTsx } from '@components/iconTsx';
+import {createMemo, createSignal} from 'solid-js';
+import {i18n} from '@lib/langPack';
+import {IconTsx} from '@components/iconTsx';
 import classNames from '@helpers/string/classNames';
 import RippleElement from '@components/rippleElement';
 const Button = (props = {}) => {
     let disabled, setDisabled;
-    if (props.disabled !== undefined) {
+    if(props.disabled !== undefined) {
         disabled = createMemo(() => props.disabled);
     }
     else {
@@ -14,14 +14,14 @@ const Button = (props = {}) => {
     return (<RippleElement ref={props.ref} component={props.as || 'button'} class={classNames(props.class, props.primaryFilled && 'btn-primary btn-color-primary', props.primary && 'btn btn-primary primary', props.primaryTransparent && 'btn-primary primary btn-transparent', props.large && 'btn-large', props.onlyMobile && 'only-handhelds')} disabled={disabled()} onClick={props.onClick && setDisabled ? ((e) => {
             try {
                 const result = props.onClick(e);
-                if (result instanceof Promise) {
+                if(result instanceof Promise) {
                     setDisabled(true);
                     result.finally(() => {
                         setDisabled(false);
                     });
                 }
             }
-            catch (err) {
+            catch(err) {
                 throw err;
             }
         }) : props.onClick} noRipple={props.noRipple} rippleSquare={props.rippleSquare} tabIndex={props.tabIndex} aria-label={props['aria-label']} aria-pressed={props['aria-pressed']} on:keydown={props['on:keydown']}>

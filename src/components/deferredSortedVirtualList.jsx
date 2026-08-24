@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createRenderEffect, Show, createEffect, createRoot, batch, untrack, onCleanup, createComputed, on } from 'solid-js';
+import {createSignal, createMemo, createRenderEffect, Show, createEffect, createRoot, batch, untrack, onCleanup, createComputed, on} from 'solid-js';
 import LoadingDialogSkeleton from '@components/loadingDialogSkeleton';
 import VerticalVirtualList from '@components/verticalVirtualList';
 import styles from '@components/deferredSortedVirtualList.module.scss';
@@ -15,14 +15,14 @@ const EXTRA_ITEMS_TO_KEEP = 50;
  */
 export function getNextRevealIdx(queued) {
     let max = -1;
-    for (const idx of queued) {
-        if (idx > max)
+    for(const idx of queued) {
+        if(idx > max)
             max = idx;
     }
     return max < 0 ? null : max + 1;
 }
 export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
-    const { scrollable, getItemElement, onItemUnmount, onItemDiscard, onListShrinked, requestItemForIdx, sortWith, itemSize, onListLengthChange, noAvatar, extraPaddingBottom = 8 } = args;
+    const {scrollable, getItemElement, onItemUnmount, onItemDiscard, onListShrinked, requestItemForIdx, sortWith, itemSize, onListLengthChange, noAvatar, extraPaddingBottom = 8} = args;
     const [items, setItems] = createSignal([]);
     const [pinnedItems, setPinnedItems] = createSignal([]);
     const [totalCount, setTotalCount] = createSignal(0);
@@ -30,7 +30,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
     const [revealIdx, setRevealIdx] = createSignal(Infinity);
     const [blockedAnimationCount, setBlockedAnimationCount] = createSignal(0);
     const blockedAnimationCallbacks = new Set();
-    const [visibleItems, setVisibleItems] = createSignal(new Set(), { equals: false });
+    const [visibleItems, setVisibleItems] = createSignal(new Set(), {equals: false});
     // const scrollableSize = useElementSize(() => scrollable);
     const sortedItems = createMemo(() => items().slice().sort((a, b) => sortWith(a.index, b.index)));
     const itemsMap = createMemo(() => new Map([...pinnedItems(), ...items()].map(item => [item.id, item.value])));
@@ -43,13 +43,13 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
     });
     const itemsLength = createMemo(() => items().length);
     createEffect(() => {
-        if (!wasAtLeastOnceFetched())
+        if(!wasAtLeastOnceFetched())
             return;
         itemsLength();
         untrack(() => onListLengthChange === null || onListLengthChange === void 0 ? void 0 : onListLengthChange());
     });
     createComputed(on(wasAtLeastOnceFetched, () => {
-        if (!wasAtLeastOnceFetched())
+        if(!wasAtLeastOnceFetched())
             return;
         setRevealIdx(items().length);
     }));
@@ -60,7 +60,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
         return previous.filter(item => values.has(item.id) && values.get(item.id) !== item.value);
     };
     const addItems = (newItems) => {
-        if (!newItems.length)
+        if(!newItems.length)
             return;
         const ids = new Set(newItems.map(item => item.id));
         const replaced = replacedBy(items(), newItems);
@@ -71,7 +71,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
         discard(replaced);
     };
     const addPinnedItems = (newItems) => {
-        if (!newItems.length)
+        if(!newItems.length)
             return;
         const ids = new Set(newItems.map(item => item.id));
         const replaced = replacedBy(pinnedItems(), newItems);
@@ -85,7 +85,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
      * Doesn't replace if already pinned
      */
     const ensurePinnedItems = (newItems) => {
-        if (!newItems.length)
+        if(!newItems.length)
             return;
         setPinnedItems(prev => {
             const ids = new Set(prev.map(item => item.id));
@@ -96,9 +96,9 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
         });
     };
     const discard = (discarded) => {
-        if (!onItemDiscard)
+        if(!onItemDiscard)
             return;
-        for (const item of discarded)
+        for(const item of discarded)
             onItemDiscard(item.value);
     };
     // * Both bail before writing when the id is not theirs: the setter would hand back a fresh array
@@ -106,7 +106,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
     // * removal that did not happen. delete() calls both on every key, so one of them always misses.
     const removePinnedItem = (id) => {
         const discarded = pinnedItems().filter(item => id === item.id);
-        if (!discarded.length)
+        if(!discarded.length)
             return false;
         setPinnedItems(prev => prev.filter(item => id !== item.id));
         discard(discarded);
@@ -116,7 +116,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
     // * collection in, so a pinned id got a truthy answer from a call that removed nothing.
     const removeItem = (id) => {
         const discarded = items().filter(item => id === item.id);
-        if (!discarded.length)
+        if(!discarded.length)
             return false;
         setItems(prev => prev.filter(item => id !== item.id));
         discard(discarded);
@@ -125,7 +125,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
     const updateItem = (id, index) => {
         setItems(prev => {
             const foundItem = prev.find(item => item.id === id);
-            if (foundItem)
+            if(foundItem)
                 foundItem.index = index; // we're not spreading here as we want to keep the same object reference for the animation to trigger
             return [...prev];
         });
@@ -166,7 +166,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
         });
         createEffect(() => {
             var _a, _b;
-            if (props.animating)
+            if(props.animating)
                 (_a = element()) === null || _a === void 0 ? void 0 : _a.style.setProperty('--background', /* 'red' */ 'var(--surface-color)');
             else
                 (_b = element()) === null || _b === void 0 ? void 0 : _b.style.removeProperty('--background');
@@ -177,7 +177,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
     const nextRevealIdx = createMemo(() => getNextRevealIdx(queuedToBeRevealed()));
     createEffect(() => {
         const next = nextRevealIdx();
-        if (next === null)
+        if(next === null)
             return;
         const timeout = self.setTimeout(() => {
             batch(() => {
@@ -192,7 +192,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
     function checkShrink(visibleItems, itemsLength) {
         const maxVisible = Math.max(0, ...Array.from(visibleItems.values()));
         const toKeep = maxVisible - pinnedItems().length + EXTRA_ITEMS_TO_KEEP;
-        if (itemsLength > toKeep) {
+        if(itemsLength > toKeep) {
             // The trimmed tail is dropped for good - hand it to the owner before it goes out of reach
             const discarded = sortedItems().slice(toKeep);
             batch(() => {
@@ -209,7 +209,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
         const ref = {};
         blockedAnimationCallbacks.add(ref);
         return () => {
-            if (blockedAnimationCallbacks.has(ref)) {
+            if(blockedAnimationCallbacks.has(ref)) {
                 blockedAnimationCallbacks.delete(ref);
                 setBlockedAnimationCount(prev => Math.max(0, prev - 1));
             }
@@ -224,7 +224,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
     // tick debounces exactly the same way for a fraction of the timer traffic.
     const scheduleShrink = () => {
         shrinkTimeout = self.setTimeout(() => {
-            if (shrinkMovedSinceScheduled) {
+            if(shrinkMovedSinceScheduled) {
                 shrinkMovedSinceScheduled = false;
                 scheduleShrink();
                 return;
@@ -234,7 +234,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
         }, 0);
     };
     createEffect(on(visibleItems, () => {
-        if (shrinkTimeout !== undefined) {
+        if(shrinkTimeout !== undefined) {
             shrinkMovedSinceScheduled = true;
             return;
         }
@@ -246,7 +246,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
             const isRevealed = createMemo(() => props.idx < revealIdx());
             const canShow = createMemo(() => props.item && isRevealed());
             createEffect(() => {
-                if (!props.item || isRevealed())
+                if(!props.item || isRevealed())
                     return;
                 const idx = props.idx;
                 setQueuedToBeRevealed(prev => [...prev, idx]);
@@ -255,7 +255,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
                 });
             });
             createEffect(() => {
-                if (canShow())
+                if(canShow())
                     return;
                 requestItemForIdx(props.idx - pinnedItems().length, items().length);
             });
@@ -269,7 +269,7 @@ export const createDeferredSortedVirtualList = (args) => createRoot(dispose => {
                     });
                 });
             });
-            return (<Show when={canShow()} fallback={<LoadingDialogSkeleton class={styles.Item} style={{ top: props.top + 'px' }} seed={props.idx} size={itemSize} noAvatar={noAvatar}/>}>
+            return (<Show when={canShow()} fallback={<LoadingDialogSkeleton class={styles.Item} style={{top: props.top + 'px'}} seed={props.idx} size={itemSize} noAvatar={noAvatar}/>}>
           <InnerItem id={(_a = props.item) === null || _a === void 0 ? void 0 : _a.id} value={(_b = props.item) === null || _b === void 0 ? void 0 : _b.value} top={props.top} animating={props.animating}/>
         </Show>);
         }} scrollableHost={scrollable} thresholdPadding={72 * 4} extraPaddingBottom={extraPaddingBottom} // 0.5rem

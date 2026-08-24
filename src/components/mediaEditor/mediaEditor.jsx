@@ -1,35 +1,35 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import appNavigationController from '@components/appNavigationController';
-import { getOverlayRoot } from '@helpers/appWindow';
+import {getOverlayRoot} from '@helpers/appWindow';
 import confirmationPopup from '@components/confirmationPopup';
 import MainCanvas from '@components/mediaEditor/canvas/mainCanvas';
-import MediaEditorContext, { createContextValue } from '@components/mediaEditor/context';
-import { createFinalResult } from '@components/mediaEditor/finalRender/createFinalResult';
+import MediaEditorContext, {createContextValue} from '@components/mediaEditor/context';
+import {createFinalResult} from '@components/mediaEditor/finalRender/createFinalResult';
 import FinishButton from '@components/mediaEditor/finishButton';
 import '@components/mediaEditor/mediaEditor.scss';
 import Toolbar from '@components/mediaEditor/toolbar';
-import { delay } from '@components/mediaEditor/utils';
+import {delay} from '@components/mediaEditor/utils';
 import overlayCounter from '@helpers/overlayCounter';
-import { doubleRaf } from '@helpers/schedulers';
-import { withCurrentOwner } from '@helpers/solid/withCurrentOwner';
-import { i18n } from '@lib/langPack';
-import { createEffect, onCleanup, onMount } from 'solid-js';
-import { render } from 'solid-js/web';
+import {doubleRaf} from '@helpers/schedulers';
+import {withCurrentOwner} from '@helpers/solid/withCurrentOwner';
+import {i18n} from '@lib/langPack';
+import {createEffect, onCleanup, onMount} from 'solid-js';
+import {render} from 'solid-js/web';
 export function MediaEditor(props) {
     const contextValue = createContextValue(props);
-    const { editorState, canFinish } = contextValue;
+    const {editorState, canFinish} = contextValue;
     let overlay;
     let isOverlayCounterCleaned = false;
     function cleanupOverlayCounter() {
-        if (isOverlayCounterCleaned)
+        if(isOverlayCounterCleaned)
             return;
         overlayCounter.isDarkOverlayActive = false;
         isOverlayCounterCleaned = true;
@@ -53,7 +53,7 @@ export function MediaEditor(props) {
         });
     });
     createEffect(() => {
-        if (!editorState.imageCanvas)
+        if(!editorState.imageCanvas)
             return;
         (() => __awaiter(this, void 0, void 0, function* () {
             yield props.onCanvasReady(editorState.imageCanvas);
@@ -61,7 +61,7 @@ export function MediaEditor(props) {
         }))();
     });
     createEffect(() => {
-        if (!editorState.renderingPayload)
+        if(!editorState.renderingPayload)
             return;
         props.onImageRendered();
     });
@@ -73,7 +73,7 @@ export function MediaEditor(props) {
         });
     }
     function handleClose(finished = false, hasGif = false) {
-        if (finished || !canFinish()) {
+        if(finished || !canFinish()) {
             performClose(hasGif);
             return;
         }
@@ -93,7 +93,7 @@ export function MediaEditor(props) {
           {(() => {
             // Need to be inside context
             const handleFinish = withCurrentOwner(() => __awaiter(this, void 0, void 0, function* () {
-                if (isFinishing)
+                if(isFinishing)
                     return;
                 isFinishing = true;
                 const result = yield createFinalResult()

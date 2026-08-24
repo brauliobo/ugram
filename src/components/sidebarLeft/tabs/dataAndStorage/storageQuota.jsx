@@ -1,5 +1,5 @@
-import { onCleanup, onMount } from 'solid-js';
-import { mountVue } from '@/vue';
+import {onCleanup, onMount} from 'solid-js';
+import {mountVue} from '@/vue';
 import StorageQuotaVue from '@components/vueTabs/StorageQuota.vue';
 /**
  * Solid compatibility boundary for the legacy Data and Storage tab.
@@ -12,7 +12,7 @@ export const StorageQuota = (props) => {
         mountHandle = mountVue({
             component: StorageQuotaVue,
             target: host,
-            props: { controlsRef: props.controlsRef }
+            props: {controlsRef: props.controlsRef}
         });
     });
     onCleanup(() => mountHandle === null || mountHandle === void 0 ? void 0 : mountHandle.unmount());

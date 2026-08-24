@@ -1,32 +1,32 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, ref } from 'vue';
-import { formatDate } from '@helpers/date';
-import { getIconContent } from '@components/icon';
-import { toastNew } from '@components/toast';
+import {computed, onBeforeUnmount, ref} from 'vue';
+import {formatDate} from '@helpers/date';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
 import mediaHeaderStyles from '@components/mediaHeader.module.scss';
 import styles from '@components/sidebarLeft/tabs/connectedBotSession.module.scss';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
-import { createConnectedBotSessionController, getConnectedBotPeerId } from '@components/vueTabs/connectedBotSessionModel';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import {createConnectedBotSessionController, getConnectedBotPeerId} from '@components/vueTabs/connectedBotSessionModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    connectedBot: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    eventSource: { type: Object, required: false },
-    confirmTermination: { type: Function, required: false },
-    botTitle: { type: String, required: false },
-    botUsername: { type: String, required: false },
-    onError: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    connectedBot: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    eventSource: {type: Object, required: false},
+    confirmTermination: {type: Function, required: false},
+    botTitle: {type: String, required: false},
+    botUsername: {type: String, required: false},
+    onError: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -48,8 +48,8 @@ function t(key) {
 }
 function confirmTermination() {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
-        if (lifecycle.disposed)
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
+        if(lifecycle.disposed)
             return false;
         try {
             yield confirmationPopup({
@@ -62,7 +62,7 @@ function confirmTermination() {
             });
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     });
@@ -70,8 +70,8 @@ function confirmTermination() {
 function showError(error) {
     var _a;
     (_a = props.onError) === null || _a === void 0 ? void 0 : _a.call(props, error);
-    if (!props.onError) {
-        toastNew({ langPackKey: 'Error.AnError' });
+    if(!props.onError) {
+        toastNew({langPackKey: 'Error.AnError'});
     }
 }
 const controller = createConnectedBotSessionController({
@@ -88,7 +88,7 @@ const unsubscribe = controller.subscribe((nextSnapshot) => {
 const botPeerId = computed(() => getConnectedBotPeerId(snapshot.value.connectedBot));
 const sessionDate = computed(() => {
     const date = snapshot.value.connectedBot.date;
-    return date ? formatDate(new Date(date * 1000), { withTime: true, shortMonth: true }) : '';
+    return date ? formatDate(new Date(date * 1000), {withTime: true, shortMonth: true}) : '';
 });
 function openAutomation() {
     props.navigation.openAutomation(snapshot.value.connectedBot);
@@ -97,7 +97,7 @@ function openProfile() {
     props.navigation.openProfile(botPeerId.value);
 }
 function handleManageKeydown(event) {
-    if (event.key !== 'Enter' && event.key !== ' ')
+    if(event.key !== 'Enter' && event.key !== ' ')
         return;
     event.preventDefault();
     openAutomation();
@@ -109,7 +109,8 @@ onBeforeUnmount(() => {
     unsubscribe();
     controller.dispose();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.connected-bot-session(data-testid="connected-bot-session")

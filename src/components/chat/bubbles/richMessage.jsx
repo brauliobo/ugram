@@ -1,22 +1,22 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { Show, createSignal } from 'solid-js';
-import { openInstantViewInAppBrowser } from '@components/browser';
-import { InstantViewBlocks } from '@components/instantView';
+import {Show, createSignal} from 'solid-js';
+import {openInstantViewInAppBrowser} from '@components/browser';
+import {InstantViewBlocks} from '@components/instantView';
 import styles from '@components/instantView.module.scss';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { isRichMessagePart, richMessageToPage } from '@lib/richMessage';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {isRichMessagePart, richMessageToPage} from '@lib/richMessage';
 import cancelEvent from '@helpers/dom/cancelEvent';
 export function RichMessageBubble(props) {
-    const { i18n, rootScope } = useHotReloadGuard();
+    const {i18n, rootScope} = useHotReloadGuard();
     const [loading, setLoading] = createSignal(false);
     const [fullPage, setFullPage] = createSignal();
     let fullPagePromise;
@@ -29,12 +29,12 @@ export function RichMessageBubble(props) {
     };
     const openFull = (e) => __awaiter(this, void 0, void 0, function* () {
         cancelEvent(e);
-        if (!isRichMessagePart(props.richMessage)) {
+        if(!isRichMessagePart(props.richMessage)) {
             openPage(props.page);
             return;
         }
         const cached = fullPage();
-        if (cached) {
+        if(cached) {
             openPage(cached);
             return;
         }
@@ -43,12 +43,12 @@ export function RichMessageBubble(props) {
             fullPagePromise !== null && fullPagePromise !== void 0 ? fullPagePromise : (fullPagePromise = rootScope.managers.appMessagesManager.getRichMessage(props.message.peerId, props.message.mid)
                 .then((richMessage) => richMessage && richMessageToPage(richMessage)));
             const page = yield fullPagePromise;
-            if (page) {
+            if(page) {
                 setFullPage(page);
                 openPage(page);
             }
         }
-        catch (err) {
+        catch(err) {
             // Drop the rejected promise so the next click retries the fetch (the manager also clears its
             // own cache on error) instead of the button staying permanently stuck; swallowing it here also
             // avoids an unhandled promise rejection.

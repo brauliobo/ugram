@@ -1,5 +1,5 @@
-import { createRoot } from 'solid-js';
-import { renderPeerProfile } from '@components/peerProfile';
+import {createRoot} from 'solid-js';
+import {renderPeerProfile} from '@components/peerProfile';
 import PopupElement from '@components/popups';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 export class DialogUserProfilePopup extends PopupElement {

@@ -1,19 +1,19 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createChatReactionsController, getInitialChatReactions, getReactionMode } from '@components/vueTabs/chatReactionsModel';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createChatReactionsController, getInitialChatReactions, getReactionMode} from '@components/vueTabs/chatReactionsModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    chatId: { type: [String, Number], required: true },
-    managers: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    chatId: {type: [String, Number], required: true},
+    managers: {type: Object, required: false}
 });
 const managerAccess = createManagerAccess();
 const managers = props.managers || {
@@ -29,9 +29,9 @@ const isBroadcast = ref(false);
 const availableReactions = ref([]);
 const stateVersion = ref(0);
 const modeOptions = [
-    { value: 'chatReactionsAll', key: 'AllReactions' },
-    { value: 'chatReactionsSome', key: 'SomeReactions' },
-    { value: 'chatReactionsNone', key: 'NoReactions' }
+    {value: 'chatReactionsAll', key: 'AllReactions'},
+    {value: 'chatReactionsSome', key: 'SomeReactions'},
+    {value: 'chatReactionsNone', key: 'NoReactions'}
 ];
 let controller;
 let saveTimer;
@@ -49,11 +49,11 @@ const selectedEmoticons = computed(() => {
 });
 const toggleCaption = computed(() => {
     stateVersion.value;
-    if (isBroadcast.value)
+    if(isBroadcast.value)
         return 'EnableReactionsChannelInfo';
-    if (mode.value === 'chatReactionsAll')
+    if(mode.value === 'chatReactionsAll')
         return 'EnableAllReactionsInfo';
-    if (mode.value === 'chatReactionsNone')
+    if(mode.value === 'chatReactionsNone')
         return 'DisableReactionsInfo';
     return 'EnableSomeReactionsInfo';
 });
@@ -61,7 +61,7 @@ function sync() {
     stateVersion.value++;
 }
 function scheduleSave() {
-    if (saveTimer)
+    if(saveTimer)
         clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
         saveTimer = undefined;
@@ -118,15 +118,16 @@ i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
 onBeforeUnmount(() => {
-    if (saveTimer)
+    if(saveTimer)
         clearTimeout(saveTimer);
-    if (controller === null || controller === void 0 ? void 0 : controller.hasChanges()) {
+    if(controller === null || controller === void 0 ? void 0 : controller.hasChanges()) {
         void controller.save().catch((error) => console.error('save chat reactions error', error));
     }
     controller === null || controller === void 0 ? void 0 : controller.dispose();
     props.tab.container.classList.remove('edit-peer-container', 'chat-reactions-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")

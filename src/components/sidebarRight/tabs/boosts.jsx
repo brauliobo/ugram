@@ -1,35 +1,35 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { i18n, joinElementsWith } from '@lib/langPack';
+import {i18n, joinElementsWith} from '@lib/langPack';
 import Section from '@components/section';
-import { SliderSuperTabEventable } from '@components/sliderTab';
-import { createMemo, createRoot, createSignal, For, Show } from 'solid-js';
-import { render } from 'solid-js/web';
+import {SliderSuperTabEventable} from '@components/sliderTab';
+import {createMemo, createRoot, createSignal, For, Show} from 'solid-js';
+import {render} from 'solid-js/web';
 import Row from '@components/row';
-import { avatarNew, AvatarNew } from '@components/avatarNew';
+import {avatarNew, AvatarNew} from '@components/avatarNew';
 import LimitLine from '@components/limit';
-import { StatisticsOverviewItems, createLoadableList, MoreButton, makeAbsStats } from '@components/sidebarRight/tabs/statistics';
-import PopupBoostsViaGifts, { BoostsBadge } from '@components/popups/boostsViaGifts';
+import {StatisticsOverviewItems, createLoadableList, MoreButton, makeAbsStats} from '@components/sidebarRight/tabs/statistics';
+import PopupBoostsViaGifts, {BoostsBadge} from '@components/popups/boostsViaGifts';
 import Button from '@components/button';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import PopupElement from '@components/popups';
-import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
-import { horizontalMenu } from '@components/horizontalMenu';
+import {InviteLink} from '@components/sidebarLeft/tabs/inviteLink';
+import {horizontalMenu} from '@components/horizontalMenu';
 import classNames from '@helpers/string/classNames';
-import { formatFullSentTime } from '@helpers/date';
+import {formatFullSentTime} from '@helpers/date';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import Icon from '@components/icon';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import rootScope from '@lib/rootScope';
 import PopupGiftLink from '@components/popups/giftLink';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import appImManager from '@lib/appImManager';
 import PopupPayment from '@components/popups/payment';
@@ -42,7 +42,7 @@ const getColorByMonths = (months) => {
 const getBoostsDays = (from, to) => Math.round((to - from) / 86400);
 const getBoostMonths = (from, to) => Math.round(getBoostsDays(from, to) / 30);
 export const CPrepaidGiveaway = (props) => {
-    const { quantity } = props.giveaway;
+    const {quantity} = props.giveaway;
     const stars = props.giveaway.stars;
     const months = props.giveaway.months;
     const boosts = stars ? props.giveaway.boosts : (props.appConfig.giveaway_boosts_per_premium || 1) * quantity;
@@ -53,16 +53,16 @@ export const CPrepaidGiveaway = (props) => {
         subtitleLangArgs: [quantity, i18n('Giveaway.Prepaid.Period', [months])],
         clickable: props.clickable,
         listenerSetter: props.listenerSetter,
-        rightContent: BoostsBadge({ boosts })
+        rightContent: BoostsBadge({boosts})
     });
     row.title.classList.add('text-bold');
     const media = row.createMedia('abitbigger');
-    const avatar = AvatarNew({ size: 42 });
-    if (stars) {
-        avatar.set({ icon: 'star', color: 'stars' });
+    const avatar = AvatarNew({size: 42});
+    if(stars) {
+        avatar.set({icon: 'star', color: 'stars'});
     }
     else {
-        avatar.set({ icon: 'gift_premium', color: getColorByMonths(months) });
+        avatar.set({icon: 'gift_premium', color: getColorByMonths(months)});
     }
     media.append(avatar.node);
     return row.container;
@@ -75,28 +75,28 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
             const boosts = 1 * (boost.multiplier || 1);
             const months = getBoostMonths(boost.date, boost.expires);
             let peerId = (_a = boost.user_id) === null || _a === void 0 ? void 0 : _a.toPeerId(false);
-            if (peerId === rootScope.myId && boost.pFlags.unclaimed) {
+            if(peerId === rootScope.myId && boost.pFlags.unclaimed) {
                 peerId = undefined;
             }
             let badge;
-            if (boosts > 1) {
+            if(boosts > 1) {
                 badge = document.createElement('span');
                 badge.classList.add('boosts-user-boosts', 'boosts-user-badge');
                 badge.append(Icon('boost'), ` ${boosts}`);
             }
             let title;
-            if (peerId) {
-                title = yield wrapPeerTitle({ peerId });
+            if(peerId) {
+                title = yield wrapPeerTitle({peerId});
                 title.classList.add('boosts-user-name');
             }
-            else if (boost.stars) {
+            else if(boost.stars) {
                 title = i18n('Stars', [boost.stars]);
             }
             else {
                 title = i18n(boost.pFlags.unclaimed ? 'BoostingUnclaimed' : 'BoostingToBeDistributed');
             }
             let subtitle;
-            if (peerId || boost.stars) {
+            if(peerId || boost.stars) {
                 subtitle = i18n('BoostsExpiration', [boosts, formatFullSentTime(boost.expires, undefined, true)]);
             }
             else {
@@ -107,7 +107,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
                 ], ' • '));
             }
             let rightContent;
-            if (boost.pFlags.giveaway || boost.pFlags.gift) {
+            if(boost.pFlags.giveaway || boost.pFlags.gift) {
                 rightContent = document.createElement('span');
                 rightContent.classList.add('boosts-user-badge-right', 'boosts-user-badge');
                 rightContent.append(Icon(boost.pFlags.giveaway ? 'gift_premium' : 'gift'), i18n(boost.pFlags.giveaway ? 'BoostingGiveaway' : 'BoostingGift'));
@@ -120,7 +120,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
                 noWrap: true,
                 rightContent
             });
-            if (peerId) {
+            if(peerId) {
                 row.container.dataset.peerId = '' + peerId;
             }
             row.title.classList.add('boosts-user-title');
@@ -132,10 +132,10 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
                 middleware: this.middlewareHelper.get()
             });
             media.append(avatar.node);
-            if (peerId) {
+            if(peerId) {
                 yield avatar.readyThumbPromise;
             }
-            else if (boost.stars) {
+            else if(boost.stars) {
                 avatar.set({
                     icon: 'star',
                     color: 'stars'
@@ -176,14 +176,14 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
             listenerSetter: this.listenerSetter,
             url
         });
-        const boostsViaGiftsButton = Button('btn-primary btn-transparent primary', { icon: 'gift_premium', text: 'BoostingGetBoostsViaGifts' });
+        const boostsViaGiftsButton = Button('btn-primary btn-transparent primary', {icon: 'gift_premium', text: 'BoostingGetBoostsViaGifts'});
         attachClickEvent(boostsViaGiftsButton, () => {
             PopupElement.createPopup(PopupBoostsViaGifts, this.peerId);
-        }, { listenerSetter: this.listenerSetter });
-        const boostButton = Button('btn-primary btn-transparent primary', { icon: 'addboost', text: this.isBroadcast ? 'BoostChannel' : 'BoostGroup' });
+        }, {listenerSetter: this.listenerSetter});
+        const boostButton = Button('btn-primary btn-transparent primary', {icon: 'addboost', text: this.isBroadcast ? 'BoostChannel' : 'BoostGroup'});
         attachClickEvent(boostButton, () => {
             PopupElement.createPopup(PopupBoost, this.peerId);
-        }, { listenerSetter: this.listenerSetter });
+        }, {listenerSetter: this.listenerSetter});
         const noBoostersHint = i18n('NoBoostersHint');
         noBoostersHint.classList.add('boosts-no-boosters');
         let tabs, content;
@@ -201,7 +201,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
         </Tabs.ContentTab>);
         };
         const [tab, setTab] = createSignal(0);
-        const [prepaidGiveaways, setPrepaidGiveaways] = createSignal(((_a = boostsStatus.prepaid_giveaways) === null || _a === void 0 ? void 0 : _a.slice()) || [], { equals: false });
+        const [prepaidGiveaways, setPrepaidGiveaways] = createSignal(((_a = boostsStatus.prepaid_giveaways) === null || _a === void 0 ? void 0 : _a.slice()) || [], {equals: false});
         const onlyGiftedBoosts = createMemo(() => boostsStatus.gift_boosts === boostsStatus.boosts);
         const showGifts = createMemo(() => !onlyGiftedBoosts() && !!giftsBoostsList().count);
         const ret = (<>
@@ -246,10 +246,10 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
                 var _a;
                 const target = findUpClassName(e.target, 'row');
                 const boost = this.targets.get(target);
-                if (!boost) {
+                if(!boost) {
                     return;
                 }
-                if (boost.stars) {
+                if(boost.stars) {
                     PopupPayment.create({
                         noPaymentForm: true,
                         transaction: {
@@ -273,16 +273,16 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
                 }
                 const slug = boost.used_gift_slug;
                 const peerId = (_a = boost.user_id) === null || _a === void 0 ? void 0 : _a.toPeerId(false);
-                if (peerId && !boost.pFlags.gift && !boost.pFlags.unclaimed && !boost.pFlags.giveaway) {
-                    appImManager.setInnerPeer({ peerId: boost.user_id.toPeerId(false) });
+                if(peerId && !boost.pFlags.gift && !boost.pFlags.unclaimed && !boost.pFlags.giveaway) {
+                    appImManager.setInnerPeer({peerId: boost.user_id.toPeerId(false)});
                 }
-                else if (peerId && peerId !== rootScope.myId) {
+                else if(peerId && peerId !== rootScope.myId) {
                     PopupElement.createPopup(PopupGiftLink, slug, undefined, {
                         _: 'payments.checkedGiftCode',
                         chats: [],
                         date: boost.date,
                         days: getBoostsDays(boost.date, boost.expires),
-                        pFlags: { via_giveaway: boost.pFlags.giveaway || undefined },
+                        pFlags: {via_giveaway: boost.pFlags.giveaway || undefined},
                         users: [],
                         from_id: yield this.managers.appPeersManager.getOutputPeer(this.peerId),
                         giveaway_msg_id: boost.giveaway_msg_id,
@@ -291,11 +291,11 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
                         used_date: slug ? 1 : undefined
                     });
                 }
-                else if (slug) {
+                else if(slug) {
                     PopupElement.createPopup(PopupGiftLink, slug);
                 }
                 else {
-                    toastNew({ langPackKey: 'BoostingRecipientWillBeSelected' });
+                    toastNew({langPackKey: 'BoostingRecipientWillBeSelected'});
                 }
             })}>
             <ContentTab list={boostsList()} hide={tab() !== 0} moreKey="BoostingShowMoreBoosts"/>
@@ -329,22 +329,22 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
                 const loadMore = () => __awaiter(this, void 0, void 0, function* () {
                     const limit = isFirst ? 20 : 100;
                     isFirst = false;
-                    const boostsList = yield this.managers.appBoostsManager.getBoostsList({ peerId, offset, limit, gifts });
-                    if (!middleware())
+                    const boostsList = yield this.managers.appBoostsManager.getBoostsList({peerId, offset, limit, gifts});
+                    if(!middleware())
                         return;
                     const promises = boostsList.boosts.map(this.renderBoost);
                     const rendered = yield Promise.all(promises);
                     setF((value) => {
                         value.count = boostsList.count;
                         offset = boostsList.next_offset;
-                        if (!offset) {
+                        if(!offset) {
                             value.loadMore = undefined;
                         }
                         value.rendered.push(...rendered);
                         return value;
                     });
                 });
-                const [f, setF] = createLoadableList({ loadMore });
+                const [f, setF] = createLoadableList({loadMore});
                 return f;
             };
             const [boostsList, giftsBoostsList] = createRoot((dispose) => {

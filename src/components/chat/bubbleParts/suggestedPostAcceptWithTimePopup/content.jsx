@@ -1,26 +1,26 @@
-import { createSignal, Match, Switch } from 'solid-js';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { SUGGESTED_POST_WAIT_FOR_REWARD_HOURS } from '@appManagers/constants';
+import {createSignal, Match, Switch} from 'solid-js';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import ripple from '@components/ripple';
 import Space from '@components/space';
 import PublishTimeField from '@components/chat/suggestPostPopup/publishTimeField';
 import styles from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/styles.module.scss';
-import { useFormattedCommission } from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/useFormattedCommission';
+import {useFormattedCommission} from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/useFormattedCommission';
 ripple; // keep
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 const SuggestedPostAcceptWithTimePopupContent = defineSolidElement({
     name: 'suggested-post-accept-with-time-popup-content',
     component: (props) => {
         const [publishTimestamp, setPublishTimestamp] = createSignal();
-        const { commission, formattedCommission } = useFormattedCommission();
+        const {commission, formattedCommission} = useFormattedCommission();
         let isFinishing = false;
         const onFinish = () => {
-            if (isFinishing)
+            if(isFinishing)
                 return;
             isFinishing = true;
             rootScope.managers.monoforumDialogsStorage.toggleSuggestedPostApproval({

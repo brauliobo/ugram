@@ -1,4 +1,4 @@
-import { defaultShouldShowFromHeight, useAiEditorButton } from './useAiEditorButton';
+import {defaultShouldShowFromHeight, useAiEditorButton} from './useAiEditorButton';
 export const AiEditorButton = (props) => {
     useAiEditorButton({
         instance: props.instance,

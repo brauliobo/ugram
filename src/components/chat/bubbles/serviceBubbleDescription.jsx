@@ -1,5 +1,5 @@
-import { IconTsx } from '@components/iconTsx';
-import { children, createEffect, For, Match, Switch } from 'solid-js';
+import {IconTsx} from '@components/iconTsx';
+import {children, createEffect, For, Match, Switch} from 'solid-js';
 const ServiceBubbleDescription = (props) => {
     const resolvedChildren = children(() => props.children);
     createEffect(() => {

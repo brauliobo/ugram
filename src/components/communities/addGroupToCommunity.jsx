@@ -1,21 +1,21 @@
-import { Show } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {Show} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import Row from '@components/rowTsx';
 import Section from '@components/section';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { AppCommunityChatSettingsTab, AppCreateCommunityTab } from '@components/solidJsTabs/tabs';
-import { useJoinedCommunities } from '@stores/communities';
-import { communitySharedStyles } from '@components/communities/communityShared';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {AppCommunityChatSettingsTab, AppCreateCommunityTab} from '@components/solidJsTabs/tabs';
+import {useJoinedCommunities} from '@stores/communities';
+import {communitySharedStyles} from '@components/communities/communityShared';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { CommunityDialogList } from '@components/communities/communityPeerDialogList';
+import {CommunityDialogList} from '@components/communities/communityPeerDialogList';
 import MediaHeader from '@components/mediaHeader';
 import CommunityAvatar from '@components/communities/communityAvatar';
 export default function AddGroupToCommunity() {
     const [tab] = useSuperTab();
     const promiseCollector = usePromiseCollector();
     const communities = useJoinedCommunities();
-    const { peerId } = tab.payload;
+    const {peerId} = tab.payload;
     const peer = apiManagerProxy.getPeer(peerId);
     const titleKey = (peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot ?
         'Community.AddBot' :
@@ -40,7 +40,7 @@ export default function AddGroupToCommunity() {
         });
     }, () => undefined);
     const openCreate = () => {
-        tab.slider.createTab(AppCreateCommunityTab).open({ peerId });
+        tab.slider.createTab(AppCreateCommunityTab).open({peerId});
     };
     const openCommunity = (communityId) => {
         tab.slider.createTab(AppCommunityChatSettingsTab).open({
@@ -60,7 +60,7 @@ export default function AddGroupToCommunity() {
 
       <Section>
         <Row clickable={openCreate} role="button" tabIndex={0} on:keydown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
+            if(event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
                 event.currentTarget.click();
             }

@@ -1,9 +1,9 @@
 import fieldSectionStyles from '@/scss/modulePartials/fieldSectionPanel.module.scss';
 import styles from '@components/simpleFormField/styles.module.scss';
-import { requestRAF } from '@helpers/solid/requestRAF';
-import { useMaxLengthError } from '@helpers/solid/useMaxLengthError';
+import {requestRAF} from '@helpers/solid/requestRAF';
+import {useMaxLengthError} from '@helpers/solid/useMaxLengthError';
 import classNames from '@helpers/string/classNames';
-import { batch, createContext, createEffect, createMemo, createSignal, onCleanup, onMount, Show, splitProps, useContext } from 'solid-js';
+import {batch, createContext, createEffect, createMemo, createSignal, onCleanup, onMount, Show, splitProps, useContext} from 'solid-js';
 const Context = createContext();
 export const useSimpleFormFieldContext = () => useContext(Context);
 const SimpleFormField = (inProps) => {
@@ -25,8 +25,8 @@ const SimpleFormField = (inProps) => {
     ]);
     const [input, setInput] = createSignal();
     const [offsetElement, setOffsetElement] = createSignal();
-    const { value: forceFocused, useSetter: useSetForceFocused } = useForceState();
-    const { value: forceError, useSetter: useSetForceError } = useForceState();
+    const {value: forceFocused, useSetter: useSetForceFocused} = useForceState();
+    const {value: forceError, useSetter: useSetForceError} = useForceState();
     const contextValue = {
         input,
         setInput,
@@ -42,7 +42,7 @@ const SimpleFormField = (inProps) => {
         useSetForceError
     };
     return (<Context.Provider value={contextValue}>
-      <div class={classNames(styles.Container, props.class)} classList={Object.assign({ [styles.error]: props.isError || forceError(), [styles.clickable]: props.clickable, [styles.withEndButtonIcon]: props.withEndButtonIcon, [styles.withStartButtonIcon]: props.withStartButtonIcon, [styles.fixedHeight]: !props.withMinHeight, [styles.minHeight]: props.withMinHeight, [styles.forceFocused]: forceFocused(), [styles.solidBackground]: props.solidBackground, [styles.hoverEnabled]: !props.hoverDisabled }, props.classList)} onClick={(...args) => {
+      <div class={classNames(styles.Container, props.class)} classList={Object.assign({[styles.error]: props.isError || forceError(), [styles.clickable]: props.clickable, [styles.withEndButtonIcon]: props.withEndButtonIcon, [styles.withStartButtonIcon]: props.withStartButtonIcon, [styles.fixedHeight]: !props.withMinHeight, [styles.minHeight]: props.withMinHeight, [styles.forceFocused]: forceFocused(), [styles.solidBackground]: props.solidBackground, [styles.hoverEnabled]: !props.hoverDisabled}, props.classList)} onClick={(...args) => {
             var _a, _b;
             (_a = contextValue.input()) === null || _a === void 0 ? void 0 : _a.focus();
             (_b = props.onClick) === null || _b === void 0 ? void 0 : _b.call(props, ...args);
@@ -59,11 +59,11 @@ SimpleFormField.Input = (inProps) => {
     return (<input ref={(el) => batch(() => {
             context.setInput(el);
             context.setOffsetElement(el);
-            if (props.ref instanceof Function)
+            if(props.ref instanceof Function)
                 props.ref(el);
         })} class={classNames(styles.Input, props.class)} value={context.value()} onInput={(e) => {
             context.onChange(e.currentTarget.value);
-            if (props.forceFieldValue)
+            if(props.forceFieldValue)
                 context.input().value = context.value();
         }} {...restProps}/>);
 };
@@ -78,10 +78,10 @@ SimpleFormField.Label = (props) => {
     const [offset, setOffset] = createSignal(0);
     const [noTransition, setNoTransition] = createSignal(true);
     onMount(() => {
-        if (props.forceOffset || !context.offsetElement())
+        if(props.forceOffset || !context.offsetElement())
             return;
         const parentElement = context.offsetElement().parentElement;
-        if (!parentElement)
+        if(!parentElement)
             return;
         const rect = parentElement.getBoundingClientRect();
         const inputRect = context.offsetElement().getBoundingClientRect();
@@ -106,7 +106,7 @@ SimpleFormField.Label = (props) => {
 };
 const LabelMaxLength = (props) => {
     const context = useSimpleFormFieldContext();
-    const { shouldShowLengthLeft, lengthLeft, hasError } = useMaxLengthError(context.value, () => props.maxLength);
+    const {shouldShowLengthLeft, lengthLeft, hasError} = useMaxLengthError(context.value, () => props.maxLength);
     const setForceError = context.useSetForceError();
     createEffect(() => {
         setForceError(hasError());
@@ -117,7 +117,7 @@ const LabelMaxLength = (props) => {
 };
 SimpleFormField.SideContent = (inProps) => {
     const [props, restProps] = splitProps(inProps, ['class', 'first', 'last', 'withFixedIcon', 'classList', 'children']);
-    return (<div class={classNames(styles.SideContent, props.class)} classList={Object.assign({ [styles.first]: props.first, [styles.last]: props.last, [styles.withFixedIcon]: props.withFixedIcon }, props.classList)} {...restProps}>
+    return (<div class={classNames(styles.SideContent, props.class)} classList={Object.assign({[styles.first]: props.first, [styles.last]: props.last, [styles.withFixedIcon]: props.withFixedIcon}, props.classList)} {...restProps}>
       {props.children}
     </div>);
 };
@@ -135,7 +135,7 @@ SimpleFormField.WithLengthCounter = (inProps) => {
 SimpleFormField.WithAutoLengthCounter = (inProps) => {
     const [props, restProps] = splitProps(inProps, ['maxLength']);
     const context = useSimpleFormFieldContext();
-    const { shouldShowLengthLeft, lengthLeft, hasError } = useMaxLengthError(context.value, () => props.maxLength);
+    const {shouldShowLengthLeft, lengthLeft, hasError} = useMaxLengthError(context.value, () => props.maxLength);
     const setForceError = context.useSetForceError();
     createEffect(() => {
         setForceError(hasError());
@@ -171,6 +171,6 @@ export const useForceState = () => {
         });
         return setter;
     };
-    return { value, useSetter };
+    return {value, useSetter};
 };
 export default SimpleFormField;

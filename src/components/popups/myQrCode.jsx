@@ -1,33 +1,33 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createMemo, createEffect, createResource, createSignal, onCleanup, onMount, on } from 'solid-js';
-import PopupElement, { createPopup } from '@components/popups/indexTsx';
-import { AvatarNewTsx } from '@components/avatarNew';
-import { ChatBackground as ChatBackgroundLayer } from '@components/chat/bubbles/chatBackground';
+import {createMemo, createEffect, createResource, createSignal, onCleanup, onMount, on} from 'solid-js';
+import PopupElement, {createPopup} from '@components/popups/indexTsx';
+import {AvatarNewTsx} from '@components/avatarNew';
+import {ChatBackground as ChatBackgroundLayer} from '@components/chat/bubbles/chatBackground';
 import Section from '@components/section';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import themeController from '@helpers/themeController';
-import { paintQrCode, buildTelegramUserQrUrl } from '@helpers/qrCode/paintQrCode';
-import { getWallPaperColors, darkenToMaxLuminance } from '@helpers/color';
+import {paintQrCode, buildTelegramUserQrUrl} from '@helpers/qrCode/paintQrCode';
+import {getWallPaperColors, darkenToMaxLuminance} from '@helpers/color';
 import roundRect from '@helpers/canvas/roundRect';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import { toastNew } from '@components/toast';
-import { copyTextToClipboard, writeClipboardItem } from '@helpers/clipboard';
-import { DEFAULT_THEME } from '@config/state';
-import { useAppSettings } from '@stores/appSettings';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {toastNew} from '@components/toast';
+import {copyTextToClipboard, writeClipboardItem} from '@helpers/clipboard';
+import {DEFAULT_THEME} from '@config/state';
+import {useAppSettings} from '@stores/appSettings';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import ChatThemesPicker from '@components/chatThemesPicker';
 import styles from './myQrCode.module.scss';
-import { FontFamily, FontWeightBold } from '@config/font';
+import {FontFamily, FontWeightBold} from '@config/font';
 import Button from '@components/buttonTsx';
 // Geometry numbers are lifted from Telegram-iOS' ChatQrCodeScreen.swift so the
 // card layout matches the iOS sheet 1:1. Source lines are noted next to each
@@ -43,7 +43,7 @@ const AVATAR_SIZE = 100; // ChatQrCodeScreen.swift L1968: `avatarSize = 100`
  */
 function pickThemeSettingsForBase(theme, base) {
     var _a;
-    if (!((_a = theme.settings) === null || _a === void 0 ? void 0 : _a.length))
+    if(!((_a = theme.settings) === null || _a === void 0 ? void 0 : _a.length))
         return undefined;
     const exact = theme.settings.find((s) => { var _a; return ((_a = s.base_theme) === null || _a === void 0 ? void 0 : _a._) === base; });
     return exact !== null && exact !== void 0 ? exact : theme.settings[0];
@@ -78,12 +78,12 @@ function createSharedState(self, peerId = rootScope.myId, overrideUrl) {
     const [contactTokenUrl] = createResource(() => (peerId === rootScope.myId && !username()) || undefined, () => __awaiter(this, void 0, void 0, function* () {
         try {
             const rules = yield rootScope.managers.appPrivacyManager.getPrivacy('inputPrivacyKeyAddedByPhone');
-            if (rules.some((rule) => rule._ === 'privacyValueAllowAll'))
+            if(rules.some((rule) => rule._ === 'privacyValueAllowAll'))
                 return undefined; // phone-discovery on → t.me/+phone is enough
             const token = yield rootScope.managers.appUsersManager.exportContactToken();
             return token === null || token === void 0 ? void 0 : token.url;
         }
-        catch (_a) {
+        catch(_a) {
             return undefined; // any failure → fall back to the codeLink, never break profileUrl
         }
     }));
@@ -93,14 +93,14 @@ function createSharedState(self, peerId = rootScope.myId, overrideUrl) {
     // t.me/<username>; a user without one → t.me/+<phone>; a channel → t.me/c/<id>.
     const profileUrl = createMemo(() => {
         var _a;
-        if (overrideUrl)
+        if(overrideUrl)
             return overrideUrl;
         const tokenUrl = contactTokenUrl();
-        if (tokenUrl)
+        if(tokenUrl)
             return tokenUrl;
-        if (username())
+        if(username())
             return buildTelegramUserQrUrl(username());
-        if (peerId.isUser())
+        if(peerId.isUser())
             return `https://t.me/+${(_a = self.phone) !== null && _a !== void 0 ? _a : ''}`;
         return `https://t.me/c/${peerId.toChatId()}`;
     });
@@ -142,7 +142,7 @@ function createSharedState(self, peerId = rootScope.myId, overrideUrl) {
                 wallpaperStops: getWallPaperColors(s === null || s === void 0 ? void 0 : s.wallpaper)
             };
         };
-        if (!id)
+        if(!id)
             return resolve(DEFAULT_THEME);
         const themes = (_a = allThemes()) !== null && _a !== void 0 ? _a : [];
         const found = themes.find((t) => { var _a; return String((_a = t.id) !== null && _a !== void 0 ? _a : '') === id; });
@@ -225,9 +225,9 @@ const USERNAME_MIN_FONT = 12;
 // bucket to fit the same column width instead (see fitUsernameFontSize).
 function pickUsernameFontSize(text) {
     const n = text.length;
-    if (n >= 18)
+    if(n >= 18)
         return 16;
-    if (n >= 12)
+    if(n >= 12)
         return 22;
     return 24;
 }
@@ -236,9 +236,9 @@ function pickUsernameFontSize(text) {
 // so the caller can measure/paint without re-assigning it.
 function fitUsernameFontSize(ctx, text, maxWidth) {
     let size = pickUsernameFontSize(text);
-    while (size > USERNAME_MIN_FONT) {
+    while(size > USERNAME_MIN_FONT) {
         ctx.font = `${FontWeightBold} ${size}px ${USERNAME_FONT_FAMILY}`;
-        if (ctx.measureText(text).width <= maxWidth)
+        if(ctx.measureText(text).width <= maxWidth)
             return size;
         size--;
     }
@@ -248,13 +248,13 @@ function fitUsernameFontSize(ctx, text, maxWidth) {
 // Trim `text` (at the already-set ctx.font) to the longest prefix that fits
 // `maxWidth` with a trailing ellipsis. No-op when it already fits.
 function ellipsizeToWidth(ctx, text, maxWidth) {
-    if (ctx.measureText(text).width <= maxWidth)
+    if(ctx.measureText(text).width <= maxWidth)
         return text;
     const ellipsis = '…';
     let lo = 0, hi = text.length;
-    while (lo < hi) {
+    while(lo < hi) {
         const mid = Math.ceil((lo + hi) / 2);
-        if (ctx.measureText(text.slice(0, mid) + ellipsis).width <= maxWidth)
+        if(ctx.measureText(text.slice(0, mid) + ellipsis).width <= maxWidth)
             lo = mid;
         else
             hi = mid - 1;
@@ -262,7 +262,7 @@ function ellipsizeToWidth(ctx, text, maxWidth) {
     return text.slice(0, lo) + ellipsis;
 }
 function TopSection(props) {
-    const { activeWallPaper, nightMode, profileUrl, QRCodeStylingCtor, username, self } = props.shared;
+    const {activeWallPaper, nightMode, profileUrl, QRCodeStylingCtor, username, self} = props.shared;
     let canvas;
     let wallpaperHost;
     let avatarHost;
@@ -279,7 +279,7 @@ function TopSection(props) {
     const [inkQrCanvas, setInkQrCanvas] = createSignal(undefined);
     const regenerateQr = () => __awaiter(this, void 0, void 0, function* () {
         const ctor = QRCodeStylingCtor();
-        if (!ctor)
+        if(!ctor)
             return;
         const id = ++qrRepaintId;
         const scratch = document.createElement('div');
@@ -298,10 +298,10 @@ function TopSection(props) {
             pixelRatio: Math.max(window.devicePixelRatio, EXPORT_LAYOUT.dpr),
             QRCodeStylingCtor: ctor
         });
-        if (id !== qrRepaintId)
+        if(id !== qrRepaintId)
             return;
         const inkQr = scratch.lastChild;
-        if (inkQr instanceof HTMLCanvasElement)
+        if(inkQr instanceof HTMLCanvasElement)
             setInkQrCanvas(inkQr);
     });
     // The offscreen canvas we render the export-sized image into. Display and
@@ -320,7 +320,7 @@ function TopSection(props) {
     const paintTo = (target, layout) => {
         var _a;
         const ctx = target.getContext('2d');
-        if (!ctx)
+        if(!ctx)
             return;
         const stops = activeWallPaper().wallpaperStops;
         // canvas.width/height assignment also clears + resets the backing store —
@@ -343,7 +343,7 @@ function TopSection(props) {
         // We mask the gradient instead of the wallpaper itself so the pattern
         // doodles don't bleed through and leave the dots see-through.
         const qr = inkQrCanvas();
-        if (qr) {
+        if(qr) {
             const maskedQr = composeQrWithGradient(qr, stops, '#000000');
             ctx.drawImage(maskedQr, layout.qrX, layout.qrY, layout.qrSize, layout.qrSize);
         }
@@ -354,7 +354,7 @@ function TopSection(props) {
         const text = username() ?
             '@' + username().toUpperCase() :
             (self.first_name || self.title || '');
-        if (text) {
+        if(text) {
             ctx.save();
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
@@ -368,9 +368,9 @@ function TopSection(props) {
             const shown = ellipsizeToWidth(ctx, text, maxTextWidth);
             const width = ctx.measureText(shown).width;
             const dark = darkenInkStops(stops);
-            if (dark.length >= 2) {
+            if(dark.length >= 2) {
                 const grad = ctx.createLinearGradient(layout.avatarCx - width / 2, layout.usernameY, layout.avatarCx + width / 2, layout.usernameY + size);
-                for (let i = 0; i < dark.length; i++) {
+                for(let i = 0; i < dark.length; i++) {
                     grad.addColorStop(i / (dark.length - 1), dark[i]);
                 }
                 ctx.fillStyle = grad;
@@ -386,7 +386,7 @@ function TopSection(props) {
     const paint = () => {
         // `disposed` guards the late avatar-`load` listener (and any stray callback)
         // from painting into a detached canvas after the popup closes.
-        if (disposed || !canvas)
+        if(disposed || !canvas)
             return;
         // 1. Paint the visible compact canvas.
         paintTo(canvas, DISPLAY_LAYOUT);
@@ -400,7 +400,7 @@ function TopSection(props) {
         paintTo(exportCanvas, EXPORT_LAYOUT);
         const id = ++blobRepaintId;
         exportCanvas.toBlob((b) => {
-            if (id !== blobRepaintId)
+            if(id !== blobRepaintId)
                 return;
             latestBlob = b !== null && b !== void 0 ? b : undefined;
         }, 'image/png');
@@ -427,7 +427,7 @@ function TopSection(props) {
     const onLayerReady = () => {
         var _a;
         paint();
-        if (!wallpaperReady) {
+        if(!wallpaperReady) {
             wallpaperReady = true;
             (_a = props.onWallpaperReady) === null || _a === void 0 ? void 0 : _a.call(props);
         }
@@ -444,25 +444,25 @@ function TopSection(props) {
     // photo) when AvatarNewTsx swaps its child.
     let avatarObserver;
     const attachAvatarPhotoListener = () => {
-        if (!avatarHost)
+        if(!avatarHost)
             return;
         const photo = avatarHost.querySelector('img.avatar-photo');
-        if (!photo)
+        if(!photo)
             return;
-        if (photo.complete && photo.naturalWidth > 0) {
+        if(photo.complete && photo.naturalWidth > 0) {
             paint();
             return;
         }
-        photo.addEventListener('load', () => paint(), { once: true });
+        photo.addEventListener('load', () => paint(), {once: true});
     };
     // Solid mounts the host before AvatarNewTsx writes the img; observe child
     // mutations so we catch the late img addition without busy-polling.
     const startAvatarObserver = () => {
-        if (!avatarHost || avatarObserver)
+        if(!avatarHost || avatarObserver)
             return;
         attachAvatarPhotoListener();
         avatarObserver = new MutationObserver(() => attachAvatarPhotoListener());
-        avatarObserver.observe(avatarHost, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+        avatarObserver.observe(avatarHost, {childList: true, subtree: true, attributes: true, attributeFilter: ['src']});
     };
     onCleanup(() => {
         disposed = true;
@@ -476,27 +476,27 @@ function TopSection(props) {
             canvases, AvatarNew keeps loading the photo. We never display them
             directly — we just sample their internal canvas / img via `wallpaper­
             Host` / `avatarHost` refs during repaint. */}
-      <div ref={wallpaperHost} class={styles.hiddenHost} style={{ width: EXPORT_LAYOUT.canvasW + 'px', height: EXPORT_LAYOUT.canvasH + 'px' }}>
+      <div ref={wallpaperHost} class={styles.hiddenHost} style={{width: EXPORT_LAYOUT.canvasW + 'px', height: EXPORT_LAYOUT.canvasH + 'px'}}>
         {/* Sized for the larger (export) layout so the gradient + pattern
             canvases render high-enough resolution for both display sampling
             AND the iOS-sized export. drawWallpaper scales them down for the
             smaller display layout. */}
         <ChatBackgroundLayer theme={activeWallPaper().theme} wallPaper={activeWallPaper().wallPaper} transition="instant" width={EXPORT_LAYOUT.canvasW} height={EXPORT_LAYOUT.canvasH} onReady={onLayerReady}/>
       </div>
-      <div ref={avatarHost} class={styles.hiddenHost} style={{ width: AVATAR_SIZE + 'px', height: AVATAR_SIZE + 'px' }}>
+      <div ref={avatarHost} class={styles.hiddenHost} style={{width: AVATAR_SIZE + 'px', height: AVATAR_SIZE + 'px'}}>
         <AvatarNewTsx peerId={props.shared.peerId} size={AVATAR_SIZE} isBig/>
       </div>
 
-      <canvas ref={(el) => { canvas = el; }} class={styles.captureCanvas} style={{ width: DISPLAY_LAYOUT.canvasW + 'px', height: DISPLAY_LAYOUT.canvasH + 'px' }}/>
+      <canvas ref={(el) => { canvas = el; }} class={styles.captureCanvas} style={{width: DISPLAY_LAYOUT.canvasW + 'px', height: DISPLAY_LAYOUT.canvasH + 'px'}}/>
     </>);
 }
 // Safari < 17's 2D canvas exposes `ctx.filter` but silently ignores it. Detect
 // once by setting a known filter and checking it stuck.
 let _canvasFilterSupported;
 function supportsCanvasFilter() {
-    if (_canvasFilterSupported === undefined) {
+    if(_canvasFilterSupported === undefined) {
         const probe = document.createElement('canvas').getContext('2d');
-        if (probe) {
+        if(probe) {
             probe.filter = 'invert(1)';
             _canvasFilterSupported = probe.filter === 'invert(1)';
         }
@@ -517,7 +517,7 @@ function invertLayer(src, sx, sy, sw, sh, w, h) {
     tctx.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
     const image = tctx.getImageData(0, 0, w, h);
     const d = image.data;
-    for (let i = 0; i < d.length; i += 4) {
+    for(let i = 0; i < d.length; i += 4) {
         d[i] = 255 - d[i];
         d[i + 1] = 255 - d[i + 1];
         d[i + 2] = 255 - d[i + 2];
@@ -535,27 +535,27 @@ function drawWallpaper(ctx, host, w, h) {
     // Slot backdrop (e.g. IsPattern paints black so dark-pattern designs land on
     // solid black; IsImage falls back to body bg).
     const slots = host.querySelectorAll('[class*="Slot"]');
-    for (const slot of slots) {
-        if (!slot.className.match(/Active/))
+    for(const slot of slots) {
+        if(!slot.className.match(/Active/))
             continue;
         const bg = window.getComputedStyle(slot).backgroundColor;
-        if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+        if(bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
             ctx.save();
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, w, h);
             ctx.restore();
         }
-        for (const layer of slot.querySelectorAll('canvas, img')) {
+        for(const layer of slot.querySelectorAll('canvas, img')) {
             const isCanvas = layer.tagName === 'CANVAS';
             const isImg = layer.tagName === 'IMG';
-            if (isCanvas) {
+            if(isCanvas) {
                 const c = layer;
-                if (c.width === 0 || c.height === 0)
+                if(c.width === 0 || c.height === 0)
                     continue;
             }
-            if (isImg) {
+            if(isImg) {
                 const i = layer;
-                if (!i.complete || i.naturalWidth === 0)
+                if(!i.complete || i.naturalWidth === 0)
                     continue;
             }
             const style = window.getComputedStyle(layer);
@@ -568,26 +568,26 @@ function drawWallpaper(ctx, host, w, h) {
             // the source→destination scale.
             let sx = 0, sy = 0, sw = srcW, sh = srcH;
             const srcA = srcW / srcH, dstA = w / h;
-            if (srcA > dstA) {
+            if(srcA > dstA) {
                 sw = srcH * dstA;
                 sx = (srcW - sw) / 2;
             }
-            else if (srcA < dstA) {
+            else if(srcA < dstA) {
                 sh = srcW / dstA;
                 sy = (srcH - sh) / 2;
             }
             ctx.save();
             ctx.globalAlpha = isNaN(alpha) ? 1 : alpha;
-            if (mix && mix !== 'normal')
+            if(mix && mix !== 'normal')
                 ctx.globalCompositeOperation = mix;
             const isInvert = filter && /invert\(\s*(1|100%)\s*\)/.test(filter);
-            if (isInvert && !supportsCanvasFilter()) {
+            if(isInvert && !supportsCanvasFilter()) {
                 // Safari's 2D canvas silently ignores ctx.filter, so a dark-pattern's
                 // `invert(1)` would be dropped — invert manually via an offscreen buffer.
                 ctx.drawImage(invertLayer(layer, sx, sy, sw, sh, w, h), 0, 0);
             }
             else {
-                if (filter && filter !== 'none')
+                if(filter && filter !== 'none')
                     ctx.filter = filter;
                 ctx.drawImage(layer, sx, sy, sw, sh, 0, 0, w, h);
             }
@@ -611,7 +611,7 @@ function drawAvatar(ctx, host, cx, cy) {
     ctx.fill();
     ctx.restore();
     const photo = host.querySelector('img.avatar-photo');
-    if (photo && photo.complete && photo.naturalWidth > 0) {
+    if(photo && photo.complete && photo.naturalWidth > 0) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, AVATAR_R, 0, Math.PI * 2);
@@ -620,11 +620,11 @@ function drawAvatar(ctx, host, cx, cy) {
         const src = photo;
         const srcA = src.naturalWidth / src.naturalHeight;
         let sx = 0, sy = 0, sw = src.naturalWidth, sh = src.naturalHeight;
-        if (srcA > 1) {
+        if(srcA > 1) {
             sw = src.naturalHeight;
             sx = (src.naturalWidth - sw) / 2;
         }
-        else if (srcA < 1) {
+        else if(srcA < 1) {
             sh = src.naturalWidth;
             sy = (src.naturalHeight - sh) / 2;
         }
@@ -645,7 +645,7 @@ function drawAvatar(ctx, host, cx, cy) {
     ctx.arc(cx, cy, AVATAR_R, 0, Math.PI * 2);
     ctx.clip();
     const gradientColors = cs ? ((_a = cs.backgroundImage.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}/gi)) !== null && _a !== void 0 ? _a : []) : [];
-    if (gradientColors.length >= 2) {
+    if(gradientColors.length >= 2) {
         const grad = ctx.createLinearGradient(cx, cy - AVATAR_R, cx, cy + AVATAR_R);
         grad.addColorStop(0, gradientColors[0]);
         grad.addColorStop(1, gradientColors[gradientColors.length - 1]);
@@ -657,7 +657,7 @@ function drawAvatar(ctx, host, cx, cy) {
     }
     ctx.fillRect(cx - AVATAR_R, cy - AVATAR_R, AVATAR_R * 2, AVATAR_R * 2);
     const abbreviation = (_c = (_b = avatarEl === null || avatarEl === void 0 ? void 0 : avatarEl.textContent) === null || _b === void 0 ? void 0 : _b.trim()) !== null && _c !== void 0 ? _c : '';
-    if (abbreviation) {
+    if(abbreviation) {
         ctx.fillStyle = '#ffffff';
         ctx.font = `600 ${Math.round(AVATAR_R * 0.8)}px system-ui, -apple-system, sans-serif`;
         ctx.textAlign = 'center';
@@ -688,18 +688,18 @@ function composeQrWithGradient(inkQrCanvas, stops, fallback) {
     masked.width = inkQrCanvas.width;
     masked.height = inkQrCanvas.height;
     const mctx = masked.getContext('2d');
-    if (!mctx)
+    if(!mctx)
         return inkQrCanvas;
     // Clamp the wallpaper stops to a scannable luminance (see darkenInkStops) —
     // this replaces the old flat 20% dim, which left light-theme QRs at ~1.6:1
     // contrast and unscannable.
     const dark = darkenInkStops(stops);
-    if (dark.length >= 2) {
+    if(dark.length >= 2) {
         // Diagonal sweep so multi-stop gradients still read as a sweep across the
         // QR rather than a horizontal band — same direction as the wallpaper's
         // own gradient renderer.
         const g = mctx.createLinearGradient(0, 0, masked.width, masked.height);
-        for (let i = 0; i < dark.length; i++) {
+        for(let i = 0; i < dark.length; i++) {
             g.addColorStop(i / (dark.length - 1), dark[i]);
         }
         mctx.fillStyle = g;
@@ -733,7 +733,7 @@ function PopupThemeApplier(props) {
     let sentinel;
     onMount(() => {
         const container = sentinel.closest('.popup');
-        if (!container)
+        if(!container)
             return;
         createEffect(() => {
             var _a;
@@ -744,11 +744,11 @@ function PopupThemeApplier(props) {
                 theme.settings :
                 undefined;
             const entry = (_a = settings === null || settings === void 0 ? void 0 : settings.find((s) => s.base_theme._ === base)) !== null && _a !== void 0 ? _a : settings === null || settings === void 0 ? void 0 : settings[0];
-            const virtualTheme = Object.assign(Object.assign({}, theme), { name: isNight ? 'night' : 'day', settings: entry ? [entry] : theme.settings });
+            const virtualTheme = Object.assign(Object.assign({}, theme), {name: isNight ? 'night' : 'day', settings: entry ? [entry] : theme.settings});
             themeController.applyTheme(virtualTheme, container);
         });
     });
-    return <div ref={sentinel} style={{ display: 'none' }}/>;
+    return <div ref={sentinel} style={{display: 'none'}}/>;
 }
 /**
  * Body slot — header row (close + title + brightness toggle) lives inside the
@@ -758,7 +758,7 @@ function PopupThemeApplier(props) {
  * the reusable ChatThemesPicker.
  */
 function BodySlot(props) {
-    const { selectedThemeId, setSelectedThemeId, baseTheme, nightMode, setNightMode, activeWallPaper } = props.shared;
+    const {selectedThemeId, setSelectedThemeId, baseTheme, nightMode, setNightMode, activeWallPaper} = props.shared;
     return (<PopupElement.Body>
       <PopupThemeApplier theme={() => activeWallPaper().theme} isNight={nightMode}/>
       <PopupElement.Header>
@@ -790,16 +790,16 @@ function BodySlot(props) {
  * synchronously, no `await` between the activation and the write call.
  */
 function FooterSlot(props) {
-    const { profileUrl } = props.shared;
+    const {profileUrl} = props.shared;
     const onCopyClick = () => __awaiter(this, void 0, void 0, function* () {
         const blob = props.getBlob();
-        if (blob) {
+        if(blob) {
             try {
-                yield writeClipboardItem({ 'image/png': blob });
-                toastNew({ langPackKey: 'QRCode.Copied' });
+                yield writeClipboardItem({'image/png': blob});
+                toastNew({langPackKey: 'QRCode.Copied'});
                 return;
             }
-            catch (err) {
+            catch(err) {
                 // Image-write may still fail on Safari (no `image/png` write support)
                 // or if the user denied clipboard permission at the OS / Chrome
                 // policy level. Fall through to the link copy.
@@ -812,11 +812,11 @@ function FooterSlot(props) {
         // so this path works even when the modern API is blocked.
         try {
             yield copyTextToClipboard(profileUrl());
-            toastNew({ langPackKey: 'QRCode.CopiedLink' });
+            toastNew({langPackKey: 'QRCode.CopiedLink'});
         }
-        catch (fallbackErr) {
+        catch(fallbackErr) {
             console.error('QRCode link copy failed', fallbackErr);
-            toastNew({ langPackKey: 'Error.AnError' });
+            toastNew({langPackKey: 'Error.AnError'});
         }
     });
     return (<PopupElement.Footer>
@@ -836,7 +836,7 @@ export default function showMyQrCodePopup() {
         const self = apiManagerProxy.getPeer(peerId) || (peerId === rootScope.myId ?
             yield rootScope.managers.appUsersManager.getSelf() :
             yield rootScope.managers.appPeersManager.getPeer(peerId));
-        if (!self)
+        if(!self)
             return;
         createPopup(() => {
             const shared = createSharedState(self, peerId, options === null || options === void 0 ? void 0 : options.url);
@@ -848,7 +848,7 @@ export default function showMyQrCodePopup() {
             // TopSection repaint signals readiness via `onWallpaperReady`.
             const [show, setShow] = createSignal(false);
             const onWallpaperReady = () => {
-                if (show())
+                if(show())
                     return;
                 setShow(true);
             };

@@ -1,15 +1,15 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '.';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import shake from '@helpers/dom/shake';
 import Button from '@components/button';
@@ -33,7 +33,7 @@ export function InputStarsField(options) {
         var _a;
         const value = '' + +inputField.value;
         let newValue = value.replace(/[^0-9]/g, '');
-        if (+newValue > options.max) {
+        if(+newValue > options.max) {
             newValue = '' + options.max;
         }
         inputField.setValueSilently(newValue);
@@ -60,20 +60,20 @@ export default class PopupMakePaid extends PopupElement {
         this.footer.classList.add('abitlarger');
         attachClickEvent(this.btnConfirm, () => {
             const value = parseInt(this.inputField.value || '0');
-            if (value > 0) {
+            if(value > 0) {
                 onSave(value);
                 this.hide();
             }
             else {
                 shake(this.inputField.container);
             }
-        }, { listenerSetter: this.listenerSetter });
-        if (editingFrom) {
-            const button = Button('btn-primary btn-primary-transparent primary', { text: 'PaidMedia.KeepFree' });
+        }, {listenerSetter: this.listenerSetter});
+        if(editingFrom) {
+            const button = Button('btn-primary btn-primary-transparent primary', {text: 'PaidMedia.KeepFree'});
             attachClickEvent(button, () => {
                 onSave(0);
                 this.hide();
-            }, { listenerSetter: this.listenerSetter });
+            }, {listenerSetter: this.listenerSetter});
             this.btnConfirm.after(button);
         }
         this.d();
@@ -87,7 +87,7 @@ export default class PopupMakePaid extends PopupElement {
                     label: 'PaidMedia.Enter',
                     max: appConfig.stars_paid_post_amount_max
                 });
-                if (this.editingFrom) {
+                if(this.editingFrom) {
                     inputField.value = '' + this.editingFrom;
                 }
                 setTimeout(() => {

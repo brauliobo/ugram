@@ -1,35 +1,35 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSignal, For, onMount, Show } from 'solid-js';
-import { Portal } from 'solid-js/web';
-import { unwrap } from 'solid-js/store';
+import {createEffect, createMemo, createSignal, For, onMount, Show} from 'solid-js';
+import {Portal} from 'solid-js/web';
+import {unwrap} from 'solid-js/store';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { i18n } from '@lib/langPack';
-import { PreloaderTsx } from '@components/putPreloader';
+import {i18n} from '@lib/langPack';
+import {PreloaderTsx} from '@components/putPreloader';
 import Button from '@components/buttonTsx';
 import CommunityAvatar from '@components/communities/communityAvatar';
-import { CommunityPendingRequestRow, showCommunityRequestError } from '@components/communities/communityPendingRequest';
+import {CommunityPendingRequestRow, showCommunityRequestError} from '@components/communities/communityPendingRequest';
 import createCommunityPendingRequestActions from '@components/communities/communityPendingRequestActions';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import Row from '@components/rowTsx';
 import Section from '@components/section';
-import { CommunityPendingRequestsRow } from '@components/communities/communityShared';
+import {CommunityPendingRequestsRow} from '@components/communities/communityShared';
 import CommunityPeerDialogList from '@components/communities/communityPeerDialogList';
-import { getCommunityPeerSubtitle } from '@components/communities/communityPeerStatus';
+import {getCommunityPeerSubtitle} from '@components/communities/communityPeerStatus';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import InlinePortal from '@helpers/solid/inlinePortal';
-import { getCommunityChatSections, getCommunityLinkedChatKind } from '@components/forumTab/communityChatsModel';
-import { useCommunity, useCommunityDialog, useCommunityFull, useCommunityPendingRequestsCount, useCommunityPeerLinkRequests } from '@stores/communities';
-import { usePeers } from '@stores/peers';
+import {getCommunityChatSections, getCommunityLinkedChatKind} from '@components/forumTab/communityChatsModel';
+import {useCommunity, useCommunityDialog, useCommunityFull, useCommunityPendingRequestsCount, useCommunityPeerLinkRequests} from '@stores/communities';
+import {usePeers} from '@stores/peers';
 import styles from '@components/forumTab/communityChats.module.scss';
 const SECTION_TITLES = {
     joined: 'Community.ChatsJoined',
@@ -49,7 +49,7 @@ function CommunityDialogSection(props) {
 function CommunityPeerSection(props) {
     return (<Show when={props.items.length}>
       <Section name={SECTION_TITLES[props.kind]}>
-        <CommunityPeerDialogList avatarSize="abitbigger" items={props.items} middleware={props.tab.middlewareHelper.get()} getPeerId={(item) => item.peerId} 
+        <CommunityPeerDialogList avatarSize="abitbigger" items={props.items} middleware={props.tab.middlewareHelper.get()} getPeerId={(item) => item.peerId}
     // these rows are chats of the Community too, so they get the same menu — it is
     // the item verifies that whittle it down to what a chat we're not in can do
     withDialogContextMenu getDataset={(item) => ({
@@ -76,7 +76,7 @@ export default function CommunityChats(props) {
     const [loadFailed, setLoadFailed] = createSignal(false);
     const [loadingFull, setLoadingFull] = createSignal(false);
     const loadFull = () => __awaiter(this, void 0, void 0, function* () {
-        if (loadingFull()) {
+        if(loadingFull()) {
             return;
         }
         setLoadingFull(true);
@@ -84,7 +84,7 @@ export default function CommunityChats(props) {
             yield props.tab.managers.appProfileManager.getChatFull(communityId);
             setLoadFailed(false);
         }
-        catch (error) {
+        catch(error) {
             console.error('load community error', error);
             setLoadFailed(true);
         }
@@ -182,14 +182,14 @@ export default function CommunityChats(props) {
                 !((_a = value.default_banned_rights) === null || _a === void 0 ? void 0 : _a.pFlags.manage_linked_peers));
     });
     const pendingCount = createMemo(() => {
-        if (!canManageRequests()) {
+        if(!canManageRequests()) {
             return 0;
         }
         return pendingRequestsCount();
     });
     const inlinePendingRequests = createMemo(() => {
         var _a;
-        if (pendingCount() > MAX_INLINE_PENDING_REQUESTS) {
+        if(pendingCount() > MAX_INLINE_PENDING_REQUESTS) {
             return [];
         }
         return (((_a = pendingRequests()) === null || _a === void 0 ? void 0 : _a.requests) || []).filter((request) => {
@@ -200,10 +200,10 @@ export default function CommunityChats(props) {
     createEffect(() => {
         const count = pendingCount();
         const state = pendingRequests();
-        if (state && !state.loaded) {
+        if(state && !state.loaded) {
             requestedPendingCount = -1;
         }
-        if (!count ||
+        if(!count ||
             count > MAX_INLINE_PENDING_REQUESTS ||
             requestedPendingCount === count ||
             ((state === null || state === void 0 ? void 0 : state.loaded) && state.totalCount === count)) {
@@ -222,7 +222,7 @@ export default function CommunityChats(props) {
         });
     };
     const toggleAsOne = (collapsed) => __awaiter(this, void 0, void 0, function* () {
-        if (isTogglingAsOne()) {
+        if(isTogglingAsOne()) {
             return;
         }
         setIsTogglingAsOne(true);

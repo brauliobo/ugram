@@ -1,12 +1,12 @@
-<script setup>import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createChatInviteLinkController } from '@components/vueTabs/inviteLinksModel';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    navigation: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    navigation: {type: Object, required: false}
 });
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
@@ -16,7 +16,7 @@ const managers = props.managers || {
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({ rows: [], isLoading: false, isEnd: false, query: '' });
+const snapshot = ref({rows: [], isLoading: false, isEnd: false, query: ''});
 const query = ref('');
 let unsubscribe;
 function t(key, args) {
@@ -36,11 +36,11 @@ function openPeer(peerId) {
 }
 function copyLink() {
     copyTextToClipboard(props.payload.chatInvite.link);
-    void import('@components/toast').then(({ toastNew }) => toastNew({ langPackKey: 'LinkCopied' }));
+    void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: 'LinkCopied'}));
 }
 function shareLink() {
     var _a;
-    if ((_a = props.payload.actions) === null || _a === void 0 ? void 0 : _a.shareLink) {
+    if((_a = props.payload.actions) === null || _a === void 0 ? void 0 : _a.shareLink) {
         void props.payload.actions.shareLink(props.payload.chatInvite);
         return;
     }
@@ -48,7 +48,7 @@ function shareLink() {
 }
 function editLink() {
     var _a, _b, _c;
-    if ((_a = props.payload.actions) === null || _a === void 0 ? void 0 : _a.editLink) {
+    if((_a = props.payload.actions) === null || _a === void 0 ? void 0 : _a.editLink) {
         void props.payload.actions.editLink(props.payload.chatInvite);
         return;
     }
@@ -76,13 +76,13 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 onMounted(() => {
     props.tab.container.classList.add('edit-peer-container', 'chat-invite-link-container');
-    if (props.tab.title && props.payload.chatInvite.title) {
+    if(props.tab.title && props.payload.chatInvite.title) {
         props.tab.title.replaceChildren(document.createTextNode(props.payload.chatInvite.title));
     }
     unsubscribe = controller.subscribe((nextSnapshot) => {
         snapshot.value = nextSnapshot;
     });
-    if (props.payload.chatInvite.usage || props.payload.chatInvite.requested)
+    if(props.payload.chatInvite.usage || props.payload.chatInvite.requested)
         void controller.load();
 });
 onBeforeUnmount(() => {
@@ -90,7 +90,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     props.tab.container.classList.remove('edit-peer-container', 'chat-invite-link-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.chat-invite-link-tab(data-testid="chat-invite-link-tab")

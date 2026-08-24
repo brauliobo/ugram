@@ -21,16 +21,16 @@ let isListenerSet = false;
 export default function showChatToast(options) {
     var _a, _b, _c, _d;
     current === null || current === void 0 ? void 0 : current.hide();
-    if (!isListenerSet) {
+    if(!isListenerSet) {
         isListenerSet = true;
         appImManager.addEventListener('peer_changed', () => {
-            if (current === null || current === void 0 ? void 0 : current.closeOnPeerChange) {
+            if(current === null || current === void 0 ? void 0 : current.closeOnPeerChange) {
                 current.hide();
             }
         });
     }
     (_a = options.title) === null || _a === void 0 ? void 0 : _a.classList.add('text-bold');
-    const { close } = showTooltip({
+    const {close} = showTooltip({
         element: appImManager.chat.container,
         container: appImManager.chat.container,
         mountOn: appImManager.chat.container,
@@ -43,7 +43,7 @@ export default function showChatToast(options) {
         rightElement: options.rightElement,
         onClose: () => {
             var _a;
-            if (current === entry) {
+            if(current === entry) {
                 current = undefined;
             }
             (_a = options.onHide) === null || _a === void 0 ? void 0 : _a.call(options);
@@ -53,8 +53,8 @@ export default function showChatToast(options) {
         hide: close,
         closeOnPeerChange: (_d = options.closeOnPeerChange) !== null && _d !== void 0 ? _d : true
     };
-    if (options.duration) {
+    if(options.duration) {
         setTimeout(close, options.duration);
     }
-    return { hide: close };
+    return {hide: close};
 }

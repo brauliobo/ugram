@@ -1,31 +1,31 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 var _a;
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
-import { getIconContent } from '@components/icon';
-import { AgeVerificationPopup } from '@components/popups/ageVerification';
-import { clearSensitiveSpoilers } from '@components/wrappers/mediaSpoiler';
-import { toastNew } from '@components/toast';
-import { wrapEmailPattern } from '@components/popups/emailSetup';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import {AgeVerificationPopup} from '@components/popups/ageVerification';
+import {clearSensitiveSpoilers} from '@components/wrappers/mediaSpoiler';
+import {toastNew} from '@components/toast';
+import {wrapEmailPattern} from '@components/popups/emailSetup';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
-import { findExistingOrCreateCustomOption } from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
+import {findExistingOrCreateCustomOption} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import rootScope from '@lib/rootScope';
-import { createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeaturesHidden, PRIVACY_AND_SECURITY_ROWS } from '@components/vueTabs/privacyAndSecurityModel';
+import {createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeaturesHidden, PRIVACY_AND_SECURITY_ROWS} from '@components/vueTabs/privacyAndSecurityModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    premium: { type: Boolean, required: false },
-    eventSource: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    premium: {type: Boolean, required: false},
+    eventSource: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -45,7 +45,7 @@ const isClearing = ref(false);
 const isDeleting = ref(false);
 const privacyRows = computed(() => {
     const appConfig = snapshot.value.appConfig;
-    if (!appConfig)
+    if(!appConfig)
         return [];
     const hidden = isPremiumFeaturesHidden(appConfig, isPremium.value);
     return PRIVACY_AND_SECURITY_ROWS.filter((row) => !row.premiumOnly || !hidden);
@@ -107,21 +107,21 @@ function privacyText(key) {
 }
 function autoDeleteText() {
     const period = snapshot.value.autoDeletePeriod;
-    if (!period)
+    if(!period)
         return t('Off');
     return findExistingOrCreateCustomOption(period).label().textContent || t('Loading');
 }
 function openTwoFactor() {
     const passwordState = snapshot.value.passwordState;
-    if (passwordState)
+    if(passwordState)
         props.tab.openTwoFactor(passwordState);
 }
 function openPasskeys() {
-    if (snapshot.value.passkeys.length) {
+    if(snapshot.value.passkeys.length) {
         props.tab.openPasskeys(snapshot.value.passkeys);
         return;
     }
-    void import('@components/popups/passkey').then(({ default: showPasskeyPopup }) => {
+    void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => {
         showPasskeyPopup((passkey) => {
             controller.addPasskey(passkey);
             props.tab.openPasskeys(controller.getSnapshot().passkeys);
@@ -138,7 +138,7 @@ function openWebSessions() {
 }
 function openAutoDelete() {
     const period = snapshot.value.autoDeletePeriod;
-    if (period === undefined)
+    if(period === undefined)
         return;
     props.tab.openAutoDelete(period, (nextPeriod) => {
         controller.setAutoDeletePeriod(nextPeriod);
@@ -147,16 +147,16 @@ function openAutoDelete() {
 function openLoginEmail() {
     var _a;
     const pattern = (_a = snapshot.value.passwordState) === null || _a === void 0 ? void 0 : _a.login_email_pattern;
-    if (pattern)
+    if(pattern)
         props.tab.openChangeLoginEmail(pattern.includes(' '));
 }
 function setSensitive(event) {
     const enabled = getChecked(event);
     const input = event.currentTarget;
-    if (enabled && snapshot.value.needAgeVerification && !snapshot.value.ageVerified) {
+    if(enabled && snapshot.value.needAgeVerification && !snapshot.value.ageVerified) {
         input.checked = false;
         void AgeVerificationPopup.create().then((verified) => __awaiter(this, void 0, void 0, function* () {
-            if (!verified)
+            if(!verified)
                 return;
             yield controller.setSensitiveEnabled(true);
             clearSensitiveSpoilers();
@@ -164,7 +164,7 @@ function setSensitive(event) {
         return;
     }
     void controller.setSensitiveEnabled(enabled).catch(() => {
-        toastNew({ langPackKey: 'Error.AnError' });
+        toastNew({langPackKey: 'Error.AnError'});
         input.checked = !enabled;
     });
 }
@@ -173,7 +173,7 @@ function clearPayments() {
         const options = {
             titleLangKey: 'PrivacyPaymentsClearAlertTitle',
             descriptionLangKey: 'PrivacyPaymentsClearAlertText',
-            button: { langKey: 'Clear' },
+            button: {langKey: 'Clear'},
             checkboxes: [{
                     text: 'PrivacyClearShipping',
                     checked: true
@@ -183,17 +183,17 @@ function clearPayments() {
                 }]
         };
         try {
-            const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
             yield confirmationPopup(options);
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         const [info, payment] = options.checkboxes.map((checkbox) => checkbox.checkboxField.checked);
         isClearing.value = true;
         try {
             yield props.managers.appPaymentsManager.clearSavedInfo(info, payment);
-            if (info || payment) {
+            if(info || payment) {
                 toastNew({
                     langPackKey: info && payment ? 'PrivacyPaymentsPaymentShippingCleared' : (info ? 'PrivacyPaymentsShippingInfoCleared' : 'PrivacyPaymentsPaymentInfoCleared')
                 });
@@ -206,11 +206,11 @@ function clearPayments() {
 }
 function deleteDrafts() {
     return __awaiter(this, void 0, void 0, function* () {
-        const [{ default: PopupElement }, { default: PopupPeer }] = yield Promise.all([
+        const [{default: PopupElement}, {default: PopupPeer}] = yield Promise.all([
             import('@components/popups'),
             import('@components/popups/peer')
         ]);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const popup = PopupElement.createPopup(PopupPeer, 'popup-delete-drafts', {
             buttons: [{
@@ -231,7 +231,7 @@ function deleteDrafts() {
 }
 watch(() => { var _a; return (_a = snapshot.value.passwordState) === null || _a === void 0 ? void 0 : _a.login_email_pattern; }, () => {
     var _a;
-    if (!loginEmailHost.value)
+    if(!loginEmailHost.value)
         return;
     const pattern = (_a = snapshot.value.passwordState) === null || _a === void 0 ? void 0 : _a.login_email_pattern;
     loginEmailHost.value.replaceChildren(pattern ? wrapEmailPattern(pattern) : '');
@@ -259,8 +259,8 @@ onMounted(() => {
         const key = convertKeyToInputKey(update.key._);
         void controller.refreshPrivacyRow(key);
     }, lifecycle, props.eventSource);
-    subscribeToRootScopeEvent('settings_updated', ({ key, value }) => {
-        if (key === 'settings.passcode.enabled')
+    subscribeToRootScopeEvent('settings_updated', ({key, value}) => {
+        if(key === 'settings.passcode.enabled')
             controller.setPasscodeEnabled(!!value);
     }, lifecycle, props.eventSource);
     void controller.load();
@@ -270,7 +270,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     props.tab.container.classList.remove('dont-u-dare-block-me', 'privacy-and-security-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :aria-busy="snapshot.loading")

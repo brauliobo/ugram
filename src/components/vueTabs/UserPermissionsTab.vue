@@ -1,33 +1,33 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 var _a, _b, _c, _d, _e, _f;
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
-import { handleChannelsTooMuch } from '@components/popups/channelsTooMuch';
+import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import confirmationPopup from '@components/confirmationPopup';
 import showDatePickerPopup from '@components/popups/datePicker';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import appImManager from '@lib/appImManager';
-import { formatDate, formatFullSentTime } from '@helpers/date';
+import {formatDate, formatFullSentTime} from '@helpers/date';
 import formatDuration from '@helpers/formatDuration';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { BANNED_RIGHTS_UNTIL_FOREVER } from '@lib/appManagers/constants';
-import { createUserPermissionsController } from '@components/vueTabs/userPermissionsModel';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
+import {createUserPermissionsController} from '@components/vueTabs/userPermissionsModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    actions: { type: Object, required: false },
-    myId: { type: Number, required: false },
-    onError: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    actions: {type: Object, required: false},
+    myId: {type: Number, required: false},
+    onError: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -62,7 +62,7 @@ function t(key) {
 }
 const userName = computed(() => {
     const user = snapshot.value.user;
-    if (!user)
+    if(!user)
         return '';
     return [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || String(user.id);
 });
@@ -71,7 +71,7 @@ const isBroadcast = computed(() => {
     return (chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && !!chat.pFlags.broadcast;
 });
 const adminCaptionKey = computed(() => {
-    if (!snapshot.value.canEdit)
+    if(!snapshot.value.canEdit)
         return 'EditAdminCantEdit';
     const addAdmins = snapshot.value.fields.find((field) => field.key === 'add_admins');
     return (addAdmins === null || addAdmins === void 0 ? void 0 : addAdmins.checked) ? 'Channel.Admin.AdminAccess' : 'Channel.Admin.AdminRestricted';
@@ -91,14 +91,14 @@ const durationOptions = computed(() => [{
     }]);
 const durationLabel = computed(() => {
     const duration = snapshot.value.duration;
-    if (duration === BANNED_RIGHTS_UNTIL_FOREVER)
+    if(duration === BANNED_RIGHTS_UNTIL_FOREVER)
         return t('UserPermissions.Duration.Forever');
     const standard = durationOptions.value.find((option) => option.value === duration);
-    return (standard === null || standard === void 0 ? void 0 : standard.label) || formatDate(new Date(duration * 1000), { withTime: true }).textContent || '';
+    return (standard === null || standard === void 0 ? void 0 : standard.label) || formatDate(new Date(duration * 1000), {withTime: true}).textContent || '';
 });
 const restrictedAtLabel = computed(() => {
     const restrictedBy = snapshot.value.restrictedBy;
-    if (!restrictedBy)
+    if(!restrictedBy)
         return '';
     return formatFullSentTime(restrictedBy.date).textContent || '';
 });
@@ -116,53 +116,53 @@ function confirm(kind) {
         var _a;
         const peerId = getUserPeerId();
         const chat = snapshot.value.chat;
-        if (kind === 'community-promote') {
+        if(kind === 'community-promote') {
             yield confirmationPopup({
                 titleLangKey: 'Community.PromoteAdmin',
                 descriptionLangKey: 'Community.PromoteAdminConfirm',
-                descriptionLangArgs: [yield wrapPeerTitle({ peerId })],
-                button: { langKey: 'Community.Promote' }
+                descriptionLangArgs: [yield wrapPeerTitle({peerId})],
+                button: {langKey: 'Community.Promote'}
             });
         }
-        else if (kind === 'community-dismiss') {
+        else if(kind === 'community-dismiss') {
             yield confirmationPopup({
                 titleLangKey: 'Community.RemoveAdmin',
                 descriptionLangKey: 'Community.RemoveAdminConfirm',
-                button: { langKey: 'Channel.Admin.Dismiss', isDanger: true }
+                button: {langKey: 'Channel.Admin.Dismiss', isDanger: true}
             });
         }
-        else if (kind === 'add-bot') {
+        else if(kind === 'add-bot') {
             const chatPayload = props.payload;
             yield confirmationPopup({
                 titleLangKey: 'AddBot',
                 descriptionLangKey: isBroadcast.value ? 'BotAddAsAdminChannelConfirm' : 'BotAddAsAdminGroupConfirm',
-                descriptionLangArgs: [yield wrapPeerTitle({ peerId: chatPayload.chatId.toPeerId(true) })],
-                button: { langKey: 'Add' }
+                descriptionLangArgs: [yield wrapPeerTitle({peerId: chatPayload.chatId.toPeerId(true)})],
+                button: {langKey: 'Add'}
             });
         }
-        else if (kind === 'guard-replace') {
+        else if(kind === 'guard-replace') {
             const currentGuardBotId = snapshot.value.guardBotId;
             yield confirmationPopup({
                 titleLangKey: 'GuardBotReplaceTitle',
                 descriptionLangKey: 'GuardBotReplaceText',
                 descriptionLangArgs: [
-                    yield wrapPeerTitle({ peerId: currentGuardBotId.toPeerId(false) }),
-                    yield wrapPeerTitle({ peerId })
+                    yield wrapPeerTitle({peerId: currentGuardBotId.toPeerId(false)}),
+                    yield wrapPeerTitle({peerId})
                 ],
                 button: {
                     langKey: 'GuardBotReplaceUse',
-                    langArgs: [yield wrapPeerTitle({ peerId })]
+                    langArgs: [yield wrapPeerTitle({peerId})]
                 },
                 peerId,
                 rejectWithReason: true
             });
         }
-        else if (kind === 'guard-enable') {
+        else if(kind === 'guard-enable') {
             yield confirmationPopup({
                 titleLangKey: isBroadcast.value ? 'ChannelSettingsJoinRequestChannel' : 'ChannelSettingsJoinRequest',
                 descriptionLangKey: isBroadcast.value ? 'GuardBotEnableSubscribersText' : 'GuardBotEnableMembersText',
-                descriptionLangArgs: [yield wrapPeerTitle({ peerId })],
-                button: { langKey: 'GuardBotEnable' },
+                descriptionLangArgs: [yield wrapPeerTitle({peerId})],
+                button: {langKey: 'GuardBotEnable'},
                 peerId,
                 rejectWithReason: true
             });
@@ -171,19 +171,19 @@ function confirm(kind) {
             yield confirmationPopup({
                 peerId: (_a = snapshot.value.chat) === null || _a === void 0 ? void 0 : _a.id.toPeerId(true),
                 descriptionLangKey: 'Permissions.RemoveFromGroup',
-                descriptionLangArgs: [yield wrapPeerTitle({ peerId })],
+                descriptionLangArgs: [yield wrapPeerTitle({peerId})],
                 titleLangKey: 'ChannelBlockUser',
-                button: { langKey: 'Remove', isDanger: true }
+                button: {langKey: 'Remove', isDanger: true}
             });
         }
     });
 }
-const actions = Object.assign(Object.assign({}, props.actions), { confirm: ((_b = props.actions) === null || _b === void 0 ? void 0 : _b.confirm) || confirm, limit: ((_c = props.actions) === null || _c === void 0 ? void 0 : _c.limit) || ((callback) => handleChannelsTooMuch(callback)), onPeerOpen: ((_d = props.actions) === null || _d === void 0 ? void 0 : _d.onPeerOpen) || ((peerId) => appImManager.setInnerPeer({ peerId })), setInnerPeer: ((_e = props.actions) === null || _e === void 0 ? void 0 : _e.setInnerPeer) || ((peerId) => appImManager.setInnerPeer({ peerId })), onError: ((_f = props.actions) === null || _f === void 0 ? void 0 : _f.onError) || ((error) => {
-        if (props.onError)
+const actions = Object.assign(Object.assign({}, props.actions), {confirm: ((_b = props.actions) === null || _b === void 0 ? void 0 : _b.confirm) || confirm, limit: ((_c = props.actions) === null || _c === void 0 ? void 0 : _c.limit) || ((callback) => handleChannelsTooMuch(callback)), onPeerOpen: ((_d = props.actions) === null || _d === void 0 ? void 0 : _d.onPeerOpen) || ((peerId) => appImManager.setInnerPeer({peerId})), setInnerPeer: ((_e = props.actions) === null || _e === void 0 ? void 0 : _e.setInnerPeer) || ((peerId) => appImManager.setInnerPeer({peerId})), onError: ((_f = props.actions) === null || _f === void 0 ? void 0 : _f.onError) || ((error) => {
+        if(props.onError)
             props.onError(error);
         else
             console.error('user permissions error', error);
-    }) });
+    })});
 const controller = createUserPermissionsController({
     tab: props.tab,
     payload: props.payload,
@@ -192,7 +192,7 @@ const controller = createUserPermissionsController({
     myId: props.myId
 });
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     const active = snapshot.value.hasChanges || alwaysShowSave;
     saveButton.classList.toggle('appear-zoom--active', active);
@@ -203,20 +203,20 @@ function save() {
         try {
             yield controller.save();
         }
-        catch (_a) { }
+        catch(_a) { }
     });
 }
 function onFieldChange(field, event) {
     controller.setField(field.key, event.target.checked);
 }
 function onFieldRowClick(field) {
-    if (field.isParent && !field.disabled) {
+    if(field.isParent && !field.disabled) {
         controller.setField(field.key, !field.checked);
     }
 }
 function onDurationChange(event) {
     const duration = Number(event.target.value);
-    if (duration) {
+    if(duration) {
         controller.setDuration(duration);
     }
     else {
@@ -234,7 +234,7 @@ function setCustomDuration() {
 function openRestrictedBy() {
     var _a, _b;
     const peerId = (_a = snapshot.value.restrictedBy) === null || _a === void 0 ? void 0 : _a.peerId;
-    if (peerId)
+    if(peerId)
         (_b = actions.onPeerOpen) === null || _b === void 0 ? void 0 : _b.call(actions, peerId);
 }
 function onRankInput(event) {
@@ -251,19 +251,19 @@ function runAction(action) {
         try {
             yield action();
         }
-        catch (_a) { }
+        catch(_a) { }
     });
 }
 function confirmOnClose() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!snapshot.value.hasChanges || snapshot.value.isSaving)
+        if(!snapshot.value.hasChanges || snapshot.value.isSaving)
             return;
         try {
             yield confirmationPopup({
-                button: { langKey: 'Save' },
+                button: {langKey: 'Save'},
                 buttons: [
-                    { langKey: 'Save' },
-                    { isCancel: true, langKey: 'Discard' }
+                    {langKey: 'Save'},
+                    {isCancel: true, langKey: 'Discard'}
                 ],
                 titleLangKey: 'UnsavedChanges',
                 descriptionLangKey: 'UnsavedChangesDescription',
@@ -271,8 +271,8 @@ function confirmOnClose() {
             });
             yield controller.save();
         }
-        catch (reason) {
-            if (reason !== 'canceled')
+        catch(reason) {
+            if(reason !== 'canceled')
                 throw reason;
         }
     });
@@ -283,13 +283,13 @@ watch(() => [
     snapshot.value.isSaving,
     snapshot.value.canEdit,
     languageVersion.value
-], updateSaveButton, { immediate: true });
+], updateSaveButton, {immediate: true});
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
 onMounted(() => {
     props.tab.container.classList.add('edit-peer-container', 'user-permissions-container');
-    saveButton = ButtonIcon('check primary appear-zoom', { noRipple: true });
+    saveButton = ButtonIcon('check primary appear-zoom', {noRipple: true});
     saveButton.dataset.testid = 'user-permissions-save';
     saveButton.setAttribute('aria-label', t('Save'));
     saveButton.addEventListener('click', () => void save());
@@ -306,7 +306,8 @@ onBeforeUnmount(() => {
     saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
     props.tab.container.classList.remove('edit-peer-container', 'user-permissions-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.user-permissions-tab(

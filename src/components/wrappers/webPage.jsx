@@ -1,8 +1,8 @@
-import { getDirection } from '@helpers/dom/setInnerHTML';
+import {getDirection} from '@helpers/dom/setInnerHTML';
 import classNames from '@helpers/string/classNames';
-import { IconTsx } from '@components/iconTsx';
-import { Ripple } from '@components/rippleTsx';
-import { Dynamic } from 'solid-js/web';
+import {IconTsx} from '@components/iconTsx';
+import {Ripple} from '@components/rippleTsx';
+import {Dynamic} from 'solid-js/web';
 const className = 'webpage';
 function WebPageFooter(props) {
     return (props === null || props === void 0 ? void 0 : props.content) && (<div dir={getDirection()} class={classNames(`${className}-footer`, props.link && 'is-link', props.text && 'is-text', !props.text && 'is-button')} ref={props.ref}>
@@ -33,12 +33,12 @@ function WebPageText(props) {
     </div>);
 }
 function WebPageMedia(props) {
-    if (!props) {
+    if(!props) {
         return;
     }
     const _className = `${className}-preview`;
     const withDocument = props.hasDocument && `${_className}-with-document`;
-    if (props.content) {
+    if(props.content) {
         props.content.classList.add(...[_className, withDocument].filter(Boolean));
     }
     return (<div class={`${className}-preview-resizer`}>
@@ -65,7 +65,7 @@ export default function WebPageBox(props) {
     const ret = (<Dynamic component={props.clickable ? 'a' : 'div'} ref={props.ref} class={classNames(className, 'quote-like', props.clickable && 'quote-like-hoverable', ((_d = props.media) === null || _d === void 0 ? void 0 : _d.photoSize) && `has-${props.media.photoSize}-photo`)}>
       {quote}
     </Dynamic>);
-    if (!props.clickable) {
+    if(!props.clickable) {
         return ret;
     }
     return (<Ripple>{ret}</Ripple>);

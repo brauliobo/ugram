@@ -1,17 +1,17 @@
-<script setup>import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { getIconContent } from '@components/icon';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {getIconContent} from '@components/icon';
 import ripple from '@components/ripple';
-import { getMiddleware } from '@helpers/middleware';
+import {getMiddleware} from '@helpers/middleware';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import FolderAnimatedIcon from '@components/sidebarLeft/foldersSidebarContent/FolderAnimatedIcon.vue';
-import { getFolderItemState } from '@components/sidebarLeft/foldersSidebarContent/folderItemModel';
+import {getFolderItemState} from '@components/sidebarLeft/foldersSidebarContent/folderItemModel';
 const props = defineProps({
-    item: { type: Object, required: false },
-    icon: { type: null, required: false },
-    notifications: { type: Object, required: false },
-    selectedFolderId: { type: Number, required: false }
+    item: {type: Object, required: false},
+    icon: {type: null, required: false},
+    notifications: {type: Object, required: false},
+    selectedFolderId: {type: Number, required: false}
 });
-const emit = defineEmits(["click", "element-mounted"]);
+const emit = defineEmits(['click', 'element-mounted']);
 const rootElement = ref();
 const titleElement = ref();
 const iconFailed = ref(false);
@@ -19,7 +19,7 @@ const titleMiddleware = getMiddleware();
 let rippleDispose;
 const itemState = computed(() => {
     var _a;
-    return getFolderItemState(props.item || { id: -1, notifications: props.notifications }, (_a = props.selectedFolderId) !== null && _a !== void 0 ? _a : -1);
+    return getFolderItemState(props.item || {id: -1, notifications: props.notifications}, (_a = props.selectedFolderId) !== null && _a !== void 0 ? _a : -1);
 });
 const notifications = computed(() => { var _a; return ((_a = props.item) === null || _a === void 0 ? void 0 : _a.notifications) || props.notifications; });
 const icon = computed(() => { var _a; return ((_a = props.item) === null || _a === void 0 ? void 0 : _a.icon) || props.icon || 'round_chats_filled'; });
@@ -29,34 +29,34 @@ const hasTitle = computed(() => { var _a, _b; return !!(((_a = props.item) === n
 const iconContent = computed(() => getIconContent(icon.value));
 function renderTitle() {
     var _a, _b;
-    if (!titleElement.value)
+    if(!titleElement.value)
         return;
     titleMiddleware.clean();
     titleElement.value.replaceChildren();
-    if ((_a = props.item) === null || _a === void 0 ? void 0 : _a.name) {
+    if((_a = props.item) === null || _a === void 0 ? void 0 : _a.name) {
         titleElement.value.textContent = props.item.name;
         return;
     }
-    if ((_b = props.item) === null || _b === void 0 ? void 0 : _b.title) {
-        titleElement.value.append(wrapFolderTitle(props.item.title, titleMiddleware.get(), true, { textColor: itemState.value.iconColor }));
+    if((_b = props.item) === null || _b === void 0 ? void 0 : _b.title) {
+        titleElement.value.append(wrapFolderTitle(props.item.title, titleMiddleware.get(), true, {textColor: itemState.value.iconColor}));
     }
 }
 function handleClick() {
     emit('click');
 }
 function handleKeydown(event) {
-    if (event.key !== 'Enter' && event.key !== ' ')
+    if(event.key !== 'Enter' && event.key !== ' ')
         return;
     event.preventDefault();
     handleClick();
 }
-watch(() => { var _a, _b; return [(_a = props.item) === null || _a === void 0 ? void 0 : _a.name, (_b = props.item) === null || _b === void 0 ? void 0 : _b.title, props.selectedFolderId]; }, renderTitle, { immediate: true, deep: true });
+watch(() => { var _a, _b; return [(_a = props.item) === null || _a === void 0 ? void 0 : _a.name, (_b = props.item) === null || _b === void 0 ? void 0 : _b.title, props.selectedFolderId]; }, renderTitle, {immediate: true, deep: true});
 watch(() => { var _a, _b; return [(_a = props.item) === null || _a === void 0 ? void 0 : _a.iconDocId, (_b = props.item) === null || _b === void 0 ? void 0 : _b.emojiIcon]; }, () => {
     iconFailed.value = false;
 });
 onMounted(() => {
     var _a;
-    if (rootElement.value) {
+    if(rootElement.value) {
         rippleDispose = (_a = ripple(rootElement.value)) === null || _a === void 0 ? void 0 : _a.dispose;
         emit('element-mounted', rootElement.value);
     }
@@ -67,7 +67,8 @@ onBeforeUnmount(() => {
 });
 onMounted(() => {
     renderTitle();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.folders-sidebar__folder-item(

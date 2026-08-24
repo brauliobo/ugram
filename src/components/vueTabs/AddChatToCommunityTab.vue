@@ -1,22 +1,22 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { createCommunityCandidatesController } from '@components/vueTabs/communityManagementModel';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {createCommunityCandidatesController} from '@components/vueTabs/communityManagementModel';
 import styles from '@components/communities/addChatToCommunity.module.scss';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    bridge: { type: Object, required: true },
-    navigation: { type: Object, required: true }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    bridge: {type: Object, required: true},
+    navigation: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -71,7 +71,7 @@ onMounted(() => {
         sectionNameLangPackKey: 'FilterChats',
         getMoreCustom: (query, middleware) => __awaiter(void 0, void 0, void 0, function* () {
             yield controller.load();
-            if (!middleware())
+            if(!middleware())
                 return;
             return {
                 result: controller.getPeerIds(query),
@@ -84,7 +84,7 @@ onMounted(() => {
         }
     });
     selector.section.container.classList.add(styles.listSection);
-    if (actionsHost.value)
+    if(actionsHost.value)
         selector.scrollable.prepend(actionsHost.value);
     selector.checkForTriggers();
     void controller.load().catch((error) => console.error('load community candidates error', error));
@@ -93,7 +93,8 @@ onBeforeUnmount(() => {
     selector === null || selector === void 0 ? void 0 : selector.container.remove();
     controller === null || controller === void 0 ? void 0 : controller.dispose();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.community-add-chat-tab(data-testid="community-add-chat-tab" :data-ready="!!selector ? 'true' : 'false'")

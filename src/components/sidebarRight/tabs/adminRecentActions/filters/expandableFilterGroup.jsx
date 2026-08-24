@@ -1,10 +1,10 @@
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import ripple from '@components/ripple';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/filters/expandableFilterGroup.module.scss';
-import { keepMe } from '@helpers/keepMe';
-import { HeightTransition } from '@helpers/solid/heightTransition';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import {keepMe} from '@helpers/keepMe';
+import {HeightTransition} from '@helpers/solid/heightTransition';
+import {createMemo, createSignal, For, Show} from 'solid-js';
 keepMe(ripple);
 export const ExpandableFilterGroup = (props) => {
     const [isExpanded, setIsExpanded] = createSignal(false);
@@ -24,7 +24,7 @@ export const ExpandableFilterGroup = (props) => {
           {props.mainLabel}
           <div class={styles.Count}>
             {props.checkedCount}/{props.items.length}
-            <IconTsx class={styles.CountArrow} classList={{ [styles.toggled]: isExpanded() }} icon='arrowhead'/>
+            <IconTsx class={styles.CountArrow} classList={{[styles.toggled]: isExpanded()}} icon='arrowhead'/>
           </div>
         </div>
       </div>

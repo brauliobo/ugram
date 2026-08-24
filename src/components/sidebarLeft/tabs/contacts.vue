@@ -1,19 +1,19 @@
-<script setup>import { onBeforeUnmount, onMounted, ref } from 'vue';
+<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import appDialogsManager from '@lib/appDialogsManager';
 import InputSearchElement from '@components/inputSearch';
 import SortedUserList from '@components/sortedUserList';
 import ButtonCorner from '@components/buttonCorner';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import showCreateContactPopup from '@components/popups/createContact';
-import { getMiddleware } from '@helpers/middleware';
-import { IS_MOBILE } from '@environment/userAgent';
-import { canFocus } from '@helpers/dom/canFocus';
+import {getMiddleware} from '@helpers/middleware';
+import {IS_MOBILE} from '@environment/userAgent';
+import {canFocus} from '@helpers/dom/canFocus';
 import windowSize from '@helpers/windowSize';
 import rootScope from '@lib/rootScope';
-import { createManagerAccess } from '@/vue/adapters';
-import { createContactsController } from '@components/sidebarLeft/tabs/contactsController';
+import {createManagerAccess} from '@/vue/adapters';
+import {createContactsController} from '@components/sidebarLeft/tabs/contactsController';
 const props = defineProps({
-    tab: { type: Object, required: true }
+    tab: {type: Object, required: true}
 });
 const listHost = ref();
 const middlewareHelper = getMiddleware();
@@ -59,9 +59,9 @@ const controller = createContactsController({
 });
 onMounted(() => {
     props.tab.container.id = 'contacts-container';
-    addButton = ButtonCorner({ icon: 'add', className: 'is-visible' });
+    addButton = ButtonCorner({icon: 'add', className: 'is-visible'});
     props.tab.content.append(addButton);
-    attachClickEvent(addButton, () => showCreateContactPopup(), { listenerSetter: props.tab.listenerSetter });
+    attachClickEvent(addButton, () => showCreateContactPopup(), {listenerSetter: props.tab.listenerSetter});
     inputSearch = new InputSearchElement({
         placeholder: 'Search',
         onChange: (value) => void controller.open(value)
@@ -69,7 +69,7 @@ onMounted(() => {
     props.tab.title.replaceWith(inputSearch.container);
     props.tab.scrollable.onScrolledBottom = controller.loadMore;
     void controller.open();
-    if (!IS_MOBILE && canFocus(true)) {
+    if(!IS_MOBILE && canFocus(true)) {
         inputSearch.input.focus();
     }
 });
@@ -79,7 +79,8 @@ onBeforeUnmount(() => {
     inputSearch === null || inputSearch === void 0 ? void 0 : inputSearch.remove();
     addButton === null || addButton === void 0 ? void 0 : addButton.remove();
     middlewareHelper.clean();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.contacts-tab(data-testid="contacts-tab")

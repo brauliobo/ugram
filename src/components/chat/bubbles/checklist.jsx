@@ -1,28 +1,28 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
-import { createStore, reconcile } from 'solid-js/store';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {createEffect, createMemo, createSignal, For, on, Show} from 'solid-js';
+import {createStore, reconcile} from 'solid-js/store';
+import {I18nTsx} from '@helpers/solid/i18n';
 import styles from '@components/chat/bubbles/checklist.module.scss';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import rootScope from '@lib/rootScope';
-import { AvatarNewTsx } from '@components/avatarNew';
+import {AvatarNewTsx} from '@components/avatarNew';
 import classNames from '@helpers/string/classNames';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
-import { IconTsx } from '@components/iconTsx';
-import { wrapEmojiTextWithEntities } from '@lib/richTextProcessor/wrapEmojiText';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
+import {IconTsx} from '@components/iconTsx';
+import {wrapEmojiTextWithEntities} from '@lib/richTextProcessor/wrapEmojiText';
 import PopupPremium from '@components/popups/premium';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { ConfettiContainer } from '@components/confetti';
+import {ConfettiContainer} from '@components/confetti';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 export function ChecklistBubble(props) {
     var _a, _b;
@@ -34,7 +34,7 @@ export function ChecklistBubble(props) {
     const completionsById = createMemo(() => {
         var _a;
         const results = {};
-        for (const item of (_a = checklist.completions) !== null && _a !== void 0 ? _a : []) {
+        for(const item of (_a = checklist.completions) !== null && _a !== void 0 ? _a : []) {
             results[item.id] = item;
         }
         return results;
@@ -43,7 +43,7 @@ export function ChecklistBubble(props) {
         return checklist.todo.list.every((item) => completionsById()[item.id]);
     });
     createEffect(on(isFullyCompleted, (value, prev) => {
-        if (value && !prev) {
+        if(value && !prev) {
             confetti.create({
                 mode: 'poppers',
                 size: 4,
@@ -51,27 +51,27 @@ export function ChecklistBubble(props) {
                 count: 50
             });
         }
-    }, { defer: true }));
+    }, {defer: true}));
     const isGroupChecklist = checklist.todo.pFlags.others_can_complete;
     const isReadonly = props.message.fwd_from || !props.out && !isGroupChecklist;
     function handleClick(id) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (props.message.fwd_from) {
+            if(props.message.fwd_from) {
                 toastNew({
                     langPackKey: 'ChecklistReadonlyForwarded'
                 });
                 return;
             }
-            if (isReadonly) {
+            if(isReadonly) {
                 toastNew({
                     langPackKey: 'ChecklistReadonlyPersonal',
                     langPackArguments: [
-                        yield wrapPeerTitle({ peerId: props.message.fromId })
+                        yield wrapPeerTitle({peerId: props.message.fromId})
                     ]
                 });
                 return;
             }
-            if (!rootScope.premium) {
+            if(!rootScope.premium) {
                 PopupPremium.show();
                 return;
             }
@@ -96,7 +96,7 @@ export function ChecklistBubble(props) {
             const [completedById, setCompletedById] = createSignal(0);
             createEffect(() => {
                 const completion = completionsById()[item.id];
-                if (completion) {
+                if(completion) {
                     setCompletedById(getPeerId(completion.completed_by));
                 }
             });

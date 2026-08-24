@@ -1,11 +1,11 @@
-<script setup>import { computed, onBeforeUnmount, ref } from 'vue';
+<script setup>import {computed, onBeforeUnmount, ref} from 'vue';
 import AutoDeleteDurationWheel from '@components/vueTabs/AutoDeleteDurationWheel.vue';
-import { createCustomAutoDeleteOptions, getAutoDeleteOptionLabel } from '@components/vueTabs/autoDeleteMessagesModel';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import {createCustomAutoDeleteOptions, getAutoDeleteOptionLabel} from '@components/vueTabs/autoDeleteMessagesModel';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
-    initialPeriod: { type: Number, required: true },
-    descriptionLangKey: { type: null, required: true },
-    onChange: { type: Function, required: true }
+    initialPeriod: {type: Number, required: true},
+    descriptionLangKey: {type: null, required: true},
+    onChange: {type: Function, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -32,7 +32,8 @@ function onWheelChange(value) {
     period.value = value;
     props.onChange(value);
 }
-onBeforeUnmount(() => lifecycle.dispose());</script>
+onBeforeUnmount(() => lifecycle.dispose());
+</script>
 
 <template lang="pug">
 div.auto-delete-custom-time-content(data-testid="auto-delete-custom-time-content")

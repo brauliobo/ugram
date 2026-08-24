@@ -1,7 +1,7 @@
-import { createEffect, on } from 'solid-js';
+import {createEffect, on} from 'solid-js';
 import I18n from '@lib/langPack';
-import { attachClassName } from '@helpers/solid/classname';
-import { resolveElements } from '@solid-primitives/refs';
+import {attachClassName} from '@helpers/solid/classname';
+import {resolveElements} from '@solid-primitives/refs';
 export function I18nTsx(props) {
     const argsEls = resolveElements(() => props.args, it => it instanceof Node || typeof it === 'string');
     const args = () => argsEls.toArray();
@@ -11,7 +11,7 @@ export function I18nTsx(props) {
     });
     attachClassName(el.element, () => props.class);
     createEffect(on(() => [props.key, args()], ([key, args], _prev) => {
-        el.update({ key, args });
-    }, { defer: true }));
+        el.update({key, args});
+    }, {defer: true}));
     return el.element;
 }

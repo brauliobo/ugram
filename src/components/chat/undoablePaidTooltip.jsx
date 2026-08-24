@@ -1,10 +1,10 @@
-import { createEffect, createRoot, createSignal, onCleanup } from 'solid-js';
-import { SEND_PAID_WITH_STARS_DELAY } from '@appManagers/constants';
-import I18n, { i18n } from '@lib/langPack';
+import {createEffect, createRoot, createSignal, onCleanup} from 'solid-js';
+import {SEND_PAID_WITH_STARS_DELAY} from '@appManagers/constants';
+import I18n, {i18n} from '@lib/langPack';
 import classNames from '@helpers/string/classNames';
 import eachSecond from '@helpers/eachSecond';
-import { animate } from '@helpers/animation';
-import { AnimatedCounter } from '@components/animatedCounter';
+import {animate} from '@helpers/animation';
+import {AnimatedCounter} from '@components/animatedCounter';
 import showChatToast from '@components/chat/chatToast';
 export const paidReactionLangKeys = {
     titleKey: 'PaidReaction.Sent',
@@ -18,14 +18,14 @@ export default function showUndoablePaidTooltip(props) {
     createRoot((dispose) => {
         const [secondsLeft, setSecondsLeft] = createSignal();
         const [progressCircumference, setProgressCircumference] = createSignal();
-        const title = new I18n.IntlElement({ key: props.titleKey });
-        const subtitle = new I18n.IntlElement({ key: props.subtitleKey });
+        const title = new I18n.IntlElement({key: props.titleKey});
+        const subtitle = new I18n.IntlElement({key: props.subtitleKey});
         createEffect(() => {
-            title.compareAndUpdate({ args: [props.titleCount()] });
-            subtitle.compareAndUpdate({ args: [props.subtitleCount()] });
+            title.compareAndUpdate({args: [props.titleCount()]});
+            subtitle.compareAndUpdate({args: [props.subtitleCount()]});
         });
         createEffect(() => {
-            if (!(!!props.sendTime())) {
+            if(!(!!props.sendTime())) {
                 dispose();
                 hide();
             }
@@ -48,9 +48,9 @@ export default function showUndoablePaidTooltip(props) {
         const size = 24;
         const radius = 10;
         const circumference = radius * 2 * Math.PI;
-        const countdown = new AnimatedCounter({ reverse: false });
+        const countdown = new AnimatedCounter({reverse: false});
         createEffect(() => countdown.setCount(secondsLeft()));
-        const { hide } = showChatToast({
+        const {hide} = showChatToast({
             animation: 'fade',
             // the undo countdown outlives a chat switch — the send can still be aborted
             closeOnPeerChange: false,

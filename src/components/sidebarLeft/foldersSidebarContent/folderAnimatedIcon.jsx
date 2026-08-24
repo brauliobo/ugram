@@ -1,6 +1,6 @@
 import EmojiDocumentIcon from '@components/emojiDocumentIcon';
 import wrapSingleEmoji from '@lib/richTextProcessor/wrapSingleEmoji';
-import { Match, onMount, Switch } from 'solid-js';
+import {Match, onMount, Switch} from 'solid-js';
 export default function FolderAnimatedIcon(props) {
     const Fallback = () => {
         onMount(() => { var _a; return (_a = props.onFail) === null || _a === void 0 ? void 0 : _a.call(props); });

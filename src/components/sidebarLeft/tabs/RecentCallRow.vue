@@ -1,21 +1,21 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { avatarNew } from '@components/avatarNew';
-import { getMiddleware } from '@helpers/middleware';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {avatarNew} from '@components/avatarNew';
+import {getMiddleware} from '@helpers/middleware';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import CallIcon from '@components/sidebarLeft/tabs/CallIcon.vue';
-import { getCallPeerId, getCallPresentation } from '@components/sidebarLeft/tabs/callsModel';
+import {getCallPeerId, getCallPresentation} from '@components/sidebarLeft/tabs/callsModel';
 const props = defineProps({
-    message: { type: Object, required: true },
-    onRedial: { type: Function, required: true }
+    message: {type: Object, required: true},
+    onRedial: {type: Function, required: true}
 });
 const title = ref('');
 const avatarHost = ref();
@@ -25,13 +25,14 @@ let avatar;
 onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     const peerId = getCallPeerId(props.message);
-    title.value = yield getPeerTitle({ peerId, plainText: true });
-    avatar = avatarNew({ peerId, size: 48, middleware: middleware.get() });
+    title.value = yield getPeerTitle({peerId, plainText: true});
+    avatar = avatarNew({peerId, size: 48, middleware: middleware.get()});
     (_a = avatarHost.value) === null || _a === void 0 ? void 0 : _a.append(avatar.node);
 }));
 onBeforeUnmount(() => {
     middleware.destroy();
-});</script>
+});
+</script>
 
 <template lang="pug">
 button.calls-row(type="button" data-testid="call-row" @click="props.onRedial(props.message)")

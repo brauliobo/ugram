@@ -1,22 +1,22 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import I18n, { i18n, join, joinElementsWith } from '@lib/langPack';
+import I18n, {i18n, join, joinElementsWith} from '@lib/langPack';
 import Section from '@components/section';
-import { SliderSuperTabEventable } from '@components/sliderTab';
-import { For, render } from 'solid-js/web';
-import { Show, createEffect, createRoot, createSignal, onMount } from 'solid-js';
+import {SliderSuperTabEventable} from '@components/sliderTab';
+import {For, render} from 'solid-js/web';
+import {Show, createEffect, createRoot, createSignal, onMount} from 'solid-js';
 import formatNumber from '@helpers/number/formatNumber';
-import { FontFamily } from '@config/font';
+import {FontFamily} from '@config/font';
 import rootScope from '@lib/rootScope';
 import customProperties from '@helpers/dom/customProperties';
-import { hexToRgb, mixColors } from '@helpers/color';
+import {hexToRgb, mixColors} from '@helpers/color';
 import emptyPlaceholder from '@components/emptyPlaceholder';
 import deferredPromise from '@helpers/cancellablePromise';
 import liteMode from '@helpers/liteMode';
@@ -24,11 +24,11 @@ import classNames from '@helpers/string/classNames';
 import Icon from '@components/icon';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import Row from '@components/row';
-import { wrapReplyDivAndCaption } from '@components/chat/replyContainer';
-import { formatFullSentTime } from '@helpers/date';
+import {wrapReplyDivAndCaption} from '@components/chat/replyContainer';
+import {formatFullSentTime} from '@helpers/date';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
-import { wrapStoryMedia } from '@components/stories/preview';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {wrapStoryMedia} from '@components/stories/preview';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import appDialogsManager from '@lib/appDialogsManager';
 import Button from '@components/buttonTsx';
@@ -37,9 +37,9 @@ import assumeType from '@helpers/assumeType';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import appImManager from '@lib/appImManager';
-import { createStoriesViewerWithPeer } from '@components/stories/viewer';
+import {createStoriesViewerWithPeer} from '@components/stories/viewer';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { avatarNew } from '@components/avatarNew';
+import {avatarNew} from '@components/avatarNew';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 const CHANNEL_GRAPHS_TITLES = {
     growth_graph: 'GrowthChartTitle',
@@ -78,15 +78,15 @@ const POLL_GRAPH_TITLES = {
     votes_graph: 'PollStats.Votes'
 };
 const getStatisticsErrorText = (error) => {
-    if (typeof (error) === 'string')
+    if(typeof (error) === 'string')
         return error;
-    if (!error || typeof (error) !== 'object')
+    if(!error || typeof (error) !== 'object')
         return;
     const apiErrorType = error.type;
-    if (apiErrorType)
+    if(apiErrorType)
         return apiErrorType;
     const message = error.message;
-    if (typeof (message) === 'string')
+    if(typeof (message) === 'string')
         return message;
 };
 const CHANNEL_OVERVIEW_ITEMS = {
@@ -131,18 +131,18 @@ export const makeAbsStats = (value, approximate) => {
     };
 };
 export const createLoadableList = (props = {}) => {
-    return createSignal(Object.assign({ rendered: [], values: [], left: 0, count: 0 }, props), { equals: false });
+    return createSignal(Object.assign({rendered: [], values: [], left: 0, count: 0}, props), {equals: false});
 };
 export const MoreButton = (props) => {
     return (<Button text={props.key || 'PollResults.LoadMore'} textArgs={[props.count]} onClick={(e) => props.callback(e)} class="btn btn-primary btn-transparent primary" icon="down"/>);
 };
-const StatisticsOverviewItem = ({ value, title, includeZeroValue, describePercentage }) => {
+const StatisticsOverviewItem = ({value, title, includeZeroValue, describePercentage}) => {
     const isPercentage = value._ === 'statsPercentValue';
     let v;
-    if (isPercentage) {
+    if(isPercentage) {
         const n = (value.part / value.total * 100).toFixed(2);
         v = `${n}%`;
-        if (describePercentage) {
+        if(describePercentage) {
             v = (<>
           {`≈${value.part} `}
           <span class="statistics-overview-item-value-description">
@@ -153,13 +153,13 @@ const StatisticsOverviewItem = ({ value, title, includeZeroValue, describePercen
     }
     else {
         v = formatNumber(value.current, 1);
-        if (value.approximate) {
+        if(value.approximate) {
             v = '≈' + v;
         }
-        if (!value.current && !value.previous && !includeZeroValue) {
+        if(!value.current && !value.previous && !includeZeroValue) {
             return;
         }
-        if (value.current !== value.previous && value.previous) {
+        if(value.current !== value.previous && value.previous) {
             const diff = value.current - value.previous;
             const absDiff = Math.abs(diff);
             const vv = `${diff > 0 ? '+' : '-'}${formatNumber(absDiff, 1)}`;
@@ -193,7 +193,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         this.renderPeer = (peer) => __awaiter(this, void 0, void 0, function* () {
             const peerId = peer._ === 'message' ? peer.peerId : peer.user_id.toPeerId(false);
             const loadPromises = [];
-            const { dom } = appDialogsManager.addDialogNew({
+            const {dom} = appDialogsManager.addDialogNew({
                 peerId: peerId,
                 container: false,
                 rippleEnabled: true,
@@ -205,20 +205,20 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 meAsSaved: false
             });
             let toJoin;
-            if (peer._ === 'message') {
+            if(peer._ === 'message') {
                 toJoin = [
                     yield getChatMembersString(peerId.toChatId()),
                     i18n('Views', [formatNumber(peer.views, 1)])
                 ];
                 dom.listEl.dataset.mid = '' + peer.mid;
             }
-            else if (peer._ === 'statsGroupTopPoster') {
+            else if(peer._ === 'statsGroupTopPoster') {
                 toJoin = [
                     peer.messages && i18n('messages', [peer.messages]),
                     peer.avg_chars && i18n('CharactersPerMessage', [i18n('Characters', [peer.avg_chars])])
                 ];
             }
-            else if (peer._ === 'statsGroupTopAdmin') {
+            else if(peer._ === 'statsGroupTopAdmin') {
                 toJoin = [
                     peer.deleted && i18n('Deletions', [peer.deleted]),
                     peer.banned && i18n('Bans', [peer.banned]),
@@ -231,14 +231,14 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 ];
             }
             toJoin = toJoin.filter(Boolean);
-            if (toJoin.length) {
+            if(toJoin.length) {
                 dom.lastMessageSpan.replaceChildren(...join(toJoin, false));
             }
             yield Promise.all(loadPromises);
-            return { container: dom.listEl, peerId };
+            return {container: dom.listEl, peerId};
         });
         this.renderPublicForward = (publicForward) => __awaiter(this, void 0, void 0, function* () {
-            if (publicForward._ === 'publicForwardMessage') {
+            if(publicForward._ === 'publicForwardMessage') {
                 const message = publicForward.message;
                 return this.renderRecentPost({
                     _: 'postInteractionCountersMessage',
@@ -249,7 +249,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 }, message.peerId, message);
             }
             const storyItem = publicForward.story;
-            if (!storyItem) {
+            if(!storyItem) {
                 return;
             }
             const storyViews = storyItem.views;
@@ -266,7 +266,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         this.openPromise.resolve();
     }
     _construct(recentPosts, topPosters, topAdmins, topInviters, publicForwards, currentPost) {
-        const dateElement = new I18n.IntlDateElement({ options: {} });
+        const dateElement = new I18n.IntlDateElement({options: {}});
         const getLabelDate = (value, options = {}) => {
             var _a, _b;
             (_a = options.displayYear) !== null && _a !== void 0 ? _a : (options.displayYear = true);
@@ -336,18 +336,18 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 dcId: (_a = this.graphDcIds.get(key)) !== null && _a !== void 0 ? _a : this.dcId
             };
         }).filter(Boolean);
-        const renderGraph = ({ statsGraph, title, percentage, dcId }) => {
+        const renderGraph = ({statsGraph, title, percentage, dcId}) => {
             onMount(() => {
                 let data = JSON.parse(statsGraph.json.data);
                 // console.log('data', JSON.parse(statsGraph.json.data));
                 const prepareData = (data, percentage) => {
-                    for (const i in data.colors) {
+                    for(const i in data.colors) {
                         const color = data.colors[i];
                         data.colors[i] = extractColor(color);
                     }
-                    if (percentage)
-                        for (const i in data.types) {
-                            if (data.types[i] === 'bar') {
+                    if(percentage)
+                        for(const i in data.types) {
+                            if(data.types[i] === 'bar') {
                                 data.types[i] = 'area';
                             }
                         }
@@ -362,14 +362,14 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 const zoomToken = statsGraph.zoom_token;
                 const tChart = _TChart.render({
                     container,
-                    data: Object.assign(Object.assign(Object.assign({}, data), addOptions), { x_on_zoom: zoomToken ? (x) => __awaiter(this, void 0, void 0, function* () {
+                    data: Object.assign(Object.assign(Object.assign({}, data), addOptions), {x_on_zoom: zoomToken ? (x) => __awaiter(this, void 0, void 0, function* () {
                             const statsGraph = yield this.managers.appStatisticsManager.loadAsyncGraph(zoomToken, x, dcId);
-                            if (statsGraph._ === 'statsGraphError') {
+                            if(statsGraph._ === 'statsGraphError') {
                                 return;
                             }
                             // console.log('zoom data', JSON.parse((statsGraph as StatsGraph.statsGraph).json.data));
                             return Object.assign(Object.assign({}, prepareData(JSON.parse(statsGraph.json.data), percentage)), addOptions);
-                        }) : undefined }),
+                        }) : undefined}),
                     settings: {
                         darkMode: themeController.isNight(),
                         ALL_LABEL: I18n.format('Chart.Tooltip.All', true),
@@ -452,20 +452,20 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         </Section>}
         <For each={graphs}>{renderGraph}</For>
         {recentPosts.length && <Section ref={postsContainer} name="RecentPosts">
-          {recentPosts.map(({ container }) => container)}
+          {recentPosts.map(({container}) => container)}
         </Section>}
         <For each={[topPosters, topAdmins, topInviters]}>{(topPeers, idx) => {
-                if (!topPeers.length) {
+                if(!topPeers.length) {
                     return;
                 }
                 topPeers = topPeers.slice();
                 const chatlist = appDialogsManager.createChatList();
-                chatlist.append(...topPeers.splice(0, 10).map(({ container }) => container));
+                chatlist.append(...topPeers.splice(0, 10).map(({container}) => container));
                 const [moreButton, setMoreButton] = createSignal(topPeers.length && MoreButton({
                     count: topPeers.length,
                     callback: () => {
                         setMoreButton(undefined);
-                        chatlist.append(...topPeers.map(({ container }) => container));
+                        chatlist.append(...topPeers.map(({container}) => container));
                     }
                 }));
                 return (<Section name={topPeersTitles[idx()]} nameRight={period && formatDateRange(period.min_date, period.max_date)}>
@@ -479,7 +479,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                         list: el,
                         onFound: (target) => {
                             const storyId = target.dataset.storyId;
-                            if (storyId) {
+                            if(storyId) {
                                 createStoriesViewerWithPeer({
                                     target: () => target.querySelector('.avatar'),
                                     peerId: target.dataset.peerId.toPeerId(),
@@ -500,9 +500,9 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
           </Show>
         </Section>}
       </>);
-        if (postsContainer) {
+        if(postsContainer) {
             const map = new Map();
-            recentPosts.forEach(({ container, postInteractionCounters }) => {
+            recentPosts.forEach(({container, postInteractionCounters}) => {
                 map.set(container, postInteractionCounters);
             });
             const findTarget = (e) => findUpClassName(e.target, 'statistics-post');
@@ -512,11 +512,11 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             };
             attachClickEvent(postsContainer, (e) => {
                 counters = map.get(findTarget(e));
-                if (!counters) {
+                if(!counters) {
                     return;
                 }
                 onOpenClick();
-            }, { listenerSetter: this.listenerSetter });
+            }, {listenerSetter: this.listenerSetter});
             createContextMenu({
                 buttons: [{
                         icon: 'statistics',
@@ -563,11 +563,11 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 ['reply', postInteractionCounters.forwards]
             ];
             !noLabels && a.forEach(([icon, count]) => {
-                if (!count) {
+                if(!count) {
                     return;
                 }
                 const i = Icon(icon, 'statistics-post-counter-icon');
-                if (icon === 'reply') {
+                if(icon === 'reply') {
                     i.classList.add('icon-reflect');
                 }
                 const e = document.createElement('span');
@@ -584,22 +584,22 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 noWrap: true,
                 asLink: !!(message || storyItem)
             });
-            const { container } = row;
+            const {container} = row;
             container.classList.add('statistics-post');
             row.title.classList.add('statistics-post-title');
             const middleware = this.middlewareHelper.get();
             const mediaEl = document.createElement('div');
             mediaEl.classList.add('statistics-post-media');
-            if (message || storyItem) {
-                const { node, readyThumbPromise, setStoriesSegments } = avatarNew({
+            if(message || storyItem) {
+                const {node, readyThumbPromise, setStoriesSegments} = avatarNew({
                     middleware,
                     size: 42,
                     isDialog: true,
                     peerId
                 });
                 row.container.dataset.peerId = '' + peerId;
-                if (storyItem) {
-                    setStoriesSegments([{ length: 1, type: 'unread' }]);
+                if(storyItem) {
+                    setStoriesSegments([{length: 1, type: 'unread'}]);
                     row.container.dataset.storyId = '' + storyItem.id;
                 }
                 else {
@@ -607,11 +607,11 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 }
                 mediaEl.append(node);
                 yield readyThumbPromise;
-                row.title.append(yield wrapPeerTitle({ peerId }));
+                row.title.append(yield wrapPeerTitle({peerId}));
                 row.subtitle.append(formatFullSentTime((message === null || message === void 0 ? void 0 : message.date) || (storyItem === null || storyItem === void 0 ? void 0 : storyItem.date)));
                 row.applyMediaElement(mediaEl, 'abitbigger');
             }
-            else if (postInteractionCounters._ === 'postInteractionCountersMessage') {
+            else if(postInteractionCounters._ === 'postInteractionCountersMessage') {
                 container.classList.add('statistics-post-message');
                 message || (message = this.messages.get(postInteractionCounters.msg_id));
                 const isMediaSet = yield wrapReplyDivAndCaption({
@@ -623,8 +623,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                     middleware,
                     withoutMediaType: true
                 });
-                if (!isMediaSet) {
-                    const { node, readyThumbPromise } = avatarNew({ middleware, peerId, size: 42 });
+                if(!isMediaSet) {
+                    const {node, readyThumbPromise} = avatarNew({middleware, peerId, size: 42});
                     mediaEl.append(node);
                     yield readyThumbPromise;
                 }
@@ -640,7 +640,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 mediaEl.append(border);
                 yield createRoot((dispose) => {
                     middleware.onDestroy(dispose);
-                    const { ready, div } = wrapStoryMedia({
+                    const {ready, div} = wrapStoryMedia({
                         storyItem,
                         peerId: this.chatId.toPeerId(true),
                         forPreview: true,
@@ -650,7 +650,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                     });
                     const deferred = deferredPromise();
                     createEffect(() => {
-                        if (ready()) {
+                        if(ready()) {
                             mediaEl.append(div);
                             deferred.resolve();
                         }
@@ -659,7 +659,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 });
                 row.applyMediaElement(mediaEl, 'abitbigger');
             }
-            return { container, postInteractionCounters };
+            return {container, postInteractionCounters};
         });
     }
     loadStats() {
@@ -670,9 +670,9 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             const loadLimit = 100;
             const func = this.isPoll ? manager.getPollStats : (this.isBroadcast ? manager.getBroadcastStats : (this.isMegagroup ? manager.getMegagroupStats : (this.isStory ? manager.getStoryStats : manager.getMessageStats)));
             const postPromise = this.isMessage ? this.managers.appMessagesManager.reloadMessage(peerId, this.mid) : undefined;
-            const postPublicForwardsPromise = this.isMessage ? manager.getMessagePublicForwards({ peerId, mid: this.mid, limit: loadLimit }) : undefined;
+            const postPublicForwardsPromise = this.isMessage ? manager.getMessagePublicForwards({peerId, mid: this.mid, limit: loadLimit}) : undefined;
             const storyPromise = this.isStory ? this.managers.appStoriesManager.getStoryById(peerId, this.storyId) : undefined;
-            const storyPublicForwardsPromise = this.isStory ? manager.getStoryPublicForwards({ peerId, id: this.storyId, limit: loadLimit }) : undefined;
+            const storyPublicForwardsPromise = this.isStory ? manager.getStoryPublicForwards({peerId, id: this.storyId, limit: loadLimit}) : undefined;
             const statsPromise = func({
                 peerId,
                 dark: themeController.isNight(),
@@ -681,7 +681,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             });
             const loadPollStats = (message) => {
                 var _a;
-                if ((message === null || message === void 0 ? void 0 : message._) !== 'message' || ((_a = message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll' || !message.media.results.pFlags.can_view_stats) {
+                if((message === null || message === void 0 ? void 0 : message._) !== 'message' || ((_a = message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll' || !message.media.results.pFlags.can_view_stats) {
                     return;
                 }
                 return manager.getPollStats({
@@ -695,22 +695,22 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                     return loadPollStats(message) || postPromise.then(loadPollStats);
                 }).catch(() => undefined) :
                 undefined;
-            const [{ stats, dcId }, pollStatsResult] = yield Promise.all([statsPromise, pollStatsPromise]);
+            const [{stats, dcId}, pollStatsResult] = yield Promise.all([statsPromise, pollStatsPromise]);
             this.graphDcIds = new Map();
-            if (this.isMessage && pollStatsResult) {
+            if(this.isMessage && pollStatsResult) {
                 stats.votes_graph = pollStatsResult.stats.votes_graph;
                 this.graphDcIds.set('votes_graph', pollStatsResult.dcId);
             }
             this.stats = stats;
             this.dcId = dcId;
             const promises = [];
-            for (const key in stats) {
+            for(const key in stats) {
                 const value = stats[key];
-                if (value._ === 'statsGraphAsync') {
+                if(value._ === 'statsGraphAsync') {
                     const isOptionalPollGraph = this.isMessage && key === 'votes_graph';
                     const promise = manager.loadAsyncGraph(value.token, undefined, (_a = this.graphDcIds.get(key)) !== null && _a !== void 0 ? _a : dcId).then((statsGraph) => {
-                        if (statsGraph._ === 'statsGraphError') {
-                            if (this.isPoll && statsGraph.error) {
+                        if(statsGraph._ === 'statsGraphError') {
+                            if(this.isPoll && statsGraph.error) {
                                 throw new Error(statsGraph.error);
                             }
                             delete stats[key];
@@ -718,7 +718,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                         }
                         stats[key] = statsGraph;
                     }, (err) => {
-                        if (isOptionalPollGraph) {
+                        if(isOptionalPollGraph) {
                             delete stats[key];
                             return;
                         }
@@ -726,8 +726,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                     });
                     promises.push(promise);
                 }
-                else if (value._ === 'statsGraphError') {
-                    if (this.isPoll && value.error) {
+                else if(value._ === 'statsGraphError') {
+                    if(this.isPoll && value.error) {
                         throw new Error(value.error);
                     }
                     delete stats[key];
@@ -736,10 +736,10 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             const recentPosts = stats.recent_posts_interactions || [];
             recentPosts.forEach((postInteractionCounters) => {
                 let promise;
-                if (postInteractionCounters._ === 'postInteractionCountersMessage') {
+                if(postInteractionCounters._ === 'postInteractionCountersMessage') {
                     promise = this.managers.appMessagesManager.reloadMessage(peerId, postInteractionCounters.msg_id)
                         .then((message) => {
-                        if (!message) {
+                        if(!message) {
                             indexOfAndSplice(recentPosts, postInteractionCounters);
                             return;
                         }
@@ -749,7 +749,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 else {
                     promise = this.managers.appStoriesManager.getStoryById(peerId, postInteractionCounters.story_id)
                         .then((storyItem) => {
-                        if (!storyItem) {
+                        if(!storyItem) {
                             indexOfAndSplice(recentPosts, postInteractionCounters);
                             return;
                         }
@@ -765,11 +765,11 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 storyPublicForwardsPromise
             ]).then((_a) => __awaiter(this, [_a], void 0, function* ([message, messagePublicForwards, storyItem, storyPublicForwards]) {
                 const [f, setF] = createLoadableList();
-                if (!message && !storyItem) {
+                if(!message && !storyItem) {
                     return f;
                 }
                 assumeType(stats);
-                if (message) {
+                if(message) {
                     assumeType(message);
                     this.messages.set(message.mid, message);
                     const totalPublicForwards = messagePublicForwards.count;
@@ -784,7 +784,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                         const promises = statsPublicForwards.forwards.map(this.renderPublicForward);
                         const rendered = yield Promise.all(promises);
                         setF((value) => {
-                            value.rendered.push(...rendered.map(({ container }) => container));
+                            value.rendered.push(...rendered.map(({container}) => container));
                             value.loadMore = offset ? () => {
                                 return manager.getMessagePublicForwards({
                                     peerId,
@@ -812,7 +812,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                         const promises = statsPublicForwards.forwards.map(this.renderPublicForward);
                         const rendered = yield Promise.all(promises);
                         setF((value) => {
-                            value.rendered.push(...rendered.map(({ container }) => container));
+                            value.rendered.push(...rendered.map(({container}) => container));
                             value.loadMore = offset ? () => {
                                 return manager.getStoryPublicForwards({
                                     peerId,
@@ -870,13 +870,13 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             this.stories = new Map();
             this.graphDcIds = new Map();
             this.openPromise = deferredPromise();
-            if (!this.isPoll && mid) {
+            if(!this.isPoll && mid) {
                 this.isMessage = true;
             }
-            else if (!this.isPoll && storyId) {
+            else if(!this.isPoll && storyId) {
                 this.isStory = true;
             }
-            else if (!this.isPoll) {
+            else if(!this.isPoll) {
                 this.isBroadcast = yield this.managers.appChatsManager.isBroadcast(this.chatId);
                 this.isMegagroup = yield this.managers.appChatsManager.isMegagroup(this.chatId);
             }
@@ -899,41 +899,41 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                 hide,
                 isFullSize: true
             });
-            if (!middleware() || !element) {
+            if(!middleware() || !element) {
                 return;
             }
             this.scrollable.append(element);
             promise.then((_a) => __awaiter(this, [_a], void 0, function* ([_, __, loaded]) {
                 var _b;
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
-                if (this.isPoll && ((_b = this.stats.votes_graph) === null || _b === void 0 ? void 0 : _b._) !== 'statsGraph') {
+                if(this.isPoll && ((_b = this.stats.votes_graph) === null || _b === void 0 ? void 0 : _b._) !== 'statsGraph') {
                     setPlaceholderState('empty');
                     return;
                 }
                 const div = document.createElement('div');
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 this.scrollable.append(div);
                 const dispose = render(() => this._construct(...loaded), div);
                 this.eventListener.addEventListener('destroy', dispose);
-                if (liteMode.isAvailable('animations')) {
-                    const keyframes = [{ opacity: '1' }, { opacity: '0' }];
-                    const options = { duration: 200, fill: 'forwards', easing: 'ease-in-out' };
+                if(liteMode.isAvailable('animations')) {
+                    const keyframes = [{opacity: '1'}, {opacity: '0'}];
+                    const options = {duration: 200, fill: 'forwards', easing: 'ease-in-out'};
                     const animations = [
                         element.animate(keyframes, options),
                         div.animate(keyframes.slice().reverse(), options)
                     ];
                     yield Promise.all(animations.map((animation) => animation.finished)).catch(() => undefined);
-                    if (!middleware()) {
+                    if(!middleware()) {
                         return;
                     }
                 }
                 setHide(true);
             }), (error) => {
-                if (middleware() && this.isPoll) {
+                if(middleware() && this.isPoll) {
                     setStatisticsError(getStatisticsErrorText(error));
                     setPlaceholderState('error');
                 }

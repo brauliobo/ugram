@@ -1,12 +1,12 @@
-import { createEffect, createRoot } from 'solid-js';
-import { render } from 'solid-js/web';
+import {createEffect, createRoot} from 'solid-js';
+import {render} from 'solid-js/web';
 import createCommunityAvatarElement from '@components/communities/communityAvatarElement';
 import CommunityChildBadge from '@components/communities/communityChildBadge';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import formatNumber from '@helpers/number/formatNumber';
 import getDialogMentionBadgeState from '@helpers/dialogMentionBadgeState';
-import { useCommunity, useCommunityDialog } from '@stores/communities';
+import {useCommunity, useCommunityDialog} from '@stores/communities';
 import styles from '@components/communities/communityDialog.module.scss';
 export function createCommunityDialogListElement(manager, communityId) {
     var _a;
@@ -21,7 +21,7 @@ export function createCommunityDialogListElement(manager, communityId) {
         isMainList: true,
         wrapOptions: {}
     });
-    const { dom } = dialogElement;
+    const {dom} = dialogElement;
     dom.listEl.dataset.communityDialog = 'true';
     dom.listEl.dataset.communityId = '' + communityId;
     dialogElement.middlewareHelper.onDestroy(avatar.dispose);
@@ -40,7 +40,7 @@ export function createCommunityDialogListElement(manager, communityId) {
                 apiManagerProxy.getMessageByPeer(latestDialog.peerId, latestDialog.top_message) :
                 undefined;
             delete dom.listEl.dataset.mid;
-            if (latestDialog) {
+            if(latestDialog) {
                 void manager.setLastMessageN({
                     dialog: latestDialog,
                     dialogElement,
@@ -57,7 +57,7 @@ export function createCommunityDialogListElement(manager, communityId) {
             const unreadCount = (value === null || value === void 0 ? void 0 : value.unreadCount) || 0;
             const unreadMarked = !!(value === null || value === void 0 ? void 0 : value.unreadMarked);
             const unread = unreadCount > 0 || unreadMarked;
-            const { isMention: unreadMention, hasMentionsBadge } = getDialogMentionBadgeState({
+            const {isMention: unreadMention, hasMentionsBadge} = getDialogMentionBadgeState({
                 unreadCount,
                 unreadMessagesCount: (value === null || value === void 0 ? void 0 : value.unreadMessagesCount) || 0,
                 unreadMentionsCount: (value === null || value === void 0 ? void 0 : value.unreadMentionsCount) || 0,

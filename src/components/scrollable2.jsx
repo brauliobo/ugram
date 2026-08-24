@@ -1,19 +1,19 @@
-import { children, createContext, createEffect, createMemo, createSignal, on, onCleanup, untrack } from 'solid-js';
-import { IS_OVERLAY_SCROLL_SUPPORTED } from '@environment/overlayScrollSupport';
+import {children, createContext, createEffect, createMemo, createSignal, on, onCleanup, untrack} from 'solid-js';
+import {IS_OVERLAY_SCROLL_SUPPORTED} from '@environment/overlayScrollSupport';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
-import { IS_MOBILE_SAFARI, IS_SAFARI } from '@environment/userAgent';
+import {IS_MOBILE_SAFARI, IS_SAFARI} from '@environment/userAgent';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import classNames from '@helpers/string/classNames';
 import useHeavyAnimationCheck from '@hooks/useHeavyAnimationCheck';
 const SCROLL_THROTTLE = /* IS_ANDROID ? 200 :  */ 24;
 function throttleMeasurement(callback) {
-    if (!IS_OVERLAY_SCROLL_SUPPORTED()) {
+    if(!IS_OVERLAY_SCROLL_SUPPORTED()) {
         return requestAnimationFrame(callback);
     }
     return window.setTimeout(callback, SCROLL_THROTTLE);
 }
 function cancelMeasurement(id) {
-    if (!IS_OVERLAY_SCROLL_SUPPORTED()) {
+    if(!IS_OVERLAY_SCROLL_SUPPORTED()) {
         cancelAnimationFrame(id);
     }
     else {
@@ -48,13 +48,13 @@ export default function Scrollable(props) {
     let onScrollMeasure = 0;
     const removeHeavyAnimationListener = useHeavyAnimationCheck(() => {
         isHeavyAnimationInProgress = true;
-        if (onScrollMeasure) {
+        if(onScrollMeasure) {
             cancelMeasure();
             needCheckAfterAnimation = true;
         }
     }, () => {
         isHeavyAnimationInProgress = false;
-        if (needCheckAfterAnimation) {
+        if(needCheckAfterAnimation) {
             onScroll();
             needCheckAfterAnimation = false;
         }
@@ -65,15 +65,15 @@ export default function Scrollable(props) {
         // this.log('onScroll call', this.onScrollMeasure);
         // }
         // return;
-        if (isHeavyAnimationInProgress) {
+        if(isHeavyAnimationInProgress) {
             cancelMeasure();
             needCheckAfterAnimation = true;
             return;
         }
         // if(this.onScrollMeasure || ((this.scrollLocked || (!this.onScrolledTop && !this.onScrolledBottom)) && !this.splitUp && !this.onAdditionalScroll)) return;
-        if ((!props.onScrolledTop && !props.onScrolledBottom) /*  && !this.splitUp */ && !onScrollCallbacks().length && IS_OVERLAY_SCROLL_SUPPORTED())
+        if((!props.onScrolledTop && !props.onScrolledBottom) /*  && !this.splitUp */ && !onScrollCallbacks().length && IS_OVERLAY_SCROLL_SUPPORTED())
             return;
-        if (onScrollMeasure)
+        if(onScrollMeasure)
             return;
         onScrollMeasure = throttleMeasurement(() => {
             onScrollMeasure = 0;
@@ -82,27 +82,27 @@ export default function Scrollable(props) {
             lastScrollPosition = _scrollPosition;
             updateThumb(_scrollPosition);
             // lastScrollDirection check is useless here, every callback should decide on its own
-            if (true /*  && lastScrollDirection !== 0 */) {
+            if(true /*  && lastScrollDirection !== 0 */) {
                 onScrollCallbacks().forEach((callback) => callback());
             }
             checkForTriggers();
         });
     };
     const cancelMeasure = () => {
-        if (onScrollMeasure) {
+        if(onScrollMeasure) {
             cancelMeasurement(onScrollMeasure);
             onScrollMeasure = 0;
         }
     };
     const checkForTriggers = () => {
-        if (!props.onScrolledTop && !props.onScrolledBottom)
+        if(!props.onScrolledTop && !props.onScrolledBottom)
             return;
         // if(this.isHeavyAnimationInProgress) {
         //   this.onScroll();
         //   return;
         // }
         const _scrollSize = scrollSize();
-        if (!_scrollSize) { // незачем вызывать триггеры если блок пустой или не виден
+        if(!_scrollSize) { // незачем вызывать триггеры если блок пустой или не виден
             return;
         }
         const _scrollPosition = scrollPosition();
@@ -110,10 +110,10 @@ export default function Scrollable(props) {
         const _onScrollOffset = onScrollOffset();
         const maxScrollPosition = _scrollSize - _clientSize;
         // this.log('checkForTriggers:', scrollTop, maxScrollTop);
-        if (props.onScrolledTop && _scrollPosition <= _onScrollOffset && lastScrollDirection <= 0 /* && direction === -1 */) {
+        if(props.onScrolledTop && _scrollPosition <= _onScrollOffset && lastScrollDirection <= 0 /* && direction === -1 */) {
             props.onScrolledTop();
         }
-        if (props.onScrolledBottom && (maxScrollPosition - _scrollPosition) <= _onScrollOffset && lastScrollDirection >= 0 /* && direction === 1 */) {
+        if(props.onScrolledBottom && (maxScrollPosition - _scrollPosition) <= _onScrollOffset && lastScrollDirection >= 0 /* && direction === 1 */) {
             props.onScrolledBottom();
         }
     };
@@ -122,7 +122,7 @@ export default function Scrollable(props) {
         setIsScrolledToEnd(getDistanceToEnd() <= 1);
     };
     const updateThumb = (_scrollPosition = scrollPosition()) => {
-        if (IS_OVERLAY_SCROLL_SUPPORTED() || !thumbRef) {
+        if(IS_OVERLAY_SCROLL_SUPPORTED() || !thumbRef) {
             return;
         }
         const _scrollSize = scrollSize();
@@ -133,7 +133,7 @@ export default function Scrollable(props) {
         // const b = (scrollPosition + clientSize) / scrollSize;
         const b = _scrollPosition / (_scrollSize - _clientSize);
         const maxValue = _clientSize - thumbSize;
-        if (_clientSize < _scrollSize) {
+        if(_clientSize < _scrollSize) {
             thumbRef.style.height = thumbSize + 'px';
             // this.thumb.style.top = `${Math.min(maxValue, value - thumbSize * b)}px`;
             thumbRef.style.transform = `translateY(${Math.min(maxValue, value - thumbSize * b)}px)`;
@@ -153,7 +153,7 @@ export default function Scrollable(props) {
             cancelEvent(e);
             setIgnoreScrollEvent(false);
             // this.addScrollListener();
-        }, { capture: true, passive: false, once: true });
+        }, {capture: true, passive: false, once: true});
     };
     const onScrollCallbacks = createMemo(() => [props.onScroll, props.withBorders && checkEnds].filter(Boolean));
     const onThumbMouseMove = (e) => {
@@ -176,7 +176,7 @@ export default function Scrollable(props) {
         // Track the drag on the thumb's own window (the Document PiP window while popped out), not main.
         const w = thumbRef.ownerDocument.defaultView || window;
         w.addEventListener('mousemove', onThumbMouseMove);
-        w.addEventListener('mouseup', onThumbMouseUp, { once: true });
+        w.addEventListener('mouseup', onThumbMouseUp, {once: true});
     };
     const onThumbMouseUp = (e) => {
         (thumbRef.ownerDocument.defaultView || window).removeEventListener('mousemove', onThumbMouseMove);
@@ -185,13 +185,13 @@ export default function Scrollable(props) {
     const onWheel = (e) => {
         e.stopPropagation();
         const container = ref;
-        if (!e.deltaX && container.scrollWidth > container.clientWidth) {
+        if(!e.deltaX && container.scrollWidth > container.clientWidth) {
             container.scrollLeft += e.deltaY / 4;
             cancelEvent(e);
         }
     };
     const onSizeChange = () => {
-        if (!IS_OVERLAY_SCROLL_SUPPORTED() && thumbRef) {
+        if(!IS_OVERLAY_SCROLL_SUPPORTED() && thumbRef) {
             onScroll();
         }
     };
@@ -216,7 +216,7 @@ export default function Scrollable(props) {
         setScrollPositionSilently,
         checkForTriggers
     };
-    if (props.contextRef) {
+    if(props.contextRef) {
         untrack(() => props.contextRef)(value);
     }
     const resolvedChildren = children(() => {

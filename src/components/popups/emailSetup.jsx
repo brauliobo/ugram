@@ -1,31 +1,31 @@
-import PopupElement, { createPopup } from '@components/popups/indexTsx';
-import { CodeInputField } from '@components/codeInputField';
-import { TransitionSliderTsx } from '@components/transitionTsx';
-import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import PopupElement, {createPopup} from '@components/popups/indexTsx';
+import {CodeInputField} from '@components/codeInputField';
+import {TransitionSliderTsx} from '@components/transitionTsx';
+import {createEffect, createSignal, onCleanup, onMount, Show} from 'solid-js';
 import styles from '@components/popups/emailSetup.module.scss';
 import LottieAnimation from '@components/lottieAnimation';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { InputFieldTsx } from '@components/inputFieldTsx';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {InputFieldTsx} from '@components/inputFieldTsx';
 import ButtonTsx from '@components/buttonTsx';
 import classNames from '@helpers/string/classNames';
 import appNavigationController from '@components/appNavigationController';
-import { InputState } from '@components/inputField';
-import { doubleRaf, fastRaf } from '@helpers/schedulers';
+import {InputState} from '@components/inputField';
+import {doubleRaf, fastRaf} from '@helpers/schedulers';
 import Animated from '@helpers/solid/animations';
 import rootScope from '@lib/rootScope';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 export function wrapEmailPattern(pattern) {
-    if (pattern.includes(' ') || !pattern.includes('*'))
+    if(pattern.includes(' ') || !pattern.includes('*'))
         return pattern;
     const entities = [];
-    for (let i = 0; i < pattern.length;) {
+    for(let i = 0; i < pattern.length;) {
         const idx = pattern.indexOf('*', i);
-        if (idx === -1)
+        if(idx === -1)
             break;
         let endIdx = idx + 1;
-        while (pattern[endIdx] === '*')
+        while(pattern[endIdx] === '*')
             endIdx++;
         entities.push({
             _: 'messageEntitySpoiler',
@@ -34,7 +34,7 @@ export function wrapEmailPattern(pattern) {
         });
         i = endIdx;
     }
-    return wrapRichText(pattern, { entities, noTextFormat: true });
+    return wrapRichText(pattern, {entities, noTextFormat: true});
 }
 export function EnterEmailStep(props) {
     const [error, setError] = createSignal(undefined);
@@ -42,7 +42,7 @@ export function EnterEmailStep(props) {
     const [loading, setLoading] = createSignal(false);
     let inputRef;
     function onSubmit() {
-        if (!email().includes('@')) {
+        if(!email().includes('@')) {
             inputRef.setError();
             return;
         }
@@ -55,10 +55,10 @@ export function EnterEmailStep(props) {
                 length: 6
             });
         }).catch((err) => {
-            if (err.type === 'EMAIL_INVALID') {
+            if(err.type === 'EMAIL_INVALID') {
                 setError('EmailSetup.InvalidEmail');
             }
-            else if (err.type === 'EMAIL_NOT_ALLOWED') {
+            else if(err.type === 'EMAIL_NOT_ALLOWED') {
                 setError('EmailSetup.BadEmail');
             }
             else {
@@ -76,7 +76,7 @@ export function EnterEmailStep(props) {
             inputRef.input.focus();
         });
         subscribeOn(inputRef.input)('keydown', (e) => {
-            if (e.key === 'Enter') {
+            if(e.key === 'Enter') {
                 e.preventDefault();
                 onSubmit();
             }
@@ -116,7 +116,7 @@ export function EnterCodeStep(props) {
     const codeSignal = createSignal('');
     let inputRef;
     createEffect(() => {
-        if (props.visible !== false) {
+        if(props.visible !== false) {
             doubleRaf().then(() => {
                 inputRef.focus();
             });
@@ -131,11 +131,11 @@ export function EnterCodeStep(props) {
             setLoading(false);
             props.onSuccess();
         }).catch((err) => {
-            if (err.type === 'EMAIL_VERIFY_EXPIRED') {
+            if(err.type === 'EMAIL_VERIFY_EXPIRED') {
                 setLoading(false);
                 return props.onExpired();
             }
-            if (err.type === 'CODE_INVALID') {
+            if(err.type === 'CODE_INVALID') {
                 setError('EmailSetup.WrongCode');
             }
             else {
@@ -176,7 +176,7 @@ export function EnterCodeStep(props) {
 }
 let isCurrentlyShowing = false;
 export function showEmailSetupPopup(options) {
-    if (isCurrentlyShowing) {
+    if(isCurrentlyShowing) {
         return;
     }
     isCurrentlyShowing = true;
@@ -198,10 +198,10 @@ export function showEmailSetupPopup(options) {
         return (<PopupElement class={styles.popup} containerClass={styles.popupContainer} show={show()} closable={!options.noskip} onClose={() => {
                 var _a;
                 isCurrentlyShowing = false;
-                if (!isSuccess)
+                if(!isSuccess)
                     (_a = options.onDismiss) === null || _a === void 0 ? void 0 : _a.call(options);
             }} isConfirmationNeededOnClose={() => {
-                if (options.noskip && !isSuccess)
+                if(options.noskip && !isSuccess)
                     return Promise.reject();
             }}>
         <PopupElement.Header class={styles.popupHeader}>
@@ -212,14 +212,14 @@ export function showEmailSetupPopup(options) {
         <PopupElement.Body>
           <TransitionSliderTsx class={styles.slider} type="navigation" transitionTime={150} animateFirst={false} currentPage={page()} onTransitionStart={(id) => {
                 setCodePageTransitionEnded(false);
-                if (id === 0) {
+                if(id === 0) {
                     appNavigationController.removeItem(secondPageNavigationItem);
                 }
                 else {
                     appNavigationController.pushItem(secondPageNavigationItem);
                 }
             }} onTransitionEnd={(id) => {
-                if (id === 1) {
+                if(id === 1) {
                     setCodePageTransitionEnded(true);
                 }
             }}>

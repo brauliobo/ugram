@@ -1,24 +1,24 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { getIconContent } from '@components/icon';
+import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
 import FolderTitle from '@/vue/folders/FolderTitle.vue';
-import { createChatFoldersController } from '@components/vueTabs/chatFoldersModel';
-import { mountLegacyAnimation } from '@components/vueTabs/legacyAnimation';
-import { createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
+import {createChatFoldersController} from '@components/vueTabs/chatFoldersModel';
+import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    settings: { type: Object, required: true }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    settings: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -52,7 +52,7 @@ function getVisibleFolders(folders, premium) {
 }
 function showFoldersLimit() {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: showLimitPopup } = yield import('@components/popups/limit');
+        const {default: showLimitPopup} = yield import('@components/popups/limit');
         showLimitPopup('folders');
     });
 }
@@ -63,12 +63,12 @@ function dropFolder(filterId) {
     return __awaiter(this, void 0, void 0, function* () {
         const draggedId = draggedFilterId.value;
         draggedFilterId.value = undefined;
-        if (draggedId === undefined || draggedId === filterId)
+        if(draggedId === undefined || draggedId === filterId)
             return;
         const ids = visibleFolders.value.map((item) => item.filter.id);
         const from = ids.indexOf(draggedId);
         const to = ids.indexOf(filterId);
-        if (from === -1 || to === -1)
+        if(from === -1 || to === -1)
             return;
         ids.splice(from, 1);
         ids.splice(to, 0, draggedId);
@@ -77,7 +77,7 @@ function dropFolder(filterId) {
 }
 function openNewFolder() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!(yield controller.canCreate())) {
+        if(!(yield controller.canCreate())) {
             void showFoldersLimit();
             return;
         }
@@ -86,12 +86,12 @@ function openNewFolder() {
 }
 function addSuggested(item) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!(yield controller.addSuggested(item.filter.id)))
+        if(!(yield controller.addSuggested(item.filter.id)))
             void showFoldersLimit();
     });
 }
 function openFolder(filter) {
-    if (filter.id === 0)
+    if(filter.id === 0)
         return;
     void props.navigation.openEditFolder(filter);
 }
@@ -103,7 +103,7 @@ function updateTabsInSidebar(value) {
 }
 function loadAnimation() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!stickerContainer.value)
+        if(!stickerContainer.value)
             return;
         try {
             animationCleanup = yield mountLegacyAnimation({
@@ -116,8 +116,8 @@ function loadAnimation() {
                 height: 86
             });
         }
-        catch (error) {
-            if (!lifecycle.disposed)
+        catch(error) {
+            if(!lifecycle.disposed)
                 console.error('chat folders animation error', error);
         }
     });
@@ -160,7 +160,8 @@ onBeforeUnmount(() => {
     animationCleanup === null || animationCleanup === void 0 ? void 0 : animationCleanup();
     lifecycle.dispose();
     controller === null || controller === void 0 ? void 0 : controller.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isReady")

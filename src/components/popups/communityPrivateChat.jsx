@@ -1,28 +1,28 @@
-import { createMemo, createSignal, Show } from 'solid-js';
-import { AvatarNewTsx } from '@components/avatarNew';
-import { IconTsx } from '@components/iconTsx';
+import {createMemo, createSignal, Show} from 'solid-js';
+import {AvatarNewTsx} from '@components/avatarNew';
+import {IconTsx} from '@components/iconTsx';
 import MediaHeader from '@components/mediaHeader';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
-import PopupElement, { createPopup } from '@components/popups/indexTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
+import PopupElement, {createPopup} from '@components/popups/indexTsx';
 import appImManager from '@lib/appImManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import styles from '@components/popups/communityPrivateChat.module.scss';
 export default function showCommunityPrivateChat(options) {
     const [show, setShow] = createSignal(false);
     const close = () => setShow(false);
     const kind = createMemo(() => {
         const peer = apiManagerProxy.getPeer(options.peerId);
-        if ((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot) {
+        if((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot) {
             return 'bot';
         }
-        if ((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast) {
+        if((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast) {
             return 'channel';
         }
         return 'group';
     });
     const infoKey = () => {
-        switch (kind()) {
+        switch(kind()) {
             case 'bot':
                 return 'Community.PrivateBotInfo';
             case 'channel':
@@ -32,7 +32,7 @@ export default function showCommunityPrivateChat(options) {
         }
     };
     const messageOwnerKey = () => {
-        switch (kind()) {
+        switch(kind()) {
             case 'bot':
                 return 'Community.MessageBotOwner';
             case 'channel':
@@ -67,11 +67,11 @@ export default function showCommunityPrivateChat(options) {
       <PopupElement.Footer>
         <Show when={options.canOpenChat}>
           <PopupElement.FooterButton color="secondary" langKey={kind() === 'channel' ? 'OpenChannel2' : 'OpenChat'} callback={() => {
-            void appImManager.setInnerPeer({ peerId: options.peerId });
+            void appImManager.setInnerPeer({peerId: options.peerId});
         }}/>
         </Show>
         <PopupElement.FooterButton disabled={!options.requestedByPeerId} callback={() => {
-            if (options.requestedByPeerId) {
+            if(options.requestedByPeerId) {
                 void appImManager.setInnerPeer({
                     peerId: options.requestedByPeerId
                 });

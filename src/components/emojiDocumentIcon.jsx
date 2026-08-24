@@ -1,8 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -10,11 +10,11 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import wrapSticker from '@components/wrappers/sticker';
 import noop from '@helpers/noop';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { useIsCleaned } from '@hooks/useIsCleaned';
+import {useIsCleaned} from '@hooks/useIsCleaned';
 import LottiePlayer from '@lib/lottie/lottiePlayer';
-import { createEffect, createResource, createSignal, untrack } from 'solid-js';
+import {createEffect, createResource, createSignal, untrack} from 'solid-js';
 function useStickerRenderer(options) {
-    const { container } = options;
+    const {container} = options;
     const [playerToColor, setPlayerToColor] = createSignal();
     createEffect(() => {
         var _a;
@@ -45,16 +45,16 @@ function useStickerRenderer(options) {
                     textColor: color
                 });
                 const attribute = options.doc.attributes.find((attribute) => attribute._ === 'documentAttributeCustomEmoji');
-                if (attribute === null || attribute === void 0 ? void 0 : attribute.pFlags.text_color) {
+                if(attribute === null || attribute === void 0 ? void 0 : attribute.pFlags.text_color) {
                     const renderResult = yield promise.render.catch(noop);
-                    if (isCleaned())
+                    if(isCleaned())
                         return;
-                    if (renderResult instanceof LottiePlayer)
+                    if(renderResult instanceof LottiePlayer)
                         setPlayerToColor(renderResult);
                 }
             }
-            catch (_b) {
-                if (isCleaned())
+            catch(_b) {
+                if(isCleaned())
                     return;
                 (_a = options.onFail) === null || _a === void 0 ? void 0 : _a.call(options);
             }
@@ -66,10 +66,10 @@ export default function EmojiDocumentIcon(props) {
     const [doc] = createResource(() => props.docId, (docId) => props.managers.appEmojiManager.getCustomEmojiDocument(docId));
     createEffect(() => {
         var _a;
-        if (doc.loading)
+        if(doc.loading)
             return;
         const loadedDoc = doc.error ? undefined : doc();
-        if (!loadedDoc) {
+        if(!loadedDoc) {
             (_a = props.onFail) === null || _a === void 0 ? void 0 : _a.call(props);
             return;
         }

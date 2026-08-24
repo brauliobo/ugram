@@ -1,6 +1,6 @@
-<script setup>import { computed } from 'vue';
+<script setup>import {computed} from 'vue';
 const props = defineProps({
-    state: { type: Object, required: true }
+    state: {type: Object, required: true}
 });
 const STAGE_SIZE = 360;
 const STROKE_WIDTH = 3.5;
@@ -12,7 +12,8 @@ const dashoffset = computed(() => circumference * (1 - progress.value));
 const ringStyle = computed(() => ({
     strokeDasharray: `${circumference} ${circumference}`,
     strokeDashoffset: '' + dashoffset.value
-}));</script>
+}));
+</script>
 
 <template lang="pug">
 div.video-recording-stage(:class="{'video-recording-stage--recording': state.mode === 'recording', 'video-recording-stage--paused': state.mode === 'paused', 'video-recording-stage--playing': state.playing}")

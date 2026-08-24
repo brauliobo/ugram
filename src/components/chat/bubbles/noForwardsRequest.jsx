@@ -1,7 +1,7 @@
 import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
 import ServiceBubbleDescription from '@components/chat/bubbles/serviceBubbleDescription';
 import Icon from '@components/icon';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 export function NoForwardsRequestContent(props) {
     return (<ServiceBubbleDescription>
       <ServiceBubbleDescription.Title>

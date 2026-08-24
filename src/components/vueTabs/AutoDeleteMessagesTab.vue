@@ -1,23 +1,23 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 var _a;
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import Icon, { getIconContent } from '@components/icon';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import Icon, {getIconContent} from '@components/icon';
 import radioStyles from '@components/staticRadio.module.scss';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
-import { createAutoDeleteMessagesController, getAutoDeleteOptionLabel } from '@components/vueTabs/autoDeleteMessagesModel';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import {createAutoDeleteMessagesController, getAutoDeleteOptionLabel} from '@components/vueTabs/autoDeleteMessagesModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -45,7 +45,7 @@ const hasChanges = computed(() => {
 });
 const options = computed(() => {
     period.value;
-    return controller.getOptions().map((option) => (Object.assign(Object.assign({}, option), { label: getAutoDeleteOptionLabel(option, t('Off')) })));
+    return controller.getOptions().map((option) => (Object.assign(Object.assign({}, option), {label: getAutoDeleteOptionLabel(option, t('Off'))})));
 });
 function setPeriod(value) {
     controller.setPeriod(value);
@@ -53,8 +53,8 @@ function setPeriod(value) {
 }
 function openCustomTimePopup() {
     return __awaiter(this, void 0, void 0, function* () {
-        const { showAutoDeleteMessagesCustomTimePopup } = yield import('@components/vueTabs/autoDeleteMessagesCustomTimePopup');
-        if (lifecycle.disposed)
+        const {showAutoDeleteMessagesCustomTimePopup} = yield import('@components/vueTabs/autoDeleteMessagesCustomTimePopup');
+        if(lifecycle.disposed)
             return;
         showAutoDeleteMessagesCustomTimePopup({
             descriptionLangKey: 'AutoDeleteMessages.InfoDefault',
@@ -65,7 +65,7 @@ function openCustomTimePopup() {
 }
 function saveSettings() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!hasChanges.value || isSaving.value)
+        if(!hasChanges.value || isSaving.value)
             return;
         isSaving.value = true;
         try {
@@ -79,12 +79,12 @@ function saveSettings() {
 }
 function confirmClose() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!hasChanges.value)
+        if(!hasChanges.value)
             return;
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
-        if (lifecycle.disposed)
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
+        if(lifecycle.disposed)
             return;
-        const saveButtonOptions = { langKey: 'Save' };
+        const saveButtonOptions = {langKey: 'Save'};
         try {
             yield confirmationPopup({
                 titleLangKey: 'UnsavedChanges',
@@ -92,13 +92,13 @@ function confirmClose() {
                 button: saveButtonOptions,
                 buttons: [
                     saveButtonOptions,
-                    { isCancel: true, langKey: 'Discard' }
+                    {isCancel: true, langKey: 'Discard'}
                 ],
                 rejectWithReason: true
             });
         }
-        catch (reason) {
-            if (reason === 'closed')
+        catch(reason) {
+            if(reason === 'closed')
                 throw new Error();
             return;
         }
@@ -107,19 +107,19 @@ function confirmClose() {
     });
 }
 function handleOptionKeydown(event, option) {
-    if (event.key !== 'Enter' && event.key !== ' ')
+    if(event.key !== 'Enter' && event.key !== ' ')
         return;
     event.preventDefault();
     setPeriod(option.value);
 }
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     saveButton.classList.toggle('hide', !hasChanges.value);
     saveButton.disabled = isSaving.value;
     saveButton.setAttribute('aria-label', t('Save'));
 }
-watch([hasChanges, isSaving, languageVersion], updateSaveButton, { immediate: true });
+watch([hasChanges, isSaving, languageVersion], updateSaveButton, {immediate: true});
 onMounted(() => {
     saveButton = document.createElement('button');
     saveButton.type = 'button';
@@ -135,7 +135,8 @@ onBeforeUnmount(() => {
     saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
     controller.dispose();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.auto-delete-messages-settings(data-testid="auto-delete-messages-settings")

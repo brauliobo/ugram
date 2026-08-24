@@ -1,7 +1,7 @@
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 export const Reply = (props) => {
-    const { wrapReply } = useHotReloadGuard();
+    const {wrapReply} = useHotReloadGuard();
     const content = () => {
         const middleware = createMiddleware().get();
         const container = wrapReply({

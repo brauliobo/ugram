@@ -1,40 +1,40 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onMounted, onUnmounted, ref, shallowRef, toRaw, watch } from 'vue';
-import { i18n } from '@lib/langPack';
-import { getIconContent } from '@components/icon';
+import {onMounted, onUnmounted, ref, shallowRef, toRaw, watch} from 'vue';
+import {i18n} from '@lib/langPack';
+import {getIconContent} from '@components/icon';
 import CodeInputFieldCompat from '@components/codeInputField';
-import { wrapEmailPattern } from '@components/popups/emailSetup';
-import { SimpleConfirmationPopup } from '@components/popups/simpleConfirmation';
-import { toastNew } from '@components/toast';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
+import {wrapEmailPattern} from '@components/popups/emailSetup';
+import {SimpleConfirmationPopup} from '@components/popups/simpleConfirmation';
+import {toastNew} from '@components/toast';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import focusWhenConnected from '@helpers/dom/focusWhenConnected';
 import formatDuration from '@helpers/formatDuration';
 import mediaSizes from '@helpers/mediaSizes';
 import replaceContent from '@helpers/dom/replaceContent';
-import { fastRaf } from '@helpers/schedulers';
+import {fastRaf} from '@helpers/schedulers';
 import tsNow from '@helpers/tsNow';
 import setBlankToAnchor from '@lib/richTextProcessor/setBlankToAnchor';
 import ctx from '@environment/ctx';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import TrackingMonkey from '@components/monkeys/tracking';
-import { createI18nAdapter } from '@/vue/adapters/i18n';
-import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
-import { createManagerAccess } from '@/vue/adapters/managers';
+import {createI18nAdapter} from '@/vue/adapters/i18n';
+import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
+import {createManagerAccess} from '@/vue/adapters/managers';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 const props = defineProps({
-    spec: { type: Object, required: true }
+    spec: {type: Object, required: true}
 });
-const emit = defineEmits(["navigate", "to-im"]);
+const emit = defineEmits(['navigate', 'to-im']);
 const managerAccess = createManagerAccess();
 const accountManager = managerAccess.get('appAccountManager');
 const appStateManager = managerAccess.get('appStateManager');
@@ -67,7 +67,7 @@ function getCodeLength(type) {
     return 'length' in type ? type.length : 6;
 }
 function setError(value) {
-    if (errorHost.value) {
+    if(errorHost.value) {
         replaceContent(errorHost.value, value);
     }
 }
@@ -76,14 +76,14 @@ function clearError() {
 }
 function setResetEmailContent(node) {
     hasResetEmailContent.value = !!node;
-    if (resetEmailHost.value) {
+    if(resetEmailHost.value) {
         resetEmailHost.value.replaceChildren();
-        if (node)
+        if(node)
             resetEmailHost.value.append(node);
     }
 }
 function clearResetEmailTimer() {
-    if (resetEmailTimer !== undefined) {
+    if(resetEmailTimer !== undefined) {
         ctx.clearTimeout(resetEmailTimer);
         resetEmailTimer = undefined;
     }
@@ -91,11 +91,11 @@ function clearResetEmailTimer() {
 function handleResetEmail() {
     const current = sentCode.value;
     void accountManager.resetLoginEmail(current.phone_number, current.phone_code_hash).then((code) => {
-        if (disposed.value)
+        if(disposed.value)
             return;
-        if (code._ === 'auth.sentCode') {
-            sentCode.value = Object.assign(code, { phone_number: current.phone_number });
-            if (sentCode.value.type._ === 'auth.sentCodeTypeEmailCode') {
+        if(code._ === 'auth.sentCode') {
+            sentCode.value = Object.assign(code, {phone_number: current.phone_number});
+            if(sentCode.value.type._ === 'auth.sentCodeTypeEmailCode') {
                 updatePendingEmail(sentCode.value.type);
             }
             else {
@@ -104,29 +104,29 @@ function handleResetEmail() {
         }
         else {
             console.error(code);
-            toastNew({ langPackKey: 'Error.AnError' });
+            toastNew({langPackKey: 'Error.AnError'});
         }
     }).catch((err) => {
-        if (disposed.value)
+        if(disposed.value)
             return;
-        if (err.type.includes('TASK_ALREADY_EXISTS')) {
+        if(err.type.includes('TASK_ALREADY_EXISTS')) {
             void SimpleConfirmationPopup.show({
                 titleLangKey: 'Login.ResetEmail.NeedPremium',
                 descriptionLangKey: 'Login.ResetEmail.NeedPremiumText',
-                button: { langKey: 'OK' }
+                button: {langKey: 'OK'}
             });
         }
         else {
             console.error(err);
-            toastNew({ langPackKey: 'Error.AnError' });
+            toastNew({langPackKey: 'Error.AnError'});
         }
     });
 }
 function updatePendingEmail(type) {
     clearResetEmailTimer();
-    if (type.reset_pending_date != null) {
+    if(type.reset_pending_date != null) {
         const diff = type.reset_pending_date - tsNow(true);
-        if (diff <= 0 || type.reset_pending_date <= 0) {
+        if(diff <= 0 || type.reset_pending_date <= 0) {
             setResetEmailContent(i18n('Login.ResetEmail.PleaseWait'));
             handleResetEmail();
             return;
@@ -138,14 +138,14 @@ function updatePendingEmail(type) {
         resetEmailTimer = ctx.setTimeout(() => updatePendingEmail(type), 30000);
         return;
     }
-    if (type.reset_available_period != null) {
+    if(type.reset_available_period != null) {
         setResetEmailContent(i18n('TroubleEmail', [
             anchorCallback(() => {
                 void SimpleConfirmationPopup.show({
                     titleLangKey: 'Login.ResetEmail.Title',
                     descriptionLangKey: 'Login.ResetEmail.Text',
                     descriptionArgs: [wrapFormattedDuration(formatDuration(type.reset_available_period, 2))],
-                    button: { langKey: 'Login.ResetEmail.Title' }
+                    button: {langKey: 'Login.ResetEmail.Title'}
                 }).then(handleResetEmail);
             })
         ]));
@@ -154,7 +154,7 @@ function updatePendingEmail(type) {
 function setSentTypeContent(type) {
     let key;
     let args;
-    switch (type._) {
+    switch(type._) {
         case 'auth.sentCodeTypeSms':
             key = 'Login.Code.SentSms';
             break;
@@ -182,7 +182,7 @@ function setSentTypeContent(type) {
             args = [type._];
             break;
     }
-    if (sentTypeHost.value) {
+    if(sentTypeHost.value) {
         replaceContent(sentTypeHost.value, i18n(key, args));
     }
 }
@@ -194,10 +194,10 @@ function rebuildAnimation() {
         player === null || player === void 0 ? void 0 : player.remove();
         player = undefined;
         (_a = stickerHost.value) === null || _a === void 0 ? void 0 : _a.replaceChildren();
-        if (!stickerHost.value)
+        if(!stickerHost.value)
             return;
         const type = sentCode.value.type;
-        if (type._ === 'auth.sentCodeTypeFragmentSms') {
+        if(type._ === 'auth.sentCodeTypeFragmentSms') {
             const container = document.createElement('div');
             container.classList.add('media-sticker-wrapper');
             stickerHost.value.append(container);
@@ -208,7 +208,7 @@ function rebuildAnimation() {
                 width: stickerSize,
                 height: stickerSize
             }, 'jolly_roger');
-            if (disposed.value) {
+            if(disposed.value) {
                 animation.remove();
                 return;
             }
@@ -229,15 +229,15 @@ function applySentCode() {
     clearResetEmailTimer();
     setResetEmailContent();
     setSentTypeContent(current.type);
-    void appStateManager.pushToState('authState', { _: 'authStateAuthCode', sentCode: current });
+    void appStateManager.pushToState('authState', {_: 'authStateAuthCode', sentCode: current});
     void rebuildAnimation().catch((err) => {
-        if (!disposed.value)
+        if(!disposed.value)
             console.warn('[Auth] code animation unavailable', err);
     });
 }
 function submitCode(code) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (disposed.value)
+        if(disposed.value)
             return;
         codeInputField.disabled = true;
         const current = sentCode.value;
@@ -248,9 +248,9 @@ function submitCode(code) {
         };
         try {
             const response = yield accountManager.signIn(params);
-            if (disposed.value)
+            if(disposed.value)
                 return;
-            switch (response._) {
+            switch(response._) {
                 case 'auth.authorization':
                     emit('to-im');
                     return;
@@ -265,15 +265,15 @@ function submitCode(code) {
                     return;
             }
         }
-        catch (err) {
-            if (disposed.value)
+        catch(err) {
+            if(disposed.value)
                 return;
             const type = String(err.type);
-            switch (type) {
+            switch(type) {
                 case 'SESSION_PASSWORD_NEEDED':
-                    emit('navigate', { name: 'password' });
+                    emit('navigate', {name: 'password'});
                     setTimeout(() => {
-                        if (!disposed.value)
+                        if(!disposed.value)
                             codeInputField.value = '';
                     }, 300);
                     return;
@@ -293,7 +293,7 @@ function submitCode(code) {
             }
             codeInputField.value = '';
             fastRaf(() => {
-                if (!disposed.value)
+                if(!disposed.value)
                     codeInputField.input.focus();
             });
         }
@@ -301,13 +301,13 @@ function submitCode(code) {
     });
 }
 function goBackToPhone() {
-    emit('navigate', { name: 'signIn' });
+    emit('navigate', {name: 'signIn'});
 }
 watch(() => props.spec.payload, (payload) => {
-    if (disposed.value || payload === sentCode.value)
+    if(disposed.value || payload === sentCode.value)
         return;
     sentCode.value = toRaw(payload);
-    if (codeInputField)
+    if(codeInputField)
         applySentCode();
 });
 onMounted(() => {
@@ -331,7 +331,8 @@ onUnmounted(() => {
     monkey === null || monkey === void 0 ? void 0 : monkey.remove();
     player === null || player === void 0 ? void 0 : player.remove();
     codeInputField === null || codeInputField === void 0 ? void 0 : codeInputField.cleanup();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div(:class="[authStyles.card, authStyles.pageAuthCode]" data-testid="auth-code-card")

@@ -1,51 +1,51 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import editableFieldStyles from '@/scss/modulePartials/editableFieldContent.module.scss';
-import { createAutoDeleteIcon } from '@components/autoDeleteIcon';
-import { getOverlayRoot } from '@helpers/appWindow';
+import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
+import {getOverlayRoot} from '@helpers/appWindow';
 import getPollCountryName from '@helpers/getPollCountryName';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import InputField from '@components/inputField';
 import showDatePickerPopup from '@components/popups/datePicker';
 import showPickCountryPopup from '@components/popups/pickCountry';
 import SimpleFormField from '@components/simpleFormField';
 import Space from '@components/space';
 import StaticSwitch from '@components/staticSwitch';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import contextMenuController from '@helpers/contextMenuController';
-import { formatFullSentTime } from '@helpers/date';
+import {formatFullSentTime} from '@helpers/date';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import formatDuration from '@helpers/formatDuration';
-import { positionFloatingMenu } from '@helpers/positionMenu';
+import {positionFloatingMenu} from '@helpers/positionMenu';
 import pause from '@helpers/schedulers/pause';
-import { HeightTransition } from '@helpers/solid/heightTransition';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { requestRAF } from '@helpers/solid/requestRAF';
+import {HeightTransition} from '@helpers/solid/heightTransition';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {requestRAF} from '@helpers/solid/requestRAF';
 import classNames from '@helpers/string/classNames';
-import { useIsCleaned } from '@hooks/useIsCleaned';
-import { oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds } from '@lib/constants';
-import { i18n } from '@lib/langPack';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
-import { supportedDescriptionFormattingTypes } from './config';
-import { EmojiButtonWithOpacity as EmojiDropdownButton } from './emojiButtonWithOpacity';
-import { MediaAttachment } from './mediaAttachment';
-import { useCreatePollContext } from './storeContext';
+import {useIsCleaned} from '@hooks/useIsCleaned';
+import {oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds} from '@lib/constants';
+import {i18n} from '@lib/langPack';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createEffect, createSignal, on, onCleanup, Show} from 'solid-js';
+import {supportedDescriptionFormattingTypes} from './config';
+import {EmojiButtonWithOpacity as EmojiDropdownButton} from './emojiButtonWithOpacity';
+import {MediaAttachment} from './mediaAttachment';
+import {useCreatePollContext} from './storeContext';
 import styles from './styles.module.scss';
-import { useCreatePollLimits } from './useCreatePollLimits';
-import { createFormFieldClickHandler, interactableClass, useSupportsMedia } from './utils';
+import {useCreatePollLimits} from './useCreatePollLimits';
+import {createFormFieldClickHandler, interactableClass, useSupportsMedia} from './utils';
 const minEndTimeFromNowMinutes = 5;
 export const PollSettingsSectionContent = (props) => {
     var _a, _b;
-    const { Row } = useHotReloadGuard();
-    const { countriesMax, maxExplanationLength } = useCreatePollLimits();
+    const {Row} = useHotReloadGuard();
+    const {countriesMax, maxExplanationLength} = useCreatePollLimits();
     const context = useCreatePollContext();
     const supportsMedia = useSupportsMedia();
     const [limitDurationExtraElement, setLimitDurationExtraElement] = createSignal();
@@ -54,9 +54,9 @@ export const PollSettingsSectionContent = (props) => {
     const [isDurationMenuOpen, setIsDurationMenuOpen] = createSignal(false);
     const getCountriesLabel = () => {
         const countries = context.store.countriesIso2;
-        if (countries.length === 1)
+        if(countries.length === 1)
             return getPollCountryName(countries[0]);
-        if (countries.length > 1)
+        if(countries.length > 1)
             return i18n('NewPoll.CountriesCount', [countries.length]);
     };
     const openCountriesPicker = () => {
@@ -74,7 +74,7 @@ export const PollSettingsSectionContent = (props) => {
         canWrapCustomEmojis: true,
         withLinebreaks: true,
         onRawInput: () => {
-            const { value, entities } = getRichValueWithCaret(explanationInput.input);
+            const {value, entities} = getRichValueWithCaret(explanationInput.input);
             context.setStore({
                 explanation: value,
                 explanationEntities: entities
@@ -95,17 +95,17 @@ export const PollSettingsSectionContent = (props) => {
         open: isDurationMenuOpen,
         container: pollDurationRowElement,
         onOptionClick: (duration) => {
-            context.setStore('timeLimit', { type: 'duration', duration });
+            context.setStore('timeLimit', {type: 'duration', duration});
         },
         onCustomTimestamp: (timestamp) => {
-            context.setStore('timeLimit', { type: 'timestamp', timestamp });
+            context.setStore('timeLimit', {type: 'timestamp', timestamp});
         },
         onClose: () => setIsDurationMenuOpen(false)
     });
     return (<>
       <Show when={!context.isBroadcast()}>
         <SettingsOption title='NewPoll.ShowWhoVoted' subtitle='NewPoll.ShowWhoVotedSubtitle' mediaStyle={getGradientStyle(0)} icon='eye1' checked={context.store.showWhoVoted} onClick={() => {
-            if (context.store.showWhoVoted) {
+            if(context.store.showWhoVoted) {
                 context.setStore({
                     allowAddingOptions: false,
                     showWhoVoted: false
@@ -125,7 +125,7 @@ export const PollSettingsSectionContent = (props) => {
       <SettingsOption title='NewPoll.AllowRevoting' subtitle='NewPoll.AllowRevotingSubtitle' mediaStyle={getGradientStyle(3)} icon='flip' checked={context.store.allowRevoting} onClick={handleSettingsFlag('allowRevoting')}/>
       <SettingsOption title='NewPoll.ShuffleOptions' subtitle='NewPoll.ShuffleOptionsSubtitle' mediaStyle={getGradientStyle(4)} icon='replace' checked={context.store.shuffleOptions} onClick={handleSettingsFlag('shuffleOptions')}/>
       <SettingsOption title='NewPoll.SetCorrectAnswer' subtitle={context.store.allowMultipleAnswers ? 'NewPoll.SetMultipleCorrectAnswerSubtitle' : 'NewPoll.SetCorrectAnswerSubtitle'} mediaStyle={getGradientStyle(5)} icon='checklist_done' checked={context.store.hasCorrectAnswer} onClick={() => {
-            if (!context.store.hasCorrectAnswer) {
+            if(!context.store.hasCorrectAnswer) {
                 context.setStore({
                     hasCorrectAnswer: true,
                     allowAddingOptions: false,
@@ -143,7 +143,7 @@ export const PollSettingsSectionContent = (props) => {
         <SettingsOption title='NewPoll.LimitByCountry' subtitle='NewPoll.LimitByCountrySubtitle' mediaStyle={getGradientStyle(7)} icon='location' checked={context.store.limitByCountry} onClick={handleSettingsFlag('limitByCountry')}/>
         <HeightTransition>
           <Show when={context.store.limitByCountry}>
-            <div style={{ overflow: 'hidden' }}>
+            <div style={{overflow: 'hidden'}}>
               <Row ref={props.countriesElementRef} clickable={openCountriesPicker}>
                 <Row.Title>
                   <I18nTsx key='NewPoll.AllowedCountries'/>
@@ -157,15 +157,15 @@ export const PollSettingsSectionContent = (props) => {
         </HeightTransition>
       </Show>
       <SettingsOption title='NewPoll.LimitDuration' subtitle='NewPoll.LimitDurationSubtitle' mediaStyle={getGradientStyle(8)} icon='timer' checked={context.store.durationLimited} onClick={handleSettingsFlag('durationLimited')}/>
-      <HeightTransition onAfterEnter={() => { var _a; return (_a = limitDurationExtraElement()) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
+      <HeightTransition onAfterEnter={() => { var _a; return (_a = limitDurationExtraElement()) === null || _a === void 0 ? void 0 : _a.scrollIntoView({behavior: 'smooth', block: 'center'}); }}>
         <Show when={context.store.durationLimited}>
-          <div ref={setLimitDurationExtraElement} style={{ overflow: !isDurationMenuOpen() ? 'hidden' : undefined }}>
+          <div ref={setLimitDurationExtraElement} style={{overflow: !isDurationMenuOpen() ? 'hidden' : undefined}}>
             <Space amount='0.25rem'/>
             <div class={styles.smallerHrWrapper}>
               <hr class={styles.hr}/>
             </div>
             <Space amount='0.25rem'/>
-            <div style={{ 'position': 'relative' }}>
+            <div style={{'position': 'relative'}}>
               <Row ref={setPollDurationRowElement} clickable={() => setIsDurationMenuOpen(prev => !prev)}>
                 <Row.Title>
                   <I18nTsx key='NewPoll.PollDuration'/>
@@ -195,9 +195,9 @@ export const PollSettingsSectionContent = (props) => {
         </Show>
       </HeightTransition>
 
-      <HeightTransition onAfterEnter={() => { var _a; return (_a = explanationElement()) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
+      <HeightTransition onAfterEnter={() => { var _a; return (_a = explanationElement()) === null || _a === void 0 ? void 0 : _a.scrollIntoView({behavior: 'smooth', block: 'center'}); }}>
         <Show when={context.store.hasCorrectAnswer}>
-          <div ref={setExplanationElement} style={{ overflow: 'hidden' }}>
+          <div ref={setExplanationElement} style={{overflow: 'hidden'}}>
             <Space amount='1rem'/>
 
             <SimpleFormField value={context.store.explanation} class={classNames(styles.flexFull, styles.formField)} withEndButtonIcon withMinHeight isMarkupTooltipHost onClick={createFormFieldClickHandler(explanationInput)}>
@@ -243,7 +243,7 @@ const getGradientStyle = (index) => ({
     '--gradient-end': gradients[index][1]
 });
 const SettingsOption = (props) => {
-    const { Row } = useHotReloadGuard();
+    const {Row} = useHotReloadGuard();
     return (<Row clickable={props.onClick} disabled={props.disabled}>
       <Row.Media class={styles.mediaIcon} size='small' style={props.mediaStyle}>
         <IconTsx icon={props.icon}/>
@@ -266,12 +266,12 @@ const durationOptions = [
     oneWeekInSeconds
 ];
 const usePollDurationMenu = (args) => {
-    const { ButtonMenuSync } = useHotReloadGuard();
-    const { closePeriodMax } = useCreatePollLimits();
+    const {ButtonMenuSync} = useHotReloadGuard();
+    const {closePeriodMax} = useCreatePollLimits();
     const format = (duration) => wrapFormattedDuration(formatDuration(duration, 1));
     const isCleaned = useIsCleaned();
     createEffect(on(args.open, (open) => {
-        if (!open)
+        if(!open)
             return;
         const buttonMenu = ButtonMenuSync({
             buttons: [
@@ -312,7 +312,7 @@ const usePollDurationMenu = (args) => {
         buttonMenu.classList.add(styles.pollDurationMenu);
         getOverlayRoot().appendChild(buttonMenu);
         requestRAF(() => {
-            if (isCleaned())
+            if(isCleaned())
                 return;
             positionFloatingMenu(args.container().getBoundingClientRect(), buttonMenu, 'top-end');
             contextMenuController.openBtnMenu(buttonMenu, () => __awaiter(void 0, void 0, void 0, function* () {

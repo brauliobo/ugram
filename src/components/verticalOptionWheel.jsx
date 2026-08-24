@@ -1,13 +1,13 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, untrack } from 'solid-js';
-import { animateValue } from '@helpers/animateValue';
-import { animate } from '@helpers/animation';
+import {createEffect, createMemo, createSignal, For, on, onCleanup, untrack} from 'solid-js';
+import {animateValue} from '@helpers/animateValue';
+import {animate} from '@helpers/animation';
 import lastItem from '@helpers/array/lastItem';
-import { keepMe } from '@helpers/keepMe';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {keepMe} from '@helpers/keepMe';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import swipe from '@helpers/useSwipe';
 import useElementSize from '@hooks/useElementSize';
-import { useIsCleaned } from '@hooks/useIsCleaned';
-import { useScrollPosition } from '@hooks/useScrollPosition';
+import {useIsCleaned} from '@hooks/useIsCleaned';
+import {useScrollPosition} from '@hooks/useScrollPosition';
 import styles from '@components/verticalOptionWheel.module.scss';
 keepMe(swipe);
 const snapTimeout = 250;
@@ -33,33 +33,33 @@ export const VerticalOptionWheel = (props) => {
     createEffect(on(elementsAndOptions, () => {
         const localScrollable = scrollable();
         const localElementsAndOptions = elementsAndOptions();
-        if (!localScrollable || !localElementsAndOptions.length)
+        if(!localScrollable || !localElementsAndOptions.length)
             return;
-        const selectedOptionIdx = Math.max(0, localElementsAndOptions.findIndex(({ option }) => option.value === props.value));
-        if (selectedOptionIdx) {
+        const selectedOptionIdx = Math.max(0, localElementsAndOptions.findIndex(({option}) => option.value === props.value));
+        if(selectedOptionIdx) {
             localScrollable.scrollTop = selectedOptionIdx * optionSize;
         }
         setHasScrolledInitially(true);
     }));
     createEffect(() => {
         const localElementsAndOptions = elementsAndOptions();
-        if (!localElementsAndOptions.length || !hasScrolledInitially())
+        if(!localElementsAndOptions.length || !hasScrolledInitially())
             return;
         let bestItem = localElementsAndOptions[0];
         let bestDiff = Infinity;
-        for (let i = 0; i < localElementsAndOptions.length; i++) {
+        for(let i = 0; i < localElementsAndOptions.length; i++) {
             const item = localElementsAndOptions[i];
             const element = item.element;
             const diffSigned = calcDiffFromCenterFor(i);
             const diff = Math.abs(diffSigned);
             const distSigned = diffSigned / size.height * 2;
             const dist = Math.abs(distSigned);
-            if (diff < bestDiff) {
+            if(diff < bestDiff) {
                 bestItem = item;
                 bestDiff = diff;
             }
             element.classList.toggle(styles.hidden, dist > 1);
-            if (dist <= 1) {
+            if(dist <= 1) {
                 element.style.setProperty('--current-dist', `${dist}`);
                 element.style.setProperty('--current-dist-sign', `${Math.sign(distSigned)}`);
             }
@@ -70,12 +70,12 @@ export const VerticalOptionWheel = (props) => {
         }
         const prevValue = untrack(() => props.value);
         const newValue = bestItem.option.value;
-        if (newValue !== prevValue)
+        if(newValue !== prevValue)
             props.onChange(newValue);
     });
     let timeoutId;
     createEffect(() => {
-        if (isDragging())
+        if(isDragging())
             return;
         scrollTop();
         timeoutId = self.setTimeout(snapClosestToCenter, snapTimeout);
@@ -85,11 +85,11 @@ export const VerticalOptionWheel = (props) => {
     });
     createEffect(() => {
         const localScrollable = scrollable();
-        if (!localScrollable)
+        if(!localScrollable)
             return;
         subscribeOn(localScrollable)('wheel', () => {
             cancelSmoothScroll === null || cancelSmoothScroll === void 0 ? void 0 : cancelSmoothScroll();
-        }, { passive: true });
+        }, {passive: true});
     });
     let cancelDeceleration;
     let cancelSmoothScroll;
@@ -111,13 +111,13 @@ export const VerticalOptionWheel = (props) => {
         },
         onMove: (_, yDiff) => {
             const localScrollable = scrollable();
-            if (!localScrollable)
+            if(!localScrollable)
                 return;
             // c = (c + 1) % 4;
             // if(c % 4 === 0) {
             pushDiffWithTime(yDiff);
             // }
-            if (Math.abs(yDiff) > dragThreshold)
+            if(Math.abs(yDiff) > dragThreshold)
                 setHasDraggedALittle(true);
             localScrollable.scrollTop = initialScroll - yDiff;
         },
@@ -136,7 +136,7 @@ export const VerticalOptionWheel = (props) => {
     ;
     function runDeceleration() {
         const localScrollable = scrollable();
-        if (lastDiffs.length < 2 || !localScrollable) {
+        if(lastDiffs.length < 2 || !localScrollable) {
             lastDiffs = [];
             return;
         }
@@ -145,20 +145,20 @@ export const VerticalOptionWheel = (props) => {
         const deceleration = 0.2;
         const referenceFrameTime = 1000 / 60;
         let speed = 0;
-        for (let i = 0; i < lastDiffs.length - 1; i++) {
+        for(let i = 0; i < lastDiffs.length - 1; i++) {
             speed += lastDiffs[i + 1].diff - lastDiffs[i].diff;
         }
         speed = speed * referenceFrameTime / (endTime - lastItem(lastDiffs).time);
         let lastTime = performance.now();
         let lastScrollTop = -1;
         animate(() => {
-            if (isCleaned() || isCanceled)
+            if(isCleaned() || isCanceled)
                 return false;
             const time = performance.now();
             const deltaTime = time - lastTime;
             lastTime = time;
             const currentScrollTop = localScrollable.scrollTop;
-            if (currentScrollTop === lastScrollTop)
+            if(currentScrollTop === lastScrollTop)
                 return false; // hit an end
             lastScrollTop = localScrollable.scrollTop;
             localScrollable.scrollTop = lastScrollTop + speed;
@@ -178,40 +178,40 @@ export const VerticalOptionWheel = (props) => {
     function snapClosestToCenter() {
         const localScrollable = scrollable();
         const localElementsAndOptions = elementsAndOptions();
-        if (!localElementsAndOptions.length || !localScrollable)
+        if(!localElementsAndOptions.length || !localScrollable)
             return;
         let bestIdx = 0;
         let bestDiff = Infinity;
-        for (let i = 0; i < localElementsAndOptions.length; i++) {
+        for(let i = 0; i < localElementsAndOptions.length; i++) {
             const diff = Math.abs(calcDiffFromCenterFor(i));
-            if (diff < bestDiff) {
+            if(diff < bestDiff) {
                 bestIdx = i;
                 bestDiff = diff;
             }
         }
-        if (bestDiff > generousDiffError)
+        if(bestDiff > generousDiffError)
             scrollToIdx(bestIdx);
     }
     function onOptionClick(idx) {
-        if (hasDraggedALittle())
+        if(hasDraggedALittle())
             return;
         scrollToIdx(idx);
     }
     function scrollToIdx(idx) {
         const localScrollable = scrollable();
-        if (!localScrollable)
+        if(!localScrollable)
             return;
         cancelSmoothScroll === null || cancelSmoothScroll === void 0 ? void 0 : cancelSmoothScroll();
         cancelSmoothScroll = animateValue(localScrollable.scrollTop, idx * optionSize, scrollDuration, (value) => {
             localScrollable.scrollTop = value;
         });
     }
-    return (<div class={styles.Container} style={{ '--option-size': `${optionSize}px` }}>
+    return (<div class={styles.Container} style={{'--option-size': `${optionSize}px`}}>
       <div class={styles.Scrollable} ref={setScrollable} use:swipe={swipeArgs}>
         <div class={styles.EmptyOption}/>
         <div class={styles.EmptyOption}/>
         <For each={elementsAndOptions()}>
-          {({ element }) => element}
+          {({element}) => element}
         </For>
         <div class={styles.EmptyOption}/>
         <div class={styles.EmptyOption}/>

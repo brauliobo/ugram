@@ -1,23 +1,23 @@
-import { onCleanup, onMount } from 'solid-js';
-import { getOverlayRoot } from '@helpers/appWindow';
+import {onCleanup, onMount} from 'solid-js';
+import {getOverlayRoot} from '@helpers/appWindow';
 import Button from '@components/button';
 import Row from '@components/row';
-import { formatDateAccordingToTodayNew } from '@helpers/date';
-import { ButtonMenuSync } from '@components/buttonMenu';
+import {formatDateAccordingToTodayNew} from '@helpers/date';
+import {ButtonMenuSync} from '@components/buttonMenu';
 import PopupPeer from '@components/popups/peer';
 import findUpClassName from '@helpers/dom/findUpClassName';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import toggleDisability from '@helpers/dom/toggleDisability';
 import findAndSplice from '@helpers/array/findAndSplice';
-import { attachContextMenuListener } from '@helpers/dom/attachContextMenuListener';
+import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import positionMenu from '@helpers/positionMenu';
 import contextMenuController from '@helpers/contextMenuController';
 import SettingSection from '@components/settingSection';
 import PopupElement from '@components/popups';
-import { toastNew } from '@components/toast';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { AppConnectedBotSessionTab } from '@components/solidJsTabs/tabs';
-import { avatarNew } from '@components/avatarNew';
+import {toastNew} from '@components/toast';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {AppConnectedBotSessionTab} from '@components/solidJsTabs/tabs';
+import {avatarNew} from '@components/avatarNew';
 import PeerTitle from '@components/peerTitle';
 import rootScope from '@lib/rootScope';
 const ActiveSessions = () => {
@@ -33,7 +33,7 @@ const ActiveSessions = () => {
                 titleRight: auth.pFlags.current ? undefined : formatDateAccordingToTodayNew(new Date(Math.max(auth.date_active, auth.date_created) * 1000))
             });
             row.container.dataset.hash = '' + auth.hash;
-            if (!auth.pFlags.current) {
+            if(!auth.pFlags.current) {
                 row.container.setAttribute('role', 'button');
                 row.container.tabIndex = 0;
             }
@@ -46,11 +46,11 @@ const ActiveSessions = () => {
         const terminateConnectedBotKey = 'ChatAutomation.TerminateConnectedBot';
         let renderTerminateButton;
         const onError = (err) => {
-            if (err.type === 'FRESH_RESET_AUTHORISATION_FORBIDDEN') {
-                toastNew({ langPackKey: 'RecentSessions.Error.FreshReset' });
+            if(err.type === 'FRESH_RESET_AUTHORISATION_FORBIDDEN') {
+                toastNew({langPackKey: 'RecentSessions.Error.FreshReset'});
             }
             else {
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
             }
         };
         {
@@ -61,10 +61,10 @@ const ActiveSessions = () => {
             const auth = findAndSplice(authorizations, (auth) => auth.pFlags.current);
             const session = Session(auth);
             section.content.append(session.container);
-            const btnTerminate = Button('btn-primary btn-transparent danger', { icon: 'stop', text: 'TerminateAllSessions' });
+            const btnTerminate = Button('btn-primary btn-transparent danger', {icon: 'stop', text: 'TerminateAllSessions'});
             renderTerminateButton = () => {
-                if (authorizations.length || connectedBot) {
-                    if (!btnTerminate.parentElement)
+                if(authorizations.length || connectedBot) {
+                    if(!btnTerminate.parentElement)
                         section.content.append(btnTerminate);
                 }
                 else {
@@ -86,20 +86,20 @@ const ActiveSessions = () => {
                                 const terminateConnectedBot = !!connectedBotSnapshot &&
                                     (selectedCheckboxes === null || selectedCheckboxes === void 0 ? void 0 : selectedCheckboxes.has(terminateConnectedBotKey));
                                 tab.managers.appAccountManager.resetAuthorizations().then((value) => {
-                                    if (!value) {
-                                        toastNew({ langPackKey: 'Error.AnError' });
+                                    if(!value) {
+                                        toastNew({langPackKey: 'Error.AnError'});
                                         return;
                                     }
                                     authorizationRows.forEach((row) => row.remove());
                                     authorizationRows.length = 0;
                                     authorizations.length = 0;
                                     renderTerminateButton();
-                                    if (terminateConnectedBot) {
+                                    if(terminateConnectedBot) {
                                         return tab.managers.appBusinessManager.updateConnectedBot({
                                             previousBotId: connectedBotSnapshot.bot_id
                                         });
                                     }
-                                    if (!connectedBot) {
+                                    if(!connectedBot) {
                                         otherSection.container.remove();
                                     }
                                 }).catch(onError).finally(() => {
@@ -114,7 +114,7 @@ const ActiveSessions = () => {
                             textArgs: [connectedBotTitle.element]
                         }] : undefined
                 }).show();
-            }, { listenerSetter: tab.listenerSetter });
+            }, {listenerSetter: tab.listenerSetter});
             renderTerminateButton();
             tab.scrollable.append(section.container);
         }
@@ -124,7 +124,7 @@ const ActiveSessions = () => {
         });
         const ConnectedBotSession = (bot) => {
             const botId = bot.bot_id;
-            const title = new PeerTitle({ peerId: botId.toPeerId(false) });
+            const title = new PeerTitle({peerId: botId.toPeerId(false)});
             const row = new Row({
                 title: title.element,
                 subtitleLangKey: 'ChatAutomation.Session',
@@ -146,26 +146,26 @@ const ActiveSessions = () => {
         let connectedBotRow;
         const renderConnectedBot = (bot) => {
             const newRow = bot && ConnectedBotSession(bot).container;
-            if (connectedBotRow) {
-                if (newRow)
+            if(connectedBotRow) {
+                if(newRow)
                     connectedBotRow.replaceWith(newRow);
                 else
                     connectedBotRow.remove();
             }
-            else if (newRow) {
+            else if(newRow) {
                 otherSection.content.prepend(newRow);
             }
             connectedBotRow = newRow;
             connectedBot = bot;
             renderTerminateButton();
-            if (connectedBot && !otherSection.container.isConnected) {
+            if(connectedBot && !otherSection.container.isConnected) {
                 tab.scrollable.append(otherSection.container);
             }
-            else if (!connectedBot && !authorizations.length) {
+            else if(!connectedBot && !authorizations.length) {
                 otherSection.container.remove();
             }
         };
-        if (connectedBot) {
+        if(connectedBot) {
             connectedBotRow = ConnectedBotSession(connectedBot).container;
             otherSection.content.append(connectedBotRow);
         }
@@ -174,14 +174,14 @@ const ActiveSessions = () => {
             authorizationRows.push(row);
             otherSection.content.append(row);
         });
-        if (authorizations.length || connectedBot) {
+        if(authorizations.length || connectedBot) {
             tab.scrollable.append(otherSection.container);
         }
         let target;
         const onTerminateClick = () => {
             const sessionTarget = target;
             const businessBotId = sessionTarget.dataset.businessBot;
-            if (businessBotId) {
+            if(businessBotId) {
                 const botId = businessBotId;
                 PopupElement.createPopup(PopupPeer, 'revoke-session', {
                     buttons: [{
@@ -206,16 +206,16 @@ const ActiveSessions = () => {
                         callback: () => {
                             tab.managers.appAccountManager.resetAuthorization(hash)
                                 .then((value) => {
-                                if (value) {
+                                if(value) {
                                     sessionTarget.remove();
                                     const authorizationIndex = authorizations.findIndex((auth) => String(auth.hash) === hash);
-                                    if (authorizationIndex !== -1)
+                                    if(authorizationIndex !== -1)
                                         authorizations.splice(authorizationIndex, 1);
                                     const rowIndex = authorizationRows.indexOf(sessionTarget);
-                                    if (rowIndex !== -1)
+                                    if(rowIndex !== -1)
                                         authorizationRows.splice(rowIndex, 1);
                                     renderTerminateButton();
-                                    if (!authorizations.length && !connectedBot) {
+                                    if(!authorizations.length && !connectedBot) {
                                         otherSection.container.remove();
                                     }
                                 }
@@ -240,12 +240,12 @@ const ActiveSessions = () => {
             element: tab.scrollable.container,
             callback: (e) => {
                 target = findUpClassName(e.target, 'row');
-                if (!target || target.dataset.hash === '0' || (!target.dataset.hash && !target.dataset.businessBot)) {
+                if(!target || target.dataset.hash === '0' || (!target.dataset.hash && !target.dataset.businessBot)) {
                     return;
                 }
-                if (!('touches' in e))
+                if(!('touches' in e))
                     e.preventDefault(); // cross-realm-safe mouse check (Document PiP window)
-                if (!('touches' in e))
+                if(!('touches' in e))
                     e.cancelBubble = true;
                 positionMenu(e, element);
                 contextMenuController.openBtnMenu(element);
@@ -253,10 +253,10 @@ const ActiveSessions = () => {
             listenerSetter: tab.listenerSetter
         });
         const activateSession = (sessionTarget) => {
-            if (sessionTarget.dataset.businessBot) {
+            if(sessionTarget.dataset.businessBot) {
                 const bot = connectedBot;
-                if (bot && String(bot.bot_id) === sessionTarget.dataset.businessBot) {
-                    tab.slider.createTab(AppConnectedBotSessionTab).open({ connectedBot: bot });
+                if(bot && String(bot.bot_id) === sessionTarget.dataset.businessBot) {
+                    tab.slider.createTab(AppConnectedBotSessionTab).open({connectedBot: bot});
                 }
                 return;
             }
@@ -265,18 +265,18 @@ const ActiveSessions = () => {
         };
         attachClickEvent(tab.scrollable.container, (e) => {
             const sessionTarget = findUpClassName(e.target, 'row');
-            if (!sessionTarget ||
+            if(!sessionTarget ||
                 sessionTarget.dataset.hash === '0' ||
                 (!sessionTarget.dataset.hash && !sessionTarget.dataset.businessBot)) {
                 return;
             }
             activateSession(sessionTarget);
-        }, { listenerSetter: tab.listenerSetter });
+        }, {listenerSetter: tab.listenerSetter});
         tab.listenerSetter.add(tab.scrollable.container)('keydown', (e) => {
-            if (e.key !== 'Enter' && e.key !== ' ')
+            if(e.key !== 'Enter' && e.key !== ' ')
                 return;
             const sessionTarget = findUpClassName(e.target, 'row');
-            if (!sessionTarget ||
+            if(!sessionTarget ||
                 sessionTarget.dataset.hash === '0' ||
                 (!sessionTarget.dataset.hash && !sessionTarget.dataset.businessBot)) {
                 return;

@@ -1,28 +1,28 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
-import { getIconContent } from '@components/icon';
-import { toastNew } from '@components/toast';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
 import mediaHeaderStyles from '@components/mediaHeader.module.scss';
 import styles from '@components/sidebarLeft/tabs/chatAutomation.module.scss';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { CHAT_AUTOMATION_RIGHT_GROUPS, createChatAutomationController, getChatAutomationSaveErrorKey } from '@components/vueTabs/chatAutomationModel';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {CHAT_AUTOMATION_RIGHT_GROUPS, createChatAutomationController, getChatAutomationSaveErrorKey} from '@components/vueTabs/chatAutomationModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    connectedBot: { type: Object, required: false },
-    managers: { type: Object, required: true },
-    primitives: { type: Object, required: true },
-    confirmPermissionWarning: { type: Function, required: false },
-    confirmPendingBot: { type: Function, required: false },
-    confirmUnsaved: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    connectedBot: {type: Object, required: false},
+    managers: {type: Object, required: true},
+    primitives: {type: Object, required: true},
+    confirmPermissionWarning: {type: Function, required: false},
+    confirmPendingBot: {type: Function, required: false},
+    confirmUnsaved: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -36,7 +36,7 @@ heroDescriptionAnchor.target = '_blank';
 heroDescriptionAnchor.rel = 'noopener noreferrer';
 function showConfirmation(options) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
         return confirmationPopup(options);
     });
 }
@@ -47,11 +47,11 @@ function t(key, args) {
 function renderBotDialogs() {
     botDialogCleanups.forEach((cleanup) => cleanup());
     botDialogCleanups = [];
-    if (!botHost.value)
+    if(!botHost.value)
         return;
     botHost.value.replaceChildren();
     const current = snapshot.value;
-    if (current.botId) {
+    if(current.botId) {
         botDialogCleanups.push(props.primitives.renderBotDialog({
             container: botHost.value,
             userId: current.botId
@@ -80,7 +80,7 @@ function confirmPermissionWarning(warningKey) {
         titleLangKey: 'ChatAutomation.PermissionWarningTitle',
         descriptionLangKey: warningKey,
         descriptionLangArgs: [snapshot.value.query],
-        button: { langKey: 'ChatAutomation.PermissionWarningProceed' }
+        button: {langKey: 'ChatAutomation.PermissionWarningProceed'}
     }).then(() => true, () => false);
 }
 function toggleGroup(group) {
@@ -97,25 +97,25 @@ function confirmPendingBot() {
     return showConfirmation({
         titleLangKey: 'ChatAutomation.SetupNotCompletedTitle',
         descriptionLangKey: 'ChatAutomation.SetupNotCompletedText',
-        button: { langKey: 'ChatAutomation.SetupNotCompletedLeave' }
+        button: {langKey: 'ChatAutomation.SetupNotCompletedLeave'}
     }).then(() => true);
 }
 function confirmUnsaved() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!controller.hasChanges())
+        if(!controller.hasChanges())
             return;
-        const saveButton = { langKey: 'Save' };
+        const saveButton = {langKey: 'Save'};
         try {
             yield showConfirmation({
                 titleLangKey: 'UnsavedChanges',
                 descriptionLangKey: 'UnsavedChangesDescription.ChatAutomation',
                 button: saveButton,
-                buttons: [saveButton, { isCancel: true, langKey: 'Discard' }],
+                buttons: [saveButton, {isCancel: true, langKey: 'Discard'}],
                 rejectWithReason: true
             });
         }
-        catch (reason) {
-            if (reason === 'closed')
+        catch(reason) {
+            if(reason === 'closed')
                 throw new Error('CHAT_AUTOMATION_CLOSE_CANCELLED');
             return;
         }
@@ -145,11 +145,11 @@ const controller = createChatAutomationController({
     connectedBot: props.connectedBot,
     managers: props.managers,
     onRecipientsEmpty: () => {
-        toastNew({ langPackKey: 'ChatAutomation.RecipientsEmpty' });
+        toastNew({langPackKey: 'ChatAutomation.RecipientsEmpty'});
         openRecipientsPicker(false);
     },
-    onSaveSuccess: () => toastNew({ langPackKey: 'ChatAutomation.SaveSuccess' }),
-    onSaveError: (error) => toastNew({ langPackKey: getChatAutomationSaveErrorKey(error) })
+    onSaveSuccess: () => toastNew({langPackKey: 'ChatAutomation.SaveSuccess'}),
+    onSaveError: (error) => toastNew({langPackKey: getChatAutomationSaveErrorKey(error)})
 });
 snapshot.value = controller.getSnapshot();
 onMounted(() => {
@@ -168,7 +168,8 @@ onBeforeUnmount(() => {
     botDialogCleanups = [];
     props.tab.setConfirmationGuard(undefined);
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.chat-automation-tab(data-testid="chat-automation-tab")

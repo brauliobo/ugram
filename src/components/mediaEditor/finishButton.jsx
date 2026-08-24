@@ -1,9 +1,9 @@
-import { onMount } from 'solid-js';
+import {onMount} from 'solid-js';
 import ripple from '@components/ripple';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
 export default function FinishButton(props) {
     let container;
-    const { canFinish } = useMediaEditorContext();
+    const {canFinish} = useMediaEditorContext();
     onMount(() => {
         ripple(container);
     });

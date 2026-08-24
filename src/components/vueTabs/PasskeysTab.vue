@@ -1,26 +1,26 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 var _a;
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
 import I18n from '@lib/langPack';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import styles from '@components/sidebarLeft/tabs/passkeys.module.scss';
 const props = defineProps({
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    maxPasskeys: { type: [Number, Promise], required: false },
-    createPasskey: { type: Function, required: false },
-    showPasskeyPopup: { type: Function, required: false }
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    maxPasskeys: {type: [Number, Promise], required: false},
+    createPasskey: {type: Function, required: false},
+    showPasskeyPopup: {type: Function, required: false}
 });
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -35,7 +35,7 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function renderCaption() {
-    if (!captionHost.value)
+    if(!captionHost.value)
         return;
     const learnMore = anchorCallback(() => {
         void openCreationPopup();
@@ -48,23 +48,23 @@ function setPasskeys(next) {
 }
 function subtitle(passkey) {
     const created = t('Privacy.Passkey.Created', [new Date(passkey.date * 1000).toLocaleString()]);
-    if (!passkey.last_usage_date)
+    if(!passkey.last_usage_date)
         return created;
     return created + ' • ' + t('Privacy.Passkey.LastUsage', [new Date(passkey.last_usage_date * 1000).toLocaleString()]);
 }
 function remove(passkey) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
-        if (disposed)
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
+        if(disposed)
             return;
         try {
             yield confirmationPopup({
                 titleLangKey: 'Passkey.Deletion.Title',
                 descriptionLangKey: 'Passkey.Deletion.Text',
-                button: { langKey: 'Delete', isDanger: true }
+                button: {langKey: 'Delete', isDanger: true}
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         disabled.value = new Set(disabled.value).add(passkey.id);
@@ -77,27 +77,27 @@ function add(passkey) {
 }
 function openCreationPopup() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.showPasskeyPopup) {
+        if(props.showPasskeyPopup) {
             props.showPasskeyPopup(add);
             return;
         }
-        const { default: showPasskeyPopup } = yield import('@components/popups/passkey');
-        if (!disposed)
+        const {default: showPasskeyPopup} = yield import('@components/popups/passkey');
+        if(!disposed)
             showPasskeyPopup(add);
     });
 }
 function create() {
     return __awaiter(this, void 0, void 0, function* () {
         try {
-            if (props.createPasskey) {
+            if(props.createPasskey) {
                 add(yield props.createPasskey());
                 return;
             }
-            const { createPasskey } = yield import('@components/popups/passkey');
-            if (!disposed)
+            const {createPasskey} = yield import('@components/popups/passkey');
+            if(!disposed)
                 add(yield createPasskey());
         }
-        catch (_a) { }
+        catch(_a) { }
     });
 }
 onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
@@ -106,15 +106,16 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
         renderCaption();
     }, lifecycle);
     renderCaption();
-    if (props.maxPasskeys instanceof Promise)
+    if(props.maxPasskeys instanceof Promise)
         max.value = yield props.maxPasskeys;
-    else if (props.maxPasskeys !== undefined)
+    else if(props.maxPasskeys !== undefined)
         max.value = props.maxPasskeys;
 }));
 onBeforeUnmount(() => {
     disposed = true;
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.passkeys-settings(data-testid="passkeys-settings")

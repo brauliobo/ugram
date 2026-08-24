@@ -1,5 +1,5 @@
-import { reactive } from 'vue';
-import { mountVue } from '@/vue/bootstrap';
+import {reactive} from 'vue';
+import {mountVue} from '@/vue/bootstrap';
 import VideoRecordingPanel from '@/vue/chat/VideoRecordingPanel.vue';
 export function createVideoRecordingPanelModel() {
     const state = reactive({
@@ -11,7 +11,7 @@ export function createVideoRecordingPanelModel() {
         state,
         setMode(mode) {
             state.mode = mode;
-            if (mode === 'recording')
+            if(mode === 'recording')
                 state.playing = false;
         },
         getMode: () => state.mode,
@@ -31,7 +31,7 @@ export function createVideoRecordingPanel() {
     const mountHandle = mountVue({
         component: VideoRecordingPanel,
         target: host,
-        props: { state: model.state }
+        props: {state: model.state}
     });
     const element = host.firstElementChild;
     const previewVideo = element.querySelector('.video-recording-preview');
@@ -41,7 +41,7 @@ export function createVideoRecordingPanel() {
     let liveToken = 0;
     let clearVideoTimer;
     const clearVideoReleaseTimer = () => {
-        if (clearVideoTimer !== undefined) {
+        if(clearVideoTimer !== undefined) {
             window.clearTimeout(clearVideoTimer);
             clearVideoTimer = undefined;
         }
@@ -52,12 +52,12 @@ export function createVideoRecordingPanel() {
     };
     const releasePreview = () => {
         previewVideo.srcObject = null;
-        if (previewVideo.src) {
+        if(previewVideo.src) {
             previewVideo.removeAttribute('src');
             try {
                 previewVideo.load();
             }
-            catch (e) { }
+            catch(e) { }
         }
     };
     const startLivePreview = (stream) => {
@@ -68,20 +68,20 @@ export function createVideoRecordingPanel() {
         previewVideo.play().catch(() => { });
         let safety;
         const reveal = () => {
-            if (safety !== undefined) {
+            if(safety !== undefined) {
                 window.clearTimeout(safety);
                 safety = undefined;
             }
-            if (liveToken !== token)
+            if(liveToken !== token)
                 return;
             setMode('recording');
         };
         const rvfc = previewVideo;
-        if (typeof rvfc.requestVideoFrameCallback === 'function') {
+        if(typeof rvfc.requestVideoFrameCallback === 'function') {
             rvfc.requestVideoFrameCallback(() => reveal());
         }
         else {
-            previewVideo.addEventListener('loadeddata', reveal, { once: true });
+            previewVideo.addEventListener('loadeddata', reveal, {once: true});
         }
         safety = window.setTimeout(reveal, 800);
     };

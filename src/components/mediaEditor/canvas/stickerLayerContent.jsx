@@ -1,10 +1,10 @@
-import { onCleanup, onMount } from 'solid-js';
+import {onCleanup, onMount} from 'solid-js';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import wrapSticker from '@components/wrappers/sticker';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
-import { ResizableContainer } from '@components/mediaEditor/canvas/resizableLayers';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
+import {ResizableContainer} from '@components/mediaEditor/canvas/resizableLayers';
 export default function StickerLayerContent(props) {
-    const { editorState, canImageResultInGIF } = useMediaEditorContext();
+    const {editorState, canImageResultInGIF} = useMediaEditorContext();
     let container;
     onMount(() => {
         const middleware = createMiddleware();
@@ -19,7 +19,7 @@ export default function StickerLayerContent(props) {
             withThumb: false,
             middleware: middleware.get()
         });
-        editorState.stickersLayersInfo[props.layer.id] = { container };
+        editorState.stickersLayersInfo[props.layer.id] = {container};
         onCleanup(() => {
             middleware.destroy();
         });

@@ -1,12 +1,12 @@
-import { batch, createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
-import { render } from 'solid-js/web';
+import {batch, createEffect, createSignal, onCleanup, onMount, Show} from 'solid-js';
+import {render} from 'solid-js/web';
 import ListenerSetter from '@helpers/listenerSetter';
-import { bindActiveWindowListener } from '@helpers/appWindow';
+import {bindActiveWindowListener} from '@helpers/appWindow';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import clamp from '@helpers/number/clamp';
-import { IS_MOBILE } from '@environment/userAgent';
-import { i18n } from '@lib/langPack';
+import {IS_MOBILE} from '@environment/userAgent';
+import {i18n} from '@lib/langPack';
 import classNames from '@helpers/string/classNames';
 const HIDE_TIP_MOUSE_MOVE_THRESHOLD = 2;
 const SHOW_TIP_TIMEOUT = 200;
@@ -40,14 +40,14 @@ export function SpeedDragHandler(props) {
                     initialMousePosition[1] - rect.top
                 ]);
             });
-            if (additionalSpeed) {
+            if(additionalSpeed) {
                 appMediaPlaybackController.playbackRate = Math.min(initialSpeed + additionalSpeed, MAX_SPEED);
             }
             window.setTimeout(() => {
-                if (!speedTipRef)
+                if(!speedTipRef)
                     return;
                 const speedTipRect = speedTipRef.getBoundingClientRect();
-                if (speedTipRect.left < rect.left ||
+                if(speedTipRect.left < rect.left ||
                     speedTipRect.top < rect.top ||
                     speedTipRect.right > rect.right ||
                     speedTipRect.bottom > rect.bottom) {
@@ -57,20 +57,20 @@ export function SpeedDragHandler(props) {
                     setHideSpeedTip(false);
                 }
                 setTimeout(() => {
-                    if (!hideSpeedTip())
+                    if(!hideSpeedTip())
                         setHideSpeedTip(true);
                 }, HIDE_TIP_TIMEOUT);
             }, 0);
         }
         listenerSetter.add(props.video)('pointerdown', (e) => {
-            if (props.video.paused)
+            if(props.video.paused)
                 return;
             initialMousePosition = [e.clientX, e.clientY];
             initialSpeed = appMediaPlaybackController.playbackRate;
-            if (!IS_MOBILE && areSpeedsEqual(initialSpeed, 1)) {
+            if(!IS_MOBILE && areSpeedsEqual(initialSpeed, 1)) {
                 additionalSpeed = 1;
             }
-            if (IS_MOBILE) {
+            if(IS_MOBILE) {
                 additionalSpeed = initialSpeed;
             }
             showTimeout = window.setTimeout(() => {
@@ -81,33 +81,33 @@ export function SpeedDragHandler(props) {
         // app is in (the tab, or the Document PiP window), else in the PiP the pointermove/pointerup fire
         // on the PiP window, never arrive, and the speed neither changes on drag nor reverts on release.
         const disposePointerMove = bindActiveWindowListener((w) => w, 'pointermove', (e) => {
-            if (!initialMousePosition || IS_MOBILE)
+            if(!initialMousePosition || IS_MOBILE)
                 return;
             const moveX = e.clientX - initialMousePosition[0];
             const startSpeed = initialSpeed + additionalSpeed;
             const changedSpeed = moveX * SPEED_PER_PX;
             let newSpeed;
-            if (startSpeed < 1) {
+            if(startSpeed < 1) {
                 const borrowedUnits = Math.min((1 - startSpeed) / SPEED_MULTIPLIER_WHEN_BELOW_ONE, changedSpeed);
                 newSpeed = startSpeed +
                     borrowedUnits * SPEED_MULTIPLIER_WHEN_BELOW_ONE +
                     Math.max(0, changedSpeed - borrowedUnits);
                 //
             }
-            else if (startSpeed + changedSpeed < 1) {
+            else if(startSpeed + changedSpeed < 1) {
                 newSpeed = 1 - (1 - startSpeed - changedSpeed) * SPEED_MULTIPLIER_WHEN_BELOW_ONE;
             }
             else {
                 newSpeed = startSpeed + changedSpeed;
             }
             newSpeed = clamp(newSpeed, MIN_SPEED, MAX_SPEED);
-            if (!areSpeedsEqual(appMediaPlaybackController.playbackRate, newSpeed)) {
+            if(!areSpeedsEqual(appMediaPlaybackController.playbackRate, newSpeed)) {
                 appMediaPlaybackController.playbackRate = newSpeed;
             }
-            if (!initialMousePosition || hideSpeedTip())
+            if(!initialMousePosition || hideSpeedTip())
                 return;
             const move = Math.hypot(moveX, e.clientY - initialMousePosition[1]);
-            if (move > HIDE_TIP_MOUSE_MOVE_THRESHOLD) {
+            if(move > HIDE_TIP_MOUSE_MOVE_THRESHOLD) {
                 setHideSpeedTip(true);
                 window.clearTimeout(showTimeout);
                 setShowSpeed(true);
@@ -115,7 +115,7 @@ export function SpeedDragHandler(props) {
             ;
         });
         const disposePointerUp = bindActiveWindowListener((w) => w, 'pointerup', () => {
-            if (!initialMousePosition)
+            if(!initialMousePosition)
                 return;
             window.clearTimeout(showTimeout);
             batch(() => {
@@ -124,7 +124,7 @@ export function SpeedDragHandler(props) {
                 setMouseCoords([0, 0]);
             });
             initialMousePosition = undefined;
-            if (additionalSpeed) {
+            if(additionalSpeed) {
                 appMediaPlaybackController.playbackRate = initialSpeed;
             }
             additionalSpeed = 0;
@@ -138,9 +138,9 @@ export function SpeedDragHandler(props) {
         });
     });
     createEffect(() => {
-        if (showSpeed()) {
+        if(showSpeed()) {
             props.onShowSpeed();
-            if (props.video) {
+            if(props.video) {
                 props.video.dataset.startedChangingSpeed = 'true';
                 props.video.dataset.wasChangingSpeed = 'true';
                 setTimeout(() => {
@@ -149,7 +149,7 @@ export function SpeedDragHandler(props) {
             }
             onCleanup(() => {
                 props.onHideSpeed();
-                if (props.video) {
+                if(props.video) {
                     setTimeout(() => {
                         delete props.video.dataset.wasChangingSpeed;
                     }, 100);

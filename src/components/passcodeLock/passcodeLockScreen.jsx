@@ -1,26 +1,26 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createResource, on, onCleanup, onMount } from 'solid-js';
-import { createMutable } from 'solid-js/store';
-import { animateValue } from '@helpers/animateValue';
-import { getAppWindow } from '@helpers/appWindow';
+import {createEffect, createResource, on, onCleanup, onMount} from 'solid-js';
+import {createMutable} from 'solid-js/store';
+import {animateValue} from '@helpers/animateValue';
+import {getAppWindow} from '@helpers/appWindow';
 import focusInput from '@helpers/dom/focusInput';
-import { keepMe } from '@helpers/keepMe';
+import {keepMe} from '@helpers/keepMe';
 import pause from '@helpers/schedulers/pause';
 import throttle from '@helpers/schedulers/throttle';
 import AccountController from '@lib/accounts/accountController';
 import commonStateStorage from '@lib/commonStateStorage';
-import { i18n } from '@lib/langPack';
-import { usePasscodeActions } from '@lib/passcode/actions';
-import { MAX_PASSCODE_LENGTH } from '@lib/passcode/constants';
-import { useLockScreenHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {i18n} from '@lib/langPack';
+import {usePasscodeActions} from '@lib/passcode/actions';
+import {MAX_PASSCODE_LENGTH} from '@lib/passcode/constants';
+import {useLockScreenHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import ripple from '@components/ripple';
 import Space from '@components/space';
 import Background from '@components/passcodeLock/background';
@@ -35,8 +35,8 @@ const PasscodeLockScreen = (props) => {
     let passwordInputField;
     let passwordMonkeyContainer;
     let attempts = 0;
-    const { isMyPasscode, unlockWithPasscode } = usePasscodeActions();
-    const { InputFieldTsx, PasswordInputField, apiManagerProxy } = useLockScreenHotReloadGuard();
+    const {isMyPasscode, unlockWithPasscode} = usePasscodeActions();
+    const {InputFieldTsx, PasswordInputField, apiManagerProxy} = useLockScreenHotReloadGuard();
     const store = createMutable({
         isMonkeyHidden: !!props.fromLockIcon,
         isError: false,
@@ -48,7 +48,7 @@ const PasscodeLockScreen = (props) => {
     onMount(() => {
         attempts = 0;
         const lockIcon = props.fromLockIcon;
-        if (lockIcon)
+        if(lockIcon)
             (() => __awaiter(void 0, void 0, void 0, function* () {
                 var _a;
                 const lockIconRect = lockIcon.getBoundingClientRect();
@@ -66,7 +66,7 @@ const PasscodeLockScreen = (props) => {
             }))();
         const listener = (e) => {
             const doc = getAppWindow().document; // active window (the PiP doc when popped out)
-            if (doc.activeElement && doc.activeElement.tagName === 'INPUT')
+            if(doc.activeElement && doc.activeElement.tagName === 'INPUT')
                 return;
             focusInput(passwordInputField.input, e);
         };
@@ -78,7 +78,7 @@ const PasscodeLockScreen = (props) => {
     let cancelAnimation;
     function rotateBackgroundGradient() {
         cancelAnimation === null || cancelAnimation === void 0 ? void 0 : cancelAnimation();
-        if (store.gradientRenderer) {
+        if(store.gradientRenderer) {
             let progress = 0;
             cancelAnimation = animateValue(0, 1, 200, (p) => progress = p);
             store.gradientRenderer.toNextPosition(() => progress);
@@ -99,42 +99,42 @@ const PasscodeLockScreen = (props) => {
         var _a;
         const settings = structuredClone(yield commonStateStorage.get('settings', false));
         const canAttemptAgainOn = (_a = settings === null || settings === void 0 ? void 0 : settings.passcode) === null || _a === void 0 ? void 0 : _a.canAttemptAgainOn;
-        if (!canAttemptAgainOn)
+        if(!canAttemptAgainOn)
             return true;
-        if (canAttemptAgainOn > Date.now())
+        if(canAttemptAgainOn > Date.now())
             return false;
         store.tooManyAttempts = false;
         attempts = 0;
         settings.passcode.canAttemptAgainOn = null;
-        commonStateStorage.set({ settings });
+        commonStateStorage.set({settings});
         return true;
     });
     let isSubmiting = false;
     const onSubmit = (e) => __awaiter(void 0, void 0, void 0, function* () {
         e === null || e === void 0 ? void 0 : e.preventDefault();
-        if (isSubmiting)
+        if(isSubmiting)
             return;
         isSubmiting = true;
         try {
-            if (!(yield canAttempt())) {
+            if(!(yield canAttempt())) {
                 store.tooManyAttempts = true;
             }
-            else if (canSubmit() && (yield isMyPasscode(store.passcode))) {
+            else if(canSubmit() && (yield isMyPasscode(store.passcode))) {
                 yield unlockWithPasscode(store.passcode);
                 props.onUnlock();
             }
             else {
                 attempts++;
                 store.isError = true;
-                if (attempts > MAX_ATTEMPTS) {
+                if(attempts > MAX_ATTEMPTS) {
                     store.tooManyAttempts = true;
                     const settings = structuredClone(yield commonStateStorage.get('settings', false));
                     settings.passcode.canAttemptAgainOn = Date.now() + MAX_ATTEMPTS_TIMEOUT_SEC * 1000;
-                    yield commonStateStorage.set({ settings });
+                    yield commonStateStorage.set({settings});
                 }
             }
         }
-        catch (_a) {
+        catch(_a) {
             store.isError = true;
         }
         finally {
@@ -159,7 +159,7 @@ const PasscodeLockScreen = (props) => {
         }} class={`btn-primary btn-color-primary btn-large ${styles.SubmitButton}`} disabled={!store.passcode}>
             {i18n('PasscodeLock.Proceed')}
           </button>
-          <button hidden style={{ visibility: 'hidden', height: '0', width: '0' }} type='submit'/>
+          <button hidden style={{visibility: 'hidden', height: '0', width: '0'}} type='submit'/>
         </form>
         <Space amount="1.625rem"/>
         <div class={styles.Description}>

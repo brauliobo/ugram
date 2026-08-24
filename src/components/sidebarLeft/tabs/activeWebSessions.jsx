@@ -1,25 +1,25 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onMount } from 'solid-js';
-import { formatDateAccordingToTodayNew } from '@helpers/date';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {onMount} from 'solid-js';
+import {formatDateAccordingToTodayNew} from '@helpers/date';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import toggleDisability from '@helpers/dom/toggleDisability';
-import { avatarNew } from '@components/avatarNew';
+import {avatarNew} from '@components/avatarNew';
 import Button from '@components/button';
 import confirmationPopup from '@components/confirmationPopup';
 import Row from '@components/row';
 import SettingSection from '@components/settingSection';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
 const ActiveWebSessions = () => {
     const [tab] = useSuperTab();
     const promiseCollector = usePromiseCollector();
@@ -27,7 +27,7 @@ const ActiveWebSessions = () => {
     const Session = (auth) => __awaiter(void 0, void 0, void 0, function* () {
         const peerId = auth.bot_id.toPeerId();
         const row = new Row({
-            title: yield wrapPeerTitle({ peerId }),
+            title: yield wrapPeerTitle({peerId}),
             subtitle: [auth.ip, auth.region].join(' - '),
             clickable: true,
             titleRight: formatDateAccordingToTodayNew(new Date(Math.max(auth.date_active, auth.date_created) * 1000))
@@ -53,7 +53,7 @@ const ActiveWebSessions = () => {
             const section = new SettingSection({
                 caption: 'ClearOtherWebSessionsHelp'
             });
-            const btnTerminate = Button('btn-primary btn-transparent danger', { icon: 'stop', text: 'TerminateAllWebSessions' });
+            const btnTerminate = Button('btn-primary btn-transparent danger', {icon: 'stop', text: 'TerminateAllWebSessions'});
             attachClickEvent(btnTerminate, () => __awaiter(void 0, void 0, void 0, function* () {
                 yield confirmationPopup({
                     descriptionLangKey: 'AreYouSureWebSessions',
@@ -67,7 +67,7 @@ const ActiveWebSessions = () => {
                     toggle();
                     tab.close();
                 });
-            }), { listenerSetter: tab.listenerSetter });
+            }), {listenerSetter: tab.listenerSetter});
             section.content.append(btnTerminate);
             tab.scrollable.append(section.container);
         }
@@ -81,12 +81,12 @@ const ActiveWebSessions = () => {
             let leftLength = rows.length;
             attachClickEvent(section.content, (e) => __awaiter(void 0, void 0, void 0, function* () {
                 const row = findUpClassName(e.target, 'row');
-                if (!row) {
+                if(!row) {
                     return;
                 }
                 yield confirmationPopup({
                     descriptionLangKey: 'TerminateWebSessionText',
-                    descriptionLangArgs: [yield wrapPeerTitle({ peerId: row.dataset.peerId.toPeerId() })],
+                    descriptionLangArgs: [yield wrapPeerTitle({peerId: row.dataset.peerId.toPeerId()})],
                     button: {
                         langKey: 'Disconnect',
                         isDanger: true
@@ -95,14 +95,14 @@ const ActiveWebSessions = () => {
                 const hash = row.dataset.hash;
                 row.classList.add('is-disabled');
                 tab.managers.appSeamlessLoginManager.resetWebAuthorization(hash).then(() => {
-                    if (!--leftLength) {
+                    if(!--leftLength) {
                         tab.close();
                     }
                     else {
                         row.remove();
                     }
                 });
-            }), { listenerSetter: tab.listenerSetter });
+            }), {listenerSetter: tab.listenerSetter});
             tab.scrollable.append(section.container);
         }
     }))());

@@ -1,6 +1,6 @@
 import classNames from '@helpers/string/classNames';
 import styles from '@components/stargifts/stargiftBadge.module.scss';
-import { rgbIntToHex } from '@helpers/color';
+import {rgbIntToHex} from '@helpers/color';
 export function StarGiftBadge(props) {
     return (<div class={classNames(styles.badge, props.class)} style={{
             background: props.backdropAttr ?

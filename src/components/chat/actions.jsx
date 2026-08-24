@@ -1,19 +1,19 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import callbackify from '@helpers/callbackify';
 import ripple from '@components/ripple';
 import confirmationPopup from '@components/confirmationPopup';
 import classNames from '@helpers/string/classNames';
-import { createSignal, For, Show } from 'solid-js';
-import TopbarPlate, { createTopbarPlate } from '@components/chat/topbarPlate';
+import {createSignal, For, Show} from 'solid-js';
+import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 const LANG_KEY_MAP = {
     add_contact: 'AddContact',
     autoarchived: 'Unarchive',
@@ -53,7 +53,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
         try {
             yield promise;
         }
-        catch (err) {
+        catch(err) {
         }
         setDisabled(false);
     });
@@ -76,7 +76,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
             key: 'report_spam',
             onClick: () => __awaiter(this, void 0, void 0, function* () {
                 const peerId = currentPeerId;
-                if (peerId.isUser()) {
+                if(peerId.isUser()) {
                     actions.find((action) => action.key === 'block_contact').onClick();
                 }
                 else {
@@ -85,7 +85,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
                         descriptionLangKey: (yield managers.appPeersManager.isBroadcast(peerId)) ?
                             'Chat.Confirm.ReportSpam.Channel' :
                             'Chat.Confirm.ReportSpam.Group',
-                        button: { langKey: 'ReportChat' }
+                        button: {langKey: 'ReportChat'}
                     });
                     const promise = Promise.all([
                         managers.appMessagesManager.reportSpam(peerId),
@@ -97,7 +97,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
             danger: true
         }];
     const onClose = () => {
-        if (currentPeerId !== undefined) {
+        if(currentPeerId !== undefined) {
             managers.appProfileManager.hidePeerSettingsBar(currentPeerId);
         }
         unsetOwn(currentPeerId);
@@ -123,7 +123,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
         const supportedActions = (settings === null || settings === void 0 ? void 0 : settings.pFlags) ?
             actions.filter((action) => settings.pFlags[action.key]) :
             [];
-        if (!supportedActions.length)
+        if(!supportedActions.length)
             return () => {
                 unsetOwn(peerId);
                 peerSettingsCallback === null || peerSettingsCallback === void 0 ? void 0 : peerSettingsCallback();
@@ -148,7 +148,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
             };
         });
     };
-    return Object.assign(Object.assign({}, plate), { set,
+    return Object.assign(Object.assign({}, plate), {set,
         unset,
-        setPeerId });
+        setPeerId});
 }

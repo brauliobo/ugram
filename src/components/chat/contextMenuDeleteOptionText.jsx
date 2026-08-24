@@ -1,11 +1,11 @@
-import { RemainingTime } from '@components/remainingTime';
-import { Show } from 'solid-js';
-import { attachHotClassName } from '../../helpers/solid/classname';
-import { I18nTsx } from '../../helpers/solid/i18n';
+import {RemainingTime} from '@components/remainingTime';
+import {Show} from 'solid-js';
+import {attachHotClassName} from '../../helpers/solid/classname';
+import {I18nTsx} from '../../helpers/solid/i18n';
 import defineSolidElement from '../../lib/solidjs/defineSolidElement';
-import { IconTsx } from '../iconTsx';
+import {IconTsx} from '../iconTsx';
 import styles from './contextMenuDeleteOptionText.module.scss';
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 export const ContextMenuDeleteOptionText = defineSolidElement({
     name: 'context-menu-delete-option-text',

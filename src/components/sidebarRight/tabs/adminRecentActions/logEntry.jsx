@@ -1,13 +1,13 @@
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/logEntry.module.scss';
-import { formatDate } from '@helpers/date';
-import { HeightTransition } from '@helpers/solid/heightTransition';
-import { createSignal, Show } from 'solid-js';
+import {formatDate} from '@helpers/date';
+import {HeightTransition} from '@helpers/solid/heightTransition';
+import {createSignal, Show} from 'solid-js';
 export const LogEntry = (props) => {
     const [hasRunningAnimations, setHasRunningAnimations] = createSignal(false);
     return (<div class={styles.Container} onClick={(e) => {
             var _a;
-            if (e.target.closest('.interactable'))
+            if(e.target.closest('.interactable'))
                 return;
             !hasRunningAnimations() && ((_a = props.onExpandedChange) === null || _a === void 0 ? void 0 : _a.call(props, !props.expanded));
         }}>
@@ -29,7 +29,7 @@ export const LogEntry = (props) => {
           </HeightTransition>
         </div>
         <div class={styles.Date}>
-          {formatDate(props.date, { withTime: true, shortMonth: true })}
+          {formatDate(props.date, {withTime: true, shortMonth: true})}
         </div>
       </div>
       <HeightTransition scale>

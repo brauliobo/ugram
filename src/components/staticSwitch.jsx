@@ -1,6 +1,6 @@
-import { splitProps } from 'solid-js';
+import {splitProps} from 'solid-js';
 import styles from '@components/staticSwitch.module.scss';
-import { IconTsx } from './iconTsx';
+import {IconTsx} from './iconTsx';
 import classNames from '@helpers/string/classNames';
 const StaticSwitch = (props) => {
     return (<div class={styles.StaticSwitch} classList={{

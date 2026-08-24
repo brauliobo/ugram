@@ -1,17 +1,18 @@
-<script setup>import { IS_APPLE } from '@environment/userAgent';
-import { getIconContent } from '@components/icon';
-import { shortcutKeys, toggleShortcutKey } from '@components/vueTabs/passcodeLockModel';
+<script setup>import {IS_APPLE} from '@environment/userAgent';
+import {getIconContent} from '@components/icon';
+import {shortcutKeys, toggleShortcutKey} from '@components/vueTabs/passcodeLockModel';
 import styles from '@components/sidebarLeft/tabs/passcodeLock/shortcutBuilder.module.scss';
 const props = defineProps({
-    value: { type: Array, required: true },
-    targetKey: { type: String, required: true }
+    value: {type: Array, required: true},
+    targetKey: {type: String, required: true}
 });
-const emit = defineEmits(["change"]);
+const emit = defineEmits(['change']);
 function content(key) {
-    if (key === 'Meta')
+    if(key === 'Meta')
         return getIconContent(IS_APPLE ? 'mac_command_key' : 'win_key');
     return key;
-}</script>
+}
+</script>
 
 <template lang="pug">
 div(:class="styles.Container")

@@ -1,23 +1,23 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createSignal, onCleanup } from 'solid-js';
-import { keepMe } from '@helpers/keepMe';
-import { i18n } from '@lib/langPack';
-import { usePasscodeActions } from '@lib/passcode/actions';
-import { MAX_PASSCODE_LENGTH } from '@lib/passcode/constants';
+import {createEffect, createSignal, onCleanup} from 'solid-js';
+import {keepMe} from '@helpers/keepMe';
+import {i18n} from '@lib/langPack';
+import {usePasscodeActions} from '@lib/passcode/actions';
+import {MAX_PASSCODE_LENGTH} from '@lib/passcode/constants';
 import SettingsTabLottieAnimation from '@components/settingsTabLottieAnimation';
-import { InputFieldTsx } from '@components/inputFieldTsx';
+import {InputFieldTsx} from '@components/inputFieldTsx';
 import PasswordInputField from '@components/passwordInputField';
 import ripple from '@components/ripple';
 import Section from '@components/section';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import Space from '@components/space';
 import commonStyles from '@components/sidebarLeft/tabs/passcodeLock/common.module.scss';
 keepMe(ripple);
@@ -44,13 +44,13 @@ const EnterPasswordTab = () => {
     function onSubmit(e) {
         return __awaiter(this, void 0, void 0, function* () {
             e.preventDefault();
-            if (!canSubmit() || isSubmitting)
+            if(!canSubmit() || isSubmitting)
                 return;
             isSubmitting = true;
             try {
                 yield tab.payload.onSubmit(value(), tab, actions);
             }
-            catch (_a) {
+            catch(_a) {
                 setIsError(true);
             }
             finally {

@@ -1,25 +1,25 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { createCommunityEditController, getCommunityEditInitialState, getCommunityEditPermissions, getCommunityEditChanges } from '@components/vueTabs/communityManagementModel';
+import {createCommunityEditController, getCommunityEditInitialState, getCommunityEditPermissions, getCommunityEditChanges} from '@components/vueTabs/communityManagementModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    bridge: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    initialSnapshot: { type: Object, required: false },
-    notify: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    bridge: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    initialSnapshot: {type: Object, required: false},
+    notify: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -61,11 +61,11 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function notify(key) {
-    if (props.notify) {
+    if(props.notify) {
         props.notify(key);
         return;
     }
-    void import('@components/toast').then(({ toastNew }) => toastNew({ langPackKey: key }));
+    void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: key}));
 }
 function initializeSnapshot(next) {
     snapshot.value = next;
@@ -77,9 +77,9 @@ function initializeSnapshot(next) {
 }
 function renderAvatar() {
     avatarCleanup === null || avatarCleanup === void 0 ? void 0 : avatarCleanup();
-    if (!avatarHost.value || !snapshot.value)
+    if(!avatarHost.value || !snapshot.value)
         return;
-    if (permissions.value.canEditInfo) {
+    if(permissions.value.canEditInfo) {
         avatarCleanup = props.bridge.renderAvatarEditor({
             target: avatarHost.value,
             avatarEdit,
@@ -99,7 +99,7 @@ function renderAvatar() {
 }
 function renderLinkedPeers() {
     linkedPeersCleanup === null || linkedPeersCleanup === void 0 ? void 0 : linkedPeersCleanup();
-    if (!linkedPeersHost.value || !snapshot.value)
+    if(!linkedPeersHost.value || !snapshot.value)
         return;
     linkedPeersCleanup = props.bridge.renderPeerList({
         target: linkedPeersHost.value,
@@ -130,15 +130,15 @@ function renderLinkedPeers() {
 function removePeer(linkedPeer) {
     return __awaiter(this, void 0, void 0, function* () {
         const peerId = getPeerId(linkedPeer.peer);
-        if (removingPeerId.value !== undefined || !props.navigation.removeLinkedChat)
+        if(removingPeerId.value !== undefined || !props.navigation.removeLinkedChat)
             return;
         removingPeerId.value = peerId;
         try {
-            if (yield props.navigation.removeLinkedChat({ communityId: props.payload.communityId, peerId })) {
-                if (snapshot.value) {
-                    snapshot.value = Object.assign(Object.assign({}, snapshot.value), { full: Object.assign(Object.assign({}, snapshot.value.full), { linked_peers: snapshot.value.full.linked_peers.filter((item) => {
+            if(yield props.navigation.removeLinkedChat({communityId: props.payload.communityId, peerId})) {
+                if(snapshot.value) {
+                    snapshot.value = Object.assign(Object.assign({}, snapshot.value), {full: Object.assign(Object.assign({}, snapshot.value.full), {linked_peers: snapshot.value.full.linked_peers.filter((item) => {
                                 return getPeerId(item.peer) !== peerId;
-                            }) }) });
+                            })})});
                     renderLinkedPeers();
                 }
             }
@@ -166,7 +166,7 @@ function openRemovedUsers() {
 }
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!changes.value.canSave || saving.value || !controller)
+        if(!changes.value.canSave || saving.value || !controller)
             return;
         saving.value = true;
         try {
@@ -182,11 +182,11 @@ function save() {
             });
             savedTitle.value = result.savedTitle;
             savedMode.value = result.savedMode;
-            if (result.avatarSaved) {
+            if(result.avatarSaved) {
                 hasAvatarPreview.value = false;
                 uploadAvatar.value = undefined;
             }
-            if (!getCommunityEditChanges({
+            if(!getCommunityEditChanges({
                 title: title.value,
                 savedTitle: savedTitle.value,
                 mode: mode.value,
@@ -197,7 +197,7 @@ function save() {
                 props.tab.close();
             }
         }
-        catch (_a) { }
+        catch(_a) { }
         finally {
             saving.value = false;
         }
@@ -205,20 +205,20 @@ function save() {
 }
 function deleteCommunity() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (deleting.value || !controller)
+        if(deleting.value || !controller)
             return;
         deleting.value = true;
         try {
             yield controller.delete(props.payload.communityId);
         }
-        catch (_a) { }
+        catch(_a) { }
         finally {
             deleting.value = false;
         }
     });
 }
 const avatarEdit = new AvatarEdit((payload) => {
-    if (!permissions.value.canEditInfo)
+    if(!permissions.value.canEditInfo)
         return;
     uploadAvatar.value = payload;
     hasAvatarPreview.value = true;
@@ -228,8 +228,8 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 watch([snapshot, title, hasAvatarPreview, () => permissions.value.canEditInfo], () => {
     renderAvatar();
-}, { deep: true });
-watch(() => { var _a; return (_a = snapshot.value) === null || _a === void 0 ? void 0 : _a.full.linked_peers; }, renderLinkedPeers, { deep: true });
+}, {deep: true});
+watch(() => { var _a; return (_a = snapshot.value) === null || _a === void 0 ? void 0 : _a.full.linked_peers; }, renderLinkedPeers, {deep: true});
 onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     controller = createCommunityEditController({
         communityId: props.payload.communityId,
@@ -243,7 +243,7 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
         renderAvatar();
         renderLinkedPeers();
     }
-    catch (error) {
+    catch(error) {
         console.error('load community error', error);
     }
 }));
@@ -253,7 +253,8 @@ onBeforeUnmount(() => {
     avatarEdit.clear();
     controller === null || controller === void 0 ? void 0 : controller.dispose();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.community-edit-tab(data-testid="community-edit-tab" :data-ready="snapshot ? 'true' : 'false'")

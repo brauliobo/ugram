@@ -1,37 +1,37 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { render } from 'solid-js/web';
-import { createEditProfileConnectedBotController, createEditProfileController, isEditProfileDirty, loadEditProfileData } from '@components/vueTabs/editProfileModel';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
-import { getIconContent } from '@components/icon';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {render} from 'solid-js/web';
+import {createEditProfileConnectedBotController, createEditProfileController, isEditProfileDirty, loadEditProfileData} from '@components/vueTabs/editProfileModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import rootScope from '@lib/rootScope';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import showPickUserPopup from '@components/popups/pickUser';
-import showBirthdayPopup, { saveMyBirthday } from '@components/popups/birthday';
-import { toastNew } from '@components/toast';
-import { purchaseUsernameCaption } from '@components/sidebarLeft/tabs/purchaseUsernameCaption';
-import { trackAvatarUpload } from '@stores/avatarUpload';
-import { getHeavyAnimationPromise } from '@hooks/useHeavyAnimationCheck';
+import showBirthdayPopup, {saveMyBirthday} from '@components/popups/birthday';
+import {toastNew} from '@components/toast';
+import {purchaseUsernameCaption} from '@components/sidebarLeft/tabs/purchaseUsernameCaption';
+import {trackAvatarUpload} from '@stores/avatarUpload';
+import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import shake from '@helpers/dom/shake';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    legacyWidgets: { type: Object, required: false },
-    openChatAutomation: { type: Function, required: false },
-    confirmUnsaved: { type: Function, required: false },
-    eventSource: { type: Object, required: false },
-    connectedBotTitle: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    legacyWidgets: {type: Object, required: false},
+    openChatAutomation: {type: Function, required: false},
+    confirmUnsaved: {type: Function, required: false},
+    eventSource: {type: Object, required: false},
+    connectedBotTitle: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -55,7 +55,7 @@ const hasAvatarPreview = ref(false);
 const isLoading = ref(true);
 const isSaving = ref(false);
 const languageVersion = ref(0);
-const connectedBotSnapshot = ref({ loaded: false, failed: false });
+const connectedBotSnapshot = ref({loaded: false, failed: false});
 const avatarHost = ref();
 const usernameHost = ref();
 const usernamesHost = ref();
@@ -105,13 +105,13 @@ function updatePersonalChannelTitle() {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
         const channelId = personalChannelId.value;
-        if (!channelId) {
+        if(!channelId) {
             personalChannelTitle.value = t('EditProfile.PersonalChannel.Add');
             (_a = personalChannelTitleHost.value) === null || _a === void 0 ? void 0 : _a.replaceChildren();
             return;
         }
-        const title = yield wrapPeerTitle({ peerId: channelId.toPeerId(true) });
-        if (channelId !== personalChannelId.value || lifecycle.disposed)
+        const title = yield wrapPeerTitle({peerId: channelId.toPeerId(true)});
+        if(channelId !== personalChannelId.value || lifecycle.disposed)
             return;
         personalChannelTitle.value = title.textContent || '';
         replacePeerTitle(personalChannelTitleHost.value, title);
@@ -120,14 +120,14 @@ function updatePersonalChannelTitle() {
 function updateConnectedBotTitle(bot) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a, _b;
-        if (!bot) {
+        if(!bot) {
             (_a = chatAutomationTitleHost.value) === null || _a === void 0 ? void 0 : _a.replaceChildren();
             return;
         }
         const title = props.connectedBotTitle ?
             document.createTextNode(yield props.connectedBotTitle(bot)) :
-            yield wrapPeerTitle({ peerId: bot.bot_id.toPeerId(false) });
-        if (lifecycle.disposed || connectedBotSnapshot.value.bot !== bot)
+            yield wrapPeerTitle({peerId: bot.bot_id.toPeerId(false)});
+        if(lifecycle.disposed || connectedBotSnapshot.value.bot !== bot)
             return;
         (_b = chatAutomationTitleHost.value) === null || _b === void 0 ? void 0 : _b.replaceChildren(title);
     });
@@ -135,7 +135,7 @@ function updateConnectedBotTitle(bot) {
 function mountAvatar() {
     return __awaiter(this, void 0, void 0, function* () {
         var _a, _b;
-        if ((_a = props.legacyWidgets) === null || _a === void 0 ? void 0 : _a.avatarEditor) {
+        if((_a = props.legacyWidgets) === null || _a === void 0 ? void 0 : _a.avatarEditor) {
             avatarEditor = props.legacyWidgets.avatarEditor;
             avatarEditor.onChange = (payload) => {
                 uploadAvatar = payload;
@@ -145,15 +145,15 @@ function mountAvatar() {
             hasAvatarPreview.value = !!avatarEditor.getUpload();
             return;
         }
-        const [{ default: AvatarEdit }, { AvatarNewTsx }, { default: SolidJSHotReloadGuardProvider }] = yield Promise.all([
+        const [{default: AvatarEdit}, {AvatarNewTsx}, {default: SolidJSHotReloadGuardProvider}] = yield Promise.all([
             import('@components/avatarEdit'),
             import('@components/avatarNew'),
             import('@lib/solidjs/hotReloadGuardProvider')
         ]);
-        if (lifecycle.disposed || !avatarHost.value)
+        if(lifecycle.disposed || !avatarHost.value)
             return;
         const editor = new AvatarEdit((payload) => {
-            if (lifecycle.disposed)
+            if(lifecycle.disposed)
                 return;
             uploadAvatar = payload;
             hasAvatarPreview.value = true;
@@ -182,8 +182,8 @@ function mountAvatar() {
 function mountUsernameControls(loaded) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a, _b;
-        const { UsernameInputField } = yield import('@components/usernameInputField');
-        if (lifecycle.disposed || !usernameHost.value)
+        const {UsernameInputField} = yield import('@components/usernameInputField');
+        if(lifecycle.disposed || !usernameHost.value)
             return;
         const field = new UsernameInputField({
             label: 'EditProfile.Username.Label',
@@ -192,7 +192,7 @@ function mountUsernameControls(loaded) {
             listenerSetter: props.tab.listenerSetter,
             onChange: () => {
                 var _a;
-                if (!usernameInput)
+                if(!usernameInput)
                     return;
                 username.value = usernameInput.value;
                 usernameVersion.value++;
@@ -211,10 +211,10 @@ function mountUsernameControls(loaded) {
         const caption = purchaseUsernameCaption();
         purchaseCaption = caption;
         (_a = purchaseHost.value) === null || _a === void 0 ? void 0 : _a.append(caption.element);
-        if (((_b = props.legacyWidgets) === null || _b === void 0 ? void 0 : _b.mountUsernamesSection) === false || !usernamesHost.value)
+        if(((_b = props.legacyWidgets) === null || _b === void 0 ? void 0 : _b.mountUsernamesSection) === false || !usernamesHost.value)
             return;
-        const { default: UsernamesSection } = yield import('@components/usernamesSection');
-        if (lifecycle.disposed)
+        const {default: UsernamesSection} = yield import('@components/usernamesSection');
+        if(lifecycle.disposed)
             return;
         usernamesSection = new UsernamesSection({
             peerId: rootScope.myId,
@@ -232,24 +232,24 @@ function openPersonalChannelPicker() {
         try {
             channelIds = yield managers.appProfileManager.getAdminedPersonalChannels();
         }
-        catch (error) {
+        catch(error) {
             console.error('getAdminedPersonalChannels error:', error);
-            toastNew({ langPackKey: 'Error.AnError' });
+            toastNew({langPackKey: 'Error.AnError'});
             return;
         }
-        if (!channelIds.length && !personalChannelId.value) {
-            toastNew({ langPackKey: 'EditProfile.PersonalChannel.NoChannels' });
+        if(!channelIds.length && !personalChannelId.value) {
+            toastNew({langPackKey: 'EditProfile.PersonalChannel.NoChannels'});
             return;
         }
         const peerIds = channelIds.map((id) => id.toPeerId(true));
         showPickUserPopup({
             titleLangKey: 'EditProfile.PersonalChannel.PickerTitle',
             peerType: ['custom'],
-            getMoreCustom: () => __awaiter(this, void 0, void 0, function* () { return ({ result: peerIds, isEnd: true }); }),
+            getMoreCustom: () => __awaiter(this, void 0, void 0, function* () { return ({result: peerIds, isEnd: true}); }),
             noSearch: true,
             onSelect: (chosen) => {
                 const nextId = chosen[0].peerId.toChatId();
-                if (nextId === personalChannelId.value)
+                if(nextId === personalChannelId.value)
                     return;
                 personalChannelId.value = nextId;
                 void updatePersonalChannelTitle();
@@ -267,22 +267,22 @@ function openPersonalChannelPicker() {
 }
 function openChatAutomation() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (connectedBotSnapshot.value.failed) {
+        if(connectedBotSnapshot.value.failed) {
             yield (connectedBotController === null || connectedBotController === void 0 ? void 0 : connectedBotController.load(managers.appBusinessManager.getConnectedBot(true)));
-            if (!connectedBotSnapshot.value.loaded) {
-                toastNew({ langPackKey: 'Error.AnError' });
+            if(!connectedBotSnapshot.value.loaded) {
+                toastNew({langPackKey: 'Error.AnError'});
                 return;
             }
         }
-        if (!connectedBotSnapshot.value.loaded)
+        if(!connectedBotSnapshot.value.loaded)
             return;
-        if (props.openChatAutomation) {
+        if(props.openChatAutomation) {
             props.openChatAutomation(connectedBotSnapshot.value.bot);
             return;
         }
-        const { AppChatAutomationTab } = yield import('@components/solidJsTabs/tabs');
-        if (!lifecycle.disposed) {
-            void props.tab.slider.createTab(AppChatAutomationTab).open({ connectedBot: connectedBotSnapshot.value.bot });
+        const {AppChatAutomationTab} = yield import('@components/solidJsTabs/tabs');
+        if(!lifecycle.disposed) {
+            void props.tab.slider.createTab(AppChatAutomationTab).open({connectedBot: connectedBotSnapshot.value.bot});
         }
     });
 }
@@ -290,7 +290,7 @@ function addBirthday() {
     return __awaiter(this, void 0, void 0, function* () {
         yield showBirthdayPopup({
             onSave: (date) => __awaiter(this, void 0, void 0, function* () {
-                if (yield saveMyBirthday(date)) {
+                if(yield saveMyBirthday(date)) {
                     hasBirthday.value = true;
                     return true;
                 }
@@ -301,7 +301,7 @@ function addBirthday() {
 }
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!controller || !data.value || !canSave.value)
+        if(!controller || !data.value || !canSave.value)
             return;
         isSaving.value = true;
         try {
@@ -320,25 +320,25 @@ function save() {
 }
 function confirmClose() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!isDirty.value)
+        if(!isDirty.value)
             return;
-        if (props.confirmUnsaved)
+        if(props.confirmUnsaved)
             return props.confirmUnsaved();
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
-        if (lifecycle.disposed)
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
+        if(lifecycle.disposed)
             return;
-        const saveButton = { langKey: 'Save' };
+        const saveButton = {langKey: 'Save'};
         try {
             yield confirmationPopup({
                 titleLangKey: 'UnsavedChanges',
                 descriptionLangKey: 'UnsavedChangesDescription',
                 button: saveButton,
-                buttons: [saveButton, { isCancel: true, langKey: 'Discard' }],
+                buttons: [saveButton, {isCancel: true, langKey: 'Discard'}],
                 rejectWithReason: true
             });
         }
-        catch (reason) {
-            if (reason === 'closed')
+        catch(reason) {
+            if(reason === 'closed')
                 throw new Error();
             return;
         }
@@ -348,7 +348,7 @@ function confirmClose() {
 }
 function focusRequestedField() {
     const focusOn = props.payload.focusOn;
-    if (!focusOn)
+    if(!focusOn)
         return;
     void getHeavyAnimationPromise().then(() => {
         const focusMap = {
@@ -358,10 +358,10 @@ function focusRequestedField() {
             bio: document.querySelector('[data-testid="edit-profile-bio"]')
         };
         const target = focusMap[focusOn];
-        if (target) {
+        if(target) {
             placeCaretAtEnd(target);
         }
-        else if (focusOn === 'set-photo' && avatarEditor) {
+        else if(focusOn === 'set-photo' && avatarEditor) {
             shake(avatarEditor.container);
         }
     });
@@ -369,7 +369,7 @@ function focusRequestedField() {
 function initialize() {
     return __awaiter(this, void 0, void 0, function* () {
         const loaded = yield loadEditProfileData(props.payload);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         data.value = loaded;
         firstName.value = loaded.user.first_name || '';
@@ -384,10 +384,10 @@ function initialize() {
             managers,
             initialPersonalChannelId: initialPersonalChannelId.value,
             close: () => props.tab.close(),
-            onAvatarUpload: ({ file, video }) => trackAvatarUpload(rootScope.myId, { file, video }),
+            onAvatarUpload: ({file, video}) => trackAvatarUpload(rootScope.myId, {file, video}),
             onError: (error) => {
                 console.error('edit profile error', error);
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
             }
         });
         isLoading.value = false;
@@ -414,11 +414,11 @@ onMounted(() => {
     subscribeToRootScopeEvent('chat_automation_update', onConnectedBotUpdate, lifecycle, props.eventSource);
     props.tab.setConfirmationGuard(confirmClose);
     void initialize().catch((error) => {
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         isLoading.value = false;
         console.error('load edit profile error', error);
-        toastNew({ langPackKey: 'Error.AnError' });
+        toastNew({langPackKey: 'Error.AnError'});
     });
 });
 onBeforeUnmount(() => {
@@ -433,7 +433,8 @@ onBeforeUnmount(() => {
     avatarEditor === null || avatarEditor === void 0 ? void 0 : avatarEditor.container.remove();
     props.tab.container.classList.remove('edit-profile-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' : 'false'" :aria-busy="isLoading || isSaving")

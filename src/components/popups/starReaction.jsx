@@ -1,42 +1,42 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '.';
-import I18n, { i18n } from '@lib/langPack';
+import I18n, {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { StarsBalance } from '@components/popups/stars';
-import { createEffect, createMemo, createSignal, For, on } from 'solid-js';
-import { easeOutCircApply } from '@helpers/easing/easeOutCirc';
+import {StarsBalance} from '@components/popups/stars';
+import {createEffect, createMemo, createSignal, For, on} from 'solid-js';
+import {easeOutCircApply} from '@helpers/easing/easeOutCirc';
 import Row from '@components/rowTsx';
 import CheckboxField from '@components/checkboxField';
-import { replaceButtonIcon } from '@components/button';
+import {replaceButtonIcon} from '@components/button';
 import rootScope from '@lib/rootScope';
-import { AvatarNewTsx } from '@components/avatarNew';
+import {AvatarNewTsx} from '@components/avatarNew';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import classNames from '@helpers/string/classNames';
 import appImManager from '@lib/appImManager';
-import { Ripple } from '@components/rippleTsx';
+import {Ripple} from '@components/rippleTsx';
 import clamp from '@helpers/number/clamp';
-import { fastRaf } from '@helpers/schedulers';
-import { AnimatedCounter } from '@components/animatedCounter';
+import {fastRaf} from '@helpers/schedulers';
+import {AnimatedCounter} from '@components/animatedCounter';
 import debounce from '@helpers/schedulers/debounce';
-import { Sparkles } from '@components/sparkles';
+import {Sparkles} from '@components/sparkles';
 import ChatSendAs from '@components/chat/sendAs';
 import Icon from '@components/icon';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { useAppState } from '@stores/appState';
-import { SEND_PAID_REACTION_ANONYMOUS_PEER_ID } from '@appManagers/constants';
-import { PENDING_PAID_REACTIONS } from '@components/chat/reactions';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {useAppState} from '@stores/appState';
+import {SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@appManagers/constants';
+import {PENDING_PAID_REACTIONS} from '@components/chat/reactions';
 import findAndSplice from '@helpers/array/findAndSplice';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
-import { LimitLineTsx } from '@components/limitLineTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
+import {LimitLineTsx} from '@components/limitLineTsx';
 export default class PopupStarReaction extends PopupElement {
     constructor(peerId, mid, chat) {
         super('popup-stars popup-star-reaction', {
@@ -58,10 +58,10 @@ export default class PopupStarReaction extends PopupElement {
         this.construct();
     }
     _construct(params) {
-        const { defaultSendAs, peerTitle, message } = params;
+        const {defaultSendAs, peerTitle, message} = params;
         this.footer.append(this.btnConfirm);
         this.body.after(this.footer);
-        const sendText = new I18n.IntlElement({ key: 'PaidReaction.Send' });
+        const sendText = new I18n.IntlElement({key: 'PaidReaction.Send'});
         this.btnConfirm.append(sendText.element);
         replaceButtonIcon(this.btnConfirm, 'star');
         const sendAsContainer = document.createElement('div');
@@ -80,7 +80,7 @@ export default class PopupStarReaction extends PopupElement {
         };
         let defaultSendAsPeerId;
         const myReactor = topSenders().find((sender) => sender.pFlags.my);
-        if (myReactor) {
+        if(myReactor) {
             defaultSendAsPeerId = getPeerId(myReactor.peer_id);
         }
         else {
@@ -95,11 +95,11 @@ export default class PopupStarReaction extends PopupElement {
             this.chat.sendReaction({
                 sendAsPeerId: sendAsPeerId(),
                 message,
-                reaction: { _: 'reactionPaid' },
+                reaction: {_: 'reactionPaid'},
                 count: starsCount()
             });
             this.destroy();
-        }, { listenerSetter: this.listenerSetter });
+        }, {listenerSetter: this.listenerSetter});
         const checkboxField = new CheckboxField({
             text: 'StarsReactionShowMeInTopSenders',
             checked: myReactor ? !myReactor.pFlags.anonymous : (defaultSendAs === null || defaultSendAs === void 0 ? void 0 : defaultSendAs._) !== 'paidReactionPrivacyAnonymous'
@@ -121,7 +121,7 @@ export default class PopupStarReaction extends PopupElement {
                 sendAsContainer.replaceChildren(el, Icon('down'));
             },
             onChange: (peerId) => {
-                if (sendAsPeerId() === SEND_PAID_REACTION_ANONYMOUS_PEER_ID)
+                if(sendAsPeerId() === SEND_PAID_REACTION_ANONYMOUS_PEER_ID)
                     return;
                 setSendAsPeerId(peerId);
             },
@@ -131,10 +131,10 @@ export default class PopupStarReaction extends PopupElement {
         sendAs.setPeerId(message.peerId);
         sendAs.update(true);
         // * modify privacy
-        if (myReactor)
+        if(myReactor)
             createEffect(on(sendAsPeerId, (sendAsPeerId$) => {
                 this.managers.appReactionsManager.togglePaidReactionPrivacy(message.peerId, message.mid, sendAsPeerId$);
-            }, { defer: true }));
+            }, {defer: true}));
         const updateCounterDebounced = debounce(val => fastRaf(() => hintCounter.setCount(val)), 10, true, true);
         createEffect(() => {
             sendText.compareAndUpdate({
@@ -147,11 +147,11 @@ export default class PopupStarReaction extends PopupElement {
             const sendAsPeerId$ = sendAsPeerId();
             const anonymous = sendAsPeerId$ === SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
             const peerId = anonymous ? undefined : (sendAsPeerId$ === rootScope.myId ?
-                { _: 'peerUser', user_id: rootScope.myId } :
-                { _: 'peerChannel', channel_id: sendAsPeerId$ });
+                {_: 'peerUser', user_id: rootScope.myId} :
+                {_: 'peerChannel', channel_id: sendAsPeerId$});
             const reactor = {
                 _: 'messageReactor',
-                pFlags: { my: true, anonymous: anonymous || undefined },
+                pFlags: {my: true, anonymous: anonymous || undefined},
                 peer_id: peerId,
                 get count() {
                     return ((existing === null || existing === void 0 ? void 0 : existing.count) || 0) + starsCount();
@@ -170,7 +170,7 @@ export default class PopupStarReaction extends PopupElement {
             const peerId = getPeerId(sender.peer_id);
             const anonymous = sender.pFlags.anonymous;
             let ret = (<div class={classNames('popup-star-reaction-senders-item', !anonymous && 'is-clickable')} onClick={() => {
-                    if (anonymous)
+                    if(anonymous)
                         return;
                     appImManager.setInnerPeer({
                         peerId,
@@ -194,7 +194,7 @@ export default class PopupStarReaction extends PopupElement {
               {i18n('AuthorHiddenShort')}
             </div>) : (<PeerTitleTsx peerId={peerId}/>)}
         </div>);
-            if (!anonymous) {
+            if(!anonymous) {
                 ret = (<Ripple>
             {ret}
           </Ripple>);
@@ -232,7 +232,7 @@ export default class PopupStarReaction extends PopupElement {
     construct() {
         return __awaiter(this, void 0, void 0, function* () {
             const [peerTitle, message, privacy] = yield Promise.all([
-                wrapPeerTitle({ peerId: this.peerId }),
+                wrapPeerTitle({peerId: this.peerId}),
                 rootScope.managers.appMessagesManager.getMessageByPeer(this.peerId, this.mid),
                 rootScope.managers.appReactionsManager.getPaidReactionPrivacy()
             ]);

@@ -1,27 +1,27 @@
-import { IconTsx } from '@components/iconTsx';
-import { observeResize } from '@components/resizeObserver';
+import {IconTsx} from '@components/iconTsx';
+import {observeResize} from '@components/resizeObserver';
 import ripple from '@components/ripple';
 import Scrollable from '@components/scrollable2';
-import { StaticCheckbox } from '@components/staticCheckbox';
-import { keepMe } from '@helpers/keepMe';
+import {StaticCheckbox} from '@components/staticCheckbox';
+import {keepMe} from '@helpers/keepMe';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { requestRAF } from '@helpers/solid/requestRAF';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {requestRAF} from '@helpers/solid/requestRAF';
 import classNames from '@helpers/string/classNames';
-import { useIsCleaned } from '@hooks/useIsCleaned';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { batch, createComputed, createEffect, createMemo, createSignal, onCleanup, onMount, Show, Switch, Match } from 'solid-js';
-import { Transition } from 'solid-transition-group';
+import {useIsCleaned} from '@hooks/useIsCleaned';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {batch, createComputed, createEffect, createMemo, createSignal, onCleanup, onMount, Show, Switch, Match} from 'solid-js';
+import {Transition} from 'solid-transition-group';
 import styles from './previewCard.module.scss';
 keepMe(ripple);
-export { styles as previewStyles };
+export {styles as previewStyles};
 /** Make quotes uncollapsible for previewing */
 export const processEntities = (entities = []) => {
-    return entities.map((entity) => entity._ === 'messageEntityBlockquote' ? (Object.assign(Object.assign({}, entity), { pFlags: Object.assign(Object.assign({}, entity.pFlags), { collapsed: undefined }) })) : entity);
+    return entities.map((entity) => entity._ === 'messageEntityBlockquote' ? (Object.assign(Object.assign({}, entity), {pFlags: Object.assign(Object.assign({}, entity.pFlags), {collapsed: undefined})})) : entity);
 };
 const shouldBeCollapsibleFrom = 60;
 export const Original = (props) => {
-    const { wrapRichText } = useHotReloadGuard();
+    const {wrapRichText} = useHotReloadGuard();
     const [isCollapsed, setIsCollapsed] = createSignal(false);
     const [originalContentHeight, setOriginalContentHeight] = createSignal();
     const [hasOnEmojifyRaffed, setHasOnEmojifyRaffed] = createSignal(!!props.onEmojify);
@@ -31,7 +31,7 @@ export const Original = (props) => {
     let originalContentRef;
     let originalScrollableRef;
     onMount(() => {
-        if (!originalContentRef)
+        if(!originalContentRef)
             return;
         // Note that we might be in a <Transition mode='outin'>, which means the content is rendered, and then after some time is added into the DOM
         // So we need to wait for a resize event to get the proper scrollHeight
@@ -47,26 +47,26 @@ export const Original = (props) => {
         onCleanup(() => unobserve());
     });
     createComputed(() => {
-        if (!props.onEmojify) {
+        if(!props.onEmojify) {
             setHasOnEmojifyRaffed(false);
             return;
         }
         const isCleaned = useIsCleaned();
         requestRAF(() => {
-            if (isCleaned())
+            if(isCleaned())
                 return;
             setHasOnEmojifyRaffed(true);
         });
     });
     createEffect(() => {
-        if (!isActuallyCollapsed() || !originalScrollableRef)
+        if(!isActuallyCollapsed() || !originalScrollableRef)
             return;
-        originalScrollableRef.scrollTo({ top: 0 });
+        originalScrollableRef.scrollTo({top: 0});
     });
     return (<>
       <div class={styles.originalHeader} classList={{
             [styles.clickable]: isActuallyCollapsible()
-        }} use:ripple={isActuallyCollapsible()} 
+        }} use:ripple={isActuallyCollapsible()}
     // #click1
     onClick={() => isActuallyCollapsible() && setIsCollapsed((p) => !p)}>
         <Show when={props.title} fallback={<I18nTsx key='AiEditor.Original'/>}>
@@ -84,7 +84,7 @@ export const Original = (props) => {
         }}/>
             </Match>
             <Match when={isActuallyCollapsible()}>
-              <div class={styles.originalArrow} classList={{ [styles.toggled]: isActuallyCollapsed() }}>
+              <div class={styles.originalArrow} classList={{[styles.toggled]: isActuallyCollapsed()}}>
                 <IconTsx icon='arrowhead' class={styles.originalArrowIcon}/>
               </div>
             </Match>
@@ -94,7 +94,7 @@ export const Original = (props) => {
       <div class={styles.originalContent} classList={{
             [styles.collapsible]: isCollapsible(),
             [styles.collapsed]: isActuallyCollapsed()
-        }} style={{ '--original-content-height': originalContentHeight() + 'px' }}>
+        }} style={{'--original-content-height': originalContentHeight() + 'px'}}>
         <div ref={originalContentRef}>
           <Scrollable ref={originalScrollableRef} class={styles.richTextScrollable} relative withBorders='manual' hideThumb={isActuallyCollapsed()}>
             <div class={classNames(styles.richTextScrollableContent, !props.interactive && styles.nonInteractive, props.interactive && 'spoilers-container')} dir='auto' ref={(el) => { var _a; return (_a = props.wireContent) === null || _a === void 0 ? void 0 : _a.call(props, el); }}>
@@ -111,7 +111,7 @@ export const Original = (props) => {
         }}/>
       </div>
       <Show when={isCollapsible() && !isActuallyCollapsed()}>
-        <div class={styles.originalFakeHeight} style={{ '--original-content-height': originalContentHeight() + 'px' }}/>
+        <div class={styles.originalFakeHeight} style={{'--original-content-height': originalContentHeight() + 'px'}}/>
       </Show>
     </>);
 };

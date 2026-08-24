@@ -1,7 +1,7 @@
-<script setup>import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
-import { toastNew } from '@components/toast';
-import { POWER_SAVING_OPTIONS, isPowerSavingOptionChecked, updatePowerSavingOption } from '@components/sidebarLeft/tabs/powerSavingModel';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
+<script setup>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+import {toastNew} from '@components/toast';
+import {POWER_SAVING_OPTIONS, isPowerSavingOptionChecked, updatePowerSavingOption} from '@components/sidebarLeft/tabs/powerSavingModel';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -9,7 +9,7 @@ const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const expandedKeys = ref([]);
 const featureOptions = POWER_SAVING_OPTIONS.filter((option) => option.key !== 'all');
-settingsAdapter.subscribe(({ settings: nextSettings }) => {
+settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
 }, lifecycle);
 i18nAdapter.subscribe(() => {
@@ -48,35 +48,36 @@ function persistLiteMode(nextLiteMode) {
     settings.value = settingsAdapter.getSnapshot();
 }
 function showDisableAlert() {
-    toastNew({ langPackKey: 'LiteMode.DisableAlert' });
+    toastNew({langPackKey: 'LiteMode.DisableAlert'});
 }
 function handleOptionClick(event, option) {
-    if (option.key === 'all') {
+    if(option.key === 'all') {
         return;
     }
     const target = event.target;
     const isCheckboxClick = target instanceof HTMLElement && !!target.closest('.checkbox-field');
-    if (isDisabled(option)) {
+    if(isDisabled(option)) {
         event.preventDefault();
         showDisableAlert();
         return;
     }
-    if (option.nested && isCheckboxClick) {
+    if(option.nested && isCheckboxClick) {
         event.preventDefault();
         persistLiteMode(updatePowerSavingOption(liteMode.value, option, !isChecked(option)));
         return;
     }
-    if (option.nested) {
+    if(option.nested) {
         toggleExpanded(option.key);
     }
 }
 function handleOptionChange(option, event) {
-    if (isDisabled(option)) {
+    if(isDisabled(option)) {
         showDisableAlert();
         return;
     }
     persistLiteMode(updatePowerSavingOption(liteMode.value, option, getChecked(event)));
-}</script>
+}
+</script>
 
 <template lang="pug">
 form.power-saving-form(data-testid="power-saving-root")

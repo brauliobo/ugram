@@ -1,5 +1,5 @@
-import { createEffect, onCleanup } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {createEffect, onCleanup} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import Row from '@components/rowTsx';
 import RadioField from '@components/radioField';
 import styles from '@components/communities/communityShared.module.scss';
@@ -10,7 +10,7 @@ export function CommunityRadioOption(props) {
         value: props.value
     });
     const onChange = () => {
-        if (radio.checked) {
+        if(radio.checked) {
             props.onSelect(props.value);
         }
     };
@@ -28,7 +28,7 @@ export function CommunityRadioOption(props) {
 }
 export function CommunityManagementRow(props) {
     const onKeyDown = (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
+        if(event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             event.currentTarget.click();
         }
@@ -46,4 +46,4 @@ export function CommunityPendingRequestsRow(props) {
           {props.count}
         </span>} onClick={props.onClick}/>);
 }
-export { styles as communitySharedStyles };
+export {styles as communitySharedStyles};

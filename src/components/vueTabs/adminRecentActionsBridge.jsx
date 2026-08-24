@@ -1,27 +1,27 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { render } from 'solid-js/web';
-import { SuperTabProvider } from '@components/solidJsTabs/superTabProvider';
-import { groupToIconMap, resolveLogEntry } from '@components/sidebarRight/tabs/adminRecentActions/logEntriesResolver';
-import { isParticipantAdmin } from '@appManagers/utils/chats/isParticipantAdmin';
+import {render} from 'solid-js/web';
+import {SuperTabProvider} from '@components/solidJsTabs/superTabProvider';
+import {groupToIconMap, resolveLogEntry} from '@components/sidebarRight/tabs/adminRecentActions/logEntriesResolver';
+import {isParticipantAdmin} from '@appManagers/utils/chats/isParticipantAdmin';
 import PeerTitle from '@components/peerTitle';
 import pause from '@helpers/schedulers/pause';
-import { toastNew } from '@components/toast';
-import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
+import {toastNew} from '@components/toast';
+import {openUserPermissionsTab} from '@components/solidJsTabs/tabs';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import rootScope from '@lib/rootScope';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
-import { ChatType } from '@components/chat/chatType';
-import { setAppSettings } from '@stores/appSettings';
-import { formatDate } from '@helpers/date';
+import {ChatType} from '@components/chat/chatType';
+import {setAppSettings} from '@stores/appSettings';
+import {formatDate} from '@helpers/date';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 function renderLegacyComponent(target, component, tab) {
     target.replaceChildren();
@@ -39,10 +39,10 @@ export function createAdminRecentActionsLegacyBridge(tab) {
             plainText: true,
             limitSymbols: 32
         }),
-        formatDate: (date) => formatDate(date, { withTime: true, shortMonth: true }),
+        formatDate: (date) => formatDate(date, {withTime: true, shortMonth: true}),
         resolveEntry(args) {
             const resolved = resolveLogEntry(args);
-            if (!resolved)
+            if(!resolved)
                 return null;
             return {
                 group: resolved.group,
@@ -54,7 +54,7 @@ export function createAdminRecentActionsLegacyBridge(tab) {
             };
         },
         renderPeerTitle(target, peerId) {
-            const peerTitle = new PeerTitle({ peerId, limitSymbols: 32 });
+            const peerTitle = new PeerTitle({peerId, limitSymbols: 32});
             target.replaceChildren(peerTitle.element);
             void peerTitle.update();
             return () => {
@@ -65,13 +65,13 @@ export function createAdminRecentActionsLegacyBridge(tab) {
             return __awaiter(this, void 0, void 0, function* () {
                 try {
                     const participant = yield rootScope.managers.appProfileManager.getParticipant(channelId, peerId);
-                    if (!participant)
+                    if(!participant)
                         throw new Error('Participant is no longer available');
                     openUserPermissionsTab(tab.slider, channelId, participant, isParticipantAdmin(participant));
                     yield pause(200);
                 }
-                catch (_a) {
-                    toastNew({ langPackKey: 'AdminRecentActions.UserNotMemberAnymore' });
+                catch(_a) {
+                    toastNew({langPackKey: 'AdminRecentActions.UserNotMemberAnymore'});
                 }
             });
         },

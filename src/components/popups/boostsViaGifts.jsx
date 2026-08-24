@@ -1,49 +1,49 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '.';
-import { _i18n, i18n, join } from '@lib/langPack';
+import {_i18n, i18n, join} from '@lib/langPack';
 import Row from '@components/row';
 import CheckboxField from '@components/checkboxField';
 import Section from '@components/section';
 import RangeStepsSelector from '@components/rangeStepsSelector';
-import { For, createEffect, createMemo, createSignal, untrack } from 'solid-js';
+import {For, createEffect, createMemo, createSignal, untrack} from 'solid-js';
 import tsNow from '@helpers/tsNow';
 import showDatePickerPopup from '@components/popups/datePicker';
-import { formatFullSentTime, formatMonthsDuration } from '@helpers/date';
+import {formatFullSentTime, formatMonthsDuration} from '@helpers/date';
 import renderImageFromUrl from '@helpers/dom/renderImageFromUrl';
 import Icon from '@components/icon';
-import { AvatarNew } from '@components/avatarNew';
+import {AvatarNew} from '@components/avatarNew';
 import Button from '@components/button';
 import PeerTitle from '@components/peerTitle';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import PopupPremium from '@components/popups/premium';
-import { premiumOptionsForm } from '@components/premium/promoSlideTab';
+import {premiumOptionsForm} from '@components/premium/promoSlideTab';
 import showPickUserPopup from '@components/popups/pickUser';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import toggleDisability from '@helpers/dom/toggleDisability';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
 import findUpClassName from '@helpers/dom/findUpClassName';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import confirmationPopup from '@components/confirmationPopup';
-import { randomLong } from '@helpers/random';
+import {randomLong} from '@helpers/random';
 import PopupPayment from '@components/popups/payment';
 import shake from '@helpers/dom/shake';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import { IconTsx } from '@components/iconTsx';
-import { CPrepaidGiveaway } from '@components/sidebarRight/tabs/boosts';
+import {IconTsx} from '@components/iconTsx';
+import {CPrepaidGiveaway} from '@components/sidebarRight/tabs/boosts';
 import classNames from '@helpers/string/classNames';
 import RowTsx from '@components/rowTsx';
-import { StarsStackedStars } from '@components/popups/stars';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
+import {StarsStackedStars} from '@components/popups/stars';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import isGiveawayUntilDateValid from '@helpers/giveaway/isGiveawayUntilDateValid';
 import showPickCountryPopup from '@components/popups/pickCountry';
@@ -99,11 +99,11 @@ export default class PopupBoostsViaGifts extends PopupElement {
         const count = createMemo(() => stars() ? starsWinner().users : subscriptionsCount());
         const boosts = createMemo(() => { var _a; return stars() ? starsOption().yearly_boosts : count() * ((_a = this.appConfig.giveaway_boosts_per_premium) !== null && _a !== void 0 ? _a : 1); });
         let range;
-        if (!isPrepaid()) {
+        if(!isPrepaid()) {
             range = new RangeStepsSelector({
                 generateStep: (value) => ['' + value, value],
                 onValue: (value) => {
-                    if (stars()) {
+                    if(stars()) {
                         setStarsWinner(starsOption().winners.find((winner) => winner.users === value));
                     }
                     else {
@@ -114,15 +114,15 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 noFirstLast: true
             });
             createEffect(() => {
-                if (stars()) {
+                if(stars()) {
                     const stepValues = starsOption().winners.map((winner) => winner.users);
                     const steps = range.generateSteps(stepValues);
                     const winner = untrack(starsWinner);
                     let index = stepValues.findIndex((v) => v >= winner.users);
-                    if (index === -1) {
+                    if(index === -1) {
                         index = stepValues.length - 1;
                     }
-                    else if (stepValues[index] !== winner.users) {
+                    else if(stepValues[index] !== winner.users) {
                         index = Math.max(0, index - 1);
                     }
                     range.setSteps(steps, index);
@@ -178,7 +178,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
         };
         let img;
         let prepaidRowContainer, createRowContainer, starsRowContainer;
-        if (this.prepaidGiveaway) {
+        if(this.prepaidGiveaway) {
             prepaidRowContainer = CPrepaidGiveaway({
                 giveaway: this.prepaidGiveaway,
                 appConfig: this.appConfig
@@ -189,7 +189,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 titleLangKey: 'BoostingPremium',
                 subtitle: true,
                 clickable: (e) => {
-                    if (stars()) {
+                    if(stars()) {
                         setStars(false);
                         return;
                     }
@@ -198,7 +198,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
                         peerType: ['channelParticipants'],
                         peerId: this.peerId,
                         onSelect: (arr) => {
-                            setSpecificPeerIds(arr.map(({ peerId }) => peerId));
+                            setSpecificPeerIds(arr.map(({peerId}) => peerId));
                             updateSpecific(true);
                             starsRow.checkboxField.setValueSilently(true);
                         },
@@ -209,15 +209,15 @@ export default class PopupBoostsViaGifts extends PopupElement {
                         initial: specificPeerIds()
                     });
                     popup.selector.setLimit(this.subscribersLimit, () => {
-                        toastNew({ langPackKey: 'Giveaway.MaximumSubscribers', langPackArguments: [this.subscribersLimit] });
+                        toastNew({langPackKey: 'Giveaway.MaximumSubscribers', langPackArguments: [this.subscribersLimit]});
                     });
                 },
-                checkboxField: new CheckboxField(Object.assign(Object.assign({}, radioOptions), { checked: !stars(), name: 'giveaway-type' })),
+                checkboxField: new CheckboxField(Object.assign(Object.assign({}, radioOptions), {checked: !stars(), name: 'giveaway-type'})),
                 listenerSetter: this.listenerSetter
             });
             const createMedia = createRow.createMedia('abitbigger');
-            const createAvatar = AvatarNew({ size: 42 });
-            createAvatar.set({ icon: 'gift_premium', color: 'premium' });
+            const createAvatar = AvatarNew({size: 42});
+            createAvatar.set({icon: 'gift_premium', color: 'premium'});
             createMedia.append(createAvatar.node);
             createRowContainer = createRow.container;
             const starsRow = new Row({
@@ -226,14 +226,14 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 clickable: (e) => {
                     setStars(true);
                 },
-                checkboxField: new CheckboxField(Object.assign(Object.assign({}, radioOptions), { checked: stars(), name: 'giveaway-type' })),
+                checkboxField: new CheckboxField(Object.assign(Object.assign({}, radioOptions), {checked: stars(), name: 'giveaway-type'})),
                 listenerSetter: this.listenerSetter
             });
             createEffect(() => {
                 const peerIds = specificPeerIds();
                 const showTitles = !(!peerIds.length || peerIds.length > 2);
                 createRow.subtitle.classList.toggle('is-flex', !showTitles);
-                if (!showTitles) {
+                if(!showTitles) {
                     createRow.subtitle.replaceChildren(i18n(peerIds.length > 2 ? 'Recipient' : 'BoostsViaGifts.CreateSubtitle', [peerIds.length]), createNextIcon());
                 }
                 else {
@@ -249,8 +249,8 @@ export default class PopupBoostsViaGifts extends PopupElement {
             });
             createRow.subtitle.classList.add('primary');
             const specificMedia = starsRow.createMedia('abitbigger');
-            const specificAvatar = AvatarNew({ size: 42 });
-            specificAvatar.set({ icon: 'star', color: 'stars' });
+            const specificAvatar = AvatarNew({size: 42});
+            specificAvatar.set({icon: 'star', color: 'stars'});
             specificMedia.append(specificAvatar.node);
             starsRowContainer = starsRow.container;
             starsRowContainer.classList.add('popup-boosts-type');
@@ -266,7 +266,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
             const periods = new Map();
             this.premiumGiftCodeOptions.forEach((option, _, arr) => {
                 const months = option.months;
-                if (periods.has(months)) {
+                if(periods.has(months)) {
                     return;
                 }
                 const sorted = arr.filter((o) => o.months === months).sort((a, b) => a.users - b.users);
@@ -296,7 +296,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
             const popup = showPickUserPopup({
                 filterPeerTypeBy: ['isBroadcast'],
                 onSelect: (arr) => {
-                    setPeerIds([this.peerId, ...arr.map(({ peerId }) => peerId)]);
+                    setPeerIds([this.peerId, ...arr.map(({peerId}) => peerId)]);
                 },
                 multiSelect: true,
                 placeholder: 'SearchPlaceholder',
@@ -306,14 +306,14 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 onCloseAfterTimeout: () => toggle()
             });
             popup.selector.setLimit(this.channelsLimit, () => {
-                toastNew({ langPackKey: 'BoostingSelectUpToWarningChannelsPlural', langPackArguments: [this.channelsLimit] });
+                toastNew({langPackKey: 'BoostingSelectUpToWarningChannelsPlural', langPackArguments: [this.channelsLimit]});
             });
             const _add = popup.selector.add.bind(popup.selector);
             let ignorePrivatePeerId;
             popup.selector.add = (options) => {
                 const peerId = options.key.toPeerId();
                 const chat = apiManagerProxy.getChat(peerId.toChatId());
-                if (!getPeerActiveUsernames(chat)[0] &&
+                if(!getPeerActiveUsernames(chat)[0] &&
                     ignorePrivatePeerId !== peerId &&
                     popup.selector.getSelected().length < this.channelsLimit) {
                     confirmationPopup({
@@ -324,7 +324,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
                         }
                     }).then(() => {
                         ignorePrivatePeerId = peerId;
-                        popup.selector.add({ key: peerId });
+                        popup.selector.add({key: peerId});
                         popup.selector.toggleElementCheckboxByKey(peerId, true);
                         ignorePrivatePeerId = undefined;
                     });
@@ -332,7 +332,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 }
                 return _add(options);
             };
-        }), { listenerSetter: this.listenerSetter });
+        }), {listenerSetter: this.listenerSetter});
         const getCountriesSubtitle = () => {
             var _a;
             return (<span class="primary is-flex">
@@ -342,7 +342,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
         const onCountriesClick = (e) => {
             const container = findUpClassName(e.target, 'row');
             const checkbox = container.querySelector('.checkbox-field-input');
-            if (!checkbox.checked) {
+            if(!checkbox.checked) {
                 return;
             }
             showPickCountryPopup({
@@ -359,10 +359,10 @@ export default class PopupBoostsViaGifts extends PopupElement {
             <form>
               <For each={this.starsOptions}>
                 {(option) => {
-                    const checkboxField = new CheckboxField(Object.assign(Object.assign({}, radioOptions), { checked: starsOption() === option, name: 'giveaway-stars-quantity' }));
+                    const checkboxField = new CheckboxField(Object.assign(Object.assign({}, radioOptions), {checked: starsOption() === option, name: 'giveaway-stars-quantity'}));
                     const subtitle = createMemo(() => {
                         const winner = option.winners.find((winner) => winner.users === starsWinner().users);
-                        if (!winner) {
+                        if(!winner) {
                             return;
                         }
                         return i18n('BoostingStarOptionPerUser', [numberThousandSplitterForStars(+winner.per_user_stars)]);
@@ -391,14 +391,14 @@ export default class PopupBoostsViaGifts extends PopupElement {
         <Section name="BoostsViaGifts.Channels">
           <For each={peerIds()}>{(peerId, idx) => {
                 const peerTitle = new PeerTitle();
-                peerTitle.update({ peerId });
+                peerTitle.update({peerId});
                 peerTitle.element.classList.add('text-bold');
                 let subtitleElement;
                 (<span ref={subtitleElement}>
                 {idx() === 0 && i18n('BoostsViaGifts.ChannelSubscription', [boosts()])}
                 {idx() !== 0 && getChatMembersString(peerId.toChatId(), undefined, undefined, true)}
               </span>);
-                const row = new Row(Object.assign({ title: peerTitle.element, subtitle: subtitleElement }, (peerId !== this.peerId && {
+                const row = new Row(Object.assign({title: peerTitle.element, subtitle: subtitleElement}, (peerId !== this.peerId && {
                     clickable: (e) => {
                         row.openContextMenu(e);
                     },
@@ -414,7 +414,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
                     }
                 })));
                 row.container.classList.add('popup-boosts-channel');
-                row.createMedia('abitbigger').append(AvatarNew({ peerId, size: 42 }).node);
+                row.createMedia('abitbigger').append(AvatarNew({peerId, size: 42}).node);
                 return row.container;
             }}</For>
           {/* (peerIds().length - 1) < this.channelsLimit &&  */addChannelButton}
@@ -424,16 +424,16 @@ export default class PopupBoostsViaGifts extends PopupElement {
             {new Row({
                 titleLangKey: 'AllSubscribers',
                 clickable: (e) => (setOnlyNewSubscribers(false), onCountriesClick(e)),
-                checkboxField: new CheckboxField(Object.assign(Object.assign({}, radioOptions), { checked: true /* !onlyNewSubscribers() */, name: 'giveaway-users' })),
+                checkboxField: new CheckboxField(Object.assign(Object.assign({}, radioOptions), {checked: true /* !onlyNewSubscribers() */, name: 'giveaway-users'})),
                 subtitle: getCountriesSubtitle(),
                 listenerSetter: this.listenerSetter
             }).container}
             {new Row({
                 titleLangKey: 'OnlyNewSubscribers',
                 clickable: (e) => (setOnlyNewSubscribers(true), onCountriesClick(e)),
-                checkboxField: new CheckboxField(Object.assign(Object.assign({}, radioOptions), { 
+                checkboxField: new CheckboxField(Object.assign(Object.assign({}, radioOptions), {
                     // checked: onlyNewSubscribers(),
-                    name: 'giveaway-users' })),
+                    name: 'giveaway-users'})),
                 subtitle: getCountriesSubtitle(),
                 listenerSetter: this.listenerSetter
             }).container}
@@ -448,11 +448,11 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 const target = e.target;
                 let value = target.value;
                 const isOverflow = value.length > 128;
-                if (isOverflow) {
+                if(isOverflow) {
                     target.value = value = value.slice(0, 128);
                 }
                 setAdditionalPrize(value);
-                if (isOverflow) {
+                if(isOverflow) {
                     shake(target);
                 }
             }}/>
@@ -534,13 +534,13 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 countries_iso2: ((_a = countries()) === null || _a === void 0 ? void 0 : _a.length) ? countries() : undefined,
                 prize_description: (additionalPrizes() && additionalPrize()) || undefined
             };
-            if (stars()) {
-                return Object.assign(Object.assign(Object.assign({}, starsOption()), common), { _: 'inputStorePaymentStarsGiveaway', users: starsWinner().users });
+            if(stars()) {
+                return Object.assign(Object.assign(Object.assign({}, starsOption()), common), {_: 'inputStorePaymentStarsGiveaway', users: starsWinner().users});
             }
-            return Object.assign(Object.assign(Object.assign({}, option()), common), { _: 'inputStorePaymentPremiumGiveaway' });
+            return Object.assign(Object.assign(Object.assign({}, option()), common), {_: 'inputStorePaymentPremiumGiveaway'});
         });
         const createSpecificStoreInput = () => __awaiter(this, void 0, void 0, function* () {
-            const { amount, currency } = option();
+            const {amount, currency} = option();
             const users = yield Promise.all(specificPeerIds().map((peerId) => this.managers.appUsersManager.getUserInput(peerId.toUserId())));
             return {
                 _: 'inputStorePaymentPremiumGiftCode',
@@ -554,7 +554,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
             yield confirmationPopup({
                 titleLangKey: 'BoostingStartGiveawayConfirmTitle',
                 descriptionLangKey: 'BoostingStartGiveawayConfirmText',
-                button: { langKey: 'Start' }
+                button: {langKey: 'Start'}
             });
             return this.managers.appPaymentsManager.launchPrepaidGiveaway(this.peerId, this.prepaidGiveaway.id, purpose);
         });
@@ -567,10 +567,10 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 purpose,
                 option: option()
             };
-            const popup = yield PopupPayment.create({ inputInvoice });
+            const popup = yield PopupPayment.create({inputInvoice});
             yield new Promise((resolve, reject) => {
                 popup.addEventListener('finish', (result) => {
-                    if (result === 'cancelled' || result === 'failed') {
+                    if(result === 'cancelled' || result === 'failed') {
                         reject();
                     }
                     else {
@@ -582,12 +582,12 @@ export default class PopupBoostsViaGifts extends PopupElement {
         attachClickEvent(this.btnConfirm, () => __awaiter(this, void 0, void 0, function* () {
             var _a, _b;
             const toggle = toggleDisability(this.btnConfirm, true);
-            if (!specific()) {
+            if(!specific()) {
                 const now = tsNow(true);
                 const periodMax = (_a = this.appConfig.giveaway_period_max) !== null && _a !== void 0 ? _a : 604800;
-                if (!isGiveawayUntilDateValid(expiration(), now, periodMax)) {
+                if(!isGiveawayUntilDateValid(expiration(), now, periodMax)) {
                     toggle();
-                    toastNew({ langPackKey: 'BoostsViaGifts.InvalidEndDate' });
+                    toastNew({langPackKey: 'BoostsViaGifts.InvalidEndDate'});
                     shake(expirationRow.container);
                     return;
                 }
@@ -595,7 +595,7 @@ export default class PopupBoostsViaGifts extends PopupElement {
             try {
                 const purpose = yield (specific() ? createSpecificStoreInput : createGiveawayStoreInput)();
                 let promise;
-                if (isPrepaid()) {
+                if(isPrepaid()) {
                     promise = continueWithPrepaid(purpose);
                 }
                 else {
@@ -605,11 +605,11 @@ export default class PopupBoostsViaGifts extends PopupElement {
                 (_b = this.onCreated) === null || _b === void 0 ? void 0 : _b.call(this);
                 this.hide();
             }
-            catch (err) {
+            catch(err) {
                 console.error('boosts via gifts error', err);
                 toggle();
             }
-        }), { listenerSetter: this.listenerSetter });
+        }), {listenerSetter: this.listenerSetter});
         return ret;
     }
     construct() {

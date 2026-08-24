@@ -1,23 +1,23 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, For } from 'solid-js';
+import {createSignal, For} from 'solid-js';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
 import RadioField from '@components/radioField';
 import Row from '@components/rowTsx';
 import Section from '@components/section';
-import I18n, { i18n } from '@lib/langPack';
+import I18n, {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
-import { toastNew } from '@components/toast';
-import { useAppSettings } from '@stores/appSettings';
-import { joinDeepPath } from '@helpers/object/setDeepProperty';
-import { createShadowHideRule, exportShadowHideRules, importShadowHideRules } from '@/ugram/features/shadowHide';
+import {toastNew} from '@components/toast';
+import {useAppSettings} from '@stores/appSettings';
+import {joinDeepPath} from '@helpers/object/setDeepProperty';
+import {createShadowHideRule, exportShadowHideRules, importShadowHideRules} from '@/ugram/features/shadowHide';
 const UX_PRESET_OPTIONS = [
     ['swift', 'Ugram.UX.Preset.Swift'],
     ['tdesktop', 'Ugram.UX.Preset.TDesktop'],
@@ -53,7 +53,7 @@ function renderRadioRows(name, path, options) {
     const stateKey = joinDeepPath('settings', 'ugram', ...path);
     return (<form>
       {options.map(([value, langKey]) => {
-            const field = new RadioField({ langKey, name, value, stateKey });
+            const field = new RadioField({langKey, name, value, stateKey});
             return <Row><Row.RadioField>{field.label}</Row.RadioField></Row>;
         })}
     </form>);
@@ -66,8 +66,8 @@ const UgramSettings = () => {
     const addShadowHideRule = () => {
         var _a, _b;
         const rule = createShadowHideRule(draftRule().trim());
-        if (!rule) {
-            toastNew({ langPackKey: 'Ugram.Filters.InvalidRule' });
+        if(!rule) {
+            toastNew({langPackKey: 'Ugram.Filters.InvalidRule'});
             return;
         }
         setAppSettings('ugram', 'filters', 'rules', [...((_b = (_a = ugram()) === null || _a === void 0 ? void 0 : _a.filters.rules) !== null && _b !== void 0 ? _b : []), rule]);
@@ -132,7 +132,7 @@ const UgramSettings = () => {
             <Row.Title>{i18n(langKey)}</Row.Title>
           </Row>);
         }}</For>
-        <Row clickable={() => rootScope.managers.appUgramManager.clearRecords().then(() => toastNew({ langPackKey: 'Ugram.History.Cleared' }))}>
+        <Row clickable={() => rootScope.managers.appUgramManager.clearRecords().then(() => toastNew({langPackKey: 'Ugram.History.Cleared'}))}>
           <Row.Title>{i18n('Ugram.History.Clear')}</Row.Title>
         </Row>
       </Section>
@@ -155,13 +155,13 @@ const UgramSettings = () => {
         </Row>
         <For each={(_r = (_q = ugram()) === null || _q === void 0 ? void 0 : _q.filters.rules) !== null && _r !== void 0 ? _r : []}>{(rule) => (<Row>
             <Row.CheckboxFieldToggle>
-              <CheckboxFieldTsx toggle checked={rule.enabled} onChange={(value) => setAppSettings('ugram', 'filters', 'rules', ugram().filters.rules.map((item) => item.id === rule.id ? Object.assign(Object.assign({}, item), { enabled: value }) : item))}/>
+              <CheckboxFieldTsx toggle checked={rule.enabled} onChange={(value) => setAppSettings('ugram', 'filters', 'rules', ugram().filters.rules.map((item) => item.id === rule.id ? Object.assign(Object.assign({}, item), {enabled: value}) : item))}/>
             </Row.CheckboxFieldToggle>
             <Row.Title>{rule.pattern}</Row.Title>
           </Row>)}</For>
         <Row clickable={() => {
             var _a;
-            const blob = new Blob([exportShadowHideRules((_a = ugram()) === null || _a === void 0 ? void 0 : _a.filters.rules)], { type: 'application/json' });
+            const blob = new Blob([exportShadowHideRules((_a = ugram()) === null || _a === void 0 ? void 0 : _a.filters.rules)], {type: 'application/json'});
             const url = URL.createObjectURL(blob);
             const anchor = document.createElement('a');
             anchor.href = url;
@@ -178,7 +178,7 @@ const UgramSettings = () => {
             input.onchange = () => __awaiter(void 0, void 0, void 0, function* () {
                 var _a, _b;
                 const text = yield ((_b = (_a = input.files) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.text());
-                if (!text)
+                if(!text)
                     return;
                 setAppSettings('ugram', 'filters', 'rules', importShadowHideRules(text));
             });

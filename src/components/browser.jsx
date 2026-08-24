@@ -1,63 +1,63 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { Portal } from 'solid-js/web';
-import { batch, createContext, createEffect, createRoot, For, onCleanup, onMount, useContext, createMemo, createSignal, untrack, createResource, on, createReaction, Show, createComputed } from 'solid-js';
+import {Portal} from 'solid-js/web';
+import {batch, createContext, createEffect, createRoot, For, onCleanup, onMount, useContext, createMemo, createSignal, untrack, createResource, on, createReaction, Show, createComputed} from 'solid-js';
 import styles from '@components/browser.module.scss';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
 import getTextWidth from '@helpers/canvas/getTextWidth';
-import { FontFullBold } from '@config/font';
-import { createStore, reconcile, unwrap } from 'solid-js/store';
+import {FontFullBold} from '@config/font';
+import {createStore, reconcile, unwrap} from 'solid-js/store';
 import untrackActions from '@helpers/solid/untrackActions';
 import classNames from '@helpers/string/classNames';
 import Scrollable from '@components/scrollable2';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
-import { IconTsx } from '@components/iconTsx';
-import { ButtonMenuSync } from '@components/buttonMenu';
-import { attachContextMenuListener } from '@helpers/dom/attachContextMenuListener';
+import {IconTsx} from '@components/iconTsx';
+import {ButtonMenuSync} from '@components/buttonMenu';
+import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import ListenerSetter from '@helpers/listenerSetter';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import contextMenuController from '@helpers/contextMenuController';
 import positionMenu from '@helpers/positionMenu';
 import copy from '@helpers/object/copy';
-import { filterButtonMenuItems } from '@components/buttonMenuToggle';
+import {filterButtonMenuItems} from '@components/buttonMenuToggle';
 import Animated from '@helpers/solid/animations';
 import WebApp from '@components/webApp';
 import deferredPromise from '@helpers/cancellablePromise';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import I18n, { i18n } from '@lib/langPack';
-import { avatarNew } from '@components/avatarNew';
-import { getMiddleware } from '@helpers/middleware';
+import I18n, {i18n} from '@lib/langPack';
+import {avatarNew} from '@components/avatarNew';
+import {getMiddleware} from '@helpers/middleware';
 import MovablePanel from '@helpers/movablePanel';
-import { resolveElements, resolveFirst } from '@solid-primitives/refs';
+import {resolveElements, resolveFirst} from '@solid-primitives/refs';
 import Section from '@components/section';
 import InputSearch from '@components/inputSearch';
 import rootScope from '@lib/rootScope';
-import { SimilarPeer } from '@components/chat/similarChannels';
+import {SimilarPeer} from '@components/chat/similarChannels';
 import SearchIndex from '@lib/searchIndex';
-import { useUser } from '@stores/peers';
+import {useUser} from '@stores/peers';
 import TelegramWebView from '@components/telegramWebView';
 import showForwardPopup from '@components/popups/forward';
-import { getOverlayRoot } from '@helpers/appWindow';
+import {getOverlayRoot} from '@helpers/appWindow';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import internalLinkProcessor from '@lib/internalLinkProcessor';
-import { INTERNAL_LINK_TYPE } from '@lib/internalLink';
-import { InstantView } from '@components/instantView';
-import { copyTextToClipboard } from '@helpers/clipboard';
+import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
+import {InstantView} from '@components/instantView';
+import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import wrapTelegramRichText from '@lib/richTextProcessor/wrapTelegramRichText';
 import limitSymbols from '@helpers/string/limitSymbols';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import pause from '@helpers/schedulers/pause';
 import assumeType from '@helpers/assumeType';
-import { useAppSettings } from '@stores/appSettings';
+import {useAppSettings} from '@stores/appSettings';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import clamp from '@helpers/number/clamp';
 import windowSize from '@helpers/windowSize';
@@ -74,12 +74,12 @@ function BrowserHeaderTab(props) {
     const [state, actions] = useContext(BrowserContext);
     const isActive = createMemo(() => !state.collapsed && state.page === props.page);
     const transform = createMemo(() => {
-        if (!state.collapsed) {
+        if(!state.collapsed) {
             return '';
         }
         const index = props.index();
         let value = -20 + Math.min(2, index) * -26;
-        if (index > 2) {
+        if(index > 2) {
             value += (index - 2) * -40;
         }
         return `translateX(${value}px)`;
@@ -111,7 +111,7 @@ function BrowserHeader(props) {
         var _a;
         const page = state.page;
         const scrollFromPage = (_a = state.page) === null || _a === void 0 ? void 0 : _a.scrollFromPage;
-        if (!scrollFromPage) {
+        if(!scrollFromPage) {
             return;
         }
         fastSmoothScroll({
@@ -120,7 +120,7 @@ function BrowserHeader(props) {
             position: 'center',
             axis: 'x',
             forceDuration: 200,
-            getNormalSize: ({ rect }) => {
+            getNormalSize: ({rect}) => {
                 const diff = scrollFromPage.titleWidth() - page.titleWidth();
                 return rect.width + diff /*  + page.titleWidth */;
             }
@@ -128,22 +128,22 @@ function BrowserHeader(props) {
     });
     const openPageMenu = (e) => __awaiter(this, void 0, void 0, function* () {
         const target = findUpClassName(e.target, styles.BrowserHeaderTab);
-        if (!target) {
+        if(!target) {
             return;
         }
-        if (!('touches' in e))
+        if(!('touches' in e))
             e.preventDefault(); // cross-realm-safe mouse check (Document PiP window)
         // smth
-        if (!('touches' in e))
+        if(!('touches' in e))
             e.cancelBubble = true;
         const page = state.pages.find((page) => tabMap.get(page.id) === target);
-        if (!(page === null || page === void 0 ? void 0 : page.menuButtons)) {
+        if(!(page === null || page === void 0 ? void 0 : page.menuButtons)) {
             return;
         }
         const listenerSetter = new ListenerSetter();
         const copied = page.menuButtons.map((button) => (button = unwrap(button), button.element ? button : copy(button)));
         const buttons = (yield filterButtonMenuItems(copied)).map((button) => {
-            button.options = { listenerSetter };
+            button.options = {listenerSetter};
             return button;
         });
         const element = ButtonMenuSync({
@@ -174,10 +174,10 @@ function BrowserHeader(props) {
     const collapsedTitle = createMemo(() => {
         const wrapTitles = (pages) => pages.map((page) => wrapEmojiText(page.title));
         const pages = state.pages;
-        if (pages.length === 1) {
+        if(pages.length === 1) {
             return i18n('MiniApps.Collapsed.One', wrapTitles([pages[0]]));
         }
-        else if (pages.length === 2) {
+        else if(pages.length === 2) {
             return i18n('MiniApps.Collapsed.Two', wrapTitles(pages.slice(0, 2)));
         }
         else {
@@ -187,7 +187,7 @@ function BrowserHeader(props) {
     let scrollableRef;
     return (<div class={styles.BrowserHeader}>
       <BrowserHeaderButton onClick={() => {
-            if (needBackButton()) {
+            if(needBackButton()) {
                 state.page.onBackClick();
             }
             else {
@@ -216,7 +216,7 @@ function BrowserHeader(props) {
           </BrowserHeaderButton>
         </div>
       </Scrollable>
-      <div class={styles.BrowserHeaderCollapsedTitle} style={{ '--translateX': Math.max(0, 3 - state.pages.length) * -14 + 'px' }}>
+      <div class={styles.BrowserHeaderCollapsedTitle} style={{'--translateX': Math.max(0, 3 - state.pages.length) * -14 + 'px'}}>
         {collapsedTitle()}
       </div>
       <Show when={state.canCollapse}>
@@ -246,8 +246,8 @@ function createBrowserStore(props) {
         },
         select: (page) => {
             let newIndex;
-            if (typeof (page) === 'number') {
-                if (page < 0 || page >= state.pages.length) {
+            if(typeof (page) === 'number') {
+                if(page < 0 || page >= state.pages.length) {
                     newIndex = -1;
                 }
                 else {
@@ -257,7 +257,7 @@ function createBrowserStore(props) {
             else {
                 newIndex = state.pages.indexOf(page);
             }
-            if (newIndex === -1) {
+            if(newIndex === -1) {
                 return;
             }
             batch(() => {
@@ -274,34 +274,34 @@ function createBrowserStore(props) {
         close: (page) => __awaiter(this, void 0, void 0, function* () {
             var _a;
             const index = state.pages.findIndex((_page) => _page.id === page.id);
-            if (index === -1) {
+            if(index === -1) {
                 return;
             }
             yield ((_a = page.isConfirmationNeededOnClose) === null || _a === void 0 ? void 0 : _a.call(page));
-            if (state.pages.length === 1) {
+            if(state.pages.length === 1) {
                 actions.destroy();
                 return;
             }
             const pages = state.pages.slice();
             pages.splice(index, 1);
             let newIndex;
-            if (index < state.index) {
+            if(index < state.index) {
                 newIndex = state.index - 1;
             }
-            else if (index === state.index) {
+            else if(index === state.index) {
                 newIndex = Math.min(state.index, pages.length - 1);
             }
-            setState(Object.assign({ pages }, (newIndex !== undefined && { index: newIndex })));
+            setState(Object.assign({pages}, (newIndex !== undefined && {index: newIndex})));
             page.dispose();
         }),
         destroy: () => {
-            if (state.destroyed) {
+            if(state.destroyed) {
                 return;
             }
             setState('destroyed', true);
         },
         toggleCollapsed: (collapse) => {
-            if (!untrack(() => state.canCollapse)) {
+            if(!untrack(() => state.canCollapse)) {
                 collapse = false;
             }
             setState('collapsed', collapse !== null && collapse !== void 0 ? collapse : ((v) => !v));
@@ -313,7 +313,7 @@ function createBrowserStore(props) {
             setState('pages', state.pages.findIndex((_page) => _page.id === originalPage.id), reconcile(page));
         },
         setCanCollapse: (canCollapse) => {
-            setState(Object.assign({ canCollapse }, (!canCollapse && { collapsed: false })));
+            setState(Object.assign({canCollapse}, (!canCollapse && {collapsed: false})));
         }
     });
     props.pages.forEach(actions.add);
@@ -346,7 +346,7 @@ function Browser(props) {
                 element: ref,
                 verifyTouchTarget: (e, type) => {
                     const target = e.target;
-                    if (type === 'move' && (!findUpClassName(target, styles.BrowserHeader) ||
+                    if(type === 'move' && (!findUpClassName(target, styles.BrowserHeader) ||
                         findUpClassName(target, styles.BrowserHeaderButton) ||
                         findUpClassName(target, styles.BrowserHeaderTab))) {
                         return false;
@@ -357,7 +357,7 @@ function Browser(props) {
                 resetTransition: true
             },
             onResize: (movableState) => {
-                if (state.collapsed) {
+                if(state.collapsed) {
                     return;
                 }
                 setMovableState(movableState);
@@ -365,8 +365,8 @@ function Browser(props) {
             previousState: movableState()
         });
         createEffect(() => {
-            const { movable } = movablePanel;
-            if (!movable) {
+            const {movable} = movablePanel;
+            if(!movable) {
                 createEffect(() => {
                     setMovableState({
                         width: windowSize.width - 16,
@@ -383,13 +383,13 @@ function Browser(props) {
                 });
                 return;
             }
-            const { collapsed } = state;
+            const {collapsed} = state;
             const collapsedWidth = 328;
             const collapsedHeight = 48;
             movable.toggleResizable(!collapsed);
             movable.setMinValues(collapsed ? collapsedWidth : minWidth, collapsed ? collapsedHeight : minHeight);
             const previousMovableState = untrack(movableState);
-            movable.state = collapsed ? Object.assign(Object.assign({}, previousMovableState), { width: collapsedWidth, height: collapsedHeight }) : Object.assign(Object.assign({}, movable.state), { width: previousMovableState.width, height: previousMovableState.height });
+            movable.state = collapsed ? Object.assign(Object.assign({}, previousMovableState), {width: collapsedWidth, height: collapsedHeight}) : Object.assign(Object.assign({}, movable.state), {width: previousMovableState.width, height: previousMovableState.height});
         });
         onCleanup(() => {
             listenerSetter.removeAll();
@@ -416,7 +416,7 @@ function Browser(props) {
     </Animated>);
     const child = resolveFirst(() => animated);
     createEffect(() => {
-        if (!child()) {
+        if(!child()) {
             props.onExit();
         }
     });
@@ -440,7 +440,7 @@ function makeBrowserPage(props) {
 }
 let lastContext;
 export function openInAppBrowser(page) {
-    if (lastContext) {
+    if(lastContext) {
         lastContext[1].add(page);
         lastContext[1].toggleCollapsed(false);
         return;
@@ -461,9 +461,9 @@ export function openInAppBrowser(page) {
 export function openWebAppInAppBrowser(options) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a, _b;
-        if (lastContext && options.cacheKey) {
+        if(lastContext && options.cacheKey) {
             const page = lastContext[0].pages.find((page) => page.cacheKey === options.cacheKey);
-            if (page) {
+            if(page) {
                 lastContext[1].select(page);
                 return;
             }
@@ -471,9 +471,9 @@ export function openWebAppInAppBrowser(options) {
         const deferred = deferredPromise();
         const [needBackButton, setNeedBackButton] = createSignal(false);
         const [destroy, setDestroy] = createSignal(false);
-        const webApp = new WebApp(Object.assign(Object.assign({}, options), { header: document.createElement('div'), title: document.createElement('div'), body: document.createElement('div'), forceHide: () => setDestroy(true), onBackStatus: setNeedBackButton }));
+        const webApp = new WebApp(Object.assign(Object.assign({}, options), {header: document.createElement('div'), title: document.createElement('div'), body: document.createElement('div'), forceHide: () => setDestroy(true), onBackStatus: setNeedBackButton}));
         const title = yield webApp.getTitle(true);
-        if (destroy()) {
+        if(destroy()) {
             webApp.destroy();
             (_a = options.onClose) === null || _a === void 0 ? void 0 : _a.call(options);
             return;
@@ -486,7 +486,7 @@ export function openWebAppInAppBrowser(options) {
             middleware: middlewareHelper.get()
         });
         yield avatar.readyThumbPromise;
-        if (destroy()) {
+        if(destroy()) {
             middlewareHelper.destroy();
             webApp.destroy();
             (_b = options.onClose) === null || _b === void 0 ? void 0 : _b.call(options);
@@ -512,14 +512,14 @@ export function openWebAppInAppBrowser(options) {
                 (_a = options.onClose) === null || _a === void 0 ? void 0 : _a.call(options);
             });
             createEffect(() => {
-                if (destroy()) {
+                if(destroy()) {
                     lastContext[1].close(initialState);
                 }
             });
             queueMicrotask(() => deferred.resolve());
             // const [state, setState] = createStore<BrowserPageProps>(initialState);
             const lastState = lastContext === null || lastContext === void 0 ? void 0 : lastContext[0];
-            if (lastState && (lastState === null || lastState === void 0 ? void 0 : lastState.page.isCatalogue)) {
+            if(lastState && (lastState === null || lastState === void 0 ? void 0 : lastState.page.isCatalogue)) {
                 lastContext[1].replace(initialState, lastContext[0].page);
             }
             else {
@@ -544,11 +544,11 @@ const GAME_SANDBOX_ATTRIBUTES = [
 const GAME_ALLOW_ATTRIBUTES = 'accelerometer; gyroscope; magnetometer; gamepad; fullscreen; autoplay; clipboard-write;';
 export function openGameInAppBrowser(options) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { game, message, url } = options;
+        const {game, message, url} = options;
         const cacheKey = `game-${game.id}-${message.peerId}-${message.mid}`;
-        if (lastContext) {
+        if(lastContext) {
             const existing = lastContext[0].pages.find((page) => page.cacheKey === cacheKey);
-            if (existing) {
+            if(existing) {
                 lastContext[1].select(existing);
                 lastContext[1].toggleCollapsed(false);
                 return;
@@ -556,7 +556,7 @@ export function openGameInAppBrowser(options) {
         }
         const shareMessage = () => __awaiter(this, void 0, void 0, function* () {
             const mids = yield rootScope.managers.appMessagesManager.getMidsByMessage(message);
-            showForwardPopup({ [message.peerId]: mids });
+            showForwardPopup({[message.peerId]: mids});
         });
         const body = document.createElement('div');
         body.classList.add(styles.BrowserGameBody);
@@ -602,7 +602,7 @@ export function openGameInAppBrowser(options) {
             });
             queueMicrotask(() => telegramWebView.onMount());
             const lastState = lastContext === null || lastContext === void 0 ? void 0 : lastContext[0];
-            if (lastState && (lastState === null || lastState === void 0 ? void 0 : lastState.page.isCatalogue)) {
+            if(lastState && (lastState === null || lastState === void 0 ? void 0 : lastState.page.isCatalogue)) {
                 lastContext[1].replace(initialState, lastContext[0].page);
             }
             else {
@@ -617,7 +617,7 @@ export function openCatalogueInAppBrowser() {
             const [folded, setFolded] = createSignal(true);
             const [value, setValue] = createSignal('');
             const targets = new WeakMap;
-            const searchIndex = new SearchIndex({ ignoreCase: true });
+            const searchIndex = new SearchIndex({ignoreCase: true});
             const inputSearch = new InputSearch({
                 placeholder: 'MiniApps.Search',
                 onChange: (value) => {
@@ -669,7 +669,7 @@ export function openCatalogueInAppBrowser() {
           {(items) => {
                     const elements = resolveElements(items).toArray;
                     const isMoreThanEnough = createMemo(() => elements().length > 7);
-                    if (!isMoreThanEnough()) {
+                    if(!isMoreThanEnough()) {
                         setFolded(false);
                     }
                     return (<Section name="MiniApps.Apps" nameRight={isMoreThanEnough() && (<span onClick={() => setFolded((folded) => !folded)}>
@@ -696,12 +696,12 @@ export function openCatalogueInAppBrowser() {
       </div>);
             const initialState = {
                 title: 'Open App',
-                icon: IconTsx({ icon: 'plus' }),
+                icon: IconTsx({icon: 'plus'}),
                 dispose,
                 content: (<Scrollable class={styles.BrowserCatalogueScrollable}>
           <div class={styles.BrowserCatalogue} onClick={(e) => {
                         const target = findUpClassName(e.target, 'similar-channels-channel');
-                        if (!target) {
+                        if(!target) {
                             return;
                         }
                         const botId = targets.get(target);
@@ -728,7 +728,7 @@ export function openCatalogueInAppBrowser() {
 function Loader(props) {
     const loader = createMemo(props.loader);
     const [ready, setReady] = createSignal(false);
-    const [rendered, setRendered] = createSignal(undefined, { equals: false });
+    const [rendered, setRendered] = createSignal(undefined, {equals: false});
     const loadMore = (first) => {
         const _loader = loader();
         const [result, setResult] = createSignal();
@@ -737,7 +737,7 @@ function Loader(props) {
             const onReady = () => {
                 var _a;
                 setRendered((v) => {
-                    if (first) {
+                    if(first) {
                         return [rendered];
                     }
                     return [...v, rendered];
@@ -747,14 +747,14 @@ function Loader(props) {
             };
             let returned = false;
             const rendered = props.render(result(), () => {
-                if (returned) {
+                if(returned) {
                     onReady();
                 }
                 else {
                     returned = true;
                 }
             });
-            if (returned) {
+            if(returned) {
                 onReady();
             }
             else {
@@ -767,22 +767,22 @@ function Loader(props) {
       {ready() && props.children(rendered)}
     </>);
 }
-export function openInstantViewInAppBrowser({ webPageId: _webPageId, cachedPage, HotReloadGuardProvider, anchor }) {
-    if (!cachedPage && anchor) {
+export function openInstantViewInAppBrowser({webPageId: _webPageId, cachedPage, HotReloadGuardProvider, anchor}) {
+    if(!cachedPage && anchor) {
         lastContext[0].page.setAnchor(anchor);
         return;
     }
     const TEST_PART = false;
     let hadCachedPage = typeof (cachedPage) !== 'string';
     let url;
-    if (hadCachedPage) {
+    if(hadCachedPage) {
         assumeType(cachedPage);
         url = cachedPage.url;
-        if (TEST_PART) {
+        if(TEST_PART) {
             cachedPage.blocks = cachedPage.blocks.slice(0, -5);
         }
         // * preload page first because anchor can be missing
-        if (anchor && cachedPage.pFlags.part) {
+        if(anchor && cachedPage.pFlags.part) {
             hadCachedPage = false;
             cachedPage = undefined;
         }
@@ -791,13 +791,13 @@ export function openInstantViewInAppBrowser({ webPageId: _webPageId, cachedPage,
         url = cachedPage;
         cachedPage = undefined;
         anchor = new URL(url).hash;
-        if ( /* anchor &&  */lastContext && lastContext[0].page) {
+        if( /* anchor &&  */lastContext && lastContext[0].page) {
             const page = lastContext[0].page;
             const u1 = new URL(page.url);
             const u2 = new URL(url);
             u2.hash = u1.hash = '';
             // * protocol can be http or https
-            if (u1.hostname === u2.hostname && u1.pathname === u2.pathname) {
+            if(u1.hostname === u2.hostname && u1.pathname === u2.pathname) {
                 page.setAnchor(anchor);
                 return;
             }
@@ -807,32 +807,32 @@ export function openInstantViewInAppBrowser({ webPageId: _webPageId, cachedPage,
     const [webPageId, setWebPageId] = createSignal(_webPageId);
     const [page, setPageStore] = createStore(undefined);
     const [pageResource] = createResource(() => __awaiter(this, void 0, void 0, function* () {
-        if (!TEST_PART &&
+        if(!TEST_PART &&
             hadCachedPage &&
             (!cachedPage.pFlags.part && cachedPage.views !== undefined)) {
             return cachedPage;
         }
-        if (TEST_PART)
+        if(TEST_PART)
             yield pause(10000);
         return rootScope.managers.appWebPagesManager.getWebPage(url)
             .then((webPage) => {
             setWebPageId(webPage.id);
             return webPage.cached_page;
         });
-    }), { initialValue: cachedPage });
+    }), {initialValue: cachedPage});
     const needFadeIn = !hadCachedPage;
     createRoot((dispose) => {
         createComputed(() => {
-            if (pageResource()) {
+            if(pageResource()) {
                 setPageStore(reconcile(pageResource()));
             }
         });
-        const [_anchor, setAnchor] = createSignal(anchor, { equals: false });
+        const [_anchor, setAnchor] = createSignal(anchor, {equals: false});
         const [appSettings, setAppSettings] = useAppSettings();
         const waitForReady = !lastContext && hadCachedPage;
         let wasReady = false;
         const onReady = () => {
-            if (wasReady) {
+            if(wasReady) {
                 return;
             }
             wasReady = true;
@@ -846,11 +846,11 @@ export function openInstantViewInAppBrowser({ webPageId: _webPageId, cachedPage,
         };
         const initialState = {
             get title() {
-                if (pageResource.loading && !pageResource.latest) {
+                if(pageResource.loading && !pageResource.latest) {
                     return I18n.format('Loading', true);
                 }
                 const block = page.blocks.find((block) => block._ === 'pageBlockTitle');
-                if (!block) {
+                if(!block) {
                     return /* webPage().site_name ||  */ 'Instant View';
                 }
                 const textWithEntities = wrapTelegramRichText(block.text);
@@ -874,7 +874,7 @@ export function openInstantViewInAppBrowser({ webPageId: _webPageId, cachedPage,
                     text: 'CopyLink',
                     onClick: () => {
                         copyTextToClipboard(url);
-                        toastNew({ langPackKey: 'LinkCopied' });
+                        toastNew({langPackKey: 'LinkCopied'});
                     },
                     verify: () => !!url
                 }],
@@ -883,7 +883,7 @@ export function openInstantViewInAppBrowser({ webPageId: _webPageId, cachedPage,
             content: (<Show when={pageResource()}>
           <HotReloadGuardProvider>
             <InstantView webPageId={webPageId()} page={page} openNewPage={(url) => {
-                    openInstantViewInAppBrowser({ cachedPage: url, HotReloadGuardProvider });
+                    openInstantViewInAppBrowser({cachedPage: url, HotReloadGuardProvider});
                 }} anchor={_anchor()} needFadeIn={needFadeIn} collapse={() => {
                     lastContext[1].toggleCollapsed(true);
                 }} onReady={waitForReady ? () => queueMicrotask(onReady) : undefined}/>
@@ -892,7 +892,7 @@ export function openInstantViewInAppBrowser({ webPageId: _webPageId, cachedPage,
             url,
             setAnchor
         };
-        if (!waitForReady) {
+        if(!waitForReady) {
             onReady();
         }
     });

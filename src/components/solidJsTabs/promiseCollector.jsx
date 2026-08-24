@@ -1,9 +1,9 @@
-import { createContext, useContext } from 'solid-js';
+import {createContext, useContext} from 'solid-js';
 const PromiseCollectorContext = createContext({
     collect: () => { }
 });
 export const PromiseCollector = (props) => {
-    return (<PromiseCollectorContext.Provider value={{ collect: props.onCollect }}>
+    return (<PromiseCollectorContext.Provider value={{collect: props.onCollect}}>
       {props.children}
     </PromiseCollectorContext.Provider>);
 };

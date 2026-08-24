@@ -1,23 +1,23 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, Match, Switch } from 'solid-js';
+import {createSignal, Match, Switch} from 'solid-js';
 import PopupElement from '.';
 import safeAssign from '@helpers/object/safeAssign';
 import styles from '@components/popups/chooseGiftPopup.module.scss';
-import { createProfileGiftsStore } from '@components/stargifts/profileStore';
-import { StarGiftsGrid } from '@components/stargifts/stargiftsGrid';
+import {createProfileGiftsStore} from '@components/stargifts/profileStore';
+import {StarGiftsGrid} from '@components/stargifts/stargiftsGrid';
 import Scrollable from '@components/scrollable2';
-import { unwrap } from 'solid-js/store';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { PreloaderTsx } from '@components/putPreloader';
-import { Transition } from 'solid-transition-group';
+import {unwrap} from 'solid-js/store';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {PreloaderTsx} from '@components/putPreloader';
+import {Transition} from 'solid-transition-group';
 export default class PopupChooseGift extends PopupElement {
     constructor(options) {
         super(styles.popup, {
@@ -29,7 +29,7 @@ export default class PopupChooseGift extends PopupElement {
                 {
                     langKey: 'Confirm',
                     callback: () => {
-                        this.dispatchEvent('finish', { selected: this.selected(), deselected: this.deselected() });
+                        this.dispatchEvent('finish', {selected: this.selected(), deselected: this.deselected()});
                     }
                 },
                 {
@@ -42,7 +42,7 @@ export default class PopupChooseGift extends PopupElement {
         });
         this.finished = false;
         this.addEventListener('close', () => {
-            if (!this.finished) {
+            if(!this.finished) {
                 this.dispatchEvent('finish', null);
             }
         });
@@ -55,7 +55,7 @@ export default class PopupChooseGift extends PopupElement {
         });
     }
     _construct() {
-        const [store, actions] = createProfileGiftsStore({ peerId: this.peerId });
+        const [store, actions] = createProfileGiftsStore({peerId: this.peerId});
         const [selected, setSelected] = createSignal([]);
         const [deselected, setDeselected] = createSignal([]);
         this.selected = selected;
@@ -63,7 +63,7 @@ export default class PopupChooseGift extends PopupElement {
         actions.loadNext();
         const isGiftSelected = (gift) => {
             var _a;
-            if (this.selectedCollectionId && ((_a = gift.saved.collection_id) === null || _a === void 0 ? void 0 : _a.includes(this.selectedCollectionId))) {
+            if(this.selectedCollectionId && ((_a = gift.saved.collection_id) === null || _a === void 0 ? void 0 : _a.includes(this.selectedCollectionId))) {
                 return !deselected().includes(gift);
             }
             return selected().includes(gift);
@@ -83,9 +83,9 @@ export default class PopupChooseGift extends PopupElement {
             <Scrollable ref={scrollableRef} onScrolledBottom={actions.loadNext}>
               <StarGiftsGrid class={styles.grid} items={unwrap(store.items)} view="profile" autoplay={false} scrollParent={scrollableRef} selected={isGiftSelected} onClick={(clickedItem) => {
                 var _a;
-                if (this.selectedCollectionId && ((_a = clickedItem.saved.collection_id) === null || _a === void 0 ? void 0 : _a.includes(this.selectedCollectionId))) {
+                if(this.selectedCollectionId && ((_a = clickedItem.saved.collection_id) === null || _a === void 0 ? void 0 : _a.includes(this.selectedCollectionId))) {
                     const idx = deselected().indexOf(clickedItem);
-                    if (idx !== -1) {
+                    if(idx !== -1) {
                         setDeselected(deselected().filter((it, i) => i !== idx));
                     }
                     else {
@@ -94,7 +94,7 @@ export default class PopupChooseGift extends PopupElement {
                 }
                 else {
                     const idx = selected().indexOf(clickedItem);
-                    if (idx !== -1) {
+                    if(idx !== -1) {
                         setSelected(selected().filter((it, i) => i !== idx));
                     }
                     else {

@@ -1,28 +1,28 @@
-import { createMemo, createSignal, onMount } from 'solid-js';
+import {createMemo, createSignal, onMount} from 'solid-js';
 import tsNow from '@helpers/tsNow';
-import { LimitLineTsx } from '@components/limitLineTsx';
-import PopupElement, { createPopup } from '@components/popups/indexTsx';
+import {LimitLineTsx} from '@components/limitLineTsx';
+import PopupElement, {createPopup} from '@components/popups/indexTsx';
 import styles from '@components/popups/starGiftUpgradePrice.module.scss';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { easeOutCircApply } from '@helpers/easing/easeOutCirc';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {easeOutCircApply} from '@helpers/easing/easeOutCirc';
 import Table from '@components/table';
-import { formatTime } from '@helpers/date';
-import { StarsStar } from '@components/popups/stars';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
+import {formatTime} from '@helpers/date';
+import {StarsStar} from '@components/popups/stars';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import I18n from '@lib/langPack';
 import Scrollable from '@components/scrollable2';
-import { fastRaf } from '@helpers/schedulers';
-import { createCurrentTime } from '@helpers/solid/createCurrentTime';
+import {fastRaf} from '@helpers/schedulers';
+import {createCurrentTime} from '@helpers/solid/createCurrentTime';
 export function createStarGiftUpgradePricePopup(props) {
     const [show, setShow] = createSignal(false);
     let minPrice = Infinity;
     let maxPrice = 0;
-    for (const price of props.preview.prices) {
+    for(const price of props.preview.prices) {
         const val = Number(price.upgrade_stars);
-        if (val < minPrice) {
+        if(val < minPrice) {
             minPrice = val;
         }
-        if (val > maxPrice) {
+        if(val > maxPrice) {
             maxPrice = val;
         }
     }
@@ -32,8 +32,8 @@ export function createStarGiftUpgradePricePopup(props) {
     });
     const currentPriceNext = createMemo(() => {
         const now$ = now();
-        for (let i = props.preview.next_prices.length - 1; i >= 0; i--) {
-            if (props.preview.next_prices[i].date <= now$) {
+        for(let i = props.preview.next_prices.length - 1; i >= 0; i--) {
+            if(props.preview.next_prices[i].date <= now$) {
                 return props.preview.next_prices[i];
             }
         }
@@ -42,8 +42,8 @@ export function createStarGiftUpgradePricePopup(props) {
     const progress = () => easeOutCircApply((Number(currentPriceNext().upgrade_stars) - minPrice) / (maxPrice - minPrice), 1);
     const currentPriceIdx = createMemo(() => {
         const now$ = now();
-        for (let i = props.preview.prices.length - 1; i >= 0; i--) {
-            if (props.preview.prices[i].date <= now$) {
+        for(let i = props.preview.prices.length - 1; i >= 0; i--) {
+            if(props.preview.prices[i].date <= now$) {
                 return i;
             }
         }

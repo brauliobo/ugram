@@ -1,23 +1,23 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
-import { GENERAL_TOPIC_ID, TOPIC_COLORS } from '@appManagers/constants';
+import {GENERAL_TOPIC_ID, TOPIC_COLORS} from '@appManagers/constants';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createEditTopicController, validateEditTopicDraft } from '@components/vueTabs/editTopicModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createEditTopicController, validateEditTopicDraft} from '@components/vueTabs/editTopicModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    navigation: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    navigation: {type: Object, required: false}
 });
 const managerAccess = createManagerAccess();
 const managers = props.managers || {
@@ -57,20 +57,20 @@ function currentDraft() {
     };
 }
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     saveButton.classList.toggle('hide', !validation.value.canSave);
     saveButton.disabled = isLoading.value || isSaving.value || !validation.value.canSave;
 }
 function cycleColor() {
-    if (props.payload.threadId || iconEmojiId.value)
+    if(props.payload.threadId || iconEmojiId.value)
         return;
     const index = TOPIC_COLORS.indexOf(iconColor.value);
     iconColor.value = TOPIC_COLORS[(index + 1) % TOPIC_COLORS.length];
 }
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (isSaving.value || !validation.value.canSave)
+        if(isSaving.value || !validation.value.canSave)
             return;
         isSaving.value = true;
         try {
@@ -91,13 +91,13 @@ const controller = createEditTopicController({
 });
 function load() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!props.payload.threadId) {
+        if(!props.payload.threadId) {
             isLoading.value = false;
             updateSaveButton();
             return;
         }
         const topic = yield managers.dialogsStorage.getForumTopic(props.payload.peerId, props.payload.threadId);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         original.value = topic;
         title.value = topic.title;
@@ -108,13 +108,13 @@ function load() {
         updateSaveButton();
     });
 }
-watch([validation, isLoading, isSaving, languageVersion], updateSaveButton, { immediate: true });
+watch([validation, isLoading, isSaving, languageVersion], updateSaveButton, {immediate: true});
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
 onMounted(() => {
     props.tab.container.classList.add('edit-topic-container');
-    saveButton = ButtonIcon('check btn-confirm blue hide', { noRipple: true });
+    saveButton = ButtonIcon('check btn-confirm blue hide', {noRipple: true});
     saveButton.dataset.testid = 'edit-topic-save';
     saveButton.setAttribute('aria-label', t('Save'));
     saveButton.addEventListener('click', () => void save());
@@ -129,7 +129,8 @@ onBeforeUnmount(() => {
     saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
     props.tab.container.classList.remove('edit-topic-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.edit-topic-tab(data-testid="edit-topic-tab" :aria-busy="isLoading || isSaving")

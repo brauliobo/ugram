@@ -1,23 +1,23 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
-import { DURATION_LANG_KEYS } from '@components/wrappers/wrapDuration';
-import { getIconContent } from '@components/icon';
+import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef} from 'vue';
+import {DURATION_LANG_KEYS} from '@components/wrappers/wrapDuration';
+import {getIconContent} from '@components/icon';
 import confirmationPopup from '@components/confirmationPopup';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import styles from '@components/sidebarLeft/tabs/dataAndStorage/storageQuota.module.scss';
-import { cacheTimeOptions, formatCacheSize, getCacheSizeOptions, getInitialCacheSizeIdx, getInitialCacheTimeIdx } from '@components/vueTabs/storageQuotaModel';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
-import { createStorageQuotaController } from '@/vue/settings/storageQuotaController';
+import {cacheTimeOptions, formatCacheSize, getCacheSizeOptions, getInitialCacheSizeIdx, getInitialCacheTimeIdx} from '@components/vueTabs/storageQuotaModel';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
+import {createStorageQuotaController} from '@/vue/settings/storageQuotaController';
 const props = defineProps({
-    controlsRef: { type: Function, required: false }
+    controlsRef: {type: Function, required: false}
 });
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -28,12 +28,12 @@ const cacheSizeOptions = getCacheSizeOptions();
 const cacheTimeIdx = ref(0);
 const cacheSizeIdx = ref(0);
 const quotaState = shallowRef({
-    cachedFilesSizes: { status: 'loading' },
-    cachedVideoStreamChunksSize: { status: 'loading' }
+    cachedFilesSizes: {status: 'loading'},
+    cachedVideoStreamChunksSize: {status: 'loading'}
 });
-const pending = reactive({ cachedFiles: false, streamChunks: false, all: false });
+const pending = reactive({cachedFiles: false, streamChunks: false, all: false});
 const storageQuotaButtonClass = styles.Button;
-settingsAdapter.subscribe(({ settings: nextSettings }) => {
+settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
 }, lifecycle);
 i18nAdapter.subscribe(() => {
@@ -46,10 +46,10 @@ function t(key, args) {
 const controller = createStorageQuotaController({
     confirm: (args) => __awaiter(void 0, void 0, void 0, function* () {
         try {
-            yield confirmationPopup(Object.assign(Object.assign({}, args), { button: { langKey: 'StorageQuota.Clear' } }));
+            yield confirmationPopup(Object.assign(Object.assign({}, args), {button: {langKey: 'StorageQuota.Clear'}}));
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     }),
@@ -74,9 +74,9 @@ function getCacheSizeLabel(index) {
     return value ? formatCacheSize(value) : t('StorageQuota.CacheSizeLimitAuto');
 }
 function getSizeText(status, value) {
-    if (status === 'loading')
+    if(status === 'loading')
         return t('Loading');
-    if (status === 'error')
+    if(status === 'error')
         return t('StorageQuota.FailedToCalculate');
     return formatCacheSize(value || 0);
 }
@@ -103,7 +103,7 @@ function saveCacheSettings() {
 }
 function clearCachedFiles() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (pending.cachedFiles)
+        if(pending.cachedFiles)
             return;
         pending.cachedFiles = true;
         try {
@@ -116,7 +116,7 @@ function clearCachedFiles() {
 }
 function clearCachedStreamChunks() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (pending.streamChunks)
+        if(pending.streamChunks)
             return;
         pending.streamChunks = true;
         try {
@@ -129,7 +129,7 @@ function clearCachedStreamChunks() {
 }
 function clearAllCachedData() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (pending.all)
+        if(pending.all)
             return;
         pending.all = true;
         try {
@@ -144,7 +144,7 @@ onMounted(() => {
     var _a;
     cacheTimeIdx.value = getInitialCacheTimeIdx(settings.value.cacheTTL);
     cacheSizeIdx.value = getInitialCacheSizeIdx(settings.value.cacheSize, cacheSizeOptions);
-    (_a = props.controlsRef) === null || _a === void 0 ? void 0 : _a.call(props, { save: saveCacheSettings });
+    (_a = props.controlsRef) === null || _a === void 0 ? void 0 : _a.call(props, {save: saveCacheSettings});
     void controller.load();
 });
 onBeforeUnmount(() => {
@@ -152,7 +152,8 @@ onBeforeUnmount(() => {
     unsubscribeQuota();
     controller.dispose();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.storage-quota-settings(data-testid="data-storage-storage-quota" :dir="isRTL ? 'rtl' : 'ltr'")

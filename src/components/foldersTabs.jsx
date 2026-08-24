@@ -3,18 +3,18 @@ import Tabs from '@components/tabs';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { FOLDER_ID_ALL } from '@lib/appManagers/constants';
-import { i18n } from '@lib/langPack';
+import {FOLDER_ID_ALL} from '@lib/appManagers/constants';
+import {i18n} from '@lib/langPack';
 import useFolders from '@stores/folders';
-import { For } from 'solid-js';
+import {For} from 'solid-js';
 export default function FoldersTabs(props) {
-    const { folderItems } = useFolders();
+    const {folderItems} = useFolders();
     const Tab = (item) => {
         const title = () => {
-            if (item.id === FOLDER_ID_ALL) {
+            if(item.id === FOLDER_ID_ALL) {
                 return i18n('FilterAllChatsShort');
             }
-            const fragment = wrapFolderTitle(item.filter.title, createMiddleware().get(), true, { textColor: 'secondary-text-color' });
+            const fragment = wrapFolderTitle(item.filter.title, createMiddleware().get(), true, {textColor: 'secondary-text-color'});
             return documentFragmentToNodes(fragment);
         };
         return (<Tabs.MenuTab ref={(ref) => ref.dataset.filterId = '' + item.filter.id}>

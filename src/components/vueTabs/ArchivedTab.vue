@@ -1,20 +1,20 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { i18n } from '@lib/langPack';
-import { FOLDER_ID_ARCHIVE } from '@appManagers/constants';
-import { createArchivedController } from '@components/vueTabs/archivedModel';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {i18n} from '@lib/langPack';
+import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
+import {createArchivedController} from '@components/vueTabs/archivedModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: false, default: () => ({}) },
-    bridge: { type: Object, required: true }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: false, default: () => ({})},
+    bridge: {type: Object, required: true}
 });
 const snapshot = ref({
     filterId: FOLDER_ID_ARCHIVE,
@@ -41,7 +41,7 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     });
     snapshot.value = controller.getSnapshot();
     dialogList = yield controller.open();
-    if (!dialogList)
+    if(!dialogList)
         return;
     const replacement = dialogList.scrollable.container;
     props.tab.scrollable.container.replaceWith(replacement);
@@ -67,7 +67,8 @@ onBeforeUnmount(() => __awaiter(void 0, void 0, void 0, function* () {
     stories === null || stories === void 0 ? void 0 : stories.destroy();
     yield (controller === null || controller === void 0 ? void 0 : controller.dispose());
     props.tab.container.classList.remove('archived-tab', 'scrolled-start');
-}));</script>
+}));
+</script>
 
 <template lang="pug">
 div.archived-tab-content(data-testid="archived-tab" :data-ready="snapshot.isReady")

@@ -1,15 +1,15 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createSignal, onCleanup, createMemo, onMount, on, untrack, batch } from 'solid-js';
+import {createEffect, createSignal, onCleanup, createMemo, onMount, on, untrack, batch} from 'solid-js';
 import InputSearch from '@components/inputSearch';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
 import classNames from '@helpers/string/classNames';
 import showDatePickerPopup from '@components/popups/datePicker';
 import rootScope from '@lib/rootScope';
@@ -17,30 +17,30 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import appDialogsManager from '@lib/appDialogsManager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
-import { createLoadableList } from '@components/sidebarRight/tabs/statistics';
-import { getMiddleware } from '@helpers/middleware';
-import { NULL_PEER_ID } from '@appManagers/constants';
+import {createLoadableList} from '@components/sidebarRight/tabs/statistics';
+import {getMiddleware} from '@helpers/middleware';
+import {NULL_PEER_ID} from '@appManagers/constants';
 import whichChild from '@helpers/dom/whichChild';
 import appImManager from '@lib/appImManager';
 import attachListNavigation from '@helpers/dom/attachListNavigation';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
-import I18n, { i18n } from '@lib/langPack';
+import I18n, {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import stringMiddleOverflow from '@helpers/string/stringMiddleOverflow';
 import appNavigationController from '@components/appNavigationController';
 import getTextWidth from '@helpers/canvas/getTextWidth';
-import { FontFull } from '@config/font';
+import {FontFull} from '@config/font';
 import Row from '@components/row';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import { avatarNew } from '@components/avatarNew';
+import {avatarNew} from '@components/avatarNew';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import AppSelectPeers from '@components/appSelectPeers';
 import PeerTitle from '@components/peerTitle';
 import ReactionsElement from '@components/chat/reactions';
-import ReactionElement, { ReactionLayoutType } from '@components/chat/reaction';
+import ReactionElement, {ReactionLayoutType} from '@components/chat/reaction';
 import Scrollable from '@components/scrollable2';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -50,19 +50,19 @@ import PopupPremium from '@components/popups/premium';
 import usePremium from '@stores/premium';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import Animated from '@helpers/solid/animations';
-import { ChatType } from './chatType';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
-import getHistoryStorageKey, { getHistoryStorageType } from '@appManagers/utils/messages/getHistoryStorageKey';
-import { ScreenSize, useMediaSizes } from '@helpers/mediaSizes';
+import {ChatType} from './chatType';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
+import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
+import {ScreenSize, useMediaSizes} from '@helpers/mediaSizes';
 import ButtonCorner from '@components/buttonCorner';
 import deferSideEffect from '@helpers/solid/deferSideEffect';
 const SEARCH_TYPES = ['this', 'my', 'public'];
 const DEFAULT_SEARCH_TYPE = undefined;
-const renderHistoryResult = ({ middleware, peerId, fromSavedDialog, messages, query, searchType /* , fromPeerId */ }) => {
+const renderHistoryResult = ({middleware, peerId, fromSavedDialog, messages, query, searchType /* , fromPeerId */}) => {
     const promises = messages.map((message) => __awaiter(void 0, void 0, void 0, function* () {
         const fromPeerId = message.fromId;
         const loadPromises = [];
-        const { dom } = appDialogsManager.addDialogAndSetLastMessage({
+        const {dom} = appDialogsManager.addDialogAndSetLastMessage({
             peerId: fromSavedDialog ? rootScope.myId : (fromPeerId || peerId),
             container: false,
             avatarSize: 'abitbigger',
@@ -83,11 +83,11 @@ const renderHistoryResult = ({ middleware, peerId, fromSavedDialog, messages, qu
     return Promise.all(promises);
 };
 const createSearchLoader = (options) => {
-    const { middleware, peerId, threadId, query, fromPeerId, reaction, searchType, monoforumThreadId } = options;
+    const {middleware, peerId, threadId, query, fromPeerId, reaction, searchType, monoforumThreadId} = options;
     const fromSavedDialog = !!(peerId === rootScope.myId && threadId);
     let lastMessage, loading = false, nextRate;
     const loadMore = () => __awaiter(void 0, void 0, void 0, function* () {
-        if (loading) {
+        if(loading) {
             return;
         }
         loading = true;
@@ -98,7 +98,7 @@ const createSearchLoader = (options) => {
             threadId: searchType === 'this' || !searchType ? threadId : undefined,
             monoforumThreadId,
             query,
-            inputFilter: { _: 'inputMessagesFilterEmpty' },
+            inputFilter: {_: 'inputMessagesFilterEmpty'},
             offsetId,
             offsetPeerId,
             limit: 30,
@@ -109,17 +109,17 @@ const createSearchLoader = (options) => {
             isCacheableSearch: !!searchType,
             hashtagType: searchType
         };
-        const key = getHistoryStorageKey(Object.assign({ type: getHistoryStorageType(requestHistoryOptions) }, requestHistoryOptions));
+        const key = getHistoryStorageKey(Object.assign({type: getHistoryStorageType(requestHistoryOptions)}, requestHistoryOptions));
         rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
         onCleanup(() => {
             rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
         });
         const result = yield rootScope.managers.appMessagesManager.getHistory(requestHistoryOptions);
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
         let messages;
-        if (result.messages) {
+        if(result.messages) {
             messages = result.messages;
             nextRate = result.nextRate;
         }
@@ -128,15 +128,15 @@ const createSearchLoader = (options) => {
         }
         // * a mid can have no message behind it (deleted, or a synthetic bound), skip such holes
         messages = messages.filter(Boolean);
-        const rendered = yield renderHistoryResult(Object.assign(Object.assign({}, options), { fromSavedDialog, messages }));
-        if (!middleware()) {
+        const rendered = yield renderHistoryResult(Object.assign(Object.assign({}, options), {fromSavedDialog, messages}));
+        if(!middleware()) {
             return;
         }
         setF((value) => {
             value.count = result.count;
             value.values.push(...messages);
             lastMessage = messages[messages.length - 1];
-            if (result.isEnd.top) {
+            if(result.isEnd.top) {
                 value.loadMore = undefined;
             }
             value.rendered.push(...rendered);
@@ -144,30 +144,30 @@ const createSearchLoader = (options) => {
         });
         loading = false;
     });
-    const [f, setF] = createLoadableList({ loadMore });
+    const [f, setF] = createLoadableList({loadMore});
     return f;
 };
 const createParticipantsLoader = (options) => {
-    const { middleware, peerId, query } = options;
+    const {middleware, peerId, query} = options;
     let loading = false, offset = 0;
     const loadMore = () => __awaiter(void 0, void 0, void 0, function* () {
-        if (loading) {
+        if(loading) {
             return;
         }
         loading = true;
         const result = yield rootScope.managers.appProfileManager.getParticipants({
             id: peerId.toChatId(),
-            filter: { _: 'channelParticipantsSearch', q: query },
+            filter: {_: 'channelParticipantsSearch', q: query},
             limit: 30,
             offset,
             forMessagesSearch: true
         });
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
         const peerIds = result.participants.map(getParticipantPeerId);
         const promises = peerIds.map((peerId) => __awaiter(void 0, void 0, void 0, function* () {
-            const title = yield wrapPeerTitle({ peerId });
+            const title = yield wrapPeerTitle({peerId});
             const peer = apiManagerProxy.getPeer(peerId);
             const username = getPeerActiveUsernames(peer)[0];
             const row = new Row({
@@ -178,13 +178,13 @@ const createParticipantsLoader = (options) => {
             });
             row.container.classList.add('topbar-search-left-sender');
             const size = 40;
-            const avatar = avatarNew({ peerId, size, middleware });
+            const avatar = avatarNew({peerId, size, middleware});
             row.createMedia(`${size}`).append(avatar.node);
             yield avatar.readyThumbPromise;
             return row.container;
         }));
         const rendered = yield Promise.all(promises);
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
         setF((value) => {
@@ -192,7 +192,7 @@ const createParticipantsLoader = (options) => {
             value.count = (_a = result.count) !== null && _a !== void 0 ? _a : peerIds.length;
             const newLength = value.values.push(...peerIds);
             offset = newLength;
-            if (newLength >= value.count) {
+            if(newLength >= value.count) {
                 value.loadMore = undefined;
             }
             value.rendered.push(...rendered);
@@ -200,7 +200,7 @@ const createParticipantsLoader = (options) => {
         });
         loading = false;
     });
-    const [f, setF] = createLoadableList({ loadMore });
+    const [f, setF] = createLoadableList({loadMore});
     return f;
 };
 function SearchFooter(props) {
@@ -233,11 +233,11 @@ function SearchMobileTop(props) {
 }
 function SearchMobileButtons(props) {
     const makeButton = (icon, onClick) => {
-        const btn = ButtonCorner({ icon, className: 'bubbles-corner-button chat-secondary-button chat-search-go chat-search-go-' + icon });
+        const btn = ButtonCorner({icon, className: 'bubbles-corner-button chat-secondary-button chat-search-go chat-search-go-' + icon});
         const detach = attachClickEvent(btn, onClick);
         onCleanup(detach);
         const isEnd = createMemo(() => {
-            if (icon === 'down') {
+            if(icon === 'down') {
                 return props.index() === 0;
             }
             else {
@@ -273,27 +273,27 @@ export default function TopbarSearch(props) {
     const [messages, setMessages] = createSignal();
     const [sendersPeerIds, setSendersPeerIds] = createSignal();
     const [loadMore, setLoadMore] = createSignal();
-    const [target, setTarget] = createSignal(undefined, { equals: false });
+    const [target, setTarget] = createSignal(undefined, {equals: false});
     const [filteringSender, setFilteringSender] = createSignal(false);
     const [filterPeerId, setFilterPeerId] = createSignal();
     const [senderInputEntity, setSenderInputEntity] = createSignal();
-    const [savedReactionTags, setSavedReactionTags] = createSignal(undefined, { equals: false });
+    const [savedReactionTags, setSavedReactionTags] = createSignal(undefined, {equals: false});
     const [reactionsElement, setReactionsElement] = createSignal();
-    const [reaction, setReaction] = createSignal(undefined, { equals: false });
+    const [reaction, setReaction] = createSignal(undefined, {equals: false});
     const [searchType, setSearchType] = createSignal(DEFAULT_SEARCH_TYPE);
     const [showingSmallResults, setShowingSmallResults] = createSignal(false);
     const choosingSender = createMemo(() => filteringSender() && !filterPeerId());
     const shouldShowResults = createMemo(() => isSmallScreen() ? showingSmallResults() : isInputFocused());
     const shouldHaveListNavigation = createMemo(() => (shouldShowResults() && count() && list()) || undefined);
     const lookingHashtag = createMemo(() => {
-        if (filteringSender() || reaction())
+        if(filteringSender() || reaction())
             return;
         const _value = value();
         return _value.startsWith('#') ? _value.slice(1) : undefined;
     });
     const isHashtag = createMemo(() => lookingHashtag() !== undefined);
     const shouldShowReactions = createMemo(() => {
-        if (isHashtag())
+        if(isHashtag())
             return false;
         const element = reactionsElement();
         const tags = savedReactionTags();
@@ -303,7 +303,7 @@ export default function TopbarSearch(props) {
     const shouldShowFromPlaceholder = createMemo(() => (!isSmallScreen() || !filterPeerId()) && filteringSender());
     const isActive = createMemo(() => isSmallScreen() || shouldShowReactions() /*  || shouldShowSearchTypes() */ || shouldShowResults());
     const isPremium = usePremium();
-    if (props.onActive) {
+    if(props.onActive) {
         createEffect(() => {
             props.onActive(isActive(), shouldShowReactions(), isSmallScreen());
         });
@@ -327,21 +327,21 @@ export default function TopbarSearch(props) {
     });
     // * list navigation
     createEffect(() => {
-        const { element } = shouldHaveListNavigation() || {};
-        if (!element) {
+        const {element} = shouldHaveListNavigation() || {};
+        if(!element) {
             return;
         }
         const list = element.firstElementChild;
         const activeClassName = 'menu-open';
         const el = list.querySelector(`.${activeClassName}`);
         el && el.classList.remove(activeClassName);
-        const { detach } = attachListNavigation({
+        const {detach} = attachListNavigation({
             list,
             type: 'y',
             onSelect: (target) => {
                 const shouldBlur = !!(!filteringSender() || filterPeerId());
                 setTarget(target);
-                if (shouldBlur) {
+                if(shouldBlur) {
                     blurActiveElement();
                 }
             },
@@ -357,7 +357,7 @@ export default function TopbarSearch(props) {
         type: 'topbar-search',
         onPop: () => {
             var _a;
-            if (isInputFocused() && value()) {
+            if(isInputFocused() && value()) {
                 blurActiveElement();
                 return false;
             }
@@ -370,18 +370,18 @@ export default function TopbarSearch(props) {
     });
     const onInputClear = (e, wasEmpty = inputSearch.inputField.isEmpty()) => {
         var _a;
-        if (filterPeerId()) {
+        if(filterPeerId()) {
             e && cancelEvent(e);
             wasEmpty && setFilterPeerId(undefined);
             return;
         }
-        if (filteringSender()) {
+        if(filteringSender()) {
             e && cancelEvent(e);
             wasEmpty && setFilteringSender(false);
             return;
         }
-        if (wasEmpty) {
-            if (isSmallScreen()) {
+        if(wasEmpty) {
+            if(isSmallScreen()) {
                 return;
             }
             (_a = props.onClose) === null || _a === void 0 ? void 0 : _a.call(props);
@@ -408,11 +408,11 @@ export default function TopbarSearch(props) {
     inputSearch.container.classList.add('topbar-search-input-container');
     inputSearch.input.classList.add('topbar-search-input');
     const onKeyDown = (e) => {
-        if (e.key !== 'Backspace') {
+        if(e.key !== 'Backspace') {
             return;
         }
         const isEmpty = inputSearch.inputField.isEmpty();
-        if (isEmpty && (filterPeerId() || filteringSender())) {
+        if(isEmpty && (filterPeerId() || filteringSender())) {
             onInputClear(undefined, isEmpty);
         }
     };
@@ -428,7 +428,7 @@ export default function TopbarSearch(props) {
     createEffect((_element) => {
         const filtering = filteringSender();
         const _isHashtag = isHashtag();
-        if (_element) {
+        if(_element) {
             _element.classList.remove('scale-in');
             void _element.offsetWidth;
             _element.classList.add('scale-out');
@@ -437,17 +437,17 @@ export default function TopbarSearch(props) {
             }, 200);
         }
         const element = senderInputEntity();
-        if (element) {
+        if(element) {
             element.classList.add('topbar-search-input-entity', 'scale-in');
             const detach = attachClickEvent(element, (e) => {
                 cancelEvent(e);
-                if (_isHashtag) {
+                if(_isHashtag) {
                     setSearchType();
                 }
                 else {
                     setFilterPeerId();
                 }
-            }, { cancelMouseDown: true });
+            }, {cancelMouseDown: true});
             onCleanup(detach);
             inputSearch.container.append(element);
         }
@@ -471,19 +471,19 @@ export default function TopbarSearch(props) {
             avatarSize: 30,
             meAsSaved: false
         }));
-        if (props.active !== undefined) {
+        if(props.active !== undefined) {
             createEffect(() => {
                 entity.element.classList.toggle('active', props.active());
             });
         }
-        if (props.onClick) {
+        if(props.onClick) {
             const detach = attachClickEvent(entity.element, (e) => {
                 cancelEvent(e);
                 props.onClick();
-            }, { cancelMouseDown: true });
+            }, {cancelMouseDown: true});
             onCleanup(detach);
         }
-        if (props.onPromises) {
+        if(props.onPromises) {
             props.onPromises(entity.promises);
         }
         return entity.element;
@@ -502,14 +502,14 @@ export default function TopbarSearch(props) {
         const _searchType = searchType();
         const middleware = createMiddleware().get();
         let element;
-        if (peerId || _searchType) {
+        if(peerId || _searchType) {
             element = yield new Promise((resolve) => {
                 let element;
                 const onPromises = (promises) => __awaiter(this, void 0, void 0, function* () {
                     yield Promise.all(promises);
                     return resolve(element);
                 });
-                if (_searchType) {
+                if(_searchType) {
                     element = SearchTypeEntity({
                         type: _searchType,
                         notList: true,
@@ -523,7 +523,7 @@ export default function TopbarSearch(props) {
                     });
                 }
             });
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
         }
@@ -534,18 +534,18 @@ export default function TopbarSearch(props) {
     const onArrowButtonClick = (direction) => {
         // let _target = scrollableDiv.querySelector<HTMLElement>('.active');
         let _target = target();
-        if (!_target) {
+        if(!_target) {
             _target = scrollableDiv.querySelector('.chatlist-chat');
             setTarget(_target);
             return;
         }
-        if (direction === 'down') {
+        if(direction === 'down') {
             _target = _target.previousElementSibling;
         }
         else {
             _target = _target.nextElementSibling;
         }
-        if (!_target || !_target.classList.contains('chatlist-chat')) {
+        if(!_target || !_target.classList.contains('chatlist-chat')) {
             return;
         }
         // set scroll position to center
@@ -554,7 +554,7 @@ export default function TopbarSearch(props) {
         scrollableDiv.scrollTop = top - clientHeight / 2 + _target.clientHeight / 2;
         setTarget(_target);
     };
-    const ArrowButton = ({ direction }) => {
+    const ArrowButton = ({direction}) => {
         return (<ButtonIconTsx icon={direction} class={classNames('input-search-part', 'topbar-search-input-arrow', (!count() || (filteringSender() && !filterPeerId())) && 'hide')} noRipple onClick={() => {
                 onArrowButtonClick(direction);
             }}/>);
@@ -574,7 +574,7 @@ export default function TopbarSearch(props) {
             query: searchType && query || undefined,
             isPublicHashtag: searchType === 'public' || undefined,
             isCacheableSearch: !!searchType || undefined,
-            inputFilter: query && searchType ? { _: 'inputMessagesFilterEmpty' } : undefined,
+            inputFilter: query && searchType ? {_: 'inputMessagesFilterEmpty'} : undefined,
             type: query && searchType ? ChatType.Search : props.chatType,
             hashtagType: searchType
         });
@@ -582,10 +582,10 @@ export default function TopbarSearch(props) {
     // * search
     createEffect((prev) => {
         var _a;
-        if (props.noList)
+        if(props.noList)
             return;
         prev || (prev = {});
-        const { peerId, threadId } = props;
+        const {peerId, threadId} = props;
         const query = value();
         const fromPeerId = filterPeerId();
         const isSender = choosingSender();
@@ -595,7 +595,7 @@ export default function TopbarSearch(props) {
         const _reaction = !isSender && reaction();
         const _searchType = searchType();
         // * reset search if it's not a hashtag anymore
-        if (_searchType && !query) {
+        if(_searchType && !query) {
             setSearchType();
             updateChatSearchContext(undefined, undefined);
             return;
@@ -623,7 +623,7 @@ export default function TopbarSearch(props) {
                     i18n('Search.EmptyHashtag', [wrapEmojiText(stringMiddleOverflow(query, 18))]))}
             {!_isHashtag && (fromPeerId ?
                     i18n('Search.EmptyFrom', [(() => {
-                            const peerTitle = new PeerTitle({ peerId: fromPeerId });
+                            const peerTitle = new PeerTitle({peerId: fromPeerId});
                             return peerTitle.element;
                         })()]) :
                     i18n('Search.Empty', [wrapEmojiText(stringMiddleOverflow(query, 18))]))}
@@ -636,38 +636,38 @@ export default function TopbarSearch(props) {
       </div>);
         let first = true;
         const onLoad = (firstElement) => {
-            if (first) {
+            if(first) {
                 inputSearch.toggleLoading(false);
-                setList({ element: ref, type: isSender ? 'senders' : 'messages' });
+                setList({element: ref, type: isSender ? 'senders' : 'messages'});
                 scrollableDiv.scrollTop = 0;
                 first = false;
                 // * jump to first target
-                if (untrack(isSmallScreen) && !isSender) {
+                if(untrack(isSmallScreen) && !isSender) {
                     setTarget(untrack(messages) && firstElement);
                 }
             }
         };
-        if (_searchType !== prev.searchType || (_searchType && query !== prev.query)) {
+        if(_searchType !== prev.searchType || (_searchType && query !== prev.query)) {
             (_a = props.onSearchTypeChange) === null || _a === void 0 ? void 0 : _a.call(props);
             updateChatSearchContext(_searchType, query);
         }
-        const current = { searchType: _searchType, query };
-        if (!isSender && !fromPeerId && !_reaction && isEmptyQuery) {
+        const current = {searchType: _searchType, query};
+        if(!isSender && !fromPeerId && !_reaction && isEmptyQuery) {
             setCount();
             setTotalCount();
             onLoad();
             return current;
         }
-        createEffect(on(() => loader(), ({ rendered, values, count, loadMore }) => {
+        createEffect(on(() => loader(), ({rendered, values, count, loadMore}) => {
             setCount(rendered.length);
             setTotalCount(count);
             setLoadMore(() => loadMore);
-            if (isSender)
+            if(isSender)
                 setSendersPeerIds(values);
             else
                 setMessages(values);
             onLoad(rendered[0]);
-        }, { defer: true }));
+        }, {defer: true}));
         inputSearch.toggleLoading(true);
         untrack(() => loader().loadMore());
         return current;
@@ -675,10 +675,10 @@ export default function TopbarSearch(props) {
     // * handle target change to jump to message
     createEffect(on(target, (target) => {
         const idx = whichChild(target);
-        if (idx === -1) {
+        if(idx === -1) {
             return;
         }
-        if (choosingSender()) {
+        if(choosingSender()) {
             const peerId = sendersPeerIds()[idx];
             batch(() => {
                 setFilterPeerId(peerId);
@@ -687,7 +687,7 @@ export default function TopbarSearch(props) {
             return;
         }
         const previousActive = target.parentElement.querySelector('.active');
-        if (previousActive) {
+        if(previousActive) {
             previousActive.classList.remove('active');
         }
         target.classList.add('active');
@@ -698,10 +698,10 @@ export default function TopbarSearch(props) {
             appImManager.chat.setMessageId({
                 lastMsgId: message.mid,
                 lastMsgPeerId: message.peerId,
-                highlight: query ? { type: 'search', query } : undefined
+                highlight: query ? {type: 'search', query} : undefined
             });
         });
-    }, { defer: true }));
+    }, {defer: true}));
     const tagToReactionCount = (tag) => {
         return {
             _: 'reactionCount',
@@ -712,12 +712,12 @@ export default function TopbarSearch(props) {
     const tagsToMessageReactions = (tags) => {
         return {
             _: 'messageReactions',
-            pFlags: { reactions_as_tags: true },
+            pFlags: {reactions_as_tags: true},
             results: tags.map(tagToReactionCount)
         };
     };
-    const onSavedTags = ({ savedPeerId, tags }) => {
-        if (savedPeerId !== props.threadId) {
+    const onSavedTags = ({savedPeerId, tags}) => {
+        if(savedPeerId !== props.threadId) {
             return;
         }
         setSavedReactionTags(tags);
@@ -727,23 +727,23 @@ export default function TopbarSearch(props) {
     createEffect((previousLock) => {
         const tags = savedReactionTags();
         const element = reactionsElement();
-        if (!tags || !element) {
+        if(!tags || !element) {
             return previousLock;
         }
-        const reactionsContext = Object.assign(Object.assign({}, element.getContext()), { reactions: tagsToMessageReactions(tags) });
+        const reactionsContext = Object.assign(Object.assign({}, element.getContext()), {reactions: tagsToMessageReactions(tags)});
         // * set active
         const _reaction = reaction();
         let chosenReactionCount;
-        if (_reaction) {
+        if(_reaction) {
             const reactionCount = reactionsContext.reactions.results.find((reactionCount) => reactionsEqual(reactionCount.reaction, _reaction));
-            if (reactionCount) {
+            if(reactionCount) {
                 chosenReactionCount = reactionCount;
                 reactionCount.chosen_order = 0;
             }
         }
         previousLock === null || previousLock === void 0 ? void 0 : previousLock.remove();
         element.update(reactionsContext);
-        if (chosenReactionCount) {
+        if(chosenReactionCount) {
             const reactionElement = element.getSorted().find((element) => reactionsEqual(element.reactionCount.reaction, _reaction));
             fastSmoothScroll({
                 container: reactionsScrollableDiv,
@@ -754,7 +754,7 @@ export default function TopbarSearch(props) {
         }
         const premium = isPremium();
         element.classList.toggle('is-locked', !premium);
-        if (!premium) {
+        if(!premium) {
             const icon = 'premium_lock';
             const reaction = new ReactionElement();
             reaction.init(ReactionLayoutType.Tag, createMiddleware().get());
@@ -776,7 +776,7 @@ export default function TopbarSearch(props) {
     });
     // * load saved reaction tags
     createEffect(() => {
-        if (props.peerId !== rootScope.myId) {
+        if(props.peerId !== rootScope.myId) {
             setReactionsElement();
             setSavedReactionTags();
             return;
@@ -790,7 +790,7 @@ export default function TopbarSearch(props) {
         });
         const reactionsElement = new ReactionsElement();
         reactionsElement.init({
-            context: { peerId: props.peerId, mid: 0, reactions: tagsToMessageReactions([]) },
+            context: {peerId: props.peerId, mid: 0, reactions: tagsToMessageReactions([])},
             type: ReactionLayoutType.Block,
             middleware: middlewareHelper.get(),
             forceCounter: true
@@ -800,28 +800,28 @@ export default function TopbarSearch(props) {
         // * reactions listener
         const detach = attachClickEvent(reactionsElement, (e) => {
             const reactionElement = findUpClassName(e.target, 'reaction-tag');
-            if (!reactionElement) {
+            if(!reactionElement) {
                 return;
             }
-            if (!isPremium()) {
-                PopupPremium.show({ feature: 'saved_tags' });
+            if(!isPremium()) {
+                PopupPremium.show({feature: 'saved_tags'});
                 return;
             }
-            const { reactionCount } = reactionElement;
-            const { reaction } = reactionCount;
+            const {reactionCount} = reactionElement;
+            const {reaction} = reactionCount;
             setReaction((prev) => {
-                if (reactionsEqual(prev, reaction)) {
+                if(reactionsEqual(prev, reaction)) {
                     return;
                 }
                 return reaction;
             });
             placeCaretAtEnd(inputSearch.input);
-        }, { cancelMouseDown: true });
+        }, {cancelMouseDown: true});
         onCleanup(detach);
         const get = () => {
             rootScope.managers.appReactionsManager.getSavedReactionTags(props.threadId).then((tags) => {
                 // await pause(1000);
-                if (!realMiddleware()) {
+                if(!realMiddleware()) {
                     return;
                 }
                 setReactionsElement(reactionsElement);
@@ -837,9 +837,9 @@ export default function TopbarSearch(props) {
     // * handle reaction changing
     let first = true;
     createEffect(on(reaction, (reaction) => {
-        if (first) {
+        if(first) {
             first = false;
-            if (!reaction) {
+            if(!reaction) {
                 return;
             }
         }
@@ -851,7 +851,7 @@ export default function TopbarSearch(props) {
     }));
     // * reset reaction on close
     onCleanup(() => {
-        if (!reaction()) {
+        if(!reaction()) {
             return;
         }
         deferSideEffect(() => {
@@ -865,7 +865,7 @@ export default function TopbarSearch(props) {
     });
     // * reset search on close
     onCleanup(() => {
-        if (appImManager.chat.type !== ChatType.Search) {
+        if(appImManager.chat.type !== ChatType.Search) {
             return;
         }
         updateChatSearchContext(undefined, undefined);
@@ -873,7 +873,7 @@ export default function TopbarSearch(props) {
     // * mobile search
     createEffect(() => {
         inputSearch.setArrowBack(isSmallScreen());
-        if (!isSmallScreen()) {
+        if(!isSmallScreen()) {
             return;
         }
         const index = () => whichChild(target());
@@ -912,7 +912,7 @@ export default function TopbarSearch(props) {
             value !== null && value !== void 0 ? value : (value = !!(calculateReactionsHeight() || calculateSearchTypesHeight()));
             props.chat.topbar.container.classList.toggle('search-top-active', value);
             resultsElement.classList.toggle('search-top-active', value);
-            if (value)
+            if(value)
                 container.after(topElement);
             else
                 topElement.remove();
@@ -920,10 +920,10 @@ export default function TopbarSearch(props) {
         createEffect(() => onShowingSmallResultsChange());
         createEffect(() => onTopActive());
         createEffect(() => {
-            if (choosingSender()) {
+            if(choosingSender()) {
                 setShowingSmallResults(true);
             }
-            else if (!filteringSender()) {
+            else if(!filteringSender()) {
                 setShowingSmallResults(false);
             }
         });
@@ -939,19 +939,19 @@ export default function TopbarSearch(props) {
         props.chat.input.chatInput.before(resultsElement, footerElement);
     });
     const calculateResultsHeight = createMemo(() => {
-        if (!shouldShowResults()) {
+        if(!shouldShowResults()) {
             return 0;
         }
         const length = count();
-        if (length === undefined && !isHashtag()) {
+        if(length === undefined && !isHashtag()) {
             return 0;
         }
         const paddingVertical = 8 * 2;
         let height;
-        if (!length) {
+        if(!length) {
             height = MIN_HEIGHT;
         }
-        else if (list().type === 'senders') {
+        else if(list().type === 'senders') {
             height = 1 + paddingVertical + length * 48;
         }
         else {
@@ -960,13 +960,13 @@ export default function TopbarSearch(props) {
         return Math.min(MAX_HEIGHT, height);
     });
     const calculateReactionsHeight = createMemo(() => {
-        if (!isActive()) {
+        if(!isActive()) {
             return 0;
         }
         return shouldShowReactions() ? 61 : 0;
     });
     const calculateSearchTypesHeight = createMemo(() => {
-        if (!isActive()) {
+        if(!isActive()) {
             return 0;
         }
         return shouldShowSearchTypes() ? 61 : 0;
@@ -977,7 +977,7 @@ export default function TopbarSearch(props) {
                 inputSearch.onChange(inputSearch.value = '');
                 setFilteringSender(true);
                 placeCaretAtEnd(inputSearch.input, true);
-            }, { cancelMouseDown: true });
+            }, {cancelMouseDown: true});
             onCleanup(detach);
         }}/>);
     const pickDateBtn = props.onDatePick && (<ButtonIconTsx icon="calendar" onClick={() => {
@@ -987,7 +987,7 @@ export default function TopbarSearch(props) {
             });
         }}/>);
     let scrollableDiv;
-    const scrollable = (<Scrollable ref={scrollableDiv} class={!isSmallScreen() ? 'topbar-search-left-results topbar-search-left-collapsable' : undefined} style={!isSmallScreen() && calculateResultsHeight() ? { height: calculateResultsHeight() + 'px' } : undefined} onScrolledBottom={() => {
+    const scrollable = (<Scrollable ref={scrollableDiv} class={!isSmallScreen() ? 'topbar-search-left-results topbar-search-left-collapsable' : undefined} style={!isSmallScreen() && calculateResultsHeight() ? {height: calculateResultsHeight() + 'px'} : undefined} onScrolledBottom={() => {
             var _a;
             (_a = loadMore()) === null || _a === void 0 ? void 0 : _a();
         }}>
@@ -1017,11 +1017,11 @@ export default function TopbarSearch(props) {
           {/* <div class="topbar-search-left-background-shadow"></div> */}
         </div>
         {inputSearch.container}
-        {/* shouldShowReactions() &&  */!isSmallScreen() && (<div class="topbar-search-left-reactions-container topbar-search-left-collapsable" style={calculateReactionsHeight() ? { height: calculateReactionsHeight() + 'px' } : undefined}>
+        {/* shouldShowReactions() &&  */!isSmallScreen() && (<div class="topbar-search-left-reactions-container topbar-search-left-collapsable" style={calculateReactionsHeight() ? {height: calculateReactionsHeight() + 'px'} : undefined}>
             <div class="topbar-search-left-delimiter"></div>
             {reactionsScrollable}
           </div>)}
-        {/* shouldShowReactions() &&  */!isSmallScreen() && (<div class="topbar-search-left-reactions-container topbar-search-left-collapsable" style={calculateSearchTypesHeight() ? { height: calculateSearchTypesHeight() + 'px' } : undefined}>
+        {/* shouldShowReactions() &&  */!isSmallScreen() && (<div class="topbar-search-left-reactions-container topbar-search-left-collapsable" style={calculateSearchTypesHeight() ? {height: calculateSearchTypesHeight() + 'px'} : undefined}>
             <div class="topbar-search-left-delimiter"></div>
             {searchTypesScrollable}
           </div>)}

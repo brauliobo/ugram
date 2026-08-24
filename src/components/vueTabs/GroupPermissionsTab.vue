@@ -1,24 +1,24 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { calculateStarsCommissionAndWithdrawalPrice, getStarsRangeState, totalUnits, unitsToStars } from '@components/vueTabs/privacyMessagesModel';
-import { createGroupPermissionsController } from '@components/vueTabs/groupPermissionsModel';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {calculateStarsCommissionAndWithdrawalPrice, getStarsRangeState, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
+import {createGroupPermissionsController} from '@components/vueTabs/groupPermissionsModel';
 import styles from '@components/sidebarLeft/tabs/privacy/messages/starsRangeInput.module.scss';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    bridges: { type: Object, required: false },
-    openPermissions: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    bridges: {type: Object, required: false},
+    openPermissions: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -56,11 +56,11 @@ function t(key, args) {
 const slowModeLabel = computed(() => {
     languageVersion.value;
     const seconds = snapshot.value.slowModeSeconds;
-    if (!seconds)
+    if(!seconds)
         return t('SlowmodeInfoOff');
-    if (seconds >= 3600)
+    if(seconds >= 3600)
         return t('SlowmodeHours', [Math.floor(seconds / 3600)]);
-    if (seconds >= 60)
+    if(seconds >= 60)
         return t('SlowmodeMinutes', [Math.floor(seconds / 60)]);
     return t('SlowmodeSeconds', [seconds]);
 });
@@ -92,7 +92,7 @@ function setBoostersEnabled(enabled) {
     controller === null || controller === void 0 ? void 0 : controller.setBoostersEnabled(enabled);
 }
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     saveButton.classList.toggle('appear-zoom--active', snapshot.value.hasChanges);
     saveButton.classList.toggle('hide', !snapshot.value.isReady);
@@ -104,22 +104,22 @@ function save() {
         try {
             yield (controller === null || controller === void 0 ? void 0 : controller.save());
         }
-        catch (error) {
+        catch(error) {
             console.error('group permissions save error', error);
         }
     });
 }
 function confirmOnClose() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!snapshot.value.hasChanges || snapshot.value.isSaving)
+        if(!snapshot.value.hasChanges || snapshot.value.isSaving)
             return;
         try {
-            const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
             yield confirmationPopup({
-                button: { langKey: 'Save' },
+                button: {langKey: 'Save'},
                 buttons: [
-                    { langKey: 'Save' },
-                    { isCancel: true, langKey: 'Discard' }
+                    {langKey: 'Save'},
+                    {isCancel: true, langKey: 'Discard'}
                 ],
                 titleLangKey: 'UnsavedChanges',
                 descriptionLangKey: 'UnsavedChangesDescription.Group',
@@ -127,18 +127,18 @@ function confirmOnClose() {
             });
             yield (controller === null || controller === void 0 ? void 0 : controller.save());
         }
-        catch (reason) {
-            if (reason !== 'canceled')
+        catch(reason) {
+            if(reason !== 'canceled')
                 throw reason;
         }
     });
 }
-watch(() => [snapshot.value.hasChanges, snapshot.value.isReady, snapshot.value.isSaving, languageVersion.value], updateSaveButton, { immediate: true });
+watch(() => [snapshot.value.hasChanges, snapshot.value.isReady, snapshot.value.isSaving, languageVersion.value], updateSaveButton, {immediate: true});
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
 onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
-    if (!bridges) {
+    if(!bridges) {
         const module = yield import('@components/vueTabs/groupPermissionsBridges');
         bridges = module.createGroupPermissionsBridges(props.tab, managers);
     }
@@ -148,10 +148,10 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
         managers,
         bridges,
         openPermissions: (chatId, participant) => {
-            if (props.openPermissions)
+            if(props.openPermissions)
                 props.openPermissions(chatId, participant);
             else
-                void import('@components/solidJsTabs/tabs').then(({ openUserPermissionsTab }) => {
+                void import('@components/solidJsTabs/tabs').then(({openUserPermissionsTab}) => {
                     openUserPermissionsTab(props.tab.slider, chatId, participant);
                 });
         },
@@ -187,7 +187,8 @@ onBeforeUnmount(() => {
     saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
     props.tab.container.classList.remove('edit-peer-container', 'group-permissions-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.group-permissions-tab(

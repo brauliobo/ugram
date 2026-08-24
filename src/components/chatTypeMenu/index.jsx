@@ -1,9 +1,9 @@
-import { createEffect, createMemo, onCleanup } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {createEffect, createMemo, onCleanup} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import styles from '@components/chatTypeMenu/styles.module.scss';
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 const langKeyMap = {
     'all': 'AllChats',
@@ -27,8 +27,8 @@ const ChatTypeMenu = defineSolidElement({
             }
         }));
         createEffect(() => {
-            const option = options.find(({ id }) => id === selected());
-            if (!option)
+            const option = options.find(({id}) => id === selected());
+            if(!option)
                 return;
             option.icon = 'check';
             onCleanup(() => {

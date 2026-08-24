@@ -1,14 +1,14 @@
-<script setup>import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { BACKGROUND_COLORS, createBackgroundColorController } from '@components/vueTabs/chatBackgroundModel';
+<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {BACKGROUND_COLORS, createBackgroundColorController} from '@components/vueTabs/chatBackgroundModel';
 const props = defineProps({
-    tab: { type: Object, required: true }
+    tab: {type: Object, required: true}
 });
 const colorPickerHost = ref();
 const gridHost = ref();
 const activeColor = ref();
 let controller;
 onMounted(() => {
-    if (!colorPickerHost.value || !gridHost.value)
+    if(!colorPickerHost.value || !gridHost.value)
         return;
     controller = createBackgroundColorController({
         tab: props.tab,
@@ -26,7 +26,8 @@ onBeforeUnmount(() => {
 });
 function selectColor(color) {
     controller === null || controller === void 0 ? void 0 : controller.selectColor(color.toLowerCase());
-}</script>
+}
+</script>
 
 <template lang="pug">
 div.background-color-settings(data-testid="background-color-settings")

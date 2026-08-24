@@ -1,7 +1,7 @@
-import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
-import PopupElement, { createPopup } from '@components/popups/indexTsx';
-import { RadioFormFromValues } from '@components/row';
-import { i18n } from '@lib/langPack';
+import {createEffect, createSignal, onCleanup, onMount} from 'solid-js';
+import PopupElement, {createPopup} from '@components/popups/indexTsx';
+import {RadioFormFromValues} from '@components/row';
+import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import '@components/rtmp/outputDevicePopup.scss';
 import Section from '@components/section';
@@ -25,7 +25,7 @@ export default function showOutputDevicePopup(options) {
                 // Default in the UI and notify the caller so it can clear the
                 // stored id — otherwise the radio list shows nothing selected and
                 // the next call attempt would still try the dead id.
-                if (!prunedStaleId &&
+                if(!prunedStaleId &&
                     chosenDeviceId &&
                     !filtered.some((d) => d.deviceId === chosenDeviceId)) {
                     prunedStaleId = true;
@@ -44,7 +44,7 @@ export default function showOutputDevicePopup(options) {
         });
         const renderForm = () => {
             const list = devices();
-            if (!list)
+            if(!list)
                 return;
             // Drop placeholder entries Chrome returns before media permission is
             // granted — they share an empty/`'default'` deviceId with our own
@@ -70,7 +70,7 @@ export default function showOutputDevicePopup(options) {
         };
         const [show, setShow] = createSignal(false);
         createEffect(() => {
-            if (devices()) {
+            if(devices()) {
                 setShow(true);
             }
         });

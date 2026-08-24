@@ -1,23 +1,23 @@
-import { ConfettiContainer } from '@components/confetti';
+import {ConfettiContainer} from '@components/confetti';
 import Space from '@components/space';
 import PhotoTsx from '@components/wrappers/photoTsx';
 import VideoTsx from '@components/wrappers/videoTsx';
-import { keepMe } from '@helpers/keepMe';
+import {keepMe} from '@helpers/keepMe';
 import mediaSizes from '@helpers/mediaSizes';
 import formatNumber from '@helpers/number/formatNumber';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {I18nTsx} from '@helpers/solid/i18n';
 import classNames from '@helpers/string/classNames';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createMemo, For, Match, onMount, Show, Switch } from 'solid-js';
-import { unwrap } from 'solid-js/store';
-import { usePollMessageContentProps } from './context';
-import { PollWebPageMedia } from './PollWebPageMedia';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createMemo, For, Match, onMount, Show, Switch} from 'solid-js';
+import {unwrap} from 'solid-js/store';
+import {usePollMessageContentProps} from './context';
+import {PollWebPageMedia} from './PollWebPageMedia';
 import styles from './styles.module.scss';
-import { dataPollViewerIdx } from './utils';
+import {dataPollViewerIdx} from './utils';
 keepMe(dataPollViewerIdx);
 export const AvatarGroup = (props) => {
-    const { AvatarNewTsx } = useHotReloadGuard();
+    const {AvatarNewTsx} = useHotReloadGuard();
     const contextProps = usePollMessageContentProps();
     return (<div class={styles.avatarGroup}>
       <For each={props.peerIds.slice(0, 3)}>
@@ -34,7 +34,7 @@ export const AvatarGroup = (props) => {
 };
 export const Explanation = (props) => {
     var _a, _b, _c, _d, _e;
-    const { TranslatableMessageTsx, DocumentTsx } = useHotReloadGuard();
+    const {TranslatableMessageTsx, DocumentTsx} = useHotReloadGuard();
     const contextProps = usePollMessageContentProps();
     const middleware = createMiddleware().get();
     return (<div class={'reply quote-like quote-like-border ' + styles.explanation}>
@@ -44,7 +44,7 @@ export const Explanation = (props) => {
         </div>
         <Show when={props.text}>
           <div class={classNames(styles.explanationText, 'reply-subtitle')}>
-            <TranslatableMessageTsx peerId={contextProps.peerId} textWithEntities={{ _: 'textWithEntities', text: props.text, entities: unwrap(props.entities) }} richTextOptions={{ middleware, loadPromises: unwrap(contextProps.loadPromises) }}/>
+            <TranslatableMessageTsx peerId={contextProps.peerId} textWithEntities={{_: 'textWithEntities', text: props.text, entities: unwrap(props.entities)}} richTextOptions={{middleware, loadPromises: unwrap(contextProps.loadPromises)}}/>
           </div>
         </Show>
         <Show when={props.webPage} keyed>
@@ -81,9 +81,9 @@ export const Explanation = (props) => {
 };
 export const PollType = (props) => {
     const key = createMemo(() => {
-        if (props.closed)
+        if(props.closed)
             return 'Chat.Poll.Type.Closed';
-        if (props.hasCorrectAnswer)
+        if(props.hasCorrectAnswer)
             return props.showWhoVoted ? 'Chat.Poll.Type.Quiz' : 'Chat.Poll.Type.AnonymousQuiz';
         return props.showWhoVoted ? 'Chat.Poll.Type.Public' : 'Chat.Poll.Type.Anonymous';
     });
@@ -91,13 +91,13 @@ export const PollType = (props) => {
 };
 export const PollVotes = (props) => {
     const key = createMemo(() => {
-        if (!props.votersCount) {
-            if (props.closed)
+        if(!props.votersCount) {
+            if(props.closed)
                 return 'Chat.Poll.TotalVotesResultEmpty';
             else
                 return 'Chat.Poll.TotalVotesEmpty';
         }
-        if (props.hasCorrectAnswer)
+        if(props.hasCorrectAnswer)
             return 'Chat.Quiz.MembersAnswered';
         return 'Chat.Poll.MembersVoted';
     });
@@ -116,7 +116,7 @@ export const AutoStartedConfetti = (props) => {
     return (<ConfettiContainer onEnd={props.onEnd} ref={ref}/>);
 };
 export const GeoPreview = (props) => {
-    const { wrapGeo } = useHotReloadGuard();
+    const {wrapGeo} = useHotReloadGuard();
     const contextProps = usePollMessageContentProps();
     let attachmentDiv;
     onMount(() => {

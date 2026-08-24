@@ -1,5 +1,5 @@
 import classNames from '@helpers/string/classNames';
-import { PreloaderTsx } from '@components/putPreloader';
+import {PreloaderTsx} from '@components/putPreloader';
 import styles from '@components/searchStatus.module.scss';
 /**
  * Spinner shown inside a section while an inline search is in flight.

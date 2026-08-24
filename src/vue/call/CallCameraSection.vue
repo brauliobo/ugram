@@ -1,15 +1,15 @@
-<script setup>import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
+<script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
-import { createCallCameraSectionController, createCallCameraSectionState } from '@components/call/callCameraSectionController';
+import {createCallCameraSectionController, createCallCameraSectionState} from '@components/call/callCameraSectionController';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
-import { showCallDevicePicker } from '@/vue/call/callDevicePicker';
+import {showCallDevicePicker} from '@/vue/call/callDevicePicker';
 import '@components/call/settingsPopup.scss';
 const props = defineProps({
-    settingsAdapter: { type: Object, required: false },
-    mediaDevices: { type: Object, required: false },
-    applyDeviceToActiveCall: { type: null, required: false },
-    showDevicePicker: { type: Function, required: false }
+    settingsAdapter: {type: Object, required: false},
+    mediaDevices: {type: Object, required: false},
+    applyDeviceToActiveCall: {type: null, required: false},
+    showDevicePicker: {type: Function, required: false}
 });
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -50,13 +50,14 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     controller.dispose();
-    if (videoElement.value)
+    if(videoElement.value)
         videoElement.value.srcObject = null;
 });
 watch(() => state.previewStream, (stream) => {
-    if (videoElement.value)
+    if(videoElement.value)
         videoElement.value.srcObject = stream || null;
-}, { immediate: true });</script>
+}, {immediate: true});
+</script>
 
 <template lang="pug">
 div.call-camera-section(data-testid="call-camera-section")

@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'solid-js';
+import {createContext, useContext} from 'solid-js';
 const SuperTabContext = createContext();
 export const SuperTabProvider = (props) => {
     return (<SuperTabContext.Provider value={[props.self, SuperTabProvider.allTabs]}>

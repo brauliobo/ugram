@@ -1,5 +1,5 @@
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
-import { createMemo, mergeProps } from 'solid-js';
+import {createMemo, mergeProps} from 'solid-js';
 import styles from './spinner.module.scss';
 const size = 24;
 const radius = size / 2;
@@ -8,7 +8,7 @@ const radius = size / 2;
  */
 export const Spinner = (inProps) => {
     var _a;
-    const props = mergeProps({ thickness: 1 / radius }, inProps);
+    const props = mergeProps({thickness: 1 / radius}, inProps);
     const strokeWidth = createMemo(() => props.thickness * radius);
     return (<svg class={styles.spinner} viewBox="0 0 24 24" width="100" height="100">
       <circle cx={radius} cy={radius} r={radius - strokeWidth() - 0.5} fill="none" stroke={(_a = props.stroke) !== null && _a !== void 0 ? _a : 'white'} stroke-width={strokeWidth()} stroke-linecap="round" stroke-dashoffset="0"/>

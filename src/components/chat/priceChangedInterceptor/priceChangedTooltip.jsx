@@ -1,8 +1,8 @@
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import showTooltip from '@components/tooltip';
 import Button from '@components/buttonTsx';
 import styles from '@components/chat/priceChangedInterceptor/priceChangedTooltip.module.scss';
-export default function showPriceChangedTooltip({ chat, starsAmount, onResend }) {
+export default function showPriceChangedTooltip({chat, starsAmount, onResend}) {
     return showTooltip({
         element: chat.bubbles.container,
         container: chat.bubbles.container,

@@ -1,27 +1,27 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, createUniqueId } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {createSignal, createUniqueId} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import Button from '@components/buttonTsx';
 import confirmationPopup from '@components/confirmationPopup';
 import Section from '@components/section';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { AppEditChatTab, AppEditCommunityTab } from '@components/solidJsTabs/tabs';
-import { CommunityRadioOption, communitySharedStyles } from '@components/communities/communityShared';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {AppEditChatTab, AppEditCommunityTab} from '@components/solidJsTabs/tabs';
+import {CommunityRadioOption, communitySharedStyles} from '@components/communities/communityShared';
 import CommunityPeerDialogList from '@components/communities/communityPeerDialogList';
 import useCommunityTabGuard from '@components/communities/useCommunityTabGuard';
 export default function CommunityChatSettings() {
     const [tab] = useSuperTab();
-    const { communityId, peerId, mode = 'settings', onSave, returnToEditChat, returnToEditCommunity } = tab.payload;
+    const {communityId, peerId, mode = 'settings', onSave, returnToEditChat, returnToEditCommunity} = tab.payload;
     useCommunityTabGuard(tab, communityId);
     const [visibility, setVisibility] = createSignal(tab.payload.initialVisibility || 'visible');
     const [saving, setSaving] = createSignal(false);
@@ -41,7 +41,7 @@ export default function CommunityChatSettings() {
             'Community.ChannelAdded' :
             'Community.GroupAdded');
     const confirmSuggestion = () => __awaiter(this, void 0, void 0, function* () {
-        if (!communityId ||
+        if(!communityId ||
             (yield tab.managers.appCommunitiesManager
                 .canManageLinkedPeers(communityId))) {
             return true;
@@ -56,7 +56,7 @@ export default function CommunityChatSettings() {
             });
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     });
@@ -71,16 +71,16 @@ export default function CommunityChatSettings() {
         });
     });
     const save = () => __awaiter(this, void 0, void 0, function* () {
-        if (saving()) {
+        if(saving()) {
             return;
         }
         setSaving(true);
         try {
-            if (onSave) {
+            if(onSave) {
                 yield onSave(visibility());
             }
-            else if (communityId) {
-                if (!(yield confirmSuggestion())) {
+            else if(communityId) {
+                if(!(yield confirmSuggestion())) {
                     return;
                 }
                 const result = yield tab.managers.appCommunitiesManager.togglePeerLink({
@@ -99,24 +99,24 @@ export default function CommunityChatSettings() {
                 (returnToEditCommunity ?
                     tab.slider.getTab(AppEditCommunityTab) :
                     undefined);
-            if (returnTab && (yield tab.slider.closeTabsUntilTab(returnTab))) {
+            if(returnTab && (yield tab.slider.closeTabsUntilTab(returnTab))) {
                 return;
             }
             tab.close();
         }
-        catch (error) {
-            if (error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
+        catch(error) {
+            if(error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
                 try {
                     yield showPeersLimit();
                 }
-                catch (limitError) {
+                catch(limitError) {
                     console.error('load community peers limit error', limitError);
-                    toastNew({ langPackKey: 'Error.AnError' });
+                    toastNew({langPackKey: 'Error.AnError'});
                 }
                 return;
             }
             console.error('save community chat visibility error', error);
-            toastNew({ langPackKey: 'Error.AnError' });
+            toastNew({langPackKey: 'Error.AnError'});
         }
         finally {
             setSaving(false);

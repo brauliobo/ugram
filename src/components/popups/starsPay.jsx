@@ -1,44 +1,44 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '.';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { formatFullSentTime } from '@helpers/date';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { renderImageFromUrlPromise } from '@helpers/dom/renderImageFromUrl';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {formatFullSentTime} from '@helpers/date';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
 import toggleDisability from '@helpers/dom/toggleDisability';
 import maybe2x from '@helpers/maybe2x';
 import safeAssign from '@helpers/object/safeAssign';
 import appImManager from '@lib/appImManager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import I18n, { i18n } from '@lib/langPack';
+import I18n, {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import { replaceButtonIcon } from '@components/button';
-import { putPreloader } from '@components/putPreloader';
-import Table, { TablePeer } from '@components/table';
-import { toastNew } from '@components/toast';
-import PopupStars, { getExamplesAnchor, getStarsTransactionTitleAndMedia, StarsAmount, StarsBalance, StarsChange } from '@components/popups/stars';
+import {replaceButtonIcon} from '@components/button';
+import {putPreloader} from '@components/putPreloader';
+import Table, {TablePeer} from '@components/table';
+import {toastNew} from '@components/toast';
+import PopupStars, {getExamplesAnchor, getStarsTransactionTitleAndMedia, StarsAmount, StarsBalance, StarsChange} from '@components/popups/stars';
 import partition from '@helpers/array/partition';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import wrapTelegramUrlToAnchor from '@lib/richTextProcessor/wrapTelegramUrlToAnchor';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import AppMediaViewer from '@components/mediaViewer';
-import { NULL_PEER_ID, TON_CURRENCY } from '@appManagers/constants';
+import {NULL_PEER_ID, TON_CURRENCY} from '@appManagers/constants';
 import tsNow from '@helpers/tsNow';
 import classNames from '@helpers/string/classNames';
-import { useChat } from '@stores/peers';
+import {useChat} from '@stores/peers';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import liteMode from '@helpers/liteMode';
 import PeerTitle from '@components/peerTitle';
 import rootScope from '@lib/rootScope';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import DEBUG from '@config/debug';
@@ -62,8 +62,8 @@ export default class PopupStarsPay extends PopupElement {
         this.result = 'cancelled';
         let test = TEST_FIRST_TIME;
         const onConfirm = this.onConfirm = () => __awaiter(this, void 0, void 0, function* () {
-            const { paymentForm } = this;
-            if (this.isReceipt || (!paymentForm && !this.chatInvite && !this.subscription)) {
+            const {paymentForm} = this;
+            if(this.isReceipt || (!paymentForm && !this.chatInvite && !this.subscription)) {
                 this.hide();
                 return;
             }
@@ -73,17 +73,17 @@ export default class PopupStarsPay extends PopupElement {
             const toggle = toggleDisability([this.btnConfirm], true);
             this.result = 'pending';
             let result;
-            if (test) {
+            if(test) {
                 test = false;
                 result = Promise.reject(makeError('BALANCE_TOO_LOW'));
                 // result = Promise.resolve();
             }
-            else if (this.subscription) {
+            else if(this.subscription) {
                 result = this.managers.appPaymentsManager.changeStarsSubscription(this.subscription.id, !this.subscription.pFlags.canceled);
             }
             else {
                 const balance = yield this.managers.appPaymentsManager[isTon ? 'getStarsStatusTon' : 'getStarsStatus']();
-                if (bigInt(balance.balance.amount).lt(itemPrice)) {
+                if(bigInt(balance.balance.amount).lt(itemPrice)) {
                     result = Promise.reject(makeError('BALANCE_TOO_LOW'));
                 }
                 else {
@@ -95,9 +95,9 @@ export default class PopupStarsPay extends PopupElement {
                 this.result = 'paid';
                 this.hide();
             }
-            catch (err) {
+            catch(err) {
                 let shouldRetry = false;
-                if (err.type === 'BALANCE_TOO_LOW') {
+                if(err.type === 'BALANCE_TOO_LOW') {
                     PopupElement.createPopup(PopupStars, {
                         itemPrice,
                         paymentForm: paymentForm,
@@ -114,7 +114,7 @@ export default class PopupStarsPay extends PopupElement {
                         spendPurposePeerId: this.peerId
                     });
                 }
-                else if (err.type === 'FORM_EXPIRED') {
+                else if(err.type === 'FORM_EXPIRED') {
                     yield this.reloadForm();
                     shouldRetry = true;
                 }
@@ -123,12 +123,12 @@ export default class PopupStarsPay extends PopupElement {
                 }
                 toggle();
                 d.remove();
-                if (shouldRetry) {
+                if(shouldRetry) {
                     onConfirm();
                 }
             }
         });
-        attachClickEvent(this.btnConfirm, onConfirm, { listenerSetter: this.listenerSetter });
+        attachClickEvent(this.btnConfirm, onConfirm, {listenerSetter: this.listenerSetter});
     }
     get form() {
         return this.paymentForm || this.transaction;
@@ -139,7 +139,7 @@ export default class PopupStarsPay extends PopupElement {
     }
     reloadForm() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.paymentForm) {
+            if(!this.paymentForm) {
                 return;
             }
             this.paymentForm = (yield this.managers.appPaymentsManager.getPaymentForm(this.inputInvoice));
@@ -153,45 +153,45 @@ export default class PopupStarsPay extends PopupElement {
     }
     _construct(image, _title, avatar, link) {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
-        if (!this.isReceipt && (!this.subscription || tsNow(true) > this.subscription.until_date)) {
+        if(!this.isReceipt && (!this.subscription || tsNow(true) > this.subscription.until_date)) {
             this.header.append(StarsBalance());
         }
         this.footer.append(this.btnConfirm);
         this.body.after(this.footer);
         let amount;
-        if (this.paymentForm) {
+        if(this.paymentForm) {
             const labeledPrice = this.paymentForm.invoice.prices[0];
             amount = labeledPrice.amount;
         }
-        else if (this.chatInvite) {
+        else if(this.chatInvite) {
             amount = this.chatInvite.subscription_pricing.amount;
         }
-        else if (this.subscription) {
+        else if(this.subscription) {
             amount = this.subscription.pricing.amount;
         }
         else {
             amount = formatStarsAmount(this.transaction.amount);
         }
-        if (this.isReceipt) {
+        if(this.isReceipt) {
             this.btnConfirm.append(i18n('OK'));
         }
-        else if (this.chatInvite) {
+        else if(this.chatInvite) {
             this.btnConfirm.append(i18n('Stars.Subscribe.Button'));
             const terms = i18n('Stars.Subscribe.Terms');
             terms.classList.add('popup-footer-caption');
             this.btnConfirm.after(terms);
         }
-        else if (this.subscription) {
-            if (this.subscription.pFlags.canceled) {
+        else if(this.subscription) {
+            if(this.subscription.pFlags.canceled) {
                 this.btnConfirm.append(i18n('Stars.Subscription.Renew'));
             }
             else {
                 this.btnConfirm.className = 'btn-primary btn-secondary btn-primary-transparent danger';
                 this.btnConfirm.append(i18n('Stars.Subscription.Cancel'));
             }
-            if (this.subscription.until_date > tsNow(true)) {
+            if(this.subscription.until_date > tsNow(true)) {
                 const chat = useChat(this.peerId.toChatId());
-                if (chat.pFlags.left) {
+                if(chat.pFlags.left) {
                     const btnFulfill = document.createElement('button');
                     btnFulfill.classList.add('btn-primary', 'btn-color-primary');
                     btnFulfill.append(i18n('Stars.Subscription.Fulfill'));
@@ -201,14 +201,14 @@ export default class PopupStarsPay extends PopupElement {
                         try {
                             yield this.managers.appPaymentsManager.fulfillStarsSubscription(this.subscription.id);
                             hidePopupsWithCallback(() => {
-                                appImManager.setInnerPeer({ peerId: this.peerId });
+                                appImManager.setInnerPeer({peerId: this.peerId});
                             });
                         }
-                        catch (err) {
+                        catch(err) {
                             console.error('fulfill error', err);
                             toggle();
                         }
-                    }), { listenerSetter: this.listenerSetter });
+                    }), {listenerSetter: this.listenerSetter});
                     this.btnConfirm.after(btnFulfill);
                 }
             }
@@ -227,20 +227,20 @@ export default class PopupStarsPay extends PopupElement {
         };
         let noStarsChange = false;
         let title, subtitle;
-        if (this.transaction && this.transaction.pFlags.gift) {
+        if(this.transaction && this.transaction.pFlags.gift) {
             title = i18n(this.isOutGift ? 'StarsGiftSent' : 'StarsGiftReceived');
             subtitle = document.createDocumentFragment();
             const anchor = getExamplesAnchor(hidePopupsWithCallback);
             const title1 = new PeerTitle();
-            title1.update({ peerId: this.peerId, wrapOptions: { middleware: this.middlewareHelper.get() } });
+            title1.update({peerId: this.peerId, wrapOptions: {middleware: this.middlewareHelper.get()}});
             subtitle.append(i18n(this.isOutGift ? 'ActionGiftStarsSubtitle' : 'ActionGiftStarsSubtitleYou', [title1.element]), ' ', anchor);
         }
-        else if ((_a = this.transaction) === null || _a === void 0 ? void 0 : _a.extended_media) {
+        else if((_a = this.transaction) === null || _a === void 0 ? void 0 : _a.extended_media) {
             title = i18n('StarMediaPurchase');
         }
-        else if (this.paidMedia) {
+        else if(this.paidMedia) {
             const [photos, videos] = partition(this.paidMedia.extended_media, (extendedMedia) => {
-                if (extendedMedia._ === 'messageExtendedMedia') {
+                if(extendedMedia._ === 'messageExtendedMedia') {
                     return extendedMedia.media._ !== 'messageMediaDocument';
                 }
                 else {
@@ -258,12 +258,12 @@ export default class PopupStarsPay extends PopupElement {
                 i18n('Stars.Unlock.Stars', [amount])
             ]);
         }
-        else if (this.transaction && this.transaction.pFlags.reaction) {
+        else if(this.transaction && this.transaction.pFlags.reaction) {
             title = i18n('StarsReactionTitle');
         }
-        else if ((_b = this.transaction) === null || _b === void 0 ? void 0 : _b.giveaway_post_id) {
+        else if((_b = this.transaction) === null || _b === void 0 ? void 0 : _b.giveaway_post_id) {
             title = i18n(!this.transaction.id ? 'Stars' : 'StarsGiveawayPrizeReceived', [formatStarsAmount(this.transaction.amount)]);
-            if (!this.transaction.id) {
+            if(!this.transaction.id) {
                 subtitle = (<span class="popup-stars-pay-boosts">
             <IconTsx icon="boost"/>
             {i18n('BoostingBoostsCountTitle', [this.boost.multiplier || 1])}
@@ -271,30 +271,30 @@ export default class PopupStarsPay extends PopupElement {
                 noStarsChange = true;
             }
         }
-        else if (this.form._ === 'payments.paymentFormStarGift') {
+        else if(this.form._ === 'payments.paymentFormStarGift') {
             title = i18n('StarsConfirmPurchaseTitle');
             subtitle = i18n(this.inputInvoice._ === 'inputInvoiceStarGiftTransfer' ? 'StarGiftConfirmTransferText' : 'StarGiftConfirmPurchaseText', [amount]);
         }
-        else if (((_c = this.inputInvoice) === null || _c === void 0 ? void 0 : _c._) === 'inputInvoiceStarGiftDropOriginalDetails') {
+        else if(((_c = this.inputInvoice) === null || _c === void 0 ? void 0 : _c._) === 'inputInvoiceStarGiftDropOriginalDetails') {
             title = i18n('StarGiftDropOriginalDetailsTitle');
             subtitle = i18n('StarGiftDropOriginalDetailsText');
         }
-        else if (this.transaction && !this.form.title) {
+        else if(this.transaction && !this.form.title) {
             title = i18n(this.transaction.subscription_period ? 'Stars.Subscription.Title' : 'Stars.TopUp');
         }
-        else if (this.chatInvite) {
+        else if(this.chatInvite) {
             title = i18n('Stars.Subscribe.Title');
             _title.style.display = 'inline';
             subtitle = i18n('Stars.Subscribe.Description', [_title, i18n('Stars.Unlock.Stars', [amount])]);
         }
-        else if (this.subscription) {
+        else if(this.subscription) {
             title = i18n('Stars.Subscription');
-            subtitle = i18n('Stars.Subscription.Fee', [StarsAmount({ stars: amount })]);
+            subtitle = i18n('Stars.Subscription.Fee', [StarsAmount({stars: amount})]);
             subtitle.classList.add('secondary');
         }
-        else if ((_d = this.transaction) === null || _d === void 0 ? void 0 : _d.paid_messages) {
+        else if((_d = this.transaction) === null || _d === void 0 ? void 0 : _d.paid_messages) {
             title = i18n('PaidMessages.FeeForMessages', [this.transaction.paid_messages]);
-            if (!this.transaction.pFlags.refund && +amount > 0) {
+            if(!this.transaction.pFlags.refund && +amount > 0) {
                 subtitle = i18n('PaidMessages.YouReceiveWithCommissionNotice');
                 Promise.resolve(apiManagerProxy.getAppConfig()).then((config) => {
                     const intlElement = I18n.weakMap.get(subtitle);
@@ -314,10 +314,10 @@ export default class PopupStarsPay extends PopupElement {
         const transactionId = (_f = (_e = this.transaction) === null || _e === void 0 ? void 0 : _e.id) !== null && _f !== void 0 ? _f : (_g = this.paymentForm) === null || _g === void 0 ? void 0 : _g.transaction_id;
         const onTransactionClick = () => {
             copyTextToClipboard(transactionId);
-            toastNew({ langPackKey: 'StarsTransactionIDCopied' });
+            toastNew({langPackKey: 'StarsTransactionIDCopied'});
         };
         const messageAnchor = link && wrapTelegramUrlToAnchor(link);
-        if (messageAnchor) {
+        if(messageAnchor) {
             messageAnchor.textContent = link.replace('https://', '');
             messageAnchor.onclick = (e) => hidePopupsWithCallback(() => appImManager.openUrl(link), e);
         }
@@ -337,16 +337,16 @@ export default class PopupStarsPay extends PopupElement {
         });
         const tablePeer = (this.isReceipt || this.subscription) && makeTablePeer(this.peerId);
         const isTon = ((_h = this.transaction) === null || _h === void 0 ? void 0 : _h.amount._) === 'starsTonAmount';
-        const transactionIdSpan = transactionId && (<span onClick={onTransactionClick}>{wrapRichText(transactionId, { entities: [{ _: 'messageEntityCode', length: transactionId.length, offset: 0 }] })}</span>);
+        const transactionIdSpan = transactionId && (<span onClick={onTransactionClick}>{wrapRichText(transactionId, {entities: [{_: 'messageEntityCode', length: transactionId.length, offset: 0}]})}</span>);
         let tableContent;
-        if (this.subscription) {
+        if(this.subscription) {
             tableContent = [
                 ['Stars.Subscription', tablePeer],
                 ['Stars.Subscription.Subscribed', formatFullSentTime(this.subscription.until_date - this.subscription.pricing.period)],
                 ['Stars.Subscription.Renews', formatFullSentTime(this.subscription.until_date)]
             ];
         }
-        else if ((_j = this.transaction) === null || _j === void 0 ? void 0 : _j.giveaway_post_id) {
+        else if((_j = this.transaction) === null || _j === void 0 ? void 0 : _j.giveaway_post_id) {
             messageAnchor.replaceChildren(i18n('BoostingGiveaway'));
             tableContent = [
                 ['BoostingFrom', tablePeer],
@@ -357,16 +357,16 @@ export default class PopupStarsPay extends PopupElement {
                 ['StarsTransactionDate', formatFullSentTime(this.form.date, undefined, true)]
             ];
         }
-        else if (this.transaction && this.transaction.pFlags.gift) {
+        else if(this.transaction && this.transaction.pFlags.gift) {
             tableContent = [
                 [this.isOutGift ? 'BoostingTo' : 'BoostingFrom', tablePeer]
             ];
-            if (transactionIdSpan) {
+            if(transactionIdSpan) {
                 tableContent.push(['StarsTransactionID', transactionIdSpan]);
             }
             tableContent.push(['StarsTransactionDate', formatFullSentTime(this.form.date, undefined, true)]);
         }
-        else if (this.isReceipt) {
+        else if(this.isReceipt) {
             const realAmount = ((_k = this.transaction) === null || _k === void 0 ? void 0 : _k.paid_messages) &&
                 !this.transaction.pFlags.refund &&
                 this.transaction.starref_amount &&
@@ -388,7 +388,7 @@ export default class PopupStarsPay extends PopupElement {
         {image}
         <div class="popup-stars-pay-images">
           <div class="popup-stars-pay-avatar" onClick={() => __awaiter(this, void 0, void 0, function* () {
-                if (!this.isReceipt || !this.transaction.extended_media) {
+                if(!this.isReceipt || !this.transaction.extended_media) {
                     return;
                 }
                 const extendedMedia = this.transaction.extended_media;
@@ -400,18 +400,18 @@ export default class PopupStarsPay extends PopupElement {
                 message.media = {
                     _: 'messageMediaPaidMedia',
                     extended_media: extendedMedia.map((messageMedia) => {
-                        return { _: 'messageExtendedMedia', media: messageMedia };
+                        return {_: 'messageExtendedMedia', media: messageMedia};
                     }),
                     stars_amount: 0
                 };
                 message.id = getServerMessageId(this.transaction.msg_id);
                 message.mid = this.transaction.msg_id;
                 const targets = media.map((media, index) => {
-                    return { element: null, mid: 0, peerId: 0, index, message };
+                    return {element: null, mid: 0, peerId: 0, index, message};
                 });
                 targets[0].element = avatar;
                 new AppMediaViewer(true)
-                    .setSearchContext({ peerId: 0, inputFilter: { _: 'inputMessagesFilterEmpty' }, useSearch: false })
+                    .setSearchContext({peerId: 0, inputFilter: {_: 'inputMessagesFilterEmpty'}, useSearch: false})
                     .openMedia({
                     message,
                     target: targets[0].element,
@@ -437,19 +437,19 @@ export default class PopupStarsPay extends PopupElement {
     construct() {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
-            if (this.chatInvite || ((_a = this.paymentForm) === null || _a === void 0 ? void 0 : _a._) === 'payments.paymentFormStarGift') {
+            if(this.chatInvite || ((_a = this.paymentForm) === null || _a === void 0 ? void 0 : _a._) === 'payments.paymentFormStarGift') {
                 this.peerId = NULL_PEER_ID;
             }
-            else if (this.paymentForm) {
+            else if(this.paymentForm) {
                 this.peerId = this.paymentForm.bot_id.toPeerId(false);
             }
-            else if (this.subscription) {
+            else if(this.subscription) {
                 this.peerId = getPeerId(this.subscription.peer);
             }
-            else if (this.transaction.peer._ === 'starsTransactionPeer') {
+            else if(this.transaction.peer._ === 'starsTransactionPeer') {
                 this.peerId = getPeerId(this.transaction.peer.peer);
             }
-            const [image, { title, media }, link] = yield Promise.all([
+            const [image, {title, media}, link] = yield Promise.all([
                 (() => __awaiter(this, void 0, void 0, function* () {
                     const img = document.createElement('img');
                     img.classList.add('popup-stars-image');
@@ -468,14 +468,14 @@ export default class PopupStarsPay extends PopupElement {
                         subscription: this.subscription,
                         photo: this.form._ === 'payments.paymentFormStarGift' ? undefined : (_a = this.form) === null || _a === void 0 ? void 0 : _a.photo
                     });
-                    if (this.boost) {
+                    if(this.boost) {
                         result.media = undefined;
                         // const img = document.createElement('img');
                         // await renderImageFromUrlPromise(img, `assets/img/${maybe2x('stars')}.png`);
                         // result.media = img;
                         // img.classList.add('popup-stars-pay-star');
                     }
-                    else if (this.transaction && (this.transaction.pFlags.gift || this.transaction.giveaway_post_id)) {
+                    else if(this.transaction && (this.transaction.pFlags.gift || this.transaction.giveaway_post_id)) {
                         const size = 128;
                         result.media = yield wrapLocalSticker({
                             width: size,
@@ -484,7 +484,7 @@ export default class PopupStarsPay extends PopupElement {
                             middleware: this.middlewareHelper.get(),
                             loop: false,
                             autoplay: liteMode.isAvailable('stickers_chat')
-                        }).then((_a) => __awaiter(this, [_a], void 0, function* ({ container, promise }) {
+                        }).then((_a) => __awaiter(this, [_a], void 0, function* ({container, promise}) {
                             container.classList.add('popup-stars-pay-sticker');
                             yield promise;
                             return container;
@@ -496,7 +496,7 @@ export default class PopupStarsPay extends PopupElement {
                     return result;
                 }))(),
                 (() => __awaiter(this, void 0, void 0, function* () {
-                    if ((!this.transaction || (!this.transaction.extended_media && !this.transaction.pFlags.reaction && !this.transaction.giveaway_post_id)) ||
+                    if((!this.transaction || (!this.transaction.extended_media && !this.transaction.pFlags.reaction && !this.transaction.giveaway_post_id)) ||
                         !this.peerId ||
                         this.peerId.isUser()) {
                         return;
@@ -508,7 +508,7 @@ export default class PopupStarsPay extends PopupElement {
             ]);
             this.body.classList.toggle('is-receipt', this.isReceipt);
             this.appendSolid(() => this._construct(image, title, media, link));
-            if (this.noShowIfStars) {
+            if(this.noShowIfStars) {
                 this.onConfirm();
             }
             else {

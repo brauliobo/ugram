@@ -1,23 +1,23 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { Show, createEffect, createMemo, createResource, createSignal } from 'solid-js';
-import { TopbarLive } from '@components/chat/topbarLive/topbarLive';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {Show, createEffect, createMemo, createResource, createSignal} from 'solid-js';
+import {TopbarLive} from '@components/chat/topbarLive/topbarLive';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import rootScope from '@lib/rootScope';
-import { useCurrentRtmpCall } from '@components/rtmp/hooks';
-import { NULL_PEER_ID } from '@appManagers/constants';
+import {useCurrentRtmpCall} from '@components/rtmp/hooks';
+import {NULL_PEER_ID} from '@appManagers/constants';
 import appImManager from '@lib/appImManager';
-import { useChat } from '@stores/peers';
-import { useFullPeer } from '@stores/fullPeers';
-import { i18n } from '@lib/langPack';
-import TopbarPlate, { createTopbarPlate } from '@components/chat/topbarPlate';
+import {useChat} from '@stores/peers';
+import {useFullPeer} from '@stores/fullPeers';
+import {i18n} from '@lib/langPack';
+import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 /**
  * Top-level component so solid-refresh can swap it on HMR. Reads its
  * inputs (peerId signal, setHidden) through props so factory-owned state
@@ -41,7 +41,7 @@ function LivePlateBody(props) {
     });
     const [fullCall] = createResource(fullPeer, (fullPeer) => __awaiter(this, void 0, void 0, function* () {
         const inputGroupCall = fullPeer === null || fullPeer === void 0 ? void 0 : fullPeer.call;
-        if (!inputGroupCall)
+        if(!inputGroupCall)
             return;
         const fullCall = yield rootScope.managers.appGroupCallsManager.getGroupCallFull(inputGroupCall.id);
         return fullCall && fullCall.pFlags.rtmp_stream ?
@@ -53,23 +53,23 @@ function LivePlateBody(props) {
     });
     subscribeOn(rootScope)('group_call_update', (call) => __awaiter(this, void 0, void 0, function* () {
         var _a;
-        if (!isCallActive() || call._ !== 'groupCall')
+        if(!isCallActive() || call._ !== 'groupCall')
             return;
         const fullChat = fullPeer();
-        if ((fullChat === null || fullChat === void 0 ? void 0 : fullChat._) !== 'channelFull')
+        if((fullChat === null || fullChat === void 0 ? void 0 : fullChat._) !== 'channelFull')
             return;
-        if (call.id !== ((_a = fullChat.call) === null || _a === void 0 ? void 0 : _a.id))
+        if(call.id !== ((_a = fullChat.call) === null || _a === void 0 ? void 0 : _a.id))
             return;
         setWatching(call.participants_count);
     }));
     createEffect((wasPeerId) => {
-        if (!peerChat() || !peerChat().pFlags.broadcast)
+        if(!peerChat() || !peerChat().pFlags.broadcast)
             return;
-        if (wasPeerId !== props.peerId())
+        if(wasPeerId !== props.peerId())
             setWatching();
         createEffect(() => {
             var _a;
-            if (!isCallActive())
+            if(!isCallActive())
                 setWatching();
             else
                 setWatching((_a = fullCall()) === null || _a === void 0 ? void 0 : _a.participants_count);
@@ -89,7 +89,7 @@ export default function createChatLivePlate(topbar, chat, managers) {
         modifier: 'live',
         height: 48,
         onVisibilityChange: () => topbar.setFloating(),
-        render: ({ setHidden }) => <LivePlateBody peerId={peerId} setHidden={setHidden}/>
+        render: ({setHidden}) => <LivePlateBody peerId={peerId} setHidden={setHidden}/>
     });
-    return Object.assign(Object.assign({}, plate), { setPeerId: (next) => setPeerIdSignal(next) });
+    return Object.assign(Object.assign({}, plate), {setPeerId: (next) => setPeerIdSignal(next)});
 }

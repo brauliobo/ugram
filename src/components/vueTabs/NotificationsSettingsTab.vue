@@ -1,23 +1,23 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, reactive, ref, shallowRef } from 'vue';
-import { SETTINGS_INIT } from '@config/state';
+import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
+import {SETTINGS_INIT} from '@config/state';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
-import { getIconContent } from '@components/icon';
-import { toastNew } from '@components/toast';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent } from '@/vue/adapters';
-import { applyNotificationDraft, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, hasNotificationDraftChanged, isNotificationInputKey, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue } from '@components/vueTabs/notificationsSettingsModel';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {applyNotificationDraft, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, hasNotificationDraftChanged, isNotificationInputKey, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
 const props = defineProps({
-    tab: { type: Object, required: true }
+    tab: {type: Object, required: true}
 });
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -29,9 +29,9 @@ const languageVersion = ref(0);
 const permission = ref(IS_NOTIFICATION_SUPPORTED ? Notification.permission : 'denied');
 const notifySettings = shallowRef({});
 const notifyDrafts = reactive({
-    inputNotifyUsers: { enabled: true, showPreviews: true },
-    inputNotifyChats: { enabled: true, showPreviews: true },
-    inputNotifyBroadcasts: { enabled: true, showPreviews: true }
+    inputNotifyUsers: {enabled: true, showPreviews: true},
+    inputNotifyChats: {enabled: true, showPreviews: true},
+    inputNotifyBroadcasts: {enabled: true, showPreviews: true}
 });
 const notifyLoaded = reactive({
     inputNotifyUsers: false,
@@ -58,7 +58,7 @@ const reactionsLoaded = ref(false);
 const contactJoined = ref(true);
 const initialContactJoined = ref(true);
 const contactLoaded = ref(false);
-settingsAdapter.subscribe(({ settings: nextSettings }) => {
+settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
 }, lifecycle);
 i18nAdapter.subscribe(() => {
@@ -85,7 +85,7 @@ function updateSetting(path, value) {
     settings.value = settingsAdapter.getSnapshot();
 }
 function setNotificationSetting(key, value) {
-    if (key === 'sound' && value && !settings.value.notifications.volume) {
+    if(key === 'sound' && value && !settings.value.notifications.volume) {
         updateSetting(['notifications', 'volume'], SETTINGS_INIT.notifications.volume);
     }
     updateSetting(['notifications', key], value);
@@ -96,7 +96,7 @@ function setNotifyDraft(inputKey, key, value) {
 function setVolume(event) {
     const input = event.currentTarget;
     const value = +input.valueAsNumber.toFixed(2);
-    if (!value) {
+    if(!value) {
         updateSetting(['notifications', 'sound'], false);
     }
     updateSetting(['notifications', 'volume'], value);
@@ -105,29 +105,29 @@ function testSound() {
     uiNotificationsManager.testSound(settings.value.notifications.volume);
 }
 function handleNotificationRowClick(event) {
-    if (notificationsGranted.value)
+    if(notificationsGranted.value)
         return;
     event.preventDefault();
     void requestNotificationPermission();
 }
 function requestNotificationPermission() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!IS_NOTIFICATION_SUPPORTED) {
-            toastNew({ langPackKey: 'Notifications.Restricted' });
+        if(!IS_NOTIFICATION_SUPPORTED) {
+            toastNew({langPackKey: 'Notifications.Restricted'});
             return;
         }
         try {
             const nextPermission = yield Notification.requestPermission();
             permission.value = nextPermission;
-            if (nextPermission === 'granted') {
+            if(nextPermission === 'granted') {
                 yield uiNotificationsManager.onPushConditionsChange();
             }
             else {
-                toastNew({ langPackKey: 'Notifications.Restricted' });
+                toastNew({langPackKey: 'Notifications.Restricted'});
             }
         }
-        catch (_a) {
-            toastNew({ langPackKey: 'Notifications.Restricted' });
+        catch(_a) {
+            toastNew({langPackKey: 'Notifications.Restricted'});
         }
     });
 }
@@ -135,7 +135,7 @@ function syncNotifyDraft(inputKey, settingsValue) {
     return __awaiter(this, void 0, void 0, function* () {
         const token = ++notifyLoadTokens[inputKey];
         const muted = yield notificationsManager.isMuted(settingsValue);
-        if (lifecycle.disposed || token !== notifyLoadTokens[inputKey])
+        if(lifecycle.disposed || token !== notifyLoadTokens[inputKey])
             return;
         notifyDrafts[inputKey] = createNotificationDraft(settingsValue, muted);
         notifyLoaded[inputKey] = true;
@@ -144,12 +144,12 @@ function syncNotifyDraft(inputKey, settingsValue) {
 function loadNotifySettings(inputKey) {
     return __awaiter(this, void 0, void 0, function* () {
         const settingsValue = yield notificationsManager.getNotifySettings(createInputNotifyPeer(inputKey));
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
-        if (!notifySettings.value[inputKey]) {
-            notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), { [inputKey]: settingsValue });
+        if(!notifySettings.value[inputKey]) {
+            notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: settingsValue});
         }
-        if (inputKey === 'inputNotifyUsers' && !storiesSettings.value) {
+        if(inputKey === 'inputNotifyUsers' && !storiesSettings.value) {
             storiesSettings.value = settingsValue;
             Object.assign(storiesDraft, createStoriesDraft(settingsValue));
             storiesLoaded.value = true;
@@ -160,13 +160,13 @@ function loadNotifySettings(inputKey) {
 function saveNotifySettings(inputKey) {
     return __awaiter(this, void 0, void 0, function* () {
         const settingsValue = notifySettings.value[inputKey];
-        if (!settingsValue || !notifyLoaded[inputKey])
+        if(!settingsValue || !notifyLoaded[inputKey])
             return;
         const muted = yield notificationsManager.isMuted(settingsValue);
-        if (!hasNotificationDraftChanged(settingsValue, notifyDrafts[inputKey], muted))
+        if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[inputKey], muted))
             return;
         const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[inputKey]);
-        notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), { [inputKey]: Object.assign(Object.assign({}, nextSettings), { _: 'peerNotifySettings' }) });
+        notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'})});
         void notificationsManager.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
     });
 }
@@ -177,14 +177,14 @@ function syncStoriesDraft(settingsValue) {
 }
 function saveStoriesSettings() {
     const settingsValue = storiesSettings.value;
-    if (!settingsValue)
+    if(!settingsValue)
         return;
     const nextSettings = applyStoriesDraft(settingsValue, storiesDraft);
-    if (nextSettings.stories_muted === settingsValue.stories_muted &&
+    if(nextSettings.stories_muted === settingsValue.stories_muted &&
         !!nextSettings.stories_hide_sender === !!settingsValue.stories_hide_sender) {
         return;
     }
-    storiesSettings.value = Object.assign(Object.assign({}, nextSettings), { _: 'peerNotifySettings' });
+    storiesSettings.value = Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'});
     void notificationsManager.updateNotifySettings(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
     void notificationsManager.generateLocalNotifySettingsUpdate(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
 }
@@ -201,18 +201,18 @@ function syncReactions(settingsValue) {
 }
 function saveReactionsSettings() {
     const settingsValue = reactionsSettings.value;
-    if (!settingsValue)
+    if(!settingsValue)
         return;
     const nextSettings = applyReactionsDraft(settingsValue, reactionsMessages.value, reactionsStories.value, reactionsShowPreviews.value);
     reactionsSettings.value = nextSettings;
     void notificationsManager.setReactionsNotifySettings(nextSettings).then((savedSettings) => {
-        if (!lifecycle.disposed)
+        if(!lifecycle.disposed)
             syncReactions(savedSettings);
     });
 }
 function setReactionCategory(category, enabled) {
     const value = enabled ? 'contacts' : 'off';
-    if (category === 'messages')
+    if(category === 'messages')
         reactionsMessages.value = value;
     else
         reactionsStories.value = value;
@@ -220,7 +220,7 @@ function setReactionCategory(category, enabled) {
 }
 function setReactionSource(category, event) {
     const value = event.currentTarget.value;
-    if (category === 'messages')
+    if(category === 'messages')
         reactionsMessages.value = value;
     else
         reactionsStories.value = value;
@@ -229,14 +229,14 @@ function setReactionSource(category, event) {
 function loadReactionsSettings() {
     return __awaiter(this, void 0, void 0, function* () {
         const settingsValue = yield notificationsManager.getReactionsNotifySettings();
-        if (!lifecycle.disposed)
+        if(!lifecycle.disposed)
             syncReactions(settingsValue);
     });
 }
 function loadContactSetting() {
     return __awaiter(this, void 0, void 0, function* () {
         const enabled = yield notificationsManager.getContactSignUpNotification();
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         contactJoined.value = enabled;
         initialContactJoined.value = enabled;
@@ -244,17 +244,17 @@ function loadContactSetting() {
     });
 }
 function saveContactSetting() {
-    if (contactLoaded.value && contactJoined.value !== initialContactJoined.value) {
+    if(contactLoaded.value && contactJoined.value !== initialContactJoined.value) {
         void notificationsManager.setContactSignUpNotification(!contactJoined.value);
     }
 }
 subscribeToRootScopeEvent('notify_settings', (update) => {
     const inputKey = convertKeyToInputKey(update.peer._);
-    if (!isNotificationInputKey(inputKey))
+    if(!isNotificationInputKey(inputKey))
         return;
-    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), { [inputKey]: update.notify_settings });
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: update.notify_settings});
     void syncNotifyDraft(inputKey, update.notify_settings);
-    if (inputKey === 'inputNotifyUsers')
+    if(inputKey === 'inputNotifyUsers')
         syncStoriesDraft(update.notify_settings);
 }, lifecycle);
 void Promise.all([
@@ -269,7 +269,8 @@ onBeforeUnmount(() => {
     saveContactSetting();
     props.tab.setConfirmationGuard();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'rtl' : 'ltr'" :aria-busy="!notificationsReady" :data-ready="notificationsReady ? 'true' : 'false'")

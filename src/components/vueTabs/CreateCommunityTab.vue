@@ -1,14 +1,14 @@
-<script setup>import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+<script setup>import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { createCommunityCreateController } from '@components/vueTabs/communityManagementModel';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {createCommunityCreateController} from '@components/vueTabs/communityManagementModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    bridge: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    notify: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    bridge: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    notify: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -29,15 +29,15 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function notify(key) {
-    if (props.notify) {
+    if(props.notify) {
         props.notify(key);
         return;
     }
-    void import('@components/toast').then(({ toastNew }) => toastNew({ langPackKey: key }));
+    void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: key}));
 }
 function renderAvatarEditor() {
     avatarCleanup === null || avatarCleanup === void 0 ? void 0 : avatarCleanup();
-    if (!avatarHost.value)
+    if(!avatarHost.value)
         return;
     avatarCleanup = props.bridge.renderAvatarEditor({
         target: avatarHost.value,
@@ -49,7 +49,7 @@ function renderAvatarEditor() {
 }
 function renderSourcePeer() {
     sourceCleanup === null || sourceCleanup === void 0 ? void 0 : sourceCleanup();
-    if (!sourceHost.value)
+    if(!sourceHost.value)
         return;
     sourceCleanup = props.bridge.renderPeerList({
         target: sourceHost.value,
@@ -73,7 +73,7 @@ function openVisibility() {
     void ((_b = (_a = props.navigation).openCommunityChatSettings) === null || _b === void 0 ? void 0 : _b.call(_a, options));
 }
 function submit() {
-    if (!controller)
+    if(!controller)
         return;
     const draft = {
         title: title.value,
@@ -94,7 +94,7 @@ watch([title, hasAvatarPreview], renderAvatarEditor);
 onMounted(() => {
     controller = createCommunityCreateController({
         peerId: props.payload.peerId,
-        managers: Object.assign(Object.assign({}, props.managers.appCommunitiesManager), { appChatsManager: props.managers.appChatsManager }),
+        managers: Object.assign(Object.assign({}, props.managers.appCommunitiesManager), {appChatsManager: props.managers.appChatsManager}),
         isAlive: () => props.tab.middleware(),
         openEditCommunity: (communityId) => { var _a, _b; return (_b = (_a = props.navigation).openEditCommunity) === null || _b === void 0 ? void 0 : _b.call(_a, communityId); },
         createEditCommunityTab: props.navigation.createEditCommunityTab,
@@ -111,7 +111,8 @@ onBeforeUnmount(() => {
     avatarEdit.clear();
     controller === null || controller === void 0 ? void 0 : controller.dispose();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.community-create-tab(data-testid="community-create-tab")

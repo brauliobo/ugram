@@ -1,12 +1,12 @@
-import PopupElement, { createPopup, PopupContext } from '@components/popups/indexTsx';
-import { createSignal, onCleanup, onMount, untrack, useContext } from 'solid-js';
+import PopupElement, {createPopup, PopupContext} from '@components/popups/indexTsx';
+import {createSignal, onCleanup, onMount, untrack, useContext} from 'solid-js';
 import InputField from '@components/inputField';
 import TelInputField from '@components/telInputField';
 import EditPeer from '@components/editPeer';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { formatPhoneNumber } from '@helpers/formatPhoneNumber';
-import { toastNew } from '@components/toast';
-import { i18n } from '@lib/langPack';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {formatPhoneNumber} from '@helpers/formatPhoneNumber';
+import {toastNew} from '@components/toast';
+import {i18n} from '@lib/langPack';
 import ListenerSetter from '@helpers/listenerSetter';
 export default function showCreateContactPopup() {
     function Inner() {
@@ -26,7 +26,7 @@ export default function showCreateContactPopup() {
             name: 'create-contact-lastname',
             maxLength: 70
         });
-        const telInputField = new TelInputField({ required: true });
+        const telInputField = new TelInputField({required: true});
         telInputField.validate = () => {
             return !!telInputField.value.match(/\d/);
         };
@@ -36,7 +36,7 @@ export default function showCreateContactPopup() {
         const [avatarNode, setAvatarNode] = createSignal();
         const onInput = () => {
             const name = nameInputField.value + ' ' + lastNameInputField.value;
-            editPeer.avatarElem.render({ peerTitle: name });
+            editPeer.avatarElem.render({peerTitle: name});
         };
         listenerSetter.add(nameInputField.input)('input', onInput);
         listenerSetter.add(lastNameInputField.input)('input', onInput);
@@ -45,8 +45,8 @@ export default function showCreateContactPopup() {
             promise.then(() => {
                 context.hide();
             }, (err) => {
-                if (err.type === 'NO_USER') {
-                    toastNew({ langPackKey: 'Contacts.PhoneNumber.NotRegistred' });
+                if(err.type === 'NO_USER') {
+                    toastNew({langPackKey: 'Contacts.PhoneNumber.NotRegistred'});
                     editPeer.disabled = false;
                 }
             });
@@ -65,13 +65,13 @@ export default function showCreateContactPopup() {
                 middleware
             });
             setAvatarNode(editPeer.avatarElem.node);
-            attachClickEvent(confirmBtn, onConfirm, { listenerSetter });
+            attachClickEvent(confirmBtn, onConfirm, {listenerSetter});
             context.setBtnConfirmOnEnter(confirmBtn);
             managers.appUsersManager.getSelf().then((user) => {
-                if (!middleware())
+                if(!middleware())
                     return;
                 const formatted = formatPhoneNumber(user.phone);
-                if (formatted.code) {
+                if(formatted.code) {
                     telInputField.value = '+' + formatted.code.country_code;
                 }
             });

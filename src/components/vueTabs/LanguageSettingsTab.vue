@@ -1,19 +1,19 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
-import I18n, { join } from '@lib/langPack';
-import { pickLanguage } from '@components/chat/translation';
+import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+import I18n, {join} from '@lib/langPack';
+import {pickLanguage} from '@components/chat/translation';
 import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
-import { createLanguageOptions, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected } from '@components/vueTabs/languageSettingsModel';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createLanguageOptions, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected} from '@components/vueTabs/languageSettingsModel';
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -23,7 +23,7 @@ const languageVersion = ref(0);
 const premium = ref(rootScope.premium);
 const loadingLanguageCode = ref('');
 const languageLoadError = ref(false);
-settingsAdapter.subscribe(({ settings: nextSettings }) => {
+settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
 }, lifecycle);
 i18nAdapter.subscribe(() => {
@@ -54,7 +54,7 @@ const doNotTranslateLanguages = computed(() => {
 });
 const doNotTranslateLabel = computed(() => {
     const languages = doNotTranslateLanguages.value;
-    if (languages.length >= 3) {
+    if(languages.length >= 3) {
         return i18nAdapter.t('Languages', [languages.length]);
     }
     return join(languages.map((code) => translateLanguage(code)), false, true);
@@ -74,10 +74,10 @@ function getChecked(event) {
     return event.currentTarget.checked;
 }
 function showPremium() {
-    PopupPremium.show({ feature: 'translations' });
+    PopupPremium.show({feature: 'translations'});
 }
 function onPremiumOnlyRowClick(event) {
-    if (!premium.value) {
+    if(!premium.value) {
         event.preventDefault();
         showPremium();
     }
@@ -88,14 +88,14 @@ function openDoNotTranslatePicker() {
             const languages = yield pickLanguage(true, doNotTranslateLanguages.value);
             setTranslationSetting('doNotTranslate', languages);
         }
-        catch (_a) {
+        catch(_a) {
             // Closing the picker is a normal cancellation.
         }
     });
 }
 function selectLanguage(code) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (loadingLanguageCode.value) {
+        if(loadingLanguageCode.value) {
             return;
         }
         languageLoadError.value = false;
@@ -103,14 +103,15 @@ function selectLanguage(code) {
         try {
             yield I18n.getLangPackAndApply(code, true);
         }
-        catch (_a) {
+        catch(_a) {
             languageLoadError.value = true;
         }
         finally {
             loadingLanguageCode.value = '';
         }
     });
-}</script>
+}
+</script>
 
 <template lang="pug">
 div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr'" :data-language-load-error="languageLoadError ? 'true' : 'false'")

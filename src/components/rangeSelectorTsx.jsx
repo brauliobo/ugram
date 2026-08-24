@@ -1,4 +1,4 @@
-import { createSignal, onMount, onCleanup, createEffect } from 'solid-js';
+import {createSignal, onMount, onCleanup, createEffect} from 'solid-js';
 import attachGrabListeners from '@helpers/dom/attachGrabListeners';
 import clamp from '@helpers/number/clamp';
 import I18n from '@lib/langPack';
@@ -27,10 +27,10 @@ export default function RangeSelector(props) {
         let percents = (val - min) / (max - min);
         percents = clamp(percents, 0, 1);
         // using scaleX and width even with vertical because it will be rotated
-        if (useTransform) {
+        if(useTransform) {
             filledRef.style.transform = `scaleX(${percents})`;
         }
-        else if (useProperty) {
+        else if(useProperty) {
             containerRef.style.setProperty('--progress', '' + percents);
         }
         else {
@@ -69,25 +69,25 @@ export default function RangeSelector(props) {
     const scrub = (event, snapValue) => {
         var _a;
         const currentRect = rect();
-        if (!currentRect)
+        if(!currentRect)
             return 0;
         let rectMax = vertical ? currentRect.height : currentRect.width;
-        if (offsetAxisValue) {
+        if(offsetAxisValue) {
             rectMax -= offsetAxisValue;
         }
         let offsetAxisValue_ = clamp(vertical ?
             -(event.y - currentRect.bottom) :
             event.x - currentRect.left - offsetAxisValue / 2, 0, rectMax);
-        if (!vertical && I18n.getIsRTL()) {
+        if(!vertical && I18n.getIsRTL()) {
             offsetAxisValue_ = rectMax - offsetAxisValue_;
         }
         let val = min + (offsetAxisValue_ / rectMax * (max - min));
-        if ((val - min) < ((max - min) / 2)) {
+        if((val - min) < ((max - min) / 2)) {
             val -= step / 10;
         }
         val = +val.toFixed(decimals);
         val = clamp(val, min, max);
-        if (snapValue)
+        if(snapValue)
             val = snapValue(val);
         setProgress(val);
         (_a = props.onScrub) === null || _a === void 0 ? void 0 : _a.call(props, val);
@@ -95,7 +95,7 @@ export default function RangeSelector(props) {
     };
     onMount(() => {
         // Set initial value
-        if (props.value) {
+        if(props.value) {
             setProgress(props.value);
         }
         removeListeners = attachGrabListeners(containerRef, onMouseDown, onMouseMove, onMouseUp);
@@ -105,7 +105,7 @@ export default function RangeSelector(props) {
     });
     // Update value when props change
     createEffect(() => {
-        if (props.value !== undefined) {
+        if(props.value !== undefined) {
             setProgress(props.value);
         }
     });

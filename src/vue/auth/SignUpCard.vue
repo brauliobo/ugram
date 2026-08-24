@@ -1,27 +1,27 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import {computed, onMounted, onUnmounted, ref} from 'vue';
 import InputField from '@components/inputField';
 import PopupElement from '@components/popups';
 import PopupAvatar from '@components/popups/avatar';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
-import { getIconContent } from '@components/icon';
-import { createI18nAdapter } from '@/vue/adapters/i18n';
-import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
-import { createManagerAccess } from '@/vue/adapters/managers';
+import {getIconContent} from '@components/icon';
+import {createI18nAdapter} from '@/vue/adapters/i18n';
+import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
+import {createManagerAccess} from '@/vue/adapters/managers';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 const props = defineProps({
-    spec: { type: Object, required: true }
+    spec: {type: Object, required: true}
 });
-const emit = defineEmits(["navigate", "to-im"]);
+const emit = defineEmits(['navigate', 'to-im']);
 const managerAccess = createManagerAccess();
 const accountManager = managerAccess.get('appAccountManager');
 const profileManager = managerAccess.get('appProfileManager');
@@ -56,7 +56,7 @@ function updateFullName() {
     fullName.value = [firstName, lastName].filter(Boolean).join(' ');
 }
 function openAvatar() {
-    if (!avatarCanvas.value)
+    if(!avatarCanvas.value)
         return;
     PopupElement.createPopup(PopupAvatar).open(avatarCanvas.value, (upload) => {
         uploadAvatar = upload;
@@ -64,7 +64,7 @@ function openAvatar() {
 }
 function sendAvatar() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!uploadAvatar)
+        if(!uploadAvatar)
             return;
         const inputFile = yield uploadAvatar();
         yield profileManager.uploadProfilePhoto(inputFile);
@@ -72,12 +72,12 @@ function sendAvatar() {
 }
 function submit() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (disposed || submitting.value || !firstNameField || !lastNameField)
+        if(disposed || submitting.value || !firstNameField || !lastNameField)
             return;
-        if (firstNameField.input.classList.contains('error') || lastNameField.input.classList.contains('error')) {
+        if(firstNameField.input.classList.contains('error') || lastNameField.input.classList.contains('error')) {
             return;
         }
-        if (!firstNameField.value.trim()) {
+        if(!firstNameField.value.trim()) {
             firstNameField.setError();
             return;
         }
@@ -90,13 +90,13 @@ function submit() {
                 first_name: firstNameField.value.trim(),
                 last_name: lastNameField.value.trim()
             });
-            if (disposed)
+            if(disposed)
                 return;
-            if (response._ === 'auth.authorization') {
+            if(response._ === 'auth.authorization') {
                 try {
                     yield sendAvatar();
                 }
-                catch (err) {
+                catch(err) {
                     console.warn('[Auth] profile photo upload unavailable', err);
                 }
                 emit('to-im');
@@ -104,13 +104,13 @@ function submit() {
             }
             signUpKey.value = response._;
         }
-        catch (err) {
-            if (!disposed) {
+        catch(err) {
+            if(!disposed) {
                 signUpKey.value = (err.type || 'Error.AnError');
             }
         }
         finally {
-            if (!disposed)
+            if(!disposed)
                 submitting.value = false;
         }
     });
@@ -150,7 +150,8 @@ onUnmounted(() => {
     lastNameField === null || lastNameField === void 0 ? void 0 : lastNameField.input.removeEventListener('input', lastNameListener);
     firstNameField === null || firstNameField === void 0 ? void 0 : firstNameField.container.remove();
     lastNameField === null || lastNameField === void 0 ? void 0 : lastNameField.container.remove();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div(:class="[authStyles.card, authStyles.pageSignUp]" data-testid="auth-sign-up-card")

@@ -22,8 +22,8 @@
  * `.height` / `.isVisible()`. Once the topbar itself is rewritten to TSX
  * the bridge can be dropped — drop `<TopbarPlate>` straight into the JSX.
  */
-import { createContext, createSignal, useContext } from 'solid-js';
-import { render } from 'solid-js/web';
+import {createContext, createSignal, useContext} from 'solid-js';
+import {render} from 'solid-js/web';
 import classNames from '@helpers/string/classNames';
 import Button from '@components/buttonTsx';
 import RippleElement from '@components/rippleElement';
@@ -33,7 +33,7 @@ const useModifier = () => useContext(PlateContext).modifier;
 const baseCls = (suffix) => `${BASE}-${suffix}`;
 const modCls = (modifier, suffix) => `pinned-${modifier}-${suffix}`;
 const TopbarPlate = (props) => {
-    return (<PlateContext.Provider value={{ modifier: props.modifier }}>
+    return (<PlateContext.Provider value={{modifier: props.modifier}}>
       <div ref={props.ref} class={classNames(BASE, `pinned-${props.modifier}`, props.hidden && 'hide', props.class)}>
         {props.children}
       </div>
@@ -95,7 +95,7 @@ export const createTopbarPlate = (options) => {
     const [hidden, setHiddenSignal] = createSignal((_a = options.initiallyHidden) !== null && _a !== void 0 ? _a : true);
     const setHidden = (next) => {
         var _a;
-        if (hidden() === next)
+        if(hidden() === next)
             return;
         setHiddenSignal(next);
         (_a = options.onVisibilityChange) === null || _a === void 0 ? void 0 : _a.call(options, !next);
@@ -105,7 +105,7 @@ export const createTopbarPlate = (options) => {
     const dispose = render(() => {
         var _a;
         return (<TopbarPlate modifier={options.modifier} hidden={hidden()} class={(_a = options.class) === null || _a === void 0 ? void 0 : _a.call(options)} ref={(el) => (plateEl = el)}>
-      {options.render({ hidden, setHidden })}
+      {options.render({hidden, setHidden})}
     </TopbarPlate>);
     }, host);
     return {

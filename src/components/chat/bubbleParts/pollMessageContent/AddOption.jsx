@@ -1,22 +1,22 @@
 import appNavigationController from '@components/appNavigationController';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import InputField from '@components/inputField';
-import { EmojiDropdownButton } from '@components/popups/createPoll/emojiDropdownButton';
-import { MediaAttachment } from '@components/popups/createPoll/mediaAttachment';
+import {EmojiDropdownButton} from '@components/popups/createPoll/emojiDropdownButton';
+import {MediaAttachment} from '@components/popups/createPoll/mediaAttachment';
 import ripple from '@components/ripple';
-import { Spinner } from '@components/spinner';
+import {Spinner} from '@components/spinner';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
-import { keepMe } from '@helpers/keepMe';
-import { createDelayed } from '@helpers/solid/createDelayed';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {keepMe} from '@helpers/keepMe';
+import {createDelayed} from '@helpers/solid/createDelayed';
+import {I18nTsx} from '@helpers/solid/i18n';
 import classNames from '@helpers/string/classNames';
 import I18n from '@lib/langPack';
-import { createEffect, createMemo, createResource, Match, onCleanup, Show, Switch } from 'solid-js';
-import { supportsVideoEncoding } from '@components/mediaEditor/support';
-import { Transition } from 'solid-transition-group';
-import { usePollMessageContentProps } from './context';
+import {createEffect, createMemo, createResource, Match, onCleanup, Show, Switch} from 'solid-js';
+import {supportsVideoEncoding} from '@components/mediaEditor/support';
+import {Transition} from 'solid-transition-group';
+import {usePollMessageContentProps} from './context';
 import styles from './styles.module.scss';
-import { spinnerThickness, useChatRights } from './utils';
+import {spinnerThickness, useChatRights} from './utils';
 keepMe(ripple);
 export const AddOption = (props) => {
     const contextProps = usePollMessageContentProps();
@@ -43,38 +43,38 @@ export const AddOption = (props) => {
         placeholder: 'NewPoll.Option',
         canWrapCustomEmojis: true,
         onRawInput: () => {
-            const { value, entities } = getRichValueWithCaret(inputField.input, true, false);
-            props.onPartialChange({ text: value, entities });
+            const {value, entities} = getRichValueWithCaret(inputField.input, true, false);
+            props.onPartialChange({text: value, entities});
         }
     });
     inputField.input.classList.add(styles.inputFieldInput);
     inputField.placeholder.classList.add(...[styles.inputFieldPlaceholder, contextProps.isOutgoing ? styles.outgoing : null].filter(Boolean));
     const deactivate = () => {
-        if (!props.value) {
-            props.onPartialChange({ attachment: undefined });
+        if(!props.value) {
+            props.onPartialChange({attachment: undefined});
         }
         props.onActiveChange(false);
     };
     inputField.input.addEventListener('keydown', (e) => {
         var _a;
-        if (e.key === 'Enter') {
+        if(e.key === 'Enter') {
             (_a = props.onEnter) === null || _a === void 0 ? void 0 : _a.call(props);
         }
-        if (e.key === 'Backspace' && props.value === '') {
+        if(e.key === 'Backspace' && props.value === '') {
             e.preventDefault();
             deactivate();
         }
     });
     props.inputFieldRef(inputField);
     createEffect(() => {
-        if (!active())
+        if(!active())
             return;
         const navigationItem = {
             type: 'inline-message-input',
             onPop: () => void deactivate()
         };
         const existing = appNavigationController.findItemByType('inline-message-input');
-        if (existing) {
+        if(existing) {
             appNavigationController.backByItem(existing.item);
         }
         appNavigationController.pushItem(navigationItem);
@@ -83,7 +83,7 @@ export const AddOption = (props) => {
         });
     });
     createEffect(() => {
-        if (props.isPending) {
+        if(props.isPending) {
             inputField.input.contentEditable = 'false';
             onCleanup(() => {
                 inputField.input.contentEditable = 'true';
@@ -91,7 +91,7 @@ export const AddOption = (props) => {
         }
     });
     const onAfterEnter = () => {
-        if (active()) {
+        if(active()) {
             inputField.input.focus();
         }
     };
@@ -105,7 +105,7 @@ export const AddOption = (props) => {
             [styles.outgoing]: contextProps.isOutgoing,
             [styles.pointerDisabled]: active()
         }} role='button' tabIndex={active() ? -1 : 0} aria-label={I18n.i18n('Chat.Poll.AddAnOption').textContent} use:ripple={!active()} onClick={() => props.onActiveChange(true)} onKeyDown={(event) => {
-            if (event.key !== 'Enter' && event.key !== ' ')
+            if(event.key !== 'Enter' && event.key !== ' ')
                 return;
             event.preventDefault();
             props.onActiveChange(true);
@@ -151,9 +151,9 @@ export const AddOption = (props) => {
         }}>
         <Show when={active() && supportedMediaTypes().filter(t => t !== 'gif').length > 0}>
           <MediaAttachment supportedMediaTypes={supportedMediaTypes()} btnClass={styles.pollOptionMediaAttachBtn} imgClass={styles.pollOptionMediaAttachImg} attachedMedia={props.attachment} onLinkPopupClose={() => {
-            if (inputField.input.isConnected)
+            if(inputField.input.isConnected)
                 inputField.input.focus();
-        }} onAttach={(attachment) => props.onPartialChange({ attachment })}/>
+        }} onAttach={(attachment) => props.onPartialChange({attachment})}/>
         </Show>
       </div>
     </div>);

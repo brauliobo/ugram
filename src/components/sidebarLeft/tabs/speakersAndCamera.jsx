@@ -1,13 +1,13 @@
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import {createSignal, onCleanup, onMount, Show} from 'solid-js';
 import Section from '@components/section';
 import Row from '@components/rowTsx';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
-import { useAppSettings } from '@stores/appSettings';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
+import {useAppSettings} from '@stores/appSettings';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
 import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import MicrophoneLevelMeter from '@components/call/microphoneLevelMeter';
@@ -58,7 +58,7 @@ export default function SpeakersAndCamera() {
         });
     });
     const labelFor = (kind, id) => {
-        if (!id)
+        if(!id)
             return i18n('CallSettings.DeviceDefault');
         const found = devices().find((d) => d.kind === kind && d.deviceId === id);
         return found ? wrapEmojiText(found.label || found.deviceId) : i18n('CallSettings.DeviceDefault');
@@ -96,14 +96,14 @@ export default function SpeakersAndCamera() {
     const onToggleAcceptCalls = (checked) => {
         var _a;
         const auth = currentAuth();
-        if (!auth)
+        if(!auth)
             return;
         const previous = (_a = auth.pFlags) === null || _a === void 0 ? void 0 : _a.call_requests_disabled;
         // Optimistic local flip — re-create the pFlags object so Solid's signal
         // equality fires.
-        setCurrentAuth(Object.assign(Object.assign({}, auth), { pFlags: Object.assign(Object.assign({}, auth.pFlags), { call_requests_disabled: checked ? undefined : true }) }));
-        rootScope.managers.appAccountManager.changeAuthorizationSettings(auth.hash, { callRequestsDisabled: !checked }).catch((err) => {
-            setCurrentAuth(Object.assign(Object.assign({}, auth), { pFlags: Object.assign(Object.assign({}, auth.pFlags), { call_requests_disabled: previous }) }));
+        setCurrentAuth(Object.assign(Object.assign({}, auth), {pFlags: Object.assign(Object.assign({}, auth.pFlags), {call_requests_disabled: checked ? undefined : true})}));
+        rootScope.managers.appAccountManager.changeAuthorizationSettings(auth.hash, {callRequestsDisabled: !checked}).catch((err) => {
+            setCurrentAuth(Object.assign(Object.assign({}, auth), {pFlags: Object.assign(Object.assign({}, auth.pFlags), {call_requests_disabled: previous})}));
             console.error('changeAuthorizationSettings failed', err);
         });
     };

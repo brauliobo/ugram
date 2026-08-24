@@ -6,8 +6,8 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import classNames from '@helpers/string/classNames';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { useIsSidebarCollapsed } from '@stores/foldersSidebar';
-import { Show } from 'solid-js';
+import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
+import {Show} from 'solid-js';
 export const PendingSuggestion = (props) => {
     return (<Row {...props} class={classNames(styles.suggestion, props.class)}>
       {props.children}

@@ -11,34 +11,34 @@
  * cross-fade. Race protection is handled via `tempId`: each effect run claims a fresh id; if a
  * newer run starts mid-flight the older one bails after disposing its half-built renderers.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
-import { render } from 'solid-js/web';
+import {createEffect, createSignal, on, onCleanup, onMount, untrack} from 'solid-js';
+import {render} from 'solid-js/web';
 import themeControllerSingleton from '@helpers/themeController';
-import { getColorsFromWallPaper } from '@helpers/color';
+import {getColorsFromWallPaper} from '@helpers/color';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
 import ChatBackgroundPatternRenderer from '@components/chat/patternRenderer';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
 import renderImageFromUrl from '@helpers/dom/renderImageFromUrl';
-import { averageColorFromCanvas, averageColorFromImage } from '@helpers/averageColor';
+import {averageColorFromCanvas, averageColorFromImage} from '@helpers/averageColor';
 import highlightingColor from '@helpers/highlightingColor';
 import rootScope from '@lib/rootScope';
 import windowSize from '@helpers/windowSize';
-import { logger, LogTypes } from '@lib/logger';
-import { MOUNT_CLASS_TO } from '@config/debug';
-import { DEFAULT_BACKGROUND_SLUG, migrateFactoryDefaultWallpaperForSwift } from '@config/app';
-import { appState } from '@stores/appState';
-import { appSettings } from '@stores/appSettings';
-import { getUgramUxPresetId } from '@/ugram/ux';
+import {logger, LogTypes} from '@lib/logger';
+import {MOUNT_CLASS_TO} from '@config/debug';
+import {DEFAULT_BACKGROUND_SLUG, migrateFactoryDefaultWallpaperForSwift} from '@config/app';
+import {appState} from '@stores/appState';
+import {appSettings} from '@stores/appSettings';
+import {getUgramUxPresetId} from '@/ugram/ux';
 import classNames from '@helpers/string/classNames';
 import noop from '@helpers/noop';
 import styles from '@components/chat/bubbles/chatBackground.module.scss';
@@ -51,17 +51,17 @@ const log = logger('CHAT-BG', LogTypes.Log | LogTypes.Warn | LogTypes.Error);
 function resolveFromPeer(peerId, managers) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a, _b, _c;
-        if (!peerId.isUser())
+        if(!peerId.isUser())
             return {};
         const full = yield managers.appProfileManager.getCachedFullUser(peerId.toUserId());
-        if (full === null || full === void 0 ? void 0 : full.wallpaper)
-            return { wallPaper: full.wallpaper };
-        if (full === null || full === void 0 ? void 0 : full.theme) {
+        if(full === null || full === void 0 ? void 0 : full.wallpaper)
+            return {wallPaper: full.wallpaper};
+        if(full === null || full === void 0 ? void 0 : full.theme) {
             const themeEmoticon = 'emoticon' in full.theme ? full.theme.emoticon : undefined;
             const acctTheme = (_a = appState.accountThemes.themes) === null || _a === void 0 ? void 0 : _a.find((t) => t.emoticon === themeEmoticon);
-            if (acctTheme) {
+            if(acctTheme) {
                 const wallPaper = (_c = (_b = acctTheme.settings) === null || _b === void 0 ? void 0 : _b.find((s) => s.wallpaper)) === null || _c === void 0 ? void 0 : _c.wallpaper;
-                return { theme: acctTheme, wallPaper };
+                return {theme: acctTheme, wallPaper};
             }
         }
         return {};
@@ -97,12 +97,12 @@ function getWallPaperUrl(wallPaper, managers) {
     const colors = getColorsFromWallPaper(wallPaper);
     const slug = wallPaper === null || wallPaper === void 0 ? void 0 : wallPaper.slug;
     const isColorOnly = !!colors && !slug && !((_a = wallPaper.settings) === null || _a === void 0 ? void 0 : _a.intensity);
-    if (isColorOnly || !slug) {
-        return { urlOrPromise: undefined, isColorOnly };
+    if(isColorOnly || !slug) {
+        return {urlOrPromise: undefined, isColorOnly};
     }
     // Built-in default pattern is bundled — used on auth screens before managers exist.
-    if (slug === DEFAULT_BACKGROUND_SLUG) {
-        return { urlOrPromise: 'assets/img/pattern.svg', isColorOnly };
+    if(slug === DEFAULT_BACKGROUND_SLUG) {
+        return {urlOrPromise: 'assets/img/pattern.svg', isColorOnly};
     }
     const settings = wallPaper.settings;
     const urlOrPromise = ChatBackgroundStore.getBackground({
@@ -112,11 +112,11 @@ function getWallPaperUrl(wallPaper, managers) {
         appDownloadManager,
         blur: settings && settings.pFlags.blur
     });
-    return { urlOrPromise, isColorOnly };
+    return {urlOrPromise, isColorOnly};
 }
 function buildContent(layer, resolved, url, width, height) {
     var _a, _b, _c;
-    const { wallPaper } = resolved;
+    const {wallPaper} = resolved;
     const colors = getColorsFromWallPaper(wallPaper);
     const isPattern = !!((_a = wallPaper === null || wallPaper === void 0 ? void 0 : wallPaper.pFlags) === null || _a === void 0 ? void 0 : _a.pattern);
     const themeName = (_b = resolved.theme) === null || _b === void 0 ? void 0 : _b.name;
@@ -134,7 +134,7 @@ function buildContent(layer, resolved, url, width, height) {
     // Picker still controls gradient colors and accent — only the rendering knobs (intensity, isDarkPattern)
     // are held to default tinted's values.
     let intensity = ((_c = wallPaper.settings) === null || _c === void 0 ? void 0 : _c.intensity) && wallPaper.settings.intensity / 100;
-    if (useOverlayRender)
+    if(useOverlayRender)
         intensity = -0.38;
     const isDarkPattern = useOverlayRender || (!!intensity && intensity < 0);
     let patternCanvas;
@@ -142,7 +142,7 @@ function buildContent(layer, resolved, url, width, height) {
     let image;
     let patternRenderer;
     let gradientRenderer;
-    if (url && isPattern) {
+    if(url && isPattern) {
         patternRenderer = ChatBackgroundPatternRenderer.getInstance({
             element: layer,
             url,
@@ -152,37 +152,37 @@ function buildContent(layer, resolved, url, width, height) {
         });
         patternCanvas = patternRenderer.createCanvas();
         patternCanvas.classList.add(styles.CanvasCommon);
-        if (!isDarkPattern || useOverlayRender)
+        if(!isDarkPattern || useOverlayRender)
             patternCanvas.classList.add(styles.Blend);
-        if (useOverlayRender)
+        if(useOverlayRender)
             patternCanvas.classList.add(styles.DarkPatternInvert);
     }
-    else if (url) {
+    else if(url) {
         image = document.createElement('img');
         image.classList.add(styles.CanvasCommon);
     }
-    if (colors) {
+    if(colors) {
         const created = ChatBackgroundGradientRenderer.create(colors);
         gradientRenderer = created.gradientRenderer;
         gradientCanvas = created.canvas;
         gradientCanvas.classList.add(styles.CanvasCommon, styles.GradientCanvas);
     }
-    if (intensity) {
+    if(intensity) {
         // Mask path applies opacity to the gradient (so the small visible gradient area in pattern shape
         // is dimmed). Overlay path applies opacity to the pattern overlay (gradient stays full).
         const setOpacityTo = image !== null && image !== void 0 ? image : (isDarkPattern && !useOverlayRender ? gradientCanvas : patternCanvas);
         let opacityMax = Math.abs(intensity) * (isDarkPattern && !useOverlayRender ? .5 : 1);
-        if (image)
+        if(image)
             opacityMax = Math.max(0.3, 1 - intensity);
-        else if (isDarkPattern && !useOverlayRender)
+        else if(isDarkPattern && !useOverlayRender)
             opacityMax = Math.max(0.3, opacityMax);
         setOpacityTo === null || setOpacityTo === void 0 ? void 0 : setOpacityTo.style.setProperty('--opacity-max', '' + opacityMax);
     }
     const readyPromise = new Promise((resolve) => {
-        if (patternRenderer && patternCanvas) {
+        if(patternRenderer && patternCanvas) {
             patternRenderer.renderToCanvas(patternCanvas).then(() => resolve());
         }
-        else if (image && url) {
+        else if(image && url) {
             renderImageFromUrl(image, url, () => resolve(), false);
         }
         else {
@@ -204,9 +204,9 @@ function buildContent(layer, resolved, url, width, height) {
 }
 /** Releases renderers attached to a built-but-not-mounted content (used when an effect run is superseded). */
 function disposeBuilt(built) {
-    if (built.patternRenderer && built.patternCanvas)
+    if(built.patternRenderer && built.patternCanvas)
         built.patternRenderer.cleanup(built.patternCanvas);
-    if (built.gradientRenderer)
+    if(built.gradientRenderer)
         built.gradientRenderer.cleanup();
 }
 /** Moves a built content into a slot's DOM, taking ownership of its renderers. */
@@ -214,11 +214,11 @@ function attachBuiltToSlot(slot, built) {
     slot.el.classList.toggle(styles.IsPattern, built.isPattern);
     slot.el.classList.toggle(styles.IsImage, !!built.image);
     slot.el.classList.toggle(styles.IsTinted, built.isTinted);
-    if (built.gradientCanvas)
+    if(built.gradientCanvas)
         slot.el.append(built.gradientCanvas);
-    if (built.patternCanvas)
+    if(built.patternCanvas)
         slot.el.append(built.patternCanvas);
-    if (built.image)
+    if(built.image)
         slot.el.append(built.image);
     slot.appliedTheme = built.resolved.theme;
     slot.appliedWallPaper = built.resolved.wallPaper;
@@ -229,13 +229,13 @@ function attachBuiltToSlot(slot, built) {
     slot.image = built.image;
 }
 function clearSlot(slot) {
-    if (slot.patternRenderer && slot.patternCanvas) {
+    if(slot.patternRenderer && slot.patternCanvas) {
         slot.patternRenderer.cleanup(slot.patternCanvas);
     }
-    if (slot.gradientRenderer) {
+    if(slot.gradientRenderer) {
         slot.gradientRenderer.cleanup();
     }
-    while (slot.el.firstChild)
+    while(slot.el.firstChild)
         slot.el.removeChild(slot.el.firstChild);
     slot.appliedTheme = undefined;
     slot.appliedWallPaper = undefined;
@@ -246,7 +246,7 @@ function clearSlot(slot) {
     slot.image = undefined;
 }
 function transitionClassFor(transition) {
-    switch (transition) {
+    switch(transition) {
         case 'fade': return styles.SlotFade;
         case 'crossfade-forwards': return styles.SlotCrossfadeForwards;
         case 'crossfade-backwards': return styles.SlotCrossfadeBackwards;
@@ -255,13 +255,13 @@ function transitionClassFor(transition) {
 }
 function resolveTransition(requested, cached, hadPrevious) {
     // First-ever bg, or caller didn't override: cache hit → instant, miss → fade.
-    if (!hadPrevious || !requested || requested === 'auto') {
+    if(!hadPrevious || !requested || requested === 'auto') {
         return cached ? 'instant' : 'fade';
     }
     return requested;
 }
 function computeHighlightingHsla(built) {
-    if (!built.gradientCanvas && !built.image)
+    if(!built.gradientCanvas && !built.image)
         return;
     const pixel = built.image ? averageColorFromImage(built.image) : averageColorFromCanvas(built.gradientCanvas);
     return highlightingColor(Array.from(pixel));
@@ -289,11 +289,11 @@ export const ChatBackground = (props) => {
         incoming.el.classList.remove(...FADE_TRANSITION_CLASSES);
         outgoing.el.classList.remove(...FADE_TRANSITION_CLASSES);
         const transitionClass = transitionClassFor(transition);
-        if (transitionClass) {
+        if(transitionClass) {
             incoming.el.classList.add(transitionClass);
             outgoing.el.classList.add(transitionClass);
         }
-        if (transition === 'instant') {
+        if(transition === 'instant') {
             incoming.el.classList.add(styles.SlotActive);
             outgoing.el.classList.remove(styles.SlotActive);
             [visibleSlot, stagingSlot] = [incoming, outgoing];
@@ -309,16 +309,16 @@ export const ChatBackground = (props) => {
         outgoing.el.classList.remove(styles.SlotActive);
         // }
         [visibleSlot, stagingSlot] = [incoming, outgoing];
-        if (stagingSlot.appliedWallPaper) {
+        if(stagingSlot.appliedWallPaper) {
             stagingSlot.el.addEventListener('transitionend', () => {
                 stagingSlot.el.classList.remove(styles.SlotActive);
                 clearSlot(stagingSlot);
-            }, { once: true });
+            }, {once: true});
         }
     };
     onMount(() => {
-        visibleSlot = { el: createSlotEl() };
-        stagingSlot = { el: createSlotEl() };
+        visibleSlot = {el: createSlotEl()};
+        stagingSlot = {el: createSlotEl()};
         layer.append(visibleSlot.el, stagingSlot.el);
         const onResize = () => ChatBackgroundPatternRenderer.resizeInstancesOf(layer);
         window.addEventListener('resize', onResize);
@@ -337,15 +337,15 @@ export const ChatBackground = (props) => {
         // Resolve theme/wallPaper from peer profile if caller passed only peerId.
         let theme = propTheme;
         let wallPaper = propWallPaper;
-        if (propPeerId && !theme && !wallPaper && mgrs) {
+        if(propPeerId && !theme && !wallPaper && mgrs) {
             const fromPeer = yield resolveFromPeer(propPeerId, mgrs);
-            if (myTempId !== tempId)
+            if(myTempId !== tempId)
                 return;
             theme = fromPeer.theme;
             wallPaper = fromPeer.wallPaper;
         }
-        const resolved = resolveBackgroundSync({ theme, wallPaper }, ctl);
-        if (visibleSlot.appliedTheme === resolved.theme && visibleSlot.appliedWallPaper === resolved.wallPaper) {
+        const resolved = resolveBackgroundSync({theme, wallPaper}, ctl);
+        if(visibleSlot.appliedTheme === resolved.theme && visibleSlot.appliedWallPaper === resolved.wallPaper) {
             log('same background, skipping');
             (_a = props.onCachedStatus) === null || _a === void 0 ? void 0 : _a.call(props, true);
             // No DOM change to reveal — the caller will still try to invoke reveal in sync with
@@ -355,21 +355,21 @@ export const ChatBackground = (props) => {
             return;
         }
         // Load the wallpaper file (may be cached or kick off a download).
-        const { urlOrPromise } = getWallPaperUrl(resolved.wallPaper, mgrs);
+        const {urlOrPromise} = getWallPaperUrl(resolved.wallPaper, mgrs);
         let url;
         let cached = true;
-        if (urlOrPromise !== undefined) {
+        if(urlOrPromise !== undefined) {
             cached = !(urlOrPromise instanceof Promise);
             (_d = props.onCachedStatus) === null || _d === void 0 ? void 0 : _d.call(props, cached);
             try {
                 url = yield urlOrPromise;
             }
-            catch (err) {
+            catch(err) {
                 log.warn('wallpaper load failed', err);
                 (_e = props.onReady) === null || _e === void 0 ? void 0 : _e.call(props);
                 return;
             }
-            if (myTempId !== tempId)
+            if(myTempId !== tempId)
                 return;
         }
         else {
@@ -378,7 +378,7 @@ export const ChatBackground = (props) => {
         // Build canvases/renderers offstage; only mount into the slot once we know we're still current.
         const built = buildContent(layer, resolved, url, (_g = props.width) !== null && _g !== void 0 ? _g : windowSize.width, (_h = props.height) !== null && _h !== void 0 ? _h : windowSize.height);
         yield built.readyPromise;
-        if (myTempId !== tempId) {
+        if(myTempId !== tempId) {
             disposeBuilt(built);
             return;
         }
@@ -387,7 +387,7 @@ export const ChatBackground = (props) => {
         clearSlot(stagingSlot);
         attachBuiltToSlot(stagingSlot, built);
         const hsla = computeHighlightingHsla(built);
-        if (hsla)
+        if(hsla)
             (_j = props.onHighlightColor) === null || _j === void 0 ? void 0 : _j.call(props, hsla);
         // Staging slot now holds the new bg, off-screen. Two paths:
         //  - deferReveal: hand the reveal to the caller so they can flip the slot synchronously
@@ -408,7 +408,7 @@ export const ChatBackground = (props) => {
                 isDarkMaskPattern: built.isDarkPattern && !built.isTinted
             });
         };
-        if (props.deferReveal) {
+        if(props.deferReveal) {
             props.deferReveal(reveal);
         }
         else {
@@ -466,16 +466,16 @@ const appChatBackground = (() => {
     let ownedTheme;
     let ownedWallPaper;
     const attach = (parent = document.body) => {
-        if (element.parentElement !== parent) {
+        if(element.parentElement !== parent) {
             parent.insertBefore(element, parent.firstChild);
         }
-        if (mounted)
+        if(mounted)
             return;
         mounted = true;
         render(() => (<ChatBackground theme={props().theme} wallPaper={props().wallPaper} transition={props().transition} gradientRendererRef={(r, meta) => {
                 activeGradientRenderer = r;
                 activeGradientMeta = meta;
-                for (const listener of gradientRendererListeners)
+                for(const listener of gradientRendererListeners)
                     listener(r, meta);
             }} onHighlightColor={(hsla) => {
                 var _a, _b;
@@ -484,7 +484,7 @@ const appChatBackground = (() => {
                 // bubble outside an active chat container all read the highlighting
                 // color from `:root`. The singleton itself is *not* an ancestor of
                 // bubbles, so writing the var on `element` is dead.
-                themeControllerSingleton.applyHighlightingColor({ hsla });
+                themeControllerSingleton.applyHighlightingColor({hsla});
                 // Per-chat handoff: the active Chat passes its container as the
                 // target so its bubbles see *its* hsla, not whatever the next chat
                 // overwrites on root.
@@ -502,7 +502,7 @@ const appChatBackground = (() => {
         // previous `undefined` lastApplied, and we wrongly skip the re-render — the picked
         // wallpaper never shows. Resolving makes the comparison reflect the real background
         // identity (and hands the inner effect a fresh wallPaper reference so it re-fires).
-        const { theme: resolvedTheme, wallPaper: resolvedWallPaper } = resolveBackgroundSync({ theme: opts.theme, wallPaper: opts.wallPaper }, themeControllerSingleton);
+        const {theme: resolvedTheme, wallPaper: resolvedWallPaper} = resolveBackgroundSync({theme: opts.theme, wallPaper: opts.wallPaper}, themeControllerSingleton);
         // Per-chat ownership: an explicit theme that differs from the global one, or an explicit
         // wallpaper. (An undefined theme resolves to the global theme — not per-chat.) Recorded with the
         // raw opts so the `theme_changed` listener re-publishes the chat's own background instead of the
@@ -519,9 +519,9 @@ const appChatBackground = (() => {
         // half-done state, so the background pops in before/after the circular reveal instead of with it.
         // Skipped for `deferReveal` callers (peer changes) — they own the reveal and must run their own
         // render rather than attach to someone else's.
-        if (pendingResolve && !opts.deferReveal && pendingTheme === resolvedTheme && pendingWallPaper === resolvedWallPaper) {
+        if(pendingResolve && !opts.deferReveal && pendingTheme === resolvedTheme && pendingWallPaper === resolvedWallPaper) {
             (_a = opts.onCachedStatus) === null || _a === void 0 ? void 0 : _a.call(opts, true);
-            if (lastHighlightHsla !== undefined)
+            if(lastHighlightHsla !== undefined)
                 (_b = opts.onHighlightColor) === null || _b === void 0 ? void 0 : _b.call(opts, lastHighlightHsla);
             // Caller just awaits the returned promise; it resolves when the in-flight render's onReady fires.
             return latestReady;
@@ -534,18 +534,18 @@ const appChatBackground = (() => {
         // The component's effect runs via `on([theme, wallPaper, peerId])` (referential equality).
         // If theme & wallPaper are unchanged the effect won't fire — onReady would never be called
         // and awaiters (e.g. `Chat.finishPeerChange`) would hang. Short-circuit in that case.
-        if (hasSettled && lastAppliedTheme === resolvedTheme && lastAppliedWallPaper === resolvedWallPaper) {
+        if(hasSettled && lastAppliedTheme === resolvedTheme && lastAppliedWallPaper === resolvedWallPaper) {
             (_c = opts.onCachedStatus) === null || _c === void 0 ? void 0 : _c.call(opts, true);
             // Replay the cached hsla so a returning chat (publishBackground hits the
             // short-circuit) still applies its highlighting color to its container.
-            if (lastHighlightHsla !== undefined) {
+            if(lastHighlightHsla !== undefined) {
                 (_d = opts.onHighlightColor) === null || _d === void 0 ? void 0 : _d.call(opts, lastHighlightHsla);
             }
             // Hand caller a no-op reveal — they'll invoke it unconditionally in sync with bubbles
             // mount; nothing to flip when bg is unchanged.
             (_e = opts.deferReveal) === null || _e === void 0 ? void 0 : _e.call(opts, noop);
             resolve();
-            if (pendingResolve === resolve)
+            if(pendingResolve === resolve)
                 pendingResolve = undefined;
             return latestReady;
         }
@@ -564,12 +564,12 @@ const appChatBackground = (() => {
                 lastAppliedWallPaper = resolvedWallPaper;
                 // Clear the in-flight marker only if it still points at this render (a newer, different
                 // setProps may have replaced it).
-                if (pendingTheme === resolvedTheme && pendingWallPaper === resolvedWallPaper) {
+                if(pendingTheme === resolvedTheme && pendingWallPaper === resolvedWallPaper) {
                     pendingTheme = undefined;
                     pendingWallPaper = undefined;
                 }
                 resolve();
-                if (pendingResolve === resolve)
+                if(pendingResolve === resolve)
                     pendingResolve = undefined;
             }
         });
@@ -587,7 +587,7 @@ const appChatBackground = (() => {
     // snapshotting the new state, so the wallpaper must be fully on-screen — not mid-fade — when
     // captured. A self-fade here would both desync from the reveal and be caught half-done.
     rootScope.addEventListener('theme_changed', () => {
-        if (!hasSettled)
+        if(!hasSettled)
             return;
         // When a per-chat-themed chat owns the background, re-publish *its* theme/wallpaper rather than
         // the global one. The per-chat theme object is stable across day/night, so re-resolving it here
@@ -604,8 +604,8 @@ const appChatBackground = (() => {
     });
     // Switching away from Swift must restore the legacy factory wallpaper, while switching back
     // must apply the calm sentinel without touching an explicit per-chat wallpaper.
-    rootScope.addEventListener('settings_updated', ({ key }) => {
-        if (!hasSettled || key !== 'settings.ugram.ux.preset')
+    rootScope.addEventListener('settings_updated', ({key}) => {
+        if(!hasSettled || key !== 'settings.ugram.ux.preset')
             return;
         setBackground({
             theme: backgroundOwnedByChat ? ownedTheme : themeControllerSingleton.getTheme(),

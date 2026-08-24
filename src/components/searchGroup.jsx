@@ -1,11 +1,11 @@
 import appDialogsManager from '@lib/appDialogsManager';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import Section from '@components/section';
-import { createMemo, createRoot, createSignal, Show } from 'solid-js';
+import {createMemo, createRoot, createSignal, Show} from 'solid-js';
 import classNames from '@helpers/string/classNames';
 import Scrollable from '@components/scrollable2';
 export function createSearchGroup(options) {
-    const { name, type, clearable = true, className, clickable = true, autonomous = true, onFound, noIcons, middleware, scrollableX } = options;
+    const {name, type, clearable = true, className, clickable = true, autonomous = true, onFound, noIcons, middleware, scrollableX} = options;
     const NameRight = (props) => {
         return (<span class="cursor-pointer hover-underline" onClick={props.onClick}>
         {props.children}
@@ -17,11 +17,11 @@ export function createSearchGroup(options) {
     const [_nameRight, setNameRight] = createSignal();
     const nameRight = createMemo(() => {
         const _ = _nameRight();
-        if (_) {
+        if(_) {
             return NameRight(_);
         }
         const toggleClassName = showMoreClassName();
-        if (!toggleClassName) {
+        if(!toggleClassName) {
             return;
         }
         return (<NameRight onClick={() => {
@@ -46,7 +46,7 @@ export function createSearchGroup(options) {
     </Section>;
         middleware === null || middleware === void 0 ? void 0 : middleware.onClean(dispose);
     });
-    if (clickable) {
+    if(clickable) {
         appDialogsManager.setListClickListener({
             list,
             onFound,
@@ -76,10 +76,10 @@ export function createSearchGroup(options) {
         clear() {
             setHide(true);
             group.removePlaceholder();
-            if (clearable) {
+            if(clearable) {
                 Array.from(list.children).forEach((el) => {
                     const dialogElement = el.dialogElement;
-                    if (dialogElement)
+                    if(dialogElement)
                         dialogElement === null || dialogElement === void 0 ? void 0 : dialogElement.remove();
                     else
                         el.remove();
@@ -90,7 +90,7 @@ export function createSearchGroup(options) {
             setHide(false);
         },
         toggle() {
-            if (list.childElementCount) {
+            if(list.childElementCount) {
                 group.setActive();
             }
             else {

@@ -1,14 +1,14 @@
 import CommunityAvatar from '@components/communities/communityAvatar';
-import { getCommunityPeerSubtitle } from '@components/communities/communityPeerStatus';
-import { AvatarNewTsx } from '@components/avatarNew';
+import {getCommunityPeerSubtitle} from '@components/communities/communityPeerStatus';
+import {AvatarNewTsx} from '@components/avatarNew';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import appDialogsManager from '@lib/appDialogsManager';
 import createCommunityDialogElement from '@components/autonomousDialogList/createCommunityDialogElement';
-import { i18n } from '@lib/langPack';
-import { useCommunityFulls } from '@stores/communities';
-import { usePeer } from '@stores/peers';
-import { createEffect, createRoot, createSignal, onCleanup, Show } from 'solid-js';
-import { insert, render } from 'solid-js/web';
+import {i18n} from '@lib/langPack';
+import {useCommunityFulls} from '@stores/communities';
+import {usePeer} from '@stores/peers';
+import {createEffect, createRoot, createSignal, onCleanup, Show} from 'solid-js';
+import {insert, render} from 'solid-js/web';
 import styles from '@components/communities/communityPeerDialogList.module.scss';
 import sharedStyles from '@components/communities/communityShared.module.scss';
 function getClassTokens(value) {
@@ -23,16 +23,16 @@ export default function CommunityPeerDialogList(props) {
     let listClassTokens = [];
     const syncRightActionWidth = (right) => {
         const element = rightActionRows.get(right);
-        if (!element) {
+        if(!element) {
             return;
         }
         element.style.setProperty('--community-peer-dialog-action-width', `${right.getBoundingClientRect().width}px`);
     };
     const getRightResizeObserver = () => {
-        if (!rightResizeObserver && window.ResizeObserver) {
+        if(!rightResizeObserver && window.ResizeObserver) {
             const ResizeObserverConstructor = window.ResizeObserver;
             rightResizeObserver = new ResizeObserverConstructor((entries) => {
-                for (const entry of entries) {
+                for(const entry of entries) {
                     syncRightActionWidth(entry.target);
                 }
             });
@@ -41,14 +41,14 @@ export default function CommunityPeerDialogList(props) {
     };
     const observeRightAction = (right, element) => {
         var _a;
-        if (rightActionRows.get(right) !== element) {
+        if(rightActionRows.get(right) !== element) {
             rightActionRows.set(right, element);
             (_a = getRightResizeObserver()) === null || _a === void 0 ? void 0 : _a.observe(right);
         }
         queueMicrotask(() => syncRightActionWidth(right));
     };
     const unobserveRightAction = (right, element) => {
-        if (rightActionRows.get(right) === element) {
+        if(rightActionRows.get(right) === element) {
             rightResizeObserver === null || rightResizeObserver === void 0 ? void 0 : rightResizeObserver.unobserve(right);
             rightActionRows.delete(right);
         }
@@ -56,21 +56,21 @@ export default function CommunityPeerDialogList(props) {
     };
     const onListClick = (event) => {
         var _a, _b, _c, _d;
-        if (event.button !== 0 ||
+        if(event.button !== 0 ||
             !props.onClick ||
             ((_b = (_a = event.target).closest) === null || _b === void 0 ? void 0 : _b.call(_a, '[data-dialog-list-action]'))) {
             return;
         }
         const element = (_d = (_c = event.target).closest) === null || _d === void 0 ? void 0 : _d.call(_c, '[data-community-peer-dialog]');
-        if (!element || element.parentElement !== list) {
+        if(!element || element.parentElement !== list) {
             return;
         }
         const record = records.get(element.dataset.peerId.toPeerId());
-        if (record) {
+        if(record) {
             props.onClick(record.getItem(), event);
         }
     };
-    list.addEventListener('click', onListClick, { capture: true });
+    list.addEventListener('click', onListClick, {capture: true});
     appDialogsManager.setListClickListener({
         list,
         onFound: () => false,
@@ -79,12 +79,12 @@ export default function CommunityPeerDialogList(props) {
     (_a = props.listRef) === null || _a === void 0 ? void 0 : _a.call(props, list);
     createEffect(() => {
         const nextTokens = getClassTokens(props.class);
-        for (const token of listClassTokens) {
-            if (!nextTokens.includes(token)) {
+        for(const token of listClassTokens) {
+            if(!nextTokens.includes(token)) {
                 list.classList.remove(token);
             }
         }
-        for (const token of nextTokens) {
+        for(const token of nextTokens) {
             list.classList.add(token);
         }
         listClassTokens = nextTokens;
@@ -110,11 +110,11 @@ export default function CommunityPeerDialogList(props) {
                         middleware: props.middleware
                     }
                 }) :
-                createCommunityDialogElement(appDialogsManager, peerId, { middleware: props.middleware }, {
+                createCommunityDialogElement(appDialogsManager, peerId, {middleware: props.middleware}, {
                     avatarSize: props.avatarSize,
                     dontSetActive: true
                 }, false);
-            const { dom } = dialogElement;
+            const {dom} = dialogElement;
             const element = dom.listEl;
             element.dataset.communityPeerDialog = 'true';
             const activateFromKeyboard = (event) => {
@@ -130,19 +130,19 @@ export default function CommunityPeerDialogList(props) {
                 }));
             };
             const onKeyDown = (event) => {
-                if (event.target !== element ||
+                if(event.target !== element ||
                     !props.onClick ||
                     event.key !== 'Enter' && event.key !== ' ') {
                     return;
                 }
                 event.preventDefault();
-                if (event.key === 'Enter' && !event.repeat) {
+                if(event.key === 'Enter' && !event.repeat) {
                     activateFromKeyboard(event);
                 }
             };
             element.addEventListener('keydown', onKeyDown);
             const onKeyUp = (event) => {
-                if (event.target !== element ||
+                if(event.target !== element ||
                     !props.onClick ||
                     event.key !== ' ') {
                     return;
@@ -153,7 +153,7 @@ export default function CommunityPeerDialogList(props) {
             element.addEventListener('keyup', onKeyUp);
             createEffect(() => {
                 const clickable = !!props.onClick;
-                if (clickable) {
+                if(clickable) {
                     element.setAttribute('role', 'button');
                     element.tabIndex = 0;
                 }
@@ -166,12 +166,12 @@ export default function CommunityPeerDialogList(props) {
             createEffect(() => {
                 var _a;
                 const next = ((_a = props.getDataset) === null || _a === void 0 ? void 0 : _a.call(props, item())) || {};
-                for (const key of itemDatasetKeys) {
-                    if (!(key in next)) {
+                for(const key of itemDatasetKeys) {
+                    if(!(key in next)) {
                         delete element.dataset[key];
                     }
                 }
-                for (const [key, value] of Object.entries(next)) {
+                for(const [key, value] of Object.entries(next)) {
                     element.dataset[key] = value;
                 }
                 itemDatasetKeys = Object.keys(next);
@@ -180,12 +180,12 @@ export default function CommunityPeerDialogList(props) {
             createEffect(() => {
                 var _a;
                 const nextTokens = getClassTokens((_a = props.getClass) === null || _a === void 0 ? void 0 : _a.call(props, item()));
-                for (const token of itemClassTokens) {
-                    if (!nextTokens.includes(token)) {
+                for(const token of itemClassTokens) {
+                    if(!nextTokens.includes(token)) {
                         element.classList.remove(token);
                     }
                 }
-                for (const token of nextTokens) {
+                for(const token of nextTokens) {
                     element.classList.add(token);
                 }
                 itemClassTokens = nextTokens;
@@ -201,7 +201,7 @@ export default function CommunityPeerDialogList(props) {
             insert(dom.titleSpan.parentElement, () => { var _a; return (_a = props.getTitleAccessory) === null || _a === void 0 ? void 0 : _a.call(props, item()); }, titleAccessoryMarker);
             onCleanup(() => {
                 let node = dom.titleSpan.nextSibling;
-                while (node && node !== titleAccessoryMarker) {
+                while(node && node !== titleAccessoryMarker) {
                     const next = node.nextSibling;
                     node.remove();
                     node = next;
@@ -217,7 +217,7 @@ export default function CommunityPeerDialogList(props) {
                 var _a;
                 const interactive = !!((_a = props.isRightInteractive) === null || _a === void 0 ? void 0 : _a.call(props, item()));
                 element.classList.toggle(styles.withRightInteractive, interactive);
-                if (interactive) {
+                if(interactive) {
                     right.classList.add(styles.rightInteractive);
                     right.dataset.dialogListAction = 'true';
                     element.append(right);
@@ -230,16 +230,16 @@ export default function CommunityPeerDialogList(props) {
                     dialogElement.titleRight.append(right);
                 }
             });
-            if (initialCommunity) {
+            if(initialCommunity) {
                 dom.titleSpan.replaceChildren();
                 const disposeTitle = render(() => { var _a, _b; return <>{((_b = (_a = props.getCommunity) === null || _a === void 0 ? void 0 : _a.call(props, item())) === null || _b === void 0 ? void 0 : _b.title) || ''}</>; }, dom.titleSpan);
                 onCleanup(disposeTitle);
             }
-            if (props.getAvatarOverlayPeerId || props.getCommunity) {
+            if(props.getAvatarOverlayPeerId || props.getCommunity) {
                 const avatar = (_b = dom.avatarEl) === null || _b === void 0 ? void 0 : _b.node;
                 const avatarMedia = document.createElement('div');
                 avatarMedia.classList.add('row-media', 'row-media-abitbigger', sharedStyles.avatarMedia);
-                if (avatar) {
+                if(avatar) {
                     avatar.classList.remove('row-media', 'row-media-abitbigger');
                     avatar.classList.add(sharedStyles.peerAvatar);
                     avatar.replaceWith(avatarMedia);
@@ -275,10 +275,10 @@ export default function CommunityPeerDialogList(props) {
             createEffect(() => {
                 var _a;
                 const options = (_a = props.getContextMenu) === null || _a === void 0 ? void 0 : _a.call(props, item());
-                if (!options) {
+                if(!options) {
                     return;
                 }
-                const { destroy } = createContextMenu(Object.assign(Object.assign({}, options), { listenTo: element }));
+                const {destroy} = createContextMenu(Object.assign(Object.assign({}, options), {listenTo: element}));
                 onCleanup(destroy);
             });
             onCleanup(() => {
@@ -300,24 +300,24 @@ export default function CommunityPeerDialogList(props) {
     createEffect(() => {
         const nextPeerIds = [];
         const nextItems = new Map();
-        for (const item of props.items) {
+        for(const item of props.items) {
             const peerId = props.getPeerId(item);
-            if (!nextItems.has(peerId)) {
+            if(!nextItems.has(peerId)) {
                 nextPeerIds.push(peerId);
             }
             nextItems.set(peerId, item);
         }
-        for (const [peerId, record] of records) {
-            if (nextItems.has(peerId)) {
+        for(const [peerId, record] of records) {
+            if(nextItems.has(peerId)) {
                 continue;
             }
             records.delete(peerId);
             record.dispose();
         }
-        for (const peerId of nextPeerIds) {
+        for(const peerId of nextPeerIds) {
             const item = nextItems.get(peerId);
             let record = records.get(peerId);
-            if (record) {
+            if(record) {
                 record.setItem(item);
             }
             else {
@@ -328,8 +328,8 @@ export default function CommunityPeerDialogList(props) {
         }
     });
     onCleanup(() => {
-        list.removeEventListener('click', onListClick, { capture: true });
-        for (const record of records.values()) {
+        list.removeEventListener('click', onListClick, {capture: true});
+        for(const record of records.values()) {
             record.dispose();
         }
         records.clear();

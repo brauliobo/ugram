@@ -1,9 +1,9 @@
-import { createMemo, Show } from 'solid-js';
+import {createMemo, Show} from 'solid-js';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
-import { IconTsx } from '@components/iconTsx';
-import { i18n } from '@lib/langPack';
+import {IconTsx} from '@components/iconTsx';
+import {i18n} from '@lib/langPack';
 import classNames from '@helpers/string/classNames';
-import { usePeer } from '@stores/peers';
+import {usePeer} from '@stores/peers';
 import styles from '@components/communities/communityDialog.module.scss';
 export default function CommunityChildBadge(props) {
     const peer = usePeer(() => props.peerId);
@@ -12,10 +12,10 @@ export default function CommunityChildBadge(props) {
         event.preventDefault();
         event.stopPropagation();
         const id = communityId();
-        if (id) {
-            void import('@lib/appDialogsManager').then(({ default: manager }) => {
+        if(id) {
+            void import('@lib/appDialogsManager').then(({default: manager}) => {
                 var _a;
-                if (((_a = manager.forumTab) === null || _a === void 0 ? void 0 : _a.peerId) === props.peerId) {
+                if(((_a = manager.forumTab) === null || _a === void 0 ? void 0 : _a.peerId) === props.peerId) {
                     return manager.toggleForumTab();
                 }
                 return manager.toggleForumTabByPeerId(id.toPeerId(true), true, false);

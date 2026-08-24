@@ -1,7 +1,7 @@
 import formatDuration from '@helpers/formatDuration';
 import toHHMMSS from '@helpers/string/toHHMMSS';
-import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
-import { wrapFormattedDuration } from './wrappers/wrapDuration';
+import {createEffect, createMemo, createSignal, onCleanup} from 'solid-js';
+import {wrapFormattedDuration} from './wrappers/wrapDuration';
 const hourInSeconds = 60 * 60;
 const minuteInSeconds = 60;
 const updateTimerFrom = hourInSeconds + minuteInSeconds;
@@ -15,7 +15,7 @@ export const RemainingTime = (props) => {
         setShouldUpdateTimer(0 < remainingSeconds() && remainingSeconds() < updateTimerFrom);
     });
     const formattedTime = createMemo(() => {
-        if (remainingSeconds() < hourInSeconds) {
+        if(remainingSeconds() < hourInSeconds) {
             return toHHMMSS(remainingSeconds());
         }
         return wrapFormattedDuration(formatDuration(remainingSeconds(), 1));
@@ -25,7 +25,7 @@ export const RemainingTime = (props) => {
 function useNowMillis(shouldUpdate) {
     const [now, setNow] = createSignal(Date.now());
     createEffect(() => {
-        if (!shouldUpdate()) {
+        if(!shouldUpdate()) {
             return;
         }
         let timeout;

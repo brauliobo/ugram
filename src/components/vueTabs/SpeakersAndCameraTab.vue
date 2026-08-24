@@ -1,22 +1,22 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
-import { mountVue } from '@/vue';
+import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch} from 'vue';
+import {mountVue} from '@/vue';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
 import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import acquireStream from '@lib/calls/helpers/acquireStream';
 import getVideoConstraints from '@lib/calls/helpers/getVideoConstraints';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
-import { createSpeakersCameraState, getDeviceLabel, getDeviceSettingKey, readAcceptCalls, setAcceptCalls, setDeviceId, updateAuthorizationAcceptCalls } from '@components/vueTabs/speakersAndCameraModel';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import {createSpeakersCameraState, getDeviceLabel, getDeviceSettingKey, readAcceptCalls, setAcceptCalls, setDeviceId, updateAuthorizationAcceptCalls} from '@components/vueTabs/speakersAndCameraModel';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import '@components/call/settingsPopup.scss';
 const lifecycle = createAdapterLifecycle();
 const settingsAdapter = createAppSettingsAdapter();
@@ -33,7 +33,7 @@ const previewStream = shallowRef();
 const previewError = ref();
 const videoElement = ref();
 const microphoneMeterHost = ref();
-const microphoneMeterOptions = reactive({ deviceId: undefined });
+const microphoneMeterOptions = reactive({deviceId: undefined});
 let cameraAcquisition;
 let microphoneMeterMount;
 let cameraStarted = false;
@@ -48,7 +48,7 @@ function syncSettings(nextSettings) {
     state.microphoneId = ((_b = nextSettings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId) || '';
     state.cameraId = ((_c = nextSettings.callDevices) === null || _c === void 0 ? void 0 : _c.cameraId) || '';
 }
-settingsAdapter.subscribe(({ settings: nextSettings }) => {
+settingsAdapter.subscribe(({settings: nextSettings}) => {
     syncSettings(nextSettings);
 }, lifecycle);
 i18nAdapter.subscribe(() => {
@@ -63,17 +63,17 @@ const isMirrored = computed(() => {
 });
 function refreshDevices() {
     const mediaDevices = navigator.mediaDevices;
-    if (!(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.enumerateDevices)) {
+    if(!(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.enumerateDevices)) {
         devices.value = [];
         return;
     }
     void mediaDevices.enumerateDevices()
         .then((nextDevices) => {
-        if (!lifecycle.disposed)
+        if(!lifecycle.disposed)
             devices.value = nextDevices;
     })
         .catch(() => {
-        if (!lifecycle.disposed)
+        if(!lifecycle.disposed)
             devices.value = [];
     });
 }
@@ -86,10 +86,10 @@ function persistDevice(kind, deviceId) {
                 'callDevices',
                 getDeviceSettingKey(kind)
             ], deviceId);
-            if (!lifecycle.disposed)
+            if(!lifecycle.disposed)
                 syncSettings(settingsAdapter.getSnapshot());
         }
-        catch (error) {
+        catch(error) {
             console.error('Failed to persist call device preference', error);
         }
     });
@@ -127,17 +127,17 @@ function loadCurrentAuthorization() {
         try {
             const result = yield accountManager.getAuthorizations();
             const current = result.authorizations.find((authorization) => { var _a; return (_a = authorization.pFlags) === null || _a === void 0 ? void 0 : _a.current; });
-            if (lifecycle.disposed)
+            if(lifecycle.disposed)
                 return;
             currentAuth.value = current;
             Object.assign(state, setAcceptCalls(state, readAcceptCalls(current === null || current === void 0 ? void 0 : current.pFlags)));
         }
-        catch (error) {
-            if (!lifecycle.disposed)
+        catch(error) {
+            if(!lifecycle.disposed)
                 console.error('Failed to load current authorization', error);
         }
         finally {
-            if (!lifecycle.disposed)
+            if(!lifecycle.disposed)
                 authLoading.value = false;
         }
     });
@@ -145,16 +145,16 @@ function loadCurrentAuthorization() {
 function toggleAcceptCalls(acceptCalls) {
     return __awaiter(this, void 0, void 0, function* () {
         const authorization = currentAuth.value;
-        if (!authorization)
+        if(!authorization)
             return;
         const previous = authorization;
         Object.assign(state, setAcceptCalls(state, acceptCalls));
         currentAuth.value = updateAuthorizationAcceptCalls(authorization, acceptCalls);
         try {
-            yield accountManager.changeAuthorizationSettings(authorization.hash, { callRequestsDisabled: !acceptCalls });
+            yield accountManager.changeAuthorizationSettings(authorization.hash, {callRequestsDisabled: !acceptCalls});
         }
-        catch (error) {
-            if (lifecycle.disposed)
+        catch(error) {
+            if(lifecycle.disposed)
                 return;
             currentAuth.value = previous;
             Object.assign(state, setAcceptCalls(state, readAcceptCalls(previous.pFlags)));
@@ -169,7 +169,7 @@ function stopCameraPreview() {
     cameraAcquisition === null || cameraAcquisition === void 0 ? void 0 : cameraAcquisition.dispose();
     cameraAcquisition = undefined;
     previewStream.value = undefined;
-    if (videoElement.value)
+    if(videoElement.value)
         videoElement.value.srcObject = null;
 }
 function startCameraPreview() {
@@ -181,36 +181,36 @@ function startCameraPreview() {
         });
         try {
             const stream = yield acquisition.promise;
-            if (!stream || lifecycle.disposed)
+            if(!stream || lifecycle.disposed)
                 return;
             previewStream.value = stream;
         }
-        catch (error) {
-            if (!lifecycle.disposed) {
+        catch(error) {
+            if(!lifecycle.disposed) {
                 previewError.value = error instanceof Error ? error.message : String(error);
             }
         }
     });
 }
 function mountMicrophoneMeter() {
-    if (!microphoneMeterHost.value)
+    if(!microphoneMeterHost.value)
         return;
     microphoneMeterOptions.deviceId = state.microphoneId || undefined;
     microphoneMeterMount = mountVue({
         component: MicrophoneLevelMeter,
         target: microphoneMeterHost.value,
-        props: { options: microphoneMeterOptions }
+        props: {options: microphoneMeterOptions}
     });
 }
 watch(() => state.microphoneId, () => {
     microphoneMeterOptions.deviceId = state.microphoneId || undefined;
 });
 watch(() => state.cameraId, () => {
-    if (cameraStarted)
+    if(cameraStarted)
         void startCameraPreview();
 });
 watch(previewStream, (stream) => {
-    if (videoElement.value)
+    if(videoElement.value)
         videoElement.value.srcObject = stream || null;
 });
 onMounted(() => {
@@ -231,7 +231,8 @@ onBeforeUnmount(() => {
     microphoneMeterMount === null || microphoneMeterMount === void 0 ? void 0 : microphoneMeterMount.unmount();
     microphoneMeterMount = undefined;
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.speakers-camera-settings(data-testid="speakers-camera-settings" :aria-busy="authLoading")

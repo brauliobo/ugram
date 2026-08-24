@@ -1,47 +1,47 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, For, onMount, Show } from 'solid-js';
+import {createSignal, For, onMount, Show} from 'solid-js';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
-import { AppPrivacyAndSecurityTab } from '@components/solidJsTabs/tabs';
-import { AppChatFoldersTab } from '@components/solidJsTabs/tabs';
-import { AppEditProfileTab, AppGeneralSettingsTab, AppKeyboardShortcutsTab, AppLanguageTab, AppNotificationsTab, AppSpeakersAndCameraTab, AppUgramSettingsTab, getEditProfileInitArgs } from '@components/solidJsTabs';
+import {AppPrivacyAndSecurityTab} from '@components/solidJsTabs/tabs';
+import {AppChatFoldersTab} from '@components/solidJsTabs/tabs';
+import {AppEditProfileTab, AppGeneralSettingsTab, AppKeyboardShortcutsTab, AppLanguageTab, AppNotificationsTab, AppSpeakersAndCameraTab, AppUgramSettingsTab, getEditProfileInitArgs} from '@components/solidJsTabs';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import { AppDataAndStorageTab } from '@components/solidJsTabs/tabs';
+import {AppDataAndStorageTab} from '@components/solidJsTabs/tabs';
 import ButtonIcon from '@components/buttonIcon';
 import rootScope from '@lib/rootScope';
 import Row from '@components/rowTsx';
-import { AppActiveSessionsTab } from '@components/solidJsTabs/tabs';
-import { i18n } from '@lib/langPack';
-import { SliderSuperTabEventable } from '@components/sliderTab';
+import {AppActiveSessionsTab} from '@components/solidJsTabs/tabs';
+import {i18n} from '@lib/langPack';
+import {SliderSuperTabEventable} from '@components/sliderTab';
 import PopupElement from '@components/popups';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import Section from '@components/section';
-import { AppStickersAndEmojiTab } from '@components/solidJsTabs/tabs';
+import {AppStickersAndEmojiTab} from '@components/solidJsTabs/tabs';
 import PopupPremium from '@components/popups/premium';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import useStars, { hasTonTransactions } from '@stores/stars';
+import useStars, {hasTonTransactions} from '@stores/stars';
 import PopupStars from '@components/popups/stars';
-import { renderPeerProfile } from '@components/peerProfile';
+import {renderPeerProfile} from '@components/peerProfile';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import showPickUserPopup from '@components/popups/pickUser';
 import showMyQrCodePopup from '@components/popups/myQrCode';
 import PopupSendGift from '@components/popups/sendGift';
-import { formatNanoton } from '@helpers/paymentsWrapCurrencyAmount';
+import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import showLogOutPopup from '@components/popups/logOut';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 const makeSubTabConfig = (icon, text, tabConstructor, fromTab) => {
     let getInitArgs;
     const g = tabConstructor.getInitArgs;
-    if (g) {
+    if(g) {
         getInitArgs = () => [g(fromTab)];
     }
     return {
@@ -76,12 +76,12 @@ const Settings = () => {
     });
     attachClickEvent(qrBtn, () => {
         showMyQrCodePopup();
-    }, { listenerSetter: tab.listenerSetter });
+    }, {listenerSetter: tab.listenerSetter});
     // ── Edit profile click — build fresh args for every open so a failed or
     //    superseded connected-bot request isn't retained by the Settings tab.
     attachClickEvent(editBtn, () => {
         tab.slider.createTab(AppEditProfileTab).open(getEditProfileInitArgs(true));
-    }, { listenerSetter: tab.listenerSetter });
+    }, {listenerSetter: tab.listenerSetter});
     // ── Sub-tab rows (notifications/data/privacy/general/folders/stickers).
     const subTabConfigs = [
         makeSubTabConfig('unmute', 'AccountSettings.Notifications', AppNotificationsTab, tab),
@@ -97,7 +97,7 @@ const Settings = () => {
         const args = item.args ? yield item.args : [];
         const subTab = tab.slider.createTab(item.tabConstructor);
         subTab.open(...args);
-        if (subTab instanceof SliderSuperTabEventable && item.getInitArgs) {
+        if(subTab instanceof SliderSuperTabEventable && item.getInitArgs) {
             subTab.eventListener.addEventListener('destroyAfter', (promise) => {
                 item.args = promise.then(() => item.getInitArgs());
             });
@@ -110,16 +110,16 @@ const Settings = () => {
     let getAuthorizationsPromise;
     const [authCount, setAuthCount] = createSignal('');
     const updateAuthCount = () => {
-        if (authorizations) {
+        if(authorizations) {
             setAuthCount('' + (authorizations.length + (connectedBot ? 1 : 0)));
         }
     };
     const getAuthorizations = (overwrite) => {
-        if (getAuthorizationsPromise && !overwrite)
+        if(getAuthorizationsPromise && !overwrite)
             return getAuthorizationsPromise;
         const promise = getAuthorizationsPromise = rootScope.managers.appAccountManager.getAuthorizations()
             .finally(() => {
-            if (getAuthorizationsPromise === promise) {
+            if(getAuthorizationsPromise === promise) {
                 getAuthorizationsPromise = undefined;
             }
         });
@@ -145,14 +145,14 @@ const Settings = () => {
     // `authCount` signal after the tab is shown matches the legacy behaviour.
     updateActiveSessions();
     const onDevicesClick = () => __awaiter(void 0, void 0, void 0, function* () {
-        if (!authorizations) {
+        if(!authorizations) {
             yield updateActiveSessions();
         }
         try {
             connectedBot = yield rootScope.managers.appBusinessManager.getConnectedBot(true);
             updateAuthCount();
         }
-        catch (_a) {
+        catch(_a) {
             // Keep the latest event-backed snapshot. Active Sessions still exposes
             // device authorizations, and the next open retries the bot request.
         }
@@ -161,8 +161,8 @@ const Settings = () => {
             authorizations = undefined;
             connectedBot = undefined;
             updateActiveSessions(true);
-        }, { once: true });
-        subTab.open({ authorizations, connectedBot });
+        }, {once: true});
+        subTab.open({authorizations, connectedBot});
     });
     // ── Premium section. Signal-backed so `<Show>` re-evaluates when the
     //    "purchase blocked" check resolves before `selectTab` fires — the section
@@ -195,7 +195,7 @@ const Settings = () => {
             selfPresence: 'SendGiftSelfCaption',
             meAsSaved: false,
             onSelect: (chosen) => {
-                PopupElement.createPopup(PopupSendGift, { peerId: chosen[0].peerId });
+                PopupElement.createPopup(PopupSendGift, {peerId: chosen[0].peerId});
             },
             filterPeerTypeBy: ['isRegularUser', 'isBroadcast']
         });
@@ -243,7 +243,7 @@ const Settings = () => {
             </Row>
           </Show>
           <Show when={hasTonTransactions() || String(starsTon()) !== '0'}>
-            <Row clickable={() => PopupElement.createPopup(PopupStars, { ton: true })}>
+            <Row clickable={() => PopupElement.createPopup(PopupStars, {ton: true})}>
               <Row.Icon icon="ton"/>
               <Row.Title titleRight={formatNanoton(starsTon())} titleRightSecondary>
                 {i18n('MenuTelegramStarsTon')}

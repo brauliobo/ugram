@@ -1,33 +1,33 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createContext, useContext, createSignal, onCleanup, Show, createRoot, createEffect, untrack, on, onMount } from 'solid-js';
-import { createStore } from 'solid-js/store';
-import { Portal } from 'solid-js/web';
+import {createContext, useContext, createSignal, onCleanup, Show, createRoot, createEffect, untrack, on, onMount} from 'solid-js';
+import {createStore} from 'solid-js/store';
+import {Portal} from 'solid-js/web';
 import classNames from '@helpers/string/classNames';
-import { IconTsx } from '@components/iconTsx';
-import { i18n } from '@lib/langPack';
+import {IconTsx} from '@components/iconTsx';
+import {i18n} from '@lib/langPack';
 import overlayCounter from '@helpers/overlayCounter';
-import { getMiddleware } from '@helpers/middleware';
+import {getMiddleware} from '@helpers/middleware';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
 import animationIntersector from '@components/animationIntersector';
 import appNavigationController from '@components/appNavigationController';
-import { addFullScreenListener, getFullScreenElement } from '@helpers/dom/fullScreen';
-import { getOverlayRoot } from '@helpers/appWindow';
+import {addFullScreenListener, getFullScreenElement} from '@helpers/dom/fullScreen';
+import {getOverlayRoot} from '@helpers/appWindow';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import MarkupTooltip from '@components/chat/markupTooltip';
 import Button from '@components/buttonTsx';
-import { doubleRaf } from '@helpers/schedulers';
+import {doubleRaf} from '@helpers/schedulers';
 import Scrollable from '@components/scrollable2';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { simulateClickEvent } from '@helpers/dom/clickEvent';
+import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import isSendShortcutPressed from '@helpers/dom/isSendShortcutPressed';
 import noop from '@helpers/noop';
 export const PopupContext = createContext();
@@ -80,15 +80,15 @@ const PopupElement = (props) => {
         return element;
     };
     const show = () => {
-        if (shown() || destroyed())
+        if(shown() || destroyed())
             return;
         setShown(true);
         const navItem = {
             type: 'popup',
             onPop: () => {
-                if (isConfirmationNeededOnClose) {
+                if(isConfirmationNeededOnClose) {
                     const result = isConfirmationNeededOnClose();
-                    if (result) {
+                    if(result) {
                         Promise.resolve(result).then(() => {
                             destroy();
                         });
@@ -101,7 +101,7 @@ const PopupElement = (props) => {
         setNavigationItem(navItem);
         appNavigationController.pushItem(navItem);
         blurActiveElement();
-        if (!withoutOverlay) {
+        if(!withoutOverlay) {
             overlayCounter.isOverlayActive = true;
             // except the popup's own content: with the offscreen worker frame cache its
             // stickers can load and start playing BEFORE this sweep runs - pausing them
@@ -111,16 +111,16 @@ const PopupElement = (props) => {
         // Add keyboard event listener
         setTimeout(() => {
             const element = popupElement();
-            if (!element || !element.classList.contains('active'))
+            if(!element || !element.classList.contains('active'))
                 return;
             const handleKeydown = (e) => {
                 const btnConfirm = value.btnConfirmOnEnter;
-                if (!btnConfirm ||
+                if(!btnConfirm ||
                     btnConfirm.disabled ||
                     PopupElement.POPUPS[PopupElement.POPUPS.length - 1] !== value) {
                     return;
                 }
-                if (confirmShortcutIsSendShortcut ? isSendShortcutPressed(e) : e.key === 'Enter') {
+                if(confirmShortcutIsSendShortcut ? isSendShortcutPressed(e) : e.key === 'Enter') {
                     simulateClickEvent(btnConfirm);
                     cancelEvent(e);
                 }
@@ -130,10 +130,10 @@ const PopupElement = (props) => {
         }, 0);
     };
     const hide = () => {
-        if (destroyed())
+        if(destroyed())
             return;
         const navItem = navigationItem();
-        if (!navItem) {
+        if(!navItem) {
             destroy();
             return;
         }
@@ -141,7 +141,7 @@ const PopupElement = (props) => {
     };
     const destroy = () => {
         var _a;
-        if (destroyed())
+        if(destroyed())
             return;
         (_a = props.onClose) === null || _a === void 0 ? void 0 : _a.call(props);
         setHiding(true);
@@ -153,18 +153,18 @@ const PopupElement = (props) => {
             middlewareHelper.destroy();
             controllerContext.dispose(); // * call it here for the content
             MarkupTooltip.getInstance().hide();
-            if (!withoutOverlay) {
+            if(!withoutOverlay) {
                 overlayCounter.isOverlayActive = false;
             }
             const navItem = navigationItem();
-            if (navItem) {
+            if(navItem) {
                 appNavigationController.removeItem(navItem);
                 setNavigationItem(undefined);
             }
             indexOfAndSplice(PopupElement.POPUPS, value);
             onFullScreenChange();
             lateMiddlewareHelper.destroy();
-            if (!withoutOverlay) {
+            if(!withoutOverlay) {
                 animationIntersector.checkAnimations2(false);
             }
             (_a = props.onCloseAfterTimeout) === null || _a === void 0 ? void 0 : _a.call(props);
@@ -174,7 +174,7 @@ const PopupElement = (props) => {
     const [hiding, setHiding] = createSignal(false);
     const [popupElement, setPopupElement] = createSignal();
     const [btnConfirmOnEnter, setBtnConfirmOnEnter] = createSignal();
-    if (props.btnConfirmOnEnter) {
+    if(props.btnConfirmOnEnter) {
         createEffect(() => {
             setBtnConfirmOnEnter(props.btnConfirmOnEnter());
         });
@@ -210,16 +210,16 @@ const PopupElement = (props) => {
     onCleanup(() => {
         indexOfAndSplice(PopupElement.POPUPS, value);
     });
-    if (props.show !== undefined) {
+    if(props.show !== undefined) {
         createEffect(on(() => props.show, (_show) => {
             let callback;
-            if (_show) {
+            if(_show) {
                 callback = show;
             }
-            else if (shown()) {
+            else if(shown()) {
                 callback = hide;
             }
-            if (callback) {
+            if(callback) {
                 doubleRaf().then(callback);
             }
         }));
@@ -235,15 +235,15 @@ const PopupElement = (props) => {
         <div ref={setPopupElement} class={classNames('popup', props.class, night && 'night', withoutOverlay && 'no-overlay', shown() && 'active', hiding() && 'hiding', props.old && 'old')} onMouseDown={(e) => {
             mouseDownTarget = e.target;
         }} onClick={/* store.closeButton &&  */((e) => {
-            if (findUpClassName(e.target, 'popup-container') ||
+            if(findUpClassName(e.target, 'popup-container') ||
                 !e.target.isConnected) {
                 return;
             }
-            if (props.closable === false) {
+            if(props.closable === false) {
                 return;
             }
             // Prevent hiding the popup when the click started inside the popup and ended outside
-            if (mouseDownTarget && mouseDownTarget !== e.target)
+            if(mouseDownTarget && mouseDownTarget !== e.target)
                 return;
             mouseDownTarget = undefined;
             hide();
@@ -266,11 +266,11 @@ PopupElement.Header = (props) => {
 PopupElement.Title = (props) => {
     const context = useContext(PopupContext);
     const titleContent = () => {
-        if (props.title) {
-            if (typeof (props.title) === 'string') {
+        if(props.title) {
+            if(typeof (props.title) === 'string') {
                 return i18n(props.title);
             }
-            else if (typeof (props.title) !== 'boolean') {
+            else if(typeof (props.title) !== 'boolean') {
                 return props.title;
             }
         }
@@ -285,7 +285,7 @@ PopupElement.Title = (props) => {
 PopupElement.CloseButton = (props) => {
     const context = useContext(PopupContext);
     const handleClick = () => {
-        if (props.canGoBack && props.onBackClick) {
+        if(props.canGoBack && props.onBackClick) {
             props.onBackClick();
         }
         else {
@@ -321,7 +321,7 @@ PopupElement.FooterPlaceholder = () => {
     return (<div class="popup-footer-placeholder"/>);
 };
 PopupElement.FooterButton = (props) => {
-    return (<PopupElement.Button {...props} noDefaultClass class={classNames('popup-footer-button', 'btn-primary', props.color === 'danger' && 'btn-primary-transparent danger', props.color === 'secondary' && 'btn-transparent primary text-bold', 
+    return (<PopupElement.Button {...props} noDefaultClass class={classNames('popup-footer-button', 'btn-primary', props.color === 'danger' && 'btn-primary-transparent danger', props.color === 'secondary' && 'btn-transparent primary text-bold',
         // props.color === 'transparent' && 'btn-primary-transparent',
         (!props.color || props.color === 'primary') && 'btn-color-primary', props.class)}/>);
 };
@@ -330,30 +330,30 @@ PopupElement.Button = (props) => {
     const [disabled, setDisabled] = createSignal(false);
     const handleClick = (e) => __awaiter(void 0, void 0, void 0, function* () {
         var _a;
-        if (context.destroyed)
+        if(context.destroyed)
             return;
         let result = (_a = props.callback) === null || _a === void 0 ? void 0 : _a.call(props, e);
-        if (result !== undefined && result instanceof Promise) {
+        if(result !== undefined && result instanceof Promise) {
             setDisabled(true);
             try {
                 result = yield result;
             }
-            catch (err) {
+            catch(err) {
                 console.log('popup button error', err);
                 result = false;
             }
-            if (result === false) {
+            if(result === false) {
                 setDisabled(false);
             }
         }
-        if (result === false) {
+        if(result === false) {
             return;
         }
         context.hide();
     });
     onMount(() => {
         createEffect(() => {
-            if (props.confirm) {
+            if(props.confirm) {
                 context.setBtnConfirmOnEnter(ref);
                 onCleanup(() => {
                     context.setBtnConfirmOnEnter();
@@ -381,7 +381,7 @@ PopupElement.getPopups = (popupKind) => {
 };
 export const addCancelButton = (buttons) => {
     const button = buttons.find((b) => b.isCancel);
-    if (!button) {
+    if(!button) {
         buttons.push({
             langKey: 'Cancel',
             isCancel: true
@@ -391,7 +391,7 @@ export const addCancelButton = (buttons) => {
 };
 export function createPopup(callback) {
     createRoot((dispose) => {
-        <PopupControllerContext.Provider value={{ dispose }}>
+        <PopupControllerContext.Provider value={{dispose}}>
       {untrack(callback)}
     </PopupControllerContext.Provider>;
     });

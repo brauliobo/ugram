@@ -1,22 +1,22 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createEditChatInviteLinkController } from '@components/vueTabs/editChatInviteLinkModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createEditChatInviteLinkController} from '@components/vueTabs/editChatInviteLinkModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    config: { type: Object, required: false },
-    onFinish: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    config: {type: Object, required: false},
+    onFinish: {type: Function, required: false}
 });
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
@@ -41,14 +41,14 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function toDateInput(timestamp) {
-    if (!timestamp)
+    if(!timestamp)
         return '';
     const date = new Date(timestamp * 1000);
     const offset = date.getTimezoneOffset() * 60000;
     return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 function fromDateInput(value) {
-    if (!value)
+    if(!value)
         return undefined;
     const timestamp = Math.floor(new Date(value).getTime() / 1000);
     return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : undefined;
@@ -72,7 +72,7 @@ const controller = createEditChatInviteLinkController({
 });
 const isDirty = computed(() => controller.isDirty(currentDraft()));
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     saveButton.classList.toggle('hide', !isDirty.value || isLoading.value);
     saveButton.disabled = isSaving.value || isLoading.value || !title.value.trim();
@@ -88,7 +88,7 @@ function load() {
         paid.value = !!initial.stars;
         stars.value = initial.stars ? String(initial.stars) : '500';
         isBroadcast.value = yield managers.appChatsManager.isBroadcast(props.payload.chatId);
-        if (!lifecycle.disposed) {
+        if(!lifecycle.disposed) {
             isLoading.value = false;
             updateSaveButton();
         }
@@ -96,7 +96,7 @@ function load() {
 }
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!isDirty.value || isSaving.value || !title.value.trim())
+        if(!isDirty.value || isSaving.value || !title.value.trim())
             return;
         isSaving.value = true;
         updateSaveButton();
@@ -109,13 +109,13 @@ function save() {
         }
     });
 }
-watch([isDirty, isLoading, isSaving, languageVersion], updateSaveButton, { immediate: true });
+watch([isDirty, isLoading, isSaving, languageVersion], updateSaveButton, {immediate: true});
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
 onMounted(() => {
     props.tab.container.classList.add('edit-peer-container', 'edit-invite-link-container');
-    saveButton = ButtonIcon('check blue', { noRipple: true });
+    saveButton = ButtonIcon('check blue', {noRipple: true});
     saveButton.dataset.testid = 'edit-chat-invite-link-save';
     saveButton.addEventListener('click', () => void save());
     props.tab.header.append(saveButton);
@@ -130,7 +130,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     props.tab.container.classList.remove('edit-peer-container', 'edit-invite-link-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-ready="!isLoading")

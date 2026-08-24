@@ -1,43 +1,43 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import {createEffect, createMemo, createSignal} from 'solid-js';
 import PopupElement from '@components/popups/indexTsx';
 import PopupElementOld from '@components/popups/index';
-import { randomItemExcept } from '@helpers/array/randomItem';
-import { i18n } from '@lib/langPack';
-import { IconTsx } from '@components/iconTsx';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { StarGiftBackdrop } from '@components/stargifts/stargiftBackdrop';
+import {randomItemExcept} from '@helpers/array/randomItem';
+import {i18n} from '@lib/langPack';
+import {IconTsx} from '@components/iconTsx';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {StarGiftBackdrop} from '@components/stargifts/stargiftBackdrop';
 import wrapSticker from '@components/wrappers/sticker';
 import Row from '@components/rowTsx';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
 import PopupPayment from '@components/popups/payment';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
-import { createPopup } from '@components/popups/indexTsx';
+import {createPopup} from '@components/popups/indexTsx';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import deferredPromise from '@helpers/cancellablePromise';
 import tsNow from '@helpers/tsNow';
-import { wrapLeftDuration } from '@components/wrappers/wrapDuration';
-import { AnimatedCounter } from '@components/animatedCounter';
-import { createStarGiftUpgradePricePopup } from '@components/popups/starGiftUpgradePrice';
+import {wrapLeftDuration} from '@components/wrappers/wrapDuration';
+import {AnimatedCounter} from '@components/animatedCounter';
+import {createStarGiftUpgradePricePopup} from '@components/popups/starGiftUpgradePrice';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
-import { createCurrentTime } from '@helpers/solid/createCurrentTime';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
+import {createCurrentTime} from '@helpers/solid/createCurrentTime';
 export default function createStarGiftUpgradePopup(props) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
         const [preview, peerTitle] = yield Promise.all([
             rootScope.managers.appGiftsManager.getUpgradePreview(props.gift.raw.id),
-            props.descriptionForPeerId ? wrapPeerTitle({ peerId: props.descriptionForPeerId }) : undefined
+            props.descriptionForPeerId ? wrapPeerTitle({peerId: props.descriptionForPeerId}) : undefined
         ]);
         const [show, setShow] = createSignal(true);
         let upgradePromise;
@@ -56,7 +56,7 @@ export default function createStarGiftUpgradePopup(props) {
         function handleUpgrade() {
             return __awaiter(this, void 0, void 0, function* () {
                 var _a;
-                if (props.descriptionForPeerId && canPrepay) {
+                if(props.descriptionForPeerId && canPrepay) {
                     const deferred = deferredPromise();
                     PopupPayment.create({
                         inputInvoice: {
@@ -73,7 +73,7 @@ export default function createStarGiftUpgradePopup(props) {
                     return deferred;
                 }
                 upgradePromise = deferredPromise();
-                if (freeUpgrade) {
+                if(freeUpgrade) {
                     yield rootScope.managers.appGiftsManager.upgradeStarGift(props.gift.input, keepInfoSignal[0]());
                     return upgradePromise;
                 }
@@ -88,7 +88,7 @@ export default function createStarGiftUpgradePopup(props) {
                     noShowIfStars: true
                 }).then((popup) => {
                     popup.addEventListener('finish', (result) => {
-                        if (result !== 'paid') {
+                        if(result !== 'paid') {
                             upgradePromise.resolve(false);
                         }
                     });
@@ -105,8 +105,8 @@ export default function createStarGiftUpgradePopup(props) {
             const now$ = now();
             // the array is expected to be sorted by date ascending
             const nextPrices$ = nextPrices();
-            for (let i = nextPrices$.length - 1; i >= 0; i--) {
-                if (nextPrices$[i].date <= now$) {
+            for(let i = nextPrices$.length - 1; i >= 0; i--) {
+                if(nextPrices$[i].date <= now$) {
                     return i;
                 }
             }
@@ -135,11 +135,11 @@ export default function createStarGiftUpgradePopup(props) {
                     play: true,
                     loop: false,
                     middleware: middleware.get()
-                }).then(({ render }) => render).then((player_) => {
+                }).then(({render}) => render).then((player_) => {
                     const player = player_;
                     player.playOrRestart();
                     player.addEventListener('enterFrame', (frameNo) => {
-                        if (frameNo === player.maxFrame) {
+                        if(frameNo === player.maxFrame) {
                             player.stop(false);
                             randomize();
                         }
@@ -148,9 +148,9 @@ export default function createStarGiftUpgradePopup(props) {
             });
             subscribeOn(rootScope)('star_gift_upgrade', (event) => {
                 var _a, _b;
-                if (!upgradePromise)
+                if(!upgradePromise)
                     return;
-                if (!(event.savedId === ((_a = props.gift.saved) === null || _a === void 0 ? void 0 : _a.saved_id) || event.fromMsgId === ((_b = props.gift.saved) === null || _b === void 0 ? void 0 : _b.msg_id)))
+                if(!(event.savedId === ((_a = props.gift.saved) === null || _a === void 0 ? void 0 : _a.saved_id) || event.fromMsgId === ((_b = props.gift.saved) === null || _b === void 0 ? void 0 : _b.msg_id)))
                     return;
                 PopupElementOld.createPopup(PopupStarGiftInfo, {
                     gift: event.gift,
@@ -215,7 +215,7 @@ export default function createStarGiftUpgradePopup(props) {
                     ]}/>
               {!freeUpgrade && hasFuturePrices() && (<I18nTsx class="popup-star-gift-upgrade-price-decrease" key="StarGiftPriceDecrease" args={[wrapLeftDuration(currentPriceRemains())]}/>)}
             </PopupElement.FooterButton>)}
-          {hasFuturePrices() && !canPrepay && (<div class="popup-star-gift-upgrade-price-decrease-link" onClick={() => createStarGiftUpgradePricePopup({ preview })}>
+          {hasFuturePrices() && !canPrepay && (<div class="popup-star-gift-upgrade-price-decrease-link" onClick={() => createStarGiftUpgradePricePopup({preview})}>
               <I18nTsx key="StarGiftPriceDecreaseLink"/>
               <IconTsx icon="next"/>
             </div>)}

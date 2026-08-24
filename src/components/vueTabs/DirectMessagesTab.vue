@@ -1,26 +1,26 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 var _a;
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Icon from '@components/icon';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import staticSwitchStyles from '@components/staticSwitch.module.scss';
 import styles from '@components/sidebarLeft/tabs/privacy/messages/starsRangeInput.module.scss';
-import { calculateStarsCommissionAndWithdrawalPrice, getStarsRangeState, totalStars, totalUnits, unitsToStars } from '@components/vueTabs/privacyMessagesModel';
-import { createDirectMessagesDraft, directMessagesDraftHasChanges, getDirectMessagesSaveValues } from '@components/vueTabs/directMessagesModel';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import {calculateStarsCommissionAndWithdrawalPrice, getStarsRangeState, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
+import {createDirectMessagesDraft, directMessagesDraftHasChanges, getDirectMessagesSaveValues} from '@components/vueTabs/directMessagesModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    appConfig: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    appConfig: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -31,7 +31,7 @@ const isReady = ref(false);
 const isSaving = ref(false);
 const enabled = ref(false);
 const stars = ref(0);
-const initial = ref({ enabled: false, stars: 0 });
+const initial = ref({enabled: false, stars: 0});
 let saveButton;
 const hasChanges = computed(() => directMessagesDraftHasChanges(initial.value, {
     enabled: enabled.value,
@@ -52,7 +52,7 @@ function loadSettings() {
         const linkedChat = props.payload.chat.linked_monoforum_id ?
             yield Promise.resolve(manager.getChat(props.payload.chat.linked_monoforum_id)) :
             undefined;
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const draft = createDirectMessagesDraft(linkedChat);
         initial.value = draft;
@@ -63,13 +63,13 @@ function loadSettings() {
 }
 function saveSettings() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!isReady.value || !hasChanges.value || isSaving.value)
+        if(!isReady.value || !hasChanges.value || isSaving.value)
             return;
         isSaving.value = true;
         try {
-            const values = getDirectMessagesSaveValues({ enabled: enabled.value, stars: stars.value });
+            const values = getDirectMessagesSaveValues({enabled: enabled.value, stars: stars.value});
             yield manager.updateChannelPaidMessagesPrice(props.payload.chat.id, values.stars, values.enabled);
-            initial.value = { enabled: enabled.value, stars: stars.value };
+            initial.value = {enabled: enabled.value, stars: stars.value};
             props.tab.close();
         }
         finally {
@@ -79,21 +79,21 @@ function saveSettings() {
 }
 function confirmClose() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!hasChanges.value)
+        if(!hasChanges.value)
             return;
-        const saveButtonOptions = { langKey: 'Save' };
+        const saveButtonOptions = {langKey: 'Save'};
         try {
-            const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
             yield confirmationPopup({
                 titleLangKey: 'UnsavedChanges',
                 descriptionLangKey: 'UnsavedChangesDescription.Channel',
                 button: saveButtonOptions,
-                buttons: [saveButtonOptions, { isCancel: true, langKey: 'Discard' }],
+                buttons: [saveButtonOptions, {isCancel: true, langKey: 'Discard'}],
                 rejectWithReason: true
             });
         }
-        catch (reason) {
-            if (reason === 'closed')
+        catch(reason) {
+            if(reason === 'closed')
                 throw new Error();
             return;
         }
@@ -105,7 +105,7 @@ function setStarsFromEvent(event) {
     stars.value = Math.round(unitsToStars(event.currentTarget.valueAsNumber));
 }
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     saveButton.classList.toggle('hide', !hasChanges.value);
     saveButton.disabled = isSaving.value;
@@ -114,7 +114,7 @@ function updateSaveButton() {
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
-watch([hasChanges, isSaving, languageVersion], updateSaveButton, { immediate: true });
+watch([hasChanges, isSaving, languageVersion], updateSaveButton, {immediate: true});
 onMounted(() => {
     props.tab.container.id = 'channel-direct-messages-container';
     saveButton = document.createElement('button');
@@ -126,9 +126,9 @@ onMounted(() => {
     props.tab.header.append(saveButton);
     props.tab.setConfirmationGuard(confirmClose);
     updateSaveButton();
-    if (!props.appConfig) {
-        void import('@lib/apiManagerProxy').then(({ default: apiManagerProxy }) => apiManagerProxy.getAppConfig()).then((config) => {
-            if (!lifecycle.disposed)
+    if(!props.appConfig) {
+        void import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig()).then((config) => {
+            if(!lifecycle.disposed)
                 appConfig.value = config || {};
         });
     }
@@ -138,7 +138,8 @@ onBeforeUnmount(() => {
     props.tab.setConfirmationGuard();
     saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.direct-messages-tab(data-testid="direct-messages-tab" :aria-busy="!isReady")

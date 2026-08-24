@@ -1,34 +1,34 @@
 import editableFieldStyles from '@/scss/modulePartials/editableFieldContent.module.scss';
-import { AutoHeight } from '@components/autoHeight';
+import {AutoHeight} from '@components/autoHeight';
 import Button from '@components/buttonTsx';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import InputField from '@components/inputField';
 import SimpleFormField from '@components/simpleFormField';
 import Space from '@components/space';
-import { StaticCheckbox } from '@components/staticCheckbox';
+import {StaticCheckbox} from '@components/staticCheckbox';
 import StaticRadio from '@components/staticRadio';
 import lastItem from '@helpers/array/lastItem';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
 import focusInput from '@helpers/dom/focusInput';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
-import { createDelayed } from '@helpers/solid/createDelayed';
+import {createDelayed} from '@helpers/solid/createDelayed';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { createSortableList } from '@helpers/solid/createSortableList';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {createSortableList} from '@helpers/solid/createSortableList';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import classNames from '@helpers/string/classNames';
 import I18n from '@lib/langPack';
 import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
-import { batch, children, createEffect, createMemo, createSignal, For, mapArray, Match, on, Show, Switch } from 'solid-js';
-import { Transition, TransitionGroup } from 'solid-transition-group';
-import { EmojiButtonWithOpacity as EmojiDropdownButton } from './emojiButtonWithOpacity';
-import { MediaAttachment } from './mediaAttachment';
-import { useCreatePollContext } from './storeContext';
+import {batch, children, createEffect, createMemo, createSignal, For, mapArray, Match, on, Show, Switch} from 'solid-js';
+import {Transition, TransitionGroup} from 'solid-transition-group';
+import {EmojiButtonWithOpacity as EmojiDropdownButton} from './emojiButtonWithOpacity';
+import {MediaAttachment} from './mediaAttachment';
+import {useCreatePollContext} from './storeContext';
 import styles from './styles.module.scss';
-import { useCreatePollLimits } from './useCreatePollLimits';
-import { checkOptionHasValue, createFormFieldClickHandler, interactableClass, useSupportsMedia } from './utils';
+import {useCreatePollLimits} from './useCreatePollLimits';
+import {checkOptionHasValue, createFormFieldClickHandler, interactableClass, useSupportsMedia} from './utils';
 export const PollOptionsSectionContent = (props) => {
-    const { maxOptions } = useCreatePollLimits();
+    const {maxOptions} = useCreatePollLimits();
     let idSeed = 0;
     const context = useCreatePollContext();
     const rawMappedItems = mapArray(() => context.store.pollOptions, (option) => ({
@@ -39,7 +39,7 @@ export const PollOptionsSectionContent = (props) => {
     const mappedItems = createMemo(rawMappedItems);
     const optionsLeft = createMemo(() => Math.max(0, maxOptions() - mappedItems().length));
     const visibleOptionsLeft = createMemo(() => {
-        if (context.store.pollOptions.length === 2 && !checkOptionHasValue(context.store.pollOptions[0])) {
+        if(context.store.pollOptions.length === 2 && !checkOptionHasValue(context.store.pollOptions[0])) {
             return maxOptions();
         }
         return (optionsLeft() +
@@ -79,7 +79,7 @@ export const PollOptionsSectionContent = (props) => {
         return result;
     });
     const onAdd = () => {
-        if (optionsLeft() === 0)
+        if(optionsLeft() === 0)
             return;
         blurActiveElement();
         context.setStore('pollOptions', context.store.pollOptions.length, {
@@ -106,7 +106,7 @@ export const PollOptionsSectionContent = (props) => {
                 </SimpleFormField.Caption>
               </Match>
               <Match when={item.type === 'addOption'}>
-                <div style={{ height: !canShowAddOption() ? '0' : undefined }}>
+                <div style={{height: !canShowAddOption() ? '0' : undefined}}>
                   <Button class={styles.addOptionButton} primary onClick={onAdd}>
                     <IconTsx class={styles.addOptionButtonIcon} icon='plus'/>
                     <I18nTsx key='NewPoll.OptionsAddOption'/>
@@ -119,13 +119,13 @@ export const PollOptionsSectionContent = (props) => {
     </AutoHeight>);
 };
 const PollOptionFullField = (props) => {
-    const { store, setStore } = useCreatePollContext();
+    const {store, setStore} = useCreatePollContext();
     const middleware = createMiddleware().get();
     const [container, setContainer] = createSignal();
     const value = () => props.mappedItem.option.text;
     const isDuplicate = createMemo(() => {
         const text = value();
-        if (!text)
+        if(!text)
             return false;
         return store.pollOptions.filter((option) => option.text === text).length > 1;
     });
@@ -136,7 +136,7 @@ const PollOptionFullField = (props) => {
     const noAttachment = createMemo(() => noEmojiPicker() || noIcon() || isAdd());
     const onPointerDown = createMemo(() => props.sortable.dragHandleProps(props.mappedItem.id).onPointerDown);
     createEffect(() => {
-        if (!container() || !canBeReordered())
+        if(!container() || !canBeReordered())
             return;
         props.sortable.itemRef(props.mappedItem.id)(container());
     });
@@ -147,7 +147,7 @@ const PollOptionFullField = (props) => {
         });
     };
     const focusToEmptyInputCallback = createMemo(() => {
-        if (!isAdd() || store.pollOptions.length !== 2 || checkOptionHasValue(store.pollOptions[0]))
+        if(!isAdd() || store.pollOptions.length !== 2 || checkOptionHasValue(store.pollOptions[0]))
             return;
         return () => {
             var _a, _b;
@@ -156,7 +156,7 @@ const PollOptionFullField = (props) => {
     });
     return (<div ref={setContainer} class={styles.pollOptionRow} style={props.sortable.itemStyle(props.mappedItem.id)}>
       <Show when={store.hasCorrectAnswer}>
-        <div class={styles.pollOptionCheckWrapper} classList={{ [styles.disabled]: !canBeReordered() }}>
+        <div class={styles.pollOptionCheckWrapper} classList={{[styles.disabled]: !canBeReordered()}}>
           <Transition name='t-zoom' duration={200} mode='outin'>
             <Show when={!store.allowMultipleAnswers}>
               <div class={styles.checkButtonWrapper} onClick={onRadioClick}>
@@ -172,32 +172,32 @@ const PollOptionFullField = (props) => {
         </div>
       </Show>
       <PollOptionInputField value={value()} attachment={props.mappedItem.option.attachment} isError={isDuplicate()} canBeReordered={canBeReordered()} noIcon={noIcon()} isAdd={isAdd()} noEmojiPicker={noEmojiPicker()} noAttachment={noAttachment()} onPointerDown={(e) => {
-            if (!canBeReordered())
+            if(!canBeReordered())
                 return;
             blurActiveElement();
             onPointerDown()(e);
         }} hoverDisabled={props.sortable.draggingId() !== null} inputFieldRef={(inputField) => {
             props.mappedItem.inputField = inputField;
-            if (import.meta.hot) {
-                inputField.setValueSilently(wrapDraftText(value(), { entities: props.mappedItem.option.entities, middleware }));
+            if(import.meta.hot) {
+                inputField.setValueSilently(wrapDraftText(value(), {entities: props.mappedItem.option.entities, middleware}));
             }
         }} onChange={(option) => {
             setStore('pollOptions', props.index, option);
         }} onEnter={() => {
             var _a, _b;
-            if (noIcon())
+            if(noIcon())
                 return;
-            for (const item of props.mappedItems.slice(props.index + 1)) {
-                if (!((_a = item.inputField) === null || _a === void 0 ? void 0 : _a.value)) {
+            for(const item of props.mappedItems.slice(props.index + 1)) {
+                if(!((_a = item.inputField) === null || _a === void 0 ? void 0 : _a.value)) {
                     focusInput((_b = item.inputField) === null || _b === void 0 ? void 0 : _b.input);
                     return;
                 }
             }
         }} onEmptyBackspace={() => {
             var _a, _b;
-            if (store.pollOptions.length <= 1)
+            if(store.pollOptions.length <= 1)
                 return;
-            if (store.pollOptions.length > 2 && props.index < store.pollOptions.length - 1) {
+            if(store.pollOptions.length > 2 && props.index < store.pollOptions.length - 1) {
                 setStore('pollOptions', prev => prev.filter((_, i) => i !== props.index));
             }
             focusInput((_b = (_a = props.mappedItems[Math.max(0, props.index - 1)]) === null || _a === void 0 ? void 0 : _a.inputField) === null || _b === void 0 ? void 0 : _b.input);
@@ -206,44 +206,44 @@ const PollOptionFullField = (props) => {
 };
 const PollOptionInputField = (props) => {
     var _a;
-    const { maxOptionLength } = useCreatePollLimits();
+    const {maxOptionLength} = useCreatePollLimits();
     const supportsMedia = useSupportsMedia();
     const inputField = new InputField({
         placeholder: props.isAdd ? 'NewPoll.OptionsAddOption' : 'NewPoll.Option',
         canWrapCustomEmojis: true,
         onRawInput: () => {
-            const { value, entities } = getRichValueWithCaret(inputField.input);
-            props.onChange(value ? { text: value, entities } : { text: value, entities, attachment: undefined });
+            const {value, entities} = getRichValueWithCaret(inputField.input);
+            props.onChange(value ? {text: value, entities} : {text: value, entities, attachment: undefined});
         }
     });
     createEffect(on(() => props.isAdd, () => {
         const element = I18n.weakMap.get(inputField.placeholder);
-        if (element instanceof I18n.IntlElement) {
-            element.update({ key: props.isAdd ? 'NewPoll.OptionsAddOption' : 'NewPoll.Option' });
+        if(element instanceof I18n.IntlElement) {
+            element.update({key: props.isAdd ? 'NewPoll.OptionsAddOption' : 'NewPoll.Option'});
         }
-    }, { defer: true }));
+    }, {defer: true}));
     (_a = props.inputFieldRef) === null || _a === void 0 ? void 0 : _a.call(props, inputField);
     // inputField.setValueSilently(value());
     inputField.input.classList.replace('input-field-input', editableFieldStyles.editableFieldContent);
     inputField.placeholder.classList.add(styles.inputFieldPlaceholder);
     inputField.input.addEventListener('keydown', (e) => {
         var _a, _b;
-        if (e.key === 'Enter') {
+        if(e.key === 'Enter') {
             (_a = props.onEnter) === null || _a === void 0 ? void 0 : _a.call(props);
         }
-        if (e.key === 'Backspace' && props.value === '') {
+        if(e.key === 'Backspace' && props.value === '') {
             e.preventDefault();
             (_b = props.onEmptyBackspace) === null || _b === void 0 ? void 0 : _b.call(props);
         }
     });
     createEffect(() => {
-        if (!props.onFocus)
+        if(!props.onFocus)
             return;
         subscribeOn(inputField.input)('focus', props.onFocus);
     });
     const onFormFieldClickOriginal = createFormFieldClickHandler(inputField);
     return (<SimpleFormField ref={props.ref} value={props.value} class={classNames(styles.flexFull, styles.formField, styles.pollOptionInputField)} withEndButtonIcon withStartButtonIcon withMinHeight solidBackground hoverDisabled={props.hoverDisabled} isError={props.isError} style={props.style} onClick={(e) => {
-            if (props.onClickOverride) {
+            if(props.onClickOverride) {
                 props.onClickOverride(e);
             }
             else {
@@ -284,11 +284,11 @@ const PollOptionInputField = (props) => {
             ...(supportsMedia('sticker') ? ['sticker'] : []),
             ...(supportsMedia('link') ? ['link'] : [])
         ]} imgClass={styles.mediaAttachmentImage} attachedMedia={props.attachment} onLinkPopupClose={() => {
-            if (inputField.input.isConnected)
+            if(inputField.input.isConnected)
                 inputField.input.focus();
         }} onAttach={(value) => {
             var _a;
-            (_a = props.onChange) === null || _a === void 0 ? void 0 : _a.call(props, { attachment: value });
+            (_a = props.onChange) === null || _a === void 0 ? void 0 : _a.call(props, {attachment: value});
         }}/>
           </SimpleFormField.WithAutoLengthCounter>
         </Show>

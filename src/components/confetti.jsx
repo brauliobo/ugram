@@ -1,4 +1,4 @@
-import { onCleanup } from 'solid-js';
+import {onCleanup} from 'solid-js';
 import classNames from '@helpers/string/classNames';
 import styles from '@components/confetti.module.scss';
 const COLORS = [
@@ -25,14 +25,14 @@ function createParticle(x, y, vx, vy, size) {
     };
 }
 function drawParticle(ctx, particle, frameCount) {
-    const { x, y, color, shape, size, rotation, flickerFrequency } = particle;
+    const {x, y, color, shape, size, rotation, flickerFrequency} = particle;
     const opacity = 0.7 + 0.3 * Math.abs(Math.sin(frameCount * flickerFrequency));
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rotation);
     ctx.globalAlpha = opacity;
     ctx.fillStyle = color;
-    if (shape === 'circle') {
+    if(shape === 'circle') {
         ctx.beginPath();
         ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
         ctx.fill();
@@ -75,26 +75,26 @@ export function ConfettiContainer(props) {
     };
     const animate = (currentTime) => {
         var _a;
-        if (lastTime === 0)
+        if(lastTime === 0)
             lastTime = currentTime;
         const dt = (currentTime - lastTime) / 1000;
         lastTime = currentTime;
         frameCount++;
         ctx.clearRect(0, 0, width, height);
-        for (let i = particles.length - 1; i >= 0; i--) {
+        for(let i = particles.length - 1; i >= 0; i--) {
             const p = particles[i];
             p.vy += GRAVITY * dt;
             p.vx *= AIR_RESISTANCE;
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             p.rotation += p.rotationSpeed;
-            if (p.y > height + 50) {
+            if(p.y > height + 50) {
                 particles.splice(i, 1);
                 continue;
             }
             drawParticle(ctx, p, frameCount);
         }
-        if (particles.length > 0) {
+        if(particles.length > 0) {
             animationId = requestAnimationFrame(animate);
         }
         else {
@@ -103,21 +103,21 @@ export function ConfettiContainer(props) {
         }
     };
     const startAnimation = () => {
-        if (animationId !== null)
+        if(animationId !== null)
             return;
         lastTime = 0;
         animationId = requestAnimationFrame(animate);
     };
     const create = (options) => {
-        const { mode } = options;
+        const {mode} = options;
         resizeCanvas();
-        if (mode === 'poppers') {
-            const { size = 6, speedScale = 1, count = 100 } = options;
+        if(mode === 'poppers') {
+            const {size = 6, speedScale = 1, count = 100} = options;
             const leftSpawnX = -10;
             const rightSpawnX = width + 10;
             const spawnY = height / 2;
             const spawnSpread = 50;
-            for (let i = 0; i < count / 2; i++) {
+            for(let i = 0; i < count / 2; i++) {
                 // -75deg to -15deg (centered at -45)
                 const leftAngle = -Math.PI / 4 + (Math.random() - 0.5) * Math.PI / 3;
                 const leftSpeed = (500 + Math.random() * 400) * speedScale;
@@ -131,7 +131,7 @@ export function ConfettiContainer(props) {
         startAnimation();
         return () => {
             particles.length = 0;
-            if (animationId !== null) {
+            if(animationId !== null) {
                 cancelAnimationFrame(animationId);
                 animationId = null;
             }
@@ -149,7 +149,7 @@ export function ConfettiContainer(props) {
         ctx = el.getContext('2d');
     };
     onCleanup(() => {
-        if (animationId !== null) {
+        if(animationId !== null) {
             cancelAnimationFrame(animationId);
         }
     });

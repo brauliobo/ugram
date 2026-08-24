@@ -1,26 +1,26 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSignal, on, onMount } from 'solid-js';
+import {createEffect, createMemo, createSignal, on, onMount} from 'solid-js';
 import PopupElement from '.';
 import safeAssign from '@helpers/object/safeAssign';
 import styles from '@components/popups/sellStarGift.module.scss';
 import I18n from '@lib/langPack';
 import Row from '@components/rowTsx';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
-import { fastRaf } from '@helpers/schedulers';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { toastNew } from '@components/toast';
-import { formatNanoton, nanotonToJsNumber, parseNanotonFromDecimal } from '@helpers/paymentsWrapCurrencyAmount';
+import {fastRaf} from '@helpers/schedulers';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {toastNew} from '@components/toast';
+import {formatNanoton, nanotonToJsNumber, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
 import Section from '@components/section';
-import { StarGiftPriceInputField } from '@components/stargifts/stargiftPriceInputField';
+import {StarGiftPriceInputField} from '@components/stargifts/stargiftPriceInputField';
 import bigInt from 'big-integer';
 export default class PopupSellStarGift extends PopupElement {
     constructor(options) {
@@ -35,12 +35,12 @@ export default class PopupSellStarGift extends PopupElement {
         });
         this.finished = false;
         this.addEventListener('close', () => {
-            if (!this.finished) {
+            if(!this.finished) {
                 this.dispatchEvent('finish', 'cancel');
             }
         });
         safeAssign(this, options);
-        this.btnConfirmI18n = new I18n.IntlElement({ key: 'StarGiftSellButton' });
+        this.btnConfirmI18n = new I18n.IntlElement({key: 'StarGiftSellButton'});
         this.btnConfirm.replaceChildren(this.btnConfirmI18n.element);
         this.construct();
     }
@@ -50,36 +50,36 @@ export default class PopupSellStarGift extends PopupElement {
                 this.managers.apiManager.getAppConfig(),
                 this.managers.appGiftsManager.getFloorPrice(this.gift.raw.title)
             ]);
-            this.appendSolid(() => this._construct({ appConfig, floorPrice }));
+            this.appendSolid(() => this._construct({appConfig, floorPrice}));
             this.show();
         });
     }
-    _construct({ appConfig, floorPrice }) {
+    _construct({appConfig, floorPrice}) {
         var _a, _b, _c;
         const [ton, setTon] = createSignal((_a = this.gift.resellOnlyTon) !== null && _a !== void 0 ? _a : false);
         const [sellAmount, setSellAmount] = createSignal('');
-        if (this.gift.resellOnlyTon && this.gift.resellPriceTon) {
+        if(this.gift.resellOnlyTon && this.gift.resellPriceTon) {
             setSellAmount(String(nanotonToJsNumber(this.gift.resellPriceTon)));
         }
-        else if (this.gift.resellPriceStars) {
+        else if(this.gift.resellPriceStars) {
             setSellAmount(String(this.gift.resellPriceStars));
         }
-        else if (floorPrice) {
+        else if(floorPrice) {
             setSellAmount(String(bigInt.min(floorPrice, appConfig.stars_stargift_resale_amount_max)));
         }
         const [loading, setLoading] = createSignal(false);
         const inputError = createMemo(() => {
             const sellAmount$ = sellAmount();
-            if (!sellAmount$)
+            if(!sellAmount$)
                 return undefined;
-            if (ton()) {
+            if(ton()) {
                 const nanoton = parseNanotonFromDecimal(sellAmount$);
                 const min = appConfig.ton_stargift_resale_amount_min;
                 const max = appConfig.ton_stargift_resale_amount_max;
-                if (nanoton.lt(min)) {
+                if(nanoton.lt(min)) {
                     return ['StarGiftMinSellAmountTon', [formatNanoton(min)]];
                 }
-                if (nanoton.gt(max)) {
+                if(nanoton.gt(max)) {
                     return ['StarGiftMaxSellAmountTon', [formatNanoton(max)]];
                 }
                 return undefined;
@@ -87,16 +87,16 @@ export default class PopupSellStarGift extends PopupElement {
             const value = +sellAmount$;
             const min = appConfig.stars_stargift_resale_amount_min;
             const max = appConfig.stars_stargift_resale_amount_max;
-            if (value < min) {
+            if(value < min) {
                 return ['StarGiftMinSellAmountStars', [min]];
             }
-            if (value > max) {
+            if(value > max) {
                 return ['StarGiftMaxSellAmountStars', [max]];
             }
             return undefined;
         });
         const afterCommission = createMemo(() => {
-            if (ton()) {
+            if(ton()) {
                 const nanoton = parseNanotonFromDecimal(sellAmount());
                 const commission = appConfig.ton_stargift_resale_commission_permille;
                 const nanotonAfter = nanoton.multiply(commission).divide(1000).toString();
@@ -109,11 +109,11 @@ export default class PopupSellStarGift extends PopupElement {
         const percentage = () => (ton() ? appConfig.ton_stargift_resale_commission_permille : appConfig.stars_stargift_resale_commission_permille) / 10;
         createEffect(on(() => [inputError(), sellAmount()], ([error, sellAmount]) => {
             this.btnConfirm.toggleAttribute('disabled', !!error || (!sellAmount && !this.allowUnlist));
-            if (!sellAmount && this.allowUnlist) {
-                this.btnConfirmI18n.update({ key: 'StarGiftUnlistButton' });
+            if(!sellAmount && this.allowUnlist) {
+                this.btnConfirmI18n.update({key: 'StarGiftUnlistButton'});
             }
             else {
-                this.btnConfirmI18n.update({ key: 'StarGiftSellButton' });
+                this.btnConfirmI18n.update({key: 'StarGiftSellButton'});
             }
         }));
         let inputRef;
@@ -121,7 +121,7 @@ export default class PopupSellStarGift extends PopupElement {
             attachClickEvent(this.btnConfirm, () => {
                 setLoading(true);
                 let amount;
-                if (!sellAmount() && this.allowUnlist) {
+                if(!sellAmount() && this.allowUnlist) {
                     amount = null;
                 }
                 else {
@@ -138,7 +138,7 @@ export default class PopupSellStarGift extends PopupElement {
                     this.dispatchEvent('finish', amount === null ? 'unlist' : 'list');
                     this.hide();
                 }).catch(() => {
-                    toastNew({ langPackKey: 'Error.AnError' });
+                    toastNew({langPackKey: 'Error.AnError'});
                     setLoading(false);
                 });
             });

@@ -1,33 +1,33 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, For, onCleanup, onMount, Show, untrack, useContext } from 'solid-js';
-import PopupElement, { createPopup, PopupContext } from '@components/popups/indexTsx';
+import {createSignal, For, onCleanup, onMount, Show, untrack, useContext} from 'solid-js';
+import PopupElement, {createPopup, PopupContext} from '@components/popups/indexTsx';
 import Button from '@components/buttonTsx';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
 import InputField from '@components/inputField';
 import Row from '@components/rowTsx';
 import Section from '@components/section';
-import { PAYMENT_REJECTED } from '@components/chat/paidMessagesInterceptor';
-import { toastNew } from '@components/toast';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
+import {toastNew} from '@components/toast';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
-import { fastRaf } from '@helpers/schedulers';
+import {fastRaf} from '@helpers/schedulers';
 import ListenerSetter from '@helpers/listenerSetter';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {I18nTsx} from '@helpers/solid/i18n';
 import classNames from '@helpers/string/classNames';
-import { i18n } from '@lib/langPack';
-import { wrapEmojiTextWithEntities } from '@lib/richTextProcessor/wrapEmojiText';
+import {i18n} from '@lib/langPack';
+import {wrapEmojiTextWithEntities} from '@lib/richTextProcessor/wrapEmojiText';
 import css from '@components/popups/checklist.module.scss';
 export default function showChecklistPopup(options) {
-    const { chat, editMessage, focusItemId, appending } = options;
+    const {chat, editMessage, focusItemId, appending} = options;
     const titleKey = appending ? 'ChecklistAddTasks' :
         editMessage ? 'EditChecklist' : 'NewChecklist';
     const confirmKey = editMessage ? 'Save' : 'Create';
@@ -51,7 +51,7 @@ export default function showChecklistPopup(options) {
         let btnConfirmEl;
         managers.apiManager.getAppConfig().then((appConfig) => {
             var _a, _b;
-            if (!middleware())
+            if(!middleware())
                 return;
             const itemLengthMax = (_a = appConfig.todo_item_length_max) !== null && _a !== void 0 ? _a : 255;
             setMaxItems((_b = appConfig.todo_items_max) !== null && _b !== void 0 ? _b : 10);
@@ -62,13 +62,13 @@ export default function showChecklistPopup(options) {
             });
             const updateConfirmButton = () => {
                 const ok = (() => {
-                    if (!_titleInput.value)
+                    if(!_titleInput.value)
                         return false;
                     let items$ = items();
-                    if (appending) {
+                    if(appending) {
                         items$ = items$.filter((v) => !v.existing);
                     }
-                    if (items$.length === 0)
+                    if(items$.length === 0)
                         return false;
                     return items$.every((v) => {
                         const val = v.field.value.trim();
@@ -79,7 +79,7 @@ export default function showChecklistPopup(options) {
             };
             listenerSetter.add(_titleInput.input)('input', updateConfirmButton);
             addItem = (existing) => {
-                if (items().length >= maxItems())
+                if(items().length >= maxItems())
                     return;
                 const field = new InputField({
                     placeholder: 'NewChecklist.TaskPlaceholder',
@@ -87,22 +87,22 @@ export default function showChecklistPopup(options) {
                     maxLength: itemLengthMax,
                     canBeEdited: !(existing && appending)
                 });
-                if (existing) {
+                if(existing) {
                     field.setValueSilently(wrapEmojiTextWithEntities(existing.title), true);
                 }
                 listenerSetter.add(field.input)('input', updateConfirmButton);
                 setItems((v) => {
                     let id;
-                    if (existing)
+                    if(existing)
                         id = existing.id;
-                    else if (v.length > 0)
+                    else if(v.length > 0)
                         id = v[v.length - 1].id + 1;
                     else
                         id = 0;
-                    return [...v, { id, existing: !!existing, field }];
+                    return [...v, {id, existing: !!existing, field}];
                 });
                 updateConfirmButton();
-                if (!existing || existing.id === focusItemId) {
+                if(!existing || existing.id === focusItemId) {
                     fastRaf(() => {
                         field.input.focus();
                     });
@@ -114,12 +114,12 @@ export default function showChecklistPopup(options) {
             };
             handleConfirm = () => __awaiter(this, void 0, void 0, function* () {
                 var _a;
-                if (!editMessage && chat.input.isEphemeralComposerMode()) {
-                    toastNew({ langPackKey: 'Ephemeral.UnsupportedContent' });
+                if(!editMessage && chat.input.isEphemeralComposerMode()) {
+                    toastNew({langPackKey: 'Ephemeral.UnsupportedContent'});
                     return;
                 }
                 let promise;
-                if (appending) {
+                if(appending) {
                     const maxId = (_a = editMessage === null || editMessage === void 0 ? void 0 : editMessage.media.todo.list.reduce((max, item) => Math.max(max, item.id), 0)) !== null && _a !== void 0 ? _a : 0;
                     const newItems = items().filter((v) => !v.existing);
                     promise = managers.appMessagesManager.appendTodo({
@@ -170,7 +170,7 @@ export default function showChecklistPopup(options) {
                             })
                         }
                     };
-                    if (editMessage) {
+                    if(editMessage) {
                         promise = managers.appMessagesManager.editMessage(editMessage, editMessage.message, {
                             newMedia: inputMedia
                         });
@@ -178,34 +178,34 @@ export default function showChecklistPopup(options) {
                     else {
                         const sendingParams = chat.getMessageSendingParams();
                         const preparedPaymentResult = yield chat.input.paidMessageInterceptor.prepareStarsForPayment(1);
-                        if (preparedPaymentResult === PAYMENT_REJECTED)
+                        if(preparedPaymentResult === PAYMENT_REJECTED)
                             return;
                         sendingParams.confirmedPaymentResult = preparedPaymentResult;
                         context.hide();
-                        managers.appMessagesManager.sendOther(Object.assign(Object.assign({}, sendingParams), { inputMedia }));
-                        if (chat.input.helperType === 'reply') {
+                        managers.appMessagesManager.sendOther(Object.assign(Object.assign({}, sendingParams), {inputMedia}));
+                        if(chat.input.helperType === 'reply') {
                             chat.input.clearHelper();
                         }
                         chat.input.onMessageSent(false, false);
                     }
                 }
-                if (promise) {
+                if(promise) {
                     setPending(true);
                     promise.then(() => {
                         setPending(false);
                         context.hide();
                     }).catch(() => {
                         setPending(false);
-                        toastNew({ langPackKey: 'Error.AnError' });
+                        toastNew({langPackKey: 'Error.AnError'});
                     });
                 }
             });
-            if (editMessage) {
+            if(editMessage) {
                 _titleInput.setValueSilently(wrapEmojiTextWithEntities(editMessage.media.todo.title), true);
-                for (const item of editMessage.media.todo.list) {
+                for(const item of editMessage.media.todo.list) {
                     addItem(item);
                 }
-                if (appending)
+                if(appending)
                     addItem();
             }
             else {
@@ -216,7 +216,7 @@ export default function showChecklistPopup(options) {
         onMount(() => {
             attachClickEvent(btnConfirmEl, () => {
                 handleConfirm === null || handleConfirm === void 0 ? void 0 : handleConfirm();
-            }, { listenerSetter });
+            }, {listenerSetter});
             context.setBtnConfirmOnEnter(btnConfirmEl);
         });
         return (<>

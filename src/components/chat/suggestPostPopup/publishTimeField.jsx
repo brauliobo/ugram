@@ -1,7 +1,7 @@
-import { formatFullSentTime } from '@helpers/date';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import { IconTsx } from '@components/iconTsx';
+import {formatFullSentTime} from '@helpers/date';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {IconTsx} from '@components/iconTsx';
 import SimpleFormField from '@components/simpleFormField';
 import styles from '@components/chat/suggestPostPopup/commonStyles.module.scss';
 import showDatePickerPopup from '@components/popups/datePicker';

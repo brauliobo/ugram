@@ -1,22 +1,22 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import privacyTab from './privacyTab';
 import PrivacySection from '@components/privacySection';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import SettingSection from '@components/settingSection';
 import Row from '@components/row';
-import { pickAvatarAndUpload } from '@components/avatarEdit';
+import {pickAvatarAndUpload} from '@components/avatarEdit';
 import confirmationPopup from '@components/confirmationPopup';
 import rootScope from '@lib/rootScope';
-import { avatarNew, wrapPhotoToAvatar } from '@components/avatarNew';
-import { getMiddleware } from '@helpers/middleware';
+import {avatarNew, wrapPhotoToAvatar} from '@components/avatarNew';
+import {getMiddleware} from '@helpers/middleware';
 import ProgressivePreloader from '@components/preloader';
 const caption = 'PrivacySettingsController.ProfilePhoto.CustomHelp';
 // Public (fallback) profile photo: a standalone photo shown to peers restricted
@@ -29,7 +29,7 @@ function buildFallbackSection(tab) {
     const renderRemoveAvatar = (fallback) => {
         avatarMiddleware === null || avatarMiddleware === void 0 ? void 0 : avatarMiddleware.destroy();
         removeMedia.replaceChildren();
-        if (!fallback)
+        if(!fallback)
             return;
         avatarMiddleware = getMiddleware();
         const avatar = avatarNew({
@@ -45,11 +45,11 @@ function buildFallbackSection(tab) {
         // inputPeerPhotoFileLocation the server can't resolve for a fallback photo
         // → FILE_ID_INVALID. Show the static cover (strip video_sizes); a 36px
         // control doesn't need the ~2MB animated variant.
-        wrapPhotoToAvatar(avatar, Object.assign(Object.assign({}, fallback), { video_sizes: undefined }), 36);
+        wrapPhotoToAvatar(avatar, Object.assign(Object.assign({}, fallback), {video_sizes: undefined}), 36);
     };
     const refreshFallback = () => __awaiter(this, void 0, void 0, function* () {
         // An in-flight upload owns the row (progress + cancel) — don't disturb it.
-        if (uploadProgress)
+        if(uploadProgress)
             return;
         const userFull = yield tab.managers.appProfileManager.getProfile(rootScope.myId.toUserId());
         const fallback = userFull === null || userFull === void 0 ? void 0 : userFull.fallback_photo;
@@ -72,11 +72,11 @@ function buildFallbackSection(tab) {
         // (overlays the previous photo if any), and a click cancels (onRemoveRowClick).
         removeRow.container.classList.remove('hide');
         removeRow.container.classList.add('is-uploading');
-        uploadPreloader !== null && uploadPreloader !== void 0 ? uploadPreloader : (uploadPreloader = new ProgressivePreloader({ isUpload: true, cancelable: false }));
+        uploadPreloader !== null && uploadPreloader !== void 0 ? uploadPreloader : (uploadPreloader = new ProgressivePreloader({isUpload: true, cancelable: false}));
         uploadPreloader.attach(removeMedia, true, progress);
         // Cancel / failure reverts the row; success is handled via onUploaded.
         progress.catch(() => {
-            if (uploadProgress === progress)
+            if(uploadProgress === progress)
                 endUploadProgress();
         });
     };
@@ -93,17 +93,17 @@ function buildFallbackSection(tab) {
             yield confirmationPopup({
                 titleLangKey: 'PrivacySettingsController.RemovePublicPhotoConfirmTitle',
                 descriptionLangKey: 'PrivacySettingsController.RemovePublicPhotoConfirmDescription',
-                button: { langKey: 'Remove', isDanger: true }
+                button: {langKey: 'Remove', isDanger: true}
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         yield tab.managers.appProfileManager.clearFallbackProfilePhoto();
         refreshFallback();
     });
     const onRemoveRowClick = () => {
-        if (uploadProgress) {
+        if(uploadProgress) {
             uploadProgress.cancel();
             return;
         }
@@ -133,7 +133,7 @@ function buildFallbackSection(tab) {
     tab.scrollable.append(section.container);
     refreshFallback();
     tab.listenerSetter.add(rootScope)('user_full_update', (userId) => {
-        if (userId === rootScope.myId.toUserId())
+        if(userId === rootScope.myId.toUserId())
             refreshFallback();
     });
 }

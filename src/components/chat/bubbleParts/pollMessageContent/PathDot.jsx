@@ -1,4 +1,4 @@
-import { mergeProps, onCleanup, onMount } from 'solid-js';
+import {mergeProps, onCleanup, onMount} from 'solid-js';
 const PathDot = (rawProps) => {
     const props = mergeProps({
         width: 160,
@@ -42,14 +42,14 @@ const PathDot = (rawProps) => {
     let dotPathRef;
     let animation;
     onMount(() => {
-        if (!dotPathRef)
+        if(!dotPathRef)
             return;
         // Open path: animate the dash from sitting at the start to sitting at the end
         // (i.e. shift by 100 - dotLength), so the dot stays fully visible the whole way.
         const travel = 100 - props.dotLength * 2;
         const from = props.reverse ? `${-travel}` : '0';
         const to = props.reverse ? '0' : `${-travel}`;
-        animation = dotPathRef.animate([{ strokeDashoffset: from }, { strokeDashoffset: to }], {
+        animation = dotPathRef.animate([{strokeDashoffset: from}, {strokeDashoffset: to}], {
             duration: props.duration * 1000,
             easing: 'ease-in',
             fill: 'forwards',

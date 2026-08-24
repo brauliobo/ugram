@@ -1,12 +1,12 @@
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import ButtonIcon from '@components/buttonIcon';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { getFullScreenElement } from '@helpers/dom/fullScreen';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { positionMenuTrigger } from '@helpers/positionMenu';
+import {getFullScreenElement} from '@helpers/dom/fullScreen';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {positionMenuTrigger} from '@helpers/positionMenu';
 import contextMenuController from '@helpers/contextMenuController';
 import Icon from '@components/icon';
-import { createPlaybackSpeedMenu, formatPlaybackSpeed, normalizePlaybackSpeed, PLAYBACK_SPEEDS } from '@components/playbackSpeedMenu';
+import {createPlaybackSpeedMenu, formatPlaybackSpeed, normalizePlaybackSpeed, PLAYBACK_SPEEDS} from '@components/playbackSpeedMenu';
 const geometricFontMap = {
     '0': 'geometric_digit_0',
     '1': 'geometric_digit_1',
@@ -32,8 +32,8 @@ function getAdjacentRate(value, amount) {
     return PLAYBACK_SPEEDS[nextIndex].value;
 }
 export function createPlaybackRateButton(props) {
-    const button = ButtonIcon(`mediaspeed_empty ${props.skin}__button`, { noRipple: true });
-    const selectedRate = { value: appMediaPlaybackController.playbackRate || 1 };
+    const button = ButtonIcon(`mediaspeed_empty ${props.skin}__button`, {noRipple: true});
+    const selectedRate = {value: appMediaPlaybackController.playbackRate || 1};
     let menuOpen = false;
     button.classList.add('btn-menu-toggle', 'playback-rate-button-menu');
     const updateButton = () => {
@@ -59,7 +59,7 @@ export function createPlaybackRateButton(props) {
         onClose: closeMenu
     });
     const finishClose = () => {
-        if (!menuOpen) {
+        if(!menuOpen) {
             return;
         }
         menuOpen = false;
@@ -69,14 +69,14 @@ export function createPlaybackRateButton(props) {
         props.onMenuToggle(false);
     };
     function closeMenu() {
-        if (!menuOpen) {
+        if(!menuOpen) {
             return;
         }
         contextMenuController.close();
         finishClose();
     }
     const openMenu = () => {
-        if (menuOpen) {
+        if(menuOpen) {
             closeMenu();
             return;
         }
@@ -84,7 +84,7 @@ export function createPlaybackRateButton(props) {
         const mountTarget = (fullScreenElement === null || fullScreenElement === void 0 ? void 0 : fullScreenElement.contains(button)) ? fullScreenElement : getOverlayRoot();
         mountTarget.append(menu.element);
         menu.element.classList.add('active');
-        positionMenuTrigger(button, menu.element, 'top-right', { top: 8, bottom: 8 });
+        positionMenuTrigger(button, menu.element, 'top-right', {top: 8, bottom: 8});
         menuOpen = true;
         menu.update();
         props.onMenuToggle(true);

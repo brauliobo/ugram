@@ -1,35 +1,35 @@
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import ripple from '@components/ripple';
-import { Spinner } from '@components/spinner';
-import { StickerPreview } from '@components/stickerPreview';
+import {Spinner} from '@components/spinner';
+import {StickerPreview} from '@components/stickerPreview';
 import PhotoTsx from '@components/wrappers/photoTsx';
 import VideoTsx from '@components/wrappers/videoTsx';
-import { animateValue } from '@helpers/animateValue';
-import { keepMe } from '@helpers/keepMe';
+import {animateValue} from '@helpers/animateValue';
+import {keepMe} from '@helpers/keepMe';
 import clamp from '@helpers/number/clamp';
 import formatNumber from '@helpers/number/formatNumber';
-import { createDelayed } from '@helpers/solid/createDelayed';
+import {createDelayed} from '@helpers/solid/createDelayed';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { requestRAF } from '@helpers/solid/requestRAF';
+import {requestRAF} from '@helpers/solid/requestRAF';
 import classNames from '@helpers/string/classNames';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createEffect, createMemo, createSignal, Match, onCleanup, onMount, Show, splitProps, Switch } from 'solid-js';
-import { unwrap } from 'solid-js/store';
-import { Transition } from 'solid-transition-group';
-import { InMessageCheckbox } from '../inMessageCheckbox';
-import { usePollMessageContentProps } from './context';
-import { AvatarGroup, GeoPreview } from './parts';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createEffect, createMemo, createSignal, Match, onCleanup, onMount, Show, splitProps, Switch} from 'solid-js';
+import {unwrap} from 'solid-js/store';
+import {Transition} from 'solid-transition-group';
+import {InMessageCheckbox} from '../inMessageCheckbox';
+import {usePollMessageContentProps} from './context';
+import {AvatarGroup, GeoPreview} from './parts';
 import PathDot from './PathDot';
-import { PollWebPageMedia } from './PollWebPageMedia';
+import {PollWebPageMedia} from './PollWebPageMedia';
 import styles from './styles.module.scss';
-import { dataPollViewerIdx, spinnerThickness } from './utils';
+import {dataPollViewerIdx, spinnerThickness} from './utils';
 keepMe(ripple);
 keepMe(dataPollViewerIdx);
 const progressTransitionTimeBase = 600; // ms
 const boxSize = 32;
 export const PollOption = (props) => {
     var _a, _b, _c;
-    const { TranslatableMessageTsx } = useHotReloadGuard();
+    const {TranslatableMessageTsx} = useHotReloadGuard();
     const contextProps = usePollMessageContentProps();
     let clickableAreaElement;
     const isShowingResult = createMemo(() => !!props.result);
@@ -50,7 +50,7 @@ export const PollOption = (props) => {
         });
     });
     createEffect(() => {
-        if (isShowingResult()) {
+        if(isShowingResult()) {
             // Reset after we don't show the result anymore
             onCleanup(() => {
                 setCanShowPercentage(false);
@@ -58,7 +58,7 @@ export const PollOption = (props) => {
         }
     });
     createEffect(() => {
-        if (!props.slowHighlighted || !clickableAreaElement)
+        if(!props.slowHighlighted || !clickableAreaElement)
             return;
         requestRAF(() => {
             clickableAreaElement.classList.add(styles.hoveredTransition, styles.hovered);
@@ -70,7 +70,7 @@ export const PollOption = (props) => {
             });
         });
     });
-    return (<div class={styles.pollOption} classList={{ [styles.hasMedia]: props.withMedia }} data-poll-option-idx={props.initialIdx}>
+    return (<div class={styles.pollOption} classList={{[styles.hasMedia]: props.withMedia}} data-poll-option-idx={props.initialIdx}>
       <div ref={clickableAreaElement} class={styles.clickableArea} classList={{
             [styles.pointerDisabled]: isShowingResult() && !props.voteRestricted,
             [styles.outgoing]: contextProps.isOutgoing,
@@ -98,7 +98,7 @@ export const PollOption = (props) => {
       <div class={styles.pollOptionSpacerFirst}></div>
       <div class={styles.labelRow}>
         <div class={styles.labelText}>
-          <TranslatableMessageTsx peerId={contextProps.peerId} textWithEntities={{ _: 'textWithEntities', text: props.text.text, entities: unwrap(props.text.entities) }} richTextOptions={{ middleware: createMiddleware().get(), loadPromises: unwrap(contextProps.loadPromises) }}/>
+          <TranslatableMessageTsx peerId={contextProps.peerId} textWithEntities={{_: 'textWithEntities', text: props.text.text, entities: unwrap(props.text.entities)}} richTextOptions={{middleware: createMiddleware().get(), loadPromises: unwrap(contextProps.loadPromises)}}/>
         </div>
         <Show when={isShowingResult() && props.result.voters}>
           <div class={styles.labelStats}>
@@ -138,7 +138,7 @@ export const PollOption = (props) => {
       </div>
       <Show when={props.withMedia}>
         <div class={styles.pollOptionSpacerLast}></div>
-        <Show when={props.webPage} keyed fallback={<div class={classNames(styles.pollOptionMedia, styles.stripped)} classList={{ [styles.clickable]: !!props.video || !!props.photo || !!props.sticker || !!props.geo }} use:dataPollViewerIdx={props.pollViewerPayload}>
+        <Show when={props.webPage} keyed fallback={<div class={classNames(styles.pollOptionMedia, styles.stripped)} classList={{[styles.clickable]: !!props.video || !!props.photo || !!props.sticker || !!props.geo}} use:dataPollViewerIdx={props.pollViewerPayload}>
               <Switch>
                 <Match when={props.photo}>
                   <PhotoTsx photo={props.photo} boxWidth={boxSize} boxHeight={boxSize} loadPromises={unwrap(contextProps.loadPromises)} autoDownloadSize={(_c = contextProps.autoDownload) === null || _c === void 0 ? void 0 : _c.photo} uploadingFileName={props.uploadingFileName}/>
@@ -176,7 +176,7 @@ const PollProgressLine = (inProps) => {
     const contextProps = usePollMessageContentProps();
     const [props, restProps] = splitProps(inProps, ['class', 'classList', 'progress', 'canAnimate', 'hasCorrectAnswer', 'correct']);
     const animatedProgress = useAnimatedValueFromZero(() => props.progress, () => props.canAnimate, (value, prevValue) => progressTransitionTimeBase * Math.abs(value - prevValue));
-    return (<div class={classNames(styles.labelProgress, props.class)} classList={Object.assign({ [styles.correct]: !contextProps.isOutgoing && props.hasCorrectAnswer && props.correct, [styles.wrong]: !contextProps.isOutgoing && props.hasCorrectAnswer && !props.correct }, props.classList)} {...restProps}>
+    return (<div class={classNames(styles.labelProgress, props.class)} classList={Object.assign({[styles.correct]: !contextProps.isOutgoing && props.hasCorrectAnswer && props.correct, [styles.wrong]: !contextProps.isOutgoing && props.hasCorrectAnswer && !props.correct}, props.classList)} {...restProps}>
       <div class={styles.labelProgressFill} style={{
             '--progress': animatedProgress()
         }}/>
@@ -194,11 +194,11 @@ const useAnimatedValueFromZero = (value, canAnimate, getDurationFromValue) => {
     let prevValue = 0;
     const [current, setCurrent] = createSignal(canAnimate() ? 0 : value());
     createEffect(() => {
-        if (!canAnimate()) {
+        if(!canAnimate()) {
             prevValue = value();
             return;
         }
-        if (value() === prevValue)
+        if(value() === prevValue)
             return;
         const duration = getDurationFromValue(value(), prevValue);
         const cancel = animateValue(prevValue, value(), duration, setCurrent, {

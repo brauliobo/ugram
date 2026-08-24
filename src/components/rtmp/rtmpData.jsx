@@ -1,17 +1,17 @@
-import { Show, createSignal } from 'solid-js';
+import {Show, createSignal} from 'solid-js';
 import '@components/rtmp/rtmpData.css';
-import { IconTsx } from '@components/iconTsx';
-import { Skeleton } from '@components/skeleton';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { toastNew } from '@components/toast';
+import {IconTsx} from '@components/iconTsx';
+import {Skeleton} from '@components/skeleton';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {toastNew} from '@components/toast';
 import classNames from '@helpers/string/classNames';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 const cnRtmpData = (className = '') => `rtmp-data${className}`;
 export const RtmpData = (props) => {
     const [keyVisible, setKeyVisible] = createSignal(false);
     const keyContent = () => {
-        if (keyVisible())
+        if(keyVisible())
             return props.key;
         return props.key.slice(0, 20).replace(/./g, '·');
     };

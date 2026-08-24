@@ -1,9 +1,9 @@
 import classNames from '@helpers/string/classNames';
 import Button from '@components/buttonTsx';
-import { StackedAvatarsTsx } from '@components/stackedAvatars';
-import { i18n } from '@lib/langPack';
+import {StackedAvatarsTsx} from '@components/stackedAvatars';
+import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { cnTopbarGroupCall } from '@components/chat/topbarGroupCall/topbarGroupCall.cn';
+import {cnTopbarGroupCall} from '@components/chat/topbarGroupCall/topbarGroupCall.cn';
 import '@components/chat/topbarGroupCall/topbarGroupCall.scss';
 const AVATAR_SIZE = 36;
 /**

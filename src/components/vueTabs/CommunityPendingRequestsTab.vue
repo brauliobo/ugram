@@ -1,27 +1,27 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { createCommunityPendingRequestsController } from '@components/vueTabs/communityManagementModel';
+import {createCommunityPendingRequestsController} from '@components/vueTabs/communityManagementModel';
 import styles from '@components/communities/communityManagement.module.scss';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    bridge: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    initialCommunity: { type: Object, required: false },
-    initialState: { type: Object, required: false },
-    confirmAll: { type: Function, required: false },
-    notify: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    bridge: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    initialCommunity: {type: Object, required: false},
+    initialState: {type: Object, required: false},
+    confirmAll: {type: Function, required: false},
+    notify: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -46,21 +46,21 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function notify(key) {
-    if (props.notify) {
+    if(props.notify) {
         props.notify(key);
         return;
     }
-    void import('@components/toast').then(({ toastNew }) => toastNew({
+    void import('@components/toast').then(({toastNew}) => toastNew({
         langPackKey: key,
         langPackArguments: key === 'Community.RequestsDeclined' || key === 'Community.RequestsAdded' ? [totalCount.value] : undefined
     }));
 }
 function confirmAll(reject, count) {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.confirmAll)
+        if(props.confirmAll)
             return props.confirmAll(reject, count);
         try {
-            const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
             yield confirmationPopup({
                 titleLangKey: reject ? 'Community.DeclineAllRequests' : 'Community.AddAllRequests',
                 descriptionLangKey: reject ? 'Community.DeclineAllRequestsConfirm' : 'Community.AddAllRequestsConfirm',
@@ -72,14 +72,14 @@ function confirmAll(reject, count) {
             });
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     });
 }
 function showError(error, request) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { showCommunityRequestError } = yield import('@components/communities/communityPendingRequest');
+        const {showCommunityRequestError} = yield import('@components/communities/communityPendingRequest');
         yield showCommunityRequestError({
             error,
             managers: props.tab.managers,
@@ -89,7 +89,7 @@ function showError(error, request) {
 }
 function renderRows() {
     rowCleanups.splice(0).forEach((cleanup) => cleanup());
-    if (!rowsHost.value || !controller.value)
+    if(!rowsHost.value || !controller.value)
         return;
     snapshot.value.visibleRequests.forEach((request) => {
         const target = document.createElement('div');
@@ -113,18 +113,18 @@ function openSettings() {
 }
 function onIntersect(entries) {
     var _a;
-    if (entries.some((entry) => entry.isIntersecting))
+    if(entries.some((entry) => entry.isIntersecting))
         void ((_a = controller.value) === null || _a === void 0 ? void 0 : _a.loadMore());
 }
 watch(() => snapshot.value.visibleRequests, () => __awaiter(void 0, void 0, void 0, function* () {
     yield nextTick();
     renderRows();
     updateScrollableClass();
-}), { deep: true });
+}), {deep: true});
 watch(() => { var _a, _b; return [(_a = snapshot.value.state) === null || _a === void 0 ? void 0 : _a.nextOffset, (_b = snapshot.value.state) === null || _b === void 0 ? void 0 : _b.loaded]; }, () => {
     var _a;
     observer === null || observer === void 0 ? void 0 : observer.disconnect();
-    if (!loadMoreSentinel.value || !((_a = snapshot.value.state) === null || _a === void 0 ? void 0 : _a.nextOffset) || !window.IntersectionObserver)
+    if(!loadMoreSentinel.value || !((_a = snapshot.value.state) === null || _a === void 0 ? void 0 : _a.nextOffset) || !window.IntersectionObserver)
         return;
     observer = new IntersectionObserver(onIntersect, {
         root: props.tab.scrollable.container,
@@ -138,7 +138,7 @@ i18nAdapter.subscribe(() => {
 onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     const nextController = createCommunityPendingRequestsController({
         communityId: props.payload.communityId,
-        managers: Object.assign(Object.assign({}, props.managers.appCommunitiesManager), { appChatsManager: props.managers.appChatsManager }),
+        managers: Object.assign(Object.assign({}, props.managers.appCommunitiesManager), {appChatsManager: props.managers.appChatsManager}),
         initialCommunity: props.initialCommunity,
         initialState: props.initialState,
         confirmAll,
@@ -154,7 +154,7 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     try {
         yield nextController.start();
     }
-    catch (_a) { }
+    catch(_a) { }
     renderRows();
     updateScrollableClass();
 }));
@@ -165,7 +165,8 @@ onBeforeUnmount(() => {
     props.tab.scrollable.container.classList.remove(styles.bulkActionsScrollable);
     (_a = controller.value) === null || _a === void 0 ? void 0 : _a.dispose();
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.community-pending-requests-tab(:class="styles.root" data-testid="community-pending-requests-tab" :data-ready="snapshot.state?.loaded ? 'true' : 'false'")

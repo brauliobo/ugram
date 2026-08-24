@@ -1,4 +1,4 @@
-import { createRenderEffect, createSignal, onCleanup, splitProps } from 'solid-js';
+import {createRenderEffect, createSignal, onCleanup, splitProps} from 'solid-js';
 import ripple from '@components/ripple';
 import classNames from '@helpers/string/classNames';
 import Passthrough from '@helpers/solid/passthrough';
@@ -9,7 +9,7 @@ export default function RippleElement(props) {
     const [rippleElement, setRippleElement] = createSignal();
     const el = document.createElement(local.component || 'div');
     createRenderEffect(() => {
-        if (!local.noRipple) {
+        if(!local.noRipple) {
             const ret = ripple(el, undefined, 'no');
             setRippleElement(ret.element);
             onCleanup(() => {

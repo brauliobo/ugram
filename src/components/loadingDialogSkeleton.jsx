@@ -1,4 +1,4 @@
-import { createSignal, onCleanup } from 'solid-js';
+import {createSignal, onCleanup} from 'solid-js';
 import styles from '@components/loadingDialogSkeleton.module.scss';
 function pseudoRandomRange(seed, min, max) {
     const x = Math.sin(seed * 10000 + 999999) * 10000;
@@ -23,10 +23,10 @@ const LoadingDialogSkeleton = (props) => {
       <div class={styles.Avatar}/>
       <div class={styles.Content}>
         <div class={styles.Title}>
-          <div class={styles.TitleLeft} style={{ '--width': (pseudoRandomRange(props.seed, 100, 120) | 0) + 'px' }}/>
-          <div class={styles.TitleRight} style={{ '--width': (pseudoRandomRange(props.seed, 20, 60) | 0) + 'px' }}/>
+          <div class={styles.TitleLeft} style={{'--width': (pseudoRandomRange(props.seed, 100, 120) | 0) + 'px'}}/>
+          <div class={styles.TitleRight} style={{'--width': (pseudoRandomRange(props.seed, 20, 60) | 0) + 'px'}}/>
         </div>
-        <div class={styles.Subtitle} style={{ '--width': (pseudoRandomRange(props.seed, 60, 200) | 0) + 'px' }}/>
+        <div class={styles.Subtitle} style={{'--width': (pseudoRandomRange(props.seed, 60, 200) | 0) + 'px'}}/>
       </div>
     </div>);
 };

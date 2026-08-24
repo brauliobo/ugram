@@ -1,10 +1,10 @@
-import { createEffect, createMemo, createSignal, For } from 'solid-js';
+import {createEffect, createMemo, createSignal, For} from 'solid-js';
 import clamp from '@helpers/number/clamp';
 import RangeSelector from '@components/rangeSelectorTsx';
 import classNames from '@helpers/string/classNames';
 export default function RangeStepsSelector(props) {
     const steps = createMemo(() => {
-        if (props.steps) {
+        if(props.steps) {
             return props.steps;
         }
         // const values = props.values ?? [];
@@ -20,11 +20,11 @@ export default function RangeStepsSelector(props) {
     const clampIndex = (index) => clamp(index, 0, maxIndex());
     const [index, setIndex] = createSignal(0);
     createEffect(() => {
-        if (props.index !== undefined) {
+        if(props.index !== undefined) {
             setIndex(clampIndex(props.index));
             return;
         }
-        if (props.indexByValue !== undefined) {
+        if(props.indexByValue !== undefined) {
             const valueIndex = steps().findIndex((step) => step[1] === props.indexByValue);
             setIndex(clampIndex(valueIndex));
             return;

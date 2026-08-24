@@ -1,17 +1,17 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSelector, createSignal, For, onCleanup, onMount } from 'solid-js';
-import { Portal } from 'solid-js/web';
-import { Transition } from 'solid-transition-group';
-import { animateValue, simpleEasing } from '@helpers/animateValue';
-import { keepMe } from '@helpers/keepMe';
+import {createEffect, createMemo, createSelector, createSignal, For, onCleanup, onMount} from 'solid-js';
+import {Portal} from 'solid-js/web';
+import {Transition} from 'solid-transition-group';
+import {animateValue, simpleEasing} from '@helpers/animateValue';
+import {keepMe} from '@helpers/keepMe';
 import ListenerSetter from '@helpers/listenerSetter';
 import ripple from '@components/ripple';
 import styles from '@components/sidebarLeft/tabs/passcodeLock/inlineSelect.module.scss';
@@ -29,7 +29,7 @@ const InlineSelect = (props) => {
         const listenerSetter = new ListenerSetter();
         listenerSetter.add(window)('resize', () => {
             var _a;
-            if (props.isOpen)
+            if(props.isOpen)
                 (_a = props.onClose) === null || _a === void 0 ? void 0 : _a.call(props);
         });
         onCleanup(() => {
@@ -39,7 +39,7 @@ const InlineSelect = (props) => {
     const onEnter = (el, done) => {
         const selectEl = el.firstElementChild;
         const selectOptionEl = selectEl.querySelector(`.${styles.selected}`);
-        if (!selectOptionEl || !selectEl) {
+        if(!selectOptionEl || !selectEl) {
             // done();
             return;
         }
@@ -52,18 +52,18 @@ const InlineSelect = (props) => {
         const x = valueRect.left + valueRect.width / 2;
         let y = valueRect.top + valueRect.height / 2 - distToOptionCenter;
         const isOverflowing = y + selectRect.height > window.innerHeight || y < 0;
-        if (isOverflowing) {
+        if(isOverflowing) {
             y +=
                 Math.max(0, -y) +
                     Math.min(0, window.innerHeight - (y + selectRect.height));
         }
         selectEl.style.setProperty('--x', '' + x);
         selectEl.style.setProperty('--y', '' + y);
-        selectEl.animate({ opacity: [0, 1] }, { duration: 120 }).finished.then(() => {
-            if (isOverflowing)
+        selectEl.animate({opacity: [0, 1]}, {duration: 120}).finished.then(() => {
+            if(isOverflowing)
                 done();
         });
-        if (isOverflowing)
+        if(isOverflowing)
             return;
         const maxDist = Math.max(optionTop, selectRect.height - optionBottom);
         const getPath = (dist) => `polygon(0% ${optionTop - dist}px, 100% ${optionTop - dist}px, 100% ${optionBottom + dist}px, 0px ${optionBottom + dist}px)`;
@@ -79,20 +79,20 @@ const InlineSelect = (props) => {
     };
     const onExit = (el, done) => __awaiter(void 0, void 0, void 0, function* () {
         const selectEl = el.firstElementChild;
-        yield selectEl.animate({ opacity: [1, 0] }, { duration: 120 }).finished;
+        yield selectEl.animate({opacity: [1, 0]}, {duration: 120}).finished;
         done();
     });
     const onMouseMove = (e) => {
         var _a;
         const toCheck = [props.parent, selectEl()];
-        if (!toCheck.every(Boolean))
+        if(!toCheck.every(Boolean))
             return;
         const isOutside = toCheck.every((el) => {
             const rect = el.getBoundingClientRect();
             const max = Math.max(rect.left - e.clientX, e.clientX - rect.right, rect.top - e.clientY, e.clientY - rect.bottom);
             return max > 100;
         });
-        if (isOutside) {
+        if(isOutside) {
             (_a = props.onClose) === null || _a === void 0 ? void 0 : _a.call(props);
         }
     };

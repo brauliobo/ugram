@@ -1,15 +1,15 @@
-<script setup>import { onBeforeUnmount, onMounted } from 'vue';
+<script setup>import {onBeforeUnmount, onMounted} from 'vue';
 import AppSelectPeers from '@components/appSelectPeers';
-import { setButtonLoader } from '@components/putPreloader';
+import {setButtonLoader} from '@components/putPreloader';
 import ButtonCorner from '@components/buttonCorner';
 import Button from '@components/button';
 import SettingSection from '@components/settingSection';
-import { i18n } from '@lib/langPack';
-import { collectAddMembersSelection, getAddMembersInitialSelection } from '@components/vueTabs/addMembersModel';
+import {i18n} from '@lib/langPack';
+import {collectAddMembersSelection, getAddMembersInitialSelection} from '@components/vueTabs/addMembersModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    selectorFactory: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    selectorFactory: {type: Function, required: false}
 });
 let selector;
 let nextButton;
@@ -17,7 +17,7 @@ let categoriesSection;
 function attachToPromise(promise) {
     const removeLoader = setButtonLoader(nextButton, 'arrow_next');
     promise.then((result) => {
-        if (result === false) {
+        if(result === false) {
             removeLoader();
             return;
         }
@@ -28,21 +28,21 @@ function attachToPromise(promise) {
 }
 function onNext() {
     var _a, _b;
-    const { peerIds, extras } = collectAddMembersSelection(selector.getSelected());
+    const {peerIds, extras} = collectAddMembersSelection(selector.getSelected());
     const result = (_b = (_a = props.payload).takeOut) === null || _b === void 0 ? void 0 : _b.call(_a, peerIds, extras);
-    if (props.payload.skippable && !(result instanceof Promise)) {
+    if(props.payload.skippable && !(result instanceof Promise)) {
         props.tab.close();
     }
-    else if (result instanceof Promise) {
+    else if(result instanceof Promise) {
         attachToPromise(result);
     }
-    else if (result === undefined) {
+    else if(result === undefined) {
         props.tab.close();
     }
 }
 function createCategories() {
     const categories = props.payload.extraCategories;
-    if (!(categories === null || categories === void 0 ? void 0 : categories.length))
+    if(!(categories === null || categories === void 0 ? void 0 : categories.length))
         return;
     const categoriesByKey = new Map(categories.map((category) => [category.key, category]));
     categoriesSection = new SettingSection({
@@ -64,7 +64,7 @@ function createCategories() {
     const add = selector.add.bind(selector);
     selector.add = (options) => {
         const category = typeof options.key === 'string' ? categoriesByKey.get(options.key) : undefined;
-        return add(Object.assign(Object.assign({}, options), { title: category ? i18n(category.text) : options.title, fallbackIcon: category ? category.icon : options.fallbackIcon }));
+        return add(Object.assign(Object.assign({}, options), {title: category ? i18n(category.text) : options.title, fallbackIcon: category ? category.icon : options.fallbackIcon}));
     };
     selector.scrollable.append(categoriesSection.container, selector.scrollable.container.lastElementChild);
 }
@@ -92,12 +92,12 @@ function createSelector() {
         design: isPrivacy ? 'round' : 'square',
         checkboxSide: isPrivacy ? 'right' : 'left'
     });
-    if (props.payload.limit) {
+    if(props.payload.limit) {
         const add = selector.add.bind(selector);
         selector.add = (options) => {
             var _a, _b;
             const selectedPeersCount = [...selector.selected].filter((key) => typeof key !== 'string').length;
-            if (typeof options.key !== 'string' &&
+            if(typeof options.key !== 'string' &&
                 !selector.selected.has(options.key) &&
                 selectedPeersCount >= props.payload.limit) {
                 (_b = (_a = props.payload).limitCallback) === null || _b === void 0 ? void 0 : _b.call(_a);
@@ -108,13 +108,13 @@ function createSelector() {
     }
     createCategories();
     const initialSelection = getAddMembersInitialSelection(props.payload);
-    if (initialSelection.length)
+    if(initialSelection.length)
         selector.addInitial(initialSelection);
 }
 onMounted(() => {
     var _a;
     props.tab.container.classList.add('add-members-container');
-    nextButton = ButtonCorner({ icon: 'arrow_next' });
+    nextButton = ButtonCorner({icon: 'arrow_next'});
     nextButton.dataset.testid = 'add-members-next';
     nextButton.addEventListener('click', onNext);
     props.tab.content.append(nextButton);
@@ -130,7 +130,8 @@ onBeforeUnmount(() => {
     nextButton === null || nextButton === void 0 ? void 0 : nextButton.removeEventListener('click', onNext);
     nextButton === null || nextButton === void 0 ? void 0 : nextButton.remove();
     props.tab.container.classList.remove('add-members-container');
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.add-members-tab(data-testid="add-members-tab")

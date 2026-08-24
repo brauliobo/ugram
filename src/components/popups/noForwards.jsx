@@ -1,5 +1,5 @@
 import showFeatureDetailsPopup from '@components/popups/featureDetails';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 export default function showNoForwardsPopup(onConfirm) {
     showFeatureDetailsPopup({
         title: i18n('DisableSharing'),

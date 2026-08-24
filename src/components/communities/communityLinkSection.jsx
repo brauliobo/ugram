@@ -1,9 +1,9 @@
-import { createMemo, Show } from 'solid-js';
+import {createMemo, Show} from 'solid-js';
 import Button from '@components/buttonTsx';
-import { CommunityDialogList } from '@components/communities/communityPeerDialogList';
+import {CommunityDialogList} from '@components/communities/communityPeerDialogList';
 import Row from '@components/rowTsx';
 import Section from '@components/section';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 export default function CommunityLinkSection(props) {
     const community = createMemo(() => {
         return props.communities.find((community) => {
@@ -13,7 +13,7 @@ export default function CommunityLinkSection(props) {
     const hide = () => !!(props.hideWhenLinkedCommunityMissing &&
         props.linkedCommunityId &&
         !community());
-    return (<Section ref={props.ref} classList={{ hide: hide() }} caption={props.hideCaptionWhenLinked && props.linkedCommunityId ?
+    return (<Section ref={props.ref} classList={{hide: hide()}} caption={props.hideCaptionWhenLinked && props.linkedCommunityId ?
             undefined :
             props.caption}>
       <Show when={props.linkedCommunityId} fallback={(<Row clickable={props.onAdd} role="button" tabIndex={0}>

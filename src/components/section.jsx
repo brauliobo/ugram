@@ -1,5 +1,5 @@
-import { splitProps } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {splitProps} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import classNames from '@helpers/string/classNames';
 const className = 'sidebar-left-section';
 const SectionContent = (props) => {

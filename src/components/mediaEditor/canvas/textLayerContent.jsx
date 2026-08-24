@@ -1,13 +1,13 @@
-import { ResizableContainer } from '@components/mediaEditor/canvas/resizableLayers';
-import { HistoryItem, useMediaEditorContext } from '@components/mediaEditor/context';
-import { fontInfoMap, getContrastColor } from '@components/mediaEditor/utils';
+import {ResizableContainer} from '@components/mediaEditor/canvas/resizableLayers';
+import {HistoryItem, useMediaEditorContext} from '@components/mediaEditor/context';
+import {fontInfoMap, getContrastColor} from '@components/mediaEditor/utils';
 import createElementFromMarkup from '@helpers/createElementFromMarkup';
 import track from '@helpers/solid/track';
-import { batch, createEffect, createMemo, on, onCleanup, onMount } from 'solid-js';
-import { modifyMutable, reconcile } from 'solid-js/store';
+import {batch, createEffect, createMemo, on, onCleanup, onMount} from 'solid-js';
+import {modifyMutable, reconcile} from 'solid-js/store';
 export default function TextLayerContent(props) {
-    const { editorState, mediaState, actions } = useMediaEditorContext();
-    if (!props.layer.textInfo)
+    const {editorState, mediaState, actions} = useMediaEditorContext();
+    if(!props.layer.textInfo)
         return;
     const onFocus = () => {
         batch(() => {
@@ -19,7 +19,7 @@ export default function TextLayerContent(props) {
     function deleteThisLayer() {
         const layers = mediaState.resizableLayers;
         const idx = layers.findIndex(layer => layer.id === props.layer.id);
-        if (idx < 0)
+        if(idx < 0)
             return;
         const deletedLayer = layers.splice(idx, 1)[0];
         deletedLayer.textRenderingInfo = undefined;
@@ -35,7 +35,7 @@ export default function TextLayerContent(props) {
     function updateBackground() {
         var _a;
         contentEditable.childNodes.forEach((childNode) => {
-            if (childNode instanceof HTMLDivElement && !childNode.hasAttributes()) {
+            if(childNode instanceof HTMLDivElement && !childNode.hasAttributes()) {
                 childNode.querySelectorAll('*').forEach((element) => {
                     const node = document.createTextNode(element.textContent);
                     element.replaceWith(node);
@@ -47,7 +47,7 @@ export default function TextLayerContent(props) {
                 childNode.replaceWith(div);
             }
         });
-        if (!contentEditable.textContent) {
+        if(!contentEditable.textContent) {
             contentEditable.innerHTML = '<div></div>';
             // Firefox cursor reset
             const child = contentEditable.children[0];
@@ -60,9 +60,9 @@ export default function TextLayerContent(props) {
         }
         // Firefox puts the cursor outside the inner divs and messes up everything
         const selection = contentEditable.ownerDocument.defaultView.getSelection();
-        if (selection.rangeCount > 0) {
+        if(selection.rangeCount > 0) {
             const range = selection.getRangeAt(0);
-            if (range.startContainer === contentEditable && range.startOffset === 0) {
+            if(range.startContainer === contentEditable && range.startOffset === 0) {
                 const innerDiv = contentEditable.children[0];
                 const innerDivRange = contentEditable.ownerDocument.createRange();
                 innerDivRange.selectNodeContents(innerDiv);
@@ -74,9 +74,9 @@ export default function TextLayerContent(props) {
         (_a = container.querySelector('.media-editor__text-layer-background')) === null || _a === void 0 ? void 0 : _a.remove();
         const lines = getLinesRenderingInfo(contentEditable, props.layer.textInfo.alignment);
         const path = createTextBackgroundPath(lines);
-        if (props.layer.textInfo.style === 'background')
+        if(props.layer.textInfo.style === 'background')
             updateBackgroundStyle(container, path.join(' '), props.layer.textInfo);
-        if (props.layer.textInfo.style === 'outline')
+        if(props.layer.textInfo.style === 'outline')
             updateOutlineStyle(container, contentEditable, props.layer.textInfo);
         props.layer.textRenderingInfo = {
             width: container.clientWidth,
@@ -98,20 +98,20 @@ export default function TextLayerContent(props) {
     });
     const isThisLayerSelected = createMemo(() => props.layer.id === editorState.selectedResizableLayer);
     onMount(() => {
-        if (isThisLayerSelected())
+        if(isThisLayerSelected())
             selectAll();
     });
     createEffect(() => {
-        if (isThisLayerSelected()) {
+        if(isThisLayerSelected()) {
             onCleanup(() => {
-                if (!contentEditable.innerText.trim()) {
+                if(!contentEditable.innerText.trim()) {
                     deleteThisLayer();
                 }
             });
         }
     });
     createEffect(on(() => (Object.assign({}, editorState.currentTextLayerInfo)), () => {
-        if (editorState.selectedResizableLayer !== props.layer.id)
+        if(editorState.selectedResizableLayer !== props.layer.id)
             return;
         modifyMutable(props.layer.textInfo, reconcile(editorState.currentTextLayerInfo));
     }));
@@ -123,13 +123,13 @@ export default function TextLayerContent(props) {
     let container;
     let contentEditable;
     const color = () => {
-        if (props.layer.textInfo.style === 'normal')
+        if(props.layer.textInfo.style === 'normal')
             return props.layer.textInfo.color;
         return getContrastColor(props.layer.textInfo.color);
     };
     const intialContent = (() => {
         const layerInfo = props.layer.textRenderingInfo;
-        if (!layerInfo)
+        if(!layerInfo)
             return <div>{/* {i18n('MediaEditor.TypeSomething')} */}</div>;
         return layerInfo.lines.map((line) => <div>{line.content}</div>);
     })();
@@ -155,10 +155,10 @@ function getLinesRenderingInfo(linesContainer, alignment) {
     return Array.from(linesContainer.children).map((_child) => {
         const child = _child;
         let offset = 0;
-        if (alignment === 'left') {
+        if(alignment === 'left') {
             offset = 0;
         }
-        else if (alignment === 'center') {
+        else if(alignment === 'center') {
             offset = (linesContainer.clientWidth - child.clientWidth) / 2;
         }
         else {
@@ -183,7 +183,7 @@ function createTextBackgroundPath(lines) {
     path.push('A', ...arcParams(rounding), first.right, rounding);
     let prevPosition = first;
     let prevY = first.height;
-    for (let i = 1; i < lines.length; i++) {
+    for(let i = 1; i < lines.length; i++) {
         const position = lines[i];
         const diffSign = position.right > prevPosition.right ? 1 : -1;
         const diff = Math.min(Math.abs((position.right - prevPosition.right) / 2), rounding) * diffSign;
@@ -201,7 +201,7 @@ function createTextBackgroundPath(lines) {
     path.push('A', ...arcParams(rounding), prevPosition.left, prevY - rounding);
     const last = lines[lines.length - 1];
     prevY -= last.height;
-    for (let i = lines.length - 2; i >= 0; i--) {
+    for(let i = lines.length - 2; i >= 0; i--) {
         const position = lines[i];
         const diffSign = position.left > prevPosition.left ? 1 : -1;
         const diff = Math.min(Math.abs((position.left - prevPosition.left) / 2), rounding) * diffSign;
@@ -252,7 +252,7 @@ function updateOutlineStyle(container, contentEditable, info) {
     bgDiv.innerHTML = contentEditable.innerHTML;
     container.prepend(bgDiv);
     Array.from(bgDiv.children).forEach((line) => {
-        if (line instanceof HTMLDivElement)
+        if(line instanceof HTMLDivElement)
             updateSvg(line);
     });
 }

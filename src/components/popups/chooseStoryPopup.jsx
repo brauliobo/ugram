@@ -2,10 +2,10 @@ import PopupElement from '.';
 import safeAssign from '@helpers/object/safeAssign';
 import Scrollable from '@components/scrollable';
 import ListenerSetter from '@helpers/listenerSetter';
-import { StoriesProfileList } from '@components/stories/profileList';
-import { createEffect, createRoot, on } from 'solid-js';
-import { getFirstChild } from '@solid-primitives/refs';
-import { i18n } from '@lib/langPack';
+import {StoriesProfileList} from '@components/stories/profileList';
+import {createEffect, createRoot, on} from 'solid-js';
+import {getFirstChild} from '@solid-primitives/refs';
+import {i18n} from '@lib/langPack';
 import replaceContent from '@helpers/dom/replaceContent';
 import styles from '@components/popups/chooseStoryPopup.module.scss';
 export default class PopupChooseStory extends PopupElement {
@@ -35,7 +35,7 @@ export default class PopupChooseStory extends PopupElement {
         });
         this.finished = false;
         this.addEventListener('close', () => {
-            if (!this.finished) {
+            if(!this.finished) {
                 this.dispatchEvent('finish', null);
             }
         });
@@ -49,7 +49,7 @@ export default class PopupChooseStory extends PopupElement {
         this.addEventListener('closeAfterTimeout', () => listenerSetter.removeAll());
         createRoot((dispose) => {
             this.addEventListener('closeAfterTimeout', dispose);
-            const { render, state, selection, actions } = StoriesProfileList({
+            const {render, state, selection, actions} = StoriesProfileList({
                 peerId: this.peerId,
                 archive: true,
                 scrollable,
@@ -58,7 +58,7 @@ export default class PopupChooseStory extends PopupElement {
                 forPicker: true
             });
             const el = getFirstChild(render, (v) => v instanceof Element);
-            if (el)
+            if(el)
                 scrollable.append(el);
             actions.load();
             selection.toggleSelection(true, true);
@@ -66,12 +66,12 @@ export default class PopupChooseStory extends PopupElement {
             const originalIds = new Set();
             createEffect(on(() => { var _a; return (_a = state.peer) === null || _a === void 0 ? void 0 : _a.stories; }, (stories) => {
                 var _a;
-                if (!stories)
+                if(!stories)
                     return;
-                for (const story of stories) {
-                    if (story._ === 'storyItem' && ((_a = story.albums) === null || _a === void 0 ? void 0 : _a.includes(this.albumId)) && !originalIds.has(story.id)) {
+                for(const story of stories) {
+                    if(story._ === 'storyItem' && ((_a = story.albums) === null || _a === void 0 ? void 0 : _a.includes(this.albumId)) && !originalIds.has(story.id)) {
                         originalIds.add(story.id);
-                        if (!selection.isMidSelected(this.peerId, story.id)) {
+                        if(!selection.isMidSelected(this.peerId, story.id)) {
                             selection.toggleMid(this.peerId, story.id);
                         }
                     }
@@ -85,20 +85,20 @@ export default class PopupChooseStory extends PopupElement {
                 const current = currentMids ? new Set(currentMids) : new Set();
                 const added = [];
                 const removed = [];
-                for (const id of current) {
-                    if (!originalIds.has(id))
+                for(const id of current) {
+                    if(!originalIds.has(id))
                         added.push(id);
                 }
-                for (const id of originalIds) {
-                    if (!current.has(id))
+                for(const id of originalIds) {
+                    if(!current.has(id))
                         removed.push(id);
                 }
-                return { added, removed };
+                return {added, removed};
             };
             createEffect(on(selection.count, () => {
-                const { added, removed } = this.getResult();
+                const {added, removed} = this.getResult();
                 const changed = added.length || removed.length;
-                if (confirmButton.element) {
+                if(confirmButton.element) {
                     replaceContent(confirmButton.element, i18n('Confirm'));
                     confirmButton.element.toggleAttribute('disabled', changed === 0 && !originalIds.size);
                 }

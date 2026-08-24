@@ -1,21 +1,21 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import PopupElement, { createPopup, PopupContext } from '@components/popups/indexTsx';
-import { ChatType } from '@components/chat/chatType';
-import { createSignal, For, createResource, createEffect, onCleanup, createMemo, untrack, useContext } from 'solid-js';
+import PopupElement, {createPopup, PopupContext} from '@components/popups/indexTsx';
+import {ChatType} from '@components/chat/chatType';
+import {createSignal, For, createResource, createEffect, onCleanup, createMemo, untrack, useContext} from 'solid-js';
 import Section from '@components/section';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { TransitionGroup } from '@helpers/solid/transitionGroup';
+import {TransitionGroup} from '@helpers/solid/transitionGroup';
 import TransitionSlider from '@components/transition';
-import { i18n } from '@lib/langPack';
-import { toastNew } from '@components/toast';
+import {i18n} from '@lib/langPack';
+import {toastNew} from '@components/toast';
 import Icon from '@components/icon';
 import rootScope from '@lib/rootScope';
 import preloadAnimatedEmojiSticker from '@helpers/preloadAnimatedEmojiSticker';
@@ -30,22 +30,22 @@ const STICKER_EMOJI = '👮‍♀️';
 const getTerminalState = (result) => {
     const hasReported = result._ === 'channels.sponsoredMessageReportResultReported' || result._ === 'reportResultReported';
     const hasHidden = result._ === 'channels.sponsoredMessageReportResultAdsHidden';
-    return hasReported || hasHidden ? { hasReported } : undefined;
+    return hasReported || hasHidden ? {hasReported} : undefined;
 };
 export default function showReportAdPopup(type, report, onAdHide, onError, initial) {
     var _a;
     preloadAnimatedEmojiSticker(STICKER_EMOJI);
     const finishReport = (hasReported) => {
         onAdHide === null || onAdHide === void 0 ? void 0 : onAdHide();
-        toastNew({ langPackKey: type === 'ad' ? (hasReported ? 'Ads.Reported' : 'AdHidden') : 'Reported2' });
+        toastNew({langPackKey: type === 'ad' ? (hasReported ? 'Ads.Reported' : 'AdHidden') : 'Reported2'});
     };
     // * returns whether the popup should hide, and toasts otherwise
     const handleError = (err, option, text) => {
         console.error('report error', err);
-        if (onError === null || onError === void 0 ? void 0 : onError(err, option, text)) {
+        if(onError === null || onError === void 0 ? void 0 : onError(err, option, text)) {
             return true;
         }
-        toastNew({ langPackKey: 'Error.AnError' });
+        toastNew({langPackKey: 'Error.AnError'});
         return false;
     };
     function Inner(props) {
@@ -54,9 +54,9 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
         const [sections, setSections] = createSignal([]);
         const [activeSection, setActiveSection] = createSignal();
         function renderSection(result, prevText) {
-            const [option, setOption] = createSignal(undefined, { equals: false });
+            const [option, setOption] = createSignal(undefined, {equals: false});
             const [data] = createResource(() => { var _a; return (_a = option()) === null || _a === void 0 ? void 0 : _a.option; }, (option) => report(option).catch((err) => {
-                if (handleError(err, option)) {
+                if(handleError(err, option)) {
                     context.hide();
                 }
                 setOption(); // reset for another click
@@ -68,18 +68,18 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
             };
             createEffect(() => {
                 const _data = data();
-                if (!_data) {
+                if(!_data) {
                     return;
                 }
                 const terminal = getTerminalState(_data);
-                if (terminal) {
+                if(terminal) {
                     onReport(terminal.hasReported);
                     return;
                 }
                 const rendered = renderSection(_data, untrack(option).text);
                 const middleware = createMiddleware().get();
                 rendered.readyPromise.then(() => {
-                    if (!middleware())
+                    if(!middleware())
                         return;
                     setSections((sections) => [
                         ...sections,
@@ -91,13 +91,13 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
             const [transition, setTransition] = createSignal(false);
             let timeout;
             const onTransition = (e) => {
-                if (e.target !== container) {
+                if(e.target !== container) {
                     return;
                 }
                 const isStart = e.type === 'transitionstart';
                 setTransition(isStart);
                 clearTimeout(timeout);
-                if (isStart) { // * fix
+                if(isStart) { // * fix
                     timeout = window.setTimeout(() => {
                         setTransition(false);
                     }, 300);
@@ -107,7 +107,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
             let stickerDiv, inputField, sendButton;
             let readyPromise = Promise.resolve();
             const isComment = result._ === 'reportResultAddComment';
-            if (isComment) {
+            if(isComment) {
                 stickerDiv = document.createElement('div');
                 const size = 130;
                 readyPromise = wrapStickerEmoji({
@@ -116,7 +116,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
                     width: size,
                     height: size,
                     middleware: createMiddleware().get()
-                }).then(({ render }) => render);
+                }).then(({render}) => render);
                 inputField = new InputField({
                     label: 'ReportHint',
                     maxLength: 512,
@@ -146,13 +146,13 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
                 }}
         </For>);
             (<Section ref={container} name={'title' in result ? wrapEmojiText(result.title) : undefined} caption={type === 'ad' ? 'ReportAdLearnMore' : (isComment ? 'ReportInfo' : undefined)} captionRef={(ref) => caption = ref} class="popup-report-ad-tab tabs-tab" noShadow noDelimiter onTransitionStart={onTransition} onTransitionEnd={onTransition}>
-          <div class={classNames('popup-report-ad-tab-options')} style={{ height: (activeHeight() || maxHeight()) + 'px' }}>
+          <div class={classNames('popup-report-ad-tab-options')} style={{height: (activeHeight() || maxHeight()) + 'px'}}>
             {inner}
           </div>
         </Section>);
             transitions.set(container, transition);
             onCleanup(() => transitions.delete(container));
-            if (isComment) {
+            if(isComment) {
                 const [disabled, setDisabled] = createSignal(false);
                 (<Button ref={sendButton} disabled={disabled()} class="btn-primary btn-color-primary popup-report-ad-send-button" text="Report2Send" onClick={() => __awaiter(this, void 0, void 0, function* () {
                         setDisabled(true);
@@ -161,8 +161,8 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
                             yield report(result.option, inputField.value);
                             onReport(true);
                         }
-                        catch (err) {
-                            if (handleError(err, result.option, inputField.value)) {
+                        catch(err) {
+                            if(handleError(err, result.option, inputField.value)) {
                                 context.hide();
                                 return;
                             }
@@ -179,7 +179,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
                 caption.classList.add('popup-report-ad-comment-caption');
                 caption.after(sendButton);
             }
-            return { container, transition, maxHeight, prevText, readyPromise, isComment };
+            return {container, transition, maxHeight, prevText, readyPromise, isComment};
         }
         setSections([
             renderSection(props.reportResult)
@@ -188,14 +188,14 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
             const _sections = sections();
             transition(_sections.length - 1);
             headerTransition(_sections.length === 1 ? 0 : 1);
-            if (!untrack(activeSection)) {
+            if(!untrack(activeSection)) {
                 setActiveSection(_sections[_sections.length - 1]);
             }
         });
         let container;
         const body = (<div ref={container} class="popup-report-ad-tabs tabs-container">
         <TransitionGroup transitions={transitions}>
-          {sections().map(({ container }) => container)}
+          {sections().map(({container}) => container)}
         </TransitionGroup>
       </div>);
         const transition = TransitionSlider({
@@ -242,7 +242,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
     report((_a = initial === null || initial === void 0 ? void 0 : initial.option) !== null && _a !== void 0 ? _a : new Uint8Array, initial === null || initial === void 0 ? void 0 : initial.text).then((reportResult) => {
         // * a seeded first request can complete the report right away
         const terminal = getTerminalState(reportResult);
-        if (terminal) {
+        if(terminal) {
             finishReport(terminal.hasReported);
             return;
         }
@@ -263,12 +263,12 @@ export function showMessageReport(peerId, mids, onFinish) {
 export function showPeerReport(peerId) {
     let selecting = false;
     showReportAdPopup('peer', (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, [], option, text), undefined, (err, option, text) => {
-        if ((err === null || err === void 0 ? void 0 : err.type) !== 'MESSAGE_ID_REQUIRED') {
+        if((err === null || err === void 0 ? void 0 : err.type) !== 'MESSAGE_ID_REQUIRED') {
             return false;
         }
         // * the server wants specific messages for this report option,
         // * ask the user to select them like tdesktop does
-        if (!selecting) {
+        if(!selecting) {
             selecting = true;
             selectMessagesToReport(peerId, option, text);
         }
@@ -279,17 +279,17 @@ export function showPeerReport(peerId) {
 // * with the selected messages and the previously chosen option, the server
 // * resumes the flow from there (comment step, next options or reported)
 export function showSelectedMessagesReport(peerId, mids, option, text, onFinish) {
-    showReportAdPopup('peer', (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, mids, option, text), onFinish, undefined, { option, text });
+    showReportAdPopup('peer', (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, mids, option, text), onFinish, undefined, {option, text});
 }
 function selectMessagesToReport(peerId, option, text) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: appImManager } = yield import('@lib/appImManager');
+        const {default: appImManager} = yield import('@lib/appImManager');
         const chat = appImManager.chat;
-        if ((chat === null || chat === void 0 ? void 0 : chat.peerId) !== peerId || chat.type !== ChatType.Chat) {
+        if((chat === null || chat === void 0 ? void 0 : chat.peerId) !== peerId || chat.type !== ChatType.Chat) {
             return;
         }
-        chat.selection.enterReportSelection({ option, text });
-        toastNew({ langPackKey: 'Report2SelectMessages' });
+        chat.selection.enterReportSelection({option, text});
+        toastNew({langPackKey: 'Report2SelectMessages'});
     });
 }
 export function showStoryReport(peerId, ids, onFinish) {

@@ -1,19 +1,19 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createResource, on } from 'solid-js';
+import {createEffect, createMemo, createResource, on} from 'solid-js';
 import CommunityLinkSection from '@components/communities/communityLinkSection';
 import confirmationPopup from '@components/confirmationPopup';
-import { AppAddGroupToCommunityTab } from '@components/solidJsTabs/tabs';
-import { toastNew } from '@components/toast';
+import {AppAddGroupToCommunityTab} from '@components/solidJsTabs/tabs';
+import {toastNew} from '@components/toast';
 import appDialogsManager from '@lib/appDialogsManager';
-import { useUser } from '@stores/peers';
+import {useUser} from '@stores/peers';
 export default function EditBotCommunitySection(props) {
     const botId = props.peerId.toUserId();
     const storedUser = useUser(() => botId);
@@ -39,12 +39,12 @@ export default function EditBotCommunitySection(props) {
         return props.tab.managers.appCommunitiesManager
             .getJoinedCommunities(true)
             .catch(() => []);
-    }, { initialValue: props.initialCommunities });
+    }, {initialValue: props.initialCommunities});
     const currentCommunities = createMemo(() => {
         return communities() || props.initialCommunities;
     });
     createEffect(on(linkedCommunityId, (communityId) => {
-        if (communityId) {
+        if(communityId) {
             void Promise.resolve(props.tab.managers.appProfileManager
                 .getChatFull(communityId))
                 .catch(() => undefined);
@@ -62,7 +62,7 @@ export default function EditBotCommunitySection(props) {
                 }
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         try {
@@ -71,16 +71,16 @@ export default function EditBotCommunitySection(props) {
                 peerId: props.peerId,
                 action: 'deleted'
             });
-            toastNew({ langPackKey: 'Community.BotRemoved' });
+            toastNew({langPackKey: 'Community.BotRemoved'});
         }
-        catch (error) {
+        catch(error) {
             console.error('remove bot from community error', error);
-            toastNew({ langPackKey: 'Error.AnError' });
+            toastNew({langPackKey: 'Error.AnError'});
         }
     });
     return (<CommunityLinkSection linkedCommunityId={linkedCommunityId()} communities={currentCommunities()} middleware={props.tab.middlewareHelper.get()} caption="Community.BotDescription" hideCaptionWhenLinked hideWhenLinkedCommunityMissing addIcon="adduser" addText="Community.AddBot" removeText="Community.RemoveBot" onAdd={() => {
             props.tab.slider.createTab(AppAddGroupToCommunityTab)
-                .open({ peerId: props.peerId });
+                .open({peerId: props.peerId});
         }} onOpenCommunity={(communityId) => {
             void appDialogsManager.toggleForumTabByPeerId(communityId.toPeerId(true), true, false);
         }} onRemove={remove}/>);

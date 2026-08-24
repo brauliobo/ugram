@@ -1,5 +1,5 @@
 import PopupElement from '@components/popups';
-import { mountVue } from '@/vue';
+import {mountVue} from '@/vue';
 import CallSettingsPopup from '@/vue/call/CallSettingsPopup.vue';
 import '@components/call/settingsPopup.scss';
 class CallSettingsPopupBoundary extends PopupElement {

@@ -1,5 +1,5 @@
-import { Show, splitProps } from 'solid-js';
-import { Transition } from 'solid-transition-group';
+import {Show, splitProps} from 'solid-js';
+import {Transition} from 'solid-transition-group';
 import classNames from '@helpers/string/classNames';
 import '@components/skeleton/skeleton.scss';
 export const Skeleton = (props) => {

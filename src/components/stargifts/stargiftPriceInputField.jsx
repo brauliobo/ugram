@@ -1,11 +1,11 @@
 import InputField from '@components/inputField';
 import currencyStarIcon from '@components/currencyStarIcon';
 import Icon from '@components/icon';
-import { useAppConfig } from '@stores/appState';
-import { createEffect, on } from 'solid-js';
+import {useAppConfig} from '@stores/appState';
+import {createEffect, on} from 'solid-js';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import { InputFieldTsx } from '@components/inputFieldTsx';
-import { fastRaf } from '@helpers/schedulers';
+import {InputFieldTsx} from '@components/inputFieldTsx';
+import {fastRaf} from '@helpers/schedulers';
 import styles from '@components/stargifts/stargiftPriceInputField.module.scss';
 export class StarGiftPriceInputFieldClass extends InputField {
     constructor(options) {
@@ -20,7 +20,7 @@ export class StarGiftPriceInputFieldClass extends InputField {
         this.setApproxText('≈$0.00');
     }
     setIcon(icon) {
-        if (icon === 'ton') {
+        if(icon === 'ton') {
             this.icon.replaceChildren(Icon('ton'));
         }
         else {
@@ -35,7 +35,7 @@ export function StarGiftPriceInputField(props) {
     const appConfig = useAppConfig();
     let inputRef;
     createEffect(on(() => [props.ton, props.value], ([ton, valueStr]) => {
-        if (ton) {
+        if(ton) {
             const float = Number(valueStr);
             const usd = appConfig.ton_usd_rate * float;
             inputRef.setApproxText(`≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`);
@@ -46,10 +46,10 @@ export function StarGiftPriceInputField(props) {
         inputRef.setApproxText(`≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`);
     }));
     createEffect(on(() => props.ton, (ton, prev) => {
-        if (!inputRef)
+        if(!inputRef)
             return;
         inputRef.setIcon(ton ? 'ton' : 'stars');
-        if (prev !== undefined) {
+        if(prev !== undefined) {
             props.onValueChange('');
             fastRaf(() => {
                 inputRef.input.focus();
@@ -59,12 +59,12 @@ export function StarGiftPriceInputField(props) {
     return (<InputFieldTsx InputFieldClass={StarGiftPriceInputFieldClass} value={props.value} class={props.class} plainText onRawInput={(value) => {
             let cleanValue = value.replace(/,/g, '.');
             const parts = cleanValue.split('.');
-            if (parts.length > 2)
+            if(parts.length > 2)
                 cleanValue = parts[0] + '.' + parts.slice(1).join('');
             cleanValue = cleanValue.replace(/[^0-9.]/g, '');
-            if (!props.ton)
+            if(!props.ton)
                 cleanValue = cleanValue.replace(/\./g, '');
-            if (value !== cleanValue) {
+            if(value !== cleanValue) {
                 inputRef.setValueSilently(cleanValue);
             }
             props.onValueChange(cleanValue);

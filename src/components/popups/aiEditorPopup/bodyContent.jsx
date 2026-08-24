@@ -1,49 +1,49 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { SEND_WHEN_ONLINE_TIMESTAMP } from '@appManagers/constants';
-import { AutoHeight } from '@components/autoHeight';
+import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
+import {AutoHeight} from '@components/autoHeight';
 import Button from '@components/buttonTsx';
 import SelectedEffect from '@components/chat/selectedEffect';
 import SendContextMenu from '@components/chat/sendContextMenu';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
 import Scrollable from '@components/scrollable2';
 import Space from '@components/space';
 import debounce from '@helpers/schedulers/debounce';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { useObserveResize } from '@hooks/useObserveResize';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {useObserveResize} from '@hooks/useObserveResize';
 import rootScope from '@lib/rootScope';
-import { createSignal, Match, onMount, Show, Switch } from 'solid-js';
-import { Transition } from 'solid-transition-group';
+import {createSignal, Match, onMount, Show, Switch} from 'solid-js';
+import {Transition} from 'solid-transition-group';
 import styles from './bodyContent.module.scss';
-import { useAiEditorPopupContext } from './context';
-import { FixTab } from './fixTab';
-import { Tabs, useIsAppearing } from './parts';
-import { StyleTab } from './styleTab';
-import { TranslateTab } from './translateTab';
+import {useAiEditorPopupContext} from './context';
+import {FixTab} from './fixTab';
+import {Tabs, useIsAppearing} from './parts';
+import {StyleTab} from './styleTab';
+import {TranslateTab} from './translateTab';
 var TabKey;
-(function (TabKey) {
-    TabKey[TabKey["Translate"] = 0] = "Translate";
-    TabKey[TabKey["Style"] = 1] = "Style";
-    TabKey[TabKey["Fix"] = 2] = "Fix";
+(function(TabKey) {
+    TabKey[TabKey['Translate'] = 0] = 'Translate';
+    TabKey[TabKey['Style'] = 1] = 'Style';
+    TabKey[TabKey['Fix'] = 2] = 'Fix';
 })(TabKey || (TabKey = {}));
 ;
 export const AiEditorPopupBodyContent = () => {
-    const { peerId, isScheduled, onApply, onSend, canSendWhenOnline, resultTextSignal: [resultText] } = useAiEditorPopupContext();
+    const {peerId, isScheduled, onApply, onSend, canSendWhenOnline, resultTextSignal: [resultText]} = useAiEditorPopupContext();
     const [effect, setEffect] = createSignal();
     const sendResult = (options) => {
         const text = resultText();
-        if (!text)
+        if(!text)
             return;
-        onSend(text, Object.assign(Object.assign({}, options), { effect: effect() }));
+        onSend(text, Object.assign(Object.assign({}, options), {effect: effect()}));
     };
     const openScheduleAndSend = () => __awaiter(void 0, void 0, void 0, function* () {
         showScheduleSendingPopup({
@@ -55,10 +55,10 @@ export const AiEditorPopupBodyContent = () => {
         });
     });
     const handleSendClick = () => {
-        if (!resultText())
+        if(!resultText())
             return;
         // In a scheduled-messages chat, sending must always go through the schedule popup
-        if (isScheduled) {
+        if(isScheduled) {
             openScheduleAndSend();
             return;
         }
@@ -76,9 +76,9 @@ export const AiEditorPopupBodyContent = () => {
     useObserveResize(scrollableEl, updateScrollable);
     return (<div class={styles.bodyContent}>
       <Tabs items={[
-            { label: 'Translate', icon: 'premium_translate', key: TabKey.Translate },
-            { label: 'AiEditor.Style', icon: 'edit_stars', key: TabKey.Style },
-            { label: 'AiEditor.Fix', icon: 'search_check', key: TabKey.Fix }
+            {label: 'Translate', icon: 'premium_translate', key: TabKey.Translate},
+            {label: 'AiEditor.Style', icon: 'edit_stars', key: TabKey.Style},
+            {label: 'AiEditor.Fix', icon: 'search_check', key: TabKey.Fix}
         ]} activeKey={activeTab()} onTabChange={setActiveTab}/>
       <Space amount='0.5rem'/>
       <Scrollable ref={setScrollableEl} class={styles.scrollable} relative withBorders='both' contextRef={(value) => void (scrollableContextRef = value)}>
@@ -112,7 +112,7 @@ export const AiEditorPopupBodyContent = () => {
       <Space amount='0.5rem'/>
       <div class={styles.footerButtons}>
         <Button class={styles.applyButton} primaryFilled disabled={!resultText()} onClick={() => {
-            if (!resultText())
+            if(!resultText())
                 return;
             onApply(resultText());
         }}>
@@ -123,12 +123,12 @@ export const AiEditorPopupBodyContent = () => {
             let sendButton;
             const withEffects = () => peerId.isUser() && peerId !== rootScope.myId;
             // The send context menu is not available in a scheduled-messages chat
-            if (!isScheduled) {
+            if(!isScheduled) {
                 onMount(() => {
                     const sendMenu = new SendContextMenu({
-                        onSilentClick: () => sendResult({ silent: true }),
+                        onSilentClick: () => sendResult({silent: true}),
                         onScheduleClick: openScheduleAndSend,
-                        onSendWhenOnlineClick: () => sendResult({ scheduleDate: SEND_WHEN_ONLINE_TIMESTAMP }),
+                        onSendWhenOnlineClick: () => sendResult({scheduleDate: SEND_WHEN_ONLINE_TIMESTAMP}),
                         onOpen: () => !!resultText(),
                         openSide: 'top-left',
                         onContextElement: sendButton,
@@ -139,7 +139,7 @@ export const AiEditorPopupBodyContent = () => {
                         effect,
                         onEffect: setEffect
                     });
-                    sendMenu.setPeerParams({ peerId, isPaid: false });
+                    sendMenu.setPeerParams({peerId, isPaid: false});
                 });
             }
             return (

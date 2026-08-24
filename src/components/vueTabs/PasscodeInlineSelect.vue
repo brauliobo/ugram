@@ -1,49 +1,49 @@
-<script setup>import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { animateValue, simpleEasing } from '@helpers/animateValue';
-import { getIconContent } from '@components/icon';
+<script setup>import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {animateValue, simpleEasing} from '@helpers/animateValue';
+import {getIconContent} from '@components/icon';
 import styles from '@components/sidebarLeft/tabs/passcodeLock/inlineSelect.module.scss';
 const props = defineProps({
-    isOpen: { type: Boolean, required: true },
-    value: { type: Number, required: true },
-    options: { type: Array, required: true },
-    parent: { type: Object, required: false }
+    isOpen: {type: Boolean, required: true},
+    value: {type: Number, required: true},
+    options: {type: Array, required: true},
+    parent: {type: Object, required: false}
 });
-const emit = defineEmits(["close", "change"]);
+const emit = defineEmits(['close', 'change']);
 const valueHost = ref();
 const selectHost = ref();
 const onResize = () => {
-    if (props.isOpen)
+    if(props.isOpen)
         emit('close');
 };
 function position() {
-    if (!valueHost.value || !selectHost.value)
+    if(!valueHost.value || !selectHost.value)
         return;
     const valueRect = valueHost.value.getBoundingClientRect();
     const selectRect = selectHost.value.getBoundingClientRect();
     const option = selectHost.value.querySelector('.' + styles.selected);
-    if (!option)
+    if(!option)
         return;
     const optionRect = option.getBoundingClientRect();
     const optionTop = optionRect.top - selectRect.top;
     const optionBottom = optionTop + optionRect.height;
     let y = valueRect.top + valueRect.height / 2 - optionTop - optionRect.height / 2;
     const overflow = y + selectRect.height > window.innerHeight || y < 0;
-    if (overflow)
+    if(overflow)
         y += Math.max(0, -y) + Math.min(0, window.innerHeight - (y + selectRect.height));
     selectHost.value.style.setProperty('--x', String(valueRect.left + valueRect.width / 2));
     selectHost.value.style.setProperty('--y', String(y));
-    selectHost.value.animate({ opacity: [0, 1] }, { duration: 120 });
-    if (overflow)
+    selectHost.value.animate({opacity: [0, 1]}, {duration: 120});
+    if(overflow)
         return;
     const maxDist = Math.max(optionTop, selectRect.height - optionBottom);
     animateValue(0, maxDist, 400, (distance) => {
         var _a;
         (_a = selectHost.value) === null || _a === void 0 ? void 0 : _a.style.setProperty('clip-path', `polygon(0% ${optionTop - distance}px, 100% ${optionTop - distance}px, 100% ${optionBottom + distance}px, 0px ${optionBottom + distance}px)`);
-    }, { easing: simpleEasing, onEnd: () => { var _a; return (_a = selectHost.value) === null || _a === void 0 ? void 0 : _a.style.removeProperty('clip-path'); } });
+    }, {easing: simpleEasing, onEnd: () => { var _a; return (_a = selectHost.value) === null || _a === void 0 ? void 0 : _a.style.removeProperty('clip-path'); }});
 }
 function isOutside(event) {
     const elements = [props.parent, selectHost.value].filter(Boolean);
-    if (!elements.length)
+    if(!elements.length)
         return false;
     return elements.every((element) => {
         const rect = element.getBoundingClientRect();
@@ -51,11 +51,12 @@ function isOutside(event) {
     });
 }
 watch(() => props.isOpen, (open) => {
-    if (open)
+    if(open)
         void nextTick(position);
 });
 onMounted(() => window.addEventListener('resize', onResize));
-onBeforeUnmount(() => window.removeEventListener('resize', onResize));</script>
+onBeforeUnmount(() => window.removeEventListener('resize', onResize));
+</script>
 
 <template lang="pug">
 div(:class="styles.Value" ref="valueHost") {{ options.find((option) => option.value === value)?.label }}

@@ -1,36 +1,36 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, For, createEffect, onMount, createMemo, splitProps, on, Show, onCleanup } from 'solid-js';
+import {createSignal, For, createEffect, onMount, createMemo, splitProps, on, Show, onCleanup} from 'solid-js';
 import Scrollable from '@components/scrollable2';
-import { createStoriesViewer } from '@components/stories/viewer';
+import {createStoriesViewer} from '@components/stories/viewer';
 import styles from '@components/stories/list.module.scss';
 import mediaSizes from '@helpers/mediaSizes';
 import rootScope from '@lib/rootScope';
-import { fastSmoothScrollToStart } from '@helpers/fastSmoothScroll';
+import {fastSmoothScrollToStart} from '@helpers/fastSmoothScroll';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { AvatarNew } from '@components/avatarNew';
-import I18n, { i18n } from '@lib/langPack';
+import {AvatarNew} from '@components/avatarNew';
+import I18n, {i18n} from '@lib/langPack';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
-import { StoriesProvider, useStories } from '@components/stories/store';
+import {StoriesProvider, useStories} from '@components/stories/store';
 import appImManager from '@lib/appImManager';
 import appSidebarLeft from '@components/sidebarLeft';
-import { AppMyStoriesTab } from '@components/solidJsTabs/tabs';
-import { toastNew } from '@components/toast';
+import {AppMyStoriesTab} from '@components/solidJsTabs/tabs';
+import {toastNew} from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { ChatType } from '@components/chat/chatType';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
-import { useCollapsable } from '@hooks/useCollapsable';
+import {ChatType} from '@components/chat/chatType';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
+import {useCollapsable} from '@hooks/useCollapsable';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import ListenerSetter from '@helpers/listenerSetter';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import showStoriesStealthModePopup from '@components/popups/storiesStealthMode';
 const TEST_COUNT = 0;
 const ITEM_MARGIN = 0;
@@ -47,7 +47,7 @@ function _StoriesList(props) {
     const maxStackedItems = createMemo(() => { var _a; return ((_a = containerRect()) === null || _a === void 0 ? void 0 : _a.width) > SMALL_SIDEBAR_WIDTH ? STACKED_LENGTH : 1; });
     const peers = createMemo(() => {
         const peers = stories.peers;
-        if (TEST_COUNT) {
+        if(TEST_COUNT) {
             return peers.slice(0, TEST_COUNT);
         }
         return peers;
@@ -56,7 +56,7 @@ function _StoriesList(props) {
     const myIndex = createMemo(() => peers().findIndex((peer) => peer.peerId === rootScope.myId));
     const spaceEvenly = createMemo(() => {
         const rect = containerRect();
-        if (rect && rect.width > (peers().length * ITEM_WIDTH)) {
+        if(rect && rect.width > (peers().length * ITEM_WIDTH)) {
             return (rect.width - (peers().length * ITEM_WIDTH)) / (peers().length + 1);
         }
         return 0;
@@ -70,7 +70,7 @@ function _StoriesList(props) {
     };
     createEffect(() => {
         const peer = viewerPeer();
-        if (!peer) {
+        if(!peer) {
             return;
         }
         const onExit = () => {
@@ -80,14 +80,14 @@ function _StoriesList(props) {
             const item = items.get(stories.peer);
             return item === null || item === void 0 ? void 0 : item.querySelector('.avatar');
         });
-        createStoriesViewer({ onExit, target });
+        createStoriesViewer({onExit, target});
     });
     const onItemClick = (peer, e) => {
-        if (progress() !== STATE_UNFOLDED && e) {
+        if(progress() !== STATE_UNFOLDED && e) {
             return onContainerClick(e);
         }
         actions.resetIndexes();
-        actions.set({ peer });
+        actions.set({peer});
         setViewerPeer(peer);
     };
     const foldedLength = createMemo(() => Math.min(maxStackedItems(), peers().length - (myIndex() !== -1 ? 1 : 0)));
@@ -98,7 +98,7 @@ function _StoriesList(props) {
         };
     });
     const isItemOut = (index, _indexes = indexes()) => {
-        const { min: minIndex, max: maxIndex } = _indexes;
+        const {min: minIndex, max: maxIndex} = _indexes;
         return index < minIndex || index > maxIndex;
     };
     const Item = (peer, idx) => {
@@ -115,11 +115,11 @@ function _StoriesList(props) {
             const fromLeft = fromRect.left + containerPadding;
             const left = fromLeft + index * ITEM_WIDTH + marginEvenly * (index + 1);
             const realLeft = rect.left + containerPadding + index * ITEM_WIDTH + marginEvenly * (index + 1);
-            if (realLeft > rect.right) {
+            if(realLeft > rect.right) {
                 return;
             }
             const cssProperties = {};
-            if (isOut) {
+            if(isOut) {
                 cssProperties['z-index'] = 100 - index;
             }
             else {
@@ -132,7 +132,7 @@ function _StoriesList(props) {
             const indexOffsetX = isOut ? 0 : (_indexes.max - index) * 16;
             let distanceX = desiredX - left + 5 - indexOffsetX;
             let _scale;
-            if (isOut) {
+            if(isOut) {
                 cssProperties['transform-origin'] = 'center 43.75%';
                 distanceX += 8 * (index < _indexes.min ? 1 : -1);
                 _scale = 0.2;
@@ -168,7 +168,7 @@ function _StoriesList(props) {
                     const movement = calculateMovement();
                     return movement && !movement.isOut && !movement.isLastIn;
                 })()
-            }} onClick={onClick} style={Object.assign(Object.assign({}, (_a = calculateMovement()) === null || _a === void 0 ? void 0 : _a.cssProperties), { transition: hasTransition() ? undefined : 'none' })}>
+            }} onClick={onClick} style={Object.assign(Object.assign({}, (_a = calculateMovement()) === null || _a === void 0 ? void 0 : _a.cssProperties), {transition: hasTransition() ? undefined : 'none'})}>
         {avatar.element}
         <div class={styles.ListItemName}>
           {isMyStory ? i18n('MyStory') : <PeerTitleTsx peerId={peer.peerId} onlyFirstName/>}
@@ -183,7 +183,7 @@ function _StoriesList(props) {
     const calculateMovement = () => {
         const value = progress();
         const scrollableX = !scrolling && getMenuScrollable();
-        if (scrollableX === null || scrollableX === void 0 ? void 0 : scrollableX.scrollLeft) {
+        if(scrollableX === null || scrollableX === void 0 ? void 0 : scrollableX.scrollLeft) {
             scrolling = true;
             fastSmoothScrollToStart(scrollableX, 'x').then(() => {
                 scrolling = false;
@@ -201,21 +201,21 @@ function _StoriesList(props) {
     };
     // * fold when stories disappear
     createEffect(on(() => peers().length, (length) => {
-        if (!length) {
+        if(!length) {
             fold();
         }
-    }, { defer: true }));
+    }, {defer: true}));
     const getMenuScrollable = () => container.firstElementChild;
     // * lock horizontal scroll when folded
     createEffect(() => {
-        if (folded() || isTransition()) {
+        if(folded() || isTransition()) {
             const onWheel = cancelEvent;
             const scrollableX = getMenuScrollable();
-            subscribeOn(scrollableX)('wheel', onWheel, { capture: true });
+            subscribeOn(scrollableX)('wheel', onWheel, {capture: true});
         }
     });
     createEffect(() => {
-        if (isTransition()) {
+        if(isTransition()) {
             return;
         }
         actions.toggleSorting('list', !folded());
@@ -244,7 +244,7 @@ function _StoriesList(props) {
             listenerSetter.removeAll();
         });
     });
-    const { folded, unfold, fold, isTransition, progress, STATE_UNFOLDED } = useCollapsable({
+    const {folded, unfold, fold, isTransition, progress, STATE_UNFOLDED} = useCollapsable({
         scrollable: props.getScrollable,
         container: () => container,
         listenWheelOn: props.listenWheelOn,
@@ -269,14 +269,14 @@ function _StoriesList(props) {
             rootScope.managers.appNotificationsManager.toggleStoriesMute(peer.peerId, mute);
             toastNew({
                 langPackKey: mute ? 'NotificationsStoryMutedHint' : 'NotificationsStoryUnmutedHint',
-                langPackArguments: [yield wrapPeerTitle({ peerId: peer.peerId })]
+                langPackArguments: [yield wrapPeerTitle({peerId: peer.peerId})]
             });
         });
         const toggleHidden = (hidden) => __awaiter(this, void 0, void 0, function* () {
             rootScope.managers.appStoriesManager.toggleStoriesHidden(peer.peerId, hidden);
             toastNew({
                 langPackKey: hidden ? 'StoriesMovedToContacts' : 'StoriesMovedToDialogs',
-                langPackArguments: [yield wrapPeerTitle({ peerId: peer.peerId })]
+                langPackArguments: [yield wrapPeerTitle({peerId: peer.peerId})]
             });
         });
         let peer, isSelf;
@@ -292,7 +292,7 @@ function _StoriesList(props) {
                     icon: 'archive',
                     text: 'ArchivedStories',
                     onClick: () => {
-                        appSidebarLeft.createTab(AppMyStoriesTab).open(Object.assign(Object.assign({}, AppMyStoriesTab.getInitArgs()), { isArchive: true }));
+                        appSidebarLeft.createTab(AppMyStoriesTab).open(Object.assign(Object.assign({}, AppMyStoriesTab.getInitArgs()), {isArchive: true}));
                     },
                     verify: () => isSelf
                 }, {
@@ -331,11 +331,11 @@ function _StoriesList(props) {
                     icon: 'eyecross_outline',
                     text: 'Stories.StealthMode.View',
                     onClick: () => {
-                        const { peerId } = peer;
+                        const {peerId} = peer;
                         showStoriesStealthModePopup({
                             onActivate: () => {
                                 const peer = peers().find((p) => p.peerId === peerId);
-                                if (!peer) {
+                                if(!peer) {
                                     return;
                                 }
                                 onItemClick(peer);

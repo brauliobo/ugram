@@ -1,22 +1,22 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { getIconContent } from '@components/icon';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {getIconContent} from '@components/icon';
 import ripple from '@components/ripple';
-import { REAL_FOLDERS } from '@appManagers/constants';
+import {REAL_FOLDERS} from '@appManagers/constants';
 import I18n from '@lib/langPack';
 import FolderItem from '@components/sidebarLeft/foldersSidebarContent/FolderItem.vue';
 const props = defineProps({
-    state: { type: Object, required: true }
+    state: {type: Object, required: true}
 });
-const emit = defineEmits(["folder-click", "add-folders", "open-folders", "mounted", "unmounted"]);
+const emit = defineEmits(['folder-click', 'add-folders', 'open-folders', 'mounted', 'unmounted']);
 const backgroundCanvas = ref();
 const scrollable = ref();
 const addFoldersButton = ref();
@@ -39,22 +39,22 @@ const addFoldersStyle = computed(() => ({
     '--offset': String(addFoldersOffset.value)
 }));
 function updateScrollEdges() {
-    if (!scrollable.value)
+    if(!scrollable.value)
         return;
     scrolledStart.value = scrollable.value.scrollTop <= 0;
     scrolledEnd.value = scrollable.value.scrollTop + scrollable.value.clientHeight >= scrollable.value.scrollHeight - 1;
 }
 function updateCanShowAddFolders() {
-    if (!scrollable.value)
+    if(!scrollable.value)
         return;
     const selectedFolderId = props.state.selectedFolderId;
-    const selectedItem = props.state.folderItems.find(({ id }) => id === selectedFolderId);
-    if (!selectedItem || !selectedFolderId || REAL_FOLDERS.has(selectedFolderId) || selectedItem.chatsCount !== 0) {
+    const selectedItem = props.state.folderItems.find(({id}) => id === selectedFolderId);
+    if(!selectedItem || !selectedFolderId || REAL_FOLDERS.has(selectedFolderId) || selectedItem.chatsCount !== 0) {
         canShowAddFolders.value = false;
         return;
     }
     const selectedElement = scrollable.value.querySelector(`[data-filter-id="${selectedFolderId}"]`);
-    if (!selectedElement) {
+    if(!selectedElement) {
         canShowAddFolders.value = false;
         return;
     }
@@ -70,7 +70,7 @@ function updateScrollableState() {
     updateCanShowAddFolders();
 }
 function handleAddFoldersKeydown(event) {
-    if (event.key !== 'Enter' && event.key !== ' ')
+    if(event.key !== 'Enter' && event.key !== ' ')
         return;
     event.preventDefault();
     emit('add-folders', props.state.selectedFolderId);
@@ -79,30 +79,30 @@ function syncMountState() {
     return __awaiter(this, void 0, void 0, function* () {
         yield nextTick();
         const shouldMount = !!props.state.visible && !!backgroundCanvas.value && !!scrollable.value;
-        if (shouldMount && !mounted) {
+        if(shouldMount && !mounted) {
             mounted = true;
             emit('mounted', {
                 backgroundCanvas: backgroundCanvas.value,
                 scrollable: scrollable.value
             });
         }
-        else if (!shouldMount && mounted) {
+        else if(!shouldMount && mounted) {
             mounted = false;
             emit('unmounted');
         }
     });
 }
-watch(() => props.state.visible, syncMountState, { immediate: true });
+watch(() => props.state.visible, syncMountState, {immediate: true});
 watch(() => [props.state.selectedFolderId, props.state.folderItems], () => __awaiter(void 0, void 0, void 0, function* () {
     yield nextTick();
     updateScrollableState();
-}), { deep: true });
+}), {deep: true});
 watch(canShowAddFolders, (visible) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     yield nextTick();
     addFoldersRippleDispose === null || addFoldersRippleDispose === void 0 ? void 0 : addFoldersRippleDispose();
     addFoldersRippleDispose = undefined;
-    if (visible && addFoldersButton.value) {
+    if(visible && addFoldersButton.value) {
         addFoldersRippleDispose = (_a = ripple(addFoldersButton.value)) === null || _a === void 0 ? void 0 : _a.dispose;
     }
 }));
@@ -112,9 +112,10 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     addFoldersRippleDispose === null || addFoldersRippleDispose === void 0 ? void 0 : addFoldersRippleDispose();
-    if (mounted)
+    if(mounted)
         emit('unmounted');
-});</script>
+});
+</script>
 
 <template lang="pug">
 template(v-if="state.visible")

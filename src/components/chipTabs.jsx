@@ -1,17 +1,17 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createContext, createEffect, on, onCleanup, onMount, useContext } from 'solid-js';
+import {createContext, createEffect, on, onCleanup, onMount, useContext} from 'solid-js';
 import styles from '@components/chipTabs.module.scss';
 import classNames from '@helpers/string/classNames';
 import findUpClassName from '@helpers/dom/findUpClassName';
-import { fastRaf } from '@helpers/schedulers';
+import {fastRaf} from '@helpers/schedulers';
 import getVisibleRect from '@helpers/dom/getVisibleRect';
 import Scrollable from '@components/scrollable2';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
@@ -33,7 +33,7 @@ export function ChipTabs(props) {
         chosenRef.style.width = `${categoryRect.width}px`;
         chosenRef.style.left = `${categoryRect.left - scrollableRect.left + scrollable.scrollLeft}px`;
         const visibleRect = getVisibleRect(categoryEl, scrollable, false, categoryRect, undefined, true);
-        if (!visibleRect || visibleRect.overflow.horizontal) {
+        if(!visibleRect || visibleRect.overflow.horizontal) {
             fastSmoothScroll({
                 element: categoryEl,
                 container: scrollable,
@@ -44,7 +44,7 @@ export function ChipTabs(props) {
     }
     function handleClick(event, value) {
         const result = props.onChange(value);
-        if (result === false)
+        if(result === false)
             return;
         const categoryEl = findUpClassName(event.target, styles.chip);
         fastRaf(() => {
@@ -55,23 +55,23 @@ export function ChipTabs(props) {
     let updatedOnce = false;
     function updateCurrent() {
         const categoryEl = scrollable.querySelector(`[data-value="${props.value}"]`);
-        if (categoryEl) {
+        if(categoryEl) {
             const rect = categoryEl.getBoundingClientRect();
-            if (rect.width === 0 && rect.height === 0)
+            if(rect.width === 0 && rect.height === 0)
                 return;
             updateChosen(categoryEl, rect);
         }
-        if (!updatedOnce) {
+        if(!updatedOnce) {
             chosenRef.classList.add(styles.animate);
             updatedOnce = true;
         }
     }
     createEffect(on(() => props.value, () => fastRaf(updateCurrent)));
-    if (props.needIntersectionObserver) {
+    if(props.needIntersectionObserver) {
         onMount(() => {
             const observer = new IntersectionObserver((mutations) => {
                 mutations.forEach((mutation) => {
-                    if (mutation.isIntersecting) {
+                    if(mutation.isIntersecting) {
                         updateCurrent();
                         observer.disconnect();
                     }
@@ -83,7 +83,7 @@ export function ChipTabs(props) {
             onCleanup(() => observer.disconnect());
         });
     }
-    if (props.contextMenuButtons) {
+    if(props.contextMenuButtons) {
         let chosenElement;
         onMount(() => {
             createContextMenu({

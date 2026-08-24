@@ -3,9 +3,9 @@
  * Copyright (C) 2019-2021 Eduard Kuzmenko
  * https://github.com/morethanwords/tweb/blob/master/LICENSE
  */
-import { onMount } from 'solid-js';
+import {onMount} from 'solid-js';
 import classNames from '@helpers/string/classNames';
-import { MATH_MARKER_RE, decodeInlineMath } from '@helpers/math/mathMarker';
+import {MATH_MARKER_RE, decodeInlineMath} from '@helpers/math/mathMarker';
 import styles from '@components/instantView.module.scss';
 import loadTemml from '@helpers/math/loadTemml';
 // Temml writes `\label{foo}` straight into `id="foo"`, and formula sources arrive in message
@@ -18,7 +18,7 @@ let labelIdSeed = 0;
 function namespaceLabelIds(element) {
     const labelled = element.querySelectorAll('[id]');
     const referencing = element.querySelectorAll('[href^="#"]');
-    if (!labelled.length && !referencing.length) {
+    if(!labelled.length && !referencing.length) {
         return;
     }
     const prefix = 'tml-label-' + ++labelIdSeed + '-';
@@ -32,10 +32,10 @@ export function renderLatexInto(element, source, isBlock) {
     loadTemml().then((temml) => {
         try {
             element.textContent = '';
-            temml.render(source, element, { displayMode: isBlock, throwOnError: true });
+            temml.render(source, element, {displayMode: isBlock, throwOnError: true});
             namespaceLabelIds(element);
         }
-        catch (_a) {
+        catch(_a) {
             element.textContent = source;
         }
     }, () => {
@@ -55,23 +55,23 @@ export function hydrateInlineMath(fragment) {
     const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
     const textNodes = [];
     let node;
-    while ((node = walker.nextNode())) {
-        if (node.nodeValue.includes('\x02')) {
+    while((node = walker.nextNode())) {
+        if(node.nodeValue.includes('\x02')) {
             textNodes.push(node);
         }
     }
-    for (const textNode of textNodes) {
+    for(const textNode of textNodes) {
         const text = textNode.nodeValue;
         MATH_MARKER_RE.lastIndex = 0;
-        if (!MATH_MARKER_RE.test(text)) {
+        if(!MATH_MARKER_RE.test(text)) {
             continue;
         }
         MATH_MARKER_RE.lastIndex = 0;
         const pieces = document.createDocumentFragment();
         let last = 0;
         let m;
-        while ((m = MATH_MARKER_RE.exec(text))) {
-            if (m.index > last) {
+        while((m = MATH_MARKER_RE.exec(text))) {
+            if(m.index > last) {
                 pieces.append(text.slice(last, m.index));
             }
             const span = document.createElement('span');
@@ -80,7 +80,7 @@ export function hydrateInlineMath(fragment) {
             pieces.append(span);
             last = m.index + m[0].length;
         }
-        if (last < text.length) {
+        if(last < text.length) {
             pieces.append(text.slice(last));
         }
         textNode.replaceWith(pieces);

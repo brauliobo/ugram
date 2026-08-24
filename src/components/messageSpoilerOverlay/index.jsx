@@ -1,30 +1,30 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { batch, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
-import { render } from 'solid-js/web';
-import { animateValue } from '@helpers/animateValue';
-import { animate } from '@helpers/animation';
+import {batch, createEffect, createMemo, createSignal, onCleanup, onMount} from 'solid-js';
+import {render} from 'solid-js/web';
+import {animateValue} from '@helpers/animateValue';
+import {animate} from '@helpers/animation';
 import ListenerSetter from '@helpers/listenerSetter';
 import debounce from '@helpers/schedulers/debounce';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { logger } from '@lib/logger';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {logger} from '@lib/logger';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import BluffSpoilerController from '@components/bluffSpoilerController';
 import DotRenderer from '@components/dotRenderer';
-import { observeResize } from '@components/resizeObserver';
-import { drawImageFromSource } from '@components/messageSpoilerOverlay/drawImageFromSource';
-import { adjustSpaceBetweenCloseRects, computeMaxDistToMargin, getCustomDOMRectsForSpoilerSpan, getParticleColor, getTimeForDist, isMouseCloseToAnySpoilerElement, UnwrapEasing, waitResizeToBePainted } from '@components/messageSpoilerOverlay/utils';
+import {observeResize} from '@components/resizeObserver';
+import {drawImageFromSource} from '@components/messageSpoilerOverlay/drawImageFromSource';
+import {adjustSpaceBetweenCloseRects, computeMaxDistToMargin, getCustomDOMRectsForSpoilerSpan, getParticleColor, getTimeForDist, isMouseCloseToAnySpoilerElement, UnwrapEasing, waitResizeToBePainted} from '@components/messageSpoilerOverlay/utils';
 const UNWRAPPED_TIMEOUT_MS = 10e3;
 const log = logger('spoiler-overlay');
 function MessageSpoilerOverlay(props) {
-    const { rootScope } = useHotReloadGuard();
+    const {rootScope} = useHotReloadGuard();
     // when supported, the drawing runs inside the spoiler-renderer worker and this
     // component only measures the DOM and pushes geometry/colors/unwraps to it
     const useWorker = BluffSpoilerController.isWorkerSimSupported();
@@ -73,7 +73,7 @@ function MessageSpoilerOverlay(props) {
     });
     const canShowSpoilers = createMemo(() => rendererInitResult() && spanRects().length);
     createEffect(() => {
-        if (canShowSpoilers()) {
+        if(canShowSpoilers()) {
             setTimeout(() => {
                 var _a;
                 (_a = props.parentElement.closest('.spoilers-container')) === null || _a === void 0 ? void 0 : _a.classList.add('can-show-spoiler-text');
@@ -83,7 +83,7 @@ function MessageSpoilerOverlay(props) {
     createEffect(() => {
         var _a;
         // Hide text when collapsing / uncollapsing blockquote
-        if (!spanRects().length && unwrapProgress() === 0) {
+        if(!spanRects().length && unwrapProgress() === 0) {
             (_a = props.parentElement.closest('.spoilers-container')) === null || _a === void 0 ? void 0 : _a.classList.remove('can-show-spoiler-text');
         }
     });
@@ -92,16 +92,16 @@ function MessageSpoilerOverlay(props) {
     */
     let failTimeout;
     createEffect(() => {
-        if (spanRects().length)
+        if(spanRects().length)
             return;
         failTimeout || (failTimeout = window.setTimeout(() => {
             failTimeout = undefined;
-            if (spanRects().length)
+            if(spanRects().length)
                 return;
             update();
         }, 3000));
         onCleanup(() => {
-            if (failTimeout)
+            if(failTimeout)
                 window.clearTimeout(failTimeout);
         });
     });
@@ -118,7 +118,7 @@ function MessageSpoilerOverlay(props) {
             onCleanup(() => {
                 middlewareHelper.destroy();
             });
-            if (useWorker) {
+            if(useWorker) {
                 const initResult = DotRenderer.attachTextSpoilerOverlay({
                     animationGroup: props.animationGroup,
                     canvas,
@@ -149,7 +149,7 @@ function MessageSpoilerOverlay(props) {
         pushOverlayState();
     }
     function pushOverlayState() {
-        if (!overlayHandle)
+        if(!overlayHandle)
             return;
         const rect = props.parentElement.getBoundingClientRect();
         // the transferred canvas keeps its default intrinsic size on the main thread,
@@ -167,17 +167,17 @@ function MessageSpoilerOverlay(props) {
     }
     function resizeObserverCallback(entry) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!entry)
+            if(!entry)
                 return;
             resetBeforeResize(); // When opening / closing collapsible blockquote
             yield waitResizeToBePainted(entry);
             update();
-            if (!useWorker)
+            if(!useWorker)
                 draw();
         });
     }
     function resetBeforeResize() {
-        if (useWorker)
+        if(useWorker)
             overlayHandle === null || overlayHandle === void 0 ? void 0 : overlayHandle.clear();
         else
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -187,7 +187,7 @@ function MessageSpoilerOverlay(props) {
         updateCanvasSize(); // React to dpr() change
     });
     function updateCanvasSize() {
-        if (useWorker)
+        if(useWorker)
             return; // the worker owns the transferred canvas, the size goes through pushOverlayState
         const rect = props.parentElement.getBoundingClientRect();
         offScreenCanvas.width =
@@ -211,7 +211,7 @@ function MessageSpoilerOverlay(props) {
     function updateBackgroundColor() {
         let bg = 'transparent';
         const targetElement = props.messageElement.parentElement;
-        if (targetElement) {
+        if(targetElement) {
             const computedStyle = window.getComputedStyle(targetElement);
             bg = computedStyle.backgroundColor;
         }
@@ -221,9 +221,9 @@ function MessageSpoilerOverlay(props) {
         setParticleColor(getParticleColor());
     }
     function onMessageClick(e) {
-        if (!isMouseCloseToAnySpoilerElement(e, props.parentElement, spanRects()))
+        if(!isMouseCloseToAnySpoilerElement(e, props.parentElement, spanRects()))
             return;
-        if (unwrapProgress()) {
+        if(unwrapProgress()) {
             // returnToInitial();
             return;
         }
@@ -248,7 +248,7 @@ function MessageSpoilerOverlay(props) {
     }
     // There is some space between span lines, so we need to manually set the cursor because of this
     function onMessageHover(e) {
-        if (unwrapProgress())
+        if(unwrapProgress())
             return;
         props.messageElement.classList.toggle('is-hovering-spoiler', isMouseCloseToAnySpoilerElement(e, props.parentElement, spanRects()));
     }
@@ -259,7 +259,7 @@ function MessageSpoilerOverlay(props) {
         var _a;
         cancelAnimation === null || cancelAnimation === void 0 ? void 0 : cancelAnimation();
         window.clearTimeout(unwrapTimeout);
-        if (unwrapProgress() !== 1) {
+        if(unwrapProgress() !== 1) {
             overlayHandle === null || overlayHandle === void 0 ? void 0 : overlayHandle.wrap(200);
             cancelAnimation = animateValue(unwrapProgress(), 0, 200, setUnwrapProgress, {
                 onEnd: () => {
@@ -277,7 +277,7 @@ function MessageSpoilerOverlay(props) {
                 setClickCoordinates();
                 setMaxDist();
             });
-            if (!useWorker && ((_a = rendererInitResult()) === null || _a === void 0 ? void 0 : _a.animation.paused)) {
+            if(!useWorker && ((_a = rendererInitResult()) === null || _a === void 0 ? void 0 : _a.animation.paused)) {
                 animate(() => {
                     draw();
                 });
@@ -288,7 +288,7 @@ function MessageSpoilerOverlay(props) {
         resetBeforeResize();
         setTimeout(() => {
             update();
-            if (!useWorker)
+            if(!useWorker)
                 draw();
         }, 200);
     }
@@ -305,10 +305,10 @@ function MessageSpoilerOverlay(props) {
         const rects = spanRects();
         const progress = unwrapProgress();
         const initialCoords = clickCoordinates();
-        if (!rects)
+        if(!rects)
             return;
-        const { sourceCanvas } = rendererInitResult() || {};
-        for (const rect of rects) {
+        const {sourceCanvas} = rendererInitResult() || {};
+        for(const rect of rects) {
             const x = rect.left;
             const y = Math.max(0, rect.top);
             const dw = rect.width;
@@ -316,10 +316,10 @@ function MessageSpoilerOverlay(props) {
             ctx.fillStyle = rect.color || bg;
             // ctx.fillStyle = 'red';
             ctx.fillRect(...timesDpr(x, y, dw, dh));
-            if (!sourceCanvas)
+            if(!sourceCanvas)
                 continue;
             offScreenCtx.clearRect(...timesDpr(x, y, dw, dh));
-            if (!initialCoords) {
+            if(!initialCoords) {
                 drawImageFromSource(offScreenCtx, sourceCanvas, ...timesDpr(x, y, dw, dh, x, y, dw, dh));
             }
             else {
@@ -336,7 +336,7 @@ function MessageSpoilerOverlay(props) {
     function drawClippingCircle() {
         const initialCoords = clickCoordinates();
         const radius = maxDist();
-        if (!initialCoords || !radius)
+        if(!initialCoords || !radius)
             return;
         const progress = unwrapProgress();
         ctx.save();

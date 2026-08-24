@@ -1,33 +1,33 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import {createEffect, createMemo, createSignal, For, onCleanup, Show} from 'solid-js';
+import {Portal} from 'solid-js/web';
 import Button from '@components/buttonTsx';
-import { CommunityPendingRequestRow, showCommunityRequestError } from '@components/communities/communityPendingRequest';
+import {CommunityPendingRequestRow, showCommunityRequestError} from '@components/communities/communityPendingRequest';
 import createCommunityPendingRequestActions from '@components/communities/communityPendingRequestActions';
 import confirmationPopup from '@components/confirmationPopup';
 import Section from '@components/section';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { toastNew } from '@components/toast';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {toastNew} from '@components/toast';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { i18n } from '@lib/langPack';
-import { useCommunity, useCommunityPeerLinkRequests } from '@stores/communities';
-import { AppEditCommunityTab } from '@components/solidJsTabs/tabs';
+import {i18n} from '@lib/langPack';
+import {useCommunity, useCommunityPeerLinkRequests} from '@stores/communities';
+import {AppEditCommunityTab} from '@components/solidJsTabs/tabs';
 import styles from '@components/communities/communityManagement.module.scss';
 import useCommunityTabGuard from '@components/communities/useCommunityTabGuard';
 export default function CommunityPendingRequests() {
     var _a, _b, _c, _d;
     const [tab] = useSuperTab();
     const promiseCollector = usePromiseCollector();
-    const { communityId } = tab.payload;
+    const {communityId} = tab.payload;
     useCommunityTabGuard(tab, communityId);
     const community = useCommunity(() => communityId);
     const state = useCommunityPeerLinkRequests(() => communityId);
@@ -71,13 +71,13 @@ export default function CommunityPendingRequests() {
         setRetrying(true);
         try {
             yield tab.managers.appCommunitiesManager
-                .getPeerLinkRequests({ communityId });
+                .getPeerLinkRequests({communityId});
             setLoadFailed(false);
         }
-        catch (error) {
+        catch(error) {
             console.error('load community requests error', error);
             setLoadFailed(true);
-            toastNew({ langPackKey: 'Community.RequestsLoadFailed' });
+            toastNew({langPackKey: 'Community.RequestsLoadFailed'});
         }
         finally {
             setRetrying(false);
@@ -89,13 +89,13 @@ export default function CommunityPendingRequests() {
     createEffect(() => {
         var _a;
         const loaded = !!((_a = state()) === null || _a === void 0 ? void 0 : _a.loaded);
-        if (hadLoadedState && !loaded && !retrying()) {
+        if(hadLoadedState && !loaded && !retrying()) {
             void loadInitial();
         }
         hadLoadedState = loaded;
     });
     const applyAll = (reject) => __awaiter(this, void 0, void 0, function* () {
-        if (bulkWorking()) {
+        if(bulkWorking()) {
             return;
         }
         const count = totalCount();
@@ -114,7 +114,7 @@ export default function CommunityPendingRequests() {
                 }
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         setBulkWorking(true);
@@ -130,7 +130,7 @@ export default function CommunityPendingRequests() {
                 langPackArguments: [count]
             });
         }
-        catch (error) {
+        catch(error) {
             yield showCommunityRequestError({
                 error: error,
                 managers: tab.managers
@@ -143,7 +143,7 @@ export default function CommunityPendingRequests() {
     const loadMore = () => __awaiter(this, void 0, void 0, function* () {
         var _a;
         const nextOffset = (_a = state()) === null || _a === void 0 ? void 0 : _a.nextOffset;
-        if (!nextOffset || loadingMore()) {
+        if(!nextOffset || loadingMore()) {
             return;
         }
         setLoadingMore(true);
@@ -153,9 +153,9 @@ export default function CommunityPendingRequests() {
                 offset: nextOffset
             });
         }
-        catch (error) {
+        catch(error) {
             console.error('load more community requests error', error);
-            toastNew({ langPackKey: 'Community.RequestsLoadFailed' });
+            toastNew({langPackKey: 'Community.RequestsLoadFailed'});
         }
         finally {
             setLoadingMore(false);
@@ -164,11 +164,11 @@ export default function CommunityPendingRequests() {
     createEffect(() => {
         var _a;
         const nextOffset = (_a = state()) === null || _a === void 0 ? void 0 : _a.nextOffset;
-        if (!nextOffset || !loadMoreSentinel || !window.IntersectionObserver) {
+        if(!nextOffset || !loadMoreSentinel || !window.IntersectionObserver) {
             return;
         }
         const observer = new IntersectionObserver((entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) {
+            if(entries.some((entry) => entry.isIntersecting)) {
                 void loadMore();
             }
         }, {
@@ -180,14 +180,14 @@ export default function CommunityPendingRequests() {
     });
     const openSettings = () => {
         const existingTab = tab.slider.getTab(AppEditCommunityTab);
-        if ((existingTab === null || existingTab === void 0 ? void 0 : existingTab.payload.communityId) === communityId) {
+        if((existingTab === null || existingTab === void 0 ? void 0 : existingTab.payload.communityId) === communityId) {
             void tab.slider.closeTabsUntilTab(existingTab);
             return;
         }
-        void tab.slider.createTab(AppEditCommunityTab).open({ communityId });
+        void tab.slider.createTab(AppEditCommunityTab).open({communityId});
     };
     const caption = () => {
-        if (!onlyAdminsCanAdd()) {
+        if(!onlyAdminsCanAdd()) {
             return;
         }
         return (<span>

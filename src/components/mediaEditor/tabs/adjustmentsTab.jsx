@@ -1,19 +1,19 @@
-import { adjustmentsConfig } from '@components/mediaEditor/adjustments';
-import { useCropOffset } from '@components/mediaEditor/canvas/useCropOffset';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
+import {adjustmentsConfig} from '@components/mediaEditor/adjustments';
+import {useCropOffset} from '@components/mediaEditor/canvas/useCropOffset';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
 import getResultSize from '@components/mediaEditor/finalRender/getResultSize';
 import RangeInput from '@components/mediaEditor/rangeInput';
 import StepInput from '@components/mediaEditor/stepInput';
 import useIsMobile from '@components/mediaEditor/useIsMobile';
-import { availableQualityHeights, checkIfHasAnimatedStickers, snapToAvailableQuality } from '@components/mediaEditor/utils';
+import {availableQualityHeights, checkIfHasAnimatedStickers, snapToAvailableQuality} from '@components/mediaEditor/utils';
 import Space from '@components/space';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { HeightTransition } from '@helpers/solid/heightTransition';
-import { i18n } from '@lib/langPack';
-import { createEffect, createMemo, createSignal, on, onCleanup, Show } from 'solid-js';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {HeightTransition} from '@helpers/solid/heightTransition';
+import {i18n} from '@lib/langPack';
+import {createEffect, createMemo, createSignal, on, onCleanup, Show} from 'solid-js';
 const ADJUST_TIMEOUT = 800;
 export default function AdjustmentsTab() {
-    const { editorState, mediaState, actions, mediaType, canImageResultInGIF, isVideoAvatarMode } = useMediaEditorContext();
+    const {editorState, mediaState, actions, mediaType, canImageResultInGIF, isVideoAvatarMode} = useMediaEditorContext();
     const isMobile = useIsMobile();
     const cropOffset = useCropOffset();
     let timeoutId = 0;
@@ -30,7 +30,7 @@ export default function AdjustmentsTab() {
             newRatio: mediaState.currentImageRatio || editorState.mediaRatio,
             videoType: mediaType === 'video' ? 'video' : 'gif',
             imageRatio: editorState.mediaRatio,
-            cropOffset: !cropOffset().width ? { width: 1, height: 1 } : cropOffset()
+            cropOffset: !cropOffset().width ? {width: 1, height: 1} : cropOffset()
         }) : [0, 0]);
     createEffect(() => {
         resultingSize();
@@ -39,11 +39,11 @@ export default function AdjustmentsTab() {
     const maxVideoQuality = createMemo(() => snapToAvailableQuality(resultingSize()[1]));
     const steps = createMemo(() => availableQualityHeights
         .filter(height => height <= maxVideoQuality())
-        .map(height => ({ value: height, label: height + 'p' })));
+        .map(height => ({value: height, label: height + 'p'})));
     const willResultInVideo = createMemo(() => {
-        if (mediaType === 'video')
+        if(mediaType === 'video')
             return true;
-        if (canImageResultInGIF && checkIfHasAnimatedStickers(mediaState.resizableLayers))
+        if(canImageResultInGIF && checkIfHasAnimatedStickers(mediaState.resizableLayers))
             return true;
         return false;
     });
@@ -70,7 +70,7 @@ export default function AdjustmentsTab() {
             const value = () => mediaState.adjustments[item.key];
             const setValue = (v) => void (mediaState.adjustments[item.key] = v);
             createEffect(on(showGhost, () => {
-                if (!container() || !isMobile() || !showGhost())
+                if(!container() || !isMobile() || !showGhost())
                     return;
                 const bcr = container().getBoundingClientRect();
                 const div = (<div class="night media-editor__inherit-color" style={{

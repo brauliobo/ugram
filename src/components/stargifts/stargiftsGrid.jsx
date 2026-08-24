@@ -1,39 +1,39 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createMemo, For, onCleanup, onMount } from 'solid-js';
-import { StarsStar } from '@components/popups/stars';
-import { AvatarNewTsx } from '@components/avatarNew';
+import {createMemo, For, onCleanup, onMount} from 'solid-js';
+import {StarsStar} from '@components/popups/stars';
+import {AvatarNewTsx} from '@components/avatarNew';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
 import rootScope from '@lib/rootScope';
 import styles from '@components/stargifts/stargiftsGrid.module.scss';
 import classNames from '@helpers/string/classNames';
-import { StarGiftBadge } from '@components/stargifts/stargiftBadge';
-import { StarGiftBackdrop } from '@components/stargifts/stargiftBackdrop';
-import { IconTsx } from '@components/iconTsx';
+import {StarGiftBadge} from '@components/stargifts/stargiftBadge';
+import {StarGiftBackdrop} from '@components/stargifts/stargiftBackdrop';
+import {IconTsx} from '@components/iconTsx';
 import formatNumber from '@helpers/number/formatNumber';
-import { changeBrightness, getRgbColorFromTelegramColor, rgbaToHexa } from '@helpers/color';
+import {changeBrightness, getRgbColorFromTelegramColor, rgbaToHexa} from '@helpers/color';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import { showSharingPicker2Popup } from '@components/popups/pickUser';
+import {showSharingPicker2Popup} from '@components/popups/pickUser';
 import appImManager from '@lib/appImManager';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { toastNew } from '@components/toast';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {toastNew} from '@components/toast';
 import transferStarGift from '@components/popups/transferStarGift';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
 import tsNow from '@helpers/tsNow';
 import PopupStarGiftWear from '@components/popups/starGiftWear';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';
-import { ButtonMenuSync } from '@components/buttonMenu';
+import {ButtonMenuSync} from '@components/buttonMenu';
 import CheckboxField from '@components/checkboxField';
 function StarGiftGridItem(props) {
     var _a, _b, _c, _d;
@@ -44,8 +44,8 @@ function StarGiftGridItem(props) {
         var _a;
         props.renderer.renderSticker(props.item.sticker, stickerRef);
         props.renderer.observeAnimated(stickerRef);
-        if (props.view === 'profile' && !props.hasSelection) {
-            const { raw, saved, input, isIncoming, isWearing } = props.item;
+        if(props.view === 'profile' && !props.hasSelection) {
+            const {raw, saved, input, isIncoming, isWearing} = props.item;
             const profilePeerId = (_a = props.profilePeerId) !== null && _a !== void 0 ? _a : rootScope.myId;
             const isEditableUniqueGift = Boolean(raw._ === 'starGiftUnique' && props.canManageGifts && saved);
             const buttons = [
@@ -54,9 +54,9 @@ function StarGiftGridItem(props) {
                     text: 'ShareFile',
                     verify: () => raw._ === 'starGiftUnique',
                     onClick: () => {
-                        showSharingPicker2Popup().then(({ peerId, threadId, monoforumThreadId }) => {
-                            rootScope.managers.appMessagesManager.sendText({ peerId, threadId, replyToMonoforumPeerId: monoforumThreadId, text: 'https://t.me/nft/' + raw.slug });
-                            appImManager.setInnerPeer({ peerId, threadId, monoforumThreadId });
+                        showSharingPicker2Popup().then(({peerId, threadId, monoforumThreadId}) => {
+                            rootScope.managers.appMessagesManager.sendText({peerId, threadId, replyToMonoforumPeerId: monoforumThreadId, text: 'https://t.me/nft/' + raw.slug});
+                            appImManager.setInnerPeer({peerId, threadId, monoforumThreadId});
                         });
                     }
                 },
@@ -74,7 +74,7 @@ function StarGiftGridItem(props) {
                     verify: () => raw._ === 'starGiftUnique',
                     onClick: () => {
                         copyTextToClipboard('https://t.me/nft/' + raw.slug);
-                        toastNew({ langPackKey: 'LinkCopied' });
+                        toastNew({langPackKey: 'LinkCopied'});
                     }
                 },
                 {
@@ -92,8 +92,8 @@ function StarGiftGridItem(props) {
                         verify: () => isEditableUniqueGift && profileCollections().length > 0
                     },
                     createSubmenu: () => {
-                        if (!saved || !input || !props.profilePeerId || !profileCollections().length) {
-                            return ButtonMenuSync({ buttons: [] });
+                        if(!saved || !input || !props.profilePeerId || !profileCollections().length) {
+                            return ButtonMenuSync({buttons: []});
                         }
                         const buttons = profileCollections().map((collection) => {
                             var _a;
@@ -111,7 +111,7 @@ function StarGiftGridItem(props) {
                                         [wasChecked ? 'delete' : 'add']: [input]
                                     }).catch(() => {
                                         checkboxField.checked = wasChecked;
-                                        toastNew({ langPackKey: 'Error.AnError' });
+                                        toastNew({langPackKey: 'Error.AnError'});
                                     });
                                 },
                                 checkboxField,
@@ -119,7 +119,7 @@ function StarGiftGridItem(props) {
                                 keepOpen: true
                             };
                         });
-                        return ButtonMenuSync({ buttons });
+                        return ButtonMenuSync({buttons});
                     }
                 }),
                 {
@@ -127,21 +127,21 @@ function StarGiftGridItem(props) {
                     text: isWearing ? 'StarGiftWearStopFull' : 'StarGiftWearFull',
                     verify: () => isEditableUniqueGift,
                     onClick: () => __awaiter(this, void 0, void 0, function* () {
-                        if (isWearing) {
-                            if (profilePeerId === rootScope.myId) {
-                                rootScope.managers.appUsersManager.updateEmojiStatus({ _: 'emojiStatusEmpty' });
+                        if(isWearing) {
+                            if(profilePeerId === rootScope.myId) {
+                                rootScope.managers.appUsersManager.updateEmojiStatus({_: 'emojiStatusEmpty'});
                             }
                             else {
                                 rootScope.managers.apiManager.invokeApiSingleProcess({
                                     method: 'channels.updateEmojiStatus',
                                     params: {
                                         channel: yield rootScope.managers.appChatsManager.getChannelInput(profilePeerId.toChatId()),
-                                        emoji_status: { _: 'emojiStatusEmpty' }
+                                        emoji_status: {_: 'emojiStatusEmpty'}
                                     }
                                 }).then((updates) => {
                                     rootScope.managers.apiUpdatesManager.processUpdateMessage(updates);
                                 }).catch(() => {
-                                    toastNew({ langPackKey: 'Error.AnError' });
+                                    toastNew({langPackKey: 'Error.AnError'});
                                 });
                             }
                         }
@@ -224,8 +224,8 @@ function StarGiftGridItem(props) {
 
       {(() => {
             const gift = props.item.raw;
-            if (gift._ !== 'starGift') {
-                if (props.view === 'profile' && props.item.resellPriceStars) {
+            if(gift._ !== 'starGift') {
+                if(props.view === 'profile' && props.item.resellPriceStars) {
                     return (<StarGiftBadge class={/* @once */styles.badgeResale}>
                 {i18n('StarGiftResaleBadgeProfile')}
               </StarGiftBadge>);
@@ -235,22 +235,22 @@ function StarGiftGridItem(props) {
             </StarGiftBadge>);
             }
             ;
-            if (props.view === 'list' && props.item.isResale) {
+            if(props.view === 'list' && props.item.isResale) {
                 return (<StarGiftBadge class={/* @once */styles.badgeResale}>
               {i18n('StarGiftResaleBadge')}
             </StarGiftBadge>);
             }
-            if (isPremium()) {
+            if(isPremium()) {
                 return (<StarGiftBadge class={/* @once */styles.badgePremium}>
               {i18n('StarGiftPremiumBadge')}
             </StarGiftBadge>);
             }
-            if (props.view === 'list' && gift.availability_remains === 0) {
+            if(props.view === 'list' && gift.availability_remains === 0) {
                 return (<StarGiftBadge class={/* @once */styles.badgeSoldout}>
               {i18n('StarGiftSoldOutBadge')}
             </StarGiftBadge>);
             }
-            if (props.item.raw.availability_total) {
+            if(props.item.raw.availability_total) {
                 return (<StarGiftBadge>
               {props.view === 'list' ? i18n('StarGiftLimitedBadge') : i18n('StarGiftLimitedBadgeNum', [formatNumber(gift.availability_total, 1)])}
             </StarGiftBadge>);
@@ -265,7 +265,7 @@ export function StarGiftsGrid(props) {
         regularLazyLoadQueue: lazyLoadQueue,
         group: 'none',
         managers: rootScope.managers,
-        intersectionObserverInit: { root: props.scrollParent },
+        intersectionObserverInit: {root: props.scrollParent},
         visibleRenderOptions: {
             loop: false,
             play: (_a = props.autoplay) !== null && _a !== void 0 ? _a : true,

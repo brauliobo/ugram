@@ -1,31 +1,31 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter } from '@/vue/adapters';
-import { getIconContent } from '@components/icon';
-import { toastNew } from '@components/toast';
+import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
-import { IS_NOISE_SUPPRESSION_SUPPORTED } from '@lib/calls/p2P/utils';
+import {IS_NOISE_SUPPRESSION_SUPPORTED} from '@lib/calls/p2P/utils';
 import CallCameraSection from '@/vue/call/CallCameraSection.vue';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
-import { showCallDevicePicker } from '@/vue/call/callDevicePicker';
-import { createCallSettingsController, createCallSettingsState } from '@components/call/callSettingsController';
+import {showCallDevicePicker} from '@/vue/call/callDevicePicker';
+import {createCallSettingsController, createCallSettingsState} from '@components/call/callSettingsController';
 import '@components/call/settingsPopup.scss';
 const props = defineProps({
-    options: { type: Object, required: true },
-    onClose: { type: Function, required: true },
-    settingsAdapter: { type: Object, required: false },
-    eventSource: { type: Object, required: false },
-    mediaDevices: { type: Object, required: false },
-    toggleGroupCallSettings: { type: Function, required: false },
-    showDevicePicker: { type: Function, required: false }
+    options: {type: Object, required: true},
+    onClose: {type: Function, required: true},
+    settingsAdapter: {type: Object, required: false},
+    eventSource: {type: Object, required: false},
+    mediaDevices: {type: Object, required: false},
+    toggleGroupCallSettings: {type: Function, required: false},
+    showDevicePicker: {type: Function, required: false}
 });
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -78,25 +78,25 @@ function openMicrophonePicker() {
 }
 function shareInviteLink() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.options.mode !== 'groupCall')
+        if(props.options.mode !== 'groupCall')
             return;
-        const { instance } = props.options;
-        const { appGroupCallsManager, appProfileManager } = rootScope.managers;
+        const {instance} = props.options;
+        const {appGroupCallsManager, appProfileManager} = rootScope.managers;
         let link;
         try {
             link = yield appGroupCallsManager.exportGroupCallInvite(instance.id, true);
         }
-        catch (error) {
+        catch(error) {
             try {
                 link = yield appProfileManager.getChatInviteLink(instance.chatId);
             }
-            catch (fallbackError) {
+            catch(fallbackError) {
                 console.error('share invite: both exports failed', error, fallbackError);
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
                 return;
             }
         }
-        const { default: shareUrlToPeers } = yield import('@components/popups/shareUrl');
+        const {default: shareUrlToPeers} = yield import('@components/popups/shareUrl');
         shareUrlToPeers({
             url: link,
             multiSelect: true,
@@ -106,15 +106,15 @@ function shareInviteLink() {
     });
 }
 function endCall() {
-    if (props.options.mode === 'groupCall') {
-        const { instance } = props.options;
-        if (canManage.value) {
+    if(props.options.mode === 'groupCall') {
+        const {instance} = props.options;
+        if(canManage.value) {
             props.onClose();
-            void import('@components/confirmationPopup').then(({ default: confirmationPopup }) => confirmationPopup({
+            void import('@components/confirmationPopup').then(({default: confirmationPopup}) => confirmationPopup({
                 titleLangKey: 'VoiceChat.End.Title',
                 descriptionLangKey: 'VoiceChat.End.Text',
                 className: 'popup-end-video-chat',
-                checkbox: { text: 'VoiceChat.End.Third' },
+                checkbox: {text: 'VoiceChat.End.Third'},
                 button: {
                     langKey: 'VoiceChat.End.OK',
                     isDanger: true
@@ -138,7 +138,8 @@ onMounted(() => {
 onBeforeUnmount(() => controller.dispose());
 watch(() => state.microphoneId, (deviceId) => {
     microphoneMeterOptions.deviceId = deviceId || undefined;
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="isGroupCall ? 'group' : 'p2p'")

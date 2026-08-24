@@ -1,20 +1,20 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSignal, Show } from 'solid-js';
-import { render } from 'solid-js/web';
+import {createEffect, createMemo, createSignal, Show} from 'solid-js';
+import {render} from 'solid-js/web';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import Icon from '@components/icon';
 import deferredPromise from '@helpers/cancellablePromise';
-import { hlsInstancesByVideo } from '@lib/hls/hlsInstancesByVideo';
-import { snapQualityHeight } from '@lib/hls/snapQualityHeight';
-import { i18n } from '@lib/langPack';
+import {hlsInstancesByVideo} from '@lib/hls/hlsInstancesByVideo';
+import {snapQualityHeight} from '@lib/hls/snapQualityHeight';
+import {i18n} from '@lib/langPack';
 function QualityLevelsSwitchButton(props) {
     const [qualityLevelsMenuButtons, setQualityLevelsMenuButtons] = createSignal([]);
     const [selectedHeight, setSelectedHeight] = createSignal();
@@ -33,17 +33,17 @@ function QualityLevelsSwitchButton(props) {
     //   setQualityLevelsLoaded(true);
     // });
     createEffect(() => {
-        if (qualityLevelsLoaded())
+        if(qualityLevelsLoaded())
             (() => __awaiter(this, void 0, void 0, function* () {
                 const options = yield getButtonMenuQualityOptions(props.video, setSelectedHeight);
                 setQualityLevelsMenuButtons(options);
             }))();
     });
     createEffect(() => {
-        if (qualityLevelsLoaded()) {
+        if(qualityLevelsLoaded()) {
             qualityLevelsMenuButtons().forEach((btn) => btn.icon = undefined);
             const selectedMenuButton = qualityLevelsMenuButtons().find((btn) => btn.id === (selectedHeight() || 'auto'));
-            if (selectedMenuButton)
+            if(selectedMenuButton)
                 selectedMenuButton.icon = 'check';
         }
     });
@@ -98,11 +98,11 @@ export function ButtonMenuItemQualityText(height) {
 function getButtonMenuQualityOptions(video, onHeightSelect) {
     return __awaiter(this, void 0, void 0, function* () {
         const hls = hlsInstancesByVideo.get(video);
-        if (!hls)
+        if(!hls)
             return [];
         const deferredLevels = deferredPromise();
-        const { default: Hls } = yield import('hls.js');
-        if (hls.levels && hls.levels.length > 0) {
+        const {default: Hls} = yield import('hls.js');
+        if(hls.levels && hls.levels.length > 0) {
             deferredLevels.resolve(hls.levels);
         }
         else
@@ -117,8 +117,8 @@ function getButtonMenuQualityOptions(video, onHeightSelect) {
                 .sort((a, b) => a.bitrate - b.bitrate);
             const onClick = () => {
                 let optimalLevel = levelsOfThisHeight[0];
-                for (const level of levelsOfThisHeight) {
-                    if (level.bitrate < hls.bandwidthEstimate)
+                for(const level of levelsOfThisHeight) {
+                    if(level.bitrate < hls.bandwidthEstimate)
                         optimalLevel = level;
                 }
                 const idx = levels.indexOf(optimalLevel);

@@ -1,8 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -10,12 +10,12 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import I18n from '@lib/langPack';
 import StackedAvatars from '@components/stackedAvatars';
 import appSidebarRight from '@components/sidebarRight';
-import { AppChatRequestsTab } from '@components/solidJsTabs/tabs';
+import {AppChatRequestsTab} from '@components/solidJsTabs/tabs';
 import callbackify from '@helpers/callbackify';
-import { ONE_DAY } from '@helpers/date';
-import { getMiddleware } from '@helpers/middleware';
-import { createEffect, createSignal, Show } from 'solid-js';
-import TopbarPlate, { createTopbarPlate } from '@components/chat/topbarPlate';
+import {ONE_DAY} from '@helpers/date';
+import {getMiddleware} from '@helpers/middleware';
+import {createEffect, createSignal, Show} from 'solid-js';
+import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 /** Matches the plate's buttons — the stack mirrors the close button's slot. */
 const AVATAR_SIZE = 40;
 function RequestsPlateBody(props) {
@@ -31,8 +31,8 @@ function RequestsPlateBody(props) {
     // on screen (`chat_requests` fires on every pending-count change).
     createEffect(() => {
         const d = props.data();
-        if (d)
-            titleElement.compareAndUpdate({ args: [d.length] });
+        if(d)
+            titleElement.compareAndUpdate({args: [d.length]});
     });
     // Same shape as the translation plate — a centred pill with the close button
     // floating over the plate's end — with the requesters' faces leading it, the
@@ -54,14 +54,14 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
     const [data, setData] = createSignal();
     let currentPeerId;
     const onOpen = () => __awaiter(this, void 0, void 0, function* () {
-        if (appSidebarRight.isTabExists(AppChatRequestsTab))
+        if(appSidebarRight.isTabExists(AppChatRequestsTab))
             return;
         const tab = appSidebarRight.createTab(AppChatRequestsTab);
         yield tab.open(chat.peerId.toChatId());
         appSidebarRight.toggleSidebar(true);
     });
     const onClose = () => {
-        if (currentPeerId !== undefined) {
+        if(currentPeerId !== undefined) {
             chat.setAppState('hideChatJoinRequests', currentPeerId, Date.now());
         }
         unset(currentPeerId);
@@ -75,26 +75,26 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
     const unset = (peerId) => {
         currentPeerId = peerId;
         const prev = data();
-        if (prev)
+        if(prev)
             prev.avatarsMiddleware.destroy();
         setData(undefined);
         plate.setHidden(true);
     };
     const set = (peerId, peerIds, length) => __awaiter(this, void 0, void 0, function* () {
-        if (!peerIds.length) {
+        if(!peerIds.length) {
             return () => unset(peerId);
         }
         const avatarsMiddleware = getMiddleware();
-        const avatars = new StackedAvatars({ avatarSize: AVATAR_SIZE, middleware: avatarsMiddleware.get() });
+        const avatars = new StackedAvatars({avatarSize: AVATAR_SIZE, middleware: avatarsMiddleware.get()});
         const loadPromises = [];
         avatars.render(peerIds, loadPromises);
         yield Promise.all(loadPromises);
         return () => {
             const prev = data();
             currentPeerId = peerId;
-            setData({ peerId, avatars, avatarsMiddleware, length });
+            setData({peerId, avatars, avatarsMiddleware, length});
             plate.setHidden(false);
-            if (prev)
+            if(prev)
                 prev.avatarsMiddleware.destroy();
         };
     });
@@ -107,7 +107,7 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
                 result: callbackify(peerFullAcked.result, (peerFull) => {
                     const recentRequesters = peerFull === null || peerFull === void 0 ? void 0 : peerFull.recent_requesters;
                     const hidden = chat.appState.hideChatJoinRequests[peerId];
-                    if (recentRequesters && (!hidden || (Date.now() - hidden) >= ONE_DAY)) {
+                    if(recentRequesters && (!hidden || (Date.now() - hidden) >= ONE_DAY)) {
                         return set(peerId, recentRequesters.slice(0, 3).map((userId) => userId.toPeerId(false)), peerFull.requests_pending);
                     }
                     else {
@@ -117,12 +117,12 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
             };
         });
     };
-    return Object.assign(Object.assign({}, plate), { set,
+    return Object.assign(Object.assign({}, plate), {set,
         unset,
         setPeerId, destroy: () => {
             const prev = data();
-            if (prev)
+            if(prev)
                 prev.avatarsMiddleware.destroy();
             plate.destroy();
-        } });
+        }});
 }

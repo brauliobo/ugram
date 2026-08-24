@@ -1,37 +1,37 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createMemo, createSignal, For, Match, onMount, Show, Switch, untrack } from 'solid-js';
+import {createMemo, createSignal, For, Match, onMount, Show, Switch, untrack} from 'solid-js';
 import rootScope from '@lib/rootScope';
-import { PreloaderTsx } from '@components/putPreloader';
+import {PreloaderTsx} from '@components/putPreloader';
 import PopupElement from '@components/popups';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
-import { StarGiftsGrid } from '@components/stargifts/stargiftsGrid';
+import {StarGiftsGrid} from '@components/stargifts/stargiftsGrid';
 import createButtonMenuCheckboxFilters from '@components/buttonMenuCheckboxFilters';
-import { AnimationList } from '@helpers/solid/animationList';
-import { ChipTab, ChipTabs } from '@components/chipTabs';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {AnimationList} from '@helpers/solid/animationList';
+import {ChipTab, ChipTabs} from '@components/chipTabs';
+import {I18nTsx} from '@helpers/solid/i18n';
 import classNames from '@helpers/string/classNames';
-import { StickerTsx } from '@components/wrappers/sticker';
+import {StickerTsx} from '@components/wrappers/sticker';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import InputField from '@components/inputField';
 import confirmationPopup from '@components/confirmationPopup';
 import Button from '@components/buttonTsx';
 import styles from '@components/stargifts/profileList.module.scss';
-import { ALL_COLLECTIONS_ID, createProfileGiftsStore } from '@components/stargifts/profileStore';
-import { unwrap } from 'solid-js/store';
+import {ALL_COLLECTIONS_ID, createProfileGiftsStore} from '@components/stargifts/profileStore';
+import {unwrap} from 'solid-js/store';
 import PopupChooseGift from '@components/popups/chooseGiftPopup';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { toastNew } from '@components/toast';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {toastNew} from '@components/toast';
 function openCreateCollectionPopup(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ actions, peerId }) {
+    return __awaiter(this, arguments, void 0, function* ({actions, peerId}) {
         const buttonOptions = {
             langKey: 'Create'
         };
@@ -48,7 +48,7 @@ function openCreateCollectionPopup(_a) {
                 button: buttonOptions
             });
         }
-        catch (err) {
+        catch(err) {
             return;
         }
         const collection = yield rootScope.managers.apiManager.invokeApi('payments.createStarGiftCollection', {
@@ -60,7 +60,7 @@ function openCreateCollectionPopup(_a) {
     });
 }
 function openRenameCollectionPopup(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ actions, collection, peerId }) {
+    return __awaiter(this, arguments, void 0, function* ({actions, collection, peerId}) {
         const buttonOptions = {
             langKey: 'Edit'
         };
@@ -77,21 +77,21 @@ function openRenameCollectionPopup(_a) {
                 button: buttonOptions
             });
         }
-        catch (err) {
+        catch(err) {
             return;
         }
-        if (inputField.value === collection.title)
+        if(inputField.value === collection.title)
             return;
         const newCollection = yield rootScope.managers.appGiftsManager.updateCollection({
             peerId,
             collectionId: collection.collection_id,
             title: inputField.value
         });
-        actions.updateCollection(newCollection, { switch: false, reload: false });
+        actions.updateCollection(newCollection, {switch: false, reload: false});
     });
 }
 function openAddGiftsPopup(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ actions, collectionId, peerId }) {
+    return __awaiter(this, arguments, void 0, function* ({actions, collectionId, peerId}) {
         const popup = PopupElement.createPopup(PopupChooseGift, {
             peerId,
             selectedCollectionId: collectionId
@@ -100,7 +100,7 @@ function openAddGiftsPopup(_a) {
         const result = yield new Promise((resolve) => {
             popup.addEventListener('finish', resolve);
         });
-        if (!result)
+        if(!result)
             return;
         const collection = yield rootScope.managers.appGiftsManager.updateCollection({
             peerId,
@@ -113,7 +113,7 @@ function openAddGiftsPopup(_a) {
 }
 export function profileStarGiftsButtonMenu(props) {
     const FILTER_GROUPS = [['unlimited', 'limited', 'upgradable', 'unique'], ['displayed', 'hidden']];
-    const { checkboxFields, toggleFilter } = createButtonMenuCheckboxFilters({
+    const {checkboxFields, toggleFilter} = createButtonMenuCheckboxFilters({
         filterGroups: FILTER_GROUPS,
         getState: () => props.store,
         onChange: (changes) => props.actions.setFilters(changes)
@@ -122,19 +122,19 @@ export function profileStarGiftsButtonMenu(props) {
         {
             icon: 'sort_date',
             text: 'StarGiftSortByDate',
-            onClick: () => props.actions.setFilters({ sort: 'date' }),
+            onClick: () => props.actions.setFilters({sort: 'date'}),
             verify: () => { var _a; return props.verify() && ((_a = props.store) === null || _a === void 0 ? void 0 : _a.sort) === 'value'; }
         },
         {
             icon: 'sort_price',
             text: 'StarGiftSortByValue',
-            onClick: () => props.actions.setFilters({ sort: 'value' }),
+            onClick: () => props.actions.setFilters({sort: 'value'}),
             verify: () => { var _a; return props.verify() && ((_a = props.store) === null || _a === void 0 ? void 0 : _a.sort) === 'date'; }
         },
         {
             icon: 'folder',
             text: 'StarGiftCollectionsAdd',
-            onClick: () => openCreateCollectionPopup({ actions: props.actions, peerId: props.peerId }),
+            onClick: () => openCreateCollectionPopup({actions: props.actions, peerId: props.peerId}),
             verify: () => props.verify() && props.store != null && props.store.canManageGifts
         },
         {
@@ -190,25 +190,25 @@ export function StarGiftsProfileTab(props) {
     const scrollPositions = new Map();
     const getScrollBase = () => {
         const searchSuper = wrapperRef === null || wrapperRef === void 0 ? void 0 : wrapperRef.closest('.search-super');
-        if (!searchSuper)
+        if(!searchSuper)
             return 0;
         return searchSuper.offsetTop === 0 ? 0 : searchSuper.offsetTop - 56;
     };
     const slideKeyframes = (_element, removed) => {
         const dir = direction();
         const yOffset = scrollDiff ? ` translateY(${scrollDiff}px)` : '';
-        if (removed) {
+        if(removed) {
             // AnimationList reverses these for exit; Y offset compensates scroll change
             return [
-                { transform: `translateX(${-dir * 100}%)${yOffset}` },
-                { transform: `translateX(0)${yOffset}` }
+                {transform: `translateX(${-dir * 100}%)${yOffset}`},
+                {transform: `translateX(0)${yOffset}`}
             ];
         }
-        return [{ transform: `translateX(${dir * 100}%)` }, { transform: 'translateX(0)' }];
+        return [{transform: `translateX(${dir * 100}%)`}, {transform: 'translateX(0)'}];
     };
     const setCollection = (newId) => {
         var _a, _b, _c, _d;
-        if (newId === store.chosenCollection)
+        if(newId === store.chosenCollection)
             return;
         const collections = store.collections;
         const oldIndex = store.chosenCollection === ALL_COLLECTIONS_ID ? -1 :
@@ -220,15 +220,15 @@ export function StarGiftsProfileTab(props) {
         const scrollBase = getScrollBase();
         const oldScrollTop = (_c = scrollable === null || scrollable === void 0 ? void 0 : scrollable.scrollTop) !== null && _c !== void 0 ? _c : 0;
         const oldScroll = oldScrollTop - scrollBase;
-        if (scrollable && oldScroll >= 0) {
+        if(scrollable && oldScroll >= 0) {
             scrollPositions.set(store.chosenCollection, Math.max(0, oldScroll));
         }
-        if (dir)
+        if(dir)
             setDirection(dir);
-        actions.setFilters({ chosenCollection: newId });
+        actions.setFilters({chosenCollection: newId});
         const newScroll = (_d = scrollPositions.get(newId)) !== null && _d !== void 0 ? _d : 0;
         const targetScrollTop = scrollBase + newScroll;
-        if (scrollable && oldScroll >= 0) {
+        if(scrollable && oldScroll >= 0) {
             scrollDiff = targetScrollTop - oldScrollTop;
             scrollable.scrollTop = targetScrollTop;
         }
@@ -261,7 +261,7 @@ export function StarGiftsProfileTab(props) {
           </Match>
           <Match when={true}>
             <StarGiftsGrid class={/* @once */styles.grid} items={unwrap(store.items)} view='profile' profilePeerId={props.peerId} canManageGifts={store.canManageGifts} profileCollections={store.collections ? unwrap(store.collections) : undefined} scrollParent={props.scrollParent} autoplay={false} onClick={(item) => {
-                PopupElement.createPopup(PopupStarGiftInfo, { gift: item });
+                PopupElement.createPopup(PopupStarGiftInfo, {gift: item});
             }}/>
           </Match>
         </Switch>
@@ -270,14 +270,14 @@ export function StarGiftsProfileTab(props) {
     const render = (<div class={classNames(styles.tab, store.hasCollections && styles.hasCollections)}>
       <Show when={store.hasCollections}>
         <ChipTabs class={/* @once */styles.collections} value={store.chosenCollection.toString()} needIntersectionObserver onChange={(id) => {
-            if (id === ADD_COLLECTION_ID.toString()) {
-                openCreateCollectionPopup({ actions, peerId: props.peerId });
+            if(id === ADD_COLLECTION_ID.toString()) {
+                openCreateCollectionPopup({actions, peerId: props.peerId});
                 return false;
             }
             setCollection(Number(id));
         }} contextMenuButtons={(id_) => {
             const id = Number(id_);
-            if (id === ALL_COLLECTIONS_ID || id === ADD_COLLECTION_ID)
+            if(id === ALL_COLLECTIONS_ID || id === ADD_COLLECTION_ID)
                 return [];
             const buttons = [
                 {
@@ -286,7 +286,7 @@ export function StarGiftsProfileTab(props) {
                     onClick: () => __awaiter(this, void 0, void 0, function* () {
                         const username = yield rootScope.managers.appPeersManager.getPeerUsername(props.peerId);
                         copyTextToClipboard(`https://t.me/${username}/c/${id}`);
-                        toastNew({ langPackKey: 'LinkCopied' });
+                        toastNew({langPackKey: 'LinkCopied'});
                     }),
                     verify: () => __awaiter(this, void 0, void 0, function* () {
                         const username = yield rootScope.managers.appPeersManager.getPeerUsername(props.peerId);
@@ -294,19 +294,19 @@ export function StarGiftsProfileTab(props) {
                     })
                 }
             ];
-            if (store.canManageGifts) {
+            if(store.canManageGifts) {
                 buttons.push({
                     icon: 'add',
                     text: 'StarGiftCollectionsAddGifts',
-                    onClick: () => openAddGiftsPopup({ actions, collectionId: id, peerId: props.peerId })
+                    onClick: () => openAddGiftsPopup({actions, collectionId: id, peerId: props.peerId})
                 }, {
                     icon: 'edit',
                     text: 'StarGiftCollectionsRename',
                     onClick: () => {
                         const collection = store.collections.find((it) => it.collection_id === id);
-                        if (!collection)
+                        if(!collection)
                             return;
-                        openRenameCollectionPopup({ actions, collection, peerId: props.peerId });
+                        openRenameCollectionPopup({actions, collection, peerId: props.peerId});
                     }
                 }, {
                     icon: 'delete',
@@ -314,7 +314,7 @@ export function StarGiftsProfileTab(props) {
                     danger: true,
                     onClick: () => __awaiter(this, void 0, void 0, function* () {
                         const collection = store.collections.find((it) => it.collection_id === id);
-                        if (!collection)
+                        if(!collection)
                             return;
                         yield confirmationPopup({
                             titleLangKey: 'StarGiftCollectionsDeleteTitle',
@@ -354,10 +354,10 @@ export function StarGiftsProfileTab(props) {
       </Show>
 
       <div ref={wrapperRef} class={styles.contentWrapper}>
-        <AnimationList animationOptions={{ duration: 250, easing: 'cubic-bezier(.4, 0, .2, 1)' }} keyframes={slideKeyframes} mode="replacement">
+        <AnimationList animationOptions={{duration: 250, easing: 'cubic-bezier(.4, 0, .2, 1)'}} keyframes={slideKeyframes} mode="replacement">
           {collectionContent()}
         </AnimationList>
       </div>
     </div>);
-    return { render, store, actions, setCollection };
+    return {render, store, actions, setCollection};
 }

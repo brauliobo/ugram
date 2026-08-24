@@ -1,16 +1,16 @@
-import { children, createMemo, onCleanup, Show, splitProps, useContext } from 'solid-js';
+import {children, createMemo, onCleanup, Show, splitProps, useContext} from 'solid-js';
 import classNames from '@helpers/string/classNames';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import RippleElement from '@components/rippleElement';
 import createComponentContext from '@helpers/solid/createComponentContext';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import ListenerSetter from '@helpers/listenerSetter';
-const { context: RowContext, createValue: createRowValue } = createComponentContext();
+const {context: RowContext, createValue: createRowValue} = createComponentContext();
 const Row = (props) => {
-    const value = Object.assign(Object.assign({}, createRowValue()), { get noWrap() {
+    const value = Object.assign(Object.assign({}, createRowValue()), {get noWrap() {
             return props.noWrap;
-        } });
-    const { store } = value;
+        }});
+    const {store} = value;
     const isCheckbox = () => !!(store.checkboxField || store.checkboxFieldToggle || store.radioField);
     const isClickable = () => !!(props.clickable || isCheckbox() || props.contextMenu);
     const haveRipple = () => !!(!props.noRipple && isClickable());
@@ -27,7 +27,7 @@ const Row = (props) => {
         return props.contextMenu ? (container) => {
             var _a;
             const listenerSetter = new ListenerSetter();
-            const { open } = createContextMenu(Object.assign(Object.assign({}, props.contextMenu), { listenTo: container, listenerSetter }));
+            const {open} = createContextMenu(Object.assign(Object.assign({}, props.contextMenu), {listenTo: container, listenerSetter}));
             openContextMenu = open;
             onCleanup(() => {
                 openContextMenu = undefined;
@@ -37,9 +37,9 @@ const Row = (props) => {
             (_a = props.ref) === null || _a === void 0 ? void 0 : _a.call(props, container);
         } : props.ref;
     });
-    return (<RippleElement ref={ref()} component={props.as === 'a' ? 'a' : (props.as === 'label' || isCheckbox() ? 'label' : 'div')} role={props.role} tabIndex={props.tabIndex} aria-checked={props['aria-checked']} aria-disabled={props['aria-disabled']} classList={Object.assign(Object.assign({ 'row': true, 'no-subtitle': !store.subtitle, 'no-wrap': value.noWrap, 'row-with-icon': !!store.icon, 'row-with-padding': havePadding(), [`row-clickable hover-${props.color ? props.color + '-' : ''}effect`]: isClickable(), 'is-disabled': props.disabled, 'is-fake-disabled': props.fakeDisabled, 'row-grid': !!store.rightContent, 'with-midtitle': !!store.midtitle }, (props.classList || {})), { [props.class]: !!props.class })} onClick={(typeof (props.clickable) !== 'boolean' && props.clickable) ||
+    return (<RippleElement ref={ref()} component={props.as === 'a' ? 'a' : (props.as === 'label' || isCheckbox() ? 'label' : 'div')} role={props.role} tabIndex={props.tabIndex} aria-checked={props['aria-checked']} aria-disabled={props['aria-disabled']} classList={Object.assign(Object.assign({'row': true, 'no-subtitle': !store.subtitle, 'no-wrap': value.noWrap, 'row-with-icon': !!store.icon, 'row-with-padding': havePadding(), [`row-clickable hover-${props.color ? props.color + '-' : ''}effect`]: isClickable(), 'is-disabled': props.disabled, 'is-fake-disabled': props.fakeDisabled, 'row-grid': !!store.rightContent, 'with-midtitle': !!store.midtitle}, (props.classList || {})), {[props.class]: !!props.class})} onClick={(typeof (props.clickable) !== 'boolean' && props.clickable) ||
             (props.contextMenu ? openContextMenu : undefined)} aria-label={props['aria-label']} onKeyDown={!props['on:keydown'] && props.tabIndex !== undefined && props.clickable ? (event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') {
+            if(event.key !== 'Enter' && event.key !== ' ') {
                 return;
             }
             event.preventDefault();

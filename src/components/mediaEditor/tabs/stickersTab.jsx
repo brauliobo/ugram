@@ -1,33 +1,33 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { batch, createEffect, createResource, createSignal, For, onCleanup, onMount, Show, useContext } from 'solid-js';
+import {batch, createEffect, createResource, createSignal, For, onCleanup, onMount, Show, useContext} from 'solid-js';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { i18n } from '@lib/langPack';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {i18n} from '@lib/langPack';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import LazyLoadQueue from '@components/lazyLoadQueue';
-import { ScrollableX } from '@components/scrollable';
-import { IconTsx } from '@components/iconTsx';
+import {ScrollableX} from '@components/scrollable';
+import {IconTsx} from '@components/iconTsx';
 import Space from '@components/space';
 import useNormalizePoint from '@components/mediaEditor/canvas/useNormalizePoint';
-import { HistoryItem, useMediaEditorContext } from '@components/mediaEditor/context';
-import { delay } from '@components/mediaEditor/utils';
-import { TabContentContext } from '@components/mediaEditor/tabs/tabContent';
-import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
+import {HistoryItem, useMediaEditorContext} from '@components/mediaEditor/context';
+import {delay} from '@components/mediaEditor/utils';
+import {TabContentContext} from '@components/mediaEditor/tabs/tabContent';
+import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 export default function StickersTab() {
     var _a;
-    const { wrapStickerSetThumb, EmoticonsSearch } = useHotReloadGuard();
+    const {wrapStickerSetThumb, EmoticonsSearch} = useHotReloadGuard();
     const context = useMediaEditorContext();
-    const { container, scrollAmount } = useContext(TabContentContext);
-    const { managers, editorState, mediaState, actions } = context;
+    const {container, scrollAmount} = useContext(TabContentContext);
+    const {managers, editorState, mediaState, actions} = context;
     const normalizePoint = useNormalizePoint();
     const [recentStickers] = createResource(() => managers.appStickersManager.getRecentStickersStickers());
     const [stickerSets] = createResource(() => managers.appStickersManager.getAllStickers());
@@ -43,7 +43,7 @@ export default function StickersTab() {
         regularLazyLoadQueue: lazyLoadQueue,
         group: 'none',
         managers,
-        intersectionObserverInit: { root: container() },
+        intersectionObserverInit: {root: container()},
         withLock: false
     });
     onCleanup(() => {
@@ -120,7 +120,7 @@ export default function StickersTab() {
     function StickerSetLabel(props) {
         let label;
         createEffect(() => {
-            if (intersectionObserver()) {
+            if(intersectionObserver()) {
                 intersectionObserver().observe(label);
                 onCleanup(() => {
                     var _a;
@@ -174,9 +174,9 @@ export default function StickersTab() {
     createEffect(() => {
         setIntersectionObserver(new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
-                if (!scrolling() && entry.isIntersecting) {
+                if(!scrolling() && entry.isIntersecting) {
                     const id = entry.target.dataset.setId;
-                    if (id)
+                    if(id)
                         setActiveSet(id);
                 }
             });
@@ -190,7 +190,7 @@ export default function StickersTab() {
         });
     });
     createEffect(() => {
-        if (intersectionObserver() && recentLabel()) {
+        if(intersectionObserver() && recentLabel()) {
             intersectionObserver().observe(recentLabel());
             onCleanup(() => {
                 var _a;
@@ -199,13 +199,13 @@ export default function StickersTab() {
         }
     });
     createEffect(() => __awaiter(this, void 0, void 0, function* () {
-        if (search()) {
+        if(search()) {
             setFilteredStickers(yield managers.appStickersManager.searchStickers(search()));
             return;
         }
-        if (group()) {
+        if(group()) {
             const g = group();
-            if (g._ === 'emojiGroupPremium') {
+            if(g._ === 'emojiGroupPremium') {
                 setFilteredStickers(yield managers.appStickersManager.getPremiumStickers());
                 return;
             }
@@ -215,7 +215,7 @@ export default function StickersTab() {
             }));
             return;
         }
-        if (!group() && !search()) {
+        if(!group() && !search()) {
             setFilteredStickers();
         }
     }));

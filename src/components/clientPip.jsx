@@ -3,22 +3,22 @@
  * Copyright (C) 2019-2021 Eduard Kuzmenko
  * https://github.com/morethanwords/tweb/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import DOCUMENT_PICTURE_IN_PICTURE_SUPPORTED from '@environment/documentPictureInPictureSupport';
-import { setAppWindow, getOverlayRoot } from '@helpers/appWindow';
+import {setAppWindow, getOverlayRoot} from '@helpers/appWindow';
 import mirrorDocumentStyles from '@helpers/dom/mirrorDocumentStyles';
 import appChatBackground from '@components/chat/bubbles/chatBackground';
-import { delegateEvents, render } from 'solid-js/web';
-import { MOUNT_CLASS_TO } from '@config/debug';
-import { logger } from '@lib/logger';
+import {delegateEvents, render} from 'solid-js/web';
+import {MOUNT_CLASS_TO} from '@config/debug';
+import {logger} from '@lib/logger';
 import ClientPipPlaceholder from '@components/clientPipPlaceholder';
 const log = logger('CLIENT-PIP');
 // The whole IM page (`.whole.page-chats` → #main-columns → the sidebars/list/chat). Moving this whole
@@ -38,10 +38,10 @@ export function isClientPipOpen() {
  * the 0×0 preview tab). Returns false if already popped out or the shell is missing.
  */
 export function moveAppToWindow(pipWindow, onReturn = moveAppBack) {
-    if (state)
+    if(state)
         return false;
     const appRoot = document.getElementById(APP_ROOT_ID);
-    if (!appRoot)
+    if(!appRoot)
         return false;
     const doc = pipWindow.document;
     const disposeStyles = mirrorDocumentStyles(document, doc);
@@ -59,14 +59,14 @@ export function moveAppToWindow(pipWindow, onReturn = moveAppBack) {
     // the exact same spot. Skip <script>s and the pip target itself (the harness iframe is in the body).
     const moved = [];
     Array.from(document.body.children).forEach((node) => {
-        if (node.tagName === 'SCRIPT')
+        if(node.tagName === 'SCRIPT')
             return;
-        if (node.contentWindow === pipWindow)
+        if(node.contentWindow === pipWindow)
             return;
         const placeholder = document.createComment('client-pip');
         node.before(placeholder);
         doc.body.append(node); // cross-document adopt; listeners & state survive
-        moved.push({ node, placeholder });
+        moved.push({node, placeholder});
     });
     // Solid delegates onClick/onInput/etc. to the MAIN document (`delegateEvents` defaults to
     // `window.document`), running ONE handler that walks up from the target to the node's `$$click`
@@ -74,14 +74,14 @@ export function moveAppToWindow(pipWindow, onReturn = moveAppBack) {
     // Solid `onClick` is dead in the pip until we install the same delegated handlers there. (The
     // event-name Set lives at the documented `_$DX_DELEGATE` key.)
     const delegated = document['_$DX_DELEGATE'];
-    if (delegated === null || delegated === void 0 ? void 0 : delegated.size)
+    if(delegated === null || delegated === void 0 ? void 0 : delegated.size)
         delegateEvents([...delegated], doc);
     // Shown in the now-empty tab so it doesn't read as a blank page; the button brings the client back
     // without the user having to find the pip window's own close control.
     const placeholderScreen = document.createElement('div');
     document.body.append(placeholderScreen);
     const disposePlaceholder = render(() => <ClientPipPlaceholder onReturn={onReturn}/>, placeholderScreen);
-    state = { pipWindow, moved, placeholderScreen, disposePlaceholder, disposeStyles, cleanup: () => { } };
+    state = {pipWindow, moved, placeholderScreen, disposePlaceholder, disposeStyles, cleanup: () => { }};
     // The wallpaper canvas/gradient renderer doesn't survive the cross-document move — rebuild it fresh
     // in the pip document.
     appChatBackground.reRender();
@@ -89,14 +89,14 @@ export function moveAppToWindow(pipWindow, onReturn = moveAppBack) {
 }
 /** Move the client back into the main tab and tear down the pip plumbing. */
 export function moveAppBack() {
-    if (!state)
+    if(!state)
         return;
-    const { moved, placeholderScreen, disposePlaceholder, disposeStyles, cleanup } = state;
+    const {moved, placeholderScreen, disposePlaceholder, disposeStyles, cleanup} = state;
     cleanup();
     disposePlaceholder();
     placeholderScreen.remove();
     setAppWindow(window); // rebind metrics to the tab before the move so it reflows for the real viewport
-    moved.forEach(({ node, placeholder }) => placeholder.replaceWith(node));
+    moved.forEach(({node, placeholder}) => placeholder.replaceWith(node));
     // Same as on the way out — the wallpaper canvas didn't survive moving back; rebuild it in the tab.
     appChatBackground.reRender();
     disposeStyles();
@@ -113,7 +113,7 @@ export function closeClientPip() {
     try {
         pipWindow === null || pipWindow === void 0 ? void 0 : pipWindow.close();
     }
-    catch (_a) { }
+    catch(_a) { }
 }
 /**
  * Pop the whole client out into an always-on-top Document Picture-in-Picture window. MUST be called
@@ -122,20 +122,20 @@ export function closeClientPip() {
  */
 export default function openClientPip() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!DOCUMENT_PICTURE_IN_PICTURE_SUPPORTED)
+        if(!DOCUMENT_PICTURE_IN_PICTURE_SUPPORTED)
             return;
-        if (state) {
+        if(state) {
             try {
                 state.pipWindow.focus();
             }
-            catch (_a) { }
+            catch(_a) { }
             return;
         }
         let pipWindow;
         try {
-            pipWindow = yield window.documentPictureInPicture.requestWindow({ width: PIP_WIDTH, height: PIP_HEIGHT });
+            pipWindow = yield window.documentPictureInPicture.requestWindow({width: PIP_WIDTH, height: PIP_HEIGHT});
         }
-        catch (err) {
+        catch(err) {
             log.error('requestWindow failed', err);
             return;
         }
@@ -144,20 +144,20 @@ export default function openClientPip() {
             try {
                 pipWindow.close();
             }
-            catch (_a) { }
+            catch(_a) { }
         };
-        if (!moveAppToWindow(pipWindow, closePip)) {
+        if(!moveAppToWindow(pipWindow, closePip)) {
             try {
                 pipWindow.close();
             }
-            catch (_b) { }
+            catch(_b) { }
             return;
         }
         let leftTab = false;
         const onVisibility = () => {
-            if (document.visibilityState === 'hidden')
+            if(document.visibilityState === 'hidden')
                 leftTab = true;
-            else if (leftTab)
+            else if(leftTab)
                 closePip();
         };
         state.cleanup = () => {
@@ -171,4 +171,4 @@ export default function openClientPip() {
 }
 // Expose the core for the headless harness — a plain iframe (real viewport) stands in for the pip
 // window, letting the move + metrics-rebind be validated where requestWindow can't run.
-MOUNT_CLASS_TO && (MOUNT_CLASS_TO.clientPip = { moveAppToWindow, moveAppBack, closeClientPip, openClientPip, isClientPipOpen, getOverlayRoot });
+MOUNT_CLASS_TO && (MOUNT_CLASS_TO.clientPip = {moveAppToWindow, moveAppBack, closeClientPip, openClientPip, isClientPipOpen, getOverlayRoot});

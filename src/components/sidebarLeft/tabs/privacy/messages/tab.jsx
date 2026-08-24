@@ -1,10 +1,10 @@
-import { createEffect, createSignal, Show } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import {createEffect, createSignal, Show} from 'solid-js';
+import {Portal} from 'solid-js/web';
 import DEBUG from '@config/debug';
 import useIsConfirmationNeededOnClose from '@hooks/useIsConfirmationNeededOnClose';
-import { logger } from '@lib/logger';
+import {logger} from '@lib/logger';
 import SaveButton from '@components/saveButton';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import OptionsSection from '@components/sidebarLeft/tabs/privacy/messages/optionsSection';
 import PaidSettingsSection from '@components/sidebarLeft/tabs/privacy/messages/paidSettingsSection';
 import useSaveSettings from '@components/sidebarLeft/tabs/privacy/messages/useSaveSettings';
@@ -13,8 +13,8 @@ import useStateStore from '@components/sidebarLeft/tabs/privacy/messages/useStat
 const log = logger('MessagesPrivacyTab');
 const MessagesTab = () => {
     const [tab] = useSuperTab();
-    const { isReady, globalPrivacy, privacyRules, currentOption, currentAllowedUsers, currentAllowedChats } = useSettings();
-    const [store, setStore, { isPaid, hasChanges, chosenPeersByType }] = useStateStore({
+    const {isReady, globalPrivacy, privacyRules, currentOption, currentAllowedUsers, currentAllowedChats} = useSettings();
+    const [store, setStore, {isPaid, hasChanges, chosenPeersByType}] = useStateStore({
         isReady,
         globalPrivacy,
         currentOption, currentAllowedChats, currentAllowedUsers
@@ -26,9 +26,9 @@ const MessagesTab = () => {
         hasChanges,
         chosenPeersByType
     });
-    tab.isConfirmationNeededOnClose = useIsConfirmationNeededOnClose({ hasChanges, saveAllSettings, descriptionLangKey: 'UnsavedChangesDescription.Privacy' });
+    tab.isConfirmationNeededOnClose = useIsConfirmationNeededOnClose({hasChanges, saveAllSettings, descriptionLangKey: 'UnsavedChangesDescription.Privacy'});
     const [exitAnimationPromise, setExitAnimationPromise] = createSignal();
-    if (DEBUG)
+    if(DEBUG)
         createEffect(() => {
             log('privacyRules() :>> ', privacyRules());
             log('globalPrivacy() :>> ', globalPrivacy());

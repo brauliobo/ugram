@@ -1,15 +1,15 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { batch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js';
-import { doubleRaf } from '@helpers/schedulers';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
+import {batch, createEffect, createMemo, createSignal, on, onCleanup, onMount} from 'solid-js';
+import {doubleRaf} from '@helpers/schedulers';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
 import AdjustmentsTab from '@components/mediaEditor/tabs/adjustmentsTab';
 import BrushTab from '@components/mediaEditor/tabs/brushTab';
 import CropTab from '@components/mediaEditor/tabs/cropTab';
@@ -19,12 +19,12 @@ import Tabs from '@components/mediaEditor/tabs/tabs';
 import TextTab from '@components/mediaEditor/tabs/textTab';
 import Topbar from '@components/mediaEditor/topbar';
 import useIsMobile from '@components/mediaEditor/useIsMobile';
-import { delay } from '@components/mediaEditor/utils';
-import { animateValue } from '@helpers/animateValue';
-import { lerp } from '@helpers/lerp';
+import {delay} from '@components/mediaEditor/utils';
+import {animateValue} from '@helpers/animateValue';
+import {lerp} from '@helpers/lerp';
 export default function Toolbar(props) {
     let toolbar;
-    const { editorState, actions } = useMediaEditorContext();
+    const {editorState, actions} = useMediaEditorContext();
     const [move, setMove] = createSignal(0);
     const [isCollapsed, setIsCollapsed] = createSignal(false);
     const [container, setContainer] = createSignal();
@@ -37,7 +37,7 @@ export default function Toolbar(props) {
     let isResetting = false;
     let canMove = false;
     function resetMove() {
-        if (isResetting)
+        if(isResetting)
             return;
         isResetting = true;
         startY = 0;
@@ -50,7 +50,7 @@ export default function Toolbar(props) {
     actions.abortDrawerSlide = () => resetMove();
     onMount(() => {
         function startDrag(y) {
-            if (!isMobile())
+            if(!isMobile())
                 return;
             startY = y;
             isAborted = false;
@@ -60,25 +60,25 @@ export default function Toolbar(props) {
             }, 100); // wait for scroll to trigger first
         }
         function dragMove(y) {
-            if (!isMobile())
+            if(!isMobile())
                 return;
-            if (isAborted)
+            if(isAborted)
                 return;
-            if (!canMove)
+            if(!canMove)
                 return;
             const diff = y - startY;
-            if (isCollapsed())
+            if(isCollapsed())
                 setMove(Math.min(Math.max(-containerHeight(), diff), 0));
             else
                 setMove(Math.max(Math.min(containerHeight(), diff), 0));
         }
         function dragEnd() {
-            if (!isMobile())
+            if(!isMobile())
                 return;
-            if (isAborted)
+            if(isAborted)
                 return;
             isAborted = true;
-            if (Math.abs(move()) > 100) {
+            if(Math.abs(move()) > 100) {
                 setIsCollapsed((prev) => !prev);
             }
             else {
@@ -130,11 +130,11 @@ export default function Toolbar(props) {
         });
     }));
     createEffect(() => {
-        if (editorState.currentTab !== 'crop')
+        if(editorState.currentTab !== 'crop')
             setIsCollapsed(false);
     });
     createEffect(() => {
-        if (editorState.renderingPayload && shouldHide()) {
+        if(editorState.renderingPayload && shouldHide()) {
             (() => __awaiter(this, void 0, void 0, function* () {
                 toolbar.style.transition = '.2s';
                 yield doubleRaf();
@@ -146,7 +146,7 @@ export default function Toolbar(props) {
     });
     const totalMove = () => extraMove() + move();
     const style = createMemo(() => {
-        if (isMobile())
+        if(isMobile())
             return {
                 'opacity': editorState.isAdjusting ? 0 : 1,
                 'transform': shouldHide() ?

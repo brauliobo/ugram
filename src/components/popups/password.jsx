@@ -1,16 +1,16 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import PopupElement, { addCancelButton } from '.';
+import PopupElement, {addCancelButton} from '.';
 import deferredPromise from '@helpers/cancellablePromise';
 import rootScope from '@lib/rootScope';
-import { InputState } from '@components/inputField';
+import {InputState} from '@components/inputField';
 import PasswordInputField from '@components/passwordInputField';
 import PopupPeer from '@components/popups/peer';
 export function passwordPopup(options) {
@@ -37,12 +37,12 @@ export function passwordPopup(options) {
                     resolved = true;
                     return true;
                 }
-                catch (err) {
+                catch(err) {
                     console.error(err);
-                    if (err.type === 'PASSWORD_HASH_INVALID') {
+                    if(err.type === 'PASSWORD_HASH_INVALID') {
                         passwordInputField.setState(InputState.Error, 'PASSWORD_HASH_INVALID');
                     }
-                    else if (err.type.startsWith('FLOOD_WAIT_')) {
+                    else if(err.type.startsWith('FLOOD_WAIT_')) {
                         passwordInputField.setState(InputState.Error, 'PasscodeLock.TooManyAttempts');
                     }
                     else {
@@ -56,9 +56,9 @@ export function passwordPopup(options) {
                 }
             })
         };
-        const popup = PopupElement.createPopup(PopupPeer, 'popup-confirmation', Object.assign(Object.assign({}, options), { inputField: passwordInputField, buttons: addCancelButton([buttonOptions]) }));
+        const popup = PopupElement.createPopup(PopupPeer, 'popup-confirmation', Object.assign(Object.assign({}, options), {inputField: passwordInputField, buttons: addCancelButton([buttonOptions])}));
         popup.addEventListener('closeAfterTimeout', () => {
-            if (!resolved) {
+            if(!resolved) {
                 deferred.reject();
             }
         });

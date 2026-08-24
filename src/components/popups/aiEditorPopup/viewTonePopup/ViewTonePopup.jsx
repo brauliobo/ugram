@@ -1,34 +1,34 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import tonePopupShellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
-import { AutoHeight } from '@components/autoHeight';
+import {AutoHeight} from '@components/autoHeight';
 import EmojiDocumentIcon from '@components/emojiDocumentIcon';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import PopupElement from '@components/popups/indexTsx';
 import ripple from '@components/ripple';
 import Scrollable from '@components/scrollable2';
-import { Skeleton } from '@components/skeleton';
+import {Skeleton} from '@components/skeleton';
 import Space from '@components/space';
-import { keepMe } from '@helpers/keepMe';
+import {keepMe} from '@helpers/keepMe';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { createMutation } from '@helpers/solid/createMutation';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { batch, createMemo, createResource, createSignal, Match, Show, Switch } from 'solid-js';
-import { Transition } from 'solid-transition-group';
-import { CreatorLink } from '../creatorLink';
-import { useMaxSavedTones } from '../limits';
+import {createMutation} from '@helpers/solid/createMutation';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {batch, createMemo, createResource, createSignal, Match, Show, Switch} from 'solid-js';
+import {Transition} from 'solid-transition-group';
+import {CreatorLink} from '../creatorLink';
+import {useMaxSavedTones} from '../limits';
 import styles from './styles.module.scss';
 keepMe(ripple);
 const ViewTonePopup = (props) => {
-    const { rootScope, toastNew, confirmationPopup, wrapRichText, useAppConfig, PeerTitleTsx, appImManager } = useHotReloadGuard();
+    const {rootScope, toastNew, confirmationPopup, wrapRichText, useAppConfig, PeerTitleTsx, appImManager} = useHotReloadGuard();
     const appConfig = useAppConfig();
     const maxNum = () => appConfig.aicompose_tone_examples_num || 3;
     const maxSavedTones = useMaxSavedTones();
@@ -36,33 +36,33 @@ const ViewTonePopup = (props) => {
     const [docId, setDocId] = createSignal(props.tone.emoji_id);
     const [exampleNum, setExampleNum] = createSignal(props.tone.example_english ? 1 : 0);
     const [canFetch, setCanFetch] = createSignal(exampleNum() === 0);
-    const [example] = createResource(() => canFetch() ? exampleNum() : undefined, (num) => rootScope.managers.aiTonesManager.fetchExample(props.tone, num), { initialValue: props.tone.example_english });
+    const [example] = createResource(() => canFetch() ? exampleNum() : undefined, (num) => rootScope.managers.aiTonesManager.fetchExample(props.tone, num), {initialValue: props.tone.example_english});
     const isCreator = () => props.tone.pFlags.creator;
     const canHaveMoreTones = () => props.savedTones < maxSavedTones();
     const hasFooterButton = createMemo(() => props.isSaved || isCreator() || canHaveMoreTones());
     const getErrorLangKey = () => {
-        if (isCreator() || props.isSaved)
+        if(isCreator() || props.isSaved)
             return 'AiEditor.StyleRemoveError';
         return 'AiEditor.StyleAddError';
     };
     const getSuccessLangKey = () => {
-        if (isCreator() || props.isSaved)
+        if(isCreator() || props.isSaved)
             return 'AiEditor.StyleRemoved';
         return 'AiEditor.StyleAdded';
     };
     const mutation = createMutation(() => {
-        if (isCreator())
+        if(isCreator())
             return rootScope.managers.aiTonesManager.deleteTone(props.tone.id);
         // Unsaving must work even at the saved-tones limit; only *adding* a new tone is gated by capacity.
-        if (props.isSaved || canHaveMoreTones())
+        if(props.isSaved || canHaveMoreTones())
             return rootScope.managers.aiTonesManager.saveTone(props.tone, props.isSaved);
         return Promise.reject();
     }, {
-        onError: () => toastNew({ langPackKey: getErrorLangKey() }),
-        onSuccess: () => toastNew({ langPackKey: getSuccessLangKey() })
+        onError: () => toastNew({langPackKey: getErrorLangKey()}),
+        onSuccess: () => toastNew({langPackKey: getSuccessLangKey()})
     });
     const onAnotherExample = () => {
-        if (exampleNum() >= maxNum())
+        if(exampleNum() >= maxNum())
             return;
         batch(() => {
             setExampleNum(exampleNum() + 1);
@@ -70,15 +70,15 @@ const ViewTonePopup = (props) => {
         });
     };
     const onSubmit = () => __awaiter(void 0, void 0, void 0, function* () {
-        if (isCreator()) {
+        if(isCreator()) {
             try {
                 yield confirmationPopup({
                     titleLangKey: 'AiEditor.DeleteStyle.Title',
                     descriptionLangKey: 'AiEditor.DeleteStyle.Description',
-                    button: { langKey: 'Delete', isDanger: true }
+                    button: {langKey: 'Delete', isDanger: true}
                 });
             }
-            catch (_a) {
+            catch(_a) {
                 return false;
             }
         }

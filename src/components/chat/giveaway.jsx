@@ -1,30 +1,30 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { formatFullSentTime, formatMonthsDuration } from '@helpers/date';
+import {formatFullSentTime, formatMonthsDuration} from '@helpers/date';
 import liteMode from '@helpers/liteMode';
 import clamp from '@helpers/number/clamp';
-import I18n, { i18n, join } from '@lib/langPack';
+import I18n, {i18n, join} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
-import { getCountryEmoji } from '@vendor/emoji';
+import {getCountryEmoji} from '@vendor/emoji';
 import AppSelectPeers from '@components/appSelectPeers';
 import confirmationPopup from '@components/confirmationPopup';
 import wrapLocalSticker from '@components/wrappers/localSticker';
-import { For } from 'solid-js';
+import {For} from 'solid-js';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import PopupElement from '@components/popups';
 import PopupGiftLink from '@components/popups/giftLink';
 import classNames from '@helpers/string/classNames';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { IconTsx } from '@components/iconTsx';
-import { setPeerColorToElement } from '@components/peerColors';
+import {IconTsx} from '@components/iconTsx';
+import {setPeerColorToElement} from '@components/peerColors';
 export function getGiftAssetName(days) {
     const months = days === undefined ? days : Math.round(days / 30);
     const durationAssetMap = {
@@ -62,63 +62,63 @@ export function onGiveawayClick(message) {
         const subtitleArgs = [
             formatDate(isResults ? giveawayInfo.finish_date : giveaway.until_date),
             i18n('Giveaway.Info.Users', [quantity]),
-            yield wrapPeerTitle({ peerId: giveawayPeerId })
+            yield wrapPeerTitle({peerId: giveawayPeerId})
         ];
-        if (additionalPeersLength) {
+        if(additionalPeersLength) {
             subtitleKey += '.Several';
             subtitleArgs.push(i18n('Giveaway.Info.OtherChannels', [additionalPeersLength]));
         }
-        if (onlyNewSubscribers) {
+        if(onlyNewSubscribers) {
             subtitleKey += '.Date';
             subtitleArgs.push(formatDate(giveawayInfo.start_date));
         }
-        if (isResults)
+        if(isResults)
             subtitleKey += '.End';
         let subsubtitleKey, subsubtitleArgs, subsubtitleAtTop;
-        if (isRefunded) {
+        if(isRefunded) {
             subsubtitleKey = 'BoostingGiveawayCanceledByPayment';
         }
-        else if (isWinner) {
+        else if(isWinner) {
             subsubtitleKey = 'Giveaway.Won';
             subsubtitleArgs = [
                 wrapEmojiText('🏆')
             ];
             subsubtitleAtTop = true;
         }
-        else if (isResults) {
+        else if(isResults) {
             subsubtitleKey = 'BoostingGiveawayYouNotWon';
             subsubtitleAtTop = true;
         }
-        else if (giveawayInfo.joined_too_early_date) {
+        else if(giveawayInfo.joined_too_early_date) {
             subsubtitleKey = 'BoostingGiveawayNotEligible';
             subsubtitleArgs = [
                 formatDate(giveawayInfo.joined_too_early_date)
             ];
         }
-        else if (giveawayInfo.disallowed_country) {
+        else if(giveawayInfo.disallowed_country) {
             subsubtitleKey = 'BoostingGiveawayNotEligibleCountry';
         }
-        else if (giveawayInfo.admin_disallowed_chat_id) {
+        else if(giveawayInfo.admin_disallowed_chat_id) {
             subsubtitleKey = 'BoostingGiveawayNotEligibleAdmin';
             subsubtitleArgs = [
-                yield wrapPeerTitle({ peerId: giveawayInfo.admin_disallowed_chat_id.toPeerId(true) })
+                yield wrapPeerTitle({peerId: giveawayInfo.admin_disallowed_chat_id.toPeerId(true)})
             ];
         }
         else {
             subsubtitleKey = isParticipating ? 'Giveaway.Participation' : 'Giveaway.TakePart';
             subsubtitleArgs = [
-                yield wrapPeerTitle({ peerId: giveawayPeerId })
+                yield wrapPeerTitle({peerId: giveawayPeerId})
             ];
-            if (additionalPeersLength) {
+            if(additionalPeersLength) {
                 subsubtitleKey += '.Multi';
                 subsubtitleArgs.push(i18n('Giveaway.Info.OtherChannels', [additionalPeersLength]));
             }
-            if (!isParticipating && giveawayInfo.start_date) {
+            if(!isParticipating && giveawayInfo.start_date) {
                 subsubtitleArgs.push(formatDate(giveaway.until_date));
             }
         }
         let titleLangPackKey;
-        if (isStars) {
+        if(isStars) {
             titleLangPackKey = isResults ? 'BoostingStarsGiveawayHowItWorksTextEnd' : 'BoostingStarsGiveawayHowItWorksText';
         }
         else {
@@ -126,16 +126,16 @@ export function onGiveawayClick(message) {
         }
         const title = i18n(titleLangPackKey, [
             giveaway.stars || quantity,
-            yield wrapPeerTitle({ peerId: giveawayPeerId }),
+            yield wrapPeerTitle({peerId: giveawayPeerId}),
             quantity,
             duration
         ]);
         const subtitle = i18n(subtitleKey, subtitleArgs);
         const subsubtitle = i18n(subsubtitleKey, subsubtitleArgs);
-        if (subsubtitleAtTop || isRefunded) {
+        if(subsubtitleAtTop || isRefunded) {
             subsubtitle.classList.add('popup-description-framed');
         }
-        if (isRefunded) {
+        if(isRefunded) {
             subsubtitle.classList.add('popup-description-danger');
         }
         d.append(...[
@@ -148,7 +148,7 @@ export function onGiveawayClick(message) {
             document.createElement('br'),
             ...(giveaway.prize_description ? [
                 i18n('Giveaway.AlsoPrizes', [
-                    yield wrapPeerTitle({ peerId: giveawayPeerId }),
+                    yield wrapPeerTitle({peerId: giveawayPeerId}),
                     quantity,
                     wrapEmojiText(giveaway.prize_description),
                     i18n('Giveaway.AlsoPrizes2', [quantity])
@@ -177,7 +177,7 @@ export function onGiveawayClick(message) {
                 isCancel: true
             }
         });
-        if (isWinner) {
+        if(isWinner) {
             PopupElement.createPopup(PopupGiftLink, giveawayInfo.gift_code_slug);
         }
     });
@@ -198,7 +198,7 @@ export default function Giveaway(props) {
     }));
     const headerDuration = formatMonthsDuration(giveaway.months, true);
     let header;
-    if (isResults) {
+    if(isResults) {
         let a;
         (<a ref={a} class="bubble-giveaway-link" data-saved-from={`${giveaway.channel_id.toPeerId(true)}_${giveaway.launch_msg_id}`}/>);
         header = (<>
@@ -226,7 +226,7 @@ export default function Giveaway(props) {
             avatarSize: 30,
             meAsSaved: false
         });
-        setPeerColorToElement({ peerId, element: entity.element });
+        setPeerColorToElement({peerId, element: entity.element});
         entity.element.classList.add('bubble-giveaway-channel', 'hover-primary');
         return entity.element;
     };
@@ -239,7 +239,7 @@ export default function Giveaway(props) {
       {i18n('BoostingGiveAwayFromCountries', [join(countriesElements)])}
     </div>);
     let middle;
-    if (isResults) {
+    if(isResults) {
         middle = (<>
         <div class="bubble-giveaway-channels">
           <For each={giveaway.winners}>
@@ -293,7 +293,7 @@ export default function Giveaway(props) {
         middleware,
         loop: false,
         autoplay: liteMode.isAvailable('stickers_chat')
-    }).then(({ container, promise }) => {
+    }).then(({container, promise}) => {
         stickerDiv.style.position = 'relative';
         stickerDiv.style.width = stickerDiv.style.height = size + 'px';
         stickerDiv.append(container);

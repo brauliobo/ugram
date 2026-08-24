@@ -1,15 +1,15 @@
-import { Match, onCleanup, Show, Switch } from 'solid-js';
-import { formatFullSentTime } from '@helpers/date';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {Match, onCleanup, Show, Switch} from 'solid-js';
+import {formatFullSentTime} from '@helpers/date';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {I18nTsx} from '@helpers/solid/i18n';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import styles from '@components/chat/bubbleParts/suggestedPostActionContent.module.scss';
-import { SUGGESTED_POST_WAIT_FOR_REWARD_HOURS } from '@appManagers/constants';
-if (import.meta.hot)
+import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@appManagers/constants';
+if(import.meta.hot)
     import.meta.hot.accept();
 const LIMIT_SYMBOLS = 20;
 const SuggestedPostActionContent = defineSolidElement({
@@ -17,7 +17,7 @@ const SuggestedPostActionContent = defineSolidElement({
     component: (props) => {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
         props.element.classList.add(styles.Container);
-        if (import.meta.hot)
+        if(import.meta.hot)
             onCleanup(() => props.element.classList.remove(styles.Container));
         const suggestedPost = () => props.message._ === 'message' ?
             props.message.suggested_post :

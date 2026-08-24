@@ -1,4 +1,4 @@
-import { createSignal, createRenderEffect } from 'solid-js';
+import {createSignal, createRenderEffect} from 'solid-js';
 /**
  * Drop-in replacement for solid-js Show.
  * Uses 1 memo instead of 3, avoids chained subscriptions.

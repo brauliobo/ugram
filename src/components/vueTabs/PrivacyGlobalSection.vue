@@ -1,15 +1,15 @@
-<script setup>import { computed, onBeforeUnmount, ref } from 'vue';
+<script setup>import {computed, onBeforeUnmount, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
-import { getIconContent } from '@components/icon';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
-    state: { type: Object, required: true },
-    tabId: { type: String, required: true },
-    sectionId: { type: String, required: true },
-    title: { type: null, required: true },
-    exceptionTexts: { type: Array, required: true },
-    onSelect: { type: Function, required: true },
-    onOpenException: { type: Function, required: true }
+    state: {type: Object, required: true},
+    tabId: {type: String, required: true},
+    sectionId: {type: String, required: true},
+    title: {type: null, required: true},
+    exceptionTexts: {type: Array, required: true},
+    onSelect: {type: Function, required: true},
+    onOpenException: {type: Function, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -29,10 +29,11 @@ function t(key, args) {
 function summaryText(key) {
     const parts = props.state.exceptions[key].summary;
     const delimiter = t('AutoDownloadSettings.Delimeter');
-    return parts.map(({ key: langPackKey, args }) => t(langPackKey, args)).join(delimiter);
+    return parts.map(({key: langPackKey, args}) => t(langPackKey, args)).join(delimiter);
 }
 const isReady = computed(() => props.state.ready);
-onBeforeUnmount(() => lifecycle.dispose());</script>
+onBeforeUnmount(() => lifecycle.dispose());
+</script>
 
 <template lang="pug">
 div.privacy-global-section-block(:data-ready="isReady ? 'true' : 'false'")

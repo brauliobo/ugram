@@ -1,10 +1,10 @@
-import { onMount } from 'solid-js';
+import {onMount} from 'solid-js';
 import assumeType from '@helpers/assumeType';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import Sortable from '@helpers/dom/sortable';
-import { joinDeepPath } from '@helpers/object/setDeepProperty';
-import { i18n } from '@lib/langPack';
+import {joinDeepPath} from '@helpers/object/setDeepProperty';
+import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import CheckboxField from '@components/checkboxField';
@@ -14,11 +14,11 @@ import Row from '@components/row';
 import SettingSection from '@components/settingSection';
 import wrapStickerSetThumb from '@components/wrappers/stickerSetThumb';
 import wrapStickerToRow from '@components/wrappers/stickerToRow';
-import { AppQuickReactionTab } from '@components/solidJsTabs/tabs';
-import { useAppSettings } from '@stores/appSettings';
-import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
+import {AppQuickReactionTab} from '@components/solidJsTabs/tabs';
+import {useAppSettings} from '@stores/appSettings';
+import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
 const StickersAndEmoji = () => {
     const [tab] = useSuperTab();
     const [appSettings, setAppSettings] = useAppSettings();
@@ -31,7 +31,7 @@ const StickersAndEmoji = () => {
         };
         const promises = [];
         {
-            const section = new SettingSection({ caption: 'LoopAnimatedStickersInfo' });
+            const section = new SettingSection({caption: 'LoopAnimatedStickersInfo'});
             const suggestStickersRow = new Row({
                 icon: 'lamp',
                 titleLangKey: 'Stickers.SuggestStickers',
@@ -49,7 +49,7 @@ const StickersAndEmoji = () => {
             };
             setStickersSuggestDescription();
             const setStickersSuggest = (value) => {
-                if (appSettings.stickers.suggest === value)
+                if(appSettings.stickers.suggest === value)
                     return;
                 setAppSettings('stickers', 'suggest', value);
                 setStickersSuggestDescription();
@@ -82,7 +82,7 @@ const StickersAndEmoji = () => {
             });
             const renderQuickReaction = () => {
                 p.quickReaction.then((reaction) => {
-                    if (reaction._ === 'availableReaction') {
+                    if(reaction._ === 'availableReaction') {
                         return reaction.static_icon;
                     }
                     else {
@@ -119,7 +119,7 @@ const StickersAndEmoji = () => {
             tab.scrollable.append(section.container);
         }
         {
-            const section = new SettingSection({ name: 'Emoji' });
+            const section = new SettingSection({name: 'Emoji'});
             const suggestEmojiRow = new Row({
                 icon: 'lamp',
                 titleLangKey: 'GeneralSettings.EmojiPrediction',
@@ -146,7 +146,7 @@ const StickersAndEmoji = () => {
             tab.scrollable.append(section.container);
         }
         {
-            const section = new SettingSection({ name: 'DynamicPackOrder', caption: 'DynamicPackOrderInfo' });
+            const section = new SettingSection({name: 'DynamicPackOrder', caption: 'DynamicPackOrderInfo'});
             const dynamicPackOrderRow = new Row({
                 titleLangKey: 'DynamicPackOrder',
                 icon: 'replace',
@@ -162,7 +162,7 @@ const StickersAndEmoji = () => {
             tab.scrollable.append(section.container);
         }
         {
-            const section = new SettingSection({ name: 'Telegram.InstalledStickerPacksController', caption: 'StickersBotInfo' });
+            const section = new SettingSection({name: 'Telegram.InstalledStickerPacksController', caption: 'StickersBotInfo'});
             const stickerSets = {};
             const stickersContent = section.generateContentElement();
             const lazyLoadQueue = new LazyLoadQueue();
@@ -202,23 +202,23 @@ const StickersAndEmoji = () => {
             });
             promises.push(promise);
             tab.listenerSetter.add(rootScope)('stickers_installed', (set) => {
-                if (!stickerSets[set.id]) {
+                if(!stickerSets[set.id]) {
                     renderStickerSet(set, 'prepend');
                 }
             });
             tab.listenerSetter.add(rootScope)('stickers_deleted', (set) => {
-                if (stickerSets[set.id]) {
+                if(stickerSets[set.id]) {
                     stickerSets[set.id].container.remove();
                     delete stickerSets[set.id];
                 }
             });
-            tab.listenerSetter.add(rootScope)('stickers_order', ({ type, order }) => {
-                if (type !== 'stickers') {
+            tab.listenerSetter.add(rootScope)('stickers_order', ({type, order}) => {
+                if(type !== 'stickers') {
                     return;
                 }
                 order.forEach((id, idx) => {
                     const row = stickerSets[id];
-                    if (!row) {
+                    if(!row) {
                         return;
                     }
                     positionElementByIndex(row.container, stickersContent, idx);
@@ -226,7 +226,7 @@ const StickersAndEmoji = () => {
             });
             tab.listenerSetter.add(rootScope)('stickers_top', (id) => {
                 const row = stickerSets[id];
-                if (!row) {
+                if(!row) {
                     return;
                 }
                 positionElementByIndex(row.container, stickersContent, 0);

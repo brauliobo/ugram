@@ -1,12 +1,12 @@
-import { animateValue } from '@helpers/animateValue';
+import {animateValue} from '@helpers/animateValue';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
 import throttleWith from '@helpers/schedulers/throttleWith';
-import { useIsCleaned } from '@hooks/useIsCleaned';
-import { batch, createEffect, createMemo, onCleanup } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import {useIsCleaned} from '@hooks/useIsCleaned';
+import {batch, createEffect, createMemo, onCleanup} from 'solid-js';
+import {createStore} from 'solid-js/store';
 import styles from './createSortableList.module.scss';
-import { requestRAF } from './requestRAF';
-import { subscribeOn } from './subscribeOn';
+import {requestRAF} from './requestRAF';
+import {subscribeOn} from './subscribeOn';
 const autoScrollThreshold = 60;
 const autoScrollSpeedBase = 6;
 export const createSortableList = (args) => {
@@ -34,7 +34,7 @@ export const createSortableList = (args) => {
         dragHandleProps
     };
 };
-const createDragContextValue = ({ container, items, getId, onReorder }) => {
+const createDragContextValue = ({container, items, getId, onReorder}) => {
     const intialDragState = {
         id: null,
         isDragging: false,
@@ -48,7 +48,7 @@ const createDragContextValue = ({ container, items, getId, onReorder }) => {
     const [dragState, setDragState] = createStore(
     // Unlink from initial state so it doesn't mutate it directly
     structuredClone(intialDragState));
-    const [finishingAnimationState, setFinishingAnimationState] = createStore({ id: null, shift: 0 });
+    const [finishingAnimationState, setFinishingAnimationState] = createStore({id: null, shift: 0});
     const scrollAdjustment = createMemo(() => dragState.currentScrollTop - dragState.initialScrollTop);
     const resetDragState = () => setDragState(intialDragState);
     return {
@@ -67,38 +67,38 @@ const createDragContextValue = ({ container, items, getId, onReorder }) => {
     };
 };
 const useFindIndexById = (context) => (id) => {
-    const { items, getId } = context;
+    const {items, getId} = context;
     return items().findIndex((x) => getId(x) === id);
 };
 const useGetRectAtIndex = (context) => (index) => {
-    const { items, getId, rects } = context;
-    if (index < 0 || index >= items().length)
+    const {items, getId, rects} = context;
+    if(index < 0 || index >= items().length)
         return null;
     return rects.get(getId(items()[index]));
 };
 const useCalculateShift = (context) => {
-    const { dragState, scrollAdjustment, items, rects } = context;
+    const {dragState, scrollAdjustment, items, rects} = context;
     const getRectAtIndex = useGetRectAtIndex(context);
     return (id) => {
         let shift = dragState.deltaY + scrollAdjustment();
         const rect = rects.get(id);
         let firstRect;
-        for (let i = 0; i < items().length; i++) {
+        for(let i = 0; i < items().length; i++) {
             const rect = getRectAtIndex(i);
-            if (rect) {
+            if(rect) {
                 firstRect = rect;
                 break;
             }
         }
         let lastRect;
-        for (let i = items().length - 1; i >= 0; i--) {
+        for(let i = items().length - 1; i >= 0; i--) {
             const rect = getRectAtIndex(i);
-            if (rect) {
+            if(rect) {
                 lastRect = rect;
                 break;
             }
         }
-        if (rect && firstRect && lastRect) {
+        if(rect && firstRect && lastRect) {
             shift = Math.max(shift, firstRect.top - rect.top);
             shift = Math.min(shift, lastRect.bottom - rect.bottom);
         }
@@ -106,20 +106,20 @@ const useCalculateShift = (context) => {
     };
 };
 const useMeasureElements = (context) => () => {
-    const { rects, elements, container, items, getId } = context;
+    const {rects, elements, container, items, getId} = context;
     rects.clear();
     const localContainer = container();
-    if (!localContainer)
+    if(!localContainer)
         return;
     context.containerRect = cloneDOMRect(localContainer.getBoundingClientRect());
     context.containerScrollHeight = localContainer.scrollHeight;
-    for (const item of items()) {
+    for(const item of items()) {
         const id = getId(item);
         const el = elements.get(id);
-        if (!el)
+        if(!el)
             continue;
         const cloned = cloneDOMRect(el.getBoundingClientRect());
-        const { containerRect } = context;
+        const {containerRect} = context;
         cloned.top -= containerRect.top;
         cloned.bottom -= containerRect.top;
         cloned.left -= containerRect.left;
@@ -128,16 +128,16 @@ const useMeasureElements = (context) => () => {
     }
 };
 const useUpdateOverIndex = (context) => (y) => {
-    const { containerRect, scrollAdjustment, items, getId, setDragState, rects } = context;
-    if (!containerRect)
+    const {containerRect, scrollAdjustment, items, getId, setDragState, rects} = context;
+    if(!containerRect)
         return;
     let idx = 0;
     const ids = items().map(getId);
     y += -containerRect.top + scrollAdjustment();
-    for (let i = 0; i < ids.length; i++) {
+    for(let i = 0; i < ids.length; i++) {
         const id = ids[i];
         const rect = rects.get(id);
-        if (rect && y >= rect.top) {
+        if(rect && y >= rect.top) {
             idx = i;
         }
     }
@@ -146,7 +146,7 @@ const useUpdateOverIndex = (context) => (y) => {
     });
 };
 const useStartDrag = (context) => {
-    const { setDragState, container } = context;
+    const {setDragState, container} = context;
     const findIndexById = useFindIndexById(context);
     const measureElements = useMeasureElements(context);
     const handlePointerMove = useHandlePointerMove(context);
@@ -155,7 +155,7 @@ const useStartDrag = (context) => {
     // not main — else the pointermove/up fire on the PiP window, never arrive, and the drag sticks.
     const dragWindow = () => container().ownerDocument.defaultView || window;
     const setListeners = () => {
-        dragWindow().addEventListener('pointermove', handlePointerMove, { passive: false });
+        dragWindow().addEventListener('pointermove', handlePointerMove, {passive: false});
         dragWindow().addEventListener('pointerup', handlePointerUp);
         dragWindow().addEventListener('pointercancel', handlePointerUp);
     };
@@ -169,7 +169,7 @@ const useStartDrag = (context) => {
     });
     return (e, id) => {
         var _a;
-        if (e.button !== 0 && e.pointerType !== 'touch')
+        if(e.button !== 0 && e.pointerType !== 'touch')
             return;
         e.preventDefault();
         (_a = context.cancelFinishingAnimation) === null || _a === void 0 ? void 0 : _a.call(context);
@@ -192,11 +192,11 @@ const useStartDrag = (context) => {
     };
 };
 const useHandlePointerMove = (context) => {
-    const { dragState, setDragState } = context;
+    const {dragState, setDragState} = context;
     const updateOverIndex = useUpdateOverIndex(context);
     const loopAutoScroll = useLoopAutoScroll(context);
     return throttleWith(requestRAF, (e) => {
-        if (!dragState.isDragging)
+        if(!dragState.isDragging)
             return;
         const y = e.clientY;
         batch(() => {
@@ -220,18 +220,18 @@ const useStartAutoScroll = (context) => {
     const isCleaned = useIsCleaned();
     const updateOverIndex = useUpdateOverIndex(context);
     return (y) => {
-        const { dragState, container, containerRect, containerScrollHeight } = context;
-        if (isCleaned() || !dragState.isDragging)
+        const {dragState, container, containerRect, containerScrollHeight} = context;
+        if(isCleaned() || !dragState.isDragging)
             return false;
         const localContainer = container();
-        if (!localContainer || !containerRect || !containerScrollHeight)
+        if(!localContainer || !containerRect || !containerScrollHeight)
             return false;
         let speed = 0;
-        if (y < containerRect.top + autoScrollThreshold) {
+        if(y < containerRect.top + autoScrollThreshold) {
             const t = 1 - Math.max(0, y - containerRect.top) / autoScrollThreshold;
             speed = -autoScrollSpeedBase * t;
         }
-        else if (y > containerRect.bottom - autoScrollThreshold) {
+        else if(y > containerRect.bottom - autoScrollThreshold) {
             const t = 1 - Math.max(0, containerRect.bottom - y) / autoScrollThreshold;
             speed = autoScrollSpeedBase * t;
         }
@@ -240,7 +240,7 @@ const useStartAutoScroll = (context) => {
         const clientHeight = containerRect.height;
         speed = Math.max(-scrollTop, Math.min(scrollHeight - scrollTop - clientHeight, speed));
         speed = Math.round(speed);
-        if (Math.abs(speed) === 0)
+        if(Math.abs(speed) === 0)
             return false;
         localContainer.scrollTop = scrollTop + speed;
         updateOverIndex(y);
@@ -248,19 +248,19 @@ const useStartAutoScroll = (context) => {
     };
 };
 const useLoopAutoScroll = (context) => {
-    const { dragState } = context;
+    const {dragState} = context;
     const autoScroll = useStartAutoScroll(context);
     let autoScrollRef = {};
     onCleanup(() => {
         autoScrollRef = {};
     });
     return (y) => {
-        if (!dragState.isDragging)
+        if(!dragState.isDragging)
             return;
         autoScrollRef = {};
         const savedRef = autoScrollRef;
         const frame = () => {
-            if (autoScrollRef === savedRef && autoScroll(y)) {
+            if(autoScrollRef === savedRef && autoScroll(y)) {
                 requestRAF(frame);
             }
         };
@@ -270,10 +270,10 @@ const useLoopAutoScroll = (context) => {
 const useEndDrag = (context) => {
     const calculateShift = useCalculateShift(context);
     return () => {
-        const { dragState, onReorder, items, rects, setFinishingAnimationState, getId, resetDragState } = context;
-        if (!dragState.isDragging)
+        const {dragState, onReorder, items, rects, setFinishingAnimationState, getId, resetDragState} = context;
+        if(!dragState.isDragging)
             return;
-        const { startIndex, overIndex, id } = dragState;
+        const {startIndex, overIndex, id} = dragState;
         const fromRect = rects.get(getId(items()[startIndex]));
         const toRect = rects.get(getId(items()[overIndex]));
         const moved = toRect && fromRect ? (overIndex < startIndex ?
@@ -283,7 +283,7 @@ const useEndDrag = (context) => {
         batch(() => {
             resetDragState();
             onReorder(reorder(items(), startIndex, overIndex));
-            if (shift === 0)
+            if(shift === 0)
                 return;
             setFinishingAnimationState({
                 id,
@@ -293,7 +293,7 @@ const useEndDrag = (context) => {
                 setFinishingAnimationState('shift', value);
             }, {
                 onEnd: () => {
-                    setFinishingAnimationState({ id: null, shift: 0 });
+                    setFinishingAnimationState({id: null, shift: 0});
                 }
             });
         });
@@ -301,24 +301,24 @@ const useEndDrag = (context) => {
     };
 };
 const watchScrollPosition = (context) => {
-    const { container, dragState, setDragState } = context;
+    const {container, dragState, setDragState} = context;
     createEffect(() => {
         const localContainer = container();
-        if (!localContainer)
+        if(!localContainer)
             return;
         subscribeOn(localContainer)('scroll', throttleWith(requestRAF, () => {
-            if (!dragState.isDragging)
+            if(!dragState.isDragging)
                 return;
             setDragState({
                 currentScrollTop: localContainer.scrollTop
             });
-        }, false), { passive: true });
+        }, false), {passive: true});
     });
 };
 const attachGrabbingClassname = (context) => {
-    const { dragState } = context;
+    const {dragState} = context;
     createEffect(() => {
-        if (!dragState.isDragging)
+        if(!dragState.isDragging)
             return;
         document.body.classList.add(styles.grabbing);
         onCleanup(() => {
@@ -331,27 +331,27 @@ const useItemStyle = (context) => {
     const getRectAtIndex = useGetRectAtIndex(context);
     const calculateShift = useCalculateShift(context);
     return (id) => {
-        const { dragState, finishingAnimationState, rects } = context;
-        if (id === finishingAnimationState.id) {
-            return Object.assign({ 'transform': `translateY(${finishingAnimationState.shift}px)` }, baseMovingStyle);
+        const {dragState, finishingAnimationState, rects} = context;
+        if(id === finishingAnimationState.id) {
+            return Object.assign({'transform': `translateY(${finishingAnimationState.shift}px)`}, baseMovingStyle);
         }
-        if (!dragState.isDragging) {
+        if(!dragState.isDragging) {
             return {};
         }
-        if (id === dragState.id) {
-            return Object.assign({ 'transform': `translateY(${calculateShift(id)}px)` }, baseMovingStyle);
+        if(id === dragState.id) {
+            return Object.assign({'transform': `translateY(${calculateShift(id)}px)`}, baseMovingStyle);
         }
         const activeRect = rects.get(dragState.id);
         const prevRect = getRectAtIndex(dragState.startIndex - 1);
         const nextRect = getRectAtIndex(dragState.startIndex + 1);
-        if (!activeRect)
+        if(!activeRect)
             return {};
         const index = findIndexById(id);
         let shift = 0;
-        if (index < dragState.startIndex && index >= dragState.overIndex) {
+        if(index < dragState.startIndex && index >= dragState.overIndex) {
             shift = activeRect.height + (prevRect ? activeRect.top - prevRect.bottom : 0);
         }
-        else if (index > dragState.startIndex && index <= dragState.overIndex) {
+        else if(index > dragState.startIndex && index <= dragState.overIndex) {
             shift = -activeRect.height - (nextRect ? nextRect.top - activeRect.bottom : 0);
         }
         return {
@@ -366,7 +366,7 @@ const baseMovingStyle = {
     'z-index': 1
 };
 const reorder = (list, from, to) => {
-    if (from === to)
+    if(from === to)
         return list;
     const copy = list.slice();
     const [moved] = copy.splice(from, 1);

@@ -1,32 +1,32 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
 import PeerTitle from '@components/peerTitle';
-import { toastNew } from '@components/toast';
-import { getIconContent } from '@components/icon';
+import {toastNew} from '@components/toast';
+import {getIconContent} from '@components/icon';
 import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
-import { createActiveSessionsContextMenu } from '@components/vueTabs/activeSessionsContextMenu';
-import { createActiveSessionsController } from '@components/vueTabs/activeSessionsController';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { createManagerAccess } from '@/vue/adapters/managers';
+import {createActiveSessionsContextMenu} from '@components/vueTabs/activeSessionsContextMenu';
+import {createActiveSessionsController} from '@components/vueTabs/activeSessionsController';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {createManagerAccess} from '@/vue/adapters/managers';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    authorizations: { type: Array, required: true },
-    connectedBot: { type: Object, required: false },
-    managers: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    authorizations: {type: Array, required: true},
+    connectedBot: {type: Object, required: false},
+    managers: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const isTerminatingAll = ref(false);
-const snapshot = ref({ rows: [] });
+const snapshot = ref({rows: []});
 let unsubscribe;
 let controller;
 let contextMenu;
@@ -38,25 +38,25 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function showError(error) {
-    if ((error === null || error === void 0 ? void 0 : error.type) === 'FRESH_RESET_AUTHORISATION_FORBIDDEN') {
-        toastNew({ langPackKey: 'RecentSessions.Error.FreshReset' });
+    if((error === null || error === void 0 ? void 0 : error.type) === 'FRESH_RESET_AUTHORISATION_FORBIDDEN') {
+        toastNew({langPackKey: 'RecentSessions.Error.FreshReset'});
     }
     else {
-        toastNew({ langPackKey: 'Error.AnError' });
+        toastNew({langPackKey: 'Error.AnError'});
     }
 }
 function requestTerminate(row) {
-    if (!row.interactive)
+    if(!row.interactive)
         return;
     void showSingleTermination(row);
 }
 function showSingleTermination(row) {
     return __awaiter(this, void 0, void 0, function* () {
-        const [{ default: PopupElement }, { default: PopupPeer }] = yield Promise.all([
+        const [{default: PopupElement}, {default: PopupPeer}] = yield Promise.all([
             import('@components/popups'),
             import('@components/popups/peer')
         ]);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         PopupElement.createPopup(PopupPeer, 'revoke-session', {
             buttons: [{
@@ -73,11 +73,11 @@ function showSingleTermination(row) {
 }
 function showAllTermination() {
     return __awaiter(this, void 0, void 0, function* () {
-        const [{ default: PopupElement }, { default: PopupPeer }] = yield Promise.all([
+        const [{default: PopupElement}, {default: PopupPeer}] = yield Promise.all([
             import('@components/popups'),
             import('@components/popups/peer')
         ]);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const connectedBot = snapshot.value.connectedBot;
         const connectedBotTitle = connectedBot && new PeerTitle({
@@ -107,17 +107,17 @@ function showAllTermination() {
     });
 }
 function activateRow(row) {
-    if (!row.interactive)
+    if(!row.interactive)
         return;
-    if (row.kind === 'connectedBot') {
-        if (row.connectedBot)
+    if(row.kind === 'connectedBot') {
+        if(row.connectedBot)
             props.tab.openConnectedBot(row.connectedBot);
         return;
     }
     requestTerminate(row);
 }
 function openContextMenu(event, row) {
-    if (row.kind === 'authorization' || row.kind === 'connectedBot') {
+    if(row.kind === 'authorization' || row.kind === 'connectedBot') {
         contextMenu === null || contextMenu === void 0 ? void 0 : contextMenu.open(event, row);
     }
 }
@@ -146,7 +146,8 @@ onBeforeUnmount(() => {
     controller === null || controller === void 0 ? void 0 : controller.dispose();
     props.tab.container.classList.remove('active-sessions-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.active-sessions-settings(data-testid="active-sessions-settings")

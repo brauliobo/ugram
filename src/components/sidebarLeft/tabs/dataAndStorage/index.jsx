@@ -1,24 +1,24 @@
-import { onMount } from 'solid-js';
-import { SETTINGS_INIT } from '@config/state';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {onMount} from 'solid-js';
+import {SETTINGS_INIT} from '@config/state';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import replaceContent from '@helpers/dom/replaceContent';
 import toggleDisability from '@helpers/dom/toggleDisability';
 import formatBytes from '@helpers/formatBytes';
 import copy from '@helpers/object/copy';
 import deepEqual from '@helpers/object/deepEqual';
-import { i18n, join } from '@lib/langPack';
+import {i18n, join} from '@lib/langPack';
 import Button from '@components/button';
 import CheckboxField from '@components/checkboxField';
 import confirmationPopup from '@components/confirmationPopup';
 import Row from '@components/row';
 import SettingSection from '@components/settingSection';
-import { useAppSettings } from '@stores/appSettings';
-import { unwrap } from 'solid-js/store';
-import { renderComponent } from '@helpers/solid/renderComponent';
-import { StorageQuota } from './storageQuota';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { AppAutoDownloadFileTab, AppAutoDownloadPhotoTab, AppAutoDownloadVideoTab } from '@components/solidJsTabs/tabs';
+import {useAppSettings} from '@stores/appSettings';
+import {unwrap} from 'solid-js/store';
+import {renderComponent} from '@helpers/solid/renderComponent';
+import {StorageQuota} from './storageQuota';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {AppAutoDownloadFileTab, AppAutoDownloadPhotoTab, AppAutoDownloadVideoTab} from '@components/solidJsTabs/tabs';
 const AUTO_DOWNLOAD_FOR_KEYS = {
     contacts: 'AutoDownloadContacts',
     private: 'AutoDownloadPm',
@@ -31,19 +31,19 @@ function setAutoDownloadSubtitle(row, settings, sizeMax) {
     settings = unwrap(settings);
     const peerKeys = Object.keys(settings);
     const enabledKeys = peerKeys.map((key) => settings[key] ? AUTO_DOWNLOAD_FOR_KEYS[key] : undefined).filter(Boolean);
-    if (!enabledKeys.length || sizeMax === 0) {
+    if(!enabledKeys.length || sizeMax === 0) {
         key = 'AutoDownloadOff';
     }
     else {
         const isAll = enabledKeys.length === peerKeys.length;
-        if (sizeMax !== undefined) {
+        if(sizeMax !== undefined) {
             key = isAll ? 'AutoDownloadUpToOnAllChats' : 'AutoDownloadOnUpToFor';
             args.push(formatBytes(sizeMax));
         }
         else {
             key = isAll ? 'AutoDownloadOnAllChats' : 'AutoDownloadOnFor';
         }
-        if (!isAll) {
+        if(!isAll) {
             const fragment = document.createElement('span');
             fragment.append(...join(enabledKeys.map((key) => i18n(key)), true, false));
             args.push(fragment);
@@ -53,10 +53,10 @@ function setAutoDownloadSubtitle(row, settings, sizeMax) {
 }
 const DataAndStorage = () => {
     const [tab] = useSuperTab();
-    const { HotReloadGuard } = useHotReloadGuard();
+    const {HotReloadGuard} = useHotReloadGuard();
     const [appSettings, setAppSettings] = useAppSettings();
     onMount(() => {
-        const section = new SettingSection({ name: 'AutomaticMediaDownload', caption: 'AutoDownloadAudioInfo' });
+        const section = new SettingSection({name: 'AutomaticMediaDownload', caption: 'AutoDownloadAudioInfo'});
         const autoCheckboxField = new CheckboxField({
             text: 'AutoDownloadMedia',
             name: 'auto',
@@ -82,7 +82,7 @@ const DataAndStorage = () => {
             tab.listenerSetter.add(subTab.eventListener)('destroy', () => {
                 setSubtitles();
                 onChange();
-            }, { once: true });
+            }, {once: true});
         };
         const photoRow = new Row({
             titleLangKey: 'AutoDownloadPhotos',
@@ -108,7 +108,7 @@ const DataAndStorage = () => {
             },
             listenerSetter: tab.listenerSetter
         });
-        const resetButton = Button('btn-primary btn-transparent primary', { icon: 'delete', text: 'ResetAutomaticMediaDownload' });
+        const resetButton = Button('btn-primary btn-transparent primary', {icon: 'delete', text: 'ResetAutomaticMediaDownload'});
         attachClickEvent(resetButton, () => {
             confirmationPopup({
                 titleLangKey: 'ResetAutomaticMediaDownloadAlertTitle',
@@ -129,12 +129,12 @@ const DataAndStorage = () => {
             [photoRow, videoRow, fileRow].forEach((row) => {
                 row.container.classList.toggle('is-disabled', disabled);
             });
-            if (initial) {
+            if(initial) {
                 initial = false;
             }
             else {
                 const obj = copy(unwrap(appSettings.autoDownloadNew));
-                if (disabled)
+                if(disabled)
                     obj.pFlags.disabled = true;
                 else
                     delete obj.pFlags.disabled;

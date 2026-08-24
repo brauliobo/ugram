@@ -1,16 +1,16 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createResource } from 'solid-js';
+import {createResource} from 'solid-js';
 import PeerTitle from '@components/peerTitle';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { attachClassName } from '@helpers/solid/classname';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {attachClassName} from '@helpers/solid/classname';
 import createListenerSetter from '../helpers/solid/createListenerSetter';
 export const PeerTitleTsx = (props) => {
     var _a;
@@ -27,8 +27,8 @@ export const PeerTitleTsx = (props) => {
             limitSymbols: props.limitSymbols,
             withIcons: props.withIcons
         });
-        if (props.onClick) {
-            attachClickEvent(peerTitle.element, props.onClick, { listenerSetter });
+        if(props.onClick) {
+            attachClickEvent(peerTitle.element, props.onClick, {listenerSetter});
         }
         return true;
     }));

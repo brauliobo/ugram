@@ -1,30 +1,30 @@
-import { AutoHeight } from '@components/autoHeight';
+import {AutoHeight} from '@components/autoHeight';
 import Button from '@components/buttonTsx';
-import { PopupContext } from '@components/popups/indexTsx';
-import { Divider, Original, previewStyles } from '@components/popups/previewCard';
+import {PopupContext} from '@components/popups/indexTsx';
+import {Divider, Original, previewStyles} from '@components/popups/previewCard';
 import ripple from '@components/ripple';
 import Scrollable from '@components/scrollable2';
 import Space from '@components/space';
-import { keepMe } from '@helpers/keepMe';
+import {keepMe} from '@helpers/keepMe';
 import debounce from '@helpers/schedulers/debounce';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { requestRAF } from '@helpers/solid/requestRAF';
-import { useObserveResize } from '@hooks/useObserveResize';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createSignal, onCleanup, useContext } from 'solid-js';
-import { TransitionGroup } from 'solid-transition-group';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {requestRAF} from '@helpers/solid/requestRAF';
+import {useObserveResize} from '@hooks/useObserveResize';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createSignal, onCleanup, useContext} from 'solid-js';
+import {TransitionGroup} from 'solid-transition-group';
 import styles from './bodyContent.module.scss';
-import { Result } from './parts';
+import {Result} from './parts';
 keepMe(ripple);
 export function TranslatePopupBodyContent(props) {
     const options = props.options;
     const deferredCloseCallbacks = props.deferredCloseCallbacks;
-    const { usePeerTranslation, pickLanguage, onMediaCaptionClick } = useHotReloadGuard();
+    const {usePeerTranslation, pickLanguage, onMediaCaptionClick} = useHotReloadGuard();
     const context = useContext(PopupContext);
     const peerTranslation = usePeerTranslation(options.peerId);
     const [isAppearing, setIsAppearing] = createSignal(true);
     let originalTextWithEntities = options.textWithEntities;
-    if (options.message) {
+    if(options.message) {
         originalTextWithEntities = {
             _: 'textWithEntities',
             text: options.message.message,
@@ -36,15 +36,15 @@ export function TranslatePopupBodyContent(props) {
     const wireCaptionClick = (div) => {
         const onClick = (e) => {
             const callback = onMediaCaptionClick(div, e);
-            if (!callback) {
+            if(!callback) {
                 return;
             }
-            div.removeEventListener('click', onClick, { capture: true });
+            div.removeEventListener('click', onClick, {capture: true});
             deferredCloseCallbacks.push(callback);
             context.hide();
         };
-        div.addEventListener('click', onClick, { capture: true });
-        onCleanup(() => div.removeEventListener('click', onClick, { capture: true }));
+        div.addEventListener('click', onClick, {capture: true});
+        onCleanup(() => div.removeEventListener('click', onClick, {capture: true}));
     };
     const onLanguageClick = () => {
         pickLanguage(false).then((language) => {

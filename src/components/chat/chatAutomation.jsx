@@ -1,25 +1,25 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { AvatarNewTsx } from '@components/avatarNew';
-import { ButtonMenuToggleTsx } from '@components/buttonMenuToggleTsx';
-import TopbarPlate, { createTopbarPlate } from '@components/chat/topbarPlate';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {AvatarNewTsx} from '@components/avatarNew';
+import {ButtonMenuToggleTsx} from '@components/buttonMenuToggleTsx';
+import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import isSameUserId from '@helpers/isSameUserId';
-import { i18n } from '@lib/langPack';
-import { createMemo, createSignal, Show } from 'solid-js';
+import {i18n} from '@lib/langPack';
+import {createMemo, createSignal, Show} from 'solid-js';
 function AutomationPlateBody(props) {
     const statusKey = createMemo(() => {
         const state = props.state();
-        if (state === null || state === void 0 ? void 0 : state.paused)
+        if(state === null || state === void 0 ? void 0 : state.paused)
             return 'ChatAutomation.BotPaused';
-        if (state === null || state === void 0 ? void 0 : state.canReply)
+        if(state === null || state === void 0 ? void 0 : state.canReply)
             return 'ChatAutomation.BotManagesChat';
         return 'ChatAutomation.BotHasAccess';
     });
@@ -78,31 +78,31 @@ export default function createChatAutomationPlate(topbar, chat, managers) {
         onVisibilityChange: () => topbar.setFloating(),
         render: () => (<AutomationPlateBody state={state} onToggle={() => __awaiter(this, void 0, void 0, function* () {
                 const previous = state();
-                if (!previous || busy())
+                if(!previous || busy())
                     return;
                 const generation = stateGeneration;
                 const paused = !previous.paused;
                 setBusy(true);
-                setState(Object.assign(Object.assign({}, previous), { paused, canReply: !paused }));
+                setState(Object.assign(Object.assign({}, previous), {paused, canReply: !paused}));
                 try {
                     yield managers.appBusinessManager.toggleConnectedBotPaused(previous.peerId, paused, previous.botId);
                 }
-                catch (err) {
-                    if (stateGeneration === generation)
+                catch(err) {
+                    if(stateGeneration === generation)
                         setState(previous);
                 }
                 finally {
-                    if (stateGeneration === generation)
+                    if(stateGeneration === generation)
                         setBusy(false);
                 }
             })} onManage={() => {
                 var _a;
                 const url = (_a = state()) === null || _a === void 0 ? void 0 : _a.manageUrl;
-                if (url)
+                if(url)
                     chat.appImManager.openUrl(url, true);
             }} onRemove={() => __awaiter(this, void 0, void 0, function* () {
                 const previous = state();
-                if (!previous || busy())
+                if(!previous || busy())
                     return;
                 const generation = stateGeneration;
                 setBusy(true);
@@ -111,14 +111,14 @@ export default function createChatAutomationPlate(topbar, chat, managers) {
                 try {
                     yield managers.appBusinessManager.disablePeerConnectedBot(previous.peerId, previous.botId);
                 }
-                catch (err) {
-                    if (stateGeneration === generation) {
+                catch(err) {
+                    if(stateGeneration === generation) {
                         setState(previous);
                         plate.setHidden(false);
                     }
                 }
                 finally {
-                    if (stateGeneration === generation)
+                    if(stateGeneration === generation)
                         setBusy(false);
                 }
             })}/>)
@@ -131,7 +131,7 @@ export default function createChatAutomationPlate(topbar, chat, managers) {
     };
     const set = (peerId, settings) => {
         const botId = settings === null || settings === void 0 ? void 0 : settings.business_bot_id;
-        if (!peerId.isUser() || !botId) {
+        if(!peerId.isUser() || !botId) {
             return () => unset(peerId);
         }
         return () => {
@@ -151,16 +151,16 @@ export default function createChatAutomationPlate(topbar, chat, managers) {
     const handleConnectedBotUpdate = (botId) => {
         var _a;
         const current = state();
-        if (!current) {
-            if (!busy() && botId && ((_a = chat.peerId) === null || _a === void 0 ? void 0 : _a.isUser())) {
+        if(!current) {
+            if(!busy() && botId && ((_a = chat.peerId) === null || _a === void 0 ? void 0 : _a.isUser())) {
                 managers.appProfileManager.refreshPeerSettings(chat.peerId).catch(() => { });
             }
             return;
         }
-        if (!botId || !isSameUserId(current.botId, botId)) {
+        if(!botId || !isSameUserId(current.botId, botId)) {
             unset(current.peerId);
         }
         managers.appProfileManager.refreshPeerSettingsIfNeeded(current.peerId).catch(() => { });
     };
-    return Object.assign(Object.assign({}, plate), { set, unset, handleConnectedBotUpdate });
+    return Object.assign(Object.assign({}, plate), {set, unset, handleConnectedBotUpdate});
 }

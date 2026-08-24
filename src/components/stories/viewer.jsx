@@ -1,15 +1,15 @@
 /* @refresh reload */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { animateSingle, cancelAnimationByKey } from '@helpers/animation';
-import { bindActiveWindowListener, getAppWindow, getOverlayRoot } from '@helpers/appWindow';
+import {animateSingle, cancelAnimationByKey} from '@helpers/animation';
+import {bindActiveWindowListener, getAppWindow, getOverlayRoot} from '@helpers/appWindow';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import overlayCounter from '@helpers/overlayCounter';
 import throttle from '@helpers/schedulers/throttle';
@@ -20,55 +20,55 @@ import appNavigationController from '@components/appNavigationController';
 import PeerTitle from '@components/peerTitle';
 import SwipeHandler from '@components/swipeHandler';
 import styles from '@components/stories/viewer.module.scss';
-import { createSignal, createEffect, For, onCleanup, createMemo, mergeProps, splitProps, untrack, on, getOwner, runWithOwner, createRoot, onMount, createReaction, Show, createRenderEffect } from 'solid-js';
-import { unwrap } from 'solid-js/store';
-import { Portal } from 'solid-js/web';
+import {createSignal, createEffect, For, onCleanup, createMemo, mergeProps, splitProps, untrack, on, getOwner, runWithOwner, createRoot, onMount, createReaction, Show, createRenderEffect} from 'solid-js';
+import {unwrap} from 'solid-js/store';
+import {Portal} from 'solid-js/web';
 import rootScope from '@lib/rootScope';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapMessageEntities from '@lib/richTextProcessor/wrapMessageEntities';
 import tsNow from '@helpers/tsNow';
-import { i18n, joinElementsWith } from '@lib/langPack';
-import formatDuration, { DurationType } from '@helpers/formatDuration';
-import { easeOutCubicApply } from '@helpers/easing/easeOutCubic';
+import {i18n, joinElementsWith} from '@lib/langPack';
+import formatDuration, {DurationType} from '@helpers/formatDuration';
+import {easeOutCubicApply} from '@helpers/easing/easeOutCubic';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
-import { onMediaCaptionClick } from '@components/mediaViewer';
+import {onMediaCaptionClick} from '@components/mediaViewer';
 import ChatInput from '@components/chat/input';
 import appImManager from '@lib/appImManager';
 import Chat from '@components/chat/chat';
-import { ChatType } from '@components/chat/chatType';
+import {ChatType} from '@components/chat/chatType';
 import middlewarePromise from '@helpers/middlewarePromise';
 import emoticonsDropdown from '@components/emoticonsDropdown';
 import showPickUserPopup from '@components/popups/pickUser';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { toastNew } from '@components/toast';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {toastNew} from '@components/toast';
 import debounce from '@helpers/schedulers/debounce';
 import appDownloadManager from '@lib/appDownloadManager';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import confirmationPopup from '@components/confirmationPopup';
-import { formatDateAccordingToTodayNew, formatFullSentTime } from '@helpers/date';
+import {formatDateAccordingToTodayNew, formatFullSentTime} from '@helpers/date';
 import getVisibleRect from '@helpers/dom/getVisibleRect';
 import onMediaLoad from '@helpers/onMediaLoad';
-import { AvatarNew, avatarNew } from '@components/avatarNew';
+import {AvatarNew, avatarNew} from '@components/avatarNew';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
-import { SERVICE_PEER_ID } from '@appManagers/constants';
+import {SERVICE_PEER_ID} from '@appManagers/constants';
 import idleController from '@helpers/idleController';
 import OverlayClickHandler from '@helpers/overlayClickHandler';
 import getStoryPrivacyType from '@appManagers/utils/stories/privacyType';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import StackedAvatars from '@components/stackedAvatars';
-import { processDialogElementForReaction } from '@components/popups/reactedList';
+import {processDialogElementForReaction} from '@components/popups/reactedList';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import focusInput from '@helpers/dom/focusInput';
-import { wrapStoryMedia } from '@components/stories/preview';
-import { useStories, StoriesProvider } from '@components/stories/store';
+import {wrapStoryMedia} from '@components/stories/preview';
+import {useStories, StoriesProvider} from '@components/stories/store';
 import createUnifiedSignal from '@helpers/solid/createUnifiedSignal';
 import setBlankToAnchor from '@lib/richTextProcessor/setBlankToAnchor';
 import liteMode from '@helpers/liteMode';
 import Icon from '@components/icon';
-import { ChatReactionsMenu } from '@components/chat/reactionsMenu';
+import {ChatReactionsMenu} from '@components/chat/reactionsMenu';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import ReactionElement from '@components/chat/reaction';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
@@ -77,13 +77,13 @@ import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import wrapSticker from '@components/wrappers/sticker';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import isTargetAnInput from '@helpers/dom/isTargetAnInput';
-import { setQuizHint } from '@components/quizHint';
-import { doubleRaf } from '@helpers/schedulers';
-import { resolveFirst } from '@solid-primitives/refs';
-import { IS_MOBILE } from '@environment/userAgent';
+import {setQuizHint} from '@components/quizHint';
+import {doubleRaf} from '@helpers/schedulers';
+import {resolveFirst} from '@solid-primitives/refs';
+import {IS_MOBILE} from '@environment/userAgent';
 import formatNumber from '@helpers/number/formatNumber';
 import callbackify from '@helpers/callbackify';
-import { dispatchHeavyAnimationEvent } from '@hooks/useHeavyAnimationCheck';
+import {dispatchHeavyAnimationEvent} from '@hooks/useHeavyAnimationCheck';
 import deferredPromise from '@helpers/cancellablePromise';
 import wrapReply from '@components/wrappers/reply';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -91,21 +91,21 @@ import appSidebarRight from '@components/sidebarRight';
 import AppStatisticsTab from '@components/sidebarRight/tabs/statistics';
 import getStoryRepostInfo from '@appManagers/utils/stories/repostInfo';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import { IconTsx } from '@components/iconTsx';
-import { Transition } from 'solid-transition-group';
-import { TransitionGroup } from '@helpers/solid/transitionGroup';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {IconTsx} from '@components/iconTsx';
+import {Transition} from 'solid-transition-group';
+import {TransitionGroup} from '@helpers/solid/transitionGroup';
 import makeGoogleMapsUrl from '@helpers/makeGoogleMapsUrl';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import showTooltip from '@components/tooltip';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
-import { showStoryReport } from '@components/popups/reportAd';
-import { useAppSettings } from '@stores/appSettings';
+import {showStoryReport} from '@components/popups/reportAd';
+import {useAppSettings} from '@stores/appSettings';
 import showStoriesStealthModePopup from '@components/popups/storiesStealthMode';
-import { useAppConfig } from '@stores/appState';
-import { wrapStoriesStealthModeDuration } from '@components/wrappers/wrapDuration';
-import { handleShareStory } from './share';
+import {useAppConfig} from '@stores/appState';
+import {wrapStoriesStealthModeDuration} from '@components/wrappers/wrapDuration';
+import {handleShareStory} from './share';
 import createListenerSetter from '@helpers/solid/createListenerSetter';
 export const STORY_DURATION = 5e3;
 const STORY_HEADER_AVATAR_SIZE = 32;
@@ -121,7 +121,7 @@ rootScope.addEventListener('app_config', (appConfig) => {
 const x = new OverlayClickHandler(undefined, true);
 const StorySlides = (props) => {
     let storyIndex, storiesForSlides;
-    if (props.splitByDays) {
+    if(props.splitByDays) {
         const getStoryDateTimestamp = (storyItem) => {
             const timestamp = storyItem.date;
             const date = new Date(timestamp * 1000);
@@ -156,7 +156,7 @@ const StorySlides = (props) => {
         storyIndex = () => props.state.index;
     }
     const slides = (<For each={storiesForSlides()}>
-      {(_, i) => <StorySlide {...mergeProps(props, { slideIndex: i, storyIndex })}/>}
+      {(_, i) => <StorySlide {...mergeProps(props, {slideIndex: i, storyIndex})}/>}
     </For>);
     return slides;
 };
@@ -169,7 +169,7 @@ const StorySlide = (props) => {
         setProgress(progress);
     };
     const onTick = () => {
-        if (stories.peer !== props.state ||
+        if(stories.peer !== props.state ||
             props.storyIndex() !== props.slideIndex() ||
             stories.paused) {
             onPause();
@@ -188,17 +188,17 @@ const StorySlide = (props) => {
         animateSingle(onTick, ret);
     };
     createEffect(() => {
-        if (stories.peer !== props.state) {
+        if(stories.peer !== props.state) {
             onPause();
             return;
         }
         createEffect(on(// on story change
         () => [props.storyIndex(), props.slideIndex()], ([storyIndex, slideIndex]) => {
             const isActive = storyIndex === slideIndex;
-            if (isActive) {
+            if(isActive) {
                 setProgress(undefined);
                 createEffect(() => {
-                    if (stories.paused || stories.buffering) {
+                    if(stories.paused || stories.buffering) {
                         onPause();
                     }
                     else {
@@ -212,9 +212,9 @@ const StorySlide = (props) => {
             }
         }));
     });
-    const ret = (<div class={styles.ViewerStorySlidesSlide} 
+    const ret = (<div class={styles.ViewerStorySlidesSlide}
     // classList={{[styles.active]: index() > slideIndex()}}
-    style={progress() !== undefined ? { '--progress': Math.min(100, progress() * 100) + '%' } : {}}/>);
+    style={progress() !== undefined ? {'--progress': Math.min(100, progress() * 100) + '%'} : {}}/>);
     return ret;
 };
 const DEFAULT_REACTION_EMOTICON = '❤';
@@ -227,14 +227,14 @@ const StoryInput = (props) => {
     const [recording, setRecording] = createSignal(false);
     const middlewareHelper = createMiddleware();
     const middleware = middlewareHelper.get();
-    const chat = new Chat(appImManager, rootScope.managers, false, { elements: true, sharedMedia: true });
+    const chat = new Chat(appImManager, rootScope.managers, false, {elements: true, sharedMedia: true});
     chat.setType(ChatType.Stories);
     chat.isStandalone = true;
     const onReactionClick = () => __awaiter(void 0, void 0, void 0, function* () {
         const story = props.currentStory();
         const isNewReaction = !story.sent_reaction;
-        const reaction = !isNewReaction ? undefined : { _: 'reactionEmoji', emoticon: DEFAULT_REACTION_EMOTICON };
-        props.sendReaction({ reaction, target: btnReactionEl });
+        const reaction = !isNewReaction ? undefined : {_: 'reactionEmoji', emoticon: DEFAULT_REACTION_EMOTICON};
+        props.sendReaction({reaction, target: btnReactionEl});
     });
     let btnReactionEl;
     const btnReaction = (<ButtonIconTsx ref={btnReactionEl} onClick={onReactionClick} tabIndex={-1} class="btn-circle btn-reaction chat-input-secondary-button chat-secondary-button" noRipple={true}>
@@ -276,24 +276,24 @@ const StoryInput = (props) => {
         const target = e.target;
         const good = !findUpClassName(target, styles.ViewerStoryReactions) && (findUpClassName(target, styles.ViewerStory) ||
             target.classList.contains(styles.Viewer));
-        if (!good) {
+        if(!good) {
             return;
         }
         cancelEvent(e);
         setFocused(false);
     };
     onCleanup(() => {
-        if (navigationItem) {
+        if(navigationItem) {
             appNavigationController.removeItem(navigationItem);
             navigationItem = undefined;
         }
     });
     let navigationItem;
     createEffect(on(() => focused(), (focused) => {
-        if (focused) {
+        if(focused) {
             playAfterFocus = untrack(() => !stories.paused);
             // document.addEventListener('mousedown', onMouseDown, {capture: true, once: true});
-            getAppWindow().document.addEventListener('click', onClick, { capture: true });
+            getAppWindow().document.addEventListener('click', onClick, {capture: true});
             appNavigationController.pushItem(navigationItem = {
                 type: 'stories-focus',
                 onPop: () => {
@@ -303,7 +303,7 @@ const StoryInput = (props) => {
         }
         else {
             // document.removeEventListener('mousedown', onMouseDown, {capture: true});
-            getAppWindow().document.removeEventListener('click', onClick, { capture: true });
+            getAppWindow().document.removeEventListener('click', onClick, {capture: true});
             appNavigationController.removeItem(navigationItem);
             navigationItem = undefined;
         }
@@ -311,20 +311,20 @@ const StoryInput = (props) => {
         input.freezeFocused(focused);
         input.chatInput.classList.toggle('is-focused', focused);
         // input.setShrinking(!focused);
-    }, { defer: true }));
+    }, {defer: true}));
     let playAfterFocus = false;
     input.onFocusChange = (_focused) => {
-        if (input.emoticonsDropdown.isActive()) {
+        if(input.emoticonsDropdown.isActive()) {
             return;
         }
-        if (!_focused) {
+        if(!_focused) {
             return;
         }
         setFocused(_focused);
     };
     let playAfter = false;
     const onMenuToggle = (open) => {
-        if (open) {
+        if(open) {
             playAfter = !stories.paused;
         }
         actions.toggle(open ? false : playAfter);
@@ -338,7 +338,7 @@ const StoryInput = (props) => {
     // input.rowsWrapper.classList.add('night');
     input.messageInput.dataset.textColor = 'white';
     createEffect(() => {
-        if (props.isActive()) {
+        if(props.isActive()) {
             const onOpen = () => (onMenuToggle(true) /* , setFocused(true) */, undefined);
             const onClose = () => (onMenuToggle(false) /* , setFocused(false) */, undefined);
             emoticonsDropdown.addEventListener('open', onOpen);
@@ -378,14 +378,14 @@ const StoryInput = (props) => {
         peerId: chat.peerId,
         type: ChatType.Stories
     }, middlewarePromise(middleware)).then(() => {
-        if (!middleware())
+        if(!middleware())
             return;
         return chat.finishPeerChange({
             peerId: chat.peerId,
             middleware
         });
     }).then(() => {
-        if (!middleware())
+        if(!middleware())
             return;
         props.setInputReady(true);
         runWithOwner(owner, () => {
@@ -438,16 +438,16 @@ const StoryInput = (props) => {
 const JOINER = ' • ';
 const renderStoryReaction = (props) => __awaiter(void 0, void 0, void 0, function* () {
     let doc;
-    const { reaction, div, size, textColor, play, uReaction } = props;
+    const {reaction, div, size, textColor, play, uReaction} = props;
     const isCustomEmoji = reaction._ === 'reactionCustomEmoji';
     const middleware = createMiddleware().get();
     uReaction(null);
     let availableReaction;
-    if (isCustomEmoji) {
+    if(isCustomEmoji) {
         const result = yield rootScope.managers.acknowledged.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
-        if (!middleware())
+        if(!middleware())
             return;
-        if (!result.cached) {
+        if(!result.cached) {
             uReaction();
         }
         doc = yield result.result;
@@ -455,18 +455,18 @@ const renderStoryReaction = (props) => __awaiter(void 0, void 0, void 0, functio
     }
     else {
         const availableReactionsResult = apiManagerProxy.getAvailableReactions();
-        if (availableReactionsResult instanceof Promise) {
+        if(availableReactionsResult instanceof Promise) {
             uReaction();
         }
         const availableReactions = yield availableReactionsResult;
-        if (!middleware())
+        if(!middleware())
             return;
         availableReaction = availableReactions.find((availableReaction) => reactionsEqual(reaction, availableReaction));
         doc = /* availableReaction.center_icon ??  */ play ? availableReaction.select_animation : availableReaction.static_icon;
     }
     // preload animation
     availableReaction && callbackify(availableReaction, (availableReaction) => {
-        if (availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.around_animation) {
+        if(availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.around_animation) {
             appDownloadManager.downloadMedia({
                 media: availableReaction.around_animation
             });
@@ -486,13 +486,13 @@ const renderStoryReaction = (props) => __awaiter(void 0, void 0, void 0, functio
         loop: play || undefined
     });
     yield Promise.all(loadPromises);
-    if (!middleware())
+    if(!middleware())
         return;
     uReaction(div);
 });
 const StoryMediaArea = (props) => {
     const [stories, actions] = useStories();
-    const { x, y, w, h, rotation } = props.mediaArea.coordinates;
+    const {x, y, w, h, rotation} = props.mediaArea.coordinates;
     // const rotation = 10;
     // const w = 100 / stories.width * 100;
     // const h = 100 / stories.height * 100;
@@ -506,7 +506,7 @@ const StoryMediaArea = (props) => {
         const geoPoint = props.mediaArea.geo;
         const href = makeGoogleMapsUrl(geoPoint);
         const onAnchorClick = (e) => __awaiter(void 0, void 0, void 0, function* () {
-            if (ignoreClickEvent) {
+            if(ignoreClickEvent) {
                 ignoreClickEvent = false;
                 return;
             }
@@ -520,8 +520,8 @@ const StoryMediaArea = (props) => {
                     }
                 });
             }
-            catch (err) {
-                if (wasPlaying) {
+            catch(err) {
+                if(wasPlaying) {
                     actions.play();
                 }
                 return;
@@ -536,17 +536,17 @@ const StoryMediaArea = (props) => {
         setBlankToAnchor(a);
         const wasPlaying = !stories.paused;
         actions.pause();
-        const { close } = showTooltip({
+        const {close} = showTooltip({
             element: div,
             vertical: 'top',
             textElement: a,
             centerVertically: !!rotation,
             onClose: () => {
-                if (hasPopup) {
+                if(hasPopup) {
                     hasPopup = false;
                     return;
                 }
-                if (wasPlaying) {
+                if(wasPlaying) {
                     actions.play();
                 }
             }
@@ -578,13 +578,13 @@ const StoryMediaArea = (props) => {
         a.append(_props.text);
         const wasPlaying = !stories.paused;
         actions.pause();
-        const { close } = showTooltip({
+        const {close} = showTooltip({
             element: div,
             vertical: 'top',
             textElement: a,
             centerVertically: false,
             onClose: () => {
-                if (wasPlaying) {
+                if(wasPlaying) {
                     actions.play();
                 }
             }
@@ -610,7 +610,7 @@ const StoryMediaArea = (props) => {
         showNotCenteredTooltip({
             callback: () => {
                 const url = props.mediaArea.url;
-                if (wrapUrl(url).onclick) {
+                if(wrapUrl(url).onclick) {
                     props.close(() => {
                         appImManager.openUrl(url);
                     });
@@ -623,7 +623,7 @@ const StoryMediaArea = (props) => {
         });
     };
     const onClick = (e) => {
-        if (!props.isActive()) {
+        if(!props.isActive()) {
             return;
         }
         cancelEvent(e);
@@ -653,7 +653,7 @@ const StoryMediaArea = (props) => {
         });
         createEffect(() => {
             const element = uReaction();
-            if (element === null) {
+            if(element === null) {
                 return;
             }
             setChildren((<>
@@ -662,9 +662,9 @@ const StoryMediaArea = (props) => {
             <div class={classNames(styles.ViewerStoryMediaAreaReactionBubble, styles.small)}></div>
           </div>
           {element}
-          <div class={classNames(styles.ViewerStoryMediaAreaReactionCount, mediaArea.pFlags.dark && styles.dark, count() && styles.hasCount)} 
+          <div class={classNames(styles.ViewerStoryMediaAreaReactionCount, mediaArea.pFlags.dark && styles.dark, count() && styles.hasCount)}
             // style={{'font-size': size * .275 + 'px'}}
-            style={{ 'font-size': `calc(var(--stories-width) * ${w / 100 * 0.72 * .275})` }}>
+            style={{'font-size': `calc(var(--stories-width) * ${w / 100 * 0.72 * .275})`}}>
             {count() ? formatNumber(count(), 1) : ''}
           </div>
         </>));
@@ -672,19 +672,19 @@ const StoryMediaArea = (props) => {
         });
     };
     let onTypeClick;
-    if (isReaction()) {
+    if(isReaction()) {
         onTypeClick = onReactionClick;
         renderReaction(props.mediaArea);
     }
-    else if (isLocation()) {
+    else if(isLocation()) {
         onTypeClick = onLocationClick;
         props.setReady(true);
     }
-    else if (isPost()) {
+    else if(isPost()) {
         onTypeClick = onPostClick;
         props.setReady(true);
     }
-    else if (isLink()) {
+    else if(isLink()) {
         onTypeClick = onLinkClick;
         props.setReady(true);
     }
@@ -713,8 +713,8 @@ const Stories = (props) => {
     const isMe = rootScope.myId === props.state.peerId;
     const peerTitle = !isMe && new PeerTitle();
     let peerTitleElement;
-    if (peerTitle) {
-        peerTitle.update({ peerId: props.state.peerId, dialog: false });
+    if(peerTitle) {
+        peerTitle.update({peerId: props.state.peerId, dialog: false});
         peerTitleElement = peerTitle.element;
     }
     else {
@@ -729,7 +729,7 @@ const Stories = (props) => {
         return () => onAnyPopupClose(_wasPlaying);
     };
     const onAnyPopupClose = (wasPlaying) => {
-        if (wasPlaying) {
+        if(wasPlaying) {
             actions.play();
         }
     };
@@ -740,19 +740,19 @@ const Stories = (props) => {
             story: currentStory(),
             peerId: props.state.peerId,
             onSend: (toPeerId) => __awaiter(void 0, void 0, void 0, function* () {
-                showMessageSentTooltip(i18n(toPeerId === rootScope.myId ? 'StorySharedToSavedMessages' : 'StorySharedTo', [yield wrapPeerTitle({ peerId: toPeerId })]));
+                showMessageSentTooltip(i18n(toPeerId === rootScope.myId ? 'StorySharedToSavedMessages' : 'StorySharedTo', [yield wrapPeerTitle({peerId: toPeerId})]));
             }),
             onClose: bindOnAnyPopupClose(wasPlaying)
         });
     };
     const onShareButtonClick = (e, listenTo) => {
         const story = currentStory();
-        if (story.pFlags.noforwards) {
-            const { open } = createContextMenu(Object.assign({ buttons: [{
+        if(story.pFlags.noforwards) {
+            const {open} = createContextMenu(Object.assign({buttons: [{
                         icon: 'link',
                         text: 'CopyLink',
                         onClick: copyLink
-                    }], listenTo: listenTo }, topMenuOptions));
+                    }], listenTo: listenTo}, topMenuOptions));
             open(e);
         }
         else {
@@ -770,12 +770,12 @@ const Stories = (props) => {
     });
     avatarInfo.node.classList.add(styles.ViewerStoryInfoAvatar);
     let peerTitleInfoElement;
-    if (isMe) {
+    if(isMe) {
         peerTitleInfoElement = i18n('MyStory');
     }
     else {
         const peerTitleInfo = new PeerTitle();
-        peerTitleInfo.update({ peerId: props.state.peerId, dialog: false, onlyFirstName: true });
+        peerTitleInfo.update({peerId: props.state.peerId, dialog: false, onlyFirstName: true});
         peerTitleInfoElement = peerTitleInfo.element;
     }
     peerTitleInfoElement.classList.add(styles.ViewerStoryInfoName);
@@ -811,12 +811,12 @@ const Stories = (props) => {
     const isExpired = createMemo(() => {
         const story = currentStory();
         const expireDate = story.expire_date;
-        if (!expireDate)
+        if(!expireDate)
             return false;
         return expireDate <= tsNow(true);
     });
     const isActive = createMemo(() => stories.peer === props.state);
-    const [forceReaction, setForceReaction] = createSignal(false, { equals: false });
+    const [forceReaction, setForceReaction] = createSignal(false, {equals: false});
     let currentStoryMiddleware;
     createEffect(() => {
         currentStory();
@@ -824,7 +824,7 @@ const Stories = (props) => {
     });
     const fireReactionAnimation = (reaction, params = untrack(() => sendingReaction())) => {
         var _a;
-        if (!params || params.target === storyDiv) {
+        if(!params || params.target === storyDiv) {
             return;
         }
         const sizes = (_a = params.sizes) !== null && _a !== void 0 ? _a : {
@@ -844,7 +844,7 @@ const Stories = (props) => {
     };
     createEffect(() => {
         const reaction = currentStory().sent_reaction;
-        if (!reaction) {
+        if(!reaction) {
             return;
         }
         // ! DO NOT REMOVE ! it handles update, since I don't observe any property in reaction
@@ -853,25 +853,25 @@ const Stories = (props) => {
         fireReactionAnimation(reaction);
     });
     const sendReaction = (params) => __awaiter(void 0, void 0, void 0, function* () {
-        let { reaction } = params;
+        let {reaction} = params;
         const peerId = props.state.peerId;
         const story = currentStory();
         const storyId = story.id;
         const sentReaction = story.sent_reaction;
         // * wait for picker
-        if (reaction instanceof Promise) {
+        if(reaction instanceof Promise) {
             reaction = yield reaction;
-            if (!reaction) {
+            if(!reaction) {
                 return;
             }
         }
         const isNewReaction = !reactionsEqual(sentReaction, reaction);
-        if (!isNewReaction && !params.fireSame) {
+        if(!isNewReaction && !params.fireSame) {
             reaction = undefined;
         }
         setFocused(false);
         setSendingReaction(params);
-        if (!isNewReaction && params.fireSame) {
+        if(!isNewReaction && params.fireSame) {
             setForceReaction(true);
         }
         yield rootScope.managers.acknowledged.appStoriesManager.sendReaction(peerId, storyId, unwrap(reaction));
@@ -884,7 +884,7 @@ const Stories = (props) => {
             managers: rootScope.managers,
             type: 'horizontal',
             middleware,
-            onFinish: (reaction) => sendReaction({ reaction, target: storyDiv }),
+            onFinish: (reaction) => sendReaction({reaction, target: storyDiv}),
             size: 36,
             openSide: 'top',
             getOpenPosition: () => undefined,
@@ -896,12 +896,12 @@ const Stories = (props) => {
         });
         let timeout;
         createEffect(() => {
-            if (!inited()) {
+            if(!inited()) {
                 return;
             }
             const isVisible = shouldMenuBeVisible();
             menu.widthContainer.classList.toggle('is-visible', isVisible);
-            if (!isVisible) {
+            if(!isVisible) {
                 timeout = window.setTimeout(() => {
                     setReactionsMenu();
                     menu.cleanup();
@@ -918,7 +918,7 @@ const Stories = (props) => {
         return reactionsMenu() ? true : shouldMenuBeVisible();
     });
     createEffect(() => {
-        if (haveToCreateMenu()) {
+        if(haveToCreateMenu()) {
             createReactionsMenu();
         }
     });
@@ -934,36 +934,36 @@ const Stories = (props) => {
         });
         const onCanPlay = () => {
             setLoading(false);
-            if (isActive()) {
+            if(isActive()) {
                 actions.setBuffering(false);
             }
         };
         const onWaiting = () => {
             const loading = video.networkState === video.NETWORK_LOADING;
             const isntEnoughData = video.readyState < video.HAVE_FUTURE_DATA;
-            if (loading && isntEnoughData) {
+            if(loading && isntEnoughData) {
                 setLoading(true);
-                if (isActive()) {
+                if(isActive()) {
                     actions.setBuffering(true);
                 }
-                video.addEventListener('canplay', onCanPlay, { once: true });
+                video.addEventListener('canplay', onCanPlay, {once: true});
             }
         };
         const reset = () => {
-            if (!video.currentTime) {
+            if(!video.currentTime) {
                 return;
             }
             setCurrentTime(video, 0);
         };
         video.addEventListener('waiting', onWaiting);
         onCleanup(() => {
-            if (stories.buffering) {
+            if(stories.buffering) {
                 actions.setBuffering(false);
             }
         });
         // pause the video on viewer pause or story change
         createEffect(() => {
-            if (stories.paused || !isActive()) {
+            if(stories.paused || !isActive()) {
                 video.pause();
             }
             else {
@@ -972,8 +972,8 @@ const Stories = (props) => {
         });
         const onFirstActive = () => {
             // seek to start on story change
-            createEffect(on(() => [/* props.state.index,  */ isActive()], ([/* index,  */ isActive]) => {
-                if (isActive) {
+            createEffect(on(() => [isActive()], ([isActive]) => {
+                if(isActive) {
                     return;
                 }
                 reset();
@@ -982,7 +982,7 @@ const Stories = (props) => {
                 video.muted = stories.muted;
             });
         };
-        if (isActive()) {
+        if(isActive()) {
             onFirstActive();
         }
         else {
@@ -990,17 +990,17 @@ const Stories = (props) => {
         }
         const story = untrack(() => currentStory());
         createEffect(() => {
-            if (isActive() && !stories.startTime && currentStory() === story) {
+            if(isActive() && !stories.startTime && currentStory() === story) {
                 reset();
             }
         });
-        if (!untrack(noSound)) {
+        if(!untrack(noSound)) {
             const [appSettings, setAppSettings] = useAppSettings();
-            if (!cleaned && !appSettings.seenTooltips.storySound) {
+            if(!cleaned && !appSettings.seenTooltips.storySound) {
                 const playingMemo = createMemo((prev) => prev || (isActive() && stories.startTime));
                 createEffect(() => {
-                    if (playingMemo()) {
-                        const { close } = showTooltip(Object.assign(Object.assign({}, muteTooltipOptions), { textElement: i18n('Story.SoundTooltip') }));
+                    if(playingMemo()) {
+                        const {close} = showTooltip(Object.assign(Object.assign({}, muteTooltipOptions), {textElement: i18n('Story.SoundTooltip')}));
                         setTooltipCloseCallback(() => close);
                     }
                 });
@@ -1010,7 +1010,7 @@ const Stories = (props) => {
     };
     const setStoryMeta = (story) => {
         let privacyType = getStoryPrivacyType(story);
-        if ( /* !isMe &&  */privacyType === 'public') {
+        if( /* !isMe &&  */privacyType === 'public') {
             privacyType = undefined;
         }
         const messageMedia = unwrap(story.media);
@@ -1024,7 +1024,7 @@ const Stories = (props) => {
         const peer = apiManagerProxy.getPeer(props.state.peerId);
         const usernames = getPeerActiveUsernames(peer);
         setPrivacyType(privacyType);
-        setDate({ timestamp: date, edited });
+        setDate({timestamp: date, edited});
         setNoSound(noSound);
         setVideoDuration(videoDuration && (videoDuration * 1000));
         setIsPublic(isPublic);
@@ -1034,7 +1034,7 @@ const Stories = (props) => {
     const setStory = (story) => __awaiter(void 0, void 0, void 0, function* () {
         var _a;
         setLoading(true);
-        if (story._ !== 'storyItem') {
+        if(story._ !== 'storyItem') {
             setStackedAvatars();
             setContent();
             setCaption();
@@ -1056,7 +1056,7 @@ const Stories = (props) => {
         const recentViewersMemo = isMe ? createMemo((previousRecentViewers) => {
             const views = story.views;
             const recentViewers = views === null || views === void 0 ? void 0 : views.recent_viewers;
-            if ((previousRecentViewers === null || previousRecentViewers === void 0 ? void 0 : previousRecentViewers.join()) === (recentViewers === null || recentViewers === void 0 ? void 0 : recentViewers.join())) {
+            if((previousRecentViewers === null || previousRecentViewers === void 0 ? void 0 : previousRecentViewers.join()) === (recentViewers === null || recentViewers === void 0 ? void 0 : recentViewers.join())) {
                 return previousRecentViewers;
             }
             return recentViewers;
@@ -1073,7 +1073,7 @@ const Stories = (props) => {
         isMe && createEffect(() => __awaiter(void 0, void 0, void 0, function* () {
             let stackedAvatars;
             const recentViewers = recentViewersMemo();
-            if (recentViewers === null || recentViewers === void 0 ? void 0 : recentViewers.length) {
+            if(recentViewers === null || recentViewers === void 0 ? void 0 : recentViewers.length) {
                 stackedAvatars = new StackedAvatars({
                     avatarSize: 30,
                     middleware
@@ -1083,7 +1083,7 @@ const Stories = (props) => {
                 });
                 uStackedAvatars(null);
                 yield stackedAvatars.render(peerIds);
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
             }
@@ -1091,14 +1091,14 @@ const Stories = (props) => {
         }));
         createEffect(() => __awaiter(void 0, void 0, void 0, function* () {
             let captionNode;
-            const { caption, entities } = story;
-            if (caption === null || caption === void 0 ? void 0 : caption.trim()) {
+            const {caption, entities} = story;
+            if(caption === null || caption === void 0 ? void 0 : caption.trim()) {
                 const loadPromises = [];
-                const { message, totalEntities } = wrapMessageEntities(caption, entities === null || entities === void 0 ? void 0 : entities.slice());
+                const {message, totalEntities} = wrapMessageEntities(caption, entities === null || entities === void 0 ? void 0 : entities.slice());
                 const wrapped = wrapRichText(message, getRichTextOptions(props.state.peerId, totalEntities, loadPromises));
                 uCaption(null);
                 yield Promise.all(loadPromises);
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 captionNode = documentFragmentToNodes(wrapped);
@@ -1108,7 +1108,7 @@ const Stories = (props) => {
         createEffect(() => {
             const media = untrack(() => getMediaFromMessage(story));
             const mediaId = media.id;
-            if (!mediaId) {
+            if(!mediaId) {
                 uContent();
                 return;
             }
@@ -1127,7 +1127,7 @@ const Stories = (props) => {
                 uContent(wrapped.container);
             };
             const onLoad = () => {
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 setLoading(false);
@@ -1136,7 +1136,7 @@ const Stories = (props) => {
             };
             const onMedia = () => {
                 const media = wrapped.media();
-                if (media instanceof HTMLVideoElement) {
+                if(media instanceof HTMLVideoElement) {
                     setVideoListeners(media);
                     onMediaLoad(media).then(onLoad);
                 }
@@ -1151,7 +1151,7 @@ const Stories = (props) => {
             let reactionNode;
             const sentReaction = story.sent_reaction;
             const isDefault = isDefaultReaction(sentReaction);
-            if (!sentReaction || isDefault) {
+            if(!sentReaction || isDefault) {
                 reactionNode = Icon('reactions_filled', ...['btn-reaction-icon', isDefault && 'btn-reaction-default'].filter(Boolean));
                 uReaction(reactionNode);
             }
@@ -1170,7 +1170,7 @@ const Stories = (props) => {
         });
         createEffect(() => {
             var _a;
-            if (!((_a = story.media_areas) === null || _a === void 0 ? void 0 : _a.length)) {
+            if(!((_a = story.media_areas) === null || _a === void 0 ? void 0 : _a.length)) {
                 uMediaAreas();
                 return;
             }
@@ -1182,7 +1182,7 @@ const Stories = (props) => {
                     const [ready, setReady] = createSignal(false);
                     createReaction(() => {
                         setReadyCount((count) => count + 1);
-                        if (readyCount() === story.media_areas.length) {
+                        if(readyCount() === story.media_areas.length) {
                             setAllReady(true);
                         }
                     })(ready);
@@ -1195,11 +1195,11 @@ const Stories = (props) => {
         });
         createEffect(() => __awaiter(void 0, void 0, void 0, function* () {
             const repostInfo = getStoryRepostInfo(story);
-            if (!repostInfo) {
+            if(!repostInfo) {
                 uRepost();
                 return;
             }
-            const { fwdFrom, mediaAreaChannelPost } = repostInfo;
+            const {fwdFrom, mediaAreaChannelPost} = repostInfo;
             uRepost(null);
             const [headerContent, setHeaderContent] = createSignal();
             const [subtitle, setSubtitle] = createSignal();
@@ -1209,7 +1209,7 @@ const Stories = (props) => {
           </span>)
             };
             let fwdFromPeerId, fwdFromName, fwdFromStoryId;
-            if (fwdFrom) {
+            if(fwdFrom) {
                 fwdFromPeerId = fwdFrom.from && getPeerId(fwdFrom.from);
                 fwdFromName = fwdFrom.from_name;
                 fwdFromStoryId = fwdFrom.story_id;
@@ -1221,7 +1221,7 @@ const Stories = (props) => {
                 peerId: fwdFromPeerId,
                 fromName: fwdFromName
             };
-            const { node, readyThumbPromise } = avatarNew({
+            const {node, readyThumbPromise} = avatarNew({
                 peerId: fwdFromPeerId,
                 peerTitle: fwdFromName,
                 size: 16,
@@ -1234,25 +1234,25 @@ const Stories = (props) => {
             const processStoryPromise = (promise, cached) => __awaiter(void 0, void 0, void 0, function* () {
                 var _a;
                 const storyItem = yield promise;
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
-                if (cached && !storyItem.caption) {
+                if(cached && !storyItem.caption) {
                     setSubtitle(i18n('Story'));
                     return;
                 }
                 const loadPromises = [];
-                const { message, totalEntities } = wrapMessageEntities(storyItem.caption, (_a = storyItem.entities) === null || _a === void 0 ? void 0 : _a.slice());
+                const {message, totalEntities} = wrapMessageEntities(storyItem.caption, (_a = storyItem.entities) === null || _a === void 0 ? void 0 : _a.slice());
                 const wrapped = wrapRichText(message, getRichTextOptions(fwdFromPeerId, totalEntities, loadPromises));
                 yield Promise.all(loadPromises);
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 setSubtitle(documentFragmentToNodes(wrapped));
             });
             const storyPromise = fwdFromStoryId && rootScope.managers.acknowledged.appStoriesManager.getStoryById(fwdFromPeerId, fwdFromStoryId).then((ackedResult) => __awaiter(void 0, void 0, void 0, function* () {
                 const promise = processStoryPromise(ackedResult.result, ackedResult.cached);
-                if (!ackedResult.cached) {
+                if(!ackedResult.cached) {
                     setSubtitle(i18n('Story'));
                     return;
                 }
@@ -1261,19 +1261,19 @@ const Stories = (props) => {
             const [reply, headerPeerTitle, headerAvatar] = yield Promise.all([
                 wrapPeerTitle(peerTitleOptions).then((peerTitle) => __awaiter(void 0, void 0, void 0, function* () {
                     const title = document.createDocumentFragment();
-                    if (fwdFromPeerId) {
+                    if(fwdFromPeerId) {
                         const isBroadcast = yield rootScope.managers.appPeersManager.isBroadcast(fwdFromPeerId);
                         const icon = Icon(isBroadcast ? 'newchannel_filled' : (fwdFromPeerId.isUser() ? 'newprivate_filled' : 'group_filled'), 'inline-icon', 'reply-title-icon', 'with-margin');
                         title.append(icon);
                     }
                     title.append(peerTitle);
-                    if (fwdFromName || mediaAreaChannelPost) {
+                    if(fwdFromName || mediaAreaChannelPost) {
                         const container = document.createElement('div');
                         container.classList.add(styles.ViewerStoryRepostSmall);
                         container.append(title);
                         return container;
                     }
-                    const { container, fillPromise } = wrapReply({
+                    const {container, fillPromise} = wrapReply({
                         title,
                         subtitle: subtitleElement,
                         useHighlightingColor: true,
@@ -1286,7 +1286,7 @@ const Stories = (props) => {
                 readyThumbPromise.then(() => node),
                 storyPromise
             ]);
-            if (!middleware())
+            if(!middleware())
                 return;
             headerPeerTitle.classList.add(styles.ViewerStoryHeaderRepostTitle);
             reply.classList.add(styles.ViewerStoryRepost);
@@ -1300,7 +1300,7 @@ const Stories = (props) => {
         }));
         createEffect(on(() => [inputReady(), uStackedAvatars === null || uStackedAvatars === void 0 ? void 0 : uStackedAvatars(), uCaption(), uContent(), uReaction === null || uReaction === void 0 ? void 0 : uReaction(), uMediaAreas(), uRepost()], ([inputReady, ...u]) => {
             var _a;
-            if (!inputReady || u.some((v) => v === null)) {
+            if(!inputReady || u.some((v) => v === null)) {
                 return;
             }
             const [stackedAvatars, caption, content, reaction, mediaAreas, repost] = u;
@@ -1314,7 +1314,7 @@ const Stories = (props) => {
             createEffect(() => {
                 setStoryMeta(story);
             });
-        }, { defer: true }));
+        }, {defer: true}));
     });
     createEffect(() => {
         const story = currentStory();
@@ -1331,7 +1331,7 @@ const Stories = (props) => {
         // ));
     });
     const pollViewedStories = () => {
-        if (!pollViewedStoriesSet.size) {
+        if(!pollViewedStoriesSet.size) {
             return;
         }
         const ids = Array.from(pollViewedStoriesSet);
@@ -1341,7 +1341,7 @@ const Stories = (props) => {
     const pollViewedStoriesSet = new Set();
     let pollViewedStoriesInterval;
     createEffect(() => {
-        if (isActive()) {
+        if(isActive()) {
             pollViewedStoriesInterval = window.setInterval(pollViewedStories, 60e3);
             createEffect(() => {
                 pollViewedStoriesSet.add(currentStory().id);
@@ -1352,7 +1352,7 @@ const Stories = (props) => {
         }
     });
     const readStories = (maxId) => {
-        if (viewedStories.size) {
+        if(viewedStories.size) {
             rootScope.managers.appStoriesManager.incrementStoryViews(props.state.peerId, Array.from(viewedStories));
             viewedStories.clear();
         }
@@ -1361,18 +1361,18 @@ const Stories = (props) => {
     const viewedStories = new Set();
     const readDebounced = debounce(readStories, 5e3, true, true);
     createEffect(() => {
-        if (!isActive()) {
+        if(!isActive()) {
             return;
         }
         let lastId;
         createEffect(() => {
             const story = currentStory();
-            if (props.pinned && untrack(() => isExpired()))
+            if(props.pinned && untrack(() => isExpired()))
                 viewedStories.add(story.id);
             readDebounced(lastId = story.id);
         });
         onCleanup(() => {
-            if (!readDebounced.isDebounced()) {
+            if(!readDebounced.isDebounced()) {
                 return;
             }
             readDebounced.clearTimeout();
@@ -1380,24 +1380,24 @@ const Stories = (props) => {
         });
     });
     const playOnOpen = () => {
-        if (!stories.hasViewer || untrack(() => !isActive())) {
+        if(!stories.hasViewer || untrack(() => !isActive())) {
             return;
         }
         playOnReady();
     };
     createEffect(playOnOpen); // play on open
-    const slides = <StorySlides {...mergeProps(props, { currentStory })}/>;
+    const slides = <StorySlides {...mergeProps(props, {currentStory})}/>;
     let shouldAddTranslateX = true;
     const calculateTranslateX = () => {
         let diff = diffToActive();
-        if (!diff) {
+        if(!diff) {
             return '0px';
         }
-        if (shouldShow() &&
+        if(shouldShow() &&
             stories.hasViewer &&
             fadeIn() &&
             shouldAddTranslateX) {
-            if (diff > 0)
+            if(diff > 0)
                 ++diff;
             else
                 --diff;
@@ -1409,14 +1409,14 @@ const Stories = (props) => {
         let offset = storyWidth * multiplier;
         const distance = (storyWidth - smallStoryWidth) / 2 - MARGIN;
         offset = (storyWidth - distance) * multiplier;
-        if (Math.abs(diff) !== 1) {
+        if(Math.abs(diff) !== 1) {
             const d = diff - 1 * multiplier;
             offset += d * smallStoryWidth + MARGIN * d;
         }
         return offset + 'px';
     };
     const playOnReady = () => {
-        if (untrack(() => loading())) {
+        if(untrack(() => loading())) {
             return;
         }
         const activeVideoDuration = untrack(() => videoDuration());
@@ -1426,34 +1426,34 @@ const Stories = (props) => {
     };
     // let transitionPromise: CancellablePromise<void>;
     const onTransitionStart = (e) => {
-        if (e && e.target !== div) {
+        if(e && e.target !== div) {
             return;
         }
         setSliding(true);
         // transitionPromise = deferredPromise();
     };
     const onTransitionEnd = (e) => {
-        if (e && e.target !== div) {
+        if(e && e.target !== div) {
             return;
         }
         shouldAddTranslateX = true;
         setSliding(false);
         // transitionPromise?.resolve();
-        if (!isActive()) {
+        if(!isActive()) {
             return;
         }
         playOnReady();
     };
     const toggleMute = (e) => {
-        if (noSound()) {
-            const { close } = showTooltip(Object.assign(Object.assign({}, muteTooltipOptions), { textElement: i18n('Story.NoSound') }));
+        if(noSound()) {
+            const {close} = showTooltip(Object.assign(Object.assign({}, muteTooltipOptions), {textElement: i18n('Story.NoSound')}));
             setTooltipCloseCallback(() => close);
             return;
         }
         actions.toggleMute();
     };
     let muteButtonButton;
-    const muteButton = (<ButtonIconTsx ref={muteButtonButton} classList={{ [styles.noSound]: noSound() }} icon={stories.muted || noSound() ? 'speakerofffilled' : 'speakerfilled'} onClick={toggleMute}/>);
+    const muteButton = (<ButtonIconTsx ref={muteButtonButton} classList={{[styles.noSound]: noSound()}} icon={stories.muted || noSound() ? 'speakerofffilled' : 'speakerfilled'} onClick={toggleMute}/>);
     const copyLink = () => {
         copyTextToClipboard(`https://t.me/${getPeerActiveUsernames(peer)[0]}/s/${currentStory().id}`);
         toastNew({
@@ -1471,7 +1471,7 @@ const Stories = (props) => {
             actions.pause();
         },
         onCloseAfter: () => {
-            if (wasPlaying && !ignoreOnClose) {
+            if(wasPlaying && !ignoreOnClose) {
                 actions.play();
             }
             ignoreOnClose = false;
@@ -1480,7 +1480,7 @@ const Stories = (props) => {
     // * caption start
     const CAPTION_ACTIVE_THRESHOLD = 0.2;
     createEffect(() => {
-        if (!isActive()) {
+        if(!isActive()) {
             return;
         }
         actions.setLoop(videoDuration() !== undefined && captionActive());
@@ -1492,23 +1492,23 @@ const Stories = (props) => {
         setCaptionOpacity(progress);
         setCaptionActive(active);
         // console.log('caption progress', progress);
-        if (videoDuration() !== undefined) {
+        if(videoDuration() !== undefined) {
             return;
         }
-        if (active) {
-            if (wasPlayingBeforeCaption === undefined) {
+        if(active) {
+            if(wasPlayingBeforeCaption === undefined) {
                 wasPlayingBeforeCaption = !stories.paused;
                 actions.pause();
             }
         }
-        else if (wasPlayingBeforeCaption) {
+        else if(wasPlayingBeforeCaption) {
             wasPlayingBeforeCaption = undefined;
             actions.play();
         }
     };
     let captionScrollable, captionText, scrolling = false;
     const onCaptionScroll = () => {
-        if (scrolling) {
+        if(scrolling) {
             return;
         }
         const scrollTop = captionScrollable.scrollTop;
@@ -1520,7 +1520,7 @@ const Stories = (props) => {
         scrolling = true;
         const story = currentStory();
         animateSingle(() => {
-            if (currentStory() !== story) {
+            if(currentStory() !== story) {
                 return false;
             }
             const t = Math.min(1, (Date.now() - startTime) / 300);
@@ -1535,7 +1535,7 @@ const Stories = (props) => {
         });
     };
     const onCaptionClick = (e) => {
-        if ((captionScrollable.scrollHeight <= captionScrollable.clientHeight) || captionScrollable.scrollTop) {
+        if((captionScrollable.scrollHeight <= captionScrollable.clientHeight) || captionScrollable.scrollTop) {
             return;
         }
         cancelEvent(e);
@@ -1553,12 +1553,12 @@ const Stories = (props) => {
       </div>
     </div>);
     // * caption end
-    const contentItem = (<div class={styles.ViewerStoryContentItem} style={captionOpacity() && { opacity: 1 - captionOpacity() * 0.5 }}>
+    const contentItem = (<div class={styles.ViewerStoryContentItem} style={captionOpacity() && {opacity: 1 - captionOpacity() * 0.5}}>
       {content()}
     </div>);
     const getDateText = () => {
-        const { timestamp, edited } = date() || {};
-        if (!timestamp) {
+        const {timestamp, edited} = date() || {};
+        if(!timestamp) {
             return;
         }
         const elapsedTime = tsNow(true) - timestamp;
@@ -1578,25 +1578,25 @@ const Stories = (props) => {
         const first = formatted[0];
         const key = map[first.type];
         const elements = [];
-        if (!key) {
+        if(!key) {
             // return formatFullSentTime(timestamp);
             // elements.push(getFullDate(new Date(timestamp * 1000), {shortYear: true}));
             elements.push(<span>{documentFragmentToNodes(formatFullSentTime(timestamp))}</span>);
         }
-        else if (first.type === DurationType.Days && first.duration !== 1) {
+        else if(first.type === DurationType.Days && first.duration !== 1) {
             elements.push(formatDateAccordingToTodayNew(new Date(timestamp * 1000)));
         }
         else {
             elements.push(i18n(key, [first.duration]));
         }
-        if (edited) {
+        if(edited) {
             elements.push(i18n('EditedMessage'));
         }
-        if (repost()) {
+        if(repost()) {
             elements.unshift(repost().header);
         }
         let joined = joinElementsWith(elements, JOINER);
-        if (repost()) {
+        if(repost()) {
             joined = [
                 joined[0],
                 <span class={styles.ViewerStoryHeaderSecondary}>{joined.slice(1)}</span>
@@ -1606,15 +1606,15 @@ const Stories = (props) => {
     };
     const showMessageSentTooltip = (textElement, peerId) => {
         let a;
-        if (peerId) {
+        if(peerId) {
             a = document.createElement('a');
             a.href = '#';
             a.addEventListener('click', (e) => {
                 cancelEvent(e);
                 props.close(() => {
-                    appImManager.setInnerPeer({ peerId });
+                    appImManager.setInnerPeer({peerId});
                 });
-            }, { capture: true, passive: false });
+            }, {capture: true, passive: false});
             a.append(i18n('ViewInChat'));
         }
         setQuizHint({
@@ -1650,7 +1650,7 @@ const Stories = (props) => {
     // * top menu start
     const isPeerArchived = (visible) => __awaiter(void 0, void 0, void 0, function* () {
         const peerId = props.state.peerId;
-        if (peerId === rootScope.myId || peerId === CHANGELOG_PEER_ID) {
+        if(peerId === rootScope.myId || peerId === CHANGELOG_PEER_ID) {
             return false;
         }
         const [peer, isSubscribed] = yield Promise.all([
@@ -1665,7 +1665,7 @@ const Stories = (props) => {
         rootScope.managers.appStoriesManager.toggleStoriesHidden(peerId, hidden);
         toastNew({
             langPackKey: hidden ? 'StoriesMovedToContacts' : 'StoriesMovedToDialogs',
-            langPackArguments: [yield wrapPeerTitle({ peerId })]
+            langPackArguments: [yield wrapPeerTitle({peerId})]
         });
     });
     const togglePinned = (pinned) => __awaiter(void 0, void 0, void 0, function* () {
@@ -1679,7 +1679,7 @@ const Stories = (props) => {
         });
     });
     let wasPlaying = false, peer, peerId, story, ignoreOnClose = false;
-    const btnMenu = ButtonMenuToggle(Object.assign({ buttons: [{
+    const btnMenu = ButtonMenuToggle(Object.assign({buttons: [{
                 icon: 'plusround',
                 text: 'Story.AddToProfile',
                 onClick: () => togglePinned(true),
@@ -1715,7 +1715,7 @@ const Stories = (props) => {
                 text: 'CopyLink',
                 onClick: copyLink,
                 verify: () => {
-                    if (story._ !== 'storyItem') {
+                    if(story._ !== 'storyItem') {
                         return false;
                     }
                     // const appConfig = await rootScope.managers.apiManager.getAppConfig();
@@ -1727,13 +1727,13 @@ const Stories = (props) => {
                 onClick: () => {
                     const story = currentStory();
                     const media = getMediaFromMessage(story, true);
-                    if (!media) {
+                    if(!media) {
                         return;
                     }
-                    appDownloadManager.downloadToDisc({ media: unwrap(media) });
+                    appDownloadManager.downloadToDisc({media: unwrap(media)});
                 },
                 verify: () => {
-                    if (props.state.peerId === rootScope.myId) {
+                    if(props.state.peerId === rootScope.myId) {
                         return true;
                     }
                     const story = currentStory();
@@ -1804,7 +1804,7 @@ const Stories = (props) => {
                             }
                         });
                     }
-                    catch (err) {
+                    catch(err) {
                         onAnyPopupClose();
                         return;
                     }
@@ -1822,7 +1822,7 @@ const Stories = (props) => {
                 },
                 verify: () => { var _a; return !((_a = story.pFlags) === null || _a === void 0 ? void 0 : _a.out) && props.state.peerId !== CHANGELOG_PEER_ID; }
                 // separator: true
-            }], direction: 'bottom-left' }, topMenuOptions));
+            }], direction: 'bottom-left'}, topMenuOptions));
     btnMenu.classList.add('night');
     // * top menu end
     // * privacy icon start
@@ -1834,8 +1834,8 @@ const Stories = (props) => {
     };
     const onPrivacyIconClick = () => __awaiter(void 0, void 0, void 0, function* () {
         const type = privacyType();
-        const peerTitle = yield wrapPeerTitle({ peerId: props.state.peerId, onlyFirstName: true });
-        const { close } = showTooltip({
+        const peerTitle = yield wrapPeerTitle({peerId: props.state.peerId, onlyFirstName: true});
+        const {close} = showTooltip({
             container: headerDiv,
             element: privacyIconElement,
             vertical: 'bottom',
@@ -1846,14 +1846,14 @@ const Stories = (props) => {
     });
     createEffect(() => {
         const close = tooltipCloseCallback();
-        if (!close) {
+        if(!close) {
             return;
         }
         onCleanup(close);
         createEffect(on(() => [isActive(), currentStory()], () => {
             close();
             setTooltipCloseCallback();
-        }, { defer: true }));
+        }, {defer: true}));
     });
     let privacyIconElement;
     const privacyIcon = (<div ref={privacyIconElement} class={classNames(styles.ViewerStoryPrivacy, 'privacy-bg', `privacy-bg-${privacyType()}`)} onClick={() => onPrivacyIconClick()}>
@@ -1864,13 +1864,13 @@ const Stories = (props) => {
     const getViews = isMe && (() => {
         var _a, _b;
         const story = currentStory();
-        if (story._ !== 'storyItem') {
+        if(story._ !== 'storyItem') {
             return;
         }
         const viewsCount = (_b = (_a = story.views) === null || _a === void 0 ? void 0 : _a.views_count) !== null && _b !== void 0 ? _b : 0;
-        if (!viewsCount) {
+        if(!viewsCount) {
             const isExpired = story.expire_date <= tsNow(true);
-            if (isExpired) {
+            if(isExpired) {
                 return i18n('NobodyViewsArchived');
             }
             else {
@@ -1889,7 +1889,7 @@ const Stories = (props) => {
             peerType: ['custom'],
             getMoreCustom: (q) => {
                 const loadCount = 50;
-                return rootScope.managers.appStoriesManager.getStoryViewsList(props.state.peerId, currentStory().id, loadCount, nextOffset, q).then(({ nextOffset: _nextOffset, views }) => {
+                return rootScope.managers.appStoriesManager.getStoryViewsList(props.state.peerId, currentStory().id, loadCount, nextOffset, q).then(({nextOffset: _nextOffset, views}) => {
                     nextOffset = _nextOffset;
                     return {
                         result: views.map((storyView) => {
@@ -1935,12 +1935,12 @@ const Stories = (props) => {
         });
         rootScope.managers.appStoriesManager.deleteStories(peerId, [storyId]);
     }));
-    if (isMe) {
+    if(isMe) {
         const viewedStories = new Set();
         const getAround = 2;
         let promise;
         const getStoriesViews = () => __awaiter(void 0, void 0, void 0, function* () {
-            if (promise) {
+            if(promise) {
                 return;
             }
             const story = currentStory();
@@ -1955,7 +1955,7 @@ const Stories = (props) => {
                 promise = undefined;
             });
             // let's clear after last execution, not before viewer is closed
-            if (cleaned) {
+            if(cleaned) {
                 clearInterval(interval);
             }
         });
@@ -1993,7 +1993,7 @@ const Stories = (props) => {
             {canShareStory() && (<ButtonIconTsx icon="forward" onClick={(e) => {
                     onShareButtonClick(e, e.target);
                 }}/>)}
-            <span ref={footerReactionElement} class={classNames(styles.ViewerStoryFooterIcon, styles.ViewerStoryFooterReaction, currentStory().sent_reaction && styles.isReacted)} onClick={(e) => sendReaction({ reaction: { _: 'reactionEmoji', emoticon: DEFAULT_REACTION_EMOTICON }, target: footerReactionElement.firstElementChild })}>
+            <span ref={footerReactionElement} class={classNames(styles.ViewerStoryFooterIcon, styles.ViewerStoryFooterReaction, currentStory().sent_reaction && styles.isReacted)} onClick={(e) => sendReaction({reaction: {_: 'reactionEmoji', emoticon: DEFAULT_REACTION_EMOTICON}, target: footerReactionElement.firstElementChild})}>
               <IconTsx icon={currentStory().sent_reaction ? 'reactions_filled' : 'reactions'} class={styles.ViewerStoryFooterIconIcon}></IconTsx>
               {((_c = currentStory().views) === null || _c === void 0 ? void 0 : _c.reactions_count) || 0}
             </span>
@@ -2002,7 +2002,7 @@ const Stories = (props) => {
     </div>);
     // * my footer end
     createEffect(on(() => [isActive(), currentStory()], () => {
-        if (liteMode.isAvailable('animations')) {
+        if(liteMode.isAvailable('animations')) {
             return;
         }
         untrack(() => {
@@ -2020,12 +2020,12 @@ const Stories = (props) => {
     // });
     const onProfileClick = (e) => {
         // * I'm handling it elsewhere
-        if (findUpClassName(e.target, styles.ViewerStoryHeaderRepost)) {
+        if(findUpClassName(e.target, styles.ViewerStoryHeaderRepost)) {
             return;
         }
         const peerId = props.state.peerId;
         props.close(() => {
-            appImManager.setInnerPeer({ peerId });
+            appImManager.setInnerPeer({peerId});
         });
     };
     const diffToActive = createMemo(() => {
@@ -2041,9 +2041,9 @@ const Stories = (props) => {
     const shouldShow = createMemo(( /* prev */) => {
         const diff = Math.abs(diffToActive());
         let shouldBeVisible;
-        if ( /* props.isFull() &&  */!stories.hasViewer) {
+        if( /* props.isFull() &&  */!stories.hasViewer) {
             shouldBeVisible = diff === 0;
-            if (!props.isFull() && diff <= STORIES_PRESERVE) {
+            if(!props.isFull() && diff <= STORIES_PRESERVE) {
                 shouldAddTranslateX = false;
             }
         }
@@ -2056,13 +2056,13 @@ const Stories = (props) => {
         return shouldBeVisible;
     });
     createEffect((prev) => {
-        if (!shouldShow()) {
+        if(!shouldShow()) {
             // if(prev) {
             setFadeIn(true);
             // }
             return true;
         }
-        else if (prev) {
+        else if(prev) {
             setFadeIn(true);
             doubleRaf().then(() => {
                 setFadeIn(false);
@@ -2077,28 +2077,28 @@ const Stories = (props) => {
             [styles.fromRight]: fromRight()
         } : {
             [styles.small]: !isActive()
-        })), { [styles.hold]: stories.hideInterface && isActive(), [styles.focused]: focused(), [styles.fadeIn]: fadeIn() })} style={!props.isFull() && {
+        })), {[styles.hold]: stories.hideInterface && isActive(), [styles.focused]: focused(), [styles.fadeIn]: fadeIn()})} style={!props.isFull() && {
             '--translateX': calculateTranslateX()
         }} onClick={(e) => {
-            if (!isActive()) {
-                actions.set({ peer: props.state, index: props.state.index });
+            if(!isActive()) {
+                actions.set({peer: props.state, index: props.state.index});
             }
-            else if (findUpClassName(e.target, styles.ViewerStoryRepost) ||
+            else if(findUpClassName(e.target, styles.ViewerStoryRepost) ||
                 findUpClassName(e.target, styles.ViewerStoryHeaderRepost)) {
                 const story = currentStory();
                 const repostInfo = getStoryRepostInfo(story);
-                if (!repostInfo) {
+                if(!repostInfo) {
                     toastNew({
                         langPackKey: 'HidAccount'
                     });
                     return;
                 }
-                const { fwdFrom, mediaAreaChannelPost } = repostInfo;
-                if ((fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.from) || mediaAreaChannelPost) {
+                const {fwdFrom, mediaAreaChannelPost} = repostInfo;
+                if((fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.from) || mediaAreaChannelPost) {
                     e.stopPropagation();
                     props.close(() => {
                         const peerId = fwdFrom ? getPeerId(fwdFrom.from) : mediaAreaChannelPost.channel_id.toPeerId(true);
-                        if ((fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.story_id) && !findUpClassName(e.target, styles.ViewerStoryHeaderRepost)) {
+                        if((fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.story_id) && !findUpClassName(e.target, styles.ViewerStoryHeaderRepost)) {
                             createStoriesViewerWithPeer({
                                 peerId,
                                 id: fwdFrom.story_id
@@ -2113,12 +2113,12 @@ const Stories = (props) => {
                     });
                 }
             }
-            else if (captionScrollable.scrollTop &&
+            else if(captionScrollable.scrollTop &&
                 !findUpAsChild(e.target, captionText) &&
                 !findUpClassName(e.target, styles.ViewerStoryHeader)) {
                 scrollPath(-captionScrollable.scrollTop);
             }
-            else if (!stories.paused &&
+            else if(!stories.paused &&
                 !stories.hideInterface &&
                 !findUpAsChild(e.target, captionText) &&
                 !findUpClassName(e.target, styles.ViewerStoryHeader) &&
@@ -2166,7 +2166,7 @@ const Stories = (props) => {
             </div>
           </div>
           {(caption() || repost()) && captionContainer}
-          {mediaAreas() && (<div class={styles.ViewerStoryMediaAreas} style={captionOpacity() && { 'opacity': 1 - captionOpacity() * 0.5, 'z-index': 0 }}>
+          {mediaAreas() && (<div class={styles.ViewerStoryMediaAreas} style={captionOpacity() && {'opacity': 1 - captionOpacity() * 0.5, 'z-index': 0}}>
               {mediaAreas()}
             </div>)}
           {(_d = reactionsMenu()) === null || _d === void 0 ? void 0 : _d.widthContainer}
@@ -2207,29 +2207,29 @@ export default function StoriesViewer(props) {
         'Space'
     ]);
     const onKeyDown = (e) => {
-        if (isTargetAnInput(getAppWindow().document.activeElement)) {
+        if(isTargetAnInput(getAppWindow().document.activeElement)) {
             throttledKeyDown.clear();
             return;
         }
         const activeStoryContainer = getActiveStoryContainer();
-        if (animating || !!activeStoryContainer.querySelector('.is-recording')) {
+        if(animating || !!activeStoryContainer.querySelector('.is-recording')) {
             throttledKeyDown.clear();
             cancelEvent(e);
             return;
         }
-        if (CANCELABLE_KEYS.has(e.key) || CANCELABLE_KEYS.has(e.code)) {
+        if(CANCELABLE_KEYS.has(e.key) || CANCELABLE_KEYS.has(e.code)) {
             cancelEvent(e);
         }
         else {
             const input = activeStoryContainer.querySelector('.input-message-input');
-            if (input &&
+            if(input &&
                 !IS_TOUCH_SUPPORTED &&
                 input.isContentEditable &&
                 overlayCounter.overlaysActive === overlaysActive) {
                 focusInput(input, e);
             }
         }
-        if (e.key === 'ArrowDown') {
+        if(e.key === 'ArrowDown') {
             throttledKeyDown.clear();
             close();
             return;
@@ -2237,13 +2237,13 @@ export default function StoriesViewer(props) {
         throttledKeyDown(e);
     };
     const throttledKeyDown = throttle((e) => {
-        if (e.key === 'ArrowRight') {
+        if(e.key === 'ArrowRight') {
             actions.goToNearestStorySafe(true);
         }
-        else if (e.key === 'ArrowLeft') {
+        else if(e.key === 'ArrowLeft') {
             actions.goToNearestStorySafe(false);
         }
-        else if (e.code === 'Space') {
+        else if(e.code === 'Space') {
             actions.toggle();
         }
     }, 200, true);
@@ -2268,7 +2268,7 @@ export default function StoriesViewer(props) {
             });
         });
         actions.viewerReady(false);
-        if (dispose) {
+        if(dispose) {
             deferred = deferredPromise();
             dispatchHeavyAnimationEvent(deferred, 1000);
             dispose();
@@ -2277,14 +2277,14 @@ export default function StoriesViewer(props) {
         actions.pause();
         throttledKeyDown.clear();
         setShow(false);
-        div.removeEventListener('click', onDivClick, { capture: true });
+        div.removeEventListener('click', onDivClick, {capture: true});
     };
     let div, backgroundDiv, closeButton;
     let dispose; // * dispose listeners on close to avoid effects during animation
     const ret = createRoot((_dispose) => {
         dispose = _dispose;
         createEffect(() => {
-            if (stories.ended) {
+            if(stories.ended) {
                 close();
             }
         });
@@ -2313,11 +2313,11 @@ export default function StoriesViewer(props) {
         const createStories = (peer, index) => {
             const onReady = () => {
                 storiesReadiness.add(peer.peerId);
-                if (wasReady) {
+                if(wasReady) {
                     return;
                 }
                 // console.log('stories ready', peer.peerId, storiesReadiness.size, performance.now() - perf);
-                if (storiesReadiness.size === storiesShouldBeReady.size) {
+                if(storiesReadiness.size === storiesShouldBeReady.size) {
                     openOnReady();
                 }
             };
@@ -2327,7 +2327,7 @@ export default function StoriesViewer(props) {
             const ref = resolveFirst(() => ret);
             createEffect(() => {
                 const element = ref();
-                if (!element) {
+                if(!element) {
                     return;
                 }
                 transitions.set(element, transitionSignal[0]);
@@ -2343,11 +2343,11 @@ export default function StoriesViewer(props) {
         const btnClose = <ButtonIconTsx ref={closeButton} icon={'close'} class={styles.ViewerClose} onClick={() => close()}/>;
         const transitions = new WeakMap();
         return (<div ref={div} class={classNames(styles.Viewer, !show() && styles.isInvisible, isFull() && styles.isFull, stories.hasViewer && styles.isReady)} onClick={(e) => {
-                if (animating) {
+                if(animating) {
                     cancelEvent(e);
                     return;
                 }
-                if (e.target === div) {
+                if(e.target === div) {
                     close();
                 }
             }} style={{
@@ -2366,26 +2366,26 @@ export default function StoriesViewer(props) {
     const swipeHandler = new SwipeHandler({
         element: div,
         onSwipe: (xDiff, yDiff, e) => {
-            if (!(e instanceof TouchEvent)) {
+            if(!(e instanceof TouchEvent)) {
                 return;
             }
             const jumpOn = Math.min(125, windowSize.width / 3);
             const closeOn = Math.min(125, windowSize.height * 0.2);
-            if (yDiff > closeOn) {
+            if(yDiff > closeOn) {
                 close();
                 return true;
             }
-            if (Math.abs(xDiff) < jumpOn) {
+            if(Math.abs(xDiff) < jumpOn) {
                 return false;
             }
             const peerIndex = stories.peers.indexOf(stories.peer);
             const neighbourIndex = peerIndex + (xDiff < 0 ? 1 : -1);
             const neighbour = stories.peers[neighbourIndex];
-            if (!neighbour) {
+            if(!neighbour) {
                 close();
             }
             else {
-                actions.set({ peer: neighbour });
+                actions.set({peer: neighbour});
             }
             return true;
         },
@@ -2411,7 +2411,7 @@ export default function StoriesViewer(props) {
         },
         onReset: (e) => {
             window.clearTimeout(pauseTimeout);
-            if (!e ||
+            if(!e ||
                 !stories.paused ||
                 findUpClassName(e.target, 'btn-icon') ||
                 findUpClassName(e.target, styles.ViewerStoryPrivacy) ||
@@ -2421,15 +2421,15 @@ export default function StoriesViewer(props) {
             }
             const story = findUpClassName(e.target, styles.ViewerStory);
             const caption = story === null || story === void 0 ? void 0 : story.querySelector('.' + styles.ViewerStoryCaption);
-            if (caption === null || caption === void 0 ? void 0 : caption.scrollTop) {
+            if(caption === null || caption === void 0 ? void 0 : caption.scrollTop) {
                 return;
             }
-            if (story && stories.hideInterface) {
-                getAppWindow().document.addEventListener('click', cancelEvent, { capture: true, once: true });
+            if(story && stories.hideInterface) {
+                getAppWindow().document.addEventListener('click', cancelEvent, {capture: true, once: true});
             }
             const playStories = stories.playAfterGesture || !stories.hideInterface;
             actions.toggleInterface(false);
-            if (playStories) {
+            if(playStories) {
                 actions.play();
             }
         }
@@ -2438,7 +2438,7 @@ export default function StoriesViewer(props) {
     const open = () => {
         var _a;
         const target = (_a = props.target) === null || _a === void 0 ? void 0 : _a.call(props);
-        if (!target || !target.classList.contains('avatar')) {
+        if(!target || !target.classList.contains('avatar')) {
             setShow(true);
             return;
         }
@@ -2449,9 +2449,9 @@ export default function StoriesViewer(props) {
         });
         avatarFrom.node.style.cssText = `position: absolute; visibility: hidden; z-index: 1000; transform-origin: top left;`;
         getOverlayRoot().append(avatarFrom.node);
-        if (!untrack(() => show())) {
+        if(!untrack(() => show())) {
             createEffect(() => {
-                if (avatarFrom.ready()) {
+                if(avatarFrom.ready()) {
                     setShow(true);
                 }
             });
@@ -2459,39 +2459,39 @@ export default function StoriesViewer(props) {
         createEffect(() => {
             var _a;
             const peerId = (_a = stories.peer) === null || _a === void 0 ? void 0 : _a.peerId;
-            if (!peerId || !avatarFrom) {
+            if(!peerId || !avatarFrom) {
                 return;
             }
             untrack(() => {
-                avatarFrom.render({ peerId });
+                avatarFrom.render({peerId});
             });
         });
         onCleanup(() => {
-            if (!avatarFrom) {
+            if(!avatarFrom) {
                 return;
             }
             avatarFrom.node.remove();
         });
     };
     const onDivClick = (e) => {
-        if (animating) {
+        if(animating) {
             cancelEvent(e);
         }
         const story = findUpClassName(e.target, styles.ViewerStory);
         const caption = story === null || story === void 0 ? void 0 : story.querySelector('.' + styles.ViewerStoryCaptionText);
         const callback = caption && onMediaCaptionClick(caption, e);
-        if (!callback) {
+        if(!callback) {
             return;
         }
         close(callback);
         return false;
     };
-    div.addEventListener('click', onDivClick, { capture: true });
+    div.addEventListener('click', onDivClick, {capture: true});
     const owner = getOwner();
     const navigationItem = {
         type: 'stories',
         onPop: () => {
-            if (animating) {
+            if(animating) {
                 return false;
             }
             close();
@@ -2503,7 +2503,7 @@ export default function StoriesViewer(props) {
     };
     const animate = (el, forwards, done) => {
         const container = getActiveStoryContainer(el);
-        if (!liteMode.isAvailable('animations') || !container) {
+        if(!liteMode.isAvailable('animations') || !container) {
             done();
             return;
         }
@@ -2512,22 +2512,22 @@ export default function StoriesViewer(props) {
         const target = untrack(() => {
             var _a;
             const target = (_a = props.target) === null || _a === void 0 ? void 0 : _a.call(props);
-            if (!target) {
+            if(!target) {
                 return;
             }
             const overflowElement = findUpClassName(target, 'scrollable');
-            if (!overflowElement) {
+            if(!overflowElement) {
                 return target;
             }
             const visibleRect = getVisibleRect(target, overflowElement);
-            if (!visibleRect) {
-                if (avatarFrom) {
+            if(!visibleRect) {
+                if(avatarFrom) {
                     avatarFrom.node.remove();
                     avatarFrom = undefined;
                 }
                 return;
             }
-            if (avatarFrom && (visibleRect.overflow.horizontal || visibleRect.overflow.vertical)) {
+            if(avatarFrom && (visibleRect.overflow.horizontal || visibleRect.overflow.vertical)) {
                 needAvatarOpacity = true;
             }
             return target;
@@ -2537,7 +2537,7 @@ export default function StoriesViewer(props) {
         const borderRadius = avatarFrom ? '50%' : window.getComputedStyle(container).borderRadius;
         // ! manually reverse the keyframes because Safari treats `direction: reverse` with lags
         const makeKeyframes = (keyframes) => {
-            if (!forwards) {
+            if(!forwards) {
                 keyframes.reverse();
             }
             return keyframes;
@@ -2549,7 +2549,7 @@ export default function StoriesViewer(props) {
         };
         // * animate avatar movement
         let avatarAnimation, avatar;
-        if (avatarFrom) {
+        if(avatarFrom) {
             avatar = container.querySelector(`.${styles.ViewerStoryHeaderAvatar}`);
             avatar.style.visibility = 'hidden';
             // const rectFrom = props.target.querySelector('.avatar').getBoundingClientRect();
@@ -2557,7 +2557,7 @@ export default function StoriesViewer(props) {
             avatarFrom.node.style.top = `${rectFrom.top}px`;
             avatarFrom.node.style.left = `${rectFrom.left}px`;
             avatarFrom.node.style.visibility = '';
-            if (!avatarFrom.node.parentElement) {
+            if(!avatarFrom.node.parentElement) {
                 getOverlayRoot().append(avatarFrom.node);
             }
             const translateX = rectTo.left - rectFrom.left;
@@ -2567,7 +2567,7 @@ export default function StoriesViewer(props) {
                 }, {
                     transform: `translate(${translateX}px, ${translateY}px) scale(1)`
                 }]);
-            if (needAvatarOpacity) {
+            if(needAvatarOpacity) {
                 keyframes[0].opacity = 0;
                 keyframes[1].opacity = 1;
             }
@@ -2576,7 +2576,7 @@ export default function StoriesViewer(props) {
         const setOverflow = (overflow) => {
             // container.style.overflow = overflow ? 'visible' : '';
         };
-        if (!forwards) {
+        if(!forwards) {
             setOverflow(false);
         }
         // * animate main container
@@ -2597,7 +2597,7 @@ export default function StoriesViewer(props) {
         const opacityAnimations = (containerAnimation ?
             [backgroundDiv, !isFull() && closeButton].filter(Boolean) :
             [container, el]).map((element) => {
-            return element.animate(makeKeyframes([{ opacity: 0 }, { opacity: 1 }]), options);
+            return element.animate(makeKeyframes([{opacity: 0}, {opacity: 1}]), options);
         });
         // * animate small containers
         const activeIndex = containers.indexOf(container);
@@ -2605,9 +2605,9 @@ export default function StoriesViewer(props) {
         const before = containers.slice(0, activeIndex);
         const after = containers.slice(activeIndex);
         const animateSmallContainers = (containers, next) => {
-            if (!rectFrom) {
+            if(!rectFrom) {
                 return containers.map((container) => {
-                    return container.animate(makeKeyframes([{ opacity: 0 }, { opacity: 1 }]), options);
+                    return container.animate(makeKeyframes([{opacity: 0}, {opacity: 1}]), options);
                 });
             }
             return containers.map((container, idx, arr) => {
@@ -2633,11 +2633,11 @@ export default function StoriesViewer(props) {
         ];
         const promises = animations.map((animation) => animation === null || animation === void 0 ? void 0 : animation.finished);
         return Promise.all(promises).then(() => {
-            if (avatarFrom) {
+            if(avatarFrom) {
                 avatarFrom.node.remove();
                 avatar.style.visibility = '';
             }
-            if (forwards) {
+            if(forwards) {
                 setOverflow(true);
             }
             done();
@@ -2648,14 +2648,14 @@ export default function StoriesViewer(props) {
         actions.toggleSorting('viewer', active);
         overlayCounter.isDarkOverlayActive = active;
         animationIntersector.checkAnimations2(active);
-        if (active) {
+        if(active) {
             overlaysActive = overlayCounter.overlaysActive;
         }
     };
     const listenerSetter = createListenerSetter();
     let wasPlayingBeforeIdle;
     listenerSetter.add(idleController)('change', (idle) => {
-        if (idle) {
+        if(idle) {
             wasPlayingBeforeIdle = !stories.paused;
             actions.pause();
             x.open();
@@ -2664,23 +2664,23 @@ export default function StoriesViewer(props) {
         const onMouseDown = () => {
             clearTimeout(timeout);
         };
-        document.body.addEventListener('mousedown', onMouseDown, { once: true });
+        document.body.addEventListener('mousedown', onMouseDown, {once: true});
         const timeout = setTimeout(() => {
             document.body.removeEventListener('mousedown', onMouseDown);
             x.close();
         }, 100);
-        if (wasPlayingBeforeIdle) {
+        if(wasPlayingBeforeIdle) {
             actions.play();
         }
     });
     let wasPlayingBeforeOverlay;
     listenerSetter.add(overlayCounter)('change', () => {
         const active = overlayCounter.overlaysActive;
-        if (active > overlaysActive) {
+        if(active > overlaysActive) {
             wasPlayingBeforeOverlay = !stories.paused;
             actions.pause();
         }
-        else if (active === overlaysActive && wasPlayingBeforeOverlay) {
+        else if(active === overlaysActive && wasPlayingBeforeOverlay) {
             actions.play();
         }
     });
@@ -2725,7 +2725,7 @@ export const createStoriesViewerWithProvider = (viewerProps, providerProps) => {
     });
 };
 export const createStoriesViewer = (props) => {
-    if (props.peers && !props.onExit) {
+    if(props.peers && !props.onExit) {
         return createRoot((dispose) => {
             props.onExit = () => dispose();
             return (<StoriesProvider peers={props.peers} index={props.index}>
@@ -2739,36 +2739,36 @@ export const createStoriesViewer = (props) => {
 };
 export const createStoriesViewerWithStory = (props) => {
     const [, rest] = splitProps(props, ['peerId', 'storyItem']);
-    return createStoriesViewer(Object.assign(Object.assign({}, rest), { peers: [{
+    return createStoriesViewer(Object.assign(Object.assign({}, rest), {peers: [{
                 peerId: props.peerId,
                 stories: [props.storyItem],
                 index: 0,
                 count: 1
-            }], index: 0 }));
+            }], index: 0}));
 };
 export const createStoriesViewerWithPeer = (props) => __awaiter(void 0, void 0, void 0, function* () {
     const [, rest] = splitProps(props, ['peerId', 'id']);
     const peerStories = yield rootScope.managers.appStoriesManager.getPeerStories(props.peerId);
     const storyIndex = props.id ? peerStories.stories.findIndex((story) => story.id === props.id) : undefined;
-    if (props.id) {
+    if(props.id) {
         const storyItem = yield rootScope.managers.appStoriesManager.getStoryById(props.peerId, props.id);
-        if (!storyItem) {
-            toastNew({ langPackKey: 'Story.ExpiredToast' });
+        if(!storyItem) {
+            toastNew({langPackKey: 'Story.ExpiredToast'});
             return;
         }
         // if(storyItem) { // own story can be missed in PeerStories
         //   return createStoriesViewerWithPeer(props);
         // }
-        createStoriesViewerWithStory(Object.assign(Object.assign({}, rest), { peerId: props.peerId, storyItem, singleStory: true }));
+        createStoriesViewerWithStory(Object.assign(Object.assign({}, rest), {peerId: props.peerId, storyItem, singleStory: true}));
         return;
     }
-    createStoriesViewer(Object.assign(Object.assign({}, rest), { peers: [{
+    createStoriesViewer(Object.assign(Object.assign({}, rest), {peers: [{
                 peerId: props.peerId,
                 stories: peerStories.stories,
                 maxReadId: peerStories.max_read_id,
                 index: storyIndex,
                 count: peerStories.stories.length
-            }], index: 0 }));
+            }], index: 0}));
 });
 // export const openStories = (target?: Parameters<typeof StoriesViewer>[0]['target'], onExit?: () => void) => {
 //   const dispose = render(

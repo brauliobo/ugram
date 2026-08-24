@@ -1,34 +1,34 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import Section from '@components/section';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import MediaHeader from '@components/mediaHeader';
-import { createEffect, createSignal, For, Show } from 'solid-js';
+import {createEffect, createSignal, For, Show} from 'solid-js';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import styles from '@components/sidebarLeft/tabs/passkeys.module.scss';
-import showPasskeyPopup, { createPasskey } from '@components/popups/passkey';
+import showPasskeyPopup, {createPasskey} from '@components/popups/passkey';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import Button from '@components/buttonTsx';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import findAndSplice from '@helpers/array/findAndSplice';
-import { useAppConfig } from '@stores/appState';
+import {useAppConfig} from '@stores/appState';
 const PasskeyItem = (passkey) => {
     const [tab] = useSuperTab();
-    const { rootScope, wrapEmojiText, wrapAdaptiveCustomEmoji, Row, i18n, confirmationPopup, formatDate } = useHotReloadGuard();
+    const {rootScope, wrapEmojiText, wrapAdaptiveCustomEmoji, Row, i18n, confirmationPopup, formatDate} = useHotReloadGuard();
     const [disabled, setDisabled] = createSignal(false);
     const subtitle = () => {
-        const created = i18n('Privacy.Passkey.Created', [formatDate(new Date(passkey.date * 1000), { withTime: true })]);
-        if (!passkey.last_usage_date)
+        const created = i18n('Privacy.Passkey.Created', [formatDate(new Date(passkey.date * 1000), {withTime: true})]);
+        if(!passkey.last_usage_date)
             return created;
-        const lastUsed = i18n('Privacy.Passkey.LastUsage', [formatDate(new Date(passkey.last_usage_date * 1000), { withTime: true })]);
+        const lastUsed = i18n('Privacy.Passkey.LastUsage', [formatDate(new Date(passkey.last_usage_date * 1000), {withTime: true})]);
         return [created, ' • ', lastUsed];
     };
     return (<Row disabled={disabled()} contextMenu={{
@@ -76,7 +76,7 @@ const PasskeyItem = (passkey) => {
 };
 const PasskeysTab = () => {
     const [tab] = useSuperTab();
-    const { i18n } = useHotReloadGuard();
+    const {i18n} = useHotReloadGuard();
     const appConfig = useAppConfig();
     const onCreation = (passkey) => {
         tab.payload.setPasskeys((passkeys) => {
@@ -86,7 +86,7 @@ const PasskeysTab = () => {
         });
     };
     createEffect(() => {
-        if (!tab.payload.passkeys.length && !IS_WEB_AUTHN_SUPPORTED) {
+        if(!tab.payload.passkeys.length && !IS_WEB_AUTHN_SUPPORTED) {
             tab.close();
         }
     });

@@ -1,31 +1,31 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { For, createEffect, createContext, useContext, Show, createSignal, onCleanup } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import {For, createEffect, createContext, useContext, Show, createSignal, onCleanup} from 'solid-js';
+import {Dynamic} from 'solid-js/web';
 import wrapTelegramRichText from '@lib/richTextProcessor/wrapTelegramRichText';
 import styles from '@components/instantView.module.scss';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import classNames from '@helpers/string/classNames';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import GenericTable from '@components/genericTable';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { formatDate, formatFullSentTime } from '@helpers/date';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {formatDate, formatFullSentTime} from '@helpers/date';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import Scrollable, { ScrollableContext } from '@components/scrollable2';
-import fastSmoothScroll, { fastSmoothScrollToStart } from '@helpers/fastSmoothScroll';
+import Scrollable, {ScrollableContext} from '@components/scrollable2';
+import fastSmoothScroll, {fastSmoothScrollToStart} from '@helpers/fastSmoothScroll';
 import Animated from '@helpers/solid/animations';
-import { unwrap } from 'solid-js/store';
+import {unwrap} from 'solid-js/store';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
-import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
+import {CustomEmojiRendererElement} from '@lib/customEmoji/renderer';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import MySuspense from '@helpers/solid/mySuspense';
 import TelegramWebView from '@components/telegramWebView';
@@ -33,16 +33,16 @@ import getWebFileLocation from '@helpers/getWebFileLocation';
 import makeGoogleMapsUrl from '@helpers/makeGoogleMapsUrl';
 import GeoPin from '@components/geoPin';
 import ScrollSaver from '@helpers/scrollSaver';
-import { NULL_PEER_ID } from '@appManagers/constants';
+import {NULL_PEER_ID} from '@appManagers/constants';
 import prepareAlbum from '@components/prepareAlbum';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
-import { useAppSettings } from '@stores/appSettings';
-import { StaticCheckbox } from '@components/staticCheckbox';
+import {useAppSettings} from '@stores/appSettings';
+import {StaticCheckbox} from '@components/staticCheckbox';
 import copyFromElement from '@helpers/dom/copyFromElement';
-import { toastNew } from '@components/toast';
-import { Latex, hydrateInlineMath } from '@components/instantViewMath';
-import { getCodeBlockClickTarget, toggleCodeBlockWrap } from '@helpers/dom/codeBlockClick';
+import {toastNew} from '@components/toast';
+import {Latex, hydrateInlineMath} from '@components/instantViewMath';
+import {getCodeBlockClickTarget, toggleCodeBlockWrap} from '@helpers/dom/codeBlockClick';
 const InstantViewContext = createContext();
 // Match in-page fragment URLs: `#x` (raw markdown) or `<protocol>://#x`
 // (after wrapUrl prepends the missing scheme to a bare fragment).
@@ -74,19 +74,19 @@ function extractEmbedUrl(html) {
         const url = href && new URL(href);
         return url && (url.protocol === 'https:' || url.protocol === 'http:') ? url.href : undefined;
     }
-    catch (err) {
+    catch(err) {
         return undefined;
     }
 }
 function getEmbedSandbox(html, url) {
-    if (html) { // srcdoc — allow-same-origin would hand it this origin, which is the whole problem
+    if(html) { // srcdoc — allow-same-origin would hand it this origin, which is the whole problem
         return EMBED_SANDBOX_ATTRIBUTES;
     }
     let isCrossOrigin;
     try {
         isCrossOrigin = new URL(url, location.href).origin !== location.origin;
     }
-    catch (err) {
+    catch(err) {
         isCrossOrigin = false;
     }
     // a same-origin frame with allow-same-origin can reach into the parent and lift its own sandbox
@@ -96,22 +96,22 @@ function onClick(context, e) {
     // Code block header buttons (copy / wrap toggle) — same affordance as chat bubbles, since IV
     // reuses wrapRichText's `messageEntityPre` markup for highlighted code.
     const codeTarget = getCodeBlockClickTarget(e.target);
-    if (codeTarget) {
+    if(codeTarget) {
         cancelEvent(e);
-        if (codeTarget.isWrapToggle) {
+        if(codeTarget.isWrapToggle) {
             toggleCodeBlockWrap(codeTarget);
         }
         else {
             copyFromElement(codeTarget.code);
-            toastNew({ langPackKey: 'CodeCopied' });
+            toastNew({langPackKey: 'CodeCopied'});
         }
         return;
     }
     const anchor = findUpClassName(e.target, 'anchor-url');
-    if (anchor) {
+    if(anchor) {
         const href = anchor.getAttribute('href') || '';
         const m = href.match(FRAGMENT_HREF_RE);
-        if (m) {
+        if(m) {
             cancelEvent(e);
             context.scrollToAnchor(m[1], false);
             return;
@@ -125,12 +125,12 @@ function expandDetailsAncestors(context, element) {
     let detailsElement = element;
     do {
         detailsElement = findUpClassName(detailsElement, styles.Details);
-        if (!detailsElement) {
+        if(!detailsElement) {
             break;
         }
         (_a = context.details.get(detailsElement)) === null || _a === void 0 ? void 0 : _a(true);
         detailsElement = detailsElement.parentElement;
-    } while (true);
+    } while(true);
 }
 export function InstantViewBlocks(props) {
     const customEmojiRenderer = CustomEmojiRendererElement.create({
@@ -149,11 +149,11 @@ export function InstantViewBlocks(props) {
         collapse: props.collapse,
         scrollToAnchor: (anchor) => {
             var _a;
-            if (!anchor) {
+            if(!anchor) {
                 return;
             }
             const element = document.getElementById(value.randomId + anchor.slice(1));
-            if (!element) {
+            if(!element) {
                 return;
             }
             expandDetailsAncestors(value, element);
@@ -199,16 +199,16 @@ export function InstantView(props) {
         collapse: props.collapse,
         scrollToAnchor: (anchor, instantly) => {
             const forceDuration = instantly ? 0 : undefined;
-            if (!anchor) {
+            if(!anchor) {
                 fastSmoothScrollToStart(scrollableRef, 'y', forceDuration);
                 return;
             }
             const element = document.getElementById(value.randomId + anchor.slice(1));
-            if (!element) {
+            if(!element) {
                 return;
             }
             expandDetailsAncestors(value, element);
-            fastSmoothScroll({ container: scrollableRef, element, position: 'start', forceDuration });
+            fastSmoothScroll({container: scrollableRef, element, position: 'start', forceDuration});
         },
         customEmojiRenderer: CustomEmojiRendererElement.create({
             textColor: 'primary-text-color',
@@ -222,20 +222,20 @@ export function InstantView(props) {
     // console.log(props.page);
     let firstAnchor = true;
     createEffect(() => {
-        if (!ready()) {
+        if(!ready()) {
             return;
         }
         const anchor = props.anchor;
         const _firstAnchor = firstAnchor;
         firstAnchor = false;
-        if (_firstAnchor && !anchor) {
+        if(_firstAnchor && !anchor) {
             return;
         }
         queueMicrotask(() => {
             value.scrollToAnchor(anchor, _firstAnchor);
         });
     });
-    const { i18n, appImManager, rootScope } = useHotReloadGuard();
+    const {i18n, appImManager, rootScope} = useHotReloadGuard();
     const [appSettings] = useAppSettings();
     let scrollableRef;
     return (<Animated type="cross-fade" appear={props.needFadeIn} mode="add-remove">
@@ -245,7 +245,7 @@ export function InstantView(props) {
             (_a = props.onReady) === null || _a === void 0 ? void 0 : _a.call(props);
         }}>
         <Scrollable ref={scrollableRef}>
-          <InstantViewContent value={value} paddings={2} style={{ '--iv-scale': (1.125 * appSettings.instantView.scale).toFixed(3) }}>
+          <InstantViewContent value={value} paddings={2} style={{'--iv-scale': (1.125 * appSettings.instantView.scale).toFixed(3)}}>
             <div dir="auto" class={classNames(styles.InstantViewFooter, 'secondary')}>
               <Show when={props.page.views}>
                 {i18n('Views', [props.page.views])}
@@ -271,21 +271,21 @@ export function InstantView(props) {
 }
 function _onMediaResult(ref, width, height, paddings) {
     ref.style.setProperty('--aspect-ratio', '' + (width / height));
-    ref.style.setProperty('--paddings', 
+    ref.style.setProperty('--paddings',
     // '' + (paddings > 1 ? paddings + 1 : 0)
     '' + (paddings > 2 ? paddings : 0));
 }
 function onMediaResult(ref, paddings, onSize) {
-    const { width, height } = ref.style;
+    const {width, height} = ref.style;
     const widthNum = parseInt(width);
     const heightNum = parseInt(height);
     _onMediaResult(ref, widthNum, heightNum, paddings);
-    const r = { width: widthNum, height: heightNum };
+    const r = {width: widthNum, height: heightNum};
     onSize === null || onSize === void 0 ? void 0 : onSize(r);
     return r;
 }
 function Caption(props) {
-    const { caption } = props;
+    const {caption} = props;
     const isTextEmpty = isRichTextEmpty(caption.text);
     const isCreditEmpty = isRichTextEmpty(caption.credit);
     return (<Show when={!isTextEmpty || !isCreditEmpty}>
@@ -324,22 +324,22 @@ function prepareMediaForViewer(ref, media, caption, webPageId, url) {
     });
 }
 function onMediaClick(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ context, ref, hotReloadGuard, webPageId, url }) {
-        const { rootScope, AppMediaViewer, I18n } = hotReloadGuard;
-        const promises = context.media.map((_a, index_1) => __awaiter(this, [_a, index_1], void 0, function* ({ ref, media, caption }, index) {
+    return __awaiter(this, arguments, void 0, function* ({context, ref, hotReloadGuard, webPageId, url}) {
+        const {rootScope, AppMediaViewer, I18n} = hotReloadGuard;
+        const promises = context.media.map((_a, index_1) => __awaiter(this, [_a, index_1], void 0, function* ({ref, media, caption}, index) {
             const message = yield rootScope.managers.appMessagesManager.generateStandaloneOutgoingMessage(NULL_PEER_ID);
             message.media = media._ === 'photo' ?
-                { _: 'messageMediaPhoto', pFlags: {}, photo: media } :
-                { _: 'messageMediaDocument', pFlags: { video: true }, document: media };
+                {_: 'messageMediaPhoto', pFlags: {}, photo: media} :
+                {_: 'messageMediaDocument', pFlags: {video: true}, document: media};
             message.id = message.mid = 0;
             message.date = media.date;
             message.fromId = NULL_PEER_ID;
-            if (!isRichTextEmpty(caption.text)) {
+            if(!isRichTextEmpty(caption.text)) {
                 const textWithEntities = wrapTelegramRichText(caption.text);
                 message.totalEntities = textWithEntities.entities;
                 message.message = textWithEntities.text;
             }
-            if (url) {
+            if(url) {
                 const string = I18n.format(IS_TOUCH_SUPPORTED ? 'InstantView.Media.Url.Touch' : 'InstantView.Media.Url', true) + '\n';
                 const addingString = string + url + '\n\n';
                 message.message = addingString + message.message;
@@ -367,10 +367,10 @@ function onMediaClick(_a) {
             return target;
         }));
         const targets = yield Promise.all(promises);
-        const target = targets.find(({ element }) => element === ref);
+        const target = targets.find(({element}) => element === ref);
         targets.forEach((target) => target.element = target.element.lastElementChild);
         new AppMediaViewer(true)
-            .setSearchContext({ peerId: NULL_PEER_ID, inputFilter: { _: 'inputMessagesFilterEmpty' }, useSearch: false })
+            .setSearchContext({peerId: NULL_PEER_ID, inputFilter: {_: 'inputMessagesFilterEmpty'}, useSearch: false})
             .openMedia({
             message: target.message,
             target: target.element,
@@ -388,7 +388,7 @@ function Block(props) {
     // if(block._ !== 'pageBlockRelatedArticles' && Math.random() !== undefined) {
     //   return;
     // }
-    switch (block._) {
+    switch(block._) {
         case 'pageBlockTitle':
             return <h1 class={classNames(styles.Padding, styles.Title)}><RichTextRenderer text={block.text}/></h1>;
         case 'pageBlockHeading1':
@@ -424,7 +424,7 @@ function Block(props) {
             const code = richTextToString(block.text);
             // `$$…$$` blocks are tagged language `math` by parseMarkdownToPage — render them as display
             // formulas via Temml (like WebA), wrapped in a horizontal scroller for wide equations.
-            if (block.language === 'math') {
+            if(block.language === 'math') {
                 return (<div class={classNames(styles.Padding, styles.MathBlockWrapper)}>
             <Latex source={code} isBlock/>
           </div>);
@@ -432,8 +432,8 @@ function Block(props) {
             // Otherwise render as the app's real highlighted code block (Prism + language header +
             // copy/wrap), reusing the exact markup wrapRichText builds for `messageEntityPre`. The header
             // buttons are wired by the IV root onClick delegator (see onClick()).
-            const entities = [{ _: 'messageEntityPre', offset: 0, length: code.length, language: block.language || '' }];
-            const fragment = wrapRichText(code, { entities });
+            const entities = [{_: 'messageEntityPre', offset: 0, length: code.length, language: block.language || ''}];
+            const fragment = wrapRichText(code, {entities});
             return <div class={classNames(styles.Padding, styles.PreformattedWrapper)}>{documentFragmentToNodes(fragment)}</div>;
         }
         case 'pageBlockMath':
@@ -456,7 +456,7 @@ function Block(props) {
                 start: block.start,
                 type: block.type
             } : {};
-            const { wrapEmojiText } = useHotReloadGuard();
+            const {wrapEmojiText} = useHotReloadGuard();
             return (<Dynamic component={isOrdered ? 'ol' : 'ul'} {...orderedProps} class={classNames(styles.List, styles.BlockContainer, styles.BlockGutter, shouldHaveOwnNumbers && styles.ListOrdered, 'browser-default')}>
           <For each={block.items}>{(item, idx) => {
                     var _a, _b;
@@ -508,7 +508,7 @@ function Block(props) {
         </div>);
         case 'pageBlockPhoto': {
             const context = useContext(InstantViewContext);
-            const { PhotoTsx } = useHotReloadGuard();
+            const {PhotoTsx} = useHotReloadGuard();
             const photo = unwrap(context.page.photos.find((photo) => photo.id === block.photo_id));
             let ref, onClick;
             return (<>
@@ -521,7 +521,7 @@ function Block(props) {
         }
         case 'pageBlockVideo': {
             const context = useContext(InstantViewContext);
-            const { VideoTsx } = useHotReloadGuard();
+            const {VideoTsx} = useHotReloadGuard();
             const doc = unwrap(context.page.documents.find((doc) => doc.id === block.video_id));
             let ref, onClick;
             return (<>
@@ -534,12 +534,12 @@ function Block(props) {
         }
         case 'pageBlockAudio': {
             const context = useContext(InstantViewContext);
-            const { DocumentTsx } = useHotReloadGuard();
+            const {DocumentTsx} = useHotReloadGuard();
             const doc = unwrap(context.page.documents.find((doc) => doc.id === block.audio_id));
             const message = {
                 _: 'message',
                 id: (Number(block.audio_id) || 0), // Fake ID
-                peer_id: { _: 'peerUser', user_id: 0 },
+                peer_id: {_: 'peerUser', user_id: 0},
                 date: 0,
                 message: '',
                 media: {
@@ -558,12 +558,12 @@ function Block(props) {
         </>);
         }
         case 'pageBlockChannel': {
-            const { PeerTitleTsx, appImManager } = useHotReloadGuard();
-            const { collapse } = useContext(InstantViewContext);
+            const {PeerTitleTsx, appImManager} = useHotReloadGuard();
+            const {collapse} = useContext(InstantViewContext);
             const peerId = block.channel.id.toPeerId(true);
             return (<div class={classNames(styles.SectionName, styles.Channel, 'text-bold')} onClick={() => {
                     collapse();
-                    appImManager.setInnerPeer({ peerId });
+                    appImManager.setInnerPeer({peerId});
                 }}>
           <PeerTitleTsx peerId={peerId}/>
         </div>);
@@ -605,7 +605,7 @@ function Block(props) {
         </div>);
         }
         case 'pageBlockRelatedArticles': {
-            const { PhotoTsx } = useHotReloadGuard();
+            const {PhotoTsx} = useHotReloadGuard();
             return (<>
           <div class={styles.SectionName}>
             {/* {useHotReloadGuard().i18n('InstantView.RelatedArticles')} */}
@@ -618,18 +618,18 @@ function Block(props) {
                         undefined;
                     return (<>
                 {idx() && <div class={styles.Border}/>}
-                <a dir="auto" href={wrapped.url} class={classNames(styles.RelatedArticle, photo && styles.WithPhoto, idx() && styles.BorderTop, 'hover-effect')} 
+                <a dir="auto" href={wrapped.url} class={classNames(styles.RelatedArticle, photo && styles.WithPhoto, idx() && styles.BorderTop, 'hover-effect')}
                     // @ts-ignore
                     attr:onclick={wrapped.onclick + '(this)'}>
                   <div class={classNames(styles.RelatedArticleTitle, 'text-bold')}>
-                    <RichTextRenderer text={{ _: 'textPlain', text: article.title }}/>
+                    <RichTextRenderer text={{_: 'textPlain', text: article.title}}/>
                   </div>
                   <div class={styles.RelatedArticleDescription}>
-                    <RichTextRenderer text={{ _: 'textPlain', text: article.description }}/>
+                    <RichTextRenderer text={{_: 'textPlain', text: article.description}}/>
                   </div>
                   <div class={classNames(styles.RelatedArticleAuthor, 'secondary')}>
                     <Show when={article.author}>
-                      <RichTextRenderer text={{ _: 'textPlain', text: article.author }}/>
+                      <RichTextRenderer text={{_: 'textPlain', text: article.author}}/>
                       {` • `}
                     </Show>
                     <Show when={article.published_date}>
@@ -646,7 +646,7 @@ function Block(props) {
         }
         case 'pageBlockEmbed': {
             const context = useContext(InstantViewContext);
-            const { PhotoTsx } = useHotReloadGuard();
+            const {PhotoTsx} = useHotReloadGuard();
             const isFullWidth = (_a = block.pFlags) === null || _a === void 0 ? void 0 : _a.full_width;
             const posterPhoto = block.poster_photo_id ?
                 unwrap(context.page.photos.find((photo) => photo.id === block.poster_photo_id)) :
@@ -662,21 +662,21 @@ function Block(props) {
                     sandbox: getEmbedSandbox(embedHtml, embedUrl)
                 }) :
                 undefined;
-            if (webView) {
+            if(webView) {
                 webView.iframe.classList.add(styles.EmbedIframe);
                 webView.iframe.scrolling = ((_b = block.pFlags) === null || _b === void 0 ? void 0 : _b.allow_scrolling) ? 'yes' : 'no';
                 webView.iframe.allowFullscreen = true;
-                if (block.url) {
+                if(block.url) {
                     webView.iframe.style.width = '100%';
                     webView.iframe.style.height = '100%';
                     webView.iframe.style.border = '0';
                 }
                 createEffect(() => {
-                    if (!context.ready) {
+                    if(!context.ready) {
                         return;
                     }
                     queueMicrotask(() => {
-                        if (!cleaned) {
+                        if(!cleaned) {
                             webView.onMount();
                         }
                     });
@@ -687,17 +687,17 @@ function Block(props) {
                     webView.destroy();
                 });
                 const scrollableContext = useContext(ScrollableContext);
-                webView.addEventListener('resize_frame', ({ height }) => {
-                    if (!height) {
+                webView.addEventListener('resize_frame', ({height}) => {
+                    if(!height) {
                         return;
                     }
                     const scrollSaver = context.savingScroll ? undefined : new ScrollSaver(scrollableContext, undefined, false);
-                    if (scrollSaver) {
+                    if(scrollSaver) {
                         context.savingScroll = true;
                         scrollSaver.save();
                     }
                     setHeight(height);
-                    if (scrollSaver)
+                    if(scrollSaver)
                         queueMicrotask(() => {
                             queueMicrotask(() => {
                                 context.savingScroll = false;
@@ -723,7 +723,7 @@ function Block(props) {
         }
         case 'pageBlockEmbedPost': {
             const context = useContext(InstantViewContext);
-            const { Row, PhotoTsx } = useHotReloadGuard();
+            const {Row, PhotoTsx} = useHotReloadGuard();
             const authorPhoto = block.author_photo_id ?
                 unwrap(context.page.photos.find((photo) => photo.id === block.author_photo_id)) :
                 undefined;
@@ -731,7 +731,7 @@ function Block(props) {
           <div class={styles.PostBorder}/>
           <Row class={styles.PostAuthor}>
             <Row.Title class="text-bold">
-              <RichTextRenderer text={{ _: 'textPlain', text: block.author }}/>
+              <RichTextRenderer text={{_: 'textPlain', text: block.author}}/>
             </Row.Title>
             <Row.Subtitle>
               {formatFullSentTime(block.date, true)}
@@ -746,7 +746,7 @@ function Block(props) {
         </div>);
         }
         case 'pageBlockSlideshow': {
-            const { Slideshow } = useHotReloadGuard();
+            const {Slideshow} = useHotReloadGuard();
             return (<>
           <Slideshow class={styles.Slideshow} items={block.items}>
             {(item, idx) => (<Block block={item} paddings={0} noCaption/>)}
@@ -758,11 +758,11 @@ function Block(props) {
             const geo = block.geo;
             const url = makeGoogleMapsUrl(geo);
             const location = getWebFileLocation(geo, block.w, block.h, block.zoom);
-            const { PhotoTsx } = useHotReloadGuard();
+            const {PhotoTsx} = useHotReloadGuard();
             return (<>
           <a ref={(ref) => {
                     _onMediaResult(ref, block.w, block.h, props.paddings);
-                }} href={url} target="_blank" class={styles.Map} style={{ '--max-height': block.h + 'px' }}>
+                }} href={url} target="_blank" class={styles.Map} style={{'--max-height': block.h + 'px'}}>
             <PhotoTsx photo={location} class={styles.Media} withoutPreloader/>
             <GeoPin />
           </a>
@@ -819,8 +819,8 @@ function Block(props) {
                 }}</For>
         </div>);
             createEffect(() => {
-                const sizes = Array.from(map.values()).map(({ width, height }) => ({ w: width, h: height }));
-                const { width, height } = prepareAlbum({
+                const sizes = Array.from(map.values()).map(({width, height}) => ({w: width, h: height}));
+                const {width, height} = prepareAlbum({
                     container: ref,
                     items: sizes,
                     maxWidth: 400,
@@ -847,9 +847,9 @@ function isRichTextEmpty(text) {
 // Flatten a RichText tree to its plain string (preformatted code is plain text; any inline
 // formatting is dropped since a code block renders verbatim).
 function richTextToString(text) {
-    if (!text)
+    if(!text)
         return '';
-    switch (text._) {
+    switch(text._) {
         case 'textEmpty': return '';
         case 'textPlain': return text.text;
         case 'textConcat': return text.texts.map(richTextToString).join('');
@@ -857,10 +857,10 @@ function richTextToString(text) {
     }
 }
 function RichTextRenderer(props) {
-    const { webPageId, page, randomId, customEmojiRenderer } = useContext(InstantViewContext);
-    const { text, entities } = wrapTelegramRichText(props.text, { webPageId, url: page.url, randomId });
+    const {webPageId, page, randomId, customEmojiRenderer} = useContext(InstantViewContext);
+    const {text, entities} = wrapTelegramRichText(props.text, {webPageId, url: page.url, randomId});
     // console.log({text, entities}, unwrap(props.text));
-    const fragment = wrapRichText(text, { entities, customEmojiRenderer });
+    const fragment = wrapRichText(text, {entities, customEmojiRenderer});
     fragment.querySelectorAll('[onclick="tg_iv(this)"]').forEach((el) => {
         el.classList.add(styles.Anchor);
     });
@@ -868,7 +868,7 @@ function RichTextRenderer(props) {
     // masked → wrapRichText attaches `showMaskedAlert` onclick. That alert is meaningless for
     // a same-page scroll, strip it so the IV onClick delegator can run scrollToAnchor.
     fragment.querySelectorAll('a.anchor-url[onclick="showMaskedAlert(this)"]').forEach((el) => {
-        if (FRAGMENT_HREF_RE.test(el.getAttribute('href') || '')) {
+        if(FRAGMENT_HREF_RE.test(el.getAttribute('href') || '')) {
             el.removeAttribute('onclick');
         }
     });

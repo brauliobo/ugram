@@ -1,31 +1,31 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createMemo, createSignal, onCleanup, onMount, untrack, useContext } from 'solid-js';
-import { unwrap } from 'solid-js/store';
-import PopupElement, { createPopup, PopupContext } from '@components/popups/indexTsx';
+import {createEffect, createMemo, createSignal, onCleanup, onMount, untrack, useContext} from 'solid-js';
+import {unwrap} from 'solid-js/store';
+import PopupElement, {createPopup, PopupContext} from '@components/popups/indexTsx';
 import Chat from '@components/chat/chat';
-import { ChatBackground } from '@components/chat/bubbles/chatBackground';
-import { ChatType } from '@components/chat/chatType';
-import { NULL_PEER_ID } from '@appManagers/constants';
+import {ChatBackground} from '@components/chat/bubbles/chatBackground';
+import {ChatType} from '@components/chat/chatType';
+import {NULL_PEER_ID} from '@appManagers/constants';
 import themeController from '@helpers/themeController';
 import mediaSizes from '@helpers/mediaSizes';
-import { bindActiveWindowListener, getAppWindow, onAppWindowChange } from '@helpers/appWindow';
+import {bindActiveWindowListener, getAppWindow, onAppWindowChange} from '@helpers/appWindow';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
-import { i18n } from '@lib/langPack';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {i18n} from '@lib/langPack';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import replaceContent from '@helpers/dom/replaceContent';
-import { useFullPeer } from '@stores/fullPeers';
-import { appState } from '@stores/appState';
+import {useFullPeer} from '@stores/fullPeers';
+import {appState} from '@stores/appState';
 import useIsNightTheme from '@hooks/useIsNightTheme';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import ListenerSetter from '@helpers/listenerSetter';
 /**
  * Build a preview anchor from a dialog row. Anchors to the LEFT COLUMN's right edge
@@ -52,12 +52,12 @@ const PREVIEW_W = 432;
 const PREVIEW_H = 540;
 const MARGIN = 8;
 export default function showChatPreviewPopup(options) {
-    if (!options.peerId || options.peerId === NULL_PEER_ID)
+    if(!options.peerId || options.peerId === NULL_PEER_ID)
         return;
     // Shift+clicking through several dialogs in a row should swap the preview, not stack them.
     PopupElement.getPopups(CHAT_PREVIEW_POPUP_KIND).forEach((p) => p.hide());
     const [show, setShow] = createSignal(true);
-    const handle = { hide: () => setShow(false) };
+    const handle = {hide: () => setShow(false)};
     let containerEl;
     // Held in outer scope so `onClose` (fires before the 250ms close animation) can call
     // `chat.beforeDestroy()` while `onCleanup` (fires after the animation, inside Inner) does
@@ -69,7 +69,7 @@ export default function showChatPreviewPopup(options) {
         const managers = untrack(() => context.managers);
         const listenerSetter = new ListenerSetter();
         let disposeResize, disposeWindowChange;
-        const chat = new Chat(appImManager, managers, false, { sharedMedia: true });
+        const chat = new Chat(appImManager, managers, false, {sharedMedia: true});
         chat.isPreview = true;
         chat.isStandalone = true;
         chat.onPreviewClose = () => handle.hide();
@@ -92,7 +92,7 @@ export default function showChatPreviewPopup(options) {
             const _fullPeer = fullPeer();
             let wallPaper;
             let theme;
-            if (_fullPeer) {
+            if(_fullPeer) {
                 wallPaper = unwrap(_fullPeer.wallpaper);
                 const emoticon = _fullPeer.theme_emoticon ||
                     ((_a = _fullPeer.theme) === null || _a === void 0 ? void 0 : _a.emoticon) ||
@@ -101,10 +101,10 @@ export default function showChatPreviewPopup(options) {
                 theme = found ? unwrap(found) : undefined;
                 // A theme picked by emoticon brings its own wallpaper; the per-peer override
                 // shouldn't compete with it.
-                if (emoticon && theme)
+                if(emoticon && theme)
                     wallPaper = undefined;
             }
-            return { theme, wallPaper };
+            return {theme, wallPaper};
         });
         // A preview Chat has `isPreview`, so `Chat.handleBackgrounds()` short-circuits and never runs
         // `applyContainerTheme` — the per-chat theme's outgoing-bubble vars (`--message-out-*`) are thus
@@ -150,16 +150,16 @@ export default function showChatPreviewPopup(options) {
             chatRef = undefined;
         });
         function positionFromAnchor(anchor) {
-            if (!anchor)
+            if(!anchor)
                 return;
             let ax, ay, rectLeft;
-            if (anchor instanceof HTMLElement) {
+            if(anchor instanceof HTMLElement) {
                 const r = anchor.getBoundingClientRect();
                 ax = r.right;
                 ay = r.top + r.height / 2;
                 rectLeft = r.left;
             }
-            else if ('left' in anchor) {
+            else if('left' in anchor) {
                 ax = anchor.right;
                 ay = anchor.y;
                 rectLeft = anchor.left;
@@ -186,7 +186,7 @@ export default function showChatPreviewPopup(options) {
             containerEl.style.setProperty('--preview-width', width + 'px');
             containerEl.style.setProperty('--preview-height', height + 'px');
             let left, top;
-            if (mediaSizes.isMobile) {
+            if(mediaSizes.isMobile) {
                 // On a handheld the left column — and thus the anchor — spans the full width, so
                 // there's nowhere to sit the popup beside the row. Centre it in the viewport on
                 // both axes rather than tracking the anchor (which would leave it floating at a
@@ -203,13 +203,13 @@ export default function showChatPreviewPopup(options) {
                 // collapsing to a negative coordinate.
                 const maxLeft = vw > MARGIN * 2 ? vw - width - MARGIN : Infinity;
                 const maxTop = vh > MARGIN * 2 ? vh - height - MARGIN : Infinity;
-                if (left > maxLeft) {
+                if(left > maxLeft) {
                     const fromLeft = rectLeft - width - MARGIN;
                     left = Math.max(MARGIN, fromLeft);
                 }
-                if (top < MARGIN)
+                if(top < MARGIN)
                     top = MARGIN;
-                if (top > maxTop)
+                if(top > maxTop)
                     top = maxTop;
             }
             containerEl.style.setProperty('--preview-left', left + 'px');
@@ -224,7 +224,7 @@ export default function showChatPreviewPopup(options) {
          */
         function injectMarkUnreadButton() {
             const plateCenter = chat.container.querySelector('.chat-input-control .chat-input-plate-center');
-            if (!plateCenter)
+            if(!plateCenter)
                 return;
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -236,22 +236,22 @@ export default function showChatPreviewPopup(options) {
             // only visible one.
             const keepOnlyOurButton = () => {
                 plateCenter.querySelectorAll(':scope > button').forEach((b) => {
-                    if (b !== btn && !b.classList.contains('hide'))
+                    if(b !== btn && !b.classList.contains('hide'))
                         b.classList.add('hide');
                 });
             };
             keepOnlyOurButton();
             const observer = new MutationObserver(keepOnlyOurButton);
-            observer.observe(plateCenter, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+            observer.observe(plateCenter, {attributes: true, attributeFilter: ['class'], subtree: true, childList: true});
             middleware.onDestroy(() => observer.disconnect());
             const setLabel = (key) => replaceContent(btn, i18n(key));
             setLabel('MarkAsRead'); // placeholder until we resolve the actual state
             const refresh = () => __awaiter(this, void 0, void 0, function* () {
                 const dialog = yield getDialog();
-                if (!dialog || !middleware())
+                if(!dialog || !middleware())
                     return;
                 const unread = yield managers.appMessagesManager.isDialogUnread(dialog);
-                if (!middleware())
+                if(!middleware())
                     return;
                 setLabel(unread ? 'MarkAsRead' : 'MarkAsUnread');
             });
@@ -259,39 +259,39 @@ export default function showChatPreviewPopup(options) {
             // Keep the label in sync with state mutations performed elsewhere (other client, this
             // very button, etc.). `subscribeOn` cleans up automatically when the popup disposes.
             subscribeOn(rootScope)('dialog_unread', (payload) => {
-                if (payload.peerId === options.peerId)
+                if(payload.peerId === options.peerId)
                     refresh();
             });
             subscribeOn(rootScope)('dialogs_multiupdate', refresh);
             attachClickEvent(btn, () => __awaiter(this, void 0, void 0, function* () {
                 const dialog = yield getDialog();
-                if (!dialog)
+                if(!dialog)
                     return;
                 const isUnread = yield managers.appMessagesManager.isDialogUnread(dialog);
                 // Same branching as `DialogsContextMenu.onUnreadClick` — keeps mono-forum, thread and
                 // regular dialogs behaving consistently with the rest of the app.
-                if (options.monoforumThreadId) {
+                if(options.monoforumThreadId) {
                     managers.appMessagesManager.markDialogUnread({
                         peerId: options.peerId,
                         monoforumThreadId: options.monoforumThreadId,
                         read: isUnread
                     });
                 }
-                else if (isUnread) {
-                    if (!options.threadId) {
-                        managers.appMessagesManager.markDialogUnread({ peerId: options.peerId, read: true });
+                else if(isUnread) {
+                    if(!options.threadId) {
+                        managers.appMessagesManager.markDialogUnread({peerId: options.peerId, read: true});
                     }
                     else {
                         const topMessage = dialog.top_message;
-                        if (topMessage) {
-                            managers.appMessagesManager.readHistory({ peerId: options.peerId, maxId: topMessage, threadId: options.threadId });
+                        if(topMessage) {
+                            managers.appMessagesManager.readHistory({peerId: options.peerId, maxId: topMessage, threadId: options.threadId});
                         }
                     }
                 }
-                else if (!options.threadId) {
-                    managers.appMessagesManager.markDialogUnread({ peerId: options.peerId });
+                else if(!options.threadId) {
+                    managers.appMessagesManager.markDialogUnread({peerId: options.peerId});
                 }
-            }), { listenerSetter });
+            }), {listenerSetter});
         }
         function getDialog() {
             var _a;
@@ -299,13 +299,13 @@ export default function showChatPreviewPopup(options) {
         }
         return (<div class="chat-preview-wrapper">
         <div class="chat-preview-bg">
-          <ChatBackground theme={resolvedBg().theme} wallPaper={resolvedBg().wallPaper} 
+          <ChatBackground theme={resolvedBg().theme} wallPaper={resolvedBg().wallPaper}
         // `auto` => first render with the cached global theme is instant (no flicker on
         // open), and the second render — once `useFullPeer` delivers the peer's custom
         // wallpaper — fades in over 200ms instead of snapping in a single frame.
         transition="auto" width={PREVIEW_W} height={PREVIEW_H} onHighlightColor={(hsla) => {
-                if (chat === null || chat === void 0 ? void 0 : chat.container) {
-                    themeController.applyHighlightingColor({ hsla, element: chat.container });
+                if(chat === null || chat === void 0 ? void 0 : chat.container) {
+                    themeController.applyHighlightingColor({hsla, element: chat.container});
                 }
             }}/>
         </div>
@@ -316,7 +316,7 @@ export default function showChatPreviewPopup(options) {
     // deliberately skips the dimmed overlay. On a handheld it's a centred modal instead —
     // bring the standard overlay back, otherwise the popup floats over the chat list with no
     // backdrop and reads as misplaced.
-    createPopup(() => (<PopupElement class="popup-chat-preview" withoutOverlay={!mediaSizes.isMobile} show={show()} kind={CHAT_PREVIEW_POPUP_KIND} containerProps={{ ref: (el) => containerEl = el }} onClose={() => chatRef === null || chatRef === void 0 ? void 0 : chatRef.beforeDestroy()}>
+    createPopup(() => (<PopupElement class="popup-chat-preview" withoutOverlay={!mediaSizes.isMobile} show={show()} kind={CHAT_PREVIEW_POPUP_KIND} containerProps={{ref: (el) => containerEl = el}} onClose={() => chatRef === null || chatRef === void 0 ? void 0 : chatRef.beforeDestroy()}>
       <Inner />
     </PopupElement>));
 }

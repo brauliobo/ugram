@@ -1,18 +1,18 @@
-<script setup>import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
-import { getIconContent } from '@components/icon';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import AdminRecentActionsLogEntry from '@components/vueTabs/AdminRecentActionsLogEntry.vue';
-import { createAdminRecentActionsController } from '@components/vueTabs/adminRecentActionsModel';
+import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/styles.module.scss';
 import filterStyles from '@components/sidebarRight/tabs/adminRecentActions/filters/styles.module.scss';
 import filterGroupStyles from '@components/sidebarRight/tabs/adminRecentActions/filters/expandableFilterGroup.module.scss';
 import emptyStyles from '@components/sidebarRight/tabs/adminRecentActions/noActionsPlaceholder.module.scss';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    bridge: { type: Object, required: true },
-    managers: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    bridge: {type: Object, required: true},
+    managers: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -80,13 +80,13 @@ function adminTitle(peerId) {
 function syncAdminTitles() {
     const currentKeys = new Set(snapshot.value.admins.map(peerKey));
     Object.keys(adminTitles).forEach((key) => {
-        if (!currentKeys.has(key))
+        if(!currentKeys.has(key))
             delete adminTitles[key];
     });
     snapshot.value.admins.forEach((peerId) => {
         const key = peerKey(peerId);
         void Promise.resolve(props.bridge.getPeerTitle(peerId)).then((title) => {
-            if (currentKeys.has(key))
+            if(currentKeys.has(key))
                 adminTitles[key] = title;
         });
     });
@@ -98,7 +98,7 @@ const renderedEntries = computed(() => snapshot.value.logs.map((log) => {
         isBroadcast: props.payload.isBroadcast,
         isForum: isForum.value
     });
-    return entry ? { log, entry } : undefined;
+    return entry ? {log, entry} : undefined;
 }).filter(Boolean));
 function isLogExpanded(log) {
     return controller.isLogExpanded(log);
@@ -123,12 +123,12 @@ function onResetFilters() {
 }
 function onScroll() {
     const scrollable = props.tab.scrollable.container;
-    if (scrollable.scrollHeight - scrollable.scrollTop - scrollable.clientHeight < 240) {
+    if(scrollable.scrollHeight - scrollable.scrollTop - scrollable.clientHeight < 240) {
         void controller.fetchMore();
     }
 }
 function updateHeader() {
-    if (!expandButton || !filterButton || !chatButton)
+    if(!expandButton || !filterButton || !chatButton)
         return;
     expandButton.classList.toggle('hide', !snapshot.value.logs.length);
     filterButton.classList.toggle('hide', !snapshot.value.logs.length && !snapshot.value.committedFilters);
@@ -137,7 +137,7 @@ function updateHeader() {
     chatButton.setAttribute('aria-label', t('RecentActions'));
 }
 function createHeaderButton(icon, testId, onClick) {
-    const button = ButtonIcon(icon, { noRipple: true });
+    const button = ButtonIcon(icon, {noRipple: true});
     button.type = 'button';
     button.dataset.testid = testId;
     button.tabIndex = -1;
@@ -148,14 +148,14 @@ function createHeaderButton(icon, testId, onClick) {
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
-watch(() => snapshot.value.admins.map(peerKey).join(','), syncAdminTitles, { immediate: true });
-watch(() => [snapshot.value.logs.length, snapshot.value.committedFilters, snapshot.value.areAllExpanded, languageVersion.value], updateHeader, { deep: true });
+watch(() => snapshot.value.admins.map(peerKey).join(','), syncAdminTitles, {immediate: true});
+watch(() => [snapshot.value.logs.length, snapshot.value.committedFilters, snapshot.value.areAllExpanded, languageVersion.value], updateHeader, {deep: true});
 onMounted(() => {
     props.tab.container.classList.add('admin-recent-actions-container');
-    props.tab.scrollable.container.addEventListener('scroll', onScroll, { passive: true });
+    props.tab.scrollable.container.addEventListener('scroll', onScroll, {passive: true});
     expandButton = createHeaderButton('plus', 'admin-recent-actions-expand-all', onToggleAll);
     filterButton = createHeaderButton('filter', 'admin-recent-actions-filter', () => {
-        if (snapshot.value.filtersOpen)
+        if(snapshot.value.filtersOpen)
             controller.closeFilters();
         else
             void controller.openFilters();
@@ -182,7 +182,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     props.tab.container.classList.remove('admin-recent-actions-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.admin-recent-actions-tab(

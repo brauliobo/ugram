@@ -1,1 +1,1 @@
-export { pickLanguage } from '@components/chat/translationPicker';
+export {pickLanguage} from '@components/chat/translationPicker';

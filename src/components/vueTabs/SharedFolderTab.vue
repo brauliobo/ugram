@@ -1,26 +1,26 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { getIconContent } from '@components/icon';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import { createSharedFolderController } from '@components/vueTabs/sharedFolderModel';
+import {createSharedFolderController} from '@components/vueTabs/sharedFolderModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    bridge: { type: Object, required: true },
-    loadAnimation: { type: Function, required: false },
-    onDelete: { type: Function, required: true },
-    onEdit: { type: Function, required: true }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    bridge: {type: Object, required: true},
+    loadAnimation: {type: Function, required: false},
+    onDelete: {type: Function, required: true},
+    onEdit: {type: Function, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -46,7 +46,7 @@ const renderedPeers = new Map();
 function defaultAnimationLoader(container) {
     return __awaiter(this, void 0, void 0, function* () {
         const animationData = yield lottieLoader.loadAnimationFromURLManually('Folders_Shared');
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const player = yield animationData({
             container,
@@ -67,16 +67,16 @@ const isDirty = computed(() => { var _a; return !!((_a = snapshot.value) === nul
 const isBusy = computed(() => { var _a, _b; return !!((_a = snapshot.value) === null || _a === void 0 ? void 0 : _a.isSaving) || !!((_b = snapshot.value) === null || _b === void 0 ? void 0 : _b.isDeleting); });
 const description = computed(() => {
     const current = snapshot.value;
-    if (!current)
+    if(!current)
         return '';
-    if (!current.chatlistInvite)
+    if(!current.chatlistInvite)
         return t('SharedFolder.NoChats');
     return t('SharedFolder.Edit.Description', [current.titleText, t('Chats', [current.selectedCount])]);
 });
 const chatsTitle = computed(() => {
     languageVersion.value;
     const current = snapshot.value;
-    if (!current || !current.chatlistInvite)
+    if(!current || !current.chatlistInvite)
         return i18nAdapter.t('SharedFolder.NoChats.Title');
     return i18nAdapter.t('ChatsSelected', [current.selectedCount]);
 });
@@ -89,7 +89,7 @@ function updateSelection() {
 function renderPeer(peerId) {
     return __awaiter(this, void 0, void 0, function* () {
         const peer = yield controller.getPeer(peerId);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const key = peerKey(peerId);
         const rendered = yield props.bridge.renderDialog({
@@ -99,21 +99,21 @@ function renderPeer(peerId) {
             selected: selector.selected.has(peerId),
             checkbox: selector.checkbox(selector.selected.has(peerId))
         });
-        renderedPeers.set(key, { container: rendered.container, peer });
+        renderedPeers.set(key, {container: rendered.container, peer});
         const canSelect = controller.canSelectPeer(peer);
-        if (!canSelect)
+        if(!canSelect)
             rendered.container.classList.add('cant-select');
         let subtitle;
-        if (peer._ === 'user') {
+        if(peer._ === 'user') {
             subtitle = document.createTextNode(t(peer.pFlags.bot ? 'SharedFolder.Cant.ShareBots' : 'SharedFolder.Cant.ShareUsers'));
         }
-        else if (!canSelect) {
+        else if(!canSelect) {
             subtitle = document.createTextNode(t('SharedFolder.Cant.Share'));
         }
         else {
             subtitle = yield props.bridge.renderChatMembers(peer, props.tab.managers);
         }
-        if (!lifecycle.disposed)
+        if(!lifecycle.disposed)
             rendered.subtitle.append(subtitle);
     });
 }
@@ -128,7 +128,7 @@ function installSelectionRules() {
         var _a, _b;
         const peer = (_a = renderedPeers.get(peerKey(options.key))) === null || _a === void 0 ? void 0 : _a.peer;
         const element = (_b = renderedPeers.get(peerKey(options.key))) === null || _b === void 0 ? void 0 : _b.container;
-        if (peer && element && !controller.canSelectPeer(peer)) {
+        if(peer && element && !controller.canSelectPeer(peer)) {
             props.bridge.rejectSelection(element, peer);
             return false;
         }
@@ -137,9 +137,9 @@ function installSelectionRules() {
     const remove = selector.remove.bind(selector);
     selector.remove = (key) => {
         var _a;
-        if (selector.selected.size <= 1) {
+        if(selector.selected.size <= 1) {
             const element = (_a = renderedPeers.get(peerKey(key))) === null || _a === void 0 ? void 0 : _a.container;
-            if (element)
+            if(element)
                 props.bridge.rejectSelection(element, renderedPeers.get(peerKey(key)).peer);
             return false;
         }
@@ -148,9 +148,9 @@ function installSelectionRules() {
 }
 function confirmUnsaved() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!controller.isConfirmationNeeded())
+        if(!controller.isConfirmationNeeded())
             return;
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
         try {
             yield confirmationPopup({
                 descriptionLangKey: 'BotWebViewChangesMayNotBeSaved',
@@ -161,20 +161,20 @@ function confirmUnsaved() {
             });
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     });
 }
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!isDirty.value || isBusy.value)
+        if(!isDirty.value || isBusy.value)
             return;
         try {
             yield controller.save();
             props.tab.close();
         }
-        catch (error) {
+        catch(error) {
             console.error('shared folder edit error', error);
         }
     });
@@ -197,14 +197,14 @@ function initialize() {
         const peerIds = snapshot.value.peerIdsToRender;
         const peers = yield Promise.all(peerIds.map((peerId) => controller.getPeer(peerId)));
         const rankedPeerIds = peerIds
-            .map((peerId, index) => ({ peerId, peer: peers[index] }))
+            .map((peerId, index) => ({peerId, peer: peers[index]}))
             .sort((left, right) => Number(controller.canSelectPeer(right.peer)) - Number(controller.canSelectPeer(left.peer)))
-            .map(({ peerId }) => peerId);
+            .map(({peerId}) => peerId);
         yield selector.renderResultsFunc(rankedPeerIds);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
-        if (caption.value && stickerContainer.value) {
-            if (snapshot.value.chatlistInvite) {
+        if(caption.value && stickerContainer.value) {
+            if(snapshot.value.chatlistInvite) {
                 const inviteSection = props.bridge.createInviteLink({
                     url: snapshot.value.chatlistInvite.url,
                     listenerSetter: props.tab.listenerSetter,
@@ -219,12 +219,12 @@ function initialize() {
                 selector.scrollable.prepend(stickerContainer.value, caption.value);
             }
         }
-        if (descriptionTitle.value) {
+        if(descriptionTitle.value) {
             const titleNode = yield props.bridge.renderFolderTitle(snapshot.value.filter.title, props.tab.middleware);
-            if (!lifecycle.disposed)
+            if(!lifecycle.disposed)
                 descriptionTitle.value.replaceChildren(titleNode);
         }
-        if (stickerContainer.value) {
+        if(stickerContainer.value) {
             animationCleanup = yield (props.loadAnimation || defaultAnimationLoader)(stickerContainer.value);
         }
         isReady.value = true;
@@ -237,7 +237,7 @@ onMounted(() => {
     props.tab.container.classList.add('edit-folder-container', 'shared-folder-container');
     props.tab.setConfirmationGuard(confirmUnsaved);
     props.tab.listenerSetter.add(rootScope)('filter_update', (filter) => {
-        if (filter._ === 'dialogFilterChatlist')
+        if(filter._ === 'dialogFilterChatlist')
             controller.updateFilter(filter);
     });
     void initialize().catch((error) => console.error('shared folder initialization error', error));
@@ -249,7 +249,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     lifecycle.dispose();
     props.tab.container.classList.remove('edit-folder-container', 'shared-folder-container');
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.shared-folder-tab(data-testid="shared-folder-tab" :data-ready="isReady" :data-dirty="isDirty")

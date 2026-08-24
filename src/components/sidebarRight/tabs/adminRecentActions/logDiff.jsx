@@ -1,5 +1,5 @@
-import { children, createMemo, For, Show } from 'solid-js';
-import { IconTsx } from '@components/iconTsx';
+import {children, createMemo, For, Show} from 'solid-js';
+import {IconTsx} from '@components/iconTsx';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/logDiff.module.scss';
 export const LogDiff = (props) => {
     const resolvedAdded = children(() => props.added);
@@ -8,7 +8,7 @@ export const LogDiff = (props) => {
     const removedAsArray = createMemo(() => resolvedRemoved.toArray().filter(Boolean));
     const hasAdded = createMemo(() => addedAsArray().length > 0);
     const hasRemoved = createMemo(() => removedAsArray().length > 0);
-    return (<div class={styles.Container} classList={{ [styles.vertical]: props.vertical, interactable: !props.vertical }}>
+    return (<div class={styles.Container} classList={{[styles.vertical]: props.vertical, interactable: !props.vertical}}>
       <Show when={hasAdded()}>
         <div class={`${styles.Block} ${styles.added}`} classList={{
             [props.vertical ? styles.unroundedRight : styles.unroundedBottom]: hasRemoved()

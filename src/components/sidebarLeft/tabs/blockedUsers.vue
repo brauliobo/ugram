@@ -1,31 +1,31 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import appDialogsManager, { DIALOG_LIST_ELEMENT_TAG } from '@lib/appDialogsManager';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+import appDialogsManager, {DIALOG_LIST_ELEMENT_TAG} from '@lib/appDialogsManager';
 import ButtonCorner from '@components/buttonCorner';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { ButtonMenuSync } from '@components/buttonMenu';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {ButtonMenuSync} from '@components/buttonMenu';
 import findUpTag from '@helpers/dom/findUpTag';
 import positionMenu from '@helpers/positionMenu';
 import contextMenuController from '@helpers/contextMenuController';
-import { attachContextMenuListener } from '@helpers/dom/attachContextMenuListener';
+import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import rootScope from '@lib/rootScope';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createBlockedUsersController } from '@components/sidebarLeft/tabs/blockedUsersController';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createBlockedUsersController} from '@components/sidebarLeft/tabs/blockedUsersController';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    peerIds: { type: Array, required: true }
+    tab: {type: Object, required: true},
+    peerIds: {type: Array, required: true}
 });
 const listHost = ref();
 const caption = ref();
@@ -71,13 +71,13 @@ const listAdapter = {
 function updateSubtitle(dialogElement, peerId) {
     return __awaiter(this, void 0, void 0, function* () {
         const user = yield usersManager.getUser(peerId.toUserId());
-        if (!user || lifecycle.disposed)
+        if(!user || lifecycle.disposed)
             return;
         const usernames = getPeerActiveUsernames(user);
         const username = usernames[0];
-        if (user.pFlags.bot)
+        if(user.pFlags.bot)
             dialogElement.dom.lastMessageSpan.append('@' + username);
-        else if (user.phone)
+        else if(user.phone)
             dialogElement.dom.lastMessageSpan.textContent = formatUserPhone(user.phone);
         else
             dialogElement.dom.lastMessageSpan.append(username ? '@' + username : getUserStatusString(user));
@@ -97,10 +97,10 @@ onMounted(() => {
     list = appDialogsManager.createChatList();
     list.dataset.testid = 'blocked-users-list';
     (_a = listHost.value) === null || _a === void 0 ? void 0 : _a.replaceWith(list);
-    addButton = ButtonCorner({ icon: 'add', className: 'is-visible' });
+    addButton = ButtonCorner({icon: 'add', className: 'is-visible'});
     props.tab.content.append(addButton);
     attachClickEvent(addButton, () => {
-        void import('@components/popups/pickUser').then(({ default: showPickUserPopup }) => {
+        void import('@components/popups/pickUser').then(({default: showPickUserPopup}) => {
             showPickUserPopup({
                 titleLangKey: 'BlockedUsers',
                 peerType: ['contacts'],
@@ -108,13 +108,13 @@ onMounted(() => {
                 onSelect: (chosen) => controller.block(chosen[0].peerId)
             });
         });
-    }, { listenerSetter: props.tab.listenerSetter });
+    }, {listenerSetter: props.tab.listenerSetter});
     menuElement = ButtonMenuSync({
         buttons: [{
                 icon: 'lockoff',
                 text: 'Unblock',
                 onClick: () => controller.unblock(target.dataset.peerId.toPeerId()),
-                options: { listenerSetter: props.tab.listenerSetter }
+                options: {listenerSetter: props.tab.listenerSetter}
             }]
     });
     menuElement.id = 'blocked-users-contextmenu';
@@ -125,11 +125,11 @@ onMounted(() => {
         element: props.tab.scrollable.container,
         callback: (event) => {
             target = findUpTag(event.target, DIALOG_LIST_ELEMENT_TAG);
-            if (!target)
+            if(!target)
                 return;
-            if (!('touches' in event))
+            if(!('touches' in event))
                 event.preventDefault();
-            if (!('touches' in event))
+            if(!('touches' in event))
                 event.cancelBubble = true;
             positionMenu(event, menuElement);
             contextMenuController.openBtnMenu(menuElement);
@@ -146,7 +146,8 @@ onBeforeUnmount(() => {
     menuElement === null || menuElement === void 0 ? void 0 : menuElement.remove();
     addButton === null || addButton === void 0 ? void 0 : addButton.remove();
     props.tab.container.classList.remove('blocked-users-container');
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.blocked-users-tab(data-testid="blocked-users-tab")

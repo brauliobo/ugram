@@ -1,19 +1,19 @@
-import { ArrowBrush, BlurBrush, EraserBrush, MarkerBrush, NeonBrush, PenBrush } from '@components/mediaEditor/brushesSvg';
+import {ArrowBrush, BlurBrush, EraserBrush, MarkerBrush, NeonBrush, PenBrush} from '@components/mediaEditor/brushesSvg';
 import ColorPicker from '@components/mediaEditor/colorPicker';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
-import { createStoredColor } from '@components/mediaEditor/createStoredColor';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
+import {createStoredColor} from '@components/mediaEditor/createStoredColor';
 import LargeButton from '@components/mediaEditor/largeButton';
 import RangeInput from '@components/mediaEditor/rangeInput';
 import Space from '@components/space';
-import { i18n } from '@lib/langPack';
-import { createEffect, untrack } from 'solid-js';
-import { createStoredValue, Optional } from '../createStoredValue';
-import { brushDefaults } from '../utils';
+import {i18n} from '@lib/langPack';
+import {createEffect, untrack} from 'solid-js';
+import {createStoredValue, Optional} from '../createStoredValue';
+import {brushDefaults} from '../utils';
 const brushSizeMin = 2;
 const brushSizeMax = 32;
 export default function BrushTab() {
     var _a;
-    const { editorState, mediaType } = useMediaEditorContext();
+    const {editorState, mediaType} = useMediaEditorContext();
     const savedBrushColors = {
         pen: createStoredColor(['colorByBrush', 'pen'], '#fe4438'),
         arrow: createStoredColor(['colorByBrush', 'arrow'], '#ffd60a'),
@@ -25,7 +25,7 @@ export default function BrushTab() {
         defaultValue: brushDefaults.size,
         validate: (value) => {
             const parsed = Number(value);
-            if (isNaN(parsed) || parsed < brushSizeMin || parsed > brushSizeMax) {
+            if(isNaN(parsed) || parsed < brushSizeMin || parsed > brushSizeMax) {
                 return Optional.none();
             }
             return Optional.value(parsed | 0);
@@ -45,7 +45,7 @@ export default function BrushTab() {
     }
     function updateCurrentBrush() {
         const [savedColor] = savedBrushSignal(editorState.currentBrush.brush) || [];
-        if (!savedColor || editorState.currentBrush.color === savedColor().value)
+        if(!savedColor || editorState.currentBrush.color === savedColor().value)
             return;
         editorState.currentBrush.color = savedColor().value;
     }
@@ -78,7 +78,7 @@ export default function BrushTab() {
         }, 1000);
     }
     return (<>
-      <div style={Object.assign({ transition: 'opacity .2s' }, (!hasColor() ?
+      <div style={Object.assign({transition: 'opacity .2s'}, (!hasColor() ?
             {
                 'opacity': 0.25,
                 'pointer-events': 'none'
@@ -105,7 +105,7 @@ export default function BrushTab() {
     </>);
 }
 function createSyncedBrushProp(key, getter) {
-    const { editorState } = useMediaEditorContext();
+    const {editorState} = useMediaEditorContext();
     editorState.currentBrush[key] = getter();
     createEffect(() => {
         untrack(() => editorState.currentBrush)[key] = getter();

@@ -1,29 +1,29 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import {computed, onMounted, onUnmounted, ref} from 'vue';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import focusWhenConnected from '@helpers/dom/focusWhenConnected';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import commonStateStorage from '@lib/commonStateStorage';
 import I18n from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import { createI18nAdapter } from '@/vue/adapters/i18n';
-import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
-import { createManagerAccess } from '@/vue/adapters/managers';
+import {createI18nAdapter} from '@/vue/adapters/i18n';
+import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
+import {createManagerAccess} from '@/vue/adapters/managers';
 import CountryInputField from '@components/countryInputField';
 import TelInputField from '@components/telInputField';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
 import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
-const emit = defineEmits(["navigate", "to-im"]);
+const emit = defineEmits(['navigate', 'to-im']);
 const managerAccess = createManagerAccess();
 const accountManager = managerAccess.get('appAccountManager');
 const appStateManager = managerAccess.get('appStateManager');
@@ -53,12 +53,12 @@ const nextText = computed(() => submitting.value ? t('PleaseWait') : t('Login.Ne
 function onCountryChange(country, code) {
     lastCountrySelected = country;
     lastCountryCodeSelected = code;
-    if (!code || overriding || !telInputField)
+    if(!code || overriding || !telInputField)
         return;
     telInputField.value = '+' + code.country_code;
     telInputField.lastValue = telInputField.value;
     setTimeout(() => {
-        if (disposed)
+        if(disposed)
             return;
         telInputField.input.focus();
         placeCaretAtEnd(telInputField.input, true);
@@ -66,9 +66,9 @@ function onCountryChange(country, code) {
 }
 function onTelInput(formatted) {
     lottieLoader.loadLottieWorkers();
-    const { country, code } = formatted || {};
+    const {country, code} = formatted || {};
     const countryName = country ? country.name || country.default_name : '';
-    if (countryName !== (countryInputField === null || countryInputField === void 0 ? void 0 : countryInputField.value) && (!lastCountrySelected ||
+    if(countryName !== (countryInputField === null || countryInputField === void 0 ? void 0 : countryInputField.value) && (!lastCountrySelected ||
         !country ||
         !code || (lastCountrySelected !== country &&
         lastCountryCodeSelected.country_code !== code.country_code))) {
@@ -80,28 +80,28 @@ function onTelInput(formatted) {
 }
 function submit() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (disposed || !telInputField || !hasValidInput.value || submitting.value)
+        if(disposed || !telInputField || !hasValidInput.value || submitting.value)
             return;
         submitting.value = true;
         const phoneNumber = telInputField.value;
         try {
             const code = yield accountManager.sendSignInCode(phoneNumber);
-            if (disposed)
+            if(disposed)
                 return;
-            if (code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
+            if(code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
                 emit('to-im');
                 return;
             }
             emit('navigate', {
                 name: 'authCode',
-                payload: Object.assign(code, { phone_number: phoneNumber })
+                payload: Object.assign(code, {phone_number: phoneNumber})
             });
         }
-        catch (err) {
-            if (disposed)
+        catch(err) {
+            if(disposed)
                 return;
             const error = err;
-            if (String(error.type) === 'PHONE_NUMBER_INVALID') {
+            if(String(error.type) === 'PHONE_NUMBER_INVALID') {
                 telInputField.input.classList.add('error');
                 telInputField.label.textContent = t('Login.PhoneLabelInvalid');
                 telInputField.label.style.visibility = 'visible';
@@ -114,7 +114,7 @@ function submit() {
             nextText.value;
         }
         finally {
-            if (!disposed)
+            if(!disposed)
                 submitting.value = false;
         }
     });
@@ -124,41 +124,41 @@ function prepareSignIn() {
         var _a;
         try {
             const nearestDcResult = yield accountManager.prepareSignIn();
-            if (disposed)
+            if(disposed)
                 return;
-            if (!countryInputField.value.length && !telInputField.value.length) {
+            if(!countryInputField.value.length && !telInputField.value.length) {
                 countryInputField.selectCountryByIso2(nearestDcResult.country);
             }
             const langPack = commonStateStorage.getFromCache('langPack');
-            if (langPack && !((_a = langPack.countries) === null || _a === void 0 ? void 0 : _a.hash)) {
+            if(langPack && !((_a = langPack.countries) === null || _a === void 0 ? void 0 : _a.hash)) {
                 yield I18n.getLangPackAndApply(langPack.lang_code);
-                if (!disposed)
+                if(!disposed)
                     telInputField.simulateInputEvent();
             }
         }
-        catch (err) {
-            if (!disposed)
+        catch(err) {
+            if(!disposed)
                 console.warn('[Auth] sign-in preparation unavailable', err);
         }
     });
 }
 onMounted(() => {
     var _a, _b;
-    void appStateManager.pushToState('authState', { _: 'authStateSignIn' });
-    countryInputField = new CountryInputField({ onCountryChange });
-    telInputField = new TelInputField({ onInput: onTelInput });
+    void appStateManager.pushToState('authState', {_: 'authStateSignIn'});
+    countryInputField = new CountryInputField({onCountryChange});
+    telInputField = new TelInputField({onInput: onTelInput});
     countryInputField.input.dataset.testid = 'auth-country-input';
     telInputField.input.dataset.testid = 'auth-phone-input';
     (_a = countryMount.value) === null || _a === void 0 ? void 0 : _a.append(countryInputField.container);
     (_b = telMount.value) === null || _b === void 0 ? void 0 : _b.append(telInputField.container);
     telKeypressHandler = (event) => {
-        if (hasValidInput.value && !submitting.value && event.key === 'Enter') {
+        if(hasValidInput.value && !submitting.value && event.key === 'Enter') {
             event.preventDefault();
             void submit();
         }
     };
     telInputField.input.addEventListener('keypress', telKeypressHandler);
-    if (!IS_TOUCH_SUPPORTED) {
+    if(!IS_TOUCH_SUPPORTED) {
         cancelFocus = focusWhenConnected(telInputField.input, () => !disposed);
     }
     void prepareSignIn();
@@ -167,12 +167,13 @@ onUnmounted(() => {
     disposed = true;
     i18nLifecycle.dispose();
     cancelFocus === null || cancelFocus === void 0 ? void 0 : cancelFocus();
-    if (telInputField && telKeypressHandler) {
+    if(telInputField && telKeypressHandler) {
         telInputField.input.removeEventListener('keypress', telKeypressHandler);
         telInputField.container.remove();
     }
     countryInputField === null || countryInputField === void 0 ? void 0 : countryInputField.destroy();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div(:class="[authStyles.card, authStyles.pageSignIn]" data-testid="auth-sign-in")

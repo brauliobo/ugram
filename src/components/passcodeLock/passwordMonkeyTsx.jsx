@@ -1,9 +1,9 @@
-import { createRenderEffect, createSignal, mergeProps, onCleanup, Show } from 'solid-js';
-import { useLockScreenHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {createRenderEffect, createSignal, mergeProps, onCleanup, Show} from 'solid-js';
+import {useLockScreenHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import styles from '@components/passcodeLock/passwordMonkeyTsx.module.scss';
 const PasswordMonkeyTsx = (inProps) => {
-    const props = mergeProps({ size: 100 }, inProps);
-    const { PasswordMonkey } = useLockScreenHotReloadGuard();
+    const props = mergeProps({size: 100}, inProps);
+    const {PasswordMonkey} = useLockScreenHotReloadGuard();
     const [monkey, setMonkey] = createSignal();
     const [monkeyLoaded, setMonkeyLoaded] = createSignal(false);
     createRenderEffect(() => {
@@ -16,7 +16,7 @@ const PasswordMonkeyTsx = (inProps) => {
     });
     return (<div ref={props.ref} class={styles.PasswordMonkey} classList={{
             [styles.hidden]: props.hidden
-        }} style={{ '--size': props.size + 'px' }}>
+        }} style={{'--size': props.size + 'px'}}>
       {monkey().container}
 
       {/* Prevent the monkey blinking when reloading the page */}

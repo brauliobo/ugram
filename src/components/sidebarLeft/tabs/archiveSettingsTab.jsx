@@ -1,30 +1,30 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import SaveButton from '@components/saveButton';
 import Section from '@components/section';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import StaticSwitch from '@components/staticSwitch';
 import deepEqual from '@helpers/object/deepEqual';
 import setBooleanFlag from '@helpers/object/setBooleanFlag';
-import { HeightTransition } from '@helpers/solid/heightTransition';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { wrapAsyncClickHandler } from '@helpers/wrapAsyncClickHandler';
+import {HeightTransition} from '@helpers/solid/heightTransition';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {wrapAsyncClickHandler} from '@helpers/wrapAsyncClickHandler';
 import useIsConfirmationNeededOnClose from '@hooks/useIsConfirmationNeededOnClose';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createComputed, createMemo, createResource, Show } from 'solid-js';
-import { createStore } from 'solid-js/store';
-import { Portal } from 'solid-js/web';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createComputed, createMemo, createResource, Show} from 'solid-js';
+import {createStore} from 'solid-js/store';
+import {Portal} from 'solid-js/web';
 export default function ArchiveSettingsTab() {
     const [tab] = useSuperTab();
-    const { Row, rootScope, usePremium } = useHotReloadGuard();
+    const {Row, rootScope, usePremium} = useHotReloadGuard();
     const promiseCollector = usePromiseCollector();
     const [globalPrivacy] = createResource(() => {
         const promise = rootScope.managers.appPrivacyManager.getGlobalPrivacySettings();
@@ -46,7 +46,7 @@ export default function ArchiveSettingsTab() {
     const hasChanges = createMemo(() => !deepEqual(store, initialValues));
     createComputed(() => {
         var _a, _b, _c, _d, _e, _f;
-        if (!isReady())
+        if(!isReady())
             return;
         initialValues = {
             keepArchivedUnmutedChats: !!((_b = (_a = globalPrivacy()) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.keep_archived_unmuted),
@@ -57,7 +57,7 @@ export default function ArchiveSettingsTab() {
     });
     const saveGlobalSettings = wrapAsyncClickHandler(() => __awaiter(this, void 0, void 0, function* () {
         var _a;
-        if (!isReady())
+        if(!isReady())
             return;
         const settings = structuredClone(globalPrivacy());
         (_a = settings.pFlags) !== null && _a !== void 0 ? _a : (settings.pFlags = {});
@@ -67,7 +67,7 @@ export default function ArchiveSettingsTab() {
         yield rootScope.managers.appPrivacyManager.setGlobalPrivacySettings(settings);
         tab.close();
     }));
-    tab.isConfirmationNeededOnClose = useIsConfirmationNeededOnClose({ hasChanges, saveAllSettings: saveGlobalSettings, descriptionLangKey: 'UnsavedChangesDescription.Archive' });
+    tab.isConfirmationNeededOnClose = useIsConfirmationNeededOnClose({hasChanges, saveAllSettings: saveGlobalSettings, descriptionLangKey: 'UnsavedChangesDescription.Archive'});
     return (<>
       <Portal mount={tab.header}>
         <SaveButton hasChanges={hasChanges()} onClick={() => void saveGlobalSettings()}/>
@@ -85,7 +85,7 @@ export default function ArchiveSettingsTab() {
       <Show when={isReady()}> {/* Prevent animation triggering when the store is initialized */}
         <HeightTransition>
           <Show when={!store.keepArchivedUnmutedChats}>
-            <div style={{ overflow: 'hidden' }}> {/* Note: The `overflow: hidden` makes so the margin-bottom of the section is included in the scroll height */}
+            <div style={{overflow: 'hidden'}}> {/* Note: The `overflow: hidden` makes so the margin-bottom of the section is included in the scroll height */}
               <Section name='ArchiveSettings.FolderChats.Title' caption='ArchiveSettings.FolderChats.Description'>
                 <Row clickable={() => setStore('keepArchiveFromFolders', prev => !prev)}>
                   <Row.Title>

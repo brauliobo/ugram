@@ -1,17 +1,17 @@
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import appSidebarRight from '../sidebarRight';
 import AppSavedMusicTab from '../sidebarRight/tabs/savedMusic';
-import { ChatType } from './chatType';
+import {ChatType} from './chatType';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { createChatAudioModel } from './audioModel';
-import { mountChatAudioPlate } from './audioVue';
+import {createChatAudioModel} from './audioModel';
+import {mountChatAudioPlate} from './audioVue';
 export default function createChatAudio(appImManager, managers) {
     const model = createChatAudioModel({
         playbackController: appMediaPlaybackController,
-        openSource: ({ peerId, mid, savedMusicDocId }) => {
-            if (savedMusicDocId) {
+        openSource: ({peerId, mid, savedMusicDocId}) => {
+            if(savedMusicDocId) {
                 const previousTab = appSidebarRight.getTab(AppSavedMusicTab);
-                if ((previousTab === null || previousTab === void 0 ? void 0 : previousTab.peerId) === peerId) {
+                if((previousTab === null || previousTab === void 0 ? void 0 : previousTab.peerId) === peerId) {
                     appSidebarRight.toggleSidebar(true);
                     return;
                 }
@@ -19,7 +19,7 @@ export default function createChatAudio(appImManager, managers) {
                 tab.peerId = peerId;
                 tab.open();
                 appSidebarRight.toggleSidebar(true);
-                if (previousTab) {
+                if(previousTab) {
                     setTimeout(() => previousTab.close(), 300);
                 }
                 return;

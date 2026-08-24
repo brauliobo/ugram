@@ -1,55 +1,55 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import { useCreatePollLimits } from '@components/popups/createPoll/useCreatePollLimits';
-import { RemainingTime } from '@components/remainingTime';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {useCreatePollLimits} from '@components/popups/createPoll/useCreatePollLimits';
+import {RemainingTime} from '@components/remainingTime';
 import ripple from '@components/ripple';
 import Space from '@components/space';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import PhotoTsx from '@components/wrappers/photoTsx';
 import VideoTsx from '@components/wrappers/videoTsx';
-import { setCaretAtEnd } from '@helpers/dom/setCaretAt';
-import { keepMe } from '@helpers/keepMe';
+import {setCaretAtEnd} from '@helpers/dom/setCaretAt';
+import {keepMe} from '@helpers/keepMe';
 import mediaSizes from '@helpers/mediaSizes';
-import { attachHotClassName } from '@helpers/solid/classname';
+import {attachHotClassName} from '@helpers/solid/classname';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
-import { wrapAsyncClickHandler } from '@helpers/wrapAsyncClickHandler';
-import { getActivePollVoteRestriction, getPollVotePrecheckRestriction, getPollVoteRestrictionPeerId, isExpiringPollVoteRestriction, isPollVoteRestrictionActive, isRegularPollMessage, POLL_VOTE_RESTRICTION_EXPIRY } from '@appManagers/utils/polls/pollVoteRestriction';
-import { sliceTextWithEntities } from '@lib/richTextProcessor/sliceTextWithEntities';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
+import {wrapAsyncClickHandler} from '@helpers/wrapAsyncClickHandler';
+import {getActivePollVoteRestriction, getPollVotePrecheckRestriction, getPollVoteRestrictionPeerId, isExpiringPollVoteRestriction, isPollVoteRestrictionActive, isRegularPollMessage, POLL_VOTE_RESTRICTION_EXPIRY} from '@appManagers/utils/polls/pollVoteRestriction';
+import {sliceTextWithEntities} from '@lib/richTextProcessor/sliceTextWithEntities';
 import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { useAppConfig } from '@stores/appState';
-import { usePeer } from '@stores/peers';
-import { batch, createEffect, createMemo, createSelector, createSignal, For, Match, onCleanup, Show, Switch, untrack } from 'solid-js';
-import { createStore, reconcile, unwrap } from 'solid-js/store';
-import { Transition, TransitionGroup } from 'solid-transition-group';
-import { AddOption } from './AddOption';
-import { PollMessageContentPropsContext } from './context';
-import { AutoStartedConfetti, AvatarGroup, Explanation, GeoPreview, PollType, PollVotes } from './parts';
-import { PollOption } from './PollOption';
-import { getPollVoteRestrictionDisplayState, getPollVoteRestrictionText } from './pollVoteRestriction';
-import { PollWebPageMedia } from './PollWebPageMedia';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {useAppConfig} from '@stores/appState';
+import {usePeer} from '@stores/peers';
+import {batch, createEffect, createMemo, createSelector, createSignal, For, Match, onCleanup, Show, Switch, untrack} from 'solid-js';
+import {createStore, reconcile, unwrap} from 'solid-js/store';
+import {Transition, TransitionGroup} from 'solid-transition-group';
+import {AddOption} from './AddOption';
+import {PollMessageContentPropsContext} from './context';
+import {AutoStartedConfetti, AvatarGroup, Explanation, GeoPreview, PollType, PollVotes} from './parts';
+import {PollOption} from './PollOption';
+import {getPollVoteRestrictionDisplayState, getPollVoteRestrictionText} from './pollVoteRestriction';
+import {PollWebPageMedia} from './PollWebPageMedia';
 import styles from './styles.module.scss';
-import { usePollDerivedProps } from './usePollDerivedProps';
-import { usePollMutations } from './usePollMutations';
-import { usePollOptionsStore } from './usePollOptionsStore';
-import { attachSpoilerOverlay, dataPollViewerIdx, hasSelectedCorrectAnswers } from './utils';
+import {usePollDerivedProps} from './usePollDerivedProps';
+import {usePollMutations} from './usePollMutations';
+import {usePollOptionsStore} from './usePollOptionsStore';
+import {attachSpoilerOverlay, dataPollViewerIdx, hasSelectedCorrectAnswers} from './utils';
 keepMe(ripple);
 keepMe(dataPollViewerIdx);
 export const PollMessageContent = (props) => {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     attachHotClassName(props.element, styles.container);
     createEffect(() => {
-        if (props.isOutgoing) {
+        if(props.isOutgoing) {
             props.element.classList.add(styles.outgoing);
             onCleanup(() => {
                 props.element.classList.remove(styles.outgoing);
@@ -57,8 +57,8 @@ export const PollMessageContent = (props) => {
         }
     });
     // ----- Setup / external dependencies -----
-    const { rootScope, AppMediaViewerStatic, appSidebarRight, AppPollResultsTab, TranslatableMessageTsx, DocumentTsx } = useHotReloadGuard();
-    const { maxOptionLength } = useCreatePollLimits();
+    const {rootScope, AppMediaViewerStatic, appSidebarRight, AppPollResultsTab, TranslatableMessageTsx, DocumentTsx} = useHotReloadGuard();
+    const {maxOptionLength} = useCreatePollLimits();
     const middleware = createMiddleware().get();
     // ----- Local state -----
     const [explanationToggled, setExplanationToggled] = createSignal(false);
@@ -86,12 +86,12 @@ export const PollMessageContent = (props) => {
     });
     const isInRestrictionChat = createMemo(() => {
         const peerId = restrictionPeerId();
-        if (!(peerId === null || peerId === void 0 ? void 0 : peerId.isAnyChat()))
+        if(!(peerId === null || peerId === void 0 ? void 0 : peerId.isAnyChat()))
             return;
         const chat = restrictionPeer();
-        if (!chat)
+        if(!chat)
             return;
-        if (chat._ === 'channelForbidden' ||
+        if(chat._ === 'channelForbidden' ||
             chat._ === 'chatForbidden' ||
             chat._ === 'communityForbidden')
             return false;
@@ -118,27 +118,27 @@ export const PollMessageContent = (props) => {
         self.clearTimeout(voteRestrictionExpiryTimeout);
         state = isPollVoteRestrictionActive(state) ? state : undefined;
         setServerVoteRestriction(state);
-        if (state && isExpiringPollVoteRestriction(state.restriction)) {
+        if(state && isExpiringPollVoteRestriction(state.restriction)) {
             voteRestrictionExpiryTimeout = self.setTimeout(() => setServerVoteRestriction(), Math.max(0, state.updatedAt + POLL_VOTE_RESTRICTION_EXPIRY - Date.now()));
         }
     };
     const onVoteRestriction = (restriction) => {
-        applyServerVoteRestriction(restriction ? { restriction, updatedAt: Date.now() } : undefined);
-        if (restriction) {
+        applyServerVoteRestriction(restriction ? {restriction, updatedAt: Date.now()} : undefined);
+        if(restriction) {
             rootScope.managers.appPollsManager.setPollVoteRestriction(props.poll.id, restriction);
         }
     };
     const showVoteRestriction = (restriction) => {
-        const { langPackKey, langPackArguments } = getPollVoteRestrictionText(props.poll, restriction, restrictionPeerName());
-        toastNew({ langPackKey, langPackArguments, duration: 5000 });
+        const {langPackKey, langPackArguments} = getPollVoteRestrictionText(props.poll, restriction, restrictionPeerName());
+        toastNew({langPackKey, langPackArguments, duration: 5000});
     };
     let cleaned = false;
     rootScope.managers.appPollsManager.getPollVoteRestriction(props.poll.id).then((state) => {
-        if (!cleaned)
+        if(!cleaned)
             applyServerVoteRestriction(state);
     });
-    subscribeOn(rootScope)('poll_vote_restriction', ({ pollId, state }) => {
-        if (pollId === props.poll.id)
+    subscribeOn(rootScope)('poll_vote_restriction', ({pollId, state}) => {
+        if(pollId === props.poll.id)
             applyServerVoteRestriction(state);
     });
     // ----- Poll options store & derived props -----
@@ -146,7 +146,7 @@ export const PollMessageContent = (props) => {
         props,
         userId: rootScope.myId
     });
-    const { question, descriptionText, descriptionEntities, allowMultipleAnswers, hasCorrectAnswer, showWhoVoted, closed, hideResults, closesAtTimestamp, votersCount, recentVoters, hasMediaInOptions, hasExplanation, hasSelectedSomething, isShowingResult, hasTypedNewOption, canShowAddOption, canShowCloseTimer, canShowViewResults, willFooterBeClickable, explanationPhoto, explanationVideo, explanationDocument, explanationGeo, explanationWebPage, descriptionPhoto, descriptionVideo, descriptionDocument, descriptionGeo, descriptionWebPage, getOverridenMessage, initialIdxFromShuffledIdx, getResultForOption, getPhotoForOption, getVideoForOption, getStickerForOption, getGeoForOption, getWebPageForOption } = usePollDerivedProps({
+    const {question, descriptionText, descriptionEntities, allowMultipleAnswers, hasCorrectAnswer, showWhoVoted, closed, hideResults, closesAtTimestamp, votersCount, recentVoters, hasMediaInOptions, hasExplanation, hasSelectedSomething, isShowingResult, hasTypedNewOption, canShowAddOption, canShowCloseTimer, canShowViewResults, willFooterBeClickable, explanationPhoto, explanationVideo, explanationDocument, explanationGeo, explanationWebPage, descriptionPhoto, descriptionVideo, descriptionDocument, descriptionGeo, descriptionWebPage, getOverridenMessage, initialIdxFromShuffledIdx, getResultForOption, getPhotoForOption, getVideoForOption, getStickerForOption, getGeoForOption, getWebPageForOption} = usePollDerivedProps({
         props,
         pollOptions,
         chosenIndexes,
@@ -160,10 +160,10 @@ export const PollMessageContent = (props) => {
     const resetInteractiveState = () => batch(() => {
         setChosenIndexes([]);
         setIsAddingNewOptionActive(false);
-        setNewOption(reconcile({ text: '', entities: [] }));
+        setNewOption(reconcile({text: '', entities: []}));
         inputField === null || inputField === void 0 ? void 0 : inputField.setValueSilently('');
     });
-    const { sendVoteMutation, wrappedSendVote, delayedSendVotePending, addOptionMutation, wrappedAddOption } = usePollMutations({
+    const {sendVoteMutation, wrappedSendVote, delayedSendVotePending, addOptionMutation, wrappedAddOption} = usePollMutations({
         getOverridenMessage,
         isShowingResult,
         initialIdxFromShuffledIdx,
@@ -174,7 +174,7 @@ export const PollMessageContent = (props) => {
         onSuccess: resetInteractiveState
     });
     createEffect(() => {
-        if (activeVoteRestriction())
+        if(activeVoteRestriction())
             untrack(resetInteractiveState);
     });
     // Make the footer unclickable immediately when there are pending requests
@@ -186,37 +186,37 @@ export const PollMessageContent = (props) => {
         const indexes = {
             options: new Map()
         };
-        if (descriptionPhoto() || descriptionVideo()) {
+        if(descriptionPhoto() || descriptionVideo()) {
             media.push(descriptionPhoto() || descriptionVideo());
             indexes.description = idxSeed++;
         }
-        if (explanationPhoto() || explanationVideo()) {
+        if(explanationPhoto() || explanationVideo()) {
             media.push(explanationPhoto() || explanationVideo());
             indexes.explanation = idxSeed++;
         }
         props.poll.answers.forEach((option, idx) => {
             const photo = getPhotoForOption(idx);
             const video = getVideoForOption(idx);
-            if (photo || video) {
+            if(photo || video) {
                 media.push(photo || video);
                 indexes.options.set(idx, idxSeed++);
             }
         });
-        return { media, indexes };
+        return {media, indexes};
     });
     // ----- Event handlers -----
     const handleToggle = (index) => {
         const restriction = activeVoteRestriction();
-        if (restriction) {
+        if(restriction) {
             showVoteRestriction(restriction);
             return;
         }
-        if (!allowMultipleAnswers()) {
+        if(!allowMultipleAnswers()) {
             wrappedSendVote([index]);
             return;
         }
         setChosenIndexes(prev => {
-            if (prev.includes(index)) {
+            if(prev.includes(index)) {
                 return prev.filter(i => i !== index);
             }
             else {
@@ -232,15 +232,15 @@ export const PollMessageContent = (props) => {
         const sliced = hasTextUpdate ?
             sliceTextWithEntities((_a = values.text) !== null && _a !== void 0 ? _a : '', (_b = values.entities) !== null && _b !== void 0 ? _b : [], 0, maxOptionLength()) :
             undefined;
-        if (sliced && !sliced.text)
+        if(sliced && !sliced.text)
             nextAttachment = undefined;
-        if (previousAttachment !== nextAttachment)
-            setNewOption({ attachment: nextAttachment });
-        if (!sliced)
+        if(previousAttachment !== nextAttachment)
+            setNewOption({attachment: nextAttachment});
+        if(!sliced)
             return;
-        setNewOption(sliced.text ? sliced : Object.assign(Object.assign({}, sliced), { attachment: undefined }));
-        if (sliced.text.length < (inputField === null || inputField === void 0 ? void 0 : inputField.value.length)) {
-            inputField === null || inputField === void 0 ? void 0 : inputField.setValueSilently(wrapDraftText(sliced.text, { entities: sliced.entities, middleware }));
+        setNewOption(sliced.text ? sliced : Object.assign(Object.assign({}, sliced), {attachment: undefined}));
+        if(sliced.text.length < (inputField === null || inputField === void 0 ? void 0 : inputField.value.length)) {
+            inputField === null || inputField === void 0 ? void 0 : inputField.setValueSilently(wrapDraftText(sliced.text, {entities: sliced.entities, middleware}));
             setCaretAtEnd(inputField === null || inputField === void 0 ? void 0 : inputField.input);
         }
     });
@@ -249,7 +249,7 @@ export const PollMessageContent = (props) => {
         self.clearTimeout(voteRestrictionExpiryTimeout);
     });
     const openViewResults = () => {
-        if (!appSidebarRight.isTabExists(AppPollResultsTab)) {
+        if(!appSidebarRight.isTabExists(AppPollResultsTab)) {
             appSidebarRight.createTab(AppPollResultsTab).open(getOverridenMessage());
         }
         else {
@@ -257,25 +257,25 @@ export const PollMessageContent = (props) => {
         }
     };
     const onFooterClick = wrapAsyncClickHandler(() => __awaiter(void 0, void 0, void 0, function* () {
-        if (canShowViewResults())
+        if(canShowViewResults())
             openViewResults();
-        else if (hasSelectedSomething())
+        else if(hasSelectedSomething())
             yield sendVoteMutation.mutateAsync(chosenIndexes());
-        else if (hasTypedNewOption())
+        else if(hasTypedNewOption())
             yield wrappedAddOption();
     }));
     // ----- Effects & subscriptions -----
-    subscribeOn(rootScope)('poll_update', ({ poll, results }) => {
-        if (poll.id !== props.poll.id)
+    subscribeOn(rootScope)('poll_update', ({poll, results}) => {
+        if(poll.id !== props.poll.id)
             return;
         props.poll = poll;
         props.results = results;
-        if (poll.pFlags.quiz && hasSelectedCorrectAnswers(poll)) {
+        if(poll.pFlags.quiz && hasSelectedCorrectAnswers(poll)) {
             setIsConfettiActive(true);
         }
     });
     createEffect(() => {
-        if (!descriptionElement())
+        if(!descriptionElement())
             return;
         attachSpoilerOverlay(descriptionElement(), props);
     });
@@ -292,13 +292,13 @@ export const PollMessageContent = (props) => {
                 mid: props.message.mid
             });
         };
-        new AppMediaViewerStatic().openMedia(Object.assign({ allTargets: mediaViewerPayload().media.map((_, idx) => getTarget(idx)), index: idx, fromRight: 0 }, getTarget(idx)));
+        new AppMediaViewerStatic().openMedia(Object.assign({allTargets: mediaViewerPayload().media.map((_, idx) => getTarget(idx)), index: idx, fromRight: 0}, getTarget(idx)));
     };
     let highlightedTimeout;
     props.controls.highlightAnswer = (idx) => {
         self.clearTimeout(highlightedTimeout);
         setSlowHighlightedIndexes([]);
-        if (typeof idx === 'number') {
+        if(typeof idx === 'number') {
             setHighlightedIndexes([idx]);
         }
         else {
@@ -341,13 +341,13 @@ export const PollMessageContent = (props) => {
         </Show>
         <Show when={descriptionText()}>
           <div ref={setDescriptionElement} class={styles.description}>
-            <TranslatableMessageTsx peerId={props.peerId} textWithEntities={{ _: 'textWithEntities', text: descriptionText(), entities: unwrap(descriptionEntities()) }} richTextOptions={{ middleware: createMiddleware().get(), loadPromises: unwrap(props.loadPromises) }}/>
+            <TranslatableMessageTsx peerId={props.peerId} textWithEntities={{_: 'textWithEntities', text: descriptionText(), entities: unwrap(descriptionEntities())}} richTextOptions={{middleware: createMiddleware().get(), loadPromises: unwrap(props.loadPromises)}}/>
           </div>
         </Show>
         <div class={styles.header}>
           <div class={styles.headerTitleContainer}>
             <div class={styles.headerTitle}>
-              <TranslatableMessageTsx peerId={props.peerId} textWithEntities={unwrap(question())} richTextOptions={{ middleware, loadPromises: unwrap(props.loadPromises) }}/>
+              <TranslatableMessageTsx peerId={props.peerId} textWithEntities={unwrap(question())} richTextOptions={{middleware, loadPromises: unwrap(props.loadPromises)}}/>
             </div>
             <div class={styles.headerSubtitle}>
               <PollType closed={closed()} hasCorrectAnswer={hasCorrectAnswer()} showWhoVoted={showWhoVoted()}/>
@@ -379,7 +379,7 @@ export const PollMessageContent = (props) => {
         </TransitionGroup>
 
         <Show when={canShowAddOption()}>
-          <div style={{ overflow: 'hidden' }}>
+          <div style={{overflow: 'hidden'}}>
             <AddOption inputFieldRef={(value) => void (inputField = value)} value={newOption.text} attachment={newOption.attachment} onPartialChange={handleNewOptionChanged} onEnter={wrappedAddOption} active={isAddingNewOptionActive()} onActiveChange={setIsAddingNewOptionActive} isPending={addOptionMutation.isPending()}/>
           </div>
         </Show>

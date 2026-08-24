@@ -1,12 +1,12 @@
-import { render } from 'solid-js/web';
+import {render} from 'solid-js/web';
 import PopupElement from '@components/popups';
 import '@components/rtmp/adminPopup.css';
-import { Show, createRoot, createSignal } from 'solid-js';
-import { toastNew } from '@components/toast';
+import {Show, createRoot, createSignal} from 'solid-js';
+import {toastNew} from '@components/toast';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
-import { Ripple } from '@components/rippleTsx';
-import { RtmpData } from '@components/rtmp/rtmpData';
-import { i18n } from '@lib/langPack';
+import {Ripple} from '@components/rippleTsx';
+import {RtmpData} from '@components/rtmp/rtmpData';
+import {i18n} from '@lib/langPack';
 import appImManager from '@lib/appImManager';
 const cnPopup = (className = '') => `rtmp-popup${className}`;
 export class RtmpStartStreamPopup extends PopupElement {
@@ -18,8 +18,8 @@ export class RtmpStartStreamPopup extends PopupElement {
             body: true
         });
         this.props = props;
-        const { active } = props;
-        if (!active) {
+        const {active} = props;
+        if(!active) {
             this.btnMore = ButtonMenuToggle({
                 buttons: [{
                         icon: 'stop',
@@ -61,7 +61,7 @@ export class RtmpStartStreamPopup extends PopupElement {
         this._fetchData(true);
     }
     _fetchData(revoke = false) {
-        this.managers.appGroupCallsManager.fetchRtmpUrl(this.props.peerId, revoke).then(({ url, key }) => {
+        this.managers.appGroupCallsManager.fetchRtmpUrl(this.props.peerId, revoke).then(({url, key}) => {
             this._setUrl(url);
             this._setKey(key);
             this._setLoading(false);
@@ -74,7 +74,7 @@ export class RtmpStartStreamPopup extends PopupElement {
     }
     _onStreamStart() {
         this.forceHide();
-        if (this.props.active) {
+        if(this.props.active) {
             this.props.onEndStream();
             return;
         }

@@ -1,19 +1,19 @@
-import { batch, onCleanup, onMount } from 'solid-js';
-import { addShortcutListener } from '@helpers/shortcutListener';
-import { i18n } from '@lib/langPack';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
+import {batch, onCleanup, onMount} from 'solid-js';
+import {addShortcutListener} from '@helpers/shortcutListener';
+import {i18n} from '@lib/langPack';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
 import ripple from '@components/ripple';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
-import { processHistoryItem } from '@components/mediaEditor/utils';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
+import {processHistoryItem} from '@components/mediaEditor/utils';
 export default function Topbar(props) {
-    const { canFinish, mediaState, editorState } = useMediaEditorContext();
+    const {canFinish, mediaState, editorState} = useMediaEditorContext();
     let doneButton;
     function processHistory(history, otherHistory) {
         batch(() => {
             const item = history.pop();
-            if (!item)
+            if(!item)
                 return;
-            otherHistory.push(Object.assign(Object.assign({}, item), { path: item.path, newValue: item.oldValue, oldValue: item.newValue }));
+            otherHistory.push(Object.assign(Object.assign({}, item), {path: item.path, newValue: item.oldValue, oldValue: item.newValue}));
             processHistoryItem(item, mediaState);
             editorState.selectedResizableLayer = undefined;
         });
@@ -27,7 +27,7 @@ export default function Topbar(props) {
     onMount(() => {
         ripple(doneButton);
         const removeListener = addShortcutListener(['Ctrl+KeyZ', 'Ctrl+Shift+KeyZ', 'Ctrl+KeyY'], (combo) => {
-            if (combo === 'Ctrl+KeyZ') {
+            if(combo === 'Ctrl+KeyZ') {
                 onUndo();
             }
             else {
@@ -46,7 +46,7 @@ export default function Topbar(props) {
       <div ref={doneButton} class="media-editor__topbar-done" classList={{
             'media-editor__topbar-done--disabled': !canFinish()
         }} onClick={() => {
-            if (canFinish())
+            if(canFinish())
                 props.onFinish();
         }}>
         {i18n('Done')}

@@ -1,21 +1,21 @@
-import { batch, createEffect, createMemo, createSignal } from 'solid-js';
+import {batch, createEffect, createMemo, createSignal} from 'solid-js';
 import clamp from '@helpers/number/clamp';
 import swipe from '@helpers/useSwipe';
 swipe; // keep
 import useElementSize from '@hooks/useElementSize';
-import { i18n } from '@lib/langPack';
-import { IconTsx } from '@components/iconTsx';
+import {i18n} from '@lib/langPack';
+import {IconTsx} from '@components/iconTsx';
 import ripple from '@components/ripple';
 ripple; // keep
 import showTooltip from '@components/tooltip';
-import { SetVideoTimeFlags, useMediaEditorContext } from '@components/mediaEditor/context';
+import {SetVideoTimeFlags, useMediaEditorContext} from '@components/mediaEditor/context';
 import useVideoControlsCanvas from '@components/mediaEditor/canvas/useVideoControlsCanvas';
 import styles from '@components/mediaEditor/canvas/videoControls.module.scss';
 const HANDLE_WIDTH_PX = 9;
 const MOVE_ACTIVATION_THRESHOLD_PX = 2;
 const VIDEO_AVATAR_MAX_DURATION_SEC = 10;
 const VideoControls = () => {
-    const { editorState, mediaState, actions, isVideoAvatarMode } = useMediaEditorContext();
+    const {editorState, mediaState, actions, isVideoAvatarMode} = useMediaEditorContext();
     const [cropper, setCropper] = createSignal();
     const [isDraggingSomething, setIsDraggingSomething] = createSignal(false);
     const cropperSize = useElementSize(cropper);
@@ -23,10 +23,10 @@ const VideoControls = () => {
     const shouldShowTime = () => isDraggingSomething() && (swiping === 'left' || swiping === 'right');
     const formattedResultingTime = createMemo(() => {
         var _a, _b;
-        if (!shouldShowTime())
+        if(!shouldShowTime())
             return '';
         const video = (_b = (_a = editorState.renderingPayload) === null || _a === void 0 ? void 0 : _a.media) === null || _b === void 0 ? void 0 : _b.video;
-        if (!video)
+        if(!video)
             return '';
         const totalSeconds = mediaState.videoCropLength * video.duration;
         let ts = totalSeconds;
@@ -42,37 +42,37 @@ const VideoControls = () => {
     const minLength = createMemo(() => {
         var _a, _b, _c;
         const duration = (_c = (_b = (_a = editorState.renderingPayload) === null || _a === void 0 ? void 0 : _a.media) === null || _b === void 0 ? void 0 : _b.video) === null || _c === void 0 ? void 0 : _c.duration;
-        if (!duration)
+        if(!duration)
             return 0;
         return Math.min(1, 0.5 / duration);
     });
     // In video-avatar mode the trimmed clip cannot exceed 10 seconds.
     const maxLengthCap = createMemo(() => {
         var _a, _b, _c;
-        if (!isVideoAvatarMode)
+        if(!isVideoAvatarMode)
             return 1;
         const duration = (_c = (_b = (_a = editorState.renderingPayload) === null || _a === void 0 ? void 0 : _a.media) === null || _b === void 0 ? void 0 : _b.video) === null || _c === void 0 ? void 0 : _c.duration;
-        if (!duration)
+        if(!duration)
             return 1;
         return Math.min(1, VIDEO_AVATAR_MAX_DURATION_SEC / duration);
     });
     // Once the video duration is known, clamp the initial trim length to the cap.
     createEffect(() => {
-        if (!isVideoAvatarMode)
+        if(!isVideoAvatarMode)
             return;
         const cap = maxLengthCap();
-        if (cap < 1 && mediaState.videoCropLength > cap) {
+        if(cap < 1 && mediaState.videoCropLength > cap) {
             mediaState.videoCropLength = cap;
         }
     });
     // Keep the avatar cover frame (→ video_start_ts) inside the trim if the crop
     // range is moved under it.
     createEffect(() => {
-        if (!isVideoAvatarMode)
+        if(!isVideoAvatarMode)
             return;
         const lo = mediaState.videoCropStart;
         const hi = mediaState.videoCropStart + mediaState.videoCropLength;
-        if (mediaState.videoThumbnailPosition < lo || mediaState.videoThumbnailPosition > hi) {
+        if(mediaState.videoThumbnailPosition < lo || mediaState.videoThumbnailPosition > hi) {
             mediaState.videoThumbnailPosition = clamp(mediaState.videoThumbnailPosition, lo, hi);
         }
     });
@@ -94,7 +94,7 @@ const VideoControls = () => {
             });
         },
         onMove: (xDiff) => void batch(() => {
-            if (swiping !== 'left')
+            if(swiping !== 'left')
                 return;
             const diff = clamp(initialStart + xDiff / strippedWidth(), 0, Math.max(0, initialStart + initialLength - minLength())) - initialStart;
             batch(() => {
@@ -118,7 +118,7 @@ const VideoControls = () => {
             });
         },
         onMove: (xDiff) => void batch(() => {
-            if (swiping !== 'right')
+            if(swiping !== 'right')
                 return;
             const maxLength = Math.min(maxLengthCap(), 1 - mediaState.videoCropStart);
             mediaState.videoCropLength = (clamp(initialLength + xDiff / strippedWidth(), Math.min(minLength(), maxLength), maxLength));
@@ -134,20 +134,20 @@ const VideoControls = () => {
             initialStart = mediaState.videoCropStart;
             initialLength = mediaState.videoCropLength;
             canMove = false;
-            if (initialLength === 1) {
+            if(initialLength === 1) {
                 setIsDraggingSomething(true);
                 canMove = true;
                 handleCursorMove(e);
             }
         },
         onMove: (xDiff, _, e) => void batch(() => {
-            if (swiping !== 'middle')
+            if(swiping !== 'middle')
                 return;
-            if (initialLength === 1)
+            if(initialLength === 1)
                 return void handleCursorMove(e);
-            if (Math.abs(xDiff) > MOVE_ACTIVATION_THRESHOLD_PX)
+            if(Math.abs(xDiff) > MOVE_ACTIVATION_THRESHOLD_PX)
                 canMove = true;
-            if (!canMove)
+            if(!canMove)
                 return;
             const startDiff = clamp(initialStart + xDiff / strippedWidth(), 0, Math.max(0, 1 - Math.max(initialLength, minLength()))) - initialStart;
             batch(() => {
@@ -171,7 +171,7 @@ const VideoControls = () => {
             setIsDraggingSomething(true);
         },
         onMove: (xDiff, __, e) => {
-            if (swiping !== 'cursor')
+            if(swiping !== 'cursor')
                 return;
             // if(Math.abs(xDiff) > MOVE_ACTIVATION_THRESHOLD_PX)
             editorState.isPlaying = false;
@@ -184,7 +184,7 @@ const VideoControls = () => {
         actions.setVideoTime(clamp(getPositionInCropper(e, cropper()), mediaState.videoCropStart, mediaState.videoCropStart + mediaState.videoCropLength));
     };
     const onMiddlePartClick = (e) => {
-        if (!cropper() || isDraggingSomething())
+        if(!cropper() || isDraggingSomething())
             return;
         actions.setVideoTime(clamp(getPositionInCropper(e, cropper()), mediaState.videoCropStart, mediaState.videoCropStart + mediaState.videoCropLength));
     };
@@ -211,7 +211,7 @@ const VideoControls = () => {
             }} onClick={(e) => {
                 mediaState.videoMuted = !mediaState.videoMuted;
                 closeTooltip === null || closeTooltip === void 0 ? void 0 : closeTooltip();
-                if (mediaState.videoMuted)
+                if(mediaState.videoMuted)
                     closeTooltip = showMutedTooltip(e.currentTarget).close;
             }} tabIndex={-1}>
             <IconTsx icon={mediaState.videoMuted ? 'volume_off' : 'volume_up'}/>
@@ -234,7 +234,7 @@ const VideoControls = () => {
 
           <TimeStick swipe={cursorSwipeArgs}/>
           <ThumbnailTrack cropper={cropper()} isDraggingSomething={isDraggingSomething()} hidden={shouldShowTime()}/>
-          <div class={styles.CroppedTime} classList={{ [styles.visible]: shouldShowTime() }}>
+          <div class={styles.CroppedTime} classList={{[styles.visible]: shouldShowTime()}}>
             {formattedResultingTime()}
           </div>
 
@@ -251,7 +251,7 @@ const VideoControls = () => {
     </div>);
 };
 const ThumbnailTrack = (props) => {
-    const { actions, editorState, mediaState, isVideoAvatarMode } = useMediaEditorContext();
+    const {actions, editorState, mediaState, isVideoAvatarMode} = useMediaEditorContext();
     const [ghostThumbnailPosition, setGhostThumbnailPosition] = createSignal();
     const [isDragging, setIsDragging] = createSignal(false);
     const isGhostThumbnailVisible = createMemo(() => !props.isDraggingSomething && !isDragging() && !isNaN(ghostThumbnailPosition()));
@@ -264,25 +264,25 @@ const ThumbnailTrack = (props) => {
             pos;
     };
     const onClick = (e) => {
-        if (!props.cropper)
+        if(!props.cropper)
             return;
         mediaState.videoThumbnailPosition = coverPosition(e);
     };
     let canPreviewFrame = false, previewFrameTimeout;
     const onPointerMove = (e) => {
-        if (!props.cropper || editorState.isPlaying || props.isDraggingSomething)
+        if(!props.cropper || editorState.isPlaying || props.isDraggingSomething)
             return;
-        if (!previewFrameTimeout)
+        if(!previewFrameTimeout)
             previewFrameTimeout = self.setTimeout(() => {
                 canPreviewFrame = true;
             }, 200);
         const position = getPositionInCropper(e, props.cropper);
         setGhostThumbnailPosition(position);
-        if (canPreviewFrame)
+        if(canPreviewFrame)
             actions.setVideoTime(position, SetVideoTimeFlags.UpdateVideo | SetVideoTimeFlags.Redraw);
     };
     const onPointerOut = () => {
-        if (canPreviewFrame)
+        if(canPreviewFrame)
             actions.setVideoTime(mediaState.currentVideoTime, SetVideoTimeFlags.UpdateVideo | SetVideoTimeFlags.Redraw);
         setGhostThumbnailPosition();
         canPreviewFrame = false;
@@ -293,12 +293,12 @@ const ThumbnailTrack = (props) => {
         globalCursor: () => 'grabbing',
         onStart: (e) => {
             void setIsDragging(true);
-            if (!props.cropper)
+            if(!props.cropper)
                 return;
             mediaState.videoThumbnailPosition = coverPosition(e);
         },
         onMove: (_, __, e) => {
-            if (!props.cropper)
+            if(!props.cropper)
                 return;
             mediaState.videoThumbnailPosition = coverPosition(e);
         },

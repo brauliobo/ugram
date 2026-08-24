@@ -1,28 +1,28 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createMemo, onMount } from 'solid-js';
+import {createMemo, onMount} from 'solid-js';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import { randomLong } from '@helpers/random';
-import I18n, { i18n, join } from '@lib/langPack';
+import {randomLong} from '@helpers/random';
+import I18n, {i18n, join} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import usePremium from '@stores/premium';
-import { pickLanguage } from '@components/chat/translation';
+import {pickLanguage} from '@components/chat/translation';
 import CheckboxFieldTsx from '@components/checkboxFieldTsx';
 import PopupPremium from '@components/popups/premium';
 import RadioField from '@components/radioField';
-import Row, { RadioFormFromRows } from '@components/row';
+import Row, {RadioFormFromRows} from '@components/row';
 import RowTsx from '@components/rowTsx';
 import Section from '@components/section';
-import { useAppSettings } from '@stores/appSettings';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
+import {useAppSettings} from '@stores/appSettings';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
 // ─────────────────────────────────────────────────────────────────────────────
 // Section 1 — translation toggles + "Do not translate" picker
 // ─────────────────────────────────────────────────────────────────────────────
@@ -31,13 +31,13 @@ const TranslateSection = () => {
     const isPremium = usePremium();
     const doNotTranslate = createMemo(() => {
         const arr = appSettings.translations.doNotTranslate;
-        if (!arr.length) {
+        if(!arr.length) {
             return [I18n.langCodeNormalized()];
         }
         return arr;
     });
     return (<Section name="TranslateMessages" caption={isPremium() ? 'Translation.DoNotShow' : 'Language.TranslateMessages.Channel.Premium'} captionArgs={[anchorCallback(() => {
-                PopupPremium.show({ feature: 'translations' });
+                PopupPremium.show({feature: 'translations'});
             })]}>
       <RowTsx>
         <RowTsx.CheckboxFieldToggle>
@@ -48,9 +48,9 @@ const TranslateSection = () => {
         <RowTsx.Title>{i18n('ShowTranslateButton')}</RowTsx.Title>
       </RowTsx>
       <RowTsx fakeDisabled={!isPremium()} clickable={(e) => {
-            if (!isPremium()) {
+            if(!isPremium()) {
                 e.preventDefault();
-                PopupPremium.show({ feature: 'translations' });
+                PopupPremium.show({feature: 'translations'});
             }
         }}>
         <RowTsx.CheckboxFieldToggle>
@@ -90,7 +90,7 @@ const LanguageListSection = () => {
         const webLangCodes = langs1.map((language) => language.lang_code);
         const random = randomLong();
         langs1.concat(langs2).forEach((language) => {
-            if (rendered.has(language.lang_code))
+            if(rendered.has(language.lang_code))
                 return;
             rendered.add(language.lang_code);
             const row = new Row({
@@ -109,7 +109,7 @@ const LanguageListSection = () => {
         containerEl.replaceChildren(form);
         const langPack = yield I18n.getCacheLangPackAndApply();
         const row = radioRows.get(langPack.lang_code);
-        if (!row) {
+        if(!row) {
             console.error('no row', row, langPack);
             return;
         }

@@ -1,16 +1,16 @@
-import { createSignal } from 'solid-js';
+import {createSignal} from 'solid-js';
 import PopupElement from '.';
 import formatDuration from '@helpers/formatDuration';
 import safeAssign from '@helpers/object/safeAssign';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { AvatarNewTsx } from '@components/avatarNew';
-import { StickerTsx } from '@components/wrappers/sticker';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
-import { randomItem, randomItemExcept } from '@helpers/array/randomItem';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {AvatarNewTsx} from '@components/avatarNew';
+import {StickerTsx} from '@components/wrappers/sticker';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
+import {randomItem, randomItemExcept} from '@helpers/array/randomItem';
 import assumeType from '@helpers/assumeType';
 import css from '@components/popups/webAppEmojiStatusAccess.module.scss';
 import rootScope from '@lib/rootScope';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 export default class PopupWebAppEmojiStatusAccess extends PopupElement {
     constructor(options) {
         let finished = false;
@@ -35,7 +35,7 @@ export default class PopupWebAppEmojiStatusAccess extends PopupElement {
             ]
         });
         this.addEventListener('close', () => {
-            if (!finished) {
+            if(!finished) {
                 this.dispatchEvent('finish', false);
             }
         });
@@ -45,7 +45,7 @@ export default class PopupWebAppEmojiStatusAccess extends PopupElement {
     }
     _construct() {
         const [sticker, setSticker] = createSignal(this.sticker);
-        if (!this.sticker) {
+        if(!this.sticker) {
             setSticker(randomItem(this.defaultStatusEmojis));
             this.body.classList.add(css.forOffline);
         }
@@ -57,18 +57,18 @@ export default class PopupWebAppEmojiStatusAccess extends PopupElement {
                 play: true,
                 textColor: 'primary-color'
             }} width={20} height={20} onRender={(player) => {
-                if (this.sticker)
+                if(this.sticker)
                     return;
                 stickerRef.classList.remove(css.switch);
                 assumeType(player);
                 player.playOrRestart();
                 player.addEventListener('enterFrame', (frameNo) => {
-                    if (frameNo === player.maxFrame) {
+                    if(frameNo === player.maxFrame) {
                         player.stop(false);
                         stickerRef.classList.add(css.switch);
                         stickerRef.addEventListener('transitionend', () => {
                             setSticker(randomItemExcept(this.defaultStatusEmojis, sticker()));
-                        }, { once: true });
+                        }, {once: true});
                     }
                 });
             }}/>
@@ -76,7 +76,7 @@ export default class PopupWebAppEmojiStatusAccess extends PopupElement {
         let stickerRef;
         return (<>
         {this.sticker && (<>
-            <StickerTsx autoStyle class={/* @once */css.sticker} sticker={this.sticker} extraOptions={{ play: true }} width={96} height={96}/>
+            <StickerTsx autoStyle class={/* @once */css.sticker} sticker={this.sticker} extraOptions={{play: true}} width={96} height={96}/>
             <div class={/* @once */css.title}>
               <I18nTsx key="BotSetEmojiStatusTitle"/>
             </div>

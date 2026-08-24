@@ -1,14 +1,14 @@
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import { animateToNewRotationOrRatio } from '@components/mediaEditor/canvas/animateToNewRotationOrRatio';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {animateToNewRotationOrRatio} from '@components/mediaEditor/canvas/animateToNewRotationOrRatio';
 import getConvenientPositioning from '@components/mediaEditor/canvas/getConvenientPositioning';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
+import {useMediaEditorContext} from '@components/mediaEditor/context';
 import SwipeHandler from '@components/swipeHandler';
-import { animateValue } from '@helpers/animateValue';
-import { lerp } from '@helpers/lerp';
+import {animateValue} from '@helpers/animateValue';
+import {lerp} from '@helpers/lerp';
 import clamp from '@helpers/number/clamp';
-import { withCurrentOwner } from '@helpers/solid/withCurrentOwner';
-import { batch, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
-import { modifyMutable, produce } from 'solid-js/store';
+import {withCurrentOwner} from '@helpers/solid/withCurrentOwner';
+import {batch, createEffect, createSignal, on, onCleanup, onMount} from 'solid-js';
+import {modifyMutable, produce} from 'solid-js/store';
 const DEGREE_DIST_PX = 42;
 const DEGREE_STEP = 15;
 const TOTAL_DEGREES_SIDE = 90;
@@ -18,7 +18,7 @@ function rotationFromMove(amount) {
     return ((amount / DEGREE_DIST_PX) * DEGREE_STEP * Math.PI) / 180;
 }
 export default function RotationWheel() {
-    const { editorState, mediaState, actions } = useMediaEditorContext();
+    const {editorState, mediaState, actions} = useMediaEditorContext();
     const isCropping = () => editorState.currentTab === 'crop';
     const [moved, setMoved] = createSignal(0);
     const [movedDiff, setMovedDiff] = createSignal(0);
@@ -70,13 +70,13 @@ export default function RotationWheel() {
             onSwipe(xDiff) {
                 targetDiff = currentDiff = clamp(moved() + xDiff, -MAX_DEGREES_DIST_PX, MAX_DEGREES_DIST_PX) - moved();
                 const shouldSnap = getShouldSnap();
-                if (shouldSnap)
+                if(shouldSnap)
                     targetDiff = -moved();
-                if (prevShouldSnap !== shouldSnap) {
+                if(prevShouldSnap !== shouldSnap) {
                     window.clearTimeout(timeoutId);
                     timeoutId = window.setTimeout(() => {
                         const shouldSnapAfterTimeout = getShouldSnap();
-                        if (shouldSnapAfterTimeout !== shouldSnap)
+                        if(shouldSnapAfterTimeout !== shouldSnap)
                             return;
                         isAnimating = true;
                         const initialDiff = movedDiff();
@@ -87,7 +87,7 @@ export default function RotationWheel() {
                             onEnd: () => {
                                 isAnimating = false;
                                 isSnapped = getShouldSnap();
-                                if (!isSnapped)
+                                if(!isSnapped)
                                     return;
                                 removeSnapAfterTimeout();
                             }
@@ -95,13 +95,13 @@ export default function RotationWheel() {
                     }, 200);
                 }
                 prevShouldSnap = shouldSnap;
-                if (isAnimating || isSnapped)
+                if(isAnimating || isSnapped)
                     return;
                 handleDiffChange(currentDiff);
             },
             onReset() {
                 let newMoved = moved() + movedDiff();
-                if (Math.abs(newMoved) === MAX_DEGREES_DIST_PX) {
+                if(Math.abs(newMoved) === MAX_DEGREES_DIST_PX) {
                     newMoved = 0;
                     prevRotation = 0;
                     prevShouldSnap = false;
@@ -133,9 +133,9 @@ export default function RotationWheel() {
             mediaState.translation[1] * r[0] - mediaState.translation[0] * r[1]
         ];
         prevRotation = rotationFromSwiper;
-        if (!initialScale)
+        if(!initialScale)
             return;
-        const { cropMinX, cropMaxX, cropMinY, cropMaxY, imageMinX, imageMaxX, imageMinY, imageMaxY } = getConvenientPositioning({
+        const {cropMinX, cropMaxX, cropMinY, cropMaxY, imageMinX, imageMaxX, imageMinY, imageMaxY} = getConvenientPositioning({
             scale: initialScale,
             rotation: targetRotation,
             translation: targetTranslation
@@ -143,18 +143,18 @@ export default function RotationWheel() {
         const halfImageWidth = (imageMaxX - imageMinX) / 2, halfImageHeight = (imageMaxY - imageMinY) / 2;
         const imageCenter = [imageMinX + halfImageWidth, imageMinY + halfImageHeight];
         let additionalScale = 1;
-        if (imageMinX > cropMinX)
+        if(imageMinX > cropMinX)
             additionalScale = Math.max((imageCenter[0] - cropMinX) / halfImageWidth, additionalScale);
-        if (imageMaxX < cropMaxX)
+        if(imageMaxX < cropMaxX)
             additionalScale = Math.max((cropMaxX - imageCenter[0]) / halfImageWidth, additionalScale);
-        if (imageMinY > cropMinY)
+        if(imageMinY > cropMinY)
             additionalScale = Math.max((imageCenter[1] - cropMinY) / halfImageHeight, additionalScale);
-        if (imageMaxY < cropMaxY)
+        if(imageMaxY < cropMaxY)
             additionalScale = Math.max((cropMaxY - imageCenter[1]) / halfImageHeight, additionalScale);
         modifyMutable(mediaState, produce(s => {
             s.rotation = targetRotation;
             s.translation = targetTranslation;
-            if (additionalScale > 1) {
+            if(additionalScale > 1) {
                 s.scale = initialScale * additionalScale;
             }
         }));
@@ -174,7 +174,7 @@ export default function RotationWheel() {
     });
     let isFirstEffect = true;
     createEffect(on(() => editorState.fixedImageRatioKey, () => {
-        if (isFirstEffect) {
+        if(isFirstEffect) {
             isFirstEffect = false;
             return;
         }
@@ -201,10 +201,10 @@ export default function RotationWheel() {
         .toFixed(1)
         .replace(/\.0$/, '')
         .replace(/^-0$/, '0');
-    return (<div class="media-editor__rotation-wheel" style={{ display: isCropping() ? undefined : 'none' }}>
+    return (<div class="media-editor__rotation-wheel" style={{display: isCropping() ? undefined : 'none'}}>
       <ButtonIconTsx onClick={withCurrentOwner(rotateLeft)} class="media-editor__rotation-wheel-button" icon="rotate"/>
       <div class="media-editor__rotation-wheel-swiper-wrapper">
-        <div ref={swiperEl} style={{ ['--moved']: moved() + movedDiff() + 'px' }} class="media-editor__rotation-wheel-swiper">
+        <div ref={swiperEl} style={{['--moved']: moved() + movedDiff() + 'px'}} class="media-editor__rotation-wheel-swiper">
           <div class="media-editor__rotation-wheel-labels">
             {new Array(13).fill(null).map((_, i) => (<div class="media-editor__rotation-wheel-label">
                 <div class="media-editor__rotation-wheel-label-number">{i * 15 - 90}</div>

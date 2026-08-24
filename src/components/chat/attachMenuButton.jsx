@@ -1,12 +1,12 @@
-import { IconTsx } from '@components/iconTsx';
-import { ProgressCircleSVG } from '@components/progressCircleSVG';
+import {IconTsx} from '@components/iconTsx';
+import {ProgressCircleSVG} from '@components/progressCircleSVG';
 import ripple from '@components/ripple';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { attachHotClassName } from '@helpers/solid/classname';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {attachHotClassName} from '@helpers/solid/classname';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
+import {createEffect, createSignal, onCleanup, Show} from 'solid-js';
 import styles from './attachMenuButton.module.scss';
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 const AttachMenuButton = defineSolidElement({
     name: 'attach-menu-button',
@@ -15,14 +15,14 @@ const AttachMenuButton = defineSolidElement({
         ripple(props.element, () => true);
         const [loadingContainer, setLoadingContainer] = createSignal();
         createEffect(() => {
-            if (!props.isLoading)
+            if(!props.isLoading)
                 return;
             props.element.classList.add(styles.disabled);
             onCleanup(() => props.element.classList.remove(styles.disabled));
         });
         // Workaround around a workaround
         createEffect(() => {
-            if (!loadingContainer())
+            if(!loadingContainer())
                 return;
             const clean = attachClickEvent(loadingContainer(), (e) => {
                 var _a;

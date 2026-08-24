@@ -1,15 +1,15 @@
-import { createEffect, createSignal, For, on, untrack, onCleanup, getOwner, runWithOwner } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import {createEffect, createSignal, For, on, untrack, onCleanup, getOwner, runWithOwner} from 'solid-js';
+import {Portal} from 'solid-js/web';
 import OpeningHours from '@helpers/openingHours';
 import Row from '@components/row';
-import I18n, { i18n } from '@lib/langPack';
-import { getWeekDays, ONE_DAY_MINUTES, ONE_WEEK_MINUTES } from '@helpers/date';
+import I18n, {i18n} from '@lib/langPack';
+import {getWeekDays, ONE_DAY_MINUTES, ONE_WEEK_MINUTES} from '@helpers/date';
 import rotateArray from '@helpers/array/rotate';
 import classNames from '@helpers/string/classNames';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import ListenerSetter from '@helpers/listenerSetter';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { toastNew } from '@components/toast';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {toastNew} from '@components/toast';
 import Animated from '@helpers/solid/animations';
 export default function BusinessHours(props) {
     const [expanded, setExpanded] = createSignal(false);
@@ -31,7 +31,7 @@ export default function BusinessHours(props) {
         subtitleRight: true,
         icon: 'sending',
         clickable: (e) => {
-            if (findUpAsChild(e.target, switchElement)) {
+            if(findUpAsChild(e.target, switchElement)) {
                 setShowInMyTimezone((value) => !value);
                 runWithOwner(owner, () => {
                     update();
@@ -39,7 +39,7 @@ export default function BusinessHours(props) {
                 setExpanded(true);
                 return;
             }
-            if (!is24x7()) {
+            if(!is24x7()) {
                 setExpanded((value) => !value);
             }
         },
@@ -49,7 +49,7 @@ export default function BusinessHours(props) {
                     text: 'Copy',
                     onClick: () => {
                         copyTextToClipboard(text());
-                        toastNew({ langPackKey: 'BusinessHoursCopied' });
+                        toastNew({langPackKey: 'BusinessHoursCopied'});
                     }
                 }]
         },
@@ -57,14 +57,14 @@ export default function BusinessHours(props) {
     });
     const updateContainerStyles = () => {
         let height;
-        if (expanded() && !is24x7()) {
+        if(expanded() && !is24x7()) {
             const rect = row.container.querySelector('.business-hours').getBoundingClientRect();
             height = rect.height;
         }
         row.container.style.paddingBottom = height ? `${7 + 3 + height}px` : '';
         row.container.classList.toggle('is-expanded', expanded());
     };
-    createEffect(on(expanded, updateContainerStyles, { defer: true }));
+    createEffect(on(expanded, updateContainerStyles, {defer: true}));
     const getUtcOffset = () => {
         const workHours = props.hours();
         const timezonesList = props.timezones();
@@ -79,7 +79,7 @@ export default function BusinessHours(props) {
     const update = () => {
         var _a;
         const workHours = props.hours();
-        if (!workHours || !props.timezones()) {
+        if(!workHours || !props.timezones()) {
             return;
         }
         const is24x7 = OpeningHours.is24x7(workHours);
@@ -89,33 +89,33 @@ export default function BusinessHours(props) {
         const isDifferentTimezone = !!utcOffset;
         const _showInMyTimezone = isDifferentTimezone ? (_a = untrack(showInMyTimezone)) !== null && _a !== void 0 ? _a : false : true;
         const adaptedWeeklyOpen = OpeningHours.adaptWeeklyOpen(weeklyOpen, utcOffset);
-        const { openNow, nowPeriodTime, nowWeekday } = OpeningHours.isOpenNow(adaptedWeeklyOpen);
+        const {openNow, nowPeriodTime, nowWeekday} = OpeningHours.isOpenNow(adaptedWeeklyOpen);
         setShowInMyTimezone(isDifferentTimezone ? _showInMyTimezone : undefined);
         const formatDay = (day, index) => {
-            if (OpeningHours.isFull(day)) {
+            if(OpeningHours.isFull(day)) {
                 return [I18n.format('BusinessHoursProfileOpen', true)];
             }
-            if (!index && !openNow && !expanded()) {
+            if(!index && !openNow && !expanded()) {
                 let opensPeriodTime = -1;
-                for (let j = 0; j < adaptedWeeklyOpen.length; ++j) {
+                for(let j = 0; j < adaptedWeeklyOpen.length; ++j) {
                     const weekly = adaptedWeeklyOpen[j];
-                    if (nowPeriodTime < weekly.start_minute) {
+                    if(nowPeriodTime < weekly.start_minute) {
                         opensPeriodTime = weekly.start_minute;
                         break;
                     }
                 }
-                if (opensPeriodTime === -1 && adaptedWeeklyOpen.length) {
+                if(opensPeriodTime === -1 && adaptedWeeklyOpen.length) {
                     opensPeriodTime = adaptedWeeklyOpen[0].start_minute;
                 }
-                if (opensPeriodTime === -1) {
+                if(opensPeriodTime === -1) {
                     return [I18n.format('BusinessHoursProfileClose', true)];
                 }
                 else {
                     const diff = opensPeriodTime < nowPeriodTime ? opensPeriodTime + (ONE_WEEK_MINUTES - nowPeriodTime) : opensPeriodTime - nowPeriodTime;
-                    if (diff < 60) {
+                    if(diff < 60) {
                         return [I18n.format('BusinessHoursProfileOpensInMinutes', true, [diff])];
                     }
-                    else if (diff < ONE_DAY_MINUTES) {
+                    else if(diff < ONE_DAY_MINUTES) {
                         return [I18n.format('BusinessHoursProfileOpensInHours', true, [Math.ceil(diff / 60)])];
                     }
                     else {
@@ -124,7 +124,7 @@ export default function BusinessHours(props) {
                 }
             }
             const result = day.map((period) => period.toString());
-            if (!result.length) {
+            if(!result.length) {
                 return [I18n.format('BusinessHoursProfileClose', true)];
             }
             return result;
@@ -142,12 +142,12 @@ export default function BusinessHours(props) {
         row.title.classList.toggle('danger', !openNow);
         // console.log('weekly', {utcOffset, isDifferentTimezone, adaptedWeeklyOpen, workHours, localDays, myDays, localDaysFormatted, myDaysFormatted, showInMyTimezone, isOpen: openNow});
         row.subtitleRight.textContent = is24x7 ? I18n.format('BusinessHoursProfileFullOpen', true) : daysFormattedToUse[0][0];
-        if (is24x7) {
+        if(is24x7) {
             return;
         }
         const weekDays = rotateArray(getWeekDays(), nowWeekday);
         const key = daysFormattedToUse.map((day) => day.join('')).join('');
-        if (untrack(lastKey) === key) {
+        if(untrack(lastKey) === key) {
             return;
         }
         const textLines = [];
@@ -156,7 +156,7 @@ export default function BusinessHours(props) {
             const weekDay = weekDays[i];
             let textLine = weekDay + ': ';
             const textPeriods = day;
-            if (i === 0) {
+            if(i === 0) {
                 day = day.slice(1);
             }
             const ret = (<For each={day}>{(period, idx) => {

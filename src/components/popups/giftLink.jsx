@@ -1,34 +1,34 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { render } from 'solid-js/web';
+import {render} from 'solid-js/web';
 import PopupElement from '.';
 import renderImageFromUrl from '@helpers/dom/renderImageFromUrl';
-import { i18n } from '@lib/langPack';
-import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
-import { formatDaysDuration, formatFullSentTime } from '@helpers/date';
+import {i18n} from '@lib/langPack';
+import {InviteLink} from '@components/sidebarLeft/tabs/inviteLink';
+import {formatDaysDuration, formatFullSentTime} from '@helpers/date';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import PeerTitle from '@components/peerTitle';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import shareUrlToPeers from '@components/popups/shareUrl';
-import { attachClickEvent, simulateClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent, simulateClickEvent} from '@helpers/dom/clickEvent';
 import toggleDisability from '@helpers/dom/toggleDisability';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
 import PopupPremium from '@components/popups/premium';
 import confirmationPopup from '@components/confirmationPopup';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import DotRenderer from '@components/dotRenderer';
 import themeController from '@helpers/themeController';
-import Table, { TablePeer } from '@components/table';
+import Table, {TablePeer} from '@components/table';
 export default class PopupGiftLink extends PopupElement {
     constructor(slug, stack, checkedGiftCode) {
         super('popup-boosts popup-gift-link', {
@@ -58,23 +58,23 @@ export default class PopupGiftLink extends PopupElement {
             url,
             noRightButton: !url,
             onClick: !url && (() => {
-                toastNew({ langPackKey: 'BoostingOnlyRecipientCode' });
+                toastNew({langPackKey: 'BoostingOnlyRecipientCode'});
             })
         });
-        if (dotsCanvas) {
+        if(dotsCanvas) {
             dotsCanvas.classList.add('invite-link-dots');
             inviteLink.container.appendChild(dotsCanvas);
         }
         const makePeer = (peerId) => (<TablePeer peerId={peerId} onClick={() => {
                 this.hideWithCallback(() => {
-                    appImManager.setInnerPeer({ peerId });
+                    appImManager.setInnerPeer({peerId});
                 });
             }}/>);
         const isGiveaway = this.checkedGiftCode.pFlags.via_giveaway;
         const fromPeerId = getPeerId(this.checkedGiftCode.from_id);
         const toPeerId = this.checkedGiftCode.to_id && getPeerId(this.checkedGiftCode.to_id);
         const giveawayAnchor = this.checkedGiftCode.giveaway_msg_id || isGiveaway ? document.createElement('a') : undefined;
-        if (giveawayAnchor) {
+        if(giveawayAnchor) {
             giveawayAnchor.href = '#';
             giveawayAnchor.append(i18n('BoostingIncompleteGiveaway'));
             attachClickEvent(giveawayAnchor, () => {
@@ -84,11 +84,11 @@ export default class PopupGiftLink extends PopupElement {
                         lastMsgId: this.checkedGiftCode.giveaway_msg_id
                     });
                 });
-            }, { listenerSetter: this.listenerSetter });
+            }, {listenerSetter: this.listenerSetter});
         }
         const reasonValue = toPeerId ? (toPeerId === rootScope.myId ?
             i18n('BoostingYouWereSelected') :
-            i18n('BoostingUserWasSelected', [new PeerTitle({ peerId: toPeerId }).element])) : giveawayAnchor;
+            i18n('BoostingUserWasSelected', [new PeerTitle({peerId: toPeerId}).element])) : giveawayAnchor;
         let content = [
             ['BoostingFrom', makePeer(fromPeerId)],
             ['BoostingTo', toPeerId ? makePeer(toPeerId) : i18n('BoostingNoRecipient')],
@@ -111,7 +111,7 @@ export default class PopupGiftLink extends PopupElement {
           <div class="popup-gift-link-subtitle">
             {isUsed ?
                 i18n('BoostingLinkUsed') :
-                i18n(toPeerId === rootScope.myId ? 'BoostingLinkAllows' : (toPeerId ? 'BoostingLinkAllowsToUser' : 'BoostingLinkAllowsAnyone'), toPeerId ? [new PeerTitle({ peerId: toPeerId }).element] : undefined)}
+                i18n(toPeerId === rootScope.myId ? 'BoostingLinkAllows' : (toPeerId ? 'BoostingLinkAllowsToUser' : 'BoostingLinkAllowsAnyone'), toPeerId ? [new PeerTitle({peerId: toPeerId}).element] : undefined)}
           </div>
         </div>
         {inviteLink.container}
@@ -132,19 +132,19 @@ export default class PopupGiftLink extends PopupElement {
         this.body.after(this.footer);
         this.footer.classList.add('abitlarger');
         attachClickEvent(this.btnConfirm, () => {
-            if (!canUseLink) {
+            if(!canUseLink) {
                 this.hide();
                 return;
             }
             PopupGiftLink.applyGiftCode(this.slug, this.btnConfirm, this);
-        }, { listenerSetter: this.listenerSetter });
+        }, {listenerSetter: this.listenerSetter});
         return ret;
     }
     construct() {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
             (_a = this.checkedGiftCode) !== null && _a !== void 0 ? _a : (this.checkedGiftCode = yield this.managers.appPaymentsManager.checkGiftCode(this.slug));
-            if (shouldDisplayGiftCodeAsGift(this.checkedGiftCode)) {
+            if(shouldDisplayGiftCodeAsGift(this.checkedGiftCode)) {
                 this.destroy();
                 PopupPremium.show({
                     gift: this.checkedGiftCode,
@@ -153,8 +153,8 @@ export default class PopupGiftLink extends PopupElement {
                 return;
             }
             let dotsCanvas;
-            if (this.isInChat && !this.checkedGiftCode.used_date) {
-                const { canvas, readyResult } = DotRenderer.create({
+            if(this.isInChat && !this.checkedGiftCode.used_date) {
+                const {canvas, readyResult} = DotRenderer.create({
                     width: 320,
                     height: 32,
                     middleware: this.middlewareHelper.get(),
@@ -188,10 +188,10 @@ export default class PopupGiftLink extends PopupElement {
             try {
                 yield PopupElement.MANAGERS.appPaymentsManager.applyGiftCode(slug);
                 popup.hide();
-                toastNew({ langPackKey: 'GiftLink.UseSuccess' });
+                toastNew({langPackKey: 'GiftLink.UseSuccess'});
             }
-            catch (err) {
-                if (err.type.includes('PREMIUM_SUB_ACTIVE_UNTIL_')) {
+            catch(err) {
+                if(err.type.includes('PREMIUM_SUB_ACTIVE_UNTIL_')) {
                     popup.hide();
                     const timestamp = +err.type.split('_').pop();
                     const button = {

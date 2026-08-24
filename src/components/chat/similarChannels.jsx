@@ -1,46 +1,46 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createSignal, For, untrack, onCleanup, createMemo } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {createEffect, createSignal, For, untrack, onCleanup, createMemo} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
-import { AvatarNew } from '@components/avatarNew';
+import {AvatarNew} from '@components/avatarNew';
 import PeerTitle from '@components/peerTitle';
 import Scrollable from '@components/scrollable2';
 import formatNumber from '@helpers/number/formatNumber';
 import computeLockColor from '@helpers/computeLockColor';
 import classNames from '@helpers/string/classNames';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import PopupPremium from '@components/popups/premium';
 import appImManager from '@lib/appImManager';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import showPickUserPopup from '@components/popups/pickUser';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import { IconTsx } from '@components/iconTsx';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {IconTsx} from '@components/iconTsx';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import showTooltip from '@components/tooltip';
-import { usePeer } from '@stores/peers';
+import {usePeer} from '@stores/peers';
 let canvas, context;
 export function SimilarPeer(props) {
-    if (!canvas) {
+    if(!canvas) {
         canvas = document.createElement('canvas');
         canvas.width = 20;
         canvas.height = 20;
-        context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+        context = canvas.getContext('2d', {alpha: false, willReadFrequently: true});
     }
     const [color, setColor] = createSignal();
     const [badgeBackgroundUrl, setBadgeBackgroundUrl] = createSignal();
     const onImageLoad = (image) => {
-        if (image.naturalWidth < 100) {
+        if(image.naturalWidth < 100) {
             return;
         }
         // const perf = performance.now();
@@ -58,16 +58,16 @@ export function SimilarPeer(props) {
     avatar.node.classList.add('similar-channels-channel-avatar');
     const promises = [];
     promises.push(avatar.readyThumbPromise);
-    if (props.isLast) {
+    if(props.isLast) {
         avatar.node.classList.add('similar-channels-channel-avatar-stack-first');
     }
     avatar.readyThumbPromise.then(() => {
         setColor(avatar.color());
     });
     let nameElement;
-    if (!props.isLast) {
+    if(!props.isLast) {
         const peerTitle = new PeerTitle();
-        promises.push(peerTitle.update({ peerId: untrack(() => props.peerId) }));
+        promises.push(peerTitle.update({peerId: untrack(() => props.peerId)}));
         nameElement = peerTitle.element;
     }
     else {
@@ -75,11 +75,11 @@ export function SimilarPeer(props) {
     }
     nameElement.classList.add('similar-channels-channel-name');
     const icon = (<IconTsx icon={props.isLast ? 'premium_lock' : 'newprivate_filled'} class="similar-channels-channel-badge-icon"/>);
-    if (props.promises) {
+    if(props.promises) {
         props.promises.push(...promises);
     }
     const peer = usePeer(props.peerId);
-    const badge = (<span class="similar-channels-channel-badge" style={badgeBackgroundUrl() ? { 'background-image': `url(${badgeBackgroundUrl()})` } : { 'background-color': `var(--peer-avatar-${color()}-bottom)` }}>
+    const badge = (<span class="similar-channels-channel-badge" style={badgeBackgroundUrl() ? {'background-image': `url(${badgeBackgroundUrl()})`} : {'background-color': `var(--peer-avatar-${color()}-bottom)`}}>
       {props.isLast ? (<>
           {`+${props.count - props.defaultLimit}`}
           {!untrack(() => props.premium) && icon}
@@ -103,11 +103,11 @@ export default function SimilarChannels(props) {
     const [premium, setPremium] = createSignal(rootScope.premium);
     const [details, setDetails] = createSignal();
     const [list, setList] = createSignal();
-    let { onAcked, onReady, onEmpty } = props;
+    let {onAcked, onReady, onEmpty} = props;
     const canvas = document.createElement('canvas');
     canvas.width = 20;
     canvas.height = 20;
-    const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+    const context = canvas.getContext('2d', {alpha: false, willReadFrequently: true});
     rootScope.addEventListener('premium_toggle', setPremium);
     const getDetails = () => __awaiter(this, void 0, void 0, function* () {
         const r = apiManagerProxy.isPremiumFeaturesHidden();
@@ -115,7 +115,7 @@ export default function SimilarChannels(props) {
             rootScope.managers.acknowledged.appChatsManager.getChannelRecommendations(props.chatId),
             rootScope.managers.acknowledged.apiManager.getLimit('recommendedChannels', false),
             rootScope.managers.acknowledged.apiManager.getLimit('recommendedChannels', true),
-            { cached: !(r instanceof Promise), result: Promise.resolve(r) }
+            {cached: !(r instanceof Promise), result: Promise.resolve(r)}
         ]);
         return {
             cached: results.every((result) => result.cached),
@@ -126,17 +126,17 @@ export default function SimilarChannels(props) {
         var _a;
         premium();
         const middleware = createMiddleware().get();
-        const { cached, results } = yield getDetails();
+        const {cached, results} = yield getDetails();
         onAcked === null || onAcked === void 0 ? void 0 : onAcked(cached);
         onAcked = undefined;
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
         const details = yield results;
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
-        if (!details[0].chats.length) {
+        if(!details[0].chats.length) {
             (_a = props.onEmpty) === null || _a === void 0 ? void 0 : _a.call(props);
             return;
         }
@@ -145,7 +145,7 @@ export default function SimilarChannels(props) {
     createEffect(() => __awaiter(this, void 0, void 0, function* () {
         var _a;
         const d = details();
-        if (!d) {
+        if(!d) {
             return;
         }
         const [messagesChats, defaultLimit, premiumLimit, isPremiumFeaturesHidden] = d;
@@ -165,16 +165,16 @@ export default function SimilarChannels(props) {
       </div>);
         const detach = attachClickEvent(ref, (e) => {
             const target = findUpClassName(e.target, 'similar-channels-channel');
-            if (!target) {
+            if(!target) {
                 return;
             }
             cancelEvent(e);
             const chat = rendered.get(target);
-            if (chat) {
-                appImManager.setInnerPeer({ peerId: chat.id.toPeerId(true) });
+            if(chat) {
+                appImManager.setInnerPeer({peerId: chat.id.toPeerId(true)});
                 return;
             }
-            if (premium()) {
+            if(premium()) {
                 showPickUserPopup({
                     onSelect: ([first]) => {
                         appImManager.setInnerPeer(first);
@@ -196,7 +196,7 @@ export default function SimilarChannels(props) {
                 PopupPremium.show();
             });
             anchor.classList.add('primary');
-            const { close } = showTooltip({
+            const {close} = showTooltip({
                 element: target.querySelector('.similar-channels-channel-avatar-stack, .similar-channels-channel-avatar'),
                 container: target.parentElement,
                 vertical: 'top',
@@ -209,7 +209,7 @@ export default function SimilarChannels(props) {
         });
         onCleanup(detach);
         yield Promise.all(promises);
-        if (!middleware()) {
+        if(!middleware()) {
             return;
         }
         setList(list);

@@ -1,8 +1,8 @@
-import { I18nTsx } from '@helpers/solid/i18n';
+import {I18nTsx} from '@helpers/solid/i18n';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import styles from '@components/chat/bubbleParts/botforumNewTopic.module.scss';
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 const BotforumNewTopic = defineSolidElement({
     name: 'botforum-new-topic',

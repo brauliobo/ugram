@@ -1,26 +1,26 @@
-import { createSignal, Show } from 'solid-js';
+import {createSignal, Show} from 'solid-js';
 import showDatePickerPopup from '@components/popups/datePicker';
 import PopupElement from '@components/popups/indexTsx';
 import Button from '@components/buttonTsx';
 import Row from '@components/rowTsx';
 import InlineSelect from '@components/sidebarLeft/tabs/passcodeLock/inlineSelect';
-import { IconTsx } from '@components/iconTsx';
-import I18n, { i18n } from '@lib/langPack';
-import { hideToast, toastNew } from '@components/toast';
+import {IconTsx} from '@components/iconTsx';
+import I18n, {i18n} from '@lib/langPack';
+import {hideToast, toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import PopupPremium from '@components/popups/premium';
-import { SEND_WHEN_ONLINE_TIMESTAMP } from '@appManagers/constants';
+import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 const DAY = 86400;
 const REPEAT_OPTIONS = [
-    { value: 0, label: () => i18n('Never') },
-    { value: DAY, label: () => i18n('Schedule.Repeat.Daily') },
-    { value: 7 * DAY, label: () => i18n('Schedule.Repeat.Weekly') },
-    { value: 14 * DAY, label: () => i18n('Schedule.Repeat.Biweekly') },
-    { value: 30 * DAY, label: () => i18n('Schedule.Repeat.Monthly') },
-    { value: 91 * DAY, label: () => i18n('Schedule.Repeat.Every3Months') },
-    { value: 182 * DAY, label: () => i18n('Schedule.Repeat.Every6Months') },
-    { value: 365 * DAY, label: () => i18n('Schedule.Repeat.Yearly') }
+    {value: 0, label: () => i18n('Never')},
+    {value: DAY, label: () => i18n('Schedule.Repeat.Daily')},
+    {value: 7 * DAY, label: () => i18n('Schedule.Repeat.Weekly')},
+    {value: 14 * DAY, label: () => i18n('Schedule.Repeat.Biweekly')},
+    {value: 30 * DAY, label: () => i18n('Schedule.Repeat.Monthly')},
+    {value: 91 * DAY, label: () => i18n('Schedule.Repeat.Every3Months')},
+    {value: 182 * DAY, label: () => i18n('Schedule.Repeat.Every6Months')},
+    {value: 365 * DAY, label: () => i18n('Schedule.Repeat.Yearly')}
 ];
 /**
  * Schedule-message variant of the date picker.
@@ -61,7 +61,7 @@ function SilentToggle(props) {
         props.onChange(value);
     };
     return (<Button.Icon icon={silent() ? 'mute' : 'unmute'} class="date-picker-silent primary" tabIndex={0} aria-pressed={silent()} aria-label={I18n.format('Chat.Send.WithoutSound', true)} on:keydown={(event) => {
-            if (event.key === 'Enter')
+            if(event.key === 'Enter')
                 event.stopPropagation();
         }} onClick={onClick}/>);
 }
@@ -70,7 +70,7 @@ function RepeatRow(props) {
     const [selectOpen, setSelectOpen] = createSignal(false);
     let rowEl;
     function onClick() {
-        if (!rootScope.premium) {
+        if(!rootScope.premium) {
             toastNew({
                 langPackKey: 'Schedule.Repeat.PremiumRequired',
                 langPackArguments: [

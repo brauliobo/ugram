@@ -1,8 +1,8 @@
-import { children, createContext, createEffect, createMemo, createSignal, For, Show, useContext } from 'solid-js';
-import { render } from 'solid-js/web';
+import {children, createContext, createEffect, createMemo, createSignal, For, Show, useContext} from 'solid-js';
+import {render} from 'solid-js/web';
 import wrapKeyboardButton from '@components/wrappers/keyboardButton';
 import classNames from '@helpers/string/classNames';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import RippleElement from '@components/rippleElement';
 import filterReplyMarkupRows from '@components/chat/bubbleParts/filterReplyMarkupRows';
 const Context = createContext();

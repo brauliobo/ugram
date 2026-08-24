@@ -6,15 +6,15 @@ import ripple from '@components/ripple';
 import useStarsCommissionAndWithdrawalPrice from '@components/sidebarLeft/tabs/privacy/messages/useStarsCommissionAndWithdrawalPrice';
 import SimpleFormField from '@components/simpleFormField';
 import Space from '@components/space';
-import { keepMe } from '@helpers/keepMe';
+import {keepMe} from '@helpers/keepMe';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
-import { attachHotClassName } from '@helpers/solid/classname';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {attachHotClassName} from '@helpers/solid/classname';
+import {I18nTsx} from '@helpers/solid/i18n';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createSignal, Show } from 'solid-js';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createSignal, Show} from 'solid-js';
 keepMe(ripple);
-if (import.meta.hot)
+if(import.meta.hot)
     import.meta.hot.accept();
 const MIN_STARS = 5;
 const MAX_STARS = 100000;
@@ -23,13 +23,13 @@ const SuggestPostPopupContent = defineSolidElement({
     name: 'suggested-post-popup-content',
     component: (props) => {
         attachHotClassName(props.element, styles.Container);
-        const { useAppConfig } = useHotReloadGuard();
+        const {useAppConfig} = useHotReloadGuard();
         const [stars, setStars] = createSignal(props.initialStars ? props.initialStars + '' : '');
         const [publishingTimestamp, setPublishingTimestamp] = createSignal(props.initialTimestamp && props.initialTimestamp * 1000 > Date.now() + SUGGEST_CHANGE_MIN_DELAY_MINUTES * 60 * 1000 ?
             props.initialTimestamp :
             undefined);
         const appConfig = useAppConfig();
-        const { willReceiveDollars } = useStarsCommissionAndWithdrawalPrice(() => +stars() || 0, {
+        const {willReceiveDollars} = useStarsCommissionAndWithdrawalPrice(() => +stars() || 0, {
             commissionKey: 'stars_suggested_post_commission_permille'
         });
         const minStars = () => appConfig.stars_suggested_post_amount_min || MIN_STARS;
@@ -40,7 +40,7 @@ const SuggestPostPopupContent = defineSolidElement({
             setStars(!value ? value : '' + Math.min(maxStars(), +(value.replace(/\D/g, '')) || 0));
         };
         const onFinish = () => {
-            if (hasErrors())
+            if(hasErrors())
                 return;
             props.onFinish({
                 stars: +stars() || undefined,
@@ -50,7 +50,7 @@ const SuggestPostPopupContent = defineSolidElement({
         return <>
       <SimpleFormField value={stars()} onChange={onChange} isError={isBadPrice()}>
         <SimpleFormField.SideContent first>
-          {currencyStarIcon({ class: commonStyles.Icon })}
+          {currencyStarIcon({class: commonStyles.Icon})}
         </SimpleFormField.SideContent>
         <SimpleFormField.Input type='number' forceFieldValue/>
         <SimpleFormField.Label forceOffset={44}>

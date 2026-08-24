@@ -1,14 +1,14 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '.';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import PopupPayment from '@components/popups/payment';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import CheckboxField from '@components/checkboxField';
@@ -38,7 +38,7 @@ export default class PopupPaymentMethods extends PopupElement {
         const createRow = (title, onClick, checked) => {
             return PopupPayment.createRow({
                 title,
-                checkboxField: new CheckboxField({ round: true, checked }),
+                checkboxField: new CheckboxField({round: true, checked}),
                 clickable: () => {
                     this.hide();
                     this.promise.resolve(onClick());
@@ -49,8 +49,8 @@ export default class PopupPaymentMethods extends PopupElement {
             return PopupElement.createPopup(PopupPaymentCard, this.paymentForm, this.user);
         });
         let currentCardRow;
-        if (this.savedCard) {
-            const { str } = PopupPayment.getCardDetailsInfo(this.savedCard);
+        if(this.savedCard) {
+            const {str} = PopupPayment.getCardDetailsInfo(this.savedCard);
             const span = document.createElement('span');
             span.textContent = str;
             currentCardRow = createRow(span, () => undefined, true);

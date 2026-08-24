@@ -1,37 +1,37 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import Button from '@components/buttonTsx';
 import MediaHeader from '@components/mediaHeader';
-import PopupElementTsx, { createPopup as createPopupTsx } from '@components/popups/indexTsx';
+import PopupElementTsx, {createPopup as createPopupTsx} from '@components/popups/indexTsx';
 import RippleElement from '@components/rippleElement';
 import appSidebarLeft from '@components/sidebarLeft';
-import { AppActiveSessionsTab } from '@components/solidJsTabs/tabs';
+import {AppActiveSessionsTab} from '@components/solidJsTabs/tabs';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import Animated from '@helpers/solid/animations';
 import classNames from '@helpers/string/classNames';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { I18n, i18n } from '@lib/langPack';
+import {I18n, i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
-import { hideToast, toast, toastNew } from '@components/toast';
-import { useIsSidebarCollapsed } from '@stores/foldersSidebar';
+import {hideToast, toast, toastNew} from '@components/toast';
+import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
 import useUnconfirmedAuthorizations from '@stores/unconfirmedAuthorizations';
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
-import { render } from 'solid-js/web';
+import {createEffect, createSignal, onCleanup, Show} from 'solid-js';
+import {render} from 'solid-js/web';
 import styles from '@components/sidebarLeft/newAuthorization.module.scss';
 export function formatAuthorizationOrigin(authorization) {
     return [authorization.device, authorization.location].filter(Boolean).join(', ');
 }
 function makeTitle(total) {
     const title = document.createDocumentFragment();
-    if (total > 1) {
+    if(total > 1) {
         title.append(`1/${total} `);
     }
     title.append(i18n('UnconfirmedAuthTitle'));
@@ -48,14 +48,14 @@ function AuthorizationPreventedPopup(props) {
     let interval;
     let countdownStarted = false;
     const startCountdown = () => {
-        if (countdownStarted)
+        if(countdownStarted)
             return;
         countdownStarted = true;
         window.clearTimeout(readyFallback);
         setShow(true);
         interval = window.setInterval(() => {
             setRemaining((value) => {
-                if (value <= 1) {
+                if(value <= 1) {
                     window.clearInterval(interval);
                     return 0;
                 }
@@ -69,7 +69,7 @@ function AuthorizationPreventedPopup(props) {
         window.clearInterval(interval);
     });
     return (<PopupElementTsx class={styles.popup} closable={false} show={show()} animationGroup="none" isConfirmationNeededOnClose={() => {
-            if (remaining())
+            if(remaining())
                 return Promise.reject();
         }}>
       <PopupElementTsx.Body class={styles.popupBody}>
@@ -108,7 +108,7 @@ function openActiveSessions() {
 function showAuthorizationConfirmed() {
     const devicesLink = anchorCallback(() => {
         hideToast();
-        openActiveSessions().catch(() => toastNew({ langPackKey: 'Error.AnError' }));
+        openActiveSessions().catch(() => toastNew({langPackKey: 'Error.AnError'}));
     });
     devicesLink.append(i18n('Settings'), ' > ', i18n('Devices'));
     const content = document.createDocumentFragment();
@@ -121,7 +121,7 @@ export function NewAuthorization(props) {
     const [isSidebarCollapsed] = useIsSidebarCollapsed();
     const [processing, setProcessing] = createSignal(false);
     const performAction = (action) => __awaiter(this, void 0, void 0, function* () {
-        if (processing())
+        if(processing())
             return false;
         const authorization = props.authorization;
         setProcessing(true);
@@ -129,10 +129,10 @@ export function NewAuthorization(props) {
             const result = action === 'confirm' ?
                 yield rootScope.managers.appAccountManager.confirmUnconfirmedAuthorization(authorization.hash) :
                 yield rootScope.managers.appAccountManager.resetAuthorization(authorization.hash);
-            if (!result) {
+            if(!result) {
                 throw new Error('Authorization action failed');
             }
-            if (action === 'confirm') {
+            if(action === 'confirm') {
                 showAuthorizationConfirmed();
             }
             else {
@@ -140,7 +140,7 @@ export function NewAuthorization(props) {
             }
             return true;
         }
-        catch (err) {
+        catch(err) {
             const error = err;
             toastNew({
                 langPackKey: (error === null || error === void 0 ? void 0 : error.type) === 'FRESH_RESET_AUTHORISATION_FORBIDDEN' ?

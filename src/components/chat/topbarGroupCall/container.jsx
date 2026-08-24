@@ -1,15 +1,15 @@
-import { Show, createEffect, createMemo, createResource, createSignal } from 'solid-js';
-import { ChatType } from '@components/chat/chatType';
-import { NULL_PEER_ID } from '@appManagers/constants';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {Show, createEffect, createMemo, createResource, createSignal} from 'solid-js';
+import {ChatType} from '@components/chat/chatType';
+import {NULL_PEER_ID} from '@appManagers/constants';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
-import { i18n } from '@lib/langPack';
-import { useChat } from '@stores/peers';
-import { useFullPeer } from '@stores/fullPeers';
-import { useCurrentGroupCall } from '@components/groupCall/hooks';
-import TopbarPlate, { createTopbarPlate } from '@components/chat/topbarPlate';
-import { TopbarGroupCall } from '@components/chat/topbarGroupCall/topbarGroupCall';
+import {i18n} from '@lib/langPack';
+import {useChat} from '@stores/peers';
+import {useFullPeer} from '@stores/fullPeers';
+import {useCurrentGroupCall} from '@components/groupCall/hooks';
+import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
+import {TopbarGroupCall} from '@components/chat/topbarGroupCall/topbarGroupCall';
 /** How many faces the avatar stack previews — the same three as every other client. */
 const PREVIEW_AVATARS_COUNT = 3;
 /**
@@ -33,11 +33,11 @@ function GroupCallPlateBody(props) {
     const callId = createMemo(() => {
         var _a;
         const full = fullPeer();
-        if (!full || !('call' in full))
+        if(!full || !('call' in full))
             return;
         return (_a = full.call) === null || _a === void 0 ? void 0 : _a.id;
     });
-    const [preview, { refetch }] = createResource(callId, (id) => rootScope.managers.appGroupCallsManager.getGroupCallPreview(id, PREVIEW_AVATARS_COUNT));
+    const [preview, {refetch}] = createResource(callId, (id) => rootScope.managers.appGroupCallsManager.getGroupCallPreview(id, PREVIEW_AVATARS_COUNT));
     const groupCall = createMemo(() => {
         var _a;
         const call = (_a = preview()) === null || _a === void 0 ? void 0 : _a.call;
@@ -56,7 +56,7 @@ function GroupCallPlateBody(props) {
     subscribeOn(rootScope)('group_call_update', (call) => {
         // Ids come back as numbers when they fit a safe integer, but are kept as
         // strings elsewhere — compare stringified or every update slips through.
-        if (callId() !== undefined && String(call.id) === String(callId())) {
+        if(callId() !== undefined && String(call.id) === String(callId())) {
             refetch();
         }
     });
@@ -76,10 +76,10 @@ export default function createChatGroupCallPlate(topbar, chat, managers) {
         modifier: 'group-call',
         height: 48,
         onVisibilityChange: () => topbar.setFloating(),
-        render: ({ setHidden }) => <GroupCallPlateBody peerId={peerId} setHidden={setHidden}/>
+        render: ({setHidden}) => <GroupCallPlateBody peerId={peerId} setHidden={setHidden}/>
     });
-    return Object.assign(Object.assign({}, plate), { 
+    return Object.assign(Object.assign({}, plate), {
         // Same gate as the topbar's video-chat button: real chats only, no
         // threads, no private peers. Anything else parks the plate on NULL_PEER_ID.
-        setPeerId: (next) => setPeerIdSignal(chat.type === ChatType.Chat && !chat.threadId && !next.isUser() ? next : NULL_PEER_ID) });
+        setPeerId: (next) => setPeerIdSignal(chat.type === ChatType.Chat && !chat.threadId && !next.isUser() ? next : NULL_PEER_ID)});
 }

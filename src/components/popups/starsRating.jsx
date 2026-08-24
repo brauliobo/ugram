@@ -1,24 +1,24 @@
-import PopupElement, { createPopup } from '@components/popups/indexTsx';
-import { i18n } from '@lib/langPack';
-import { LimitLineTsx } from '@components/limitLineTsx';
-import { I18nTsx } from '@helpers/solid/i18n';
+import PopupElement, {createPopup} from '@components/popups/indexTsx';
+import {i18n} from '@lib/langPack';
+import {LimitLineTsx} from '@components/limitLineTsx';
+import {I18nTsx} from '@helpers/solid/i18n';
 import Row from '@components/rowTsx';
 import classNames from '@helpers/string/classNames';
 import styles from '@components/popups/starsRating.module.scss';
-import { createMemo, createSignal, Show } from 'solid-js';
+import {createMemo, createSignal, Show} from 'solid-js';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import formatDuration from '@helpers/formatDuration';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
-import { Transition } from 'solid-transition-group';
-import { IconTsx } from '@components/iconTsx';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
+import {Transition} from 'solid-transition-group';
+import {IconTsx} from '@components/iconTsx';
 import formatNumber from '@helpers/number/formatNumber';
 function Badge(props) {
     return (<I18nTsx key={props.active ? 'StarsRating.BadgeAdded' : 'StarsRating.BadgeDeducted'} class={classNames(styles.badge, props.active && styles.active)}/>);
 }
 export default function showStarsRatingPopup(props) {
     var _a;
-    const { stars_rating: currentRating, stars_my_pending_rating: futureRating, stars_my_pending_rating_date: futureRatingDate } = props.userFull;
+    const {stars_rating: currentRating, stars_my_pending_rating: futureRating, stars_my_pending_rating_date: futureRatingDate} = props.userFull;
     const isPersonal = props.user.id === rootScope.myId;
     const pendingStars = Number((_a = futureRating === null || futureRating === void 0 ? void 0 : futureRating.stars) !== null && _a !== void 0 ? _a : 0) - Number(currentRating.stars);
     const [isFuture, setIsFuture] = createSignal(false);
@@ -29,10 +29,10 @@ export default function showStarsRatingPopup(props) {
             const rating$ = rating();
             const isMaxLevel = rating$.next_level_stars === undefined;
             const isNegativeLevel = rating$.level < 0;
-            if (isNegativeLevel) {
+            if(isNegativeLevel) {
                 return 0.5;
             }
-            else if (isMaxLevel) {
+            else if(isMaxLevel) {
                 return 1;
             }
             else {

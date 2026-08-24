@@ -1,14 +1,14 @@
 import classNames from '@helpers/string/classNames';
 import useStars from '@stores/stars';
-import PopupStars, { StarsStar } from '@components/popups/stars';
+import PopupStars, {StarsStar} from '@components/popups/stars';
 import styles from '@components/popups/floatingStarsBalance.module.scss';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {I18nTsx} from '@helpers/solid/i18n';
 import PopupElement from '.';
-import { i18n } from '@lib/langPack';
-import { IconTsx } from '@components/iconTsx';
-import { createResource } from 'solid-js';
+import {i18n} from '@lib/langPack';
+import {IconTsx} from '@components/iconTsx';
+import {createResource} from 'solid-js';
 import rootScope from '@lib/rootScope';
-import paymentsWrapCurrencyAmount, { formatNanoton, nanotonToJsNumber } from '@helpers/paymentsWrapCurrencyAmount';
+import paymentsWrapCurrencyAmount, {formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
 export function FloatingStarsBalance(props) {
     const balance = useStars();
     const balanceTon = useStars(true);
@@ -16,7 +16,7 @@ export function FloatingStarsBalance(props) {
     const converted = () => {
         var _a;
         const rate = (_a = appConfig.latest) === null || _a === void 0 ? void 0 : _a.ton_usd_rate;
-        if (!rate)
+        if(!rate)
             return '...';
         return paymentsWrapCurrencyAmount(nanotonToJsNumber(balanceTon()) * rate * 100, 'USD');
     };

@@ -1,13 +1,13 @@
-<script setup>import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { formatDate } from '@helpers/date';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {formatDate} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
-import { createChatRequestsController } from '@components/vueTabs/chatRequestsModel';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    chatId: { type: [String, Number], required: true },
-    managers: { type: Object, required: false },
-    navigation: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    chatId: {type: [String, Number], required: true},
+    managers: {type: Object, required: false},
+    navigation: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -34,15 +34,15 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function requestedAt(timestamp) {
-    return t('RequestedToJoinAt', [formatDate(new Date(timestamp * 1000), { withTime: true, shortMonth: true })]);
+    return t('RequestedToJoinAt', [formatDate(new Date(timestamp * 1000), {withTime: true, shortMonth: true})]);
 }
 function openPeer(peerId) {
-    if (props.navigation) {
+    if(props.navigation) {
         void props.navigation.openPeer(peerId);
         return;
     }
-    void import('@lib/appImManager').then(({ default: appImManager }) => {
-        appImManager.setInnerPeer({ peerId });
+    void import('@lib/appImManager').then(({default: appImManager}) => {
+        appImManager.setInnerPeer({peerId});
     });
 }
 function toggleRequest(peerId, approved) {
@@ -62,10 +62,10 @@ onMounted(() => {
     const onClose = () => {
         props.tab.eventListener.dispatchEvent('finish', controller.getChangedLength());
     };
-    props.tab.eventListener.addEventListener('close', onClose, { once: true });
+    props.tab.eventListener.addEventListener('close', onClose, {once: true});
     lifecycle.onDispose(() => props.tab.eventListener.removeEventListener('close', onClose));
     void managers.appChatsManager.isBroadcast(props.chatId).then((value) => {
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         isBroadcast.value = value;
         props.tab.title.replaceChildren(document.createTextNode(t(value ? 'SubscribeRequests' : 'MemberRequests')));
@@ -78,7 +78,8 @@ onBeforeUnmount(() => {
     props.tab.container.classList.remove('edit-peer-container', 'chat-members-container', 'chat-requests-container');
     lifecycle.dispose();
 });
-const actionLabel = computed(() => isBroadcast.value ? 'AddToChannel' : 'AddToGroup');</script>
+const actionLabel = computed(() => isBroadcast.value ? 'AddToChannel' : 'AddToGroup');
+</script>
 
 <template lang="pug">
 div.chat-requests-tab(data-testid="chat-requests-tab")

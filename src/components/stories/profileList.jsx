@@ -1,51 +1,51 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createSignal, For, createMemo, onCleanup, untrack, createReaction, Show, Switch, Match } from 'solid-js';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { Portal } from 'solid-js/web';
-import { createStoriesViewer, createStoriesViewerWithPeer } from '@components/stories/viewer';
-import { wrapStoryMedia } from '@components/stories/preview';
+import {createEffect, createSignal, For, createMemo, onCleanup, untrack, createReaction, Show, Switch, Match} from 'solid-js';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {Portal} from 'solid-js/web';
+import {createStoriesViewer, createStoriesViewerWithPeer} from '@components/stories/viewer';
+import {wrapStoryMedia} from '@components/stories/preview';
 import getMediaThumbIfNeeded from '@helpers/getStrippedThumbIfNeeded';
-import { StoriesContext, useStories, createStoriesStore } from '@components/stories/store';
+import {StoriesContext, useStories, createStoriesStore} from '@components/stories/store';
 import Icon from '@components/icon';
-import { ChipTab, ChipTabs } from '@components/chipTabs';
-import { i18n } from '@lib/langPack';
+import {ChipTab, ChipTabs} from '@components/chipTabs';
+import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { PreloaderTsx } from '@components/putPreloader';
+import {PreloaderTsx} from '@components/putPreloader';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
-import { AnimationList } from '@helpers/solid/animationList';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {AnimationList} from '@helpers/solid/animationList';
+import {I18nTsx} from '@helpers/solid/i18n';
 import ButtonTsx from '@components/buttonTsx';
-import { StoriesSelection, toastStoryPinnedToProfile } from './selection';
-import { ButtonMenuSync } from '@components/buttonMenu';
+import {StoriesSelection, toastStoryPinnedToProfile} from './selection';
+import {ButtonMenuSync} from '@components/buttonMenu';
 import CheckboxField from '@components/checkboxField';
 import findUpClassName from '@helpers/dom/findUpClassName';
-import { attachContextMenuListener } from '@helpers/dom/attachContextMenuListener';
+import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import contextMenuController from '@helpers/contextMenuController';
 import positionMenu from '@helpers/positionMenu';
 import rootScope from '@lib/rootScope';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import cancelClickOrNextIfNotClick from '@helpers/dom/cancelClickOrNextIfNotClick';
-import { AppMyStoriesTab } from '@components/solidJsTabs/tabs';
+import {AppMyStoriesTab} from '@components/solidJsTabs/tabs';
 import InputField from '@components/inputField';
 import confirmationPopup from '@components/confirmationPopup';
 import PopupElement from '@components/popups';
 import PopupChooseStory from '@components/popups/chooseStoryPopup';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';
 import showStoriesStealthModePopup from '@components/popups/storiesStealthMode';
-import { toastNew } from '@components/toast';
-import { IconTsx } from '@components/iconTsx';
+import {toastNew} from '@components/toast';
+import {IconTsx} from '@components/iconTsx';
 import LottieAnimation from '@components/lottieAnimation';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { handleShareStory } from './share';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {handleShareStory} from './share';
 import wrapPeerTitle from '../wrappers/peerTitle';
 const ALL_ALBUMS_ID = -1;
 const ADD_ALBUM_ID = -2;
@@ -60,7 +60,7 @@ class StoriesContextMenu {
         attachContextMenuListener({
             element: attachTo,
             callback: (e) => {
-                if (this.init) {
+                if(this.init) {
                     this.init();
                     this.init = null;
                 }
@@ -68,15 +68,15 @@ class StoriesContextMenu {
                 try {
                     item = findUpClassName(e.target, 'search-super-item');
                 }
-                catch (e) { }
-                if (!item)
+                catch(e) { }
+                if(!item)
                     return;
-                if (!('touches' in e))
+                if(!('touches' in e))
                     e.preventDefault(); // cross-realm-safe mouse check (Document PiP window)
-                if (this.element.classList.contains('active')) {
+                if(this.element.classList.contains('active')) {
                     return false;
                 }
-                if (!('touches' in e))
+                if(!('touches' in e))
                     e.cancelBubble = true;
                 const r = () => __awaiter(this, void 0, void 0, function* () {
                     this.target = item;
@@ -89,7 +89,7 @@ class StoriesContextMenu {
                         button.element.classList.toggle('hide', !good);
                         return good;
                     })));
-                    if (!f.some((v) => v)) {
+                    if(!f.some((v) => v)) {
                         return;
                     }
                     item.classList.add('menu-open');
@@ -106,7 +106,7 @@ class StoriesContextMenu {
     init() {
         const managers = rootScope.managers;
         const getSelectedIds = () => {
-            if (this.selection && this.selection.isSelecting) {
+            if(this.selection && this.selection.isSelecting) {
                 return this.selection.getSelectedStoryIds(this.peerId);
             }
             return [this.storyItem.id];
@@ -129,8 +129,8 @@ class StoriesContextMenu {
                 icon: 'pin',
                 text: 'ChatList.Context.Pin',
                 onClick: () => managers.appStoriesManager.togglePinnedToTop(this.peerId, [this.storyItem.id], true).catch((err) => {
-                    if (err.type === 'STORY_ID_TOO_MANY') {
-                        toastNew({ langPackKey: 'StoriesPinLimit', langPackArguments: [+err.message] });
+                    if(err.type === 'STORY_ID_TOO_MANY') {
+                        toastNew({langPackKey: 'StoriesPinLimit', langPackArguments: [+err.message]});
                     }
                 }),
                 verify: () => { var _a; return !this.state.albumId && this.state.pinned && ((_a = this.storyItem) === null || _a === void 0 ? void 0 : _a.pinnedIndex) === undefined && managers.appStoriesManager.hasRights(this.peerId, this.storyItem.id, 'pin'); }
@@ -168,7 +168,7 @@ class StoriesContextMenu {
                                     [wasChecked ? 'deleteStories' : 'addStories']: selectedIds
                                 }).catch(() => {
                                     checkboxField.checked = wasChecked;
-                                    toastNew({ langPackKey: 'Error.AnError' });
+                                    toastNew({langPackKey: 'Error.AnError'});
                                 });
                             },
                             checkboxField,
@@ -176,7 +176,7 @@ class StoriesContextMenu {
                             keepOpen: true
                         };
                     });
-                    return ButtonMenuSync({ buttons, listenerSetter: this.listenerSetter });
+                    return ButtonMenuSync({buttons, listenerSetter: this.listenerSetter});
                 })
             }), {
                 icon: 'crossround',
@@ -184,12 +184,12 @@ class StoriesContextMenu {
                 onClick: () => {
                     const albumId = this.state.albumId;
                     const storyIds = getSelectedIds();
-                    if (this.selection.isSelecting)
+                    if(this.selection.isSelecting)
                         this.selection.cancelSelection();
-                    rootScope.managers.appStoriesManager.updateAlbum(this.peerId, albumId, { deleteStories: storyIds }).then(() => {
-                        toastNew({ langPackKey: 'Stories.Albums.Removed', langPackArguments: [storyIds.length] });
+                    rootScope.managers.appStoriesManager.updateAlbum(this.peerId, albumId, {deleteStories: storyIds}).then(() => {
+                        toastNew({langPackKey: 'Stories.Albums.Removed', langPackArguments: [storyIds.length]});
                     }).catch(() => {
-                        toastNew({ langPackKey: 'Error.AnError' });
+                        toastNew({langPackKey: 'Error.AnError'});
                     });
                 },
                 verify: () => this.state.albumId !== undefined && hasRightsOnSelected('edit')
@@ -199,7 +199,7 @@ class StoriesContextMenu {
                 onClick: () => __awaiter(this, void 0, void 0, function* () {
                     const username = yield rootScope.managers.appPeersManager.getPeerUsername(this.peerId);
                     copyTextToClipboard(`https://t.me/${username}/s/${this.storyItem.id}`);
-                    toastNew({ langPackKey: 'LinkCopied' });
+                    toastNew({langPackKey: 'LinkCopied'});
                 }),
                 verify: () => __awaiter(this, void 0, void 0, function* () {
                     const username = yield rootScope.managers.appPeersManager.getPeerUsername(this.peerId);
@@ -215,14 +215,14 @@ class StoriesContextMenu {
                         onSend: (toPeerId) => __awaiter(this, void 0, void 0, function* () {
                             toastNew({
                                 langPackKey: toPeerId === rootScope.myId ? 'StorySharedToSavedMessages' : 'StorySharedTo',
-                                langPackArguments: [yield wrapPeerTitle({ peerId: toPeerId })]
+                                langPackArguments: [yield wrapPeerTitle({peerId: toPeerId})]
                             });
                         })
                     });
                 }),
                 verify: () => __awaiter(this, void 0, void 0, function* () {
                     const username = yield rootScope.managers.appPeersManager.getPeerUsername(this.peerId);
-                    if (!username)
+                    if(!username)
                         return false;
                     const story = this.storyItem;
                     return !!story.pFlags.public && (!story.pFlags.noforwards || !!username);
@@ -231,11 +231,11 @@ class StoriesContextMenu {
                 icon: 'eyecross_outline',
                 text: 'Stories.StealthMode.View',
                 onClick: () => {
-                    const { peerId } = this;
+                    const {peerId} = this;
                     const id = this.storyItem.id;
                     showStoriesStealthModePopup({
                         onActivate: () => {
-                            createStoriesViewerWithPeer({ peerId, id });
+                            createStoriesViewerWithPeer({peerId, id});
                         }
                     });
                 },
@@ -257,7 +257,7 @@ class StoriesContextMenu {
                 onClick: () => this.selection.onDeleteStoriesClick([this.storyItem.id], this.peerId),
                 verify: () => managers.appStoriesManager.hasRights(this.peerId, this.storyItem.id, 'delete')
             }];
-        this.element = ButtonMenuSync({ buttons: this.buttons, listenerSetter: this.listenerSetter });
+        this.element = ButtonMenuSync({buttons: this.buttons, listenerSetter: this.listenerSetter});
         this.element.classList.add('search-contextmenu', 'contextmenu');
         getOverlayRoot().append(this.element);
         this.buttons.forEach((button) => { var _a; return (_a = button.onOpen) === null || _a === void 0 ? void 0 : _a.call(button); });
@@ -274,10 +274,10 @@ function openCreateAlbumPopup(peerId) {
             yield confirmationPopup({
                 titleLangKey: 'Stories.Albums.CreateTitle',
                 inputField,
-                button: { langKey: 'Create' }
+                button: {langKey: 'Create'}
             });
         }
-        catch (e) {
+        catch(e) {
             return;
         }
         const album = yield rootScope.managers.appStoriesManager.createAlbum(peerId, inputField.value);
@@ -291,14 +291,14 @@ function StoriesAlbums(props) {
     const handleChange = (value) => {
         var _a;
         const albumId = Number(value);
-        if (albumId === ADD_ALBUM_ID) {
+        if(albumId === ADD_ALBUM_ID) {
             openCreateAlbumPopup(props.peerId).then((albumId) => {
-                if (albumId !== undefined)
+                if(albumId !== undefined)
                     props.onAlbumChange(albumId);
             });
             return false;
         }
-        if ((_a = props.selection) === null || _a === void 0 ? void 0 : _a.isSelecting)
+        if((_a = props.selection) === null || _a === void 0 ? void 0 : _a.isSelecting)
             props.selection.cancelSelection();
         props.onAlbumChange(albumId === ALL_ALBUMS_ID ? undefined : albumId);
     };
@@ -306,10 +306,10 @@ function StoriesAlbums(props) {
       <ChipTabs class="search-super-content-stories-albums" value={chosenAlbumId().toString()} onChange={handleChange} view="surface" center needIntersectionObserver contextMenuButtons={(id_) => __awaiter(this, void 0, void 0, function* () {
             var _a;
             const id = Number(id_);
-            if (id === ALL_ALBUMS_ID || id === ADD_ALBUM_ID)
+            if(id === ALL_ALBUMS_ID || id === ADD_ALBUM_ID)
                 return [];
             const album = (_a = stories.peer.albums) === null || _a === void 0 ? void 0 : _a.find((a) => a.album_id === id);
-            if (!album)
+            if(!album)
                 return [];
             return [
                 {
@@ -318,7 +318,7 @@ function StoriesAlbums(props) {
                     onClick: () => __awaiter(this, void 0, void 0, function* () {
                         const username = yield rootScope.managers.appPeersManager.getPeerUsername(props.peerId);
                         copyTextToClipboard(`https://t.me/${username}/a/${id}`);
-                        toastNew({ langPackKey: 'LinkCopied' });
+                        toastNew({langPackKey: 'LinkCopied'});
                     }),
                     verify: () => __awaiter(this, void 0, void 0, function* () {
                         const username = yield rootScope.managers.appPeersManager.getPeerUsername(props.peerId);
@@ -346,16 +346,16 @@ function StoriesAlbums(props) {
                             yield confirmationPopup({
                                 titleLangKey: 'Stories.Albums.RenameTitle',
                                 inputField,
-                                button: { langKey: 'Edit' }
+                                button: {langKey: 'Edit'}
                             });
                         }
-                        catch (e) {
+                        catch(e) {
                             return;
                         }
-                        if (inputField.value === album.title)
+                        if(inputField.value === album.title)
                             return;
-                        rootScope.managers.appStoriesManager.updateAlbum(props.peerId, id, { title: inputField.value }).catch(() => {
-                            toastNew({ langPackKey: 'Error.AnError' });
+                        rootScope.managers.appStoriesManager.updateAlbum(props.peerId, id, {title: inputField.value}).catch(() => {
+                            toastNew({langPackKey: 'Error.AnError'});
                         });
                     })
                 },
@@ -369,14 +369,14 @@ function StoriesAlbums(props) {
                             yield confirmationPopup({
                                 titleLangKey: 'Stories.Albums.Delete',
                                 descriptionLangKey: 'Stories.Albums.DeleteConfirm',
-                                button: { langKey: 'Delete', isDanger: true }
+                                button: {langKey: 'Delete', isDanger: true}
                             });
                         }
-                        catch (e) {
+                        catch(e) {
                             return;
                         }
                         rootScope.managers.appStoriesManager.deleteAlbum(props.peerId, id).catch(() => {
-                            toastNew({ langPackKey: 'Error.AnError' });
+                            toastNew({langPackKey: 'Error.AnError'});
                         });
                     })
                 }
@@ -403,21 +403,21 @@ function StoriesAlbums(props) {
 }
 function openAddToAlbumPopup(peerId, albumId) {
     return __awaiter(this, void 0, void 0, function* () {
-        const popup = PopupElement.createPopup(PopupChooseStory, { peerId, albumId });
+        const popup = PopupElement.createPopup(PopupChooseStory, {peerId, albumId});
         popup.show();
         const result = yield new Promise((resolve) => {
             popup.addEventListener('finish', resolve);
         });
-        if (!result)
+        if(!result)
             return;
-        const { added, removed } = result;
-        if (!added.length && !removed.length)
+        const {added, removed} = result;
+        if(!added.length && !removed.length)
             return;
         rootScope.managers.appStoriesManager.updateAlbum(peerId, albumId, {
             addStories: added.length ? added : undefined,
             deleteStories: removed.length ? removed : undefined
         }).catch(() => {
-            toastNew({ langPackKey: 'Error.AnError' });
+            toastNew({langPackKey: 'Error.AnError'});
         });
     });
 }
@@ -432,7 +432,7 @@ function StoriesGrid(props) {
     })(() => stories.ready);
     createEffect(() => {
         const id = viewerId();
-        if (!id) {
+        if(!id) {
             return;
         }
         const onExit = () => {
@@ -445,7 +445,7 @@ function StoriesGrid(props) {
         untrack(() => {
             const peer = stories.peer;
             const index = peer.stories.findIndex((story) => story.id === id);
-            actions.set({ peer, index });
+            actions.set({peer, index});
         });
         createStoriesViewer({
             onExit,
@@ -455,7 +455,7 @@ function StoriesGrid(props) {
     });
     const Item = (storyItem) => {
         var _a;
-        const { container, div, media, thumb } = wrapStoryMedia({
+        const {container, div, media, thumb} = wrapStoryMedia({
             peerId: stories.peer.peerId,
             storyItem: storyItem,
             forPreview: true,
@@ -479,19 +479,19 @@ function StoriesGrid(props) {
             const t = thumb();
             const m = media();
             const element = m || t;
-            if (!element) {
+            if(!element) {
                 return;
             }
             items.set(storyItem.id, element);
             onCleanup(() => {
                 items.delete(storyItem.id);
             });
-            if (stories.peer.stories.length === 1) {
+            if(stories.peer.stories.length === 1) {
                 const messageMedia = storyItem.media;
                 const media = messageMedia.photo || messageMedia.document;
                 const gotThumb = getMediaThumbIfNeeded({
                     photo: media,
-                    cacheContext: { type: 'x', url: '', downloaded: 0 },
+                    cacheContext: {type: 'x', url: '', downloaded: 0},
                     useBlur: true,
                     ignoreCache: true,
                     onlyStripped: true
@@ -509,22 +509,22 @@ function StoriesGrid(props) {
                     thumb.remove();
                 });
             }
-            if (element.parentElement && props.pinned && !stories.albumId && storyItem.pinnedIndex !== undefined) {
+            if(element.parentElement && props.pinned && !stories.albumId && storyItem.pinnedIndex !== undefined) {
                 icon !== null && icon !== void 0 ? icon : (icon = Icon('pin2', 'grid-item-pin'));
                 element.parentElement.append(icon);
             }
-            else if (icon) {
+            else if(icon) {
                 icon.remove();
             }
-            if (element.parentElement && props.archive && !storyItem.pFlags.pinned) {
+            if(element.parentElement && props.archive && !storyItem.pFlags.pinned) {
                 archiveIcon !== null && archiveIcon !== void 0 ? archiveIcon : (archiveIcon = Icon('hide', 'grid-item-archived'));
                 element.parentElement.append(archiveIcon);
             }
-            else if (archiveIcon) {
+            else if(archiveIcon) {
                 archiveIcon.remove();
             }
         });
-        if ((_a = props.selection) === null || _a === void 0 ? void 0 : _a.isSelecting) {
+        if((_a = props.selection) === null || _a === void 0 ? void 0 : _a.isSelecting) {
             props.selection.toggleElementCheckbox(div, true);
         }
         return container;
@@ -538,20 +538,20 @@ function StoriesGrid(props) {
     const slideKeyframes = (_element, removed) => {
         const dir = direction();
         const yOffset = scrollDiff ? ` translateY(${scrollDiff}px)` : '';
-        if (removed) {
+        if(removed) {
             // AnimationList reverses these for exit; Y offset compensates scroll change
             return [
-                { transform: `translateX(${-dir * 100}%)${yOffset}` },
-                { transform: `translateX(0)${yOffset}` }
+                {transform: `translateX(${-dir * 100}%)${yOffset}`},
+                {transform: `translateX(0)${yOffset}`}
             ];
         }
-        return [{ transform: `translateX(${dir * 100}%)` }, { transform: 'translateX(0)' }];
+        return [{transform: `translateX(${dir * 100}%)`}, {transform: 'translateX(0)'}];
     };
     const scrollPositions = new Map();
     let wrapperRef;
     const getScrollBase = () => {
         const searchSuper = wrapperRef === null || wrapperRef === void 0 ? void 0 : wrapperRef.closest('.search-super');
-        if (!searchSuper)
+        if(!searchSuper)
             return 0;
         // 0 for "my stories" tab
         return searchSuper.offsetTop === 0 ? 0 : searchSuper.offsetTop - 56;
@@ -568,29 +568,29 @@ function StoriesGrid(props) {
         const scrollBase = getScrollBase();
         const oldScrollTop = scrollable.scrollTop;
         const oldScroll = oldScrollTop - scrollBase;
-        if (oldScroll >= 0) {
+        if(oldScroll >= 0) {
             scrollPositions.set(stories.albumId, Math.max(0, oldScroll));
         }
-        if (dir)
+        if(dir)
             setDirection(dir);
         actions.setAlbumId(albumId);
         // restore scroll immediately (before paint) and compensate via keyframes Y offset
         const newScroll = (_d = scrollPositions.get(albumId)) !== null && _d !== void 0 ? _d : 0;
         const targetScrollTop = scrollBase + newScroll;
-        if (oldScroll >= 0) {
+        if(oldScroll >= 0) {
             scrollDiff = targetScrollTop - oldScrollTop;
             scrollable.scrollTop = targetScrollTop;
         }
         else {
             scrollDiff = 0;
             const searchSuper = wrapperRef === null || wrapperRef === void 0 ? void 0 : wrapperRef.closest('.search-super');
-            if (searchSuper) {
+            if(searchSuper) {
                 fastSmoothScroll({
                     element: searchSuper,
                     container: scrollable,
                     position: 'center',
                     axis: 'y',
-                    getElementPosition: ({ elementPosition }) => {
+                    getElementPosition: ({elementPosition}) => {
                         return elementPosition - 24;
                     }
                 });
@@ -617,7 +617,7 @@ function StoriesGrid(props) {
             </div>
           </Match>
           <Match when={true}>
-            <div class="grid" classList={{ two: stories.peer.stories.length === 2, one: stories.peer.stories.length === 1 }}>
+            <div class="grid" classList={{two: stories.peer.stories.length === 2, one: stories.peer.stories.length === 1}}>
               <For each={stories.peer.stories}>{Item}</For>
             </div>
           </Match>
@@ -625,7 +625,7 @@ function StoriesGrid(props) {
       </div>));
     });
     return (<div ref={wrapperRef} class="stories-album-wrapper">
-      <AnimationList animationOptions={{ duration: SLIDE_DURATION, easing: SLIDE_EASING }} keyframes={slideKeyframes} mode="replacement">
+      <AnimationList animationOptions={{duration: SLIDE_DURATION, easing: SLIDE_EASING}} keyframes={slideKeyframes} mode="replacement">
         {albumContent()}
       </AnimationList>
     </div>);
@@ -639,12 +639,12 @@ function StoriesSelectionToolbar(props) {
       <Show when={props.albumId !== undefined}>
         <ButtonTsx icon="crossround" class="search-super-selection-remove btn-icon" onClick={() => {
             const mids = props.selection.selectedMids.get(props.peerId);
-            if (mids === null || mids === void 0 ? void 0 : mids.size) {
+            if(mids === null || mids === void 0 ? void 0 : mids.size) {
                 const count = mids.size;
-                rootScope.managers.appStoriesManager.updateAlbum(props.peerId, props.albumId, { deleteStories: [...mids] }).then(() => {
-                    toastNew({ langPackKey: 'Stories.Albums.Removed', langPackArguments: [count] });
+                rootScope.managers.appStoriesManager.updateAlbum(props.peerId, props.albumId, {deleteStories: [...mids]}).then(() => {
+                    toastNew({langPackKey: 'Stories.Albums.Removed', langPackArguments: [count]});
                 }).catch(() => {
-                    toastNew({ langPackKey: 'Error.AnError' });
+                    toastNew({langPackKey: 'Error.AnError'});
                 });
             }
             props.selection.cancelSelection();
@@ -660,7 +660,7 @@ function StoriesSelectionToolbar(props) {
         <ButtonTsx icon="delete" class="search-super-selection-delete btn-icon danger" onClick={() => props.selection.onDeleteStoriesClick()}/>
       </Show>
     </div>);
-    if (props.mount) {
+    if(props.mount) {
         createEffect(() => {
             const selecting = props.selection.selecting();
             props.mount.classList.toggle('is-selecting', selecting);
@@ -668,7 +668,7 @@ function StoriesSelectionToolbar(props) {
         });
         return <Portal mount={props.mount}>{content}</Portal>;
     }
-    return (<div class="search-super-tabs-scrollable menu-horizontal-scrollable sticky is-single" classList={{ 'is-selecting': props.selection.selecting(), 'backwards': !props.selection.selecting() }}>
+    return (<div class="search-super-tabs-scrollable menu-horizontal-scrollable sticky is-single" classList={{'is-selecting': props.selection.selecting(), 'backwards': !props.selection.selecting()}}>
       {content}
     </div>);
 }
@@ -677,7 +677,7 @@ export function profileStoriesButtonMenu(props) {
             icon: 'archive',
             text: 'MyStories.ShowArchive',
             onClick: () => {
-                props.slider.createTab(AppMyStoriesTab).open(Object.assign(Object.assign({}, AppMyStoriesTab.getInitArgs()), { isArchive: true, chatId: props.peerId.isAnyChat() ? props.peerId.toChatId() : undefined }));
+                props.slider.createTab(AppMyStoriesTab).open(Object.assign(Object.assign({}, AppMyStoriesTab.getInitArgs()), {isArchive: true, chatId: props.peerId.isAnyChat() ? props.peerId.toChatId() : undefined}));
             },
             verify: () => {
                 var _a, _b;
@@ -691,7 +691,7 @@ export function profileStoriesButtonMenu(props) {
             onClick: () => __awaiter(this, void 0, void 0, function* () {
                 var _a;
                 const albumId = yield openCreateAlbumPopup(props.peerId);
-                if (albumId !== undefined)
+                if(albumId !== undefined)
                     (_a = props.onAlbumCreated) === null || _a === void 0 ? void 0 : _a.call(props, albumId);
             }),
             verify: () => {
@@ -715,7 +715,7 @@ export function StoriesProfileList(props) {
     createEffect(() => {
         var _a, _b, _c;
         const count = (_b = (_a = state.peer) === null || _a === void 0 ? void 0 : _a.count) !== null && _b !== void 0 ? _b : 0;
-        if (state.albumId === undefined) {
+        if(state.albumId === undefined) {
             (_c = props.onCountChange) === null || _c === void 0 ? void 0 : _c.call(props, count);
         }
     });
@@ -735,16 +735,16 @@ export function StoriesProfileList(props) {
         <StoriesGrid scrollable={props.scrollable} onReady={() => {
             var _a;
             new StoriesContextMenu(containerRef, selection, props.listenerSetter, state);
-            if (selection) {
+            if(selection) {
                 attachClickEvent(containerRef, (e) => {
-                    if (selection.isSelecting) {
+                    if(selection.isSelecting) {
                         const item = findUpClassName(e.target, 'search-super-item');
-                        if (!item)
+                        if(!item)
                             return;
                         cancelClickOrNextIfNotClick(e);
                         selection.toggleByElement(item);
                     }
-                }, { capture: true, passive: false, listenerSetter: props.listenerSetter });
+                }, {capture: true, passive: false, listenerSetter: props.listenerSetter});
             }
             (_a = props.onReady) === null || _a === void 0 ? void 0 : _a.call(props);
         }} peerId={props.peerId} selection={selection} pinned={props.pinned} archive={props.archive} onSetAlbumAnimated={(fn) => setAlbumAnimated = fn}/>
@@ -757,7 +757,7 @@ export function StoriesProfileList(props) {
         actions,
         selection,
         setAlbum: (albumId, skipAnimation = false) => {
-            if (!skipAnimation) {
+            if(!skipAnimation) {
                 setAlbumAnimated(albumId);
                 return;
             }

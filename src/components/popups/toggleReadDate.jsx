@@ -1,21 +1,21 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '.';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { DelimiterWithText } from '@components/chat/giveaway';
+import {DelimiterWithText} from '@components/chat/giveaway';
 import PopupPremium from '@components/popups/premium';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import liteMode from '@helpers/liteMode';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 import toggleDisability from '@helpers/dom/toggleDisability';
 export default class PopupToggleReadDate extends PopupElement {
     constructor(peerId, type) {
@@ -36,7 +36,7 @@ export default class PopupToggleReadDate extends PopupElement {
           <div class="popup-toggle-read-date-subtitle">{props.text}</div>
           <button ref={button} class={'btn-primary btn-color-primary popup-toggle-read-date-button' + (props.isPremium ? ' popup-gift-premium-confirm shimmer' : '')} onClick={() => {
                     const result = props.onClick();
-                    if (result instanceof Promise) {
+                    if(result instanceof Promise) {
                         toggleDisability(button, true);
                     }
                 }}>
@@ -51,9 +51,9 @@ export default class PopupToggleReadDate extends PopupElement {
                 lockedText: 'PremiumLastSeenText1Locked',
                 buttonText1: 'PremiumLastSeenButton1',
                 onClick: () => __awaiter(this, void 0, void 0, function* () {
-                    yield this.managers.appPrivacyManager.setPrivacy('inputPrivacyKeyStatusTimestamp', [{ _: 'inputPrivacyValueAllowAll' }]);
+                    yield this.managers.appPrivacyManager.setPrivacy('inputPrivacyKeyStatusTimestamp', [{_: 'inputPrivacyValueAllowAll'}]);
                     this.hide();
-                    toastNew({ langPackKey: 'PremiumLastSeenSet' });
+                    toastNew({langPackKey: 'PremiumLastSeenSet'});
                 }),
                 title2: 'PremiumLastSeenHeader2',
                 text2: 'PremiumLastSeenText2',
@@ -68,10 +68,10 @@ export default class PopupToggleReadDate extends PopupElement {
                     const globalPrivacy = yield this.managers.appPrivacyManager.getGlobalPrivacySettings();
                     yield this.managers.appPrivacyManager.setGlobalPrivacySettings({
                         _: 'globalPrivacySettings',
-                        pFlags: Object.assign(Object.assign({}, globalPrivacy.pFlags), { hide_read_marks: undefined })
+                        pFlags: Object.assign(Object.assign({}, globalPrivacy.pFlags), {hide_read_marks: undefined})
                     });
                     this.hide();
-                    toastNew({ langPackKey: 'PremiumReadSet' });
+                    toastNew({langPackKey: 'PremiumReadSet'});
                 }),
                 title2: 'PremiumReadHeader2',
                 text2: 'PremiumReadText2',
@@ -96,7 +96,7 @@ export default class PopupToggleReadDate extends PopupElement {
     construct() {
         return __awaiter(this, void 0, void 0, function* () {
             const [titles, isPremiumPurchaseBlocked, stickerContainer] = yield Promise.all([
-                Promise.all(new Array(2).fill(0).map(() => wrapPeerTitle({ peerId: this.peerId, onlyFirstName: true }))),
+                Promise.all(new Array(2).fill(0).map(() => wrapPeerTitle({peerId: this.peerId, onlyFirstName: true}))),
                 apiManagerProxy.isPremiumPurchaseBlocked(),
                 wrapLocalSticker({
                     width: 86,
@@ -105,7 +105,7 @@ export default class PopupToggleReadDate extends PopupElement {
                     middleware: this.middlewareHelper.get(),
                     loop: false,
                     autoplay: liteMode.isAvailable('stickers_chat')
-                }).then((_a) => __awaiter(this, [_a], void 0, function* ({ container, promise }) {
+                }).then((_a) => __awaiter(this, [_a], void 0, function* ({container, promise}) {
                     yield promise;
                     return container;
                 }))

@@ -1,13 +1,13 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
@@ -15,14 +15,14 @@ import eachMinute from '@helpers/eachMinute';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import themeController from '@helpers/themeController';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
-import { getIconContent } from '@components/icon';
+import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
-import { GENERAL_DISTANCE_UNITS, GENERAL_TEXT_SIZE_MAX, GENERAL_TEXT_SIZE_MIN, GENERAL_THEME_VARIANTS, GENERAL_TIME_FORMATS, formatTimePreview, getAccentCircleStyle, getAccentPickerState, getLiteModeStatusKey, getTextSizeProgress } from '@components/vueTabs/generalSettingsModel';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {GENERAL_DISTANCE_UNITS, GENERAL_TEXT_SIZE_MAX, GENERAL_TEXT_SIZE_MIN, GENERAL_THEME_VARIANTS, GENERAL_TIME_FORMATS, formatTimePreview, getAccentCircleStyle, getAccentPickerState, getLiteModeStatusKey, getTextSizeProgress} from '@components/vueTabs/generalSettingsModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    openChatBackground: { type: Function, required: true },
-    openPowerSaving: { type: Function, required: true }
+    tab: {type: Object, required: true},
+    openChatBackground: {type: Function, required: true},
+    openPowerSaving: {type: Function, required: true}
 });
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -42,7 +42,7 @@ function readThemeState() {
         baseTheme: themeController.getBaseThemeForName(theme.name)
     };
 }
-settingsAdapter.subscribe(({ settings: nextSettings }) => {
+settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
 }, lifecycle);
 i18nAdapter.subscribe(() => {
@@ -64,7 +64,7 @@ const currentThemeState = computed(() => {
     themeVersion.value;
     return readThemeState();
 });
-const accentState = computed(() => getAccentPickerState({ id: currentThemeState.value.id }, currentThemeState.value.baseTheme));
+const accentState = computed(() => getAccentPickerState({id: currentThemeState.value.id}, currentThemeState.value.baseTheme));
 const isTinted = computed(() => {
     themeVersion.value;
     return themeController.getResolvedThemeName() === 'tinted';
@@ -115,7 +115,7 @@ function applyTheme(theme) {
 function centerAccentSelection() {
     const container = accentPickerHost.value;
     const active = container === null || container === void 0 ? void 0 : container.querySelector('.accent-circle--active');
-    if (!container || !active) {
+    if(!container || !active) {
         return;
     }
     fastSmoothScroll({
@@ -130,7 +130,8 @@ onMounted(() => {
         now.value = new Date();
     });
     void ChatBackgroundStore.preloadWallPapers(rootScope.managers, appDownloadManager);
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'")

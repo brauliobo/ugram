@@ -1,74 +1,74 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createMemo, createSignal, Index, Match, onMount, Show, Switch } from 'solid-js';
+import {createMemo, createSignal, Index, Match, onMount, Show, Switch} from 'solid-js';
 import PopupElement from '.';
-import { i18n } from '@lib/langPack';
-import { StarsStar } from '@components/popups/stars';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {i18n} from '@lib/langPack';
+import {StarsStar} from '@components/popups/stars';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import Button from '@components/buttonTsx';
-import { formatDate, formatFullSentTime } from '@helpers/date';
+import {formatDate, formatFullSentTime} from '@helpers/date';
 import appImManager from '@lib/appImManager';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import PopupSendGift from '@components/popups/sendGift';
-import Table, { TableButton, TableButtonWithTooltip, TablePeer } from '@components/table';
-import { NULL_PEER_ID, STARS_CURRENCY, TON_CURRENCY } from '@appManagers/constants';
+import Table, {TableButton, TableButtonWithTooltip, TablePeer} from '@components/table';
+import {NULL_PEER_ID, STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
-import { toastNew } from '@components/toast';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import { StarGiftBackdrop } from '@components/stargifts/stargiftBackdrop';
-import { ButtonMenuToggleTsx } from '@components/buttonMenuToggleTsx';
-import { copyTextToClipboard } from '@helpers/clipboard';
-import { showSharingPicker2Popup } from '@components/popups/pickUser';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {toastNew} from '@components/toast';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {StarGiftBackdrop} from '@components/stargifts/stargiftBackdrop';
+import {ButtonMenuToggleTsx} from '@components/buttonMenuToggleTsx';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {showSharingPicker2Popup} from '@components/popups/pickUser';
+import {I18nTsx} from '@helpers/solid/i18n';
 import tsNow from '@helpers/tsNow';
-import { useAppState } from '@stores/appState';
+import {useAppState} from '@stores/appState';
 import transferStarGift from '@components/popups/transferStarGift';
 import safeAssign from '@helpers/object/safeAssign';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import PopupBuyResaleGift from '@components/popups/buyResaleGift';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 import PopupSellStarGift from '@components/popups/sellStarGift';
-import { inputStarGiftEquals } from '@appManagers/utils/gifts/inputStarGiftEquals';
+import {inputStarGiftEquals} from '@appManagers/utils/gifts/inputStarGiftEquals';
 import confirmationPopup from '@components/confirmationPopup';
-import { getCollectibleName } from '@appManagers/utils/gifts/getCollectibleName';
-import { updateStarGift } from '@appManagers/utils/gifts/updateStarGift';
+import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
+import {updateStarGift} from '@appManagers/utils/gifts/updateStarGift';
 import wrapMessageEntities from '@lib/richTextProcessor/wrapMessageEntities';
 import PopupStarGiftValue from '@components/popups/starGiftValue';
 import Icon from '@components/icon';
 import PopupStarGiftWear from '@components/popups/starGiftWear';
-import { setQuizHint } from '@components/quizHint';
+import {setQuizHint} from '@components/quizHint';
 import createStarGiftUpgradePopup from '@components/popups/starGiftUpgrade';
 import classNames from '@helpers/string/classNames';
 import PopupPayment from '@components/popups/payment';
-import { rgbIntToHex } from '@helpers/color';
+import {rgbIntToHex} from '@helpers/color';
 import wrapSticker from '@components/wrappers/sticker';
 import createMiddleware from '@helpers/solid/createMiddleware';
-import { SimpleAnimation } from '@helpers/solid/animations';
+import {SimpleAnimation} from '@helpers/solid/animations';
 import BezierEasing from '@vendor/bezierEasing';
-import { AnimatedSuper } from '@components/animatedSuper';
-import { ConfettiContainer } from '@components/confetti';
-import { PreloaderTsx } from '@components/putPreloader';
-import { showCreateStarGiftOfferPopup } from '@components/popups/createStarGiftOffer';
-import { getCanManagePeerGifts } from '@components/stargifts/canManageGifts';
+import {AnimatedSuper} from '@components/animatedSuper';
+import {ConfettiContainer} from '@components/confetti';
+import {PreloaderTsx} from '@components/putPreloader';
+import {showCreateStarGiftOfferPopup} from '@components/popups/createStarGiftOffer';
+import {getCanManagePeerGifts} from '@components/stargifts/canManageGifts';
 function AttributeTableButton(props) {
-    if (props.rarity._ !== 'starGiftAttributeRarity') {
+    if(props.rarity._ !== 'starGiftAttributeRarity') {
         const map = {
-            'starGiftAttributeRarityUncommon': { langKey: 'StarGiftRarityUncommon', color: 'green' },
-            'starGiftAttributeRarityRare': { langKey: 'StarGiftRarityRare', color: 'blue' },
-            'starGiftAttributeRarityEpic': { langKey: 'StarGiftRarityEpic', color: 'violet' },
-            'starGiftAttributeRarityLegendary': { langKey: 'StarGiftRarityLegendary', color: 'gold' }
+            'starGiftAttributeRarityUncommon': {langKey: 'StarGiftRarityUncommon', color: 'green'},
+            'starGiftAttributeRarityRare': {langKey: 'StarGiftRarityRare', color: 'blue'},
+            'starGiftAttributeRarityEpic': {langKey: 'StarGiftRarityEpic', color: 'violet'},
+            'starGiftAttributeRarityLegendary': {langKey: 'StarGiftRarityLegendary', color: 'gold'}
         };
         return (<TableButtonWithTooltip class={`rarity rarity-${map[props.rarity._].color} disable-hover`}>
         {i18n(map[props.rarity._].langKey)}
@@ -87,13 +87,13 @@ export function AttributeValue(props) {
     </div>);
 }
 const attributeValueKeyFrames = (element, removed) => [
-    { opacity: 0, transform: `translateY(${removed ? '-14px' : '14px'}) scaleY(0.5)` },
-    { opacity: 1, transform: 'translateY(0)' }
+    {opacity: 0, transform: `translateY(${removed ? '-14px' : '14px'}) scaleY(0.5)`},
+    {opacity: 1, transform: 'translateY(0)'}
 ];
 const attributeIntervalEasing = BezierEasing(0.5, 0, 1, 1);
 function calculateEasedIntervals(count, duration) {
     const intervals = [];
-    for (let i = 0; i < count; i++) {
+    for(let i = 0; i < count; i++) {
         const t0 = i / count;
         const t1 = (i + 1) / count;
         const interval = (attributeIntervalEasing(t1) - attributeIntervalEasing(t0)) * duration;
@@ -104,7 +104,7 @@ function calculateEasedIntervals(count, duration) {
 function AnimatedAttributeValue(props) {
     const [position, setPosition] = createSignal(0);
     const items = [];
-    while (items.length < props.count - 1) {
+    while(items.length < props.count - 1) {
         const left = props.count - 1 - items.length;
         items.push(...props.items.slice(0, left));
     }
@@ -116,7 +116,7 @@ function AnimatedAttributeValue(props) {
                 var _a;
                 const nextIndex = index + 1;
                 setPosition(nextIndex);
-                if (nextIndex < items.length - 1) {
+                if(nextIndex < items.length - 1) {
                     scheduleNext(nextIndex);
                 }
                 else {
@@ -126,12 +126,12 @@ function AnimatedAttributeValue(props) {
         }
         function scheduleRandom() {
             let randomIndex = Math.floor(Math.random() * items.length);
-            if (position() === randomIndex) {
+            if(position() === randomIndex) {
                 randomIndex = (randomIndex + 1) % items.length;
             }
             setPosition(randomIndex);
             setTimeout(() => {
-                if (props.started) {
+                if(props.started) {
                     scheduleNext(0);
                 }
                 else {
@@ -139,7 +139,7 @@ function AnimatedAttributeValue(props) {
                 }
             }, 150);
         }
-        if (props.started) {
+        if(props.started) {
             scheduleNext(0);
         }
         else {
@@ -164,13 +164,13 @@ function UpgradeAnimation(props) {
     const MODELS_DURATION = 2000;
     const BACKDROPS_DURATION = 700;
     const models = [];
-    while (models.length < MODELS_COUNT - 1) {
+    while(models.length < MODELS_COUNT - 1) {
         const left = MODELS_COUNT - 1 - models.length;
         models.push(...props.preview.models.slice(0, left));
     }
     models.push(props.actualModel);
     const backdrops = [];
-    while (backdrops.length < BACKDROPS_COUNT - 1) {
+    while(backdrops.length < BACKDROPS_COUNT - 1) {
         const left = BACKDROPS_COUNT - 1 - backdrops.length;
         backdrops.push(...props.preview.backdrops.slice(0, left));
     }
@@ -200,7 +200,7 @@ function UpgradeAnimation(props) {
             const div = document.createElement('div');
             const isLast = idx === models.length - 1;
             div.classList.add('popup-star-gift-info-upgrade-model');
-            if (isLast) {
+            if(isLast) {
                 div.classList.add('last');
             }
             modelsContainer.appendChild(div);
@@ -212,8 +212,8 @@ function UpgradeAnimation(props) {
                 play: false,
                 needFadeIn: false,
                 middleware: middleware.get()
-            }).then(({ render }) => render).then((player) => {
-                if (isLast) {
+            }).then(({render}) => render).then((player) => {
+                if(isLast) {
                     lastPlayer = player;
                 }
             });
@@ -227,8 +227,8 @@ function UpgradeAnimation(props) {
         const containerCenter = containerWidth / 2;
         const modelDivs = Array.from(modelsContainer.children);
         const animation = modelsContainer.animate([
-            { transform: `translateX(${startOffset}px)` },
-            { transform: `translateX(${endOffset}px)` }
+            {transform: `translateX(${startOffset}px)`},
+            {transform: `translateX(${endOffset}px)`}
         ], {
             duration: MODELS_DURATION,
             easing: 'cubic-bezier(1.00,1.00,0.35,1.00)',
@@ -239,7 +239,7 @@ function UpgradeAnimation(props) {
         let finishing = false;
         const updateModels = () => {
             const containerRect = modelsContainer.parentElement.getBoundingClientRect();
-            for (const div of modelDivs) {
+            for(const div of modelDivs) {
                 const rect = div.getBoundingClientRect();
                 const modelCenter = rect.left + rect.width / 2 - containerRect.left;
                 const distFromCenter = Math.abs(modelCenter - containerCenter);
@@ -247,12 +247,12 @@ function UpgradeAnimation(props) {
                 const scaleY = 1 - t * 0.2;
                 const scaleX = 1 - t * 0.5;
                 div.style.transform = `scale(${scaleX}, ${scaleY})`;
-                if (!finishing) {
+                if(!finishing) {
                     const opacity = 1 - t * 0.5;
                     div.style.opacity = `${opacity}`;
                 }
             }
-            if (animation.playState === 'running') {
+            if(animation.playState === 'running') {
                 rafId = requestAnimationFrame(updateModels);
             }
         };
@@ -263,7 +263,7 @@ function UpgradeAnimation(props) {
             finishing = true;
             lastPlayer.playOrRestart();
             lastPlayer.addEventListener('enterFrame', (frameNo) => {
-                if (frameNo === lastPlayer.maxFrame) {
+                if(frameNo === lastPlayer.maxFrame) {
                     lastPlayer.stop(false);
                     middleware.destroy();
                     props.onComplete();
@@ -271,11 +271,11 @@ function UpgradeAnimation(props) {
             });
         }, MODELS_DURATION - 500);
         setTimeout(() => {
-            props.confetti.create({ mode: 'poppers' });
+            props.confetti.create({mode: 'poppers'});
         }, MODELS_DURATION - 750);
         setTimeout(() => backdropEl.animate([
-            { backgroundPosition: '0% 0%' },
-            { backgroundPosition: '100% 0%' }
+            {backgroundPosition: '0% 0%'},
+            {backgroundPosition: '100% 0%'}
         ], {
             duration: BACKDROPS_DURATION,
             easing: 'linear',
@@ -294,7 +294,7 @@ function UpgradeAnimation(props) {
         <Show when={loading()}>
           <PreloaderTsx />
         </Show>
-        <div ref={modelsContainer} class="popup-star-gift-info-upgrade-models" style={{ display: loading() ? 'none' : undefined }}/>
+        <div ref={modelsContainer} class="popup-star-gift-info-upgrade-models" style={{display: loading() ? 'none' : undefined}}/>
       </div>
     </>);
 }
@@ -305,9 +305,9 @@ function AnimatedCollectibleNumber(props) {
         const digitCount = targetStr.length;
         // ! cant use AnimatedCounter because of the comma separator
         const digitAnimators = [];
-        for (let i = 0; i < digitCount; i++) {
+        for(let i = 0; i < digitCount; i++) {
             const posFromRight = digitCount - i;
-            if (posFromRight < digitCount && posFromRight % 3 === 0) {
+            if(posFromRight < digitCount && posFromRight % 3 === 0) {
                 const comma = document.createElement('div');
                 comma.className = 'animated-counter-decimal';
                 comma.textContent = ',';
@@ -317,33 +317,33 @@ function AnimatedCollectibleNumber(props) {
             item.className = 'animated-counter-decimal';
             const placeholder = document.createElement('div');
             placeholder.className = 'animated-counter-decimal-placeholder';
-            const animator = new AnimatedSuper({ duration: 100 });
+            const animator = new AnimatedSuper({duration: 100});
             animator.container.className = 'animated-counter-decimal-wrapper';
             item.append(placeholder, animator.container);
             containerRef.appendChild(item);
-            digitAnimators.push({ animator, placeholder });
+            digitAnimators.push({animator, placeholder});
         }
         const getRandomDigit = () => Math.floor(Math.random() * 10);
         const setDigits = (lockedFromLeft, animate) => {
-            for (let i = 0; i < digitCount; i++) {
-                const { animator, placeholder } = digitAnimators[i];
+            for(let i = 0; i < digitCount; i++) {
+                const {animator, placeholder} = digitAnimators[i];
                 let newDigit;
-                if (i < lockedFromLeft) {
+                if(i < lockedFromLeft) {
                     newDigit = parseInt(targetStr[i]);
                 }
                 else {
                     newDigit = getRandomDigit();
-                    if (i === 0 && newDigit === 0)
+                    if(i === 0 && newDigit === 0)
                         newDigit = 1;
                 }
                 const previousDigit = animator.rows[Object.keys(animator.rows)[0]] ?
                     parseInt(Object.keys(animator.rows)[0]) : -1;
                 const row = animator.getRow(newDigit, animate);
                 row.textContent = placeholder.textContent = String(newDigit);
-                if (animate && previousDigit !== newDigit) {
+                if(animate && previousDigit !== newDigit) {
                     animator.animate(newDigit, previousDigit, newDigit > previousDigit, true);
                 }
-                else if (!animate) {
+                else if(!animate) {
                     animator.setNewRow(newDigit);
                 }
             }
@@ -358,7 +358,7 @@ function AnimatedCollectibleNumber(props) {
                 updateCount++;
                 const progress = updateCount / totalUpdates;
                 const lockedDigits = Math.min(digitCount, Math.floor(progress * (digitCount + 1)));
-                if (updateCount >= totalUpdates) {
+                if(updateCount >= totalUpdates) {
                     setDigits(digitCount, true);
                 }
                 else {
@@ -370,7 +370,7 @@ function AnimatedCollectibleNumber(props) {
         function scheduleRandom() {
             setTimeout(() => {
                 setDigits(0, true);
-                if (props.started) {
+                if(props.started) {
                     scheduleNext();
                 }
                 else {
@@ -378,7 +378,7 @@ function AnimatedCollectibleNumber(props) {
                 }
             }, 150);
         }
-        if (props.started) {
+        if(props.started) {
             scheduleNext();
         }
         else {
@@ -405,7 +405,7 @@ export default class PopupStarGiftInfo extends PopupElement {
         this.construct();
     }
     _construct(props) {
-        const { saved, raw: gift, ownerId, sticker, isIncoming, isConverted, collectibleAttributes } = this.gift;
+        const {saved, raw: gift, ownerId, sticker, isIncoming, isConverted, collectibleAttributes} = this.gift;
         const isUnavailable = !saved && gift.availability_remains === 0;
         const fromId = saved ? getPeerId(saved.from_id) : NULL_PEER_ID;
         const date = saved ? new Date(saved.date * 1000) : null;
@@ -413,8 +413,8 @@ export default class PopupStarGiftInfo extends PopupElement {
         const lastSaleDate = gift.last_sale_date ? (new Date(gift.last_sale_date * 1000)) : null;
         const starsValue = gift.stars;
         let input = this.gift.input;
-        if (!input && gift._ === 'starGiftUnique') {
-            input = { _: 'inputSavedStarGiftSlug', slug: gift.slug };
+        if(!input && gift._ === 'starGiftUnique') {
+            input = {_: 'inputSavedStarGiftSlug', slug: gift.slug};
         }
         const ownerPeerId = this.gift.ownerId;
         const isEditableUniqueGift = gift._ === 'starGiftUnique' && ownerPeerId !== undefined && props.canManageGifts;
@@ -427,15 +427,15 @@ export default class PopupStarGiftInfo extends PopupElement {
         const [upgradeAnimationStarted, setUpgradeAnimationStarted] = createSignal(false);
         const [upgradeAnimationComplete, setUpgradeAnimationComplete] = createSignal(!this.upgradeAnimation);
         this.listenerSetter.add(rootScope)('star_gift_update', (event) => {
-            if (inputStarGiftEquals(this.gift, event.input)) {
-                if (event.resalePrice) {
+            if(inputStarGiftEquals(this.gift, event.input)) {
+                if(event.resalePrice) {
                     setIsListed(event.resalePrice.length > 0);
                     updateStarGift(this.gift, event);
                     setResellOnlyTon(this.gift.resellOnlyTon);
                     setResellPriceTon(this.gift.resellPriceTon);
                     setResellPriceStars(this.gift.resellPriceStars);
                 }
-                if (event.wearing !== undefined) {
+                if(event.wearing !== undefined) {
                     setIsWearing(event.wearing);
                     createSnackbar({
                         icon: event.wearing ? 'crown' : 'crownoff',
@@ -454,12 +454,12 @@ export default class PopupStarGiftInfo extends PopupElement {
         }));
         const openPeer = (peerId) => {
             var _a;
-            appImManager.setInnerPeer({ peerId });
+            appImManager.setInnerPeer({peerId});
             (_a = this.onClickAway) === null || _a === void 0 ? void 0 : _a.call(this);
             this.hide();
         };
         const handleAttributeClick = (attribute) => {
-            if (this.onAttributeClick) {
+            if(this.onAttributeClick) {
                 this.onAttributeClick(attribute);
                 return;
             }
@@ -473,20 +473,20 @@ export default class PopupStarGiftInfo extends PopupElement {
         };
         let loading = false;
         const toggleGiftHidden = () => {
-            if (loading)
+            if(loading)
                 return;
             loading = true;
             this.managers.appGiftsManager.toggleGiftHidden(input, !saved.pFlags.unsaved).then(() => {
                 this.hide();
             });
         };
-        if (this.canUpgrade) {
+        if(this.canUpgrade) {
             attachClickEvent(this.btnConfirm, () => createStarGiftUpgradePopup({
                 gift: this.gift,
                 descriptionForPeerId: this.gift.ownerId === rootScope.myId ? undefined : this.gift.ownerId
             }).then(() => this.hide()));
         }
-        else if (this.isResale) {
+        else if(this.isResale) {
             attachClickEvent(this.btnConfirm, () => {
                 var _a;
                 const recipientId = (_a = this.resaleRecipient) !== null && _a !== void 0 ? _a : rootScope.myId;
@@ -497,10 +497,10 @@ export default class PopupStarGiftInfo extends PopupElement {
                 const giftUnique = this.gift.raw;
                 popup.show();
                 popup.addEventListener('finish', (bought) => __awaiter(this, void 0, void 0, function* () {
-                    if (bought) {
+                    if(bought) {
                         this.hide();
                         const isSelf = recipientId === rootScope.myId;
-                        if (isSelf) {
+                        if(isSelf) {
                             toastNew({
                                 langPackKey: 'StarGiftResaleBoughtSelf',
                                 langPackArguments: [`${giftUnique.title} #${numberThousandSplitter(giftUnique.num, ',')}`]
@@ -509,7 +509,7 @@ export default class PopupStarGiftInfo extends PopupElement {
                         else {
                             toastNew({
                                 langPackKey: 'StarGiftResaleBoughtOther',
-                                langPackArguments: [yield wrapPeerTitle({ peerId: recipientId, onlyFirstName: true })]
+                                langPackArguments: [yield wrapPeerTitle({peerId: recipientId, onlyFirstName: true})]
                             });
                         }
                     }
@@ -522,14 +522,14 @@ export default class PopupStarGiftInfo extends PopupElement {
         const tableContent = createMemo(() => {
             var _a;
             const rows = [];
-            if (gift._ === 'starGiftUnique') {
-                if (gift.owner_id) {
+            if(gift._ === 'starGiftUnique') {
+                if(gift.owner_id) {
                     rows.push([
                         'StarGiftOwner',
                         <TablePeer peerId={getPeerId(gift.owner_id)} onClick={() => openPeer(getPeerId(gift.owner_id))}/>
                     ]);
                 }
-                else if (gift.owner_name) {
+                else if(gift.owner_name) {
                     rows.push([
                         'StarGiftOwner',
                         gift.owner_name
@@ -554,45 +554,45 @@ export default class PopupStarGiftInfo extends PopupElement {
                         numberThousandSplitter(gift.availability_total)
                     ])
                 ]);
-                if (props.value) {
+                if(props.value) {
                     rows.push([
                         'StarGiftValue',
                         <>
               ~{paymentsWrapCurrencyAmount(props.value.value, props.value.currency)}
               <TableButton text="StarGiftValueLearnMore" onClick={() => {
-                                PopupElement.createPopup(PopupStarGiftValue, { gift: this.gift, value: props.value }).show();
+                                PopupElement.createPopup(PopupStarGiftValue, {gift: this.gift, value: props.value}).show();
                             }}/>
             </>
                     ]);
                 }
                 return rows;
             }
-            if (fromId !== NULL_PEER_ID) {
+            if(fromId !== NULL_PEER_ID) {
                 rows.push([
                     'StarGiftFromShort',
                     <>
             <TablePeer peerId={fromId} onClick={() => openPeer(fromId)}/>
             <TableButton text="StarGiftSendInline" onClick={() => {
                             this.hide();
-                            PopupElement.createPopup(PopupSendGift, { peerId: fromId });
+                            PopupElement.createPopup(PopupSendGift, {peerId: fromId});
                         }}/>
           </>
                 ]);
             }
-            if (date) {
+            if(date) {
                 rows.push([
                     'StarGiftDate',
                     <span>{formatFullSentTime(date.getTime() / 1000 | 0)}</span>
                 ]);
             }
-            if (isUnavailable) {
-                if (firstSaleDate) {
+            if(isUnavailable) {
+                if(firstSaleDate) {
                     rows.push([
                         'StarGiftUnavailableFirstSale',
                         <span>{formatFullSentTime(firstSaleDate.getTime() / 1000 | 0)}</span>
                     ]);
                 }
-                if (lastSaleDate) {
+                if(lastSaleDate) {
                     rows.push([
                         'StarGiftUnavailableLastSale',
                         <span>{formatFullSentTime(lastSaleDate.getTime() / 1000 | 0)}</span>
@@ -613,12 +613,12 @@ export default class PopupStarGiftInfo extends PopupElement {
                                 .then(() => {
                                 this.hide();
                             }).catch(() => {
-                                toastNew({ langPackKey: 'Error.AnError' });
+                                toastNew({langPackKey: 'Error.AnError'});
                             });
                         }}/>)}
         </>
             ]);
-            if (gift.availability_total > 0) {
+            if(gift.availability_total > 0) {
                 rows.push([
                     'StarGiftAvailability',
                     i18n('StarGiftAvailabilityValue2', [
@@ -627,7 +627,7 @@ export default class PopupStarGiftInfo extends PopupElement {
                     ])
                 ]);
             }
-            if (gift._ === 'starGift' && (saved === null || saved === void 0 ? void 0 : saved.pFlags.can_upgrade)) {
+            if(gift._ === 'starGift' && (saved === null || saved === void 0 ? void 0 : saved.pFlags.can_upgrade)) {
                 rows.push([
                     'StarGiftStatus',
                     i18n('StarGiftStatusNonUnique')
@@ -637,14 +637,14 @@ export default class PopupStarGiftInfo extends PopupElement {
         });
         const [originalDetails, setOriginalDetails] = createSignal(collectibleAttributes === null || collectibleAttributes === void 0 ? void 0 : collectibleAttributes.original);
         const tableFooter = () => {
-            if (originalDetails()) {
+            if(originalDetails()) {
                 const wrapPeer = (peer) => {
                     const peerId = getPeerId(peer);
                     return (<PeerTitleTsx peerId={peerId} onlyFirstName onClick={() => openPeer(peerId)}/>);
                 };
                 let key;
                 const args = [];
-                if (collectibleAttributes.original.sender_id) {
+                if(collectibleAttributes.original.sender_id) {
                     key = collectibleAttributes.original.message ? 'StarGiftOriginalDetailsSenderComment' : 'StarGiftOriginalDetailsSender';
                     args.push(wrapPeer(collectibleAttributes.original.sender_id));
                 }
@@ -653,10 +653,10 @@ export default class PopupStarGiftInfo extends PopupElement {
                 }
                 args.push(wrapPeer(collectibleAttributes.original.recipient_id));
                 args.push(formatDate(new Date(collectibleAttributes.original.date * 1000)));
-                if (collectibleAttributes.original.message) {
+                if(collectibleAttributes.original.message) {
                     const span = document.createElement('span');
                     const wrapped = wrapMessageEntities(collectibleAttributes.original.message.text, collectibleAttributes.original.message.entities);
-                    span.append(wrapRichText(wrapped.message, { entities: wrapped.totalEntities }));
+                    span.append(wrapRichText(wrapped.message, {entities: wrapped.totalEntities}));
                     args.push(span);
                 }
                 return (<div class={classNames('popup-star-gift-info-original', (saved === null || saved === void 0 ? void 0 : saved.drop_original_details_stars) && 'has-delete')}>
@@ -669,7 +669,7 @@ export default class PopupStarGiftInfo extends PopupElement {
                                 }
                             });
                             popup.addEventListener('finish', (result) => {
-                                if (result === 'paid') {
+                                if(result === 'paid') {
                                     setOriginalDetails(undefined);
                                     delete collectibleAttributes.original;
                                 }
@@ -677,21 +677,21 @@ export default class PopupStarGiftInfo extends PopupElement {
                         })}/>)}
           </div>);
             }
-            if (saved === null || saved === void 0 ? void 0 : saved.message) {
-                return wrapRichText(saved.message.text, { entities: saved.message.entities });
+            if(saved === null || saved === void 0 ? void 0 : saved.message) {
+                return wrapRichText(saved.message.text, {entities: saved.message.entities});
             }
         };
         const handleShare = () => {
-            showSharingPicker2Popup().then(({ peerId, threadId, monoforumThreadId }) => {
-                rootScope.managers.appMessagesManager.sendText({ peerId, threadId, replyToMonoforumPeerId: monoforumThreadId, text: 'https://t.me/nft/' + gift.slug });
-                appImManager.setInnerPeer({ peerId, threadId, monoforumThreadId });
+            showSharingPicker2Popup().then(({peerId, threadId, monoforumThreadId}) => {
+                rootScope.managers.appMessagesManager.sendText({peerId, threadId, replyToMonoforumPeerId: monoforumThreadId, text: 'https://t.me/nft/' + gift.slug});
+                appImManager.setInnerPeer({peerId, threadId, monoforumThreadId});
                 this.hide();
             });
         };
         const handleSell = (...args_1) => __awaiter(this, [...args_1], void 0, function* (changePrice = false) {
-            if (!isEditableUniqueGift || !saved)
+            if(!isEditableUniqueGift || !saved)
                 return;
-            if (isListed() && !changePrice) {
+            if(isListed() && !changePrice) {
                 yield confirmationPopup({
                     titleLangKey: 'StarGiftUnlistTitle',
                     titleLangArgs: [getCollectibleName(gift)],
@@ -708,16 +708,16 @@ export default class PopupStarGiftInfo extends PopupElement {
                 return;
             }
             const now = tsNow(true);
-            if (saved.can_resell_at !== undefined && saved.can_resell_at > now) {
+            if(saved.can_resell_at !== undefined && saved.can_resell_at > now) {
                 toastNew({
                     langPackKey: 'StarGiftResaleCooldown',
                     langPackArguments: [wrapFormattedDuration(formatDuration(saved.can_resell_at - now, 2))]
                 });
                 return;
             }
-            const popup = PopupElement.createPopup(PopupSellStarGift, { gift: this.gift, allowUnlist: changePrice });
+            const popup = PopupElement.createPopup(PopupSellStarGift, {gift: this.gift, allowUnlist: changePrice});
             popup.addEventListener('finish', (result) => {
-                if (result !== 'cancel') {
+                if(result !== 'cancel') {
                     createSnackbar({
                         icon: result === 'list' ? 'tag_alt' : 'tag_alt_crossed',
                         textElement: i18n(result === 'list' ? 'StarGiftResaleListed' : 'StarGiftResaleRemoved', [getCollectibleName(gift)])
@@ -726,11 +726,11 @@ export default class PopupStarGiftInfo extends PopupElement {
             });
         });
         const createSnackbar = (params) => {
-            return setQuizHint(Object.assign({ class: 'popup-star-gift-info-snackbar', appendTo: this.container, from: 'bottom', duration: 5000 }, params));
+            return setQuizHint(Object.assign({class: 'popup-star-gift-info-snackbar', appendTo: this.container, from: 'bottom', duration: 5000}, params));
         };
         let stickerContainer;
         onMount(() => {
-            if (isEditableUniqueGift) {
+            if(isEditableUniqueGift) {
                 // ! preload options for resale floor price
                 this.managers.appGiftsManager.getStarGiftOptions().catch(() => { });
             }
@@ -749,7 +749,7 @@ export default class PopupStarGiftInfo extends PopupElement {
         <ConfettiContainer ref={confetti}/>
         <div class="popup-star-gift-info-header">
           {gift._ === 'starGiftUnique' && (<StarGiftBackdrop class="popup-star-gift-info-backdrop" backdrop={collectibleAttributes.backdrop} patternEmoji={collectibleAttributes.pattern.document}/>)}
-          <div class="popup-star-gift-info-sticker" classList={{ hide: !upgradeAnimationComplete() }} ref={stickerContainer}/>
+          <div class="popup-star-gift-info-sticker" classList={{hide: !upgradeAnimationComplete()}} ref={stickerContainer}/>
           {this.upgradeAnimation && !upgradeAnimationComplete() && (<UpgradeAnimation preview={this.upgradeAnimation} actualModel={collectibleAttributes.model} actualBackdrop={collectibleAttributes.backdrop} onReady={() => setUpgradeAnimationStarted(true)} onComplete={() => setUpgradeAnimationComplete(true)} confetti={confetti}/>)}
           {isListed() && (<button class="popup-star-gift-info-change-price" onClick={() => handleSell(true)}>
               {resellOnlyTon() ?
@@ -763,7 +763,7 @@ export default class PopupStarGiftInfo extends PopupElement {
                     text: (saved === null || saved === void 0 ? void 0 : saved.pFlags.pinned_to_top) ? 'StarGiftUnpin' : 'StarGiftPin',
                     verify: () => isEditableUniqueGift,
                     onClick: () => {
-                        if (ownerPeerId === undefined)
+                        if(ownerPeerId === undefined)
                             return;
                         this.managers.appGiftsManager.togglePinnedGift(input, ownerPeerId).then(() => {
                             this.hide();
@@ -795,7 +795,7 @@ export default class PopupStarGiftInfo extends PopupElement {
                     text: 'CopyLink',
                     onClick: () => {
                         copyTextToClipboard('https://t.me/nft/' + gift.slug);
-                        toastNew({ langPackKey: 'LinkCopied' });
+                        toastNew({langPackKey: 'LinkCopied'});
                     }
                 }
             ]}/>
@@ -835,28 +835,28 @@ export default class PopupStarGiftInfo extends PopupElement {
 
           {isEditableUniqueGift && (<div class="popup-star-gift-info-actions">
               <Button noRipple class="popup-star-gift-info-action" icon="gem_transfer" text="StarGiftTransfer" onClick={() => transferStarGift(this.gift).then((ok) => {
-                    if (ok) {
+                    if(ok) {
                         this.hide();
                     }
                 })}/>
               <Button noRipple class="popup-star-gift-info-action" icon={isWearing() ? 'crownoff' : 'crown'} text={isWearing() ? 'StarGiftWearStop' : 'StarGiftWear'} onClick={() => __awaiter(this, void 0, void 0, function* () {
-                    if (ownerPeerId === undefined)
+                    if(ownerPeerId === undefined)
                         return;
-                    if (isWearing()) {
-                        if (ownerPeerId === rootScope.myId) {
-                            rootScope.managers.appUsersManager.updateEmojiStatus({ _: 'emojiStatusEmpty' });
+                    if(isWearing()) {
+                        if(ownerPeerId === rootScope.myId) {
+                            rootScope.managers.appUsersManager.updateEmojiStatus({_: 'emojiStatusEmpty'});
                         }
                         else {
                             rootScope.managers.apiManager.invokeApiSingleProcess({
                                 method: 'channels.updateEmojiStatus',
                                 params: {
                                     channel: yield rootScope.managers.appChatsManager.getChannelInput(ownerPeerId.toChatId()),
-                                    emoji_status: { _: 'emojiStatusEmpty' }
+                                    emoji_status: {_: 'emojiStatusEmpty'}
                                 }
                             }).then((updates) => {
                                 rootScope.managers.apiUpdatesManager.processUpdateMessage(updates);
                             }).catch(() => {
-                                toastNew({ langPackKey: 'Error.AnError' });
+                                toastNew({langPackKey: 'Error.AnError'});
                             });
                         }
                     }
@@ -894,8 +894,8 @@ export default class PopupStarGiftInfo extends PopupElement {
                 gift._ === 'starGiftUnique' ? this.managers.appGiftsManager.getGiftValue(gift.slug) : Promise.resolve(null),
                 this.gift.ownerId !== undefined ? getCanManagePeerGifts(this.gift.ownerId) : Promise.resolve(false)
             ]);
-            this.appendSolid(() => this._construct({ value, canManageGifts }));
-            if (this.isResale) {
+            this.appendSolid(() => this._construct({value, canManageGifts}));
+            if(this.isResale) {
                 const resaleRecipient = (_a = this.resaleRecipient) !== null && _a !== void 0 ? _a : rootScope.myId;
                 this.btnConfirm.classList.add('popup-star-gift-info-resale-button');
                 this.btnConfirm.replaceChildren(i18n(resaleRecipient !== rootScope.myId ? 'StarGiftResaleSend' : 'StarGiftResaleBuy', [
@@ -903,7 +903,7 @@ export default class PopupStarGiftInfo extends PopupElement {
                         paymentsWrapCurrencyAmount(this.gift.resellPriceTon, TON_CURRENCY) :
                         paymentsWrapCurrencyAmount(this.gift.resellPriceStars, STARS_CURRENCY)
                 ]));
-                if (this.gift.resellOnlyTon) {
+                if(this.gift.resellOnlyTon) {
                     this.btnConfirm.classList.add('popup-star-gift-info-resale-button-twoline');
                     const span = i18n('StarGiftResaleStarsAmount', [
                         paymentsWrapCurrencyAmount(this.gift.resellPriceStars, STARS_CURRENCY)
@@ -912,7 +912,7 @@ export default class PopupStarGiftInfo extends PopupElement {
                     this.btnConfirm.append(span);
                 }
             }
-            else if (this.canUpgrade) {
+            else if(this.canUpgrade) {
                 this.btnConfirm.replaceChildren(i18n(((_b = this.gift.saved) === null || _b === void 0 ? void 0 : _b.prepaid_upgrade_hash) ? 'StarGiftGiftUpgrade' : 'StarGiftStatusUpgrade'), Icon('arrow_up_circle_fill'));
             }
             this.show();

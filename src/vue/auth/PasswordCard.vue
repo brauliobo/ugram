@@ -1,19 +1,19 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onMounted, onUnmounted, ref } from 'vue';
-import { i18n } from '@lib/langPack';
+import {onMounted, onUnmounted, ref} from 'vue';
+import {i18n} from '@lib/langPack';
 import PasswordInputField from '@components/passwordInputField';
 import PasswordMonkey from '@components/monkeys/password';
-import { SimpleConfirmationPopup } from '@components/popups/simpleConfirmation';
-import { toastNew } from '@components/toast';
-import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
+import {SimpleConfirmationPopup} from '@components/popups/simpleConfirmation';
+import {toastNew} from '@components/toast';
+import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import focusWhenConnected from '@helpers/dom/focusWhenConnected';
 import formatDuration from '@helpers/formatDuration';
@@ -21,15 +21,15 @@ import htmlToSpan from '@helpers/dom/htmlToSpan';
 import mediaSizes from '@helpers/mediaSizes';
 import replaceContent from '@helpers/dom/replaceContent';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { createI18nAdapter } from '@/vue/adapters/i18n';
-import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
-import { createManagerAccess } from '@/vue/adapters/managers';
+import {createI18nAdapter} from '@/vue/adapters/i18n';
+import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
+import {createManagerAccess} from '@/vue/adapters/managers';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 defineProps({
-    spec: { type: Object, required: true }
+    spec: {type: Object, required: true}
 });
-const emit = defineEmits(["navigate", "to-im"]);
+const emit = defineEmits(['navigate', 'to-im']);
 const managerAccess = createManagerAccess();
 const passwordManager = managerAccess.get('passwordManager');
 const accountManager = managerAccess.get('appAccountManager');
@@ -60,7 +60,7 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function clearStateInterval() {
-    if (getStateInterval !== undefined) {
+    if(getStateInterval !== undefined) {
         clearInterval(getStateInterval);
         getStateInterval = undefined;
     }
@@ -85,67 +85,67 @@ function deleteForgottenAccount() {
                 }
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         try {
             yield accountManager.deleteAccount('Forgot password');
-            emit('navigate', { name: 'signIn' });
+            emit('navigate', {name: 'signIn'});
         }
-        catch (err) {
+        catch(err) {
             const type = err.type;
-            if (type === '2FA_RECENT_CONFIRM') {
+            if(type === '2FA_RECENT_CONFIRM') {
                 void SimpleConfirmationPopup.show({
                     titleLangKey: 'Login.ResetAccountFail.Title',
                     descriptionLangKey: 'Login.ResetAccountFail.TextCancelled',
-                    button: { langKey: 'OK' }
+                    button: {langKey: 'OK'}
                 });
             }
-            else if (type.startsWith('2FA_CONFIRM_WAIT_')) {
+            else if(type.startsWith('2FA_CONFIRM_WAIT_')) {
                 const waitTime = +type.replace('2FA_CONFIRM_WAIT_', '');
                 void SimpleConfirmationPopup.show({
                     titleLangKey: 'Login.ResetAccountFail.Title',
                     descriptionLangKey: 'Login.ResetAccountFail.TextWait',
                     descriptionArgs: [wrapFormattedDuration(formatDuration(waitTime))],
-                    button: { langKey: 'OK' }
+                    button: {langKey: 'OK'}
                 });
             }
             else {
                 console.error(err);
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
             }
         }
     });
 }
 function requestRecovery() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (resetLoading.value || disposed)
+        if(resetLoading.value || disposed)
             return;
         resetLoading.value = true;
         try {
             const response = yield passwordManager.requestRecovery();
-            if (disposed)
+            if(disposed)
                 return;
-            emit('navigate', { name: 'emailRecover', payload: { email_pattern: response.email_pattern } });
+            emit('navigate', {name: 'emailRecover', payload: {email_pattern: response.email_pattern}});
         }
-        catch (err) {
-            if (disposed)
+        catch(err) {
+            if(disposed)
                 return;
-            if (err.type === 'PASSWORD_RECOVERY_NA') {
+            if(err.type === 'PASSWORD_RECOVERY_NA') {
                 yield deleteForgottenAccount();
             }
             else {
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
             }
         }
         finally {
-            if (!disposed)
+            if(!disposed)
                 resetLoading.value = false;
         }
     });
 }
 function renderResetLink() {
-    if (!resetLinkMount.value)
+    if(!resetLinkMount.value)
         return;
     replaceContent(resetLinkMount.value, i18n('ForgotPassword', [anchorCallback(() => {
             void requestRecovery();
@@ -153,23 +153,23 @@ function renderResetLink() {
 }
 function getState() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (disposed || stateLoading.value)
+        if(disposed || stateLoading.value)
             return;
         stateLoading.value = true;
         try {
             const nextState = yield passwordManager.getState();
-            if (disposed)
+            if(disposed)
                 return;
             state = nextState;
-            if (state.hint) {
+            if(state.hint) {
                 replaceContent(passwordInputField.label, htmlToSpan(wrapEmojiText(state.hint)));
             }
             else {
                 passwordInputField.setLabel();
             }
         }
-        catch (err) {
-            if (!disposed)
+        catch(err) {
+            if(!disposed)
                 console.warn('[Auth] password state unavailable', err);
         }
         finally {
@@ -179,13 +179,13 @@ function getState() {
 }
 function submit() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (disposed || submitting.value || !passwordInput)
+        if(disposed || submitting.value || !passwordInput)
             return;
-        if (!passwordInput.value.length) {
+        if(!passwordInput.value.length) {
             passwordInput.classList.add('error');
             return;
         }
-        if (!state) {
+        if(!state) {
             void getState();
             return;
         }
@@ -198,9 +198,9 @@ function submit() {
         let authorizationSucceeded = false;
         try {
             const response = yield passwordManager.check(value, state);
-            if (disposed)
+            if(disposed)
                 return;
-            if (response._ === 'auth.authorization') {
+            if(response._ === 'auth.authorization') {
                 authorizationSucceeded = true;
                 clearStateInterval();
                 monkey === null || monkey === void 0 ? void 0 : monkey.remove();
@@ -209,8 +209,8 @@ function submit() {
             }
             nextKey.value = response._;
         }
-        catch (_a) {
-            if (disposed)
+        catch(_a) {
+            if(disposed)
                 return;
             passwordInput.classList.add('error');
             nextKey.value = 'PASSWORD_HASH_INVALID';
@@ -218,7 +218,7 @@ function submit() {
             void getState();
         }
         finally {
-            if (!disposed && !authorizationSucceeded) {
+            if(!disposed && !authorizationSucceeded) {
                 submitting.value = false;
                 passwordInput.disabled = false;
             }
@@ -228,13 +228,13 @@ function submit() {
 function onKeypress(event) {
     passwordInput.classList.remove('error');
     nextKey.value = 'Login.Next';
-    if (event.key === 'Enter') {
+    if(event.key === 'Enter') {
         void submit();
     }
 }
 onMounted(() => {
     var _a, _b;
-    void appStateManager.pushToState('authState', { _: 'authStatePassword' });
+    void appStateManager.pushToState('authState', {_: 'authStatePassword'});
     passwordInputField = new PasswordInputField({
         label: 'LoginPassword',
         name: 'password'
@@ -246,7 +246,7 @@ onMounted(() => {
     monkey = new PasswordMonkey(passwordInputField, stickerSize);
     (_b = monkeyMount.value) === null || _b === void 0 ? void 0 : _b.append(monkey.container);
     void monkey.load().catch((err) => {
-        if (!disposed)
+        if(!disposed)
             console.warn('[Auth] password animation unavailable', err);
     });
     renderResetLink();
@@ -264,7 +264,8 @@ onUnmounted(() => {
     passwordInput === null || passwordInput === void 0 ? void 0 : passwordInput.removeEventListener('keypress', onKeypress);
     monkey === null || monkey === void 0 ? void 0 : monkey.remove();
     passwordInputField === null || passwordInputField === void 0 ? void 0 : passwordInputField.container.remove();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div(:class="[authStyles.card, authStyles.pagePassword]" data-testid="auth-password-card")

@@ -1,10 +1,10 @@
-import { For, splitProps, untrack } from 'solid-js';
-import { i18n } from '@lib/langPack';
-import { AvatarNew } from '@components/avatarNew';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {For, splitProps, untrack} from 'solid-js';
+import {i18n} from '@lib/langPack';
+import {AvatarNew} from '@components/avatarNew';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import classNames from '@helpers/string/classNames';
 import styles from '@components/table.module.scss';
-import { NULL_PEER_ID } from '@appManagers/constants';
+import {NULL_PEER_ID} from '@appManagers/constants';
 import Button from '@components/buttonTsx';
 import showTooltip from '@components/tooltip';
 const keyCellClass = classNames(styles.cell, styles.key);
@@ -31,7 +31,7 @@ export default function Table(props) {
     </table>);
 }
 export function TablePeer(props) {
-    const avatar = untrack(() => AvatarNew({ peerId: props.peerId, size: 24 }));
+    const avatar = untrack(() => AvatarNew({peerId: props.peerId, size: 24}));
     return (<div class={/* @once */styles.peer} onClick={props.onClick}>
       {props.peerId === NULL_PEER_ID ? (<>
           <div class="popup-star-gift-info-anonymous">
@@ -52,7 +52,7 @@ export function TableButtonWithTooltip(props) {
     return (<Button {...rest} class={classNames(rest.class, styles.button)} onClick={(evt) => {
             var _a;
             (_a = props.onClick) === null || _a === void 0 ? void 0 : _a.call(props, evt);
-            if (props.tooltipTextElement)
+            if(props.tooltipTextElement)
                 showTooltip({
                     element: evt.target,
                     vertical: 'top',

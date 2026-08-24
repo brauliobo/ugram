@@ -1,6 +1,6 @@
-import { I18nTsx } from '@helpers/solid/i18n';
-import PopupElement, { createPopup } from '../indexTsx';
-import { TranslatePopupBodyContent } from './bodyContent';
+import {I18nTsx} from '@helpers/solid/i18n';
+import PopupElement, {createPopup} from '../indexTsx';
+import {TranslatePopupBodyContent} from './bodyContent';
 import styles from './translate.module.scss';
 function TranslatePopup(props) {
     // Collected from media-caption clicks (the old `hideWithCallback`); drained

@@ -1,38 +1,38 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { batch, createEffect, createMemo, createSignal, Match, on, Switch } from 'solid-js';
-import { wrapSolidComponent } from '../../helpers/solid/wrapSolidComponent';
+import {batch, createEffect, createMemo, createSignal, Match, on, Switch} from 'solid-js';
+import {wrapSolidComponent} from '../../helpers/solid/wrapSolidComponent';
 import styles from './globalPostsSearch.module.scss';
-import { I18nTsx } from '../../helpers/solid/i18n';
+import {I18nTsx} from '../../helpers/solid/i18n';
 import rootScope from '../../lib/rootScope';
 import Section from '../section';
 import Button from '../buttonTsx';
-import { i18n } from '../../lib/langPack';
+import {i18n} from '../../lib/langPack';
 import PopupPremium from '../popups/premium';
 import classNames from '../../helpers/string/classNames';
-import { IconTsx } from '../iconTsx';
+import {IconTsx} from '../iconTsx';
 import wrapEmojiText from '../../lib/richTextProcessor/wrapEmojiText';
-import { NULL_PEER_ID, STARS_CURRENCY } from '../../lib/appManagers/constants';
+import {NULL_PEER_ID, STARS_CURRENCY} from '../../lib/appManagers/constants';
 import appDialogsManager from '../../lib/appDialogsManager';
 import createMiddleware from '../../helpers/solid/createMiddleware';
-import { PreloaderTsx } from '../putPreloader';
+import {PreloaderTsx} from '../putPreloader';
 import paymentsWrapCurrencyAmount from '../../helpers/paymentsWrapCurrencyAmount';
-import { createCurrentTime } from '../../helpers/solid/createCurrentTime';
+import {createCurrentTime} from '../../helpers/solid/createCurrentTime';
 import tsNow from '../../helpers/tsNow';
-import { wrapLeftDuration } from '../wrappers/wrapDuration';
+import {wrapLeftDuration} from '../wrappers/wrapDuration';
 import usePremium from '../../stores/premium';
-import { toastNew } from '../toast';
+import {toastNew} from '../toast';
 const renderHistoryResult = (options) => {
     const promises = options.messages.map((message) => __awaiter(void 0, void 0, void 0, function* () {
         const loadPromises = [];
-        const { dom } = appDialogsManager.addDialogAndSetLastMessage({
+        const {dom} = appDialogsManager.addDialogAndSetLastMessage({
             peerId: message.peerId,
             container: false,
             avatarSize: 'bigger',
@@ -62,16 +62,16 @@ export function GlobalPostsSearch(props) {
     let nextRate = 0;
     const loadMore = (refetch = false, allowPaid = false) => {
         var _a;
-        if (loading() && !refetch)
+        if(loading() && !refetch)
             return;
-        if (!props.query)
+        if(!props.query)
             return;
         setLoading(true);
         const offsetId = (lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage.mid) || 0;
         const offsetPeerId = (lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage.peerId) || NULL_PEER_ID;
         rootScope.managers.appMessagesManager.getHistory({
             peerId: NULL_PEER_ID,
-            inputFilter: { _: 'inputMessagesFilterEmpty' },
+            inputFilter: {_: 'inputMessagesFilterEmpty'},
             offsetId,
             offsetPeerId,
             nextRate,
@@ -80,7 +80,7 @@ export function GlobalPostsSearch(props) {
             query: props.query,
             allowStars: allowPaid ? (_a = flood()) === null || _a === void 0 ? void 0 : _a.stars_amount : 0
         }).then((res) => {
-            if (allowPaid && !res.flood.pFlags.query_is_free) {
+            if(allowPaid && !res.flood.pFlags.query_is_free) {
                 toastNew({
                     langPackKey: 'PostsSearch.StarsSpent',
                     langPackArguments: [
@@ -88,13 +88,13 @@ export function GlobalPostsSearch(props) {
                     ]
                 });
             }
-            if (!res.messages) {
+            if(!res.messages) {
                 setLoading(false);
                 return;
             }
             nextRate = res.nextRate;
             lastMessage = res.messages[res.messages.length - 1];
-            if (res.flood)
+            if(res.flood)
                 setFlood(res.flood);
             renderHistoryResult({
                 messages: res.messages,
@@ -113,7 +113,7 @@ export function GlobalPostsSearch(props) {
         }).catch((err) => {
             var _a, _b;
             const m = ((_a = err.type) !== null && _a !== void 0 ? _a : '').match(/^FLOOD_WAIT_(\d+)_OR_STARS_(\d+)$/);
-            if (m) {
+            if(m) {
                 setFlood({
                     _: 'searchPostsFlood',
                     pFlags: {},
@@ -133,14 +133,14 @@ export function GlobalPostsSearch(props) {
         rootScope.managers.apiManager.invokeApi('channels.checkSearchPostsFlood', {
             query: myQuery
         }).then((res) => {
-            if (myQuery !== props.query)
+            if(myQuery !== props.query)
                 return;
             setFlood(res);
             setCanShowButtonAfterEmpty(true);
-            if (myQuery) {
+            if(myQuery) {
                 setResults([]);
                 setPlaceholder(true);
-                if (res.pFlags.query_is_free) {
+                if(res.pFlags.query_is_free) {
                     loadMore(true);
                 }
             }
@@ -148,9 +148,9 @@ export function GlobalPostsSearch(props) {
     };
     createEffect(on(() => props.query, (value, prev) => {
         // only show the button after we load flood, to avoid blinking for free queries
-        if (prev === '')
+        if(prev === '')
             setCanShowButtonAfterEmpty(false);
-        if (value === '') {
+        if(value === '') {
             setResults([]);
             setPlaceholder(true);
         }
@@ -164,39 +164,39 @@ export function GlobalPostsSearch(props) {
     });
     const remainingUntilReset = createMemo(() => {
         const flood$ = flood();
-        if (!(flood$ === null || flood$ === void 0 ? void 0 : flood$.wait_till))
+        if(!(flood$ === null || flood$ === void 0 ? void 0 : flood$.wait_till))
             return null;
         return wrapLeftDuration(flood$.wait_till - now());
     });
     const title = () => {
         var _a;
-        if (!isPremium()) {
+        if(!isPremium()) {
             return 'PostsSearch.Title';
         }
-        if (((_a = flood()) === null || _a === void 0 ? void 0 : _a.remains) === 0) {
+        if(((_a = flood()) === null || _a === void 0 ? void 0 : _a.remains) === 0) {
             return 'PostsSearch.TitleLimited';
         }
         return 'PostsSearch.Title';
     };
     const description = () => {
         var _a;
-        if (!isPremium()) {
+        if(!isPremium()) {
             return <I18nTsx key="PostsSearch.Description" class={styles.description}/>;
         }
-        if (((_a = flood()) === null || _a === void 0 ? void 0 : _a.remains) === 0) {
+        if(((_a = flood()) === null || _a === void 0 ? void 0 : _a.remains) === 0) {
             return (<I18nTsx key="PostsSearch.DescriptionLimited" args={[String(flood().total_daily)]} class={styles.description}/>);
         }
         return <I18nTsx key="PostsSearch.Description" class={styles.description}/>;
     };
     const button = () => {
-        if (!isPremium()) {
+        if(!isPremium()) {
             return (<Button class={classNames('btn-primary btn-color-primary', styles.button)} onClick={() => PopupPremium.show()}>
           {i18n('PostsSearch.SubscribeToPremium')}
         </Button>);
         }
-        if (!props.query || !canShowButtonAfterEmpty())
+        if(!props.query || !canShowButtonAfterEmpty())
             return null;
-        if (remainingUntilReset()) {
+        if(remainingUntilReset()) {
             return (<Button class={classNames('btn-primary btn-color-primary', styles.button, styles.buttonPaidSearch)} onClick={() => loadMore(true, true)}>
           <I18nTsx key="PostsSearch.SearchFor" args={[paymentsWrapCurrencyAmount(flood().stars_amount, STARS_CURRENCY)]}/>
           <I18nTsx key="PostsSearch.FreeUnlocksIn" args={[remainingUntilReset()]} class={styles.remainingUntilReset}/>
@@ -212,10 +212,10 @@ export function GlobalPostsSearch(props) {
       </Button>);
     };
     const footer = () => {
-        if (!isPremium()) {
+        if(!isPremium()) {
             return (<I18nTsx key="PostsSearch.NeedPremium" class={styles.footer}/>);
         }
-        if (!flood() || flood().remains === 0)
+        if(!flood() || flood().remains === 0)
             return null;
         return (<I18nTsx key="PostsSearch.FreeSearches" args={[String(flood().remains)]} class={styles.footer}/>);
     };

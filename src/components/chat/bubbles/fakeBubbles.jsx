@@ -1,10 +1,10 @@
-import { onMount } from 'solid-js';
-import { ChatBackground } from '@components/chat/bubbles/chatBackground';
+import {onMount} from 'solid-js';
+import {ChatBackground} from '@components/chat/bubbles/chatBackground';
 import rootScope from '@lib/rootScope';
 import themeController from '@helpers/themeController';
 import classNames from '@helpers/string/classNames';
 import styles from '@components/chat/bubbles/fakeBubbles.module.scss';
-import { subscribeOn } from '@helpers/solid/subscribeOn';
+import {subscribeOn} from '@helpers/solid/subscribeOn';
 export function FakeBubbles(props) {
     let container;
     onMount(() => {
@@ -14,7 +14,7 @@ export function FakeBubbles(props) {
         });
     });
     return (<div ref={container} class={classNames(styles.root, props.class)}>
-      <ChatBackground managers={rootScope.managers} themeController={themeController} peerId={props.peerId} onHighlightColor={hsla => themeController.applyHighlightingColor({ hsla, element: container })}/>
+      <ChatBackground managers={rootScope.managers} themeController={themeController} peerId={props.peerId} onHighlightColor={hsla => themeController.applyHighlightingColor({hsla, element: container})}/>
       <div class={classNames(styles.content, props.contentClass)}>
         {props.children}
       </div>

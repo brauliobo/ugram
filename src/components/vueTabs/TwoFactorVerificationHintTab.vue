@@ -1,15 +1,15 @@
-<script setup>import { onMounted, ref } from 'vue';
-import { toastNew } from '@components/toast';
-import { createI18nAdapter } from '@/vue/adapters';
-import { validateTwoFactorHint } from '@components/vueTabs/twoFactorAuthModel';
+<script setup>import {onMounted, ref} from 'vue';
+import {toastNew} from '@components/toast';
+import {createI18nAdapter} from '@/vue/adapters';
+import {validateTwoFactorHint} from '@components/vueTabs/twoFactorAuthModel';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    navigation: { type: Object, required: true },
-    onToast: { type: Function, required: false },
-    staticVisuals: { type: Boolean, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    onToast: {type: Function, required: false},
+    staticVisuals: {type: Boolean, required: false}
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -20,11 +20,11 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function showToast(key) {
-    (props.onToast || ((nextKey) => toastNew({ langPackKey: nextKey })))(key);
+    (props.onToast || ((nextKey) => toastNew({langPackKey: nextKey})))(key);
 }
 function openEmail(saveHint) {
     const nextHint = saveHint ? hint.value : undefined;
-    if (!validateTwoFactorHint(nextHint || '', props.payload.newPassword || '')) {
+    if(!validateTwoFactorHint(nextHint || '', props.payload.newPassword || '')) {
         showToast('PasswordAsHintError');
         return;
     }
@@ -38,7 +38,8 @@ function openEmail(saveHint) {
 }
 onMounted(() => {
     window.setTimeout(() => { var _a; return (_a = input.value) === null || _a === void 0 ? void 0 : _a.focus(); }, 0);
-});</script>
+});
+</script>
 
 <template lang="pug">
 TwoFactorSection(:tab="props.tab" variant="two-step-verification-hint" test-id="two-factor-hint")

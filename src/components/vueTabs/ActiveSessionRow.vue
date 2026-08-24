@@ -1,14 +1,14 @@
-<script setup>import { onBeforeUnmount, ref } from 'vue';
-import { formatDateAccordingToTodayNew } from '@helpers/date';
+<script setup>import {onBeforeUnmount, ref} from 'vue';
+import {formatDateAccordingToTodayNew} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
-    row: { type: Object, required: true },
-    middleware: { type: [Function, Object], required: true },
-    avatarSize: { type: Number, required: false }
+    row: {type: Object, required: true},
+    middleware: {type: [Function, Object], required: true},
+    avatarSize: {type: Number, required: false}
 });
-const emit = defineEmits(["activate", "contextmenu"]);
+const emit = defineEmits(['activate', 'contextmenu']);
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -20,18 +20,18 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function handleKeydown(event) {
-    if (!props.row.interactive || (event.key !== 'Enter' && event.key !== ' '))
+    if(!props.row.interactive || (event.key !== 'Enter' && event.key !== ' '))
         return;
     event.preventDefault();
     emit('activate', props.row);
 }
 function handleClick() {
-    if (!props.row.interactive || ('disabled' in props.row && props.row.disabled))
+    if(!props.row.interactive || ('disabled' in props.row && props.row.disabled))
         return;
     emit('activate', props.row);
 }
 function rowTestId() {
-    if (props.row.kind === 'web')
+    if(props.row.kind === 'web')
         return 'active-web-session-row';
     return props.row.current ? 'active-session-current' : 'active-session-row';
 }
@@ -40,7 +40,8 @@ function dateText(timestamp) {
 }
 onBeforeUnmount(() => {
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.row.row-clickable.hover-effect.session-row.row-with-padding(

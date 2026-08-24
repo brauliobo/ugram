@@ -1,21 +1,21 @@
 import editableFieldStyles from '@/scss/modulePartials/editableFieldContent.module.scss';
 import tonePopupShellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
 import EmojiDocumentIcon from '@components/emojiDocumentIcon';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import InputField from '@components/inputField';
 import PopupElement from '@components/popups/indexTsx';
 import ripple from '@components/ripple';
 import Scrollable from '@components/scrollable2';
 import SimpleFormField from '@components/simpleFormField';
 import Space from '@components/space';
-import { StaticCheckbox } from '@components/staticCheckbox';
+import {StaticCheckbox} from '@components/staticCheckbox';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
-import { keepMe } from '@helpers/keepMe';
-import { createMutation } from '@helpers/solid/createMutation';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-import { createEffect, createMemo, createSignal, mergeProps, Show } from 'solid-js';
-import { useCreateToneLimits } from './limits';
+import {keepMe} from '@helpers/keepMe';
+import {createMutation} from '@helpers/solid/createMutation';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {createEffect, createMemo, createSignal, mergeProps, Show} from 'solid-js';
+import {useCreateToneLimits} from './limits';
 import styles from './styles.module.scss';
 keepMe(ripple);
 const CreateTonePopup = (inProps) => {
@@ -25,21 +25,21 @@ const CreateTonePopup = (inProps) => {
         submitLangKey: 'Create',
         errorLangKey: 'AiEditor.NewStyle.Error'
     }, inProps);
-    const { useEmojiDropdown, rootScope, toastNew } = useHotReloadGuard();
+    const {useEmojiDropdown, rootScope, toastNew} = useHotReloadGuard();
     const [styleName, setStyleName] = createSignal((_b = (_a = props.initialValues) === null || _a === void 0 ? void 0 : _a.title) !== null && _b !== void 0 ? _b : '');
     const [instructions, setInstructions] = createSignal((_d = (_c = props.initialValues) === null || _c === void 0 ? void 0 : _c.prompt) !== null && _d !== void 0 ? _d : '');
     const [docId, setDocId] = createSignal((_e = props.initialValues) === null || _e === void 0 ? void 0 : _e.emojiId);
     const [displayAuthor, setDisplayAuthor] = createSignal((_g = (_f = props.initialValues) === null || _f === void 0 ? void 0 : _f.displayAuthor) !== null && _g !== void 0 ? _g : false);
     const [emojiButton, setEmojiButton] = createSignal();
-    const { maxTitleLength, maxInstructionsLength } = useCreateToneLimits();
+    const {maxTitleLength, maxInstructionsLength} = useCreateToneLimits();
     const canSubmit = createMemo(() => {
-        if (!styleName().length || styleName().length > maxTitleLength())
+        if(!styleName().length || styleName().length > maxTitleLength())
             return false;
-        if (!instructions().length || instructions().length > maxInstructionsLength())
+        if(!instructions().length || instructions().length > maxInstructionsLength())
             return false;
-        if (!docId())
+        if(!docId())
             return false;
-        if (props.initialValues &&
+        if(props.initialValues &&
             props.initialValues.title === styleName() &&
             props.initialValues.emojiId === docId() &&
             props.initialValues.displayAuthor === displayAuthor() &&
@@ -53,11 +53,11 @@ const CreateTonePopup = (inProps) => {
         })
     });
     createEffect(() => {
-        const { emoticonsDropdown } = useEmojiDropdown({
+        const {emoticonsDropdown} = useEmojiDropdown({
             element: emojiButton(),
             onClick: (emoji) => {
                 emoticonsDropdown.toggle(false);
-                if (!emoji.docId) {
+                if(!emoji.docId) {
                     toastNew({
                         langPackKey: 'AiEditor.NewStyle.EmojiUnsupported'
                     });

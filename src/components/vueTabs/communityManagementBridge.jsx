@@ -1,9 +1,9 @@
-import { render } from 'solid-js/web';
-import { i18n } from '@lib/langPack';
+import {render} from 'solid-js/web';
+import {i18n} from '@lib/langPack';
 import AppSelectPeers from '@components/appSelectPeers';
-import CommunityAvatar, { CommunityAvatarEditor } from '@components/communities/communityAvatar';
-import CommunityPeerDialogList, { CommunityDialogList } from '@components/communities/communityPeerDialogList';
-import { CommunityPendingRequestRow } from '@components/communities/communityPendingRequest';
+import CommunityAvatar, {CommunityAvatarEditor} from '@components/communities/communityAvatar';
+import CommunityPeerDialogList, {CommunityDialogList} from '@components/communities/communityPeerDialogList';
+import {CommunityPendingRequestRow} from '@components/communities/communityPendingRequest';
 function mountSolid(target, factory) {
     target.replaceChildren();
     const dispose = render(factory, target);
@@ -43,7 +43,7 @@ export function createCommunityManagementBridge() {
                 options.onUndo();
             });
             content.append(i18n(options.reject ? 'Community.RequestDeclined' : 'Community.RequestAdded'), ' ', undo);
-            import('@components/toast').then(({ toast }) => {
+            import('@components/toast').then(({toast}) => {
                 toast(content, options.onCommit, 3000);
             });
         }

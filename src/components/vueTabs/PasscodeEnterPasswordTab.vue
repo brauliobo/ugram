@@ -1,21 +1,21 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { i18n } from '@lib/langPack';
-import { MAX_PASSCODE_LENGTH } from '@lib/passcode/constants';
-import { createI18nAdapter } from '@/vue/adapters';
+import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {i18n} from '@lib/langPack';
+import {MAX_PASSCODE_LENGTH} from '@lib/passcode/constants';
+import {createI18nAdapter} from '@/vue/adapters';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import commonStyles from '@components/sidebarLeft/tabs/passcodeLock/common.module.scss';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    passcodeActions: { type: Object, required: true }
+    tab: {type: Object, required: true},
+    passcodeActions: {type: Object, required: true}
 });
 const i18nAdapter = createI18nAdapter();
 const inputHost = ref();
@@ -28,21 +28,21 @@ const canSubmit = () => !!value.value && value.value.length <= MAX_PASSCODE_LENG
 function submit(event) {
     return __awaiter(this, void 0, void 0, function* () {
         event.preventDefault();
-        if (!canSubmit() || submitting.value)
+        if(!canSubmit() || submitting.value)
             return;
         submitting.value = true;
         try {
             const actions = yield props.passcodeActions.ready;
             yield props.tab.payload.onSubmit(value.value, props.tab, actions);
             value.value = '';
-            if (inputField)
+            if(inputField)
                 inputField.value = '';
         }
-        catch (_a) {
+        catch(_a) {
             error.value = true;
         }
         finally {
-            if (!disposed)
+            if(!disposed)
                 submitting.value = false;
         }
     });
@@ -69,12 +69,13 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
 }));
 onBeforeUnmount(() => {
     disposed = true;
-    if (inputField) {
+    if(inputField) {
         inputField.value = '';
         inputField.container.remove();
     }
     props.passcodeActions.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.passcode-enter-settings(data-testid="passcode-enter-password")

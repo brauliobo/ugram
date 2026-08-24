@@ -1,30 +1,30 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 var _a;
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import I18n from '@lib/langPack';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
-import { getIconContent, default as Icon } from '@components/icon';
-import { hideToast, toastNew } from '@components/toast';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {getIconContent, default as Icon} from '@components/icon';
+import {hideToast, toastNew} from '@components/toast';
 import staticRadioStyles from '@components/staticRadio.module.scss';
 import styles from '@components/sidebarLeft/tabs/privacy/messages/starsRangeInput.module.scss';
-import { createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent } from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import rootScope from '@lib/rootScope';
-import { calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars } from '@components/vueTabs/privacyMessagesModel';
-import { createMessagesPrivacyManagers } from '@components/vueTabs/privacyMessagesController';
+import {calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
+import {createMessagesPrivacyManagers} from '@components/vueTabs/privacyMessagesController';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    managers: { type: Object, required: false, default: undefined },
-    premium: { type: Boolean, required: false, default: undefined },
-    appConfig: { type: Object, required: false, default: undefined }
+    tab: {type: Object, required: true},
+    managers: {type: Object, required: false, default: undefined},
+    premium: {type: Boolean, required: false, default: undefined},
+    appConfig: {type: Object, required: false, default: undefined}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -52,7 +52,7 @@ const starsRangeStyle = computed(() => ({
 const paidPrice = computed(() => calculateStarsCommissionAndWithdrawalPrice(snapshot.value.draft.stars || DEFAULT_STARS_AMOUNT, appConfig.value));
 const chosenPeersLabel = computed(() => {
     languageVersion.value;
-    if (!snapshot.value.draft.chosenPeers.length)
+    if(!snapshot.value.draft.chosenPeers.length)
         return i18nAdapter.t('PrivacySettingsController.AddUsers');
     const users = snapshot.value.draft.chosenPeers.filter((peerId) => peerId.isUser()).length;
     const chats = snapshot.value.draft.chosenPeers.filter((peerId) => peerId.isAnyChat()).length;
@@ -73,8 +73,8 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function showPremiumPopup(feature) {
-    void import('@components/popups/premium').then(({ default: PopupPremium }) => {
-        PopupPremium.show(feature ? { feature } : {});
+    void import('@components/popups/premium').then(({default: PopupPremium}) => {
+        PopupPremium.show(feature ? {feature} : {});
     });
 }
 function showPremiumError() {
@@ -88,7 +88,7 @@ function showPremiumError() {
 }
 function renderOptionCaption() {
     const host = optionCaptionHost.value;
-    if (!host || !snapshot.value.ready)
+    if(!host || !snapshot.value.ready)
         return;
     const content = snapshot.value.isPaid ?
         I18n.format('PaidMessages.ChargeForMessagesDescription', false) :
@@ -96,7 +96,7 @@ function renderOptionCaption() {
     host.replaceChildren(...content);
 }
 function selectOption(option) {
-    if (!controller.setOption(option))
+    if(!controller.setOption(option))
         showPremiumError();
 }
 function setStarsFromEvent(event) {
@@ -104,7 +104,7 @@ function setStarsFromEvent(event) {
     controller.setStars(unitsToStars(units));
 }
 function openExceptions() {
-    if (!snapshot.value.ready || !snapshot.value.isPaid)
+    if(!snapshot.value.ready || !snapshot.value.isPaid)
         return;
     props.tab.openException({
         title: 'PaidMessages.RemoveFee',
@@ -114,7 +114,7 @@ function openExceptions() {
     });
 }
 function updateSaveButton() {
-    if (!saveButton)
+    if(!saveButton)
         return;
     saveButton.classList.toggle('hide', !snapshot.value.hasChanges);
     saveButton.disabled = snapshot.value.saving;
@@ -122,25 +122,25 @@ function updateSaveButton() {
 }
 function confirmClose() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!snapshot.value.hasChanges)
+        if(!snapshot.value.hasChanges)
             return;
-        const saveButtonOptions = { langKey: 'Save' };
+        const saveButtonOptions = {langKey: 'Save'};
         try {
-            const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
             yield confirmationPopup({
                 titleLangKey: 'UnsavedChanges',
                 descriptionLangKey: 'UnsavedChangesDescription.Privacy',
                 button: saveButtonOptions,
                 buttons: [
                     saveButtonOptions,
-                    { isCancel: true, langKey: 'Discard' }
+                    {isCancel: true, langKey: 'Discard'}
                 ],
                 rejectWithReason: true
             });
         }
-        catch (reason) {
+        catch(reason) {
             const rejectReason = reason;
-            if (rejectReason === 'closed')
+            if(rejectReason === 'closed')
                 throw new Error();
             return;
         }
@@ -149,10 +149,10 @@ function confirmClose() {
     });
 }
 function animateOpacity(element, from, to, duration) {
-    return element.animate({ opacity: [from, to] }, { duration }).finished.then(() => { });
+    return element.animate({opacity: [from, to]}, {duration}).finished.then(() => { });
 }
 function onPaidEnter(element, done) {
-    element.animate({ opacity: [0, 1] }, { duration: 120 }).finished.then(() => done());
+    element.animate({opacity: [0, 1]}, {duration: 120}).finished.then(() => done());
 }
 function onPaidLeave(element, done) {
     void animateOpacity(element, 1, 0, 120).then(() => done());
@@ -169,7 +169,7 @@ watch([
     () => snapshot.value.hasChanges,
     () => snapshot.value.saving,
     () => languageVersion.value
-], updateSaveButton, { immediate: true });
+], updateSaveButton, {immediate: true});
 watch([
     () => snapshot.value.ready,
     () => snapshot.value.isPaid,
@@ -186,9 +186,9 @@ onMounted(() => {
     props.tab.header.append(saveButton);
     props.tab.setConfirmationGuard(confirmClose);
     updateSaveButton();
-    if (!props.appConfig && managers.getAppConfig) {
+    if(!props.appConfig && managers.getAppConfig) {
         void Promise.resolve(managers.getAppConfig()).then((nextConfig) => {
-            if (!lifecycle.disposed)
+            if(!lifecycle.disposed)
                 appConfig.value = nextConfig || {};
         });
     }
@@ -200,7 +200,8 @@ onBeforeUnmount(() => {
     controller.destroy();
     lifecycle.dispose();
     props.tab.container.classList.remove('privacy-tab', 'privacy-messages');
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.privacy-tab-content.privacy-messages-content(

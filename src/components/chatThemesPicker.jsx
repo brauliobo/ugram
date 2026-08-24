@@ -1,5 +1,5 @@
-import { createEffect, onCleanup, onMount } from 'solid-js';
-import { createChatThemesPickerController } from '@/vue/chat/chatThemesPickerController';
+import {createEffect, onCleanup, onMount} from 'solid-js';
+import {createChatThemesPickerController} from '@/vue/chat/chatThemesPickerController';
 /**
  * Solid compatibility boundary for JSX callers that still use the shared picker
  * (currently the My QR popup and other legacy JSX callers).
@@ -25,7 +25,7 @@ export default function ChatThemesPicker(props) {
     onCleanup(() => controller.dispose());
     return (<div class={props.class} ref={(element) => {
             host = element;
-            if (typeof props.ref === 'function')
+            if(typeof props.ref === 'function')
                 props.ref(element);
         }}/>);
 }

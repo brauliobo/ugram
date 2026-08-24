@@ -1,33 +1,33 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import PopupElement, { addCancelButton } from '.';
+import PopupElement, {addCancelButton} from '.';
 import filterUnique from '@helpers/array/filterUnique';
-import I18n, { i18n } from '@lib/langPack';
+import I18n, {i18n} from '@lib/langPack';
 import Section from '@components/section';
 import StackedAvatars from '@components/stackedAvatars';
-import { createEffect, createSignal, Show } from 'solid-js';
+import {createEffect, createSignal, Show} from 'solid-js';
 import CheckboxFields from '@components/checkboxFields';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import flatten from '@helpers/array/flatten';
-import { avatarNew } from '@components/avatarNew';
+import {avatarNew} from '@components/avatarNew';
 import PeerTitle from '@components/peerTitle';
 import Row from '@components/rowTsx';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import classNames from '@helpers/string/classNames';
-import { ChatPermissions } from '@components/sidebarRight/tabs/groupPermissions/sharedPermissions';
-import { animate } from '@helpers/animation';
+import {ChatPermissions} from '@components/sidebarRight/tabs/groupPermissions/sharedPermissions';
+import {animate} from '@helpers/animation';
 import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
 import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
-import { toastNew } from '@components/toast';
+import {toastNew} from '@components/toast';
 const className = 'popup-delete-megagroup-messages';
 const getNoModerateOptions = () => ({
     reportSpam: false,
@@ -43,14 +43,14 @@ function getCommunityId(managers, peerId) {
 function getCommunityModerateOptions(managers, peerId) {
     return __awaiter(this, void 0, void 0, function* () {
         const communitiesManager = managers.appCommunitiesManager;
-        if (!communitiesManager) {
+        if(!communitiesManager) {
             return {};
         }
         const communityId = yield getCommunityId(managers, peerId);
         const canBanFromCommunity = !!communityId &&
             (yield communitiesManager.hasRights(communityId, 'ban_users')
                 .catch(() => false));
-        if (!canBanFromCommunity) {
+        if(!canBanFromCommunity) {
             return {};
         }
         const communityFull = yield Promise.resolve(managers.appProfileManager
@@ -66,7 +66,7 @@ function getCommunityModerateOptions(managers, peerId) {
 }
 export default class PopupDeleteMegagroupMessages extends PopupElement {
     updateReactionTitle() {
-        if (!this.reaction || !this.fields) {
+        if(!this.reaction || !this.fields) {
             return;
         }
         const isChecked = (action) => this.fields.some((field) => {
@@ -104,40 +104,40 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         return __awaiter(this, void 0, void 0, function* () {
             var _a, _b, _c, _d, _e;
             const byPeers = this.fields.reduce((acc, field) => {
-                if (field.peerId === undefined || field.action === 'deleteOptions' || !field.checkboxField.checked) {
+                if(field.peerId === undefined || field.action === 'deleteOptions' || !field.checkboxField.checked) {
                     return acc;
                 }
                 let set = acc.get(field.peerId);
-                if (!set) {
+                if(!set) {
                     acc.set(field.peerId, set = new Set());
                 }
                 set.add(field.action);
                 return acc;
             }, new Map());
             const mids = this.messages.length ?
-                this.messages.map(({ mid }) => mid) :
+                this.messages.map(({mid}) => mid) :
                 [this.reaction.message.mid];
             const peerId = (_b = (_a = this.reaction) === null || _a === void 0 ? void 0 : _a.message.peerId) !== null && _b !== void 0 ? _b : this.messages[0].peerId;
             const deleteOriginReactions = !!this.reaction &&
                 ((_c = byPeers.get(this.reaction.participantPeerId)) === null || _c === void 0 ? void 0 : _c.has('deleteReactions'));
-            const { restricting, managers } = this;
-            for (const [fromId, actions] of byPeers) {
-                if (actions.has('communityBan')) {
+            const {restricting, managers} = this;
+            for(const [fromId, actions] of byPeers) {
+                if(actions.has('communityBan')) {
                     const communityId = yield getCommunityId(managers, peerId);
-                    if (!communityId || !(yield this.banFromCommunity(communityId, fromId))) {
+                    if(!communityId || !(yield this.banFromCommunity(communityId, fromId))) {
                         return false;
                     }
                 }
                 const promises = [];
-                if (actions.has('ban') && restricting) {
+                if(actions.has('ban') && restricting) {
                     const rights = this.chatPermissions.takeOut();
                     promises.push(managers.appChatsManager.editBanned(peerId.toChatId(), fromId, rights));
                 }
-                else if (actions.has('ban')) {
+                else if(actions.has('ban')) {
                     promises.push(managers.appChatsManager.kickFromChannel(peerId.toChatId(), fromId));
                 }
-                if (actions.has('report')) {
-                    if (this.reaction && this.reportReaction && fromId === this.reaction.participantPeerId) {
+                if(actions.has('report')) {
+                    if(this.reaction && this.reportReaction && fromId === this.reaction.participantPeerId) {
                         promises.push(managers.appReactionsManager.reportParticipantReaction({
                             peerId,
                             mid: this.reaction.message.mid,
@@ -148,17 +148,17 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                         promises.push(managers.appMessagesManager.reportSpamMessages(peerId, fromId, mids));
                     }
                 }
-                if (actions.has('delete')) {
-                    promises.push(managers.appMessagesManager.doFlushHistory({ peerId, justClear: false, revoke: true, participantPeerId: fromId }));
+                if(actions.has('delete')) {
+                    promises.push(managers.appMessagesManager.doFlushHistory({peerId, justClear: false, revoke: true, participantPeerId: fromId}));
                 }
-                if (actions.has('deleteReactions')) {
-                    promises.push(managers.appReactionsManager.deleteParticipantReactions(Object.assign({ peerId, participantPeerId: fromId }, (((_d = this.reaction) === null || _d === void 0 ? void 0 : _d.participantPeerId) === fromId ? {
+                if(actions.has('deleteReactions')) {
+                    promises.push(managers.appReactionsManager.deleteParticipantReactions(Object.assign({peerId, participantPeerId: fromId}, (((_d = this.reaction) === null || _d === void 0 ? void 0 : _d.participantPeerId) === fromId ? {
                         originMid: this.reaction.message.mid,
                         knownReaction: this.reaction.knownReaction
                     } : {}))));
                 }
             }
-            if (this.reaction && !deleteOriginReactions) {
+            if(this.reaction && !deleteOriginReactions) {
                 managers.appReactionsManager.deleteParticipantReaction({
                     peerId,
                     mid: this.reaction.message.mid,
@@ -166,7 +166,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                     knownReaction: this.reaction.knownReaction
                 });
             }
-            if (this.messages.length) {
+            if(this.messages.length) {
                 managers.appMessagesManager.deleteMessages(peerId, mids, true);
             }
             (_e = this.onConfirm) === null || _e === void 0 ? void 0 : _e.call(this);
@@ -177,8 +177,8 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 const joinedChats = yield this.managers.appCommunitiesManager
-                    .getParticipantJoinedChats({ communityId, participantId });
-                if (joinedChats.creator_chat_ids.length) {
+                    .getParticipantJoinedChats({communityId, participantId});
+                if(joinedChats.creator_chat_ids.length) {
                     const title = yield getPeerTitle({
                         peerId: participantId,
                         plainText: true,
@@ -198,7 +198,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                             }
                         });
                     }
-                    catch (_a) {
+                    catch(_a) {
                         return false;
                     }
                 }
@@ -218,28 +218,28 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                 });
                 return true;
             }
-            catch (error) {
+            catch(error) {
                 console.error('ban participant from community error', error);
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
                 return false;
             }
         });
     }
     getModerateOptions(peerId) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.reaction) {
-                return Object.assign({ reportSpam: true, reportReaction: false, deleteAllMessages: true, deleteAllReactions: true, banOrRestrict: true }, yield getCommunityModerateOptions(this.managers, peerId));
+            if(!this.reaction) {
+                return Object.assign({reportSpam: true, reportReaction: false, deleteAllMessages: true, deleteAllReactions: true, banOrRestrict: true}, yield getCommunityModerateOptions(this.managers, peerId));
             }
             const participantPeerId = this.reaction.participantPeerId;
-            if (participantPeerId === peerId || participantPeerId === rootScope.myId) {
+            if(participantPeerId === peerId || participantPeerId === rootScope.myId) {
                 return getNoModerateOptions();
             }
             const chatId = peerId.toChatId();
-            if (participantPeerId.isAnyChat()) {
+            if(participantPeerId.isAnyChat()) {
                 const participantFull = yield this.managers.appProfileManager
                     .getChatFull(participantPeerId.toChatId())
                     .catch(() => undefined);
-                if ((participantFull === null || participantFull === void 0 ? void 0 : participantFull.linked_chat_id) === chatId) {
+                if((participantFull === null || participantFull === void 0 ? void 0 : participantFull.linked_chat_id) === chatId) {
                     return getNoModerateOptions();
                 }
             }
@@ -252,8 +252,8 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
             const isChannel = (chat === null || chat === void 0 ? void 0 : chat._) === 'channel';
             const isMegagroup = isChannel && !!chat.pFlags.megagroup;
             let banOrRestrict = false;
-            if (isChannel && canBanUsers) {
-                if (chat.pFlags.creator) {
+            if(isChannel && canBanUsers) {
+                if(chat.pFlags.creator) {
                     banOrRestrict = true;
                 }
                 else {
@@ -261,7 +261,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                     banOrRestrict = !!participant && canEditAdmin(chat, participant, rootScope.myId);
                 }
             }
-            return Object.assign({ reportSpam: isChannel, reportReaction: isMegagroup && isPublic, deleteAllMessages: isChannel && canDeleteMessages, deleteAllReactions: canDeleteMessages, banOrRestrict }, (isChannel ? yield getCommunityModerateOptions(this.managers, peerId) : {}));
+            return Object.assign({reportSpam: isChannel, reportReaction: isMegagroup && isPublic, deleteAllMessages: isChannel && canDeleteMessages, deleteAllReactions: canDeleteMessages, banOrRestrict}, (isChannel ? yield getCommunityModerateOptions(this.managers, peerId) : {}));
         });
     }
     construct() {
@@ -269,7 +269,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
             var _a, _b;
             const fromPeerIds = this.reaction ?
                 [this.reaction.participantPeerId] :
-                filterUnique(this.messages.map(({ fromId }) => fromId));
+                filterUnique(this.messages.map(({fromId}) => fromId));
             const peerId = (_b = (_a = this.reaction) === null || _a === void 0 ? void 0 : _a.message.peerId) !== null && _b !== void 0 ? _b : this.messages[0].peerId;
             const stackedAvatars = new StackedAvatars({
                 middleware: this.middlewareHelper.get(),
@@ -283,25 +283,25 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
             const moderateOptions = yield this.getModerateOptions(peerId);
             this.reportReaction = moderateOptions.reportReaction;
             const deletePeerTitle = isSinglePeer ?
-                yield wrapPeerTitle({ peerId: fromPeerIds[0], onlyFirstName: true }) :
+                yield wrapPeerTitle({peerId: fromPeerIds[0], onlyFirstName: true}) :
                 undefined;
             const actions = [];
-            if (moderateOptions.reportSpam) {
+            if(moderateOptions.reportSpam) {
                 actions.push({
                     action: 'report',
                     peerIds: fromPeerIds,
                     langKey: 'DeleteReportSpam'
                 });
             }
-            if (!isSinglePeer) {
-                if (moderateOptions.deleteAllMessages) {
+            if(!isSinglePeer) {
+                if(moderateOptions.deleteAllMessages) {
                     actions.push({
                         action: 'delete',
                         peerIds: fromPeerIds,
                         langKey: 'DeleteAllMessages'
                     });
                 }
-                if (moderateOptions.deleteAllReactions) {
+                if(moderateOptions.deleteAllReactions) {
                     actions.push({
                         action: 'deleteReactions',
                         peerIds: fromPeerIds,
@@ -309,15 +309,15 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                     });
                 }
             }
-            if (moderateOptions.banOrRestrict) {
+            if(moderateOptions.banOrRestrict) {
                 actions.push({
                     action: 'ban',
                     peerIds: fromPeerIds,
                     langKey: isSinglePeer ? 'DeleteBan' : 'DeleteBanUsers',
-                    langArgs: isSinglePeer ? [yield wrapPeerTitle({ peerId: fromPeerIds[0], onlyFirstName: true })] : undefined
+                    langArgs: isSinglePeer ? [yield wrapPeerTitle({peerId: fromPeerIds[0], onlyFirstName: true})] : undefined
                 });
             }
-            if (isSinglePeer &&
+            if(isSinglePeer &&
                 fromPeerIds[0].isUser() &&
                 fromPeerIds[0] !== rootScope.myId &&
                 moderateOptions.communityId) {
@@ -350,9 +350,9 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                     }, ...nested];
             };
             const fields = flatten(actions.map(wrap));
-            if (isSinglePeer) {
+            if(isSinglePeer) {
                 const nested = [];
-                if (moderateOptions.deleteAllMessages) {
+                if(moderateOptions.deleteAllMessages) {
                     nested.push({
                         action: 'delete',
                         text: 'DeleteAllMessages',
@@ -360,7 +360,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                         peerId: fromPeerIds[0]
                     });
                 }
-                if (moderateOptions.deleteAllReactions) {
+                if(moderateOptions.deleteAllReactions) {
                     nested.push({
                         action: 'deleteReactions',
                         text: 'DeleteAllReactions',
@@ -368,7 +368,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                         peerId: fromPeerIds[0]
                     });
                 }
-                if (nested.length) {
+                if(nested.length) {
                     const useDeleteOptions = nested.length > 1;
                     const deleteOptionsField = useDeleteOptions ? {
                         action: 'deleteOptions',
@@ -378,7 +378,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                         name: join('deleteOptions'),
                         nestedRightButtonIcon: false
                     } : nested[0];
-                    if (useDeleteOptions) {
+                    if(useDeleteOptions) {
                         deleteOptionsField.setNestedCounter = (count) => {
                             deleteOptionsField.nestedCounter.textContent = `${count}/${nested.length}`;
                         };
@@ -393,7 +393,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                 listenerSetter: this.listenerSetter,
                 round: true,
                 onRowCreation: (row, info) => {
-                    if (!info.nestedTo || !info.peerRow) {
+                    if(!info.nestedTo || !info.peerRow) {
                         return;
                     }
                     row.container.classList.add(`${className}-row`);
@@ -436,7 +436,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
             }).filter(Boolean);
             const hasBanAction = fields.some((field) => field.action === 'ban');
             let chatPermissionsContainer;
-            if (hasBanAction) {
+            if(hasBanAction) {
                 chatPermissionsContainer = document.createElement('div');
                 this.chatPermissions = new ChatPermissions({
                     appendTo: chatPermissionsContainer,
@@ -455,7 +455,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                 onAnyChange = () => {
                     const peerIds = fields
                         .filter((field) => field.action === 'ban' && field.checkboxField.checked && field.peerId)
-                        .map(({ peerId }) => peerId);
+                        .map(({peerId}) => peerId);
                     setBanning(peerIds);
                     setCommunityBanning(fields.some((field) => {
                         return field.action === 'communityBan' &&
@@ -463,12 +463,12 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                     }));
                 };
                 createEffect(() => {
-                    if (!banning().length) {
+                    if(!banning().length) {
                         setCollapsed(true);
                     }
                 });
                 createEffect(() => {
-                    if (!hasBanAction) {
+                    if(!hasBanAction) {
                         return;
                     }
                     const field = fields.find((field) => field.action === 'ban' && (isSinglePeer ? true : !field.peerId));
@@ -481,7 +481,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                     });
                 });
                 createEffect(() => {
-                    if (!collapsed()) {
+                    if(!collapsed()) {
                         const duration = 300;
                         const startTime = Date.now();
                         const scrollPosition = this.scrollable.scrollPosition + this.scrollable.clientSize;
@@ -520,7 +520,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                         }}>
               {chatPermissionsContainer}
             </Section>
-            <Section classList={{ hide: !banning().length }}>
+            <Section classList={{hide: !banning().length}}>
               <Row ref={(e) => {
                             // lastRowRef = e;
                             e.classList.add('primary');

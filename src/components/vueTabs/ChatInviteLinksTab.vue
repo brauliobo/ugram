@@ -1,21 +1,21 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { createAdapterLifecycle, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
-import { createChatInviteLinksController } from '@components/vueTabs/inviteLinksModel';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createChatInviteLinksController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    navigation: { type: Object, required: false },
-    actions: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    navigation: {type: Object, required: false},
+    actions: {type: Object, required: false}
 });
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
@@ -53,11 +53,11 @@ function updateFilter() {
     controller.setFilter(filter.value);
 }
 function rowStatus(row) {
-    if (row.revoked)
+    if(row.revoked)
         return t('ExportedInvitation.Status.Revoked');
-    if (row.expired)
+    if(row.expired)
         return t('ExportedInvitation.Status.Expired');
-    if (row.remaining !== undefined)
+    if(row.remaining !== undefined)
         return `${row.joined}/${row.invite.usage_limit}`;
     return row.joined ? t('InviteLink.JoinedNew', [row.joined]) : t('Chat.VoiceChat.JoinLink.Participants_ZeroValueHolder');
 }
@@ -71,7 +71,7 @@ function createInvite() {
 }
 function editInvite(invite) {
     var _a, _b, _c;
-    if ((_a = props.actions) === null || _a === void 0 ? void 0 : _a.editLink) {
+    if((_a = props.actions) === null || _a === void 0 ? void 0 : _a.editLink) {
         void props.actions.editLink(invite);
         return;
     }
@@ -79,7 +79,7 @@ function editInvite(invite) {
 }
 function revokeInvite(invite) {
     var _a;
-    if ((_a = props.actions) === null || _a === void 0 ? void 0 : _a.revokeLink) {
+    if((_a = props.actions) === null || _a === void 0 ? void 0 : _a.revokeLink) {
         void props.actions.revokeLink(invite);
         return;
     }
@@ -87,7 +87,7 @@ function revokeInvite(invite) {
 }
 function deleteInvite(invite) {
     var _a;
-    if ((_a = props.actions) === null || _a === void 0 ? void 0 : _a.deleteLink) {
+    if((_a = props.actions) === null || _a === void 0 ? void 0 : _a.deleteLink) {
         void props.actions.deleteLink(invite);
         return;
     }
@@ -112,7 +112,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     props.tab.container.classList.remove('chat-folders-container', 'chat-discussion-container', 'chat-invite-links-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snapshot.isLoading")

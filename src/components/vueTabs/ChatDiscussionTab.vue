@@ -1,32 +1,32 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { getIconContent } from '@components/icon';
-import { createI18nAdapter } from '@/vue/adapters/i18n';
-import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
-import { createChatDiscussionController } from '@components/vueTabs/chatDiscussionModel';
+import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {getIconContent} from '@components/icon';
+import {createI18nAdapter} from '@/vue/adapters/i18n';
+import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
+import {createChatDiscussionController} from '@components/vueTabs/chatDiscussionModel';
 const SessionAvatar = defineAsyncComponent(() => import('@components/vueTabs/SessionAvatar.vue'));
 const props = defineProps({
-    tab: { type: Object, required: true },
-    payload: { type: Object, required: true },
-    managers: { type: Object, required: true },
-    eventSource: { type: Object, required: false },
-    navigation: { type: Object, required: false },
-    createGroup: { type: Function, required: false },
-    removeFromHistory: { type: Function, required: false },
-    handleChannelsTooMuch: { type: Function, required: false },
-    confirmLink: { type: Function, required: false },
-    confirmUnlink: { type: Function, required: false },
-    animationLoader: { type: Function, required: false },
-    showAvatars: { type: Boolean, required: false },
-    onError: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    payload: {type: Object, required: true},
+    managers: {type: Object, required: true},
+    eventSource: {type: Object, required: false},
+    navigation: {type: Object, required: false},
+    createGroup: {type: Function, required: false},
+    removeFromHistory: {type: Function, required: false},
+    handleChannelsTooMuch: {type: Function, required: false},
+    confirmLink: {type: Function, required: false},
+    confirmUnlink: {type: Function, required: false},
+    animationLoader: {type: Function, required: false},
+    showAvatars: {type: Boolean, required: false},
+    onError: {type: Function, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -46,75 +46,75 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function defaultOpenPeer(peerId) {
-    return import('@lib/appImManager').then(({ default: appImManager }) => {
-        appImManager.setInnerPeer({ peerId });
+    return import('@lib/appImManager').then(({default: appImManager}) => {
+        appImManager.setInnerPeer({peerId});
     });
 }
 function defaultLimitHandler(getPromise) {
-    return import('@components/popups/channelsTooMuch').then(({ handleChannelsTooMuch }) => handleChannelsTooMuch(getPromise));
+    return import('@components/popups/channelsTooMuch').then(({handleChannelsTooMuch}) => handleChannelsTooMuch(getPromise));
 }
 function defaultConfirmLink(details) {
     return __awaiter(this, void 0, void 0, function* () {
-        const [{ default: confirmationPopup }, { default: wrapPeerTitle }] = yield Promise.all([
+        const [{default: confirmationPopup}, {default: wrapPeerTitle}] = yield Promise.all([
             import('@components/confirmationPopup'),
             import('@components/wrappers/peerTitle')
         ]);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return false;
         const description = document.createDocumentFragment();
         description.append(i18nAdapter.t('Discussion.Set.Modal.Text.PublicChannelPublicGroup', [
-            yield wrapPeerTitle({ peerId: details.groupId.toPeerId(true) }),
-            yield wrapPeerTitle({ peerId: details.chatId.toPeerId(true) })
+            yield wrapPeerTitle({peerId: details.groupId.toPeerId(true)}),
+            yield wrapPeerTitle({peerId: details.chatId.toPeerId(true)})
         ]));
         const lineBreak = document.createElement('br');
-        if (!details.isPublicChannel) {
+        if(!details.isPublicChannel) {
             description.append(lineBreak.cloneNode(), lineBreak.cloneNode(), i18nAdapter.t('Discussion.Set.PrivateChannel'));
         }
-        if (!details.isPublicGroup) {
+        if(!details.isPublicGroup) {
             description.append(lineBreak.cloneNode(), lineBreak.cloneNode(), i18nAdapter.t('Discussion.Set.PrivateGroup'));
         }
-        if (details.hasHiddenPrehistory) {
+        if(details.hasHiddenPrehistory) {
             description.append(lineBreak.cloneNode(), lineBreak.cloneNode(), i18nAdapter.t('DiscussionLinkGroupAlertHistory'));
         }
         try {
             yield confirmationPopup({
                 peerId: details.chatId.toPeerId(true),
                 description,
-                button: { langKey: 'DiscussionLinkGroup' }
+                button: {langKey: 'DiscussionLinkGroup'}
             });
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     });
 }
 function defaultConfirmUnlink(details) {
     return __awaiter(this, void 0, void 0, function* () {
-        const [{ default: confirmationPopup }, { default: wrapPeerTitle }] = yield Promise.all([
+        const [{default: confirmationPopup}, {default: wrapPeerTitle}] = yield Promise.all([
             import('@components/confirmationPopup'),
             import('@components/wrappers/peerTitle')
         ]);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return false;
         try {
             yield confirmationPopup({
                 descriptionLangKey: details.isBroadcast ? 'DiscussionUnlinkChannelAlert' : 'DiscussionUnlinkGroupAlert',
-                descriptionLangArgs: [yield wrapPeerTitle({ peerId: details.linkedChatId.toPeerId(true) })],
-                button: { langKey: 'DiscussionUnlink' }
+                descriptionLangArgs: [yield wrapPeerTitle({peerId: details.linkedChatId.toPeerId(true)})],
+                button: {langKey: 'DiscussionUnlink'}
             });
             return true;
         }
-        catch (_a) {
+        catch(_a) {
             return false;
         }
     });
 }
 function defaultAnimationLoader(container) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: lottieLoader } = yield import('@lib/lottie/lottieLoader');
+        const {default: lottieLoader} = yield import('@lib/lottie/lottieLoader');
         const animationData = yield lottieLoader.loadAnimationFromURLManually('UtyanDiscussion');
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
         const player = yield animationData({
             container,
@@ -139,19 +139,19 @@ const controller = createChatDiscussionController({
     onError: (error) => {
         var _a;
         (_a = props.onError) === null || _a === void 0 ? void 0 : _a.call(props, error);
-        if (!props.onError)
+        if(!props.onError)
             console.error('chat discussion error', error);
     },
     close: props.tab.close
 });
 const visibleRows = computed(() => {
     const linkedChatId = snapshot.value.linkedChatId;
-    if (!snapshot.value.isBroadcast || !linkedChatId)
+    if(!snapshot.value.isBroadcast || !linkedChatId)
         return snapshot.value.rows;
     return snapshot.value.rows.filter((row) => row.chatId === linkedChatId);
 });
 const captionKey = computed(() => {
-    if (!snapshot.value.linkedChatId)
+    if(!snapshot.value.linkedChatId)
         return 'DiscussionChannelHelp3';
     return snapshot.value.isBroadcast ? 'DiscussionChannelGroupSetHelp2' : 'DiscussionGroupHelp';
 });
@@ -170,13 +170,13 @@ function rowTitle(row) {
 }
 function showForumError(target) {
     return __awaiter(this, void 0, void 0, function* () {
-        const [{ toastNew }, { default: shake }] = yield Promise.all([
+        const [{toastNew}, {default: shake}] = yield Promise.all([
             import('@components/toast'),
             import('@helpers/dom/shake')
         ]);
-        if (lifecycle.disposed)
+        if(lifecycle.disposed)
             return;
-        toastNew({ langPackKey: 'ChannelTopicsDiscussionForbidden' });
+        toastNew({langPackKey: 'ChannelTopicsDiscussionForbidden'});
         shake(target);
     });
 }
@@ -184,12 +184,12 @@ function onRowClick(row, event) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
         const target = event.currentTarget;
-        if (snapshot.value.linkedChatId) {
+        if(snapshot.value.linkedChatId) {
             yield (((_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openPeer) || defaultOpenPeer)(row.peerId);
             return;
         }
         const result = yield controller.link(row.chatId);
-        if (result === 'forbidden')
+        if(result === 'forbidden')
             yield showForumError(target);
     });
 }
@@ -204,19 +204,19 @@ function retry() {
 }
 function loadAnimation() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (!stickerContainer.value)
+        if(!stickerContainer.value)
             return;
         try {
             const cleanup = yield (props.animationLoader || defaultAnimationLoader)(stickerContainer.value);
-            if (lifecycle.disposed) {
-                if (cleanup)
+            if(lifecycle.disposed) {
+                if(cleanup)
                     cleanup();
                 return;
             }
             animationCleanup = cleanup || undefined;
         }
-        catch (error) {
-            if (!lifecycle.disposed)
+        catch(error) {
+            if(!lifecycle.disposed)
                 console.error('chat discussion animation error', error);
         }
     });
@@ -244,7 +244,8 @@ onBeforeUnmount(() => {
     controller.dispose();
     props.tab.container.classList.remove('chat-folders-container', 'chat-discussion-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.chat-discussion-tab(

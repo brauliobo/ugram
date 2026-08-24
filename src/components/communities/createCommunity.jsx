@@ -1,28 +1,28 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, createUniqueId, onCleanup } from 'solid-js';
-import { i18n } from '@lib/langPack';
+import {createSignal, createUniqueId, onCleanup} from 'solid-js';
+import {i18n} from '@lib/langPack';
 import AvatarEdit from '@components/avatarEdit';
 import Button from '@components/buttonTsx';
-import { InputFieldTsx } from '@components/inputFieldTsx';
+import {InputFieldTsx} from '@components/inputFieldTsx';
 import Section from '@components/section';
-import { toastNew } from '@components/toast';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { AppCommunityChatSettingsTab, AppEditChatTab, AppEditCommunityTab } from '@components/solidJsTabs/tabs';
-import { CommunityAvatarEditor } from '@components/communities/communityAvatar';
-import { COMMUNITY_TITLE_MAX_LENGTH, hasCommunityCreateChanges, saveCreatedCommunityFields, saveCurrentCommunityAvatar } from '@components/communities/communityEditState';
-import { CommunityRadioOption, communitySharedStyles } from '@components/communities/communityShared';
+import {toastNew} from '@components/toast';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {AppCommunityChatSettingsTab, AppEditChatTab, AppEditCommunityTab} from '@components/solidJsTabs/tabs';
+import {CommunityAvatarEditor} from '@components/communities/communityAvatar';
+import {COMMUNITY_TITLE_MAX_LENGTH, hasCommunityCreateChanges, saveCreatedCommunityFields, saveCurrentCommunityAvatar} from '@components/communities/communityEditState';
+import {CommunityRadioOption, communitySharedStyles} from '@components/communities/communityShared';
 import CommunityPeerDialogList from '@components/communities/communityPeerDialogList';
 export default function CreateCommunity() {
     const [tab] = useSuperTab();
-    const { peerId } = tab.payload;
+    const {peerId} = tab.payload;
     const [title, setTitle] = createSignal('');
     const [mode, setMode] = createSignal('all');
     const [sourceVisibility, setSourceVisibility] = createSignal('visible');
@@ -52,21 +52,21 @@ export default function CreateCommunity() {
     };
     const create = () => __awaiter(this, void 0, void 0, function* () {
         const trimmedTitle = title().trim();
-        if (!trimmedTitle || saving()) {
+        if(!trimmedTitle || saving()) {
             return;
         }
         const middleware = tab.middlewareHelper.get();
         let didRequestPeerLink = false;
         setSaving(true);
         try {
-            if (!createdCommunityId) {
+            if(!createdCommunityId) {
                 const creatingState = getCurrentState();
                 const communityId = yield tab.managers.appCommunitiesManager.createCommunity({
                     title: trimmedTitle,
                     peerId,
                     hidden: creatingState.visibility === 'hidden'
                 });
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 createdCommunityId = communityId;
@@ -76,20 +76,20 @@ export default function CreateCommunity() {
                 };
             }
             const currentState = getCurrentState();
-            if (!currentState.title.trim()) {
+            if(!currentState.title.trim()) {
                 return;
             }
             yield saveCreatedCommunityFields({
                 current: currentState,
                 saved: savedState,
                 saveTitle: (nextTitle) => {
-                    if (!middleware()) {
+                    if(!middleware()) {
                         return Promise.resolve();
                     }
                     return tab.managers.appChatsManager.editTitle(createdCommunityId, nextTitle);
                 },
                 saveVisibility: (nextVisibility) => __awaiter(this, void 0, void 0, function* () {
-                    if (!middleware()) {
+                    if(!middleware()) {
                         return;
                     }
                     const result = yield tab.managers.appCommunitiesManager.togglePeerLink({
@@ -100,16 +100,16 @@ export default function CreateCommunity() {
                     didRequestPeerLink || (didRequestPeerLink = result.status === 'requested');
                 }),
                 saveMode: (nextMode) => {
-                    if (!middleware()) {
+                    if(!middleware()) {
                         return Promise.resolve();
                     }
                     return tab.managers.appCommunitiesManager.editDefaultBannedRightsMode(createdCommunityId, nextMode);
                 }
             });
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
-            if (hasAvatarPreview() && uploadAvatar) {
+            if(hasAvatarPreview() && uploadAvatar) {
                 yield saveCurrentCommunityAvatar({
                     getPayload: () => uploadAvatar,
                     save: (upload) => {
@@ -121,10 +121,10 @@ export default function CreateCommunity() {
                     }
                 });
             }
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
-            if (hasCommunityCreateChanges(getCurrentState(), savedState) ||
+            if(hasCommunityCreateChanges(getCurrentState(), savedState) ||
                 hasAvatarPreview()) {
                 return;
             }
@@ -134,20 +134,20 @@ export default function CreateCommunity() {
                     'Community.Created'
             });
             const editTab = tab.slider.createTab(AppEditCommunityTab);
-            yield editTab.open({ communityId: createdCommunityId });
-            if (middleware() && tab.slider.getTab(AppEditChatTab)) {
+            yield editTab.open({communityId: createdCommunityId});
+            if(middleware() && tab.slider.getTab(AppEditChatTab)) {
                 tab.slider.sliceTabsUntilTab(AppEditChatTab, editTab);
             }
         }
-        catch (error) {
-            if (!middleware()) {
+        catch(error) {
+            if(!middleware()) {
                 return;
             }
             console.error('create community error', error);
-            toastNew({ langPackKey: 'Error.AnError' });
+            toastNew({langPackKey: 'Error.AnError'});
         }
         finally {
-            if (middleware()) {
+            if(middleware()) {
                 setSaving(false);
             }
         }

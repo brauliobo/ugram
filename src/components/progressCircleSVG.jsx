@@ -1,6 +1,6 @@
 import clamp from '@helpers/number/clamp';
-import { createMemo, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import {createMemo, Show} from 'solid-js';
+import {Dynamic} from 'solid-js/web';
 const diameter = 120;
 const halfDiameter = diameter / 2;
 export const ProgressCircleSVG = (props) => {

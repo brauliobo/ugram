@@ -1,15 +1,15 @@
-import { createComputed, createEffect, createMemo, createSelector, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import { IS_MOBILE } from '@environment/userAgent';
-import { CLICK_EVENT_NAME } from '@helpers/dom/clickEvent';
-import { i18n } from '@lib/langPack';
+import {createComputed, createEffect, createMemo, createSelector, createSignal, For, onCleanup, onMount, Show} from 'solid-js';
+import {IS_MOBILE} from '@environment/userAgent';
+import {CLICK_EVENT_NAME} from '@helpers/dom/clickEvent';
+import {i18n} from '@lib/langPack';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
 import appNavigationController from '@components/appNavigationController';
-import { IconTsx } from '@components/iconTsx';
+import {IconTsx} from '@components/iconTsx';
 import Scrollable from '@components/scrollable2';
-import { createFolderItems, createSearchableFolders, useInputKeydown, useToggleDialogInFilter, useTooltipHint } from '@components/addToFolderDropdownMenu/hooks';
+import {createFolderItems, createSearchableFolders, useInputKeydown, useToggleDialogInFilter, useTooltipHint} from '@components/addToFolderDropdownMenu/hooks';
 import styles from '@components/addToFolderDropdownMenu/styles.module.scss';
-import { fetchDialogFilters } from '@components/addToFolderDropdownMenu/utils';
-if (import.meta.hot)
+import {fetchDialogFilters} from '@components/addToFolderDropdownMenu/utils';
+if(import.meta.hot)
     import.meta.hot.accept();
 const MAX_VISIBLE_SCROLL_ITEMS = 6;
 const HAVE_SCROLL_WHEN_ABOVE = 8; // and search too
@@ -48,7 +48,7 @@ const AddToFolderDropdownMenu = defineSolidElement({
             isSelected,
             setSelected
         });
-        const { showHint, closeAndDisableTooltip } = useTooltipHint({ pivot: () => infoIcon });
+        const {showHint, closeAndDisableTooltip} = useTooltipHint({pivot: () => infoIcon});
         controls.closeTooltip = closeAndDisableTooltip;
         const onInputKeyDown = useInputKeydown({
             search,
@@ -70,8 +70,8 @@ const AddToFolderDropdownMenu = defineSolidElement({
             setSelectableFolders(searchableFolders().folders);
         });
         createEffect(() => {
-            if (typeof selected() !== 'number')
-                label === null || label === void 0 ? void 0 : label.scrollIntoView({ block: 'center' });
+            if(typeof selected() !== 'number')
+                label === null || label === void 0 ? void 0 : label.scrollIntoView({block: 'center'});
         });
         createEffect(() => {
             props.element.classList.toggle(styles.withScrollable, renderAsScrollable());
@@ -88,7 +88,7 @@ const AddToFolderDropdownMenu = defineSolidElement({
         return (<Show when={renderAsScrollable()} fallback={<Items />}>
         <div class={styles.ScrollableContainer} classList={{
                 [styles.mobile]: IS_MOBILE
-            }} style={{ '--max-visible-items': MAX_VISIBLE_SCROLL_ITEMS }}>
+            }} style={{'--max-visible-items': MAX_VISIBLE_SCROLL_ITEMS}}>
           <Show when={!IS_MOBILE}>
             <input class={styles.Input} value={search()} onInput={e => void setSearch(e.target.value)} onBlur={(e) => {
                 e.target.focus();
@@ -119,5 +119,5 @@ const AddToFolderDropdownMenu = defineSolidElement({
       </Show>);
     }
 });
-export { fetchDialogFilters };
+export {fetchDialogFilters};
 export default AddToFolderDropdownMenu;

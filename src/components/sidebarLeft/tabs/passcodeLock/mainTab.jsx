@@ -1,25 +1,25 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createResource, createSignal, onCleanup, Show } from 'solid-js';
-import { IS_MOBILE } from '@environment/userAgent';
-import { keepMe } from '@helpers/keepMe';
+import {createResource, createSignal, onCleanup, Show} from 'solid-js';
+import {IS_MOBILE} from '@environment/userAgent';
+import {keepMe} from '@helpers/keepMe';
 import ListenerSetter from '@helpers/listenerSetter';
-import { joinDeepPath } from '@helpers/object/setDeepProperty';
-import { i18n } from '@lib/langPack';
-import { usePasscodeActions } from '@lib/passcode/actions';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {joinDeepPath} from '@helpers/object/setDeepProperty';
+import {i18n} from '@lib/langPack';
+import {usePasscodeActions} from '@lib/passcode/actions';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import SettingsTabLottieAnimation from '@components/settingsTabLottieAnimation';
 import ripple from '@components/ripple';
 import Section from '@components/section';
-import { usePromiseCollector } from '@components/solidJsTabs/promiseCollector';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
+import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import Space from '@components/space';
 import StaticSwitch from '@components/staticSwitch';
 import commonStyles from '@components/sidebarLeft/tabs/passcodeLock/common.module.scss';
@@ -37,17 +37,17 @@ const getHintParams = (tab, title) => ({
     canCloseOnPeerChange: false
 });
 const MainTab = () => {
-    const { rootScope } = useHotReloadGuard();
+    const {rootScope} = useHotReloadGuard();
     const promiseCollector = usePromiseCollector();
-    const [enabled, { mutate: mutateEnabled }] = createResource(() => {
+    const [enabled, {mutate: mutateEnabled}] = createResource(() => {
         const promise = rootScope.managers.appStateManager.getState().then(state => { var _a, _b; return ((_b = (_a = state.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.enabled) || false; });
         promiseCollector.collect(promise);
         return promise;
     });
     const [isDisabling, setIsDisabling] = createSignal(false);
     const listenerSetter = new ListenerSetter();
-    listenerSetter.add(rootScope)('settings_updated', ({ key, value }) => {
-        if (key === joinDeepPath('settings', 'passcode', 'enabled')) {
+    listenerSetter.add(rootScope)('settings_updated', ({key, value}) => {
+        if(key === joinDeepPath('settings', 'passcode', 'enabled')) {
             mutateEnabled(value);
         }
     });
@@ -61,9 +61,9 @@ const MainTab = () => {
     </Show>);
 };
 const NoPasscodeContent = () => {
-    const [tab, { AppPasscodeEnterPasswordTab, AppPasscodeLockTab }] = useSuperTab();
-    const { enablePasscode } = usePasscodeActions();
-    const { setQuizHint } = useHotReloadGuard();
+    const [tab, {AppPasscodeEnterPasswordTab, AppPasscodeLockTab}] = useSuperTab();
+    const {enablePasscode} = usePasscodeActions();
+    const {setQuizHint} = useHotReloadGuard();
     const onEnable = () => {
         tab.slider.createTab(AppPasscodeEnterPasswordTab)
             .open({
@@ -79,7 +79,7 @@ const NoPasscodeContent = () => {
         tab.slider.createTab(AppPasscodeEnterPasswordTab)
             .open({
             onSubmit: (passcode, otherTab) => __awaiter(void 0, void 0, void 0, function* () {
-                if (passcode !== firstPasscode)
+                if(passcode !== firstPasscode)
                     throw {};
                 yield enablePasscode(passcode);
                 passcode = '';
@@ -108,32 +108,32 @@ const NoPasscodeContent = () => {
     </Section>);
 };
 const PasscodeSetContent = (props) => {
-    const [tab, { AppPasscodeEnterPasswordTab, AppPasscodeLockTab, AppPrivacyAndSecurityTab }] = useSuperTab();
-    const { disablePasscode, changePasscode } = usePasscodeActions();
-    const { rootScope, setQuizHint, Row, useAppSettings, confirmationPopup } = useHotReloadGuard();
+    const [tab, {AppPasscodeEnterPasswordTab, AppPasscodeLockTab, AppPrivacyAndSecurityTab}] = useSuperTab();
+    const {disablePasscode, changePasscode} = usePasscodeActions();
+    const {rootScope, setQuizHint, Row, useAppSettings, confirmationPopup} = useHotReloadGuard();
     const [, setAppSettings] = useAppSettings();
     const options = [
-        { value: 0, label: () => i18n('PasscodeLock.Disabled') },
-        { value: 1, label: () => i18n('MinutesShort', [1]) },
-        { value: 5, label: () => i18n('MinutesShort', [5]) },
-        { value: 10, label: () => i18n('MinutesShort', [10]) },
-        { value: 15, label: () => i18n('MinutesShort', [15]) },
-        { value: 30, label: () => i18n('MinutesShort', [30]) }
+        {value: 0, label: () => i18n('PasscodeLock.Disabled')},
+        {value: 1, label: () => i18n('MinutesShort', [1])},
+        {value: 5, label: () => i18n('MinutesShort', [5])},
+        {value: 10, label: () => i18n('MinutesShort', [10])},
+        {value: 15, label: () => i18n('MinutesShort', [15])},
+        {value: 30, label: () => i18n('MinutesShort', [30])}
     ];
     const [autoCloseRowEl, setAutoCloseRowEl] = createSignal();
     const [isOpen, setIsOpen] = createSignal(false);
-    const [lockTimeout, { mutate: mutateLockTimeout }] = createResource(() => rootScope.managers.appStateManager.getState().then(state => { var _a, _b; return ((_b = (_a = state === null || state === void 0 ? void 0 : state.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.autoLockTimeoutMins) || 0; }));
-    const [shortcutEnabled, { mutate: mutateShortcutEnabled }] = createResource(() => rootScope.managers.appStateManager.getState().then(state => { var _a, _b; return ((_b = (_a = state === null || state === void 0 ? void 0 : state.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.lockShortcutEnabled) || false; }));
-    const [shortcutKeys, { mutate: mutateShortcutKeys }] = createResource(() => rootScope.managers.appStateManager.getState().then(state => { var _a, _b; return ((_b = (_a = state === null || state === void 0 ? void 0 : state.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.lockShortcut) || []; }));
+    const [lockTimeout, {mutate: mutateLockTimeout}] = createResource(() => rootScope.managers.appStateManager.getState().then(state => { var _a, _b; return ((_b = (_a = state === null || state === void 0 ? void 0 : state.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.autoLockTimeoutMins) || 0; }));
+    const [shortcutEnabled, {mutate: mutateShortcutEnabled}] = createResource(() => rootScope.managers.appStateManager.getState().then(state => { var _a, _b; return ((_b = (_a = state === null || state === void 0 ? void 0 : state.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.lockShortcutEnabled) || false; }));
+    const [shortcutKeys, {mutate: mutateShortcutKeys}] = createResource(() => rootScope.managers.appStateManager.getState().then(state => { var _a, _b; return ((_b = (_a = state === null || state === void 0 ? void 0 : state.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.lockShortcut) || []; }));
     const listenerSetter = new ListenerSetter();
-    listenerSetter.add(rootScope)('settings_updated', ({ key, value }) => {
-        if (key === joinDeepPath('settings', 'passcode', 'lockShortcut')) {
+    listenerSetter.add(rootScope)('settings_updated', ({key, value}) => {
+        if(key === joinDeepPath('settings', 'passcode', 'lockShortcut')) {
             mutateShortcutKeys(value);
         }
-        else if (key === joinDeepPath('settings', 'passcode', 'lockShortcutEnabled')) {
+        else if(key === joinDeepPath('settings', 'passcode', 'lockShortcutEnabled')) {
             mutateShortcutEnabled(value);
         }
-        else if (key === joinDeepPath('settings', 'passcode', 'autoLockTimeoutMins')) {
+        else if(key === joinDeepPath('settings', 'passcode', 'autoLockTimeoutMins')) {
             mutateLockTimeout(value);
         }
     });
@@ -168,7 +168,7 @@ const PasscodeSetContent = (props) => {
         tab.slider.createTab(AppPasscodeEnterPasswordTab)
             .open({
             onSubmit: (passcode, otherTab) => __awaiter(void 0, void 0, void 0, function* () {
-                if (passcode !== firstPasscode)
+                if(passcode !== firstPasscode)
                     throw {};
                 yield changePasscode(passcode);
                 passcode = ''; // forget
@@ -238,7 +238,7 @@ const PasscodeSetContent = (props) => {
               <StaticSwitch checked={shortcutEnabled()}/>
             </Row.RightContent>
           </Row>
-          <div class={styles.ShortcutBuilderRow} classList={{ [styles.collapsed]: !shortcutEnabled() }}>
+          <div class={styles.ShortcutBuilderRow} classList={{[styles.collapsed]: !shortcutEnabled()}}>
             <ShortcutBuilder class={styles.ShortcutBuilderRowChild} value={shortcutKeys() || []} onChange={setShortcutKeys} key="L"/>
           </div>
         </Show>

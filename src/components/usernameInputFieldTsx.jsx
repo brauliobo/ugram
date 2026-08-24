@@ -1,5 +1,5 @@
-import { createEffect, on, splitProps } from 'solid-js';
-import { UsernameInputField } from '@components/usernameInputField';
+import {createEffect, on, splitProps} from 'solid-js';
+import {UsernameInputField} from '@components/usernameInputField';
 export default function UsernameInputFieldTsx(props) {
     var _a;
     const [, options] = splitProps(props, ['managers', 'instanceRef', 'originalValue']);
@@ -7,7 +7,7 @@ export default function UsernameInputFieldTsx(props) {
     field.setOriginalValue(props.originalValue, true);
     (_a = props.instanceRef) === null || _a === void 0 ? void 0 : _a.call(props, field);
     createEffect(on(() => props.originalValue, (value) => {
-        if (value !== field.originalValue) {
+        if(value !== field.originalValue) {
             field.setOriginalValue(value, true);
         }
     }));

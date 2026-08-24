@@ -1,15 +1,15 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '@components/popups';
-import { hexToRgb } from '@helpers/color';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {hexToRgb} from '@helpers/color';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import customProperties from '@helpers/dom/customProperties';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import rootScope from '@lib/rootScope';
@@ -20,10 +20,10 @@ import GroupCallParticipantsVideoElement from '@components/groupCall/participant
 import PopupPeer from '@components/popups/peer';
 import GroupCallDescriptionElement from '@components/groupCall/description';
 import GroupCallTitleElement from '@components/groupCall/title';
-import { addFullScreenListener, cancelFullScreen, isFullScreen, requestFullScreen } from '@helpers/dom/fullScreen';
+import {addFullScreenListener, cancelFullScreen, isFullScreen, requestFullScreen} from '@helpers/dom/fullScreen';
 import Scrollable from '@components/scrollable';
 import animationIntersector from '@components/animationIntersector';
-import { IS_APPLE_MOBILE } from '@environment/userAgent';
+import {IS_APPLE_MOBILE} from '@environment/userAgent';
 import throttle from '@helpers/schedulers/throttle';
 import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
 import makeButton from '@components/call/button';
@@ -32,27 +32,27 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import toggleClassName from '@helpers/toggleClassName';
 import themeController from '@helpers/themeController';
 import groupCallsController from '@lib/calls/groupCallsController';
-import { render } from 'solid-js/web';
-import { createSignal } from 'solid-js';
+import {render} from 'solid-js/web';
+import {createSignal} from 'solid-js';
 import FingerprintBadge from '@components/conferenceCall/fingerprintBadge';
 import showCallSettingsPopup from '@components/call/settingsPopup';
 export var GROUP_CALL_PARTICIPANT_MUTED_STATE;
-(function (GROUP_CALL_PARTICIPANT_MUTED_STATE) {
-    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE["UNMUTED"] = 0] = "UNMUTED";
-    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE["MUTED"] = 1] = "MUTED";
-    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE["MUTED_FOR_ME"] = 2] = "MUTED_FOR_ME";
-    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE["MUTED_BY_ADMIN"] = 3] = "MUTED_BY_ADMIN";
-    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE["HAND"] = 4] = "HAND";
+(function(GROUP_CALL_PARTICIPANT_MUTED_STATE) {
+    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE['UNMUTED'] = 0] = 'UNMUTED';
+    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE['MUTED'] = 1] = 'MUTED';
+    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE['MUTED_FOR_ME'] = 2] = 'MUTED_FOR_ME';
+    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE['MUTED_BY_ADMIN'] = 3] = 'MUTED_BY_ADMIN';
+    GROUP_CALL_PARTICIPANT_MUTED_STATE[GROUP_CALL_PARTICIPANT_MUTED_STATE['HAND'] = 4] = 'HAND';
 })(GROUP_CALL_PARTICIPANT_MUTED_STATE || (GROUP_CALL_PARTICIPANT_MUTED_STATE = {}));
 export function getGroupCallParticipantMutedState(participant) {
     const states = GROUP_CALL_PARTICIPANT_MUTED_STATE;
-    if (participant.pFlags.muted_by_you) {
+    if(participant.pFlags.muted_by_you) {
         return states.MUTED_FOR_ME;
     }
-    else if (participant.raise_hand_rating !== undefined) {
+    else if(participant.raise_hand_rating !== undefined) {
         return states.HAND;
     }
-    else if (participant.pFlags.muted) {
+    else if(participant.pFlags.muted) {
         return participant.pFlags.can_self_unmute ? states.MUTED : states.MUTED_BY_ADMIN;
     }
     else {
@@ -61,7 +61,7 @@ export function getGroupCallParticipantMutedState(participant) {
 }
 export function clearMutedStateModifier(state) {
     const states = GROUP_CALL_PARTICIPANT_MUTED_STATE;
-    switch (state) {
+    switch(state) {
         case states.MUTED_BY_ADMIN:
         case states.MUTED_FOR_ME:
             return states.MUTED;
@@ -72,7 +72,7 @@ export function clearMutedStateModifier(state) {
 export function getColorByMutedState(state) {
     const states = GROUP_CALL_PARTICIPANT_MUTED_STATE;
     let colorStr;
-    switch (state) {
+    switch(state) {
         case states.HAND:
             colorStr = 'blue';
             break;
@@ -90,17 +90,17 @@ export function getColorByMutedState(state) {
     return color;
 }
 export var GROUP_CALL_MICROPHONE_BUTTON_STATE;
-(function (GROUP_CALL_MICROPHONE_BUTTON_STATE) {
-    GROUP_CALL_MICROPHONE_BUTTON_STATE[GROUP_CALL_MICROPHONE_BUTTON_STATE["HAND"] = 0] = "HAND";
-    GROUP_CALL_MICROPHONE_BUTTON_STATE[GROUP_CALL_MICROPHONE_BUTTON_STATE["MUTED"] = 1] = "MUTED";
-    GROUP_CALL_MICROPHONE_BUTTON_STATE[GROUP_CALL_MICROPHONE_BUTTON_STATE["UNMUTED"] = 2] = "UNMUTED";
+(function(GROUP_CALL_MICROPHONE_BUTTON_STATE) {
+    GROUP_CALL_MICROPHONE_BUTTON_STATE[GROUP_CALL_MICROPHONE_BUTTON_STATE['HAND'] = 0] = 'HAND';
+    GROUP_CALL_MICROPHONE_BUTTON_STATE[GROUP_CALL_MICROPHONE_BUTTON_STATE['MUTED'] = 1] = 'MUTED';
+    GROUP_CALL_MICROPHONE_BUTTON_STATE[GROUP_CALL_MICROPHONE_BUTTON_STATE['UNMUTED'] = 2] = 'UNMUTED';
 })(GROUP_CALL_MICROPHONE_BUTTON_STATE || (GROUP_CALL_MICROPHONE_BUTTON_STATE = {}));
 export function getGroupCallMicrophoneButtonState(groupCall, participant) {
     const states = GROUP_CALL_MICROPHONE_BUTTON_STATE;
-    if (!participant.pFlags.can_self_unmute) {
+    if(!participant.pFlags.can_self_unmute) {
         return states.HAND;
     }
-    else if (participant.pFlags.muted) {
+    else if(participant.pFlags.muted) {
         return states.MUTED;
     }
     else {
@@ -142,8 +142,8 @@ export default class PopupGroupCall extends PopupElement {
         };
         this.onMuteClick = () => {
             const participant = this.instance.participant;
-            if (!participant.pFlags.can_self_unmute) {
-                if (participant.raise_hand_rating === undefined) {
+            if(!participant.pFlags.can_self_unmute) {
+                if(participant.raise_hand_rating === undefined) {
                     this.instance.changeRaiseHand(true);
                 }
             }
@@ -153,13 +153,13 @@ export default class PopupGroupCall extends PopupElement {
         };
         this.onMoreClick = () => __awaiter(this, void 0, void 0, function* () {
             const canManage = yield this.managers.appChatsManager.hasRights(this.instance.chatId, 'manage_call');
-            showCallSettingsPopup({ mode: 'groupCall', instance: this.instance, canManage });
+            showCallSettingsPopup({mode: 'groupCall', instance: this.instance, canManage});
         });
         this.onLeaveClick = () => __awaiter(this, void 0, void 0, function* () {
             const hangUp = (discard) => {
                 this.instance.hangUp(discard);
             };
-            if (yield this.managers.appChatsManager.hasRights(this.instance.chatId, 'manage_call')) {
+            if(yield this.managers.appChatsManager.hasRights(this.instance.chatId, 'manage_call')) {
                 PopupElement.createPopup(PopupPeer, 'popup-end-video-chat', {
                     titleLangKey: 'VoiceChat.End.Title',
                     descriptionLangKey: 'VoiceChat.End.Text',
@@ -182,13 +182,13 @@ export default class PopupGroupCall extends PopupElement {
         this.onFullScreenChange = () => {
             this.toggleBigLayout();
             const isFull = isFullScreen();
-            const { btnFullScreen, btnExitFullScreen } = this;
+            const {btnFullScreen, btnExitFullScreen} = this;
             const wasFullScreen = this.container.classList.contains('is-full-screen');
             this.container.classList.toggle('is-full-screen', isFull);
             btnFullScreen && btnFullScreen.classList.toggle('hide', isFull);
             btnExitFullScreen && btnExitFullScreen.classList.toggle('hide', !isFull);
             this.btnClose.classList.toggle('hide', isFull);
-            if (isFull !== wasFullScreen) {
+            if(isFull !== wasFullScreen) {
                 animationIntersector.checkAnimations2(isFull);
                 themeController.setThemeColor(isFull ? '#000000' : undefined);
             }
@@ -204,7 +204,7 @@ export default class PopupGroupCall extends PopupElement {
             } */
             const wasBig = this.container.classList.contains('is-big-layout');
             let buttons;
-            if (isBig && !wasBig) { // fix buttons transition to 0 opacity
+            if(isBig && !wasBig) { // fix buttons transition to 0 opacity
                 buttons = Array.from(this.buttonsContainer.children);
                 buttons.forEach((element) => {
                     element.style.opacity = '0';
@@ -214,7 +214,7 @@ export default class PopupGroupCall extends PopupElement {
             this.container.classList.toggle('is-big-layout', isBig);
             this.btnInvite.classList.toggle('hide', isBig);
             this.btnShowColumn.classList.toggle('hide', !isBig);
-            if (buttons) {
+            if(buttons) {
                 // window.requestAnimationFrame(() => {
                 buttons.forEach((element) => {
                     element.style.opacity = '';
@@ -228,21 +228,21 @@ export default class PopupGroupCall extends PopupElement {
         this.videosCount = 0;
         this.container.classList.add(className, 'night');
         const instance = this.instance = groupCallsController.groupCall;
-        const { listenerSetter } = this;
-        if (!IS_APPLE_MOBILE) {
+        const {listenerSetter} = this;
+        if(!IS_APPLE_MOBILE) {
             const btnFullScreen = this.btnFullScreen = ButtonIcon('fullscreen');
             const btnFullScreen2 = this.btnFullScreen2 = ButtonIcon('fullscreen ' + className + '-cfs');
             const btnExitFullScreen = this.btnExitFullScreen = ButtonIcon('smallscreen');
-            attachClickEvent(btnFullScreen, this.onFullScreenClick, { listenerSetter });
-            attachClickEvent(btnFullScreen2, this.onFullScreenClick, { listenerSetter });
+            attachClickEvent(btnFullScreen, this.onFullScreenClick, {listenerSetter});
+            attachClickEvent(btnFullScreen2, this.onFullScreenClick, {listenerSetter});
             attachClickEvent(btnExitFullScreen, () => {
                 cancelFullScreen();
-            }, { listenerSetter });
+            }, {listenerSetter});
             addFullScreenListener(this.container, this.onFullScreenChange, listenerSetter);
         }
         const btnInvite = this.btnInvite = ButtonIcon('adduser');
         const btnShowColumn = this.btnShowColumn = ButtonIcon('rightpanel ' + className + '-only-big');
-        attachClickEvent(btnShowColumn, this.toggleRightColumn, { listenerSetter });
+        attachClickEvent(btnShowColumn, this.toggleRightColumn, {listenerSetter});
         const headerInfo = document.createElement('div');
         headerInfo.classList.add(className + '-header-info');
         this.title.classList.add(className + '-header-title');
@@ -257,7 +257,7 @@ export default class PopupGroupCall extends PopupElement {
         newHeaderInfo.append(newHeaderTitle);
         const btnHideColumn = ButtonIcon('rightpanel');
         newHeader.append(...[btnHideColumn, newHeaderInfo, this.btnFullScreen2].filter(Boolean));
-        attachClickEvent(btnHideColumn, this.toggleRightColumn, { listenerSetter });
+        attachClickEvent(btnHideColumn, this.toggleRightColumn, {listenerSetter});
         this.body.prepend(newHeader);
         const videosScrollable = new Scrollable(undefined);
         videosScrollable.container.classList.add('group-call-big-video-container');
@@ -291,7 +291,7 @@ export default class PopupGroupCall extends PopupElement {
                 element: this.element,
                 verifyTouchTarget: (e) => {
                     const target = e.target;
-                    if (findUpClassName(target, 'chatlist') ||
+                    if(findUpClassName(target, 'chatlist') ||
                         findUpClassName(target, 'group-call-button') ||
                         findUpClassName(target, 'btn-icon') ||
                         findUpClassName(target, 'group-call-participants-video-container') ||
@@ -309,7 +309,7 @@ export default class PopupGroupCall extends PopupElement {
         });
         listenerSetter.add(rootScope)('group_call_update', (groupCall) => {
             var _a;
-            if (((_a = this.instance) === null || _a === void 0 ? void 0 : _a.id) === groupCall.id) {
+            if(((_a = this.instance) === null || _a === void 0 ? void 0 : _a.id) === groupCall.id) {
                 this.updateInstance();
             }
         });
@@ -318,7 +318,7 @@ export default class PopupGroupCall extends PopupElement {
         });
         listenerSetter.add(this.groupCallParticipantsVideo)('toggleControls', this.onToggleControls);
         this.addEventListener('close', () => {
-            const { movablePanel } = this;
+            const {movablePanel} = this;
             previousState = movablePanel.state;
             this.groupCallParticipantsVideo.destroy();
             this.groupCallParticipants.destroy();
@@ -336,8 +336,8 @@ export default class PopupGroupCall extends PopupElement {
     // No-op for legacy voice chats.
     mountFingerprintBadgeIfConference() {
         var _a, _b;
-        const { instance } = this;
-        if (!(instance === null || instance === void 0 ? void 0 : instance.e2e))
+        const {instance} = this;
+        if(!(instance === null || instance === void 0 ? void 0 : instance.e2e))
             return;
         const [hash, setHash] = createSignal((_b = (_a = instance.e2eStatus) === null || _a === void 0 ? void 0 : _a.verification) === null || _b === void 0 ? void 0 : _b.emojiHash);
         this.listenerSetter.add(instance)('e2eStatus', (status) => {
@@ -348,7 +348,7 @@ export default class PopupGroupCall extends PopupElement {
         mount.classList.add(className + '-header-fingerprint');
         // Place the fingerprint to the LEFT of the fullscreen button. A plain
         // append() lands it at the very end of the header (right of fullscreen).
-        if (this.btnFullScreen) {
+        if(this.btnFullScreen) {
             this.header.insertBefore(mount, this.btnFullScreen);
         }
         else {
@@ -407,15 +407,15 @@ export default class PopupGroupCall extends PopupElement {
         this.container.classList.toggle('has-pinned', !!this.instance.pinnedSource);
     }
     updateInstance() {
-        if (this.instance.state === GROUP_CALL_STATE.CLOSED) {
-            if (this.container.classList.contains('is-full-screen')) {
+        if(this.instance.state === GROUP_CALL_STATE.CLOSED) {
+            if(this.container.classList.contains('is-full-screen')) {
                 cancelFullScreen();
             }
             this.hide();
             return;
         }
-        const { participant, groupCall } = this.instance;
-        if (!participant) {
+        const {participant, groupCall} = this.instance;
+        if(!participant) {
             return;
         }
         this.setTitle();

@@ -1,29 +1,29 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { getIconContent } from '@components/icon';
-import { toastNew } from '@components/toast';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
 import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
-import { createActiveWebSessionsController } from '@components/vueTabs/activeWebSessionsController';
-import { createAdapterLifecycle, createI18nAdapter } from '@/vue/adapters';
-import { createManagerAccess } from '@/vue/adapters/managers';
+import {createActiveWebSessionsController} from '@components/vueTabs/activeWebSessionsController';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {createManagerAccess} from '@/vue/adapters/managers';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    authorizations: { type: Array, required: true },
-    managers: { type: Object, required: false }
+    tab: {type: Object, required: true},
+    authorizations: {type: Array, required: true},
+    managers: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({ rows: [], isResetting: false });
+const snapshot = ref({rows: [], isResetting: false});
 let unsubscribe;
 let controller;
 i18nAdapter.subscribe(() => {
@@ -34,12 +34,12 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function showError() {
-    toastNew({ langPackKey: 'Error.AnError' });
+    toastNew({langPackKey: 'Error.AnError'});
 }
 function confirmAndTerminateAll() {
     return __awaiter(this, void 0, void 0, function* () {
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
-        if (lifecycle.disposed)
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
+        if(lifecycle.disposed)
             return;
         try {
             yield confirmationPopup({
@@ -50,7 +50,7 @@ function confirmAndTerminateAll() {
                 }
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         void controller.terminateAll();
@@ -58,10 +58,10 @@ function confirmAndTerminateAll() {
 }
 function confirmAndTerminate(row) {
     return __awaiter(this, void 0, void 0, function* () {
-        const peerTitle = yield wrapPeerTitle({ peerId: row.peerId });
-        if (lifecycle.disposed)
+        const peerTitle = yield wrapPeerTitle({peerId: row.peerId});
+        if(lifecycle.disposed)
             return;
-        const { default: confirmationPopup } = yield import('@components/confirmationPopup');
+        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
         try {
             yield confirmationPopup({
                 descriptionLangKey: 'TerminateWebSessionText',
@@ -72,7 +72,7 @@ function confirmAndTerminate(row) {
                 }
             });
         }
-        catch (_a) {
+        catch(_a) {
             return;
         }
         void controller.terminate(row);
@@ -101,7 +101,8 @@ onBeforeUnmount(() => {
     controller === null || controller === void 0 ? void 0 : controller.dispose();
     props.tab.container.classList.remove('active-sessions-container');
     lifecycle.dispose();
-});</script>
+});
+</script>
 
 <template lang="pug">
 div.active-web-sessions-settings(data-testid="active-web-sessions-settings")

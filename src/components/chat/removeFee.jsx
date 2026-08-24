@@ -1,22 +1,22 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import callbackify from '@helpers/callbackify';
 import namedPromises from '@helpers/namedPromises';
-import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
-import { i18n } from '@lib/langPack';
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {i18n} from '@lib/langPack';
 import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import PeerTitle from '@components/peerTitle';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import { createSignal, Show } from 'solid-js';
-import TopbarPlate, { createTopbarPlate } from '@components/chat/topbarPlate';
+import {createSignal, Show} from 'solid-js';
+import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 const className = 'remove-fee';
 function RemoveFeePlateBody(props) {
     return (<Show when={props.args()}>
@@ -66,8 +66,8 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
         setArgs(undefined);
     };
     const setPeerId = (peerId) => __awaiter(this, void 0, void 0, function* () {
-        if (chat.isMonoforum && chat.canManageDirectMessages && chat.monoforumThreadId) {
-            const { ackedChat, ackedDialog } = yield namedPromises({
+        if(chat.isMonoforum && chat.canManageDirectMessages && chat.monoforumThreadId) {
+            const {ackedChat, ackedDialog} = yield namedPromises({
                 ackedChat: managers.acknowledged.appChatsManager.getChat(peerId.toChatId()),
                 ackedDialog: managers.acknowledged.monoforumDialogsStorage.getDialogByParent(peerId, chat.monoforumThreadId)
             });
@@ -76,13 +76,13 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
                 result: callbackify(Promise.all([ackedChat.result, ackedDialog.result]), ([chatPeer, dialog]) => {
                     var _a;
                     const starsCharged = (chatPeer === null || chatPeer === void 0 ? void 0 : chatPeer._) === 'channel' && +chatPeer.send_paid_messages_stars;
-                    if (!starsCharged || ((_a = dialog === null || dialog === void 0 ? void 0 : dialog.pFlags) === null || _a === void 0 ? void 0 : _a.nopaid_messages_exception))
+                    if(!starsCharged || ((_a = dialog === null || dialog === void 0 ? void 0 : dialog.pFlags) === null || _a === void 0 ? void 0 : _a.nopaid_messages_exception))
                         return hide;
-                    return () => show({ peerId, starsCharged, monoforumThreadId: chat.monoforumThreadId });
+                    return () => show({peerId, starsCharged, monoforumThreadId: chat.monoforumThreadId});
                 })
             };
         }
-        if (!peerId.isUser())
+        if(!peerId.isUser())
             return {
                 cached: true,
                 result: Promise.resolve(hide)
@@ -93,23 +93,23 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
             result: callbackify(ackedFullUser.result, (fullUser) => {
                 var _a;
                 const starsCharged = +((_a = fullUser === null || fullUser === void 0 ? void 0 : fullUser.settings) === null || _a === void 0 ? void 0 : _a.charge_paid_message_stars);
-                if (!starsCharged)
+                if(!starsCharged)
                     return hide;
-                return () => show({ peerId, starsCharged });
+                return () => show({peerId, starsCharged});
             })
         };
     });
-    return Object.assign(Object.assign({}, plate), { setPeerId,
-        hide });
+    return Object.assign(Object.assign({}, plate), {setPeerId,
+        hide});
 }
 export function openRemoveFeePopup(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ peerId, parentPeerId, managers, requirePayment }) {
+    return __awaiter(this, arguments, void 0, function* ({peerId, parentPeerId, managers, requirePayment}) {
         const userId = peerId.toUserId();
-        const revenue = !requirePayment ? yield managers.appUsersManager.getPaidMessagesRevenue({ userId, parentPeerId }) : undefined;
+        const revenue = !requirePayment ? yield managers.appUsersManager.getPaidMessagesRevenue({userId, parentPeerId}) : undefined;
         const shouldRefund = yield confirmationPopup({
             titleLangKey: requirePayment ? 'PaidMessages.ChargeFee' : 'PaidMessages.RemoveFee',
             descriptionLangKey: requirePayment ? 'PaidMessages.ChargeFeeWarning' : 'PaidMessages.RemoveFeeWarning',
-            descriptionLangArgs: [yield wrapPeerTitle({ peerId, onlyFirstName: true })],
+            descriptionLangArgs: [yield wrapPeerTitle({peerId, onlyFirstName: true})],
             checkbox: revenue ? {
                 text: 'PaidMessages.RemoveFeeRefund',
                 textArgs: [i18n('Stars', [revenue])]
@@ -118,6 +118,6 @@ export function openRemoveFeePopup(_a) {
                 langKey: 'Confirm'
             }
         });
-        yield managers.appUsersManager.toggleNoPaidMessagesException({ userId, refundCharged: shouldRefund, parentPeerId, requirePayment });
+        yield managers.appUsersManager.toggleNoPaidMessagesException({userId, refundCharged: shouldRefund, parentPeerId, requirePayment});
     });
 }

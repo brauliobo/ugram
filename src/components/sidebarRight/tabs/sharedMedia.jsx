@@ -1,42 +1,42 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createRoot } from 'solid-js';
+import {createRoot} from 'solid-js';
 import rootScope from '@lib/rootScope';
 import AppSearchSuper from '@components/appSearchSuper';
-import { getSharedMediaFilters, getSharedMediaInputFilter } from '@components/sharedMediaFilters';
+import {getSharedMediaFilters, getSharedMediaInputFilter} from '@components/sharedMediaFilters';
 import TransitionSlider from '@components/transition';
-import { AppEditBotTab, AppEditChatTab, AppEditContactTab, AppEditTopicTab } from '@components/solidJsTabs/tabs';
+import {AppEditBotTab, AppEditChatTab, AppEditContactTab, AppEditTopicTab} from '@components/solidJsTabs/tabs';
 import Button from '@components/button';
 import ButtonIcon from '@components/buttonIcon';
-import I18n, { i18n } from '@lib/langPack';
+import I18n, {i18n} from '@lib/langPack';
 import ButtonCorner from '@components/buttonCorner';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
-import { renderPeerProfile } from '@components/peerProfile';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {renderPeerProfile} from '@components/peerProfile';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import liteMode from '@helpers/liteMode';
 import addChatUsers from '@components/addChatUsers';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import ButtonMenuToggle, { createButtonMenuVisibility } from '@components/buttonMenuToggle';
-import { useIsFrozen } from '@stores/appState';
-import { profileStarGiftsButtonMenu } from '@components/stargifts/profileList';
-import { profileStoriesButtonMenu } from '@components/stories/profileList';
+import ButtonMenuToggle, {createButtonMenuVisibility} from '@components/buttonMenuToggle';
+import {useIsFrozen} from '@stores/appState';
+import {profileStarGiftsButtonMenu} from '@components/stargifts/profileList';
+import {profileStoriesButtonMenu} from '@components/stories/profileList';
 import namedPromises from '@helpers/namedPromises';
 import hasRights from '@lib/appManagers/utils/chats/hasRights';
 import createButtonMenuCheckboxFilters from '@components/buttonMenuCheckboxFilters';
-import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
-import { toastNew } from '@components/toast';
-import { canSetMainProfileTabForMediaType, getMediaTypeForProfileTab, getProfileTabForMediaType } from '@components/sharedMediaProfileTab';
+import {toastNew} from '@components/toast';
+import {canSetMainProfileTabForMediaType, getMediaTypeForProfileTab, getProfileTabForMediaType} from '@components/sharedMediaProfileTab';
 const historiesStorage = {};
 const MEDIA_COUNTER_LANG_KEYS = {
     photos: 'Photos',
@@ -44,7 +44,7 @@ const MEDIA_COUNTER_LANG_KEYS = {
 };
 const SharedMedia = () => {
     const [tab] = useSuperTab();
-    const { HotReloadGuard, apiManagerProxy, appImManager } = useHotReloadGuard();
+    const {HotReloadGuard, apiManagerProxy, appImManager} = useHotReloadGuard();
     let hideButtonMenu = false;
     let updateButtonMenuVisibility = () => { };
     const getHistoryStorage = (peerId, threadId) => {
@@ -55,7 +55,7 @@ const SharedMedia = () => {
     const setQuery = () => {
         var _a;
         var _b;
-        const { peerId, threadId } = tab;
+        const {peerId, threadId} = tab;
         const historyStorage = getHistoryStorage(peerId, threadId);
         historyStorage.inputMessagesFilterEmpty = (_a = (_b = getHistoryStorage(rootScope.myId, peerId)).inputMessagesFilterEmpty) !== null && _a !== void 0 ? _a : (_b.inputMessagesFilterEmpty = []);
         tab.searchSuper.setQuery({
@@ -77,10 +77,10 @@ const SharedMedia = () => {
         };
     });
     const changeTitleKey = () => __awaiter(void 0, void 0, void 0, function* () {
-        const { peerId, threadId } = tab;
+        const {peerId, threadId} = tab;
         const isSavedDialog = !!(peerId === rootScope.myId && threadId);
         const usePeerId = isSavedDialog ? threadId : peerId;
-        const { isForum, isBotforum, isBroadcast, isBot, peerTitle } = yield namedPromises({
+        const {isForum, isBotforum, isBroadcast, isBot, peerTitle} = yield namedPromises({
             isForum: tab.managers.appPeersManager.isForum(usePeerId),
             isBotforum: tab.managers.appPeersManager.isBotforum(usePeerId),
             isBroadcast: tab.managers.appPeersManager.isBroadcast(usePeerId),
@@ -93,16 +93,16 @@ const SharedMedia = () => {
             })
         });
         const titleKey = (() => {
-            if ((isForum || isBotforum) && threadId) {
+            if((isForum || isBotforum) && threadId) {
                 return 'Profile.Info.Topic';
             }
-            else if (isBot) {
+            else if(isBot) {
                 return 'Profile.Info.Bot';
             }
-            else if (isBroadcast) {
+            else if(isBroadcast) {
                 return 'Profile.Info.Channel';
             }
-            else if (usePeerId.isUser()) {
+            else if(usePeerId.isUser()) {
                 return 'Profile.Info.User';
             }
             else {
@@ -120,18 +120,18 @@ const SharedMedia = () => {
     });
     function toggleEditBtn(manual) {
         return __awaiter(this, void 0, void 0, function* () {
-            const { peerId } = tab;
+            const {peerId} = tab;
             let show;
-            if (useIsFrozen()) {
+            if(useIsFrozen()) {
                 show = false;
             }
-            else if (peerId.isUser()) {
+            else if(peerId.isUser()) {
                 show = peerId !== rootScope.myId && (yield tab.managers.appUsersManager.canEdit(peerId.toUserId()));
             }
             else {
                 const chatId = peerId.toChatId();
                 const isTopic = tab.threadId && apiManagerProxy.isForum(peerId);
-                if (isTopic) {
+                if(isTopic) {
                     show = yield tab.managers.dialogsStorage.canManageTopic(yield tab.managers.dialogsStorage.getForumTopic(peerId, tab.threadId));
                 }
                 else {
@@ -139,7 +139,7 @@ const SharedMedia = () => {
                     // Mirror tdesktop's EditPeerInfoBox::Available — the Edit button is shown to any
                     // admin, not only those holding the change_info right, so an admin who can manage
                     // members/permissions/etc. can still reach the edit screen.
-                    if (chat._ === 'channel') {
+                    if(chat._ === 'channel') {
                         show = !chat.pFlags.monoforum && (hasRights(chat, 'just_admin') || hasRights(chat, 'change_info'));
                     }
                     else {
@@ -154,7 +154,7 @@ const SharedMedia = () => {
         });
     }
     const fillProfileElements = () => __awaiter(void 0, void 0, void 0, function* () {
-        if (!tab.peerChanged) {
+        if(!tab.peerChanged) {
             return;
         }
         tab.peerChanged = false;
@@ -178,7 +178,7 @@ const SharedMedia = () => {
                     }, HotReloadGuard));
                 });
                 // * keep same layout
-                if (tab.noProfile) {
+                if(tab.noProfile) {
                     tab.container.classList.add('profile-container');
                     const content = document.createElement('div');
                     content.classList.add('profile-content');
@@ -199,7 +199,7 @@ const SharedMedia = () => {
     };
     const setSearchTab = (type) => {
         const idx = tab.searchSuper.mediaTabs.findIndex((t) => t.type === type);
-        if (idx === -1)
+        if(idx === -1)
             return;
         tab.searchSuper.selectTab(idx);
     };
@@ -209,16 +209,16 @@ const SharedMedia = () => {
     const _renderNewMessage = (message, peerId = message.peerId, threadId) => {
         var _a;
         const historyStorage = (_a = historiesStorage[peerId]) === null || _a === void 0 ? void 0 : _a[threadId];
-        if (!historyStorage)
+        if(!historyStorage)
             return;
-        for (const mediaTab of tab.searchSuper.mediaTabs) {
+        for(const mediaTab of tab.searchSuper.mediaTabs) {
             const inputFilter = mediaTab.inputFilter;
             const history = historyStorage[inputFilter];
-            if (!history) {
+            if(!history) {
                 continue;
             }
             let filtered;
-            if (mediaTab.type === 'saved') {
+            if(mediaTab.type === 'saved') {
                 filtered = [message].filter((message) => {
                     const savedPeerId = message.saved_peer_id;
                     return savedPeerId &&
@@ -229,61 +229,61 @@ const SharedMedia = () => {
             else {
                 filtered = tab.searchSuper.filterMessagesByType([message], inputFilter);
             }
-            if (!filtered.length) {
+            if(!filtered.length) {
                 continue;
             }
             const toInsert = filtered
                 .filter((message) => !history.find((m) => m.mid === message.mid && m.peerId === message.peerId))
-                .map((message) => ({ mid: message.mid, peerId: message.peerId }));
+                .map((message) => ({mid: message.mid, peerId: message.peerId}));
             history.unshift(...toInsert);
-            if ((mediaTab.type === 'saved' ? tab.peerId === threadId : tab.peerId === peerId) &&
+            if((mediaTab.type === 'saved' ? tab.peerId === threadId : tab.peerId === peerId) &&
                 tab.searchSuper.usedFromHistory[inputFilter] !== -1 &&
                 tab.threadId === threadId) {
                 tab.searchSuper.usedFromHistory[inputFilter] += filtered.length;
-                tab.searchSuper.performSearchResult({ messages: filtered, mediaTab, append: false }).then((length) => {
+                tab.searchSuper.performSearchResult({messages: filtered, mediaTab, append: false}).then((length) => {
                     tab.searchSuper.setCounter(mediaTab.type, tab.searchSuper.counters[mediaTab.type] + length);
                 });
             }
         }
     };
     const renderNewMessage = (message) => __awaiter(void 0, void 0, void 0, function* () {
-        const { peerId } = message;
+        const {peerId} = message;
         const isForum = yield tab.managers.appPeersManager.isForum(peerId);
-        const threadId = getMessageThreadId(message, { isForum });
-        if (tab.peerId === peerId && tab.threadId === threadId) {
+        const threadId = getMessageThreadId(message, {isForum});
+        if(tab.peerId === peerId && tab.threadId === threadId) {
             tab.searchSuper.updateMediaCountersByMessage(message, 1);
         }
         _renderNewMessage(message);
-        if (threadId) {
+        if(threadId) {
             _renderNewMessage(message, undefined, threadId);
         }
     });
     const _deleteDeletedMessages = (historyStorage, peerId, mids, threadId) => {
         const notFound = new Set();
-        for (const mid of mids) {
-            for (const mediaTab of tab.searchSuper.mediaTabs) {
+        for(const mid of mids) {
+            for(const mediaTab of tab.searchSuper.mediaTabs) {
                 const inputFilter = mediaTab.inputFilter;
                 const history = historyStorage[inputFilter];
-                if (!history)
+                if(!history)
                     continue;
                 const isGood = mediaTab.type === 'saved' ?
                     tab.peerId === threadId :
                     tab.peerId === peerId && tab.threadId === threadId;
                 const idx = history.findIndex((m) => m.mid === mid);
-                if (idx !== -1) {
+                if(idx !== -1) {
                     history.splice(idx, 1);
                 }
-                if (isGood) {
+                if(isGood) {
                     const container = tab.searchSuper.tabs[inputFilter];
                     const div = container.querySelector(`[data-mid="${mid}"][data-peer-id="${peerId}"]`);
-                    if (div) {
-                        if (tab.searchSuper.selection.isSelecting) {
+                    if(div) {
+                        if(tab.searchSuper.selection.isSelecting) {
                             tab.searchSuper.selection.toggleByElement(div);
                         }
                         const divs = container.querySelectorAll('[data-mid][data-peer-id]');
                         const idx = Array.from(divs).indexOf(div);
                         div.remove();
-                        if (idx !== -1 && tab.searchSuper.usedFromHistory[inputFilter] >= (idx + 1)) {
+                        if(idx !== -1 && tab.searchSuper.usedFromHistory[inputFilter] >= (idx + 1)) {
                             --tab.searchSuper.usedFromHistory[inputFilter];
                         }
                         tab.searchSuper.setCounter(mediaTab.type, tab.searchSuper.counters[mediaTab.type] - 1);
@@ -296,18 +296,18 @@ const SharedMedia = () => {
                 // break;
             }
         }
-        const filters = Array.from(notFound).map((mediaTab) => ({ _: mediaTab.inputFilter }));
-        if (!filters.length) {
+        const filters = Array.from(notFound).map((mediaTab) => ({_: mediaTab.inputFilter}));
+        if(!filters.length) {
             return;
         }
         const middleware = tab.searchSuper.middleware.get();
         tab.searchSuper.getSearchCounters(filters).then((counters) => {
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
             notFound.forEach((mediaTab) => {
                 const counter = counters.find((c) => c.filter._ === mediaTab.inputFilter);
-                if (counter) {
+                if(counter) {
                     tab.searchSuper.setCounter(mediaTab.type, counter.count);
                 }
             });
@@ -315,13 +315,13 @@ const SharedMedia = () => {
     };
     const deleteDeletedMessages = (peerId, msgs) => {
         const h = historiesStorage[peerId];
-        if (!h)
+        if(!h)
             return;
         const mids = [...msgs.keys()];
-        for (const threadId in h) {
+        for(const threadId in h) {
             _deleteDeletedMessages(h[threadId], peerId, mids, isNaN(+threadId) ? undefined : +threadId);
         }
-        if (tab.peerId === peerId) {
+        if(tab.peerId === peerId) {
             void tab.searchSuper.refreshMediaCounters();
         }
         tab.scrollable.onScroll();
@@ -329,13 +329,13 @@ const SharedMedia = () => {
     // ===== build (the former init body) =====
     tab.container.classList.add('shared-media-container');
     // * header
-    const newCloseBtn = Button('btn-icon sidebar-close-button', { noRipple: true });
+    const newCloseBtn = Button('btn-icon sidebar-close-button', {noRipple: true});
     tab.closeBtn.replaceWith(newCloseBtn);
     tab.closeBtn = newCloseBtn;
     const animatedCloseIcon = document.createElement('div');
     animatedCloseIcon.classList.add('animated-close-icon');
     newCloseBtn.append(animatedCloseIcon);
-    if (tab.isFirst) {
+    if(tab.isFirst) {
         animatedCloseIcon.classList.add('state-back');
     }
     const createTransitionContainer = () => {
@@ -350,7 +350,7 @@ const SharedMedia = () => {
         title !== null && title !== void 0 ? title : (title = tab.title.cloneNode());
         title.append(titleInner);
         let subtitle;
-        if (noCounter) {
+        if(noCounter) {
             element.append(title);
         }
         else {
@@ -361,7 +361,7 @@ const SharedMedia = () => {
             rows.append(title, subtitle);
             element.append(rows);
         }
-        return { element, title, subtitle };
+        return {element, title, subtitle};
     };
     const titleI18n = new I18n.IntlElement();
     const transitionFirstItem = makeTransitionItem(titleI18n.element, true, tab.title);
@@ -375,7 +375,7 @@ const SharedMedia = () => {
     const mediaSubtitle = document.createElement('span');
     mediaSubtitle.append(i18n('Loading'));
     const updateMediaSubtitle = () => {
-        if (!mediaCounters) {
+        if(!mediaCounters) {
             return;
         }
         const enabled = Object.keys(MEDIA_COUNTER_LANG_KEYS)
@@ -383,8 +383,8 @@ const SharedMedia = () => {
         // don't mention a type that has nothing, but never end up with an empty subtitle
         const nonEmpty = enabled.filter((key) => mediaCounters[key]);
         const parts = [];
-        for (const key of nonEmpty.length ? nonEmpty : enabled.slice(0, 1)) {
-            if (parts.length) {
+        for(const key of nonEmpty.length ? nonEmpty : enabled.slice(0, 1)) {
+            if(parts.length) {
                 parts.push(document.createTextNode(', '));
             }
             parts.push(i18n(MEDIA_COUNTER_LANG_KEYS[key], [mediaCounters[key]]));
@@ -398,7 +398,7 @@ const SharedMedia = () => {
         mediaFilterCheckboxFields.videos.checked = filters.videos;
         updateMediaSubtitle();
     };
-    const { checkboxFields: mediaFilterCheckboxFields, toggleFilter: toggleMediaFilter } = createButtonMenuCheckboxFilters({
+    const {checkboxFields: mediaFilterCheckboxFields, toggleFilter: toggleMediaFilter} = createButtonMenuCheckboxFilters({
         filterGroups: [['photos', 'videos']],
         getState: () => mediaFilters,
         onChange: (changes) => {
@@ -406,7 +406,7 @@ const SharedMedia = () => {
             updateMediaSubtitle();
             const inputFilter = getSharedMediaInputFilter(mediaFilters);
             void tab.searchSuper.setMediaInputFilter(inputFilter).then((restoredInputFilter) => {
-                if (restoredInputFilter) {
+                if(restoredInputFilter) {
                     applyMediaInputFilter(restoredInputFilter);
                 }
             });
@@ -438,9 +438,9 @@ const SharedMedia = () => {
             slider: tab.slider,
             verify: () => lastMediaTabType === 'stories',
             canEdit: () => {
-                if (tab.peerId === rootScope.myId)
+                if(tab.peerId === rootScope.myId)
                     return true;
-                if (tab.peerId.isAnyChat()) {
+                if(tab.peerId.isAnyChat()) {
                     return tab.managers.appChatsManager.hasRights(tab.peerId.toChatId(), 'edit_stories');
                 }
                 return false;
@@ -461,9 +461,9 @@ const SharedMedia = () => {
     updateButtonMenuVisibility = createButtonMenuVisibility(btnMenu, btnMenuButtons, () => hideButtonMenu);
     transitionFirstItem.element.append(editBtn);
     let TitleIndex;
-    (function (TitleIndex) {
-        TitleIndex[TitleIndex["Profile"] = 0] = "Profile";
-        TitleIndex[TitleIndex["Media"] = 1] = "Media";
+    (function(TitleIndex) {
+        TitleIndex[TitleIndex['Profile'] = 0] = 'Profile';
+        TitleIndex[TitleIndex['Media'] = 1] = 'Media';
     })(TitleIndex || (TitleIndex = {}));
     ;
     const transitionSharedMedia = makeTransitionItem(i18n('PeerInfo.SharedMedia'));
@@ -488,11 +488,11 @@ const SharedMedia = () => {
     sharedMediaTransitionContainer.append(...c.map(([type]) => {
         const element = document.createElement('div');
         element.classList.add('transition-item');
-        if (type === 'media') {
+        if(type === 'media') {
             element.append(mediaSubtitle);
         }
         else {
-            const subtitle = new I18n.IntlElement({ key: 'Loading' });
+            const subtitle = new I18n.IntlElement({key: 'Loading'});
             subtitles.set(type, subtitle);
             element.append(subtitle.element);
         }
@@ -501,7 +501,7 @@ const SharedMedia = () => {
     transitionContainer.append(...[
         transitionFirstItem,
         transitionSharedMedia
-    ].map(({ element }) => element));
+    ].map(({element}) => element));
     tab.header.append(transitionContainer, btnMenu);
     // * body
     const HEADER_HEIGHT = 56;
@@ -513,7 +513,7 @@ const SharedMedia = () => {
         cb === null || cb === void 0 ? void 0 : cb();
         const isSingle = tab.searchSuper.navScrollableContainer.classList.contains('is-single');
         const rect = (isSingle ? tab.searchSuper.container : tab.searchSuper.nav).getBoundingClientRect();
-        if (!rect.width)
+        if(!rect.width)
             return;
         const top = rect.top - 1;
         const isSharedMedia = top <= (OFFSET + BODY_PADDING);
@@ -522,7 +522,7 @@ const SharedMedia = () => {
     };
     const getTitleIndex = (isSharedMedia = transition.prevId() !== TitleIndex.Profile) => {
         let index = TitleIndex.Profile;
-        if (isSharedMedia) {
+        if(isSharedMedia) {
             index = TitleIndex.Media;
         }
         return index;
@@ -532,7 +532,7 @@ const SharedMedia = () => {
         tab.searchSuper.container.classList.toggle('is-full-viewport', isSharedMedia);
         tab.header.classList.toggle('hide-border', isSharedMedia);
         transition(getTitleIndex(isSharedMedia));
-        if (isSharedMedia) {
+        if(isSharedMedia) {
             tab.container.classList.add('header-filled');
         }
         else {
@@ -554,68 +554,68 @@ const SharedMedia = () => {
     });
     transitionSubtitle(0);
     attachClickEvent(tab.closeBtn, (e) => {
-        if (transition.prevId() && !tab.noProfile) {
+        if(transition.prevId() && !tab.noProfile) {
             tab.scrollable.scrollIntoViewNew({
                 element: tab.scrollable.container.querySelector('.profile-content'),
                 position: 'start'
             });
             transition(TitleIndex.Profile);
-            if (!tab.isFirst) {
+            if(!tab.isFirst) {
                 animatedCloseIcon.classList.remove('state-back');
                 tab.container.classList.remove('header-filled');
             }
         }
-        else if (!tab.scrollable.isHeavyAnimationInProgress) {
+        else if(!tab.scrollable.isHeavyAnimationInProgress) {
             tab.slider.onCloseBtnClick();
         }
-    }, { listenerSetter: tab.listenerSetter });
+    }, {listenerSetter: tab.listenerSetter});
     attachClickEvent(editBtn, () => __awaiter(void 0, void 0, void 0, function* () {
         let editTab;
-        const { peerId, threadId } = tab;
-        if (threadId && (yield tab.managers.appPeersManager.isForum(peerId))) {
+        const {peerId, threadId} = tab;
+        if(threadId && (yield tab.managers.appPeersManager.isForum(peerId))) {
             editTab = tab.slider.createTab(AppEditTopicTab);
         }
-        else if (peerId.isAnyChat()) {
+        else if(peerId.isAnyChat()) {
             editTab = tab.slider.createTab(AppEditChatTab);
         }
-        else if (yield tab.managers.appUsersManager.isBot(peerId)) {
+        else if(yield tab.managers.appUsersManager.isBot(peerId)) {
             editTab = tab.slider.createTab(AppEditBotTab);
         }
         else {
             editTab = tab.slider.createTab(AppEditContactTab);
         }
-        if (!editTab) {
+        if(!editTab) {
             return;
         }
-        if (editTab instanceof AppEditTopicTab) {
-            editTab.open({ peerId, threadId: tab.threadId });
+        if(editTab instanceof AppEditTopicTab) {
+            editTab.open({peerId, threadId: tab.threadId});
         }
-        else if (editTab instanceof AppEditBotTab) {
+        else if(editTab instanceof AppEditBotTab) {
             editTab.open(peerId);
         }
-        else if (editTab instanceof AppEditContactTab) {
+        else if(editTab instanceof AppEditContactTab) {
             editTab.open(peerId);
         }
         else {
             // all four edit tabs are scaffolds now; their structural types don't
             // subtract from the instanceof union, so cast to the editChat one.
-            editTab.open({ chatId: peerId.toChatId() });
+            editTab.open({chatId: peerId.toChatId()});
         }
-    }), { listenerSetter: tab.listenerSetter });
+    }), {listenerSetter: tab.listenerSetter});
     tab.listenerSetter.add(rootScope)('contacts_update', (userId) => {
-        if (tab.peerId === userId.toPeerId(false)) {
+        if(tab.peerId === userId.toPeerId(false)) {
             toggleEditBtn();
         }
     });
     tab.listenerSetter.add(rootScope)('chat_update', (chatId) => {
-        if (tab.peerId === chatId.toPeerId(true)) {
+        if(tab.peerId === chatId.toPeerId(true)) {
             toggleEditBtn();
         }
     });
     tab.listenerSetter.add(rootScope)('history_multiappend', (message) => {
         renderNewMessage(message);
     });
-    tab.listenerSetter.add(rootScope)('history_delete', ({ peerId, msgs }) => {
+    tab.listenerSetter.add(rootScope)('history_delete', ({peerId, msgs}) => {
         deleteDeletedMessages(peerId, msgs);
     });
     tab.searchSuper = new AppSearchSuper({
@@ -674,18 +674,18 @@ const SharedMedia = () => {
         },
         managers: tab.managers,
         onLengthChange: (type, length) => {
-            if (type === 'media') {
+            if(type === 'media') {
                 return;
             }
             const item = c.find((item) => item[0] === type);
-            if (!item) {
+            if(!item) {
                 return;
             }
-            subtitles.get(type).compareAndUpdate({ key: item[1], args: [length] });
+            subtitles.get(type).compareAndUpdate({key: item[1], args: [length]});
         },
         onMediaCountersChange: (counters) => {
             mediaCounters = counters;
-            if (!counters) {
+            if(!counters) {
                 mediaSubtitle.replaceChildren(i18n('Loading'));
                 return;
             }
@@ -700,14 +700,14 @@ const SharedMedia = () => {
     let mainProfileTabChanging = false;
     const canSetMainProfileTab = () => {
         const mediaTab = mainProfileTabTarget;
-        if (!mediaTab ||
+        if(!mediaTab ||
             mainProfileTabChanging ||
             tab.threadId ||
             tab.searchSuper.getFirstVisibleMediaTab() === mediaTab) {
             return false;
         }
         let isEditableBroadcast = false;
-        if (tab.peerId.isAnyChat()) {
+        if(tab.peerId.isAnyChat()) {
             const chat = apiManagerProxy.getChat(tab.peerId.toChatId());
             isEditableBroadcast = (chat === null || chat === void 0 ? void 0 : chat._) === 'channel' &&
                 !!chat.pFlags.broadcast &&
@@ -723,7 +723,7 @@ const SharedMedia = () => {
         const mediaTab = mainProfileTabTarget;
         const profileTab = mediaTab && getProfileTabForMediaType(mediaTab.type);
         const mediaType = getMediaTypeForProfileTab(profileTab);
-        if (!profileTab || !mediaType || mainProfileTabChanging) {
+        if(!profileTab || !mediaType || mainProfileTabChanging) {
             return;
         }
         const peerId = tab.peerId;
@@ -733,21 +733,21 @@ const SharedMedia = () => {
         tab.searchSuper.setMainMediaTab(mediaType);
         try {
             const result = yield tab.managers.appProfileManager.setMainProfileTab(peerId, profileTab);
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
-            if (result) {
-                toastNew({ langPackKey: 'ProfileTab.OrderChanged' });
+            if(result) {
+                toastNew({langPackKey: 'ProfileTab.OrderChanged'});
             }
             else {
                 tab.searchSuper.setMainMediaTab(previousType);
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
             }
         }
-        catch (_a) {
-            if (middleware()) {
+        catch(_a) {
+            if(middleware()) {
                 tab.searchSuper.setMainMediaTab(previousType);
-                toastNew({ langPackKey: 'Error.AnError' });
+                toastNew({langPackKey: 'Error.AnError'});
             }
         }
         finally {
@@ -779,17 +779,17 @@ const SharedMedia = () => {
     tab.searchSuper.scrollStartCallback = () => {
         setIsSharedMedia(true);
     };
-    if (tab.noProfile) {
+    if(tab.noProfile) {
         tab.scrollable.append(tab.searchSuper.container);
     }
-    const btnAddMembers = ButtonCorner({ icon: 'addmember_filled' });
+    const btnAddMembers = ButtonCorner({icon: 'addmember_filled'});
     tab.content.append(btnAddMembers);
     attachClickEvent(btnAddMembers, () => {
         addChatUsers({
             peerId: tab.peerId,
             slider: tab.slider
         });
-    }, { listenerSetter: tab.listenerSetter });
+    }, {listenerSetter: tab.listenerSetter});
     tab._impl = {
         setQuery,
         fillProfileElements,

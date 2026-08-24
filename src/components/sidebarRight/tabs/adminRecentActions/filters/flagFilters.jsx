@@ -1,15 +1,15 @@
-import { For, Show } from 'solid-js';
-import { I18nTsx } from '@helpers/solid/i18n';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import {For, Show} from 'solid-js';
+import {I18nTsx} from '@helpers/solid/i18n';
+import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import Button from '@components/buttonTsx';
 import Scrollable from '@components/scrollable2';
 import SimpleFormField from '@components/simpleFormField';
 import Space from '@components/space';
-import { limitPeerTitleSymbols } from '@components/sidebarRight/tabs/adminRecentActions/constants';
-import { ExpandableFilterGroup } from '@components/sidebarRight/tabs/adminRecentActions/filters/expandableFilterGroup';
+import {limitPeerTitleSymbols} from '@components/sidebarRight/tabs/adminRecentActions/constants';
+import {ExpandableFilterGroup} from '@components/sidebarRight/tabs/adminRecentActions/filters/expandableFilterGroup';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/filters/flagFilters.module.scss';
 export const FlagFilters = (props) => {
-    const { PeerTitleTsx } = useHotReloadGuard();
+    const {PeerTitleTsx} = useHotReloadGuard();
     const filtersControls = () => props.filtersControls;
     const onCommit = () => {
         props.onCommit(filtersControls().getCommittedReady());

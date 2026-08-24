@@ -1,28 +1,28 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
 import PopupElement from '.';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import rootScope from '@lib/rootScope';
-import { toastNew } from '@components/toast';
-import { ButtonIconTsx } from '@components/buttonIconTsx';
-import { StarGiftBackdrop } from '@components/stargifts/stargiftBackdrop';
-import { I18nTsx } from '@helpers/solid/i18n';
+import {toastNew} from '@components/toast';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {StarGiftBackdrop} from '@components/stargifts/stargiftBackdrop';
+import {I18nTsx} from '@helpers/solid/i18n';
 import safeAssign from '@helpers/object/safeAssign';
 import styles from '@components/popups/starGiftWear.module.scss';
-import { AvatarNewTsx } from '@components/avatarNew';
+import {AvatarNewTsx} from '@components/avatarNew';
 import Row from '@components/rowTsx';
 import PopupPremium from '@components/popups/premium';
-import { getCollectibleName } from '@appManagers/utils/gifts/getCollectibleName';
-import { PeerTitleTsx } from '@components/peerTitleTsx';
+import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
+import {PeerTitleTsx} from '@components/peerTitleTsx';
 import classNames from '@helpers/string/classNames';
-import { StickerTsx } from '@components/wrappers/sticker';
+import {StickerTsx} from '@components/wrappers/sticker';
 import PopupBoost from './boost';
 export default class PopupStarGiftWear extends PopupElement {
     constructor(options) {
@@ -38,7 +38,7 @@ export default class PopupStarGiftWear extends PopupElement {
         this.construct();
     }
     _construct() {
-        const { collectibleAttributes } = this.gift;
+        const {collectibleAttributes} = this.gift;
         const gift = this.gift.raw;
         return (<div class={/* @once */styles.container}>
         <div class={/* @once */classNames(styles.header, 'profile-container need-white is-collapsed')}>
@@ -50,7 +50,7 @@ export default class PopupStarGiftWear extends PopupElement {
           <div class="profile-avatars-info">
             <div class="profile-name">
               <PeerTitleTsx peerId={this.peerId} withIcons/>
-              <StickerTsx class="emoji-status" sticker={this.gift.sticker} width={24} height={24} extraOptions={{ play: true, loop: false }}/>
+              <StickerTsx class="emoji-status" sticker={this.gift.sticker} width={24} height={24} extraOptions={{play: true, loop: false}}/>
             </div>
             <div class="profile-subtitle">
               <span class="online"><I18nTsx key="Online"/></span>
@@ -117,20 +117,20 @@ export default class PopupStarGiftWear extends PopupElement {
                 promise.then(() => {
                     this.hide();
                 }).catch((err) => {
-                    if (err.type === 'BOOSTS_REQUIRED') {
+                    if(err.type === 'BOOSTS_REQUIRED') {
                         PopupElement.createPopup(PopupBoost, this.peerId);
                         return;
                     }
-                    toastNew({ langPackKey: 'Error.AnError' });
+                    toastNew({langPackKey: 'Error.AnError'});
                 });
             }));
         });
     }
     static open(gift, peerId) {
-        if (!rootScope.premium) {
+        if(!rootScope.premium) {
             PopupElement.createPopup(PopupPremium);
             return false;
         }
-        PopupElement.createPopup(PopupStarGiftWear, { gift, peerId }).show();
+        PopupElement.createPopup(PopupStarGiftWear, {gift, peerId}).show();
     }
 }

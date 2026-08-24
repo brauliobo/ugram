@@ -1,10 +1,10 @@
-var __setFunctionName = (this && this.__setFunctionName) || function (f, name, prefix) {
-    if (typeof name === "symbol") name = name.description ? "[".concat(name.description, "]") : "";
-    return Object.defineProperty(f, "name", { configurable: true, value: prefix ? "".concat(prefix, " ", name) : name });
+var __setFunctionName = (this && this.__setFunctionName) || function(f, name, prefix) {
+    if(typeof name === 'symbol') name = name.description ? '['.concat(name.description, ']') : '';
+    return Object.defineProperty(f, 'name', {configurable: true, value: prefix ? ''.concat(prefix, ' ', name) : name});
 };
-import { createEffect, createRoot, untrack } from 'solid-js';
-import { createMutable, unwrap } from 'solid-js/store';
-import { render } from 'solid-js/web';
+import {createEffect, createRoot, untrack} from 'solid-js';
+import {createMutable, unwrap} from 'solid-js/store';
+import {render} from 'solid-js/web';
 /**
  * Defines an HMR capable custom element with solid-js rendering
  *
@@ -47,23 +47,23 @@ import { render } from 'solid-js/web';
  * // Use internal methods through the `controls` property
  * el.controls.someAction();
  */
-export default function defineSolidElement({ name, component, observedAttributes = [], shadow = false }) {
+export default function defineSolidElement({name, component, observedAttributes = [], shadow = false}) {
     var _a;
     //
     // When the module is hot replaced
-    if (customElements.get(name)) {
+    if(customElements.get(name)) {
         const previousElementClass = customElements.get(name);
         previousElementClass.swapComponentFromHMR(component);
         return previousElementClass;
     }
     let instances;
-    if (import.meta.hot) {
+    if(import.meta.hot) {
         instances = [];
     }
     const className = burgerToPascal(name);
     const SolidElement = (_a = class extends HTMLElement {
             static swapComponentFromHMR(newComponent) {
-                if (import.meta.hot) {
+                if(import.meta.hot) {
                     SolidElement.Component = newComponent;
                     instances.forEach((instance) => {
                         var _b;
@@ -86,19 +86,19 @@ export default function defineSolidElement({ name, component, observedAttributes
                     }
                 }))(this);
                 this.controls = {};
-                this.mountPoint = shadow ? this.attachShadow({ mode: 'open' }) : this;
+                this.mountPoint = shadow ? this.attachShadow({mode: 'open'}) : this;
             }
             connectedCallback() {
                 this.mount();
-                if (import.meta.hot) {
+                if(import.meta.hot) {
                     instances.push(this);
                 }
             }
             disconnectedCallback() {
                 this.unmount();
-                if (import.meta.hot) {
+                if(import.meta.hot) {
                     const idx = instances.indexOf(this);
-                    if (idx > -1)
+                    if(idx > -1)
                         instances.splice(idx, 1);
                 }
             }
@@ -106,7 +106,7 @@ export default function defineSolidElement({ name, component, observedAttributes
                 this.attributesStore[name] = newValue; // Let's hope this will not trigger infinite loops, as the values are compared before updates
             }
             get props() {
-                if (this.disposeStores) {
+                if(this.disposeStores) {
                     return this.propsStore;
                 }
                 else {
@@ -114,7 +114,7 @@ export default function defineSolidElement({ name, component, observedAttributes
                 }
             }
             feedProps(props) {
-                if (this.disposeStores) {
+                if(this.disposeStores) {
                     Object.assign(this.propsStore, props);
                 }
                 else {
@@ -129,9 +129,9 @@ export default function defineSolidElement({ name, component, observedAttributes
                     createEffect(() => Object.keys(this.attributesStore).forEach(key => {
                         const attributeName = key;
                         const value = this.attributesStore[attributeName];
-                        if (this.getAttribute(attributeName) === this.attributesStore[attributeName])
+                        if(this.getAttribute(attributeName) === this.attributesStore[attributeName])
                             return;
-                        if (value === null || value === undefined) {
+                        if(value === null || value === undefined) {
                             this.removeAttribute(attributeName);
                         }
                         else {
@@ -143,12 +143,12 @@ export default function defineSolidElement({ name, component, observedAttributes
             mount() {
                 let savedAttributes;
                 // can happen only on hmr
-                if (this.disposeStores)
+                if(this.disposeStores)
                     savedAttributes = unwrap(this.attributesStore);
                 this.unmount();
                 const ComponentToMount = SolidElement.Component;
                 this.initStores();
-                if (savedAttributes)
+                if(savedAttributes)
                     Object.assign(this.attributesStore, savedAttributes);
                 const Wrapper = this.HotReloadGuard || ((props) => <>{props.children}</>);
                 // JSX is mandatory here for cleanup to work!
@@ -165,7 +165,7 @@ export default function defineSolidElement({ name, component, observedAttributes
                 return className;
             }
         },
-        __setFunctionName(_a, "SolidElement"),
+        __setFunctionName(_a, 'SolidElement'),
         /**
          * For HMR
          */

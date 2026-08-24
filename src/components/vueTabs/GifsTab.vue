@@ -1,21 +1,21 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { onBeforeUnmount, onMounted } from 'vue';
-import { NULL_PEER_ID } from '@appManagers/constants';
-import { createManagerAccess } from '@/vue/adapters';
-import { canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchState } from '@components/vueTabs/gifsModel';
+import {onBeforeUnmount, onMounted} from 'vue';
+import {NULL_PEER_ID} from '@appManagers/constants';
+import {createManagerAccess} from '@/vue/adapters';
+import {canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchState} from '@components/vueTabs/gifsModel';
 const props = defineProps({
-    tab: { type: Object, required: true },
-    managers: { type: Object, required: false },
-    navigation: { type: Object, required: false },
-    masonryFactory: { type: Function, required: false }
+    tab: {type: Object, required: true},
+    managers: {type: Object, required: false},
+    navigation: {type: Object, required: false},
+    masonryFactory: {type: Function, required: false}
 });
 const manager = props.managers || {
     appUsersManager: createManagerAccess().get('appUsersManager'),
@@ -33,9 +33,9 @@ function reset() {
 }
 function createMasonry() {
     return __awaiter(this, void 0, void 0, function* () {
-        if (props.masonryFactory)
+        if(props.masonryFactory)
             return props.masonryFactory(gifsDiv, props.tab.scrollable);
-        const [{ default: GifsMasonry }] = yield Promise.all([
+        const [{default: GifsMasonry}] = yield Promise.all([
             import('@components/gifsMasonry')
         ]);
         return new GifsMasonry(gifsDiv, 'GIFS-SEARCH', props.tab.scrollable);
@@ -43,32 +43,32 @@ function createMasonry() {
 }
 function search(query_1) {
     return __awaiter(this, arguments, void 0, function* (query, newSearch = true) {
-        if (!canLoadGifsPage(state))
+        if(!canLoadGifsPage(state))
             return;
         state.inFlight = true;
-        if (!gifBotPeerId) {
+        if(!gifBotPeerId) {
             const user = yield manager.appUsersManager.resolveUsername('gif');
-            if (!user || !user.id) {
+            if(!user || !user.id) {
                 state.inFlight = false;
                 return;
             }
             gifBotPeerId = user.id.toPeerId(false);
         }
         try {
-            const { results, next_offset } = yield manager.appInlineBotsManager.getInlineResults(NULL_PEER_ID, gifBotPeerId, query, state.nextOffset);
+            const {results, next_offset} = yield manager.appInlineBotsManager.getInlineResults(NULL_PEER_ID, gifBotPeerId, query, state.nextOffset);
             const isCurrent = finishGifsPage(state, query, currentQuery, next_offset || '', results.length);
-            if (!isCurrent || !gifsDiv)
+            if(!isCurrent || !gifsDiv)
                 return;
-            if (newSearch)
+            if(newSearch)
                 gifsDiv.replaceChildren();
             results.forEach((result) => {
-                if (result._ === 'botInlineMediaResult' && result.document) {
+                if(result._ === 'botInlineMediaResult' && result.document) {
                     masonry.add(result.document);
                 }
             });
             props.tab.scrollable.onScroll();
         }
-        catch (error) {
+        catch(error) {
             state.inFlight = false;
             console.error('gifs loading error:', error);
         }
@@ -78,16 +78,16 @@ function onGifsClick(event) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a;
         const target = (_a = event.target) === null || _a === void 0 ? void 0 : _a.closest('.gif');
-        if (!target)
+        if(!target)
             return;
         const fileId = target.dataset.docId;
-        if (!fileId || !props.navigation)
+        if(!fileId || !props.navigation)
             return;
         const sent = yield props.navigation.sendDocument(fileId, target);
         const closeAfterSend = typeof props.navigation.closeAfterSend === 'function' ?
             yield props.navigation.closeAfterSend() :
             props.navigation.closeAfterSend;
-        if (sent && closeAfterSend) {
+        if(sent && closeAfterSend) {
             yield props.navigation.closeSidebar();
         }
     });
@@ -100,9 +100,9 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     gifsDiv.addEventListener('click', onGifsClick);
     props.tab.scrollable.append(gifsDiv);
     masonry = yield createMasonry();
-    if (!masonry)
+    if(!masonry)
         return;
-    const [{ default: InputSearch }] = yield Promise.all([
+    const [{default: InputSearch}] = yield Promise.all([
         import('@components/inputSearch')
     ]);
     inputSearch = new InputSearch({
@@ -115,9 +115,9 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     });
     inputSearch.input.dataset.testid = 'gifs-search';
     props.tab.title.replaceWith(inputSearch.container);
-    if (props.navigation)
+    if(props.navigation)
         yield props.navigation.ensureSidebarOpen();
-    if (!inputSearch || !masonry)
+    if(!inputSearch || !masonry)
         return;
     void search('', true);
     props.tab.scrollable.onScrolledBottom = () => void search(inputSearch.value, false);
@@ -130,9 +130,10 @@ onBeforeUnmount(() => __awaiter(void 0, void 0, void 0, function* () {
     (_a = masonry === null || masonry === void 0 ? void 0 : masonry.detach) === null || _a === void 0 ? void 0 : _a.call(masonry);
     gifsDiv === null || gifsDiv === void 0 ? void 0 : gifsDiv.remove();
     inputSearch === null || inputSearch === void 0 ? void 0 : inputSearch.remove();
-    const { default: animationIntersector } = yield import('@components/animationIntersector');
+    const {default: animationIntersector} = yield import('@components/animationIntersector');
     animationIntersector.checkAnimations(undefined, 'GIFS-SEARCH');
-}));</script>
+}));
+</script>
 
 <template lang="pug">
 div.gifs-tab(data-testid="gifs-tab")
