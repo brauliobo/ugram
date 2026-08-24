@@ -24,9 +24,11 @@ const mocks = vi.hoisted(() => {
             },
             filtersStorage: {
                 getFilter: vi.fn((filterId) => __awaiter(void 0, void 0, void 0, function* () { return filters.get(filterId); })),
-                isFilterIdAvailable: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; }))
+                isFilterIdAvailable: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; })),
+                updateDialogFiltersOrder: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; }))
             }
         },
+        getPremium: vi.fn(() => false),
         addEventListener: vi.fn((event, listener) => {
             const eventListeners = listeners.get(event) || [];
             eventListeners.push(listener);
@@ -93,6 +95,37 @@ describe('folders store recovery', () => {
         expect(store.folderItems.map(({ id }) => id)).toEqual([0, 2, 3]);
         expect(mocks.listeners.get('filter_new')).toHaveLength(1);
         expect(mocks.listeners.get('filter_delete')).toHaveLength(1);
+    }));
+    it('optimistically reorders by id, keeps selection attached, and reconciles omitted ids', () => __awaiter(void 0, void 0, void 0, function* () {
+        const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3), makeFilter(4, 4)];
+        filters.forEach((filter) => mocks.filters.set(filter.id, filter));
+        const store = (yield import('@stores/folders')).default();
+        yield store.hydrateFilters(filters);
+        store.setSelectedFolderId(3);
+        const promise = store.requestFolderOrder([0, 3, 2]);
+        expect(store.folderItems.map(({id}) => id)).toEqual([0, 3, 2, 4]);
+        expect(store.selectedFolderId()).toBe(3);
+        yield promise;
+        expect(mocks.rootScope.managers.filtersStorage.updateDialogFiltersOrder).toHaveBeenCalledWith([0, 3, 2, 4]);
+        yield mocks.emit('filter_order', [0, 4, 3, 2]);
+        expect(store.folderItems.map(({id}) => id)).toEqual([0, 4, 3, 2]);
+    }));
+    it('does not roll back a newer order when an older request fails', () => __awaiter(void 0, void 0, void 0, function* () {
+        let rejectFirst;
+        const first = new Promise((_resolve, reject) => rejectFirst = reject);
+        mocks.rootScope.managers.filtersStorage.updateDialogFiltersOrder
+            .mockImplementationOnce(() => first)
+            .mockResolvedValueOnce(undefined);
+        const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3), makeFilter(4, 4)];
+        filters.forEach((filter) => mocks.filters.set(filter.id, filter));
+        const store = (yield import('@stores/folders')).default();
+        yield store.hydrateFilters(filters);
+        const older = store.requestFolderOrder([0, 3, 2, 4]);
+        const newer = store.requestFolderOrder([0, 4, 3, 2]);
+        yield newer;
+        rejectFirst(new Error('stale'));
+        yield older;
+        expect(store.folderItems.map(({id}) => id)).toEqual([0, 4, 3, 2]);
     }));
 });
 export {};

@@ -11,6 +11,7 @@ import { VueCoexistenceSmoke, mountVue } from '@/vue';
 let mountHandle;
 let unmountSavedAvatar;
 let unmountShell;
+let unmountFolderReorder;
 export function mountVueCoexistenceSmoke() {
     return __awaiter(this, void 0, void 0, function* () {
         if (!new URLSearchParams(location.search).has('vueSmoke')) {
@@ -33,6 +34,11 @@ export function mountVueCoexistenceSmoke() {
             const shell = mountShellE2eHarness();
             unmountShell = shell.destroy;
         }
+        if(new URLSearchParams(location.search).has('folderReorderSmoke')) {
+            const {mountFolderReorderE2eHarness} = yield import('@components/folderReorderE2eHarness');
+            const folderReorder = mountFolderReorderE2eHarness();
+            unmountFolderReorder = folderReorder.destroy;
+        }
         window.addEventListener('beforeunload', () => {
             mountHandle === null || mountHandle === void 0 ? void 0 : mountHandle.unmount();
             mountHandle = undefined;
@@ -40,6 +46,8 @@ export function mountVueCoexistenceSmoke() {
             unmountSavedAvatar = undefined;
             unmountShell === null || unmountShell === void 0 ? void 0 : unmountShell();
             unmountShell = undefined;
+            unmountFolderReorder === null || unmountFolderReorder === void 0 ? void 0 : unmountFolderReorder();
+            unmountFolderReorder = undefined;
         }, { once: true });
     });
 }

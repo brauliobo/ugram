@@ -9,9 +9,10 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { createEffect, createMemo, createRoot, createSignal, untrack } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
-import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import rootScope from '@lib/rootScope';
 import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS } from '@appManagers/constants';
+import {normalizeKeyedOrder} from '@helpers/array/keyedOrder';
+import {toastNew} from '@components/toast';
 function getNotificationCountForFilter(filterId, managers) {
     return __awaiter(this, void 0, void 0, function* () {
         const { unreadUnmutedCount, unreadCount, unreadMentionsCount } = yield managers.dialogsStorage.getFolderUnreadCount(filterId);
@@ -115,19 +116,37 @@ const useFoldersStore = createRoot(() => {
         }
     }
     function updateItemsOrder(order) {
-        order = [...order];
-        indexOfAndSplice(order, FOLDER_ID_ARCHIVE);
+        const currentOrder = folderItems.map(({ id }) => id);
+        order = normalizeKeyedOrder(currentOrder, order, {
+            excludedIds: [FOLDER_ID_ARCHIVE],
+            lockedIds: rootScope.getPremium() ? [] : [FOLDER_ID_ALL]
+        });
         const items = [...folderItems];
+        const orderById = new Map(order.map((id, index) => [id, index]));
         items.sort((a, b) => {
-            const aIndex = order.indexOf(a.id);
-            const bIndex = order.indexOf(b.id);
-            if (aIndex === -1)
-                return -1;
-            if (bIndex === -1)
-                return 1;
-            return aIndex - bIndex;
+            return orderById.get(a.id) - orderById.get(b.id);
         });
         setFolderItems(items);
+    }
+    let orderRequestRevision = 0;
+    function requestFolderOrder(order) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const revision = ++orderRequestRevision;
+            const previousOrder = folderItems.map(({ id }) => id);
+            updateItemsOrder(order);
+            const requestedOrder = folderItems.map(({ id }) => id);
+            try {
+                yield rootScope.managers.filtersStorage.updateDialogFiltersOrder(requestedOrder);
+                return true;
+            }
+            catch(error) {
+                if(revision === orderRequestRevision) {
+                    updateItemsOrder(previousOrder);
+                    toastNew({langPackKey: 'Error.AnError'});
+                }
+                return false;
+            }
+        });
     }
     let lastHydrationId = 0;
     let listenersInited = false;
@@ -190,6 +209,8 @@ const useFoldersStore = createRoot(() => {
         selectedFolderIndex,
         folderItems,
         hydrateFilters,
+        applyFolderOrder: updateItemsOrder,
+        requestFolderOrder,
         onClick,
         setOnClick
     };

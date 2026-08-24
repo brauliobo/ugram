@@ -18,6 +18,7 @@ import appSidebarLeft from '@components/sidebarLeft';
 import { AppChatFoldersTab, AppEditFolderTab } from '@components/solidJsTabs/tabs';
 import { useFoldersSidebarShown } from '@stores/foldersSidebar';
 import useFolders from '@stores/folders';
+import usePremium from '@stores/premium';
 import { mountVue } from '@/vue';
 import FoldersSidebar from '@components/sidebarLeft/foldersSidebarContent/FoldersSidebar.vue';
 import { getFolderTitle } from '@components/sidebarLeft/foldersSidebarContent/utils';
@@ -27,12 +28,14 @@ function getFolderItemsViewModel(folderItems) {
 }
 export function renderFoldersSidebarContent(parentEl, allNotificationsCount, _HotReloadGuardProvider, middleware) {
     const [foldersSidebarShown] = useFoldersSidebarShown();
-    const { selectedFolderId, onClick, folderItems } = useFolders();
+    const { selectedFolderId, onClick, folderItems, applyFolderOrder, requestFolderOrder } = useFolders();
+    const premium = usePremium();
     const state = reactive({
         visible: foldersSidebarShown(),
         allNotificationsCount: allNotificationsCount(),
         selectedFolderId: selectedFolderId(),
         folderItems: getFolderItemsViewModel(folderItems),
+        isPremium: premium(),
         hasGradient: false,
         isDarkPattern: false
     });
@@ -46,6 +49,7 @@ export function renderFoldersSidebarContent(parentEl, allNotificationsCount, _Ho
             state.allNotificationsCount = allNotificationsCount();
             state.selectedFolderId = selectedFolderId();
             state.folderItems = getFolderItemsViewModel(folderItems);
+            state.isPremium = premium();
         });
         return dispose;
     });
@@ -112,6 +116,8 @@ export function renderFoldersSidebarContent(parentEl, allNotificationsCount, _Ho
         props: {
             state,
             onFolderClick,
+            onFolderOrderPreview: applyFolderOrder,
+            onFolderOrderCommit: requestFolderOrder,
             onAddFolders,
             onOpenFolders,
             onMounted,

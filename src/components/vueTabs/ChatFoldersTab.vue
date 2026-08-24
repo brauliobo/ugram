@@ -7,13 +7,17 @@
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
 import FolderTitle from '@/vue/folders/FolderTitle.vue';
 import {createChatFoldersController} from '@components/vueTabs/chatFoldersModel';
 import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import Sortable from '@helpers/dom/sortable';
+import {getMiddleware} from '@helpers/middleware';
+import {createFolderReorderController} from '@components/folderReorderController';
+import FolderReorderHandle from '@components/FolderReorderHandle.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -33,10 +37,14 @@ const snapshot = shallowRef({
     tabsInSidebar: props.settings.tabsInSidebar,
     canCreateFolder: true
 });
-const draggedFilterId = ref();
+const folderList = ref();
+const announcement = ref('');
+const activeReorderId = ref();
 const stickerContainer = ref();
 let animationCleanup;
 let controller;
+let reorderController;
+const sortableMiddleware = getMiddleware();
 function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
@@ -56,23 +64,40 @@ function showFoldersLimit() {
         showLimitPopup('folders');
     });
 }
-function startDrag(filterId) {
-    draggedFilterId.value = filterId;
+function getVisibleOrder() {
+    return visibleFolders.value.map((item) => item.filter.id);
 }
-function dropFolder(filterId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const draggedId = draggedFilterId.value;
-        draggedFilterId.value = undefined;
-        if(draggedId === undefined || draggedId === filterId)
-            return;
-        const ids = visibleFolders.value.map((item) => item.filter.id);
-        const from = ids.indexOf(draggedId);
-        const to = ids.indexOf(filterId);
-        if(from === -1 || to === -1)
-            return;
-        ids.splice(from, 1);
-        ids.splice(to, 0, draggedId);
-        yield controller.updateOrder(ids);
+function applyVisibleOrder(order) {
+    controller.applyOrder(order);
+}
+function focusHandle(id) {
+    const handle = folderList.value === null || folderList.value === void 0 ? void 0 : folderList.value.querySelector(`[data-filter-id="${id}"] .folder-reorder-handle`);
+    handle === null || handle === void 0 ? void 0 : handle.focus();
+}
+function setupReordering() {
+    reorderController = createFolderReorderController({
+        getOrder: getVisibleOrder,
+        getLockedIds: () => isPremium.value ? [] : [0],
+        isLocked: (id) => !isPremium.value && id === 0,
+        getName: (id) => {
+            const item = visibleFolders.value.find(({filter}) => filter.id === id);
+            return (item === null || item === void 0 ? void 0 : item.filter.title.text) || '';
+        },
+        applyOrder: applyVisibleOrder,
+        commitOrder: (order) => controller.commitOrder(order),
+        announce: (message) => announcement.value = message,
+        focus: focusHandle,
+        setActive: (id) => activeReorderId.value = id
+    });
+    if(!folderList.value)
+        return;
+    new Sortable({
+        list: folderList.value,
+        middleware: sortableMiddleware.get(),
+        scrollable: props.tab.scrollable,
+        handleSelector: '.folder-reorder-handle',
+        keyAttribute: 'filterId',
+        onOrder: (order) => void controller.commitOrder(order).catch(() => undefined)
     });
 }
 function openNewFolder() {
@@ -149,16 +174,17 @@ onMounted(() => {
         controller.deleteFilter(filter.id);
     }, lifecycle);
     subscribeToRootScopeEvent('filter_order', (order) => {
-        void controller.updateOrder(order);
+        controller.applyOrder(order);
     }, lifecycle);
     void loadAnimation();
-    void controller.load().catch((error) => console.error('chat folders initialization error', error));
+    void controller.load().then(() => nextTick()).then(setupReordering).catch((error) => console.error('chat folders initialization error', error));
 });
 onBeforeUnmount(() => {
     props.tab.container.classList.remove('chat-folders-container');
     props.tab.scrollable.container.classList.remove('chat-folders');
     animationCleanup === null || animationCleanup === void 0 ? void 0 : animationCleanup();
     lifecycle.dispose();
+    sortableMiddleware.destroy();
     controller === null || controller === void 0 ? void 0 : controller.dispose();
 });
 </script>
@@ -184,16 +210,12 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Filters') }}
-          .folder-categories
+          .folder-categories(ref="folderList")
             .folder-category-row(
               v-for="item in visibleFolders"
               :key="item.filter.id"
-              draggable="true"
               :data-filter-id="item.filter.id"
               :data-testid="'chat-folder-' + item.filter.id"
-              @dragstart="startDrag(item.filter.id)"
-              @dragover.prevent
-              @drop="dropFolder(item.filter.id)"
             )
               button.folder-category-button.btn.btn-primary.btn-transparent(
                 type="button"
@@ -205,6 +227,13 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
                   template(v-for="(summary, index) in item.summary" :key="summary.key")
                     span(v-if="index") ,&nbsp;
                     span {{ summaryText(summary) }}
+              FolderReorderHandle(
+                :label="`Move ${item.filter.title.text}`"
+                :locked="!isPremium && item.filter.id === 0"
+                :active="activeReorderId === item.filter.id"
+                @keydown="reorderController.handleKeydown($event, item.filter.id)"
+              )
+          .folder-reorder-announcement.sr-only(aria-live="polite") {{ announcement }}
 
   section.sidebar-left-section-container(
     data-testid="chat-folders-suggested"

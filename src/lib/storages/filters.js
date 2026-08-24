@@ -16,6 +16,7 @@ import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS, START_LOCAL_ID } from '
 import makeError from '@helpers/makeError';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import { isDialog } from '@appManagers/utils/dialogs/isDialog';
+import {DialogFilterOrderWriter, getCanonicalDialogFilterOrder, getServerDialogFilterOrder, mergeServerDialogFilterOrder} from '@lib/storages/dialogFilterOrder';
 const convertment = [
     ['pinned_peers', 'pinnedPeerIds'],
     ['exclude_peers', 'excludePeerIds'],
@@ -83,23 +84,35 @@ export default class FiltersStorage extends AppManager {
             });
         };
         this.onUpdateDialogFilterOrder = (update) => {
-            // console.log('updateDialogFilterOrder', update);
-            const order = update.order.slice();
-            if (!order.includes(FOLDER_ID_ARCHIVE)) {
-                order.splice(order[0] === FOLDER_ID_ALL ? 1 : 0, 0, FOLDER_ID_ARCHIVE);
+            if(this.pendingDialogFilterOrder) {
+                this.applyDialogFilterOrder(this.pendingDialogFilterOrder);
+                return;
             }
+            const order = mergeServerDialogFilterOrder(
+                this.getCurrentDialogFilterOrder(),
+                update.order,
+                (id) => this.appUgramManager.isLocalDialogFilterId(id),
+                this.rootScope.getPremium()
+            );
+            this.applyDialogFilterOrder(order);
+        };
+        this.applyDialogFilterOrder = (order) => {
             this.localId = START_LOCAL_ID;
             order.forEach((filterId) => {
                 const filter = this.filters[filterId];
+                if(!filter)
+                    return;
                 delete filter.localId;
-                this.setLocalId(filter);
+                this.setLocalId(filter, false);
             });
+            this.filtersArr.sort((a, b) => a.localId - b.localId);
             this.rootScope.dispatchEvent('filter_order', order);
             this.pushToState();
         };
     }
     after() {
         this.clear(true);
+        this.dialogFilterOrderWriter = new DialogFilterOrderWriter((order) => this.persistDialogFilterOrder(order));
         this.apiUpdatesManager.addMultipleEventsListeners({
             updateDialogFilter: this.onUpdateDialogFilter,
             updateDialogFilters: this.onUpdateDialogFilters,
@@ -326,22 +339,36 @@ export default class FiltersStorage extends AppManager {
         });
     }
     updateDialogFiltersOrder(order) {
-        const localOrder = order.filter((id) => this.appUgramManager.isLocalDialogFilterId(id));
-        if (localOrder.length) {
-            this.appUgramManager.updateLocalDialogFiltersOrder(localOrder).catch(() => { });
-        }
-        order = order.filter((id) => !this.appUgramManager.isLocalDialogFilterId(id));
-        if (!order.length) {
-            return Promise.resolve();
-        }
-        return this.apiManager.invokeApi('messages.updateDialogFiltersOrder', {
-            order
-        }).then(() => {
-            this.onUpdateDialogFilterOrder({
-                _: 'updateDialogFilterOrder',
-                order
-            });
+        const previousOrder = this.getCurrentDialogFilterOrder();
+        const canonicalOrder = this.getCanonicalDialogFilterOrder(order);
+        this.pendingDialogFilterOrder = canonicalOrder;
+        this.applyDialogFilterOrder(canonicalOrder);
+        if(!this.dialogFilterOrderWriter)
+            this.dialogFilterOrderWriter = new DialogFilterOrderWriter((nextOrder) => this.persistDialogFilterOrder(nextOrder));
+        const request = this.dialogFilterOrderWriter.enqueue(canonicalOrder, previousOrder, (rollbackOrder) => {
+            this.applyDialogFilterOrder(rollbackOrder);
+            void this.appUgramManager.updateLocalDialogFiltersOrder(rollbackOrder).catch(() => undefined);
         });
+        return request.finally(() => {
+            if(this.pendingDialogFilterOrder === canonicalOrder)
+                this.pendingDialogFilterOrder = undefined;
+        });
+    }
+    getCurrentDialogFilterOrder() {
+        return this.filtersArr
+            .slice()
+            .sort((a, b) => a.localId - b.localId)
+            .map((filter) => filter.id);
+    }
+    getCanonicalDialogFilterOrder(order) {
+        return getCanonicalDialogFilterOrder(this.getCurrentDialogFilterOrder(), order, this.rootScope.getPremium());
+    }
+    persistDialogFilterOrder(order) {
+        const serverOrder = getServerDialogFilterOrder(order, (id) => this.appUgramManager.isLocalDialogFilterId(id));
+        return this.appUgramManager.updateLocalDialogFiltersOrder(order).then(() => {
+            if(serverOrder.length)
+                return this.apiManager.invokeApi('messages.updateDialogFiltersOrder', {order: serverOrder});
+        }).then(() => undefined);
     }
     getOutputDialogFilter(filter) {
         const c = copy(filter);
@@ -470,7 +497,12 @@ export default class FiltersStorage extends AppManager {
         }
         return filter;
     }
-    setLocalId(filter) {
+    setLocalId(filter, shouldPushState = true) {
+        const existingIndex = this.filtersArr.findIndex((_filter) => _filter.id === filter.id);
+        if(existingIndex === -1)
+            this.filtersArr.push(filter);
+        else
+            this.filtersArr[existingIndex] = filter;
         if (filter.localId !== undefined) {
             if (filter.localId >= this.localId) {
                 this.localId = filter.localId + 1;
@@ -478,8 +510,9 @@ export default class FiltersStorage extends AppManager {
         }
         else {
             filter.localId = this.localId++;
-            findAndSplice(this.filtersArr, (_filter) => _filter.id === filter.id);
-            this.filtersArr.push(filter);
+        }
+        if(shouldPushState) {
+            this.filtersArr.sort((a, b) => a.localId - b.localId);
             this.pushToState();
         }
     }

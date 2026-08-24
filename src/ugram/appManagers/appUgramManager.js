@@ -138,9 +138,9 @@ export default class AppUgramManager extends AppManager {
             return next;
         });
     }
-    updateLocalDialogFiltersOrder(order) {
+    updateLocalDialogFiltersOrder(combinedOrder) {
         return __awaiter(this, void 0, void 0, function* () {
-            const orderById = new Map(order.map((id, idx) => [id, idx]));
+            const orderById = new Map(combinedOrder.map((id, idx) => [id, idx]));
             const filters = yield this.getLocalDialogFilters();
             yield Promise.all(filters.map((filter) => {
                 var _a, _b;

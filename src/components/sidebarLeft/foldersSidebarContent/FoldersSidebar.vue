@@ -7,16 +7,19 @@
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import ripple from '@components/ripple';
 import {REAL_FOLDERS} from '@appManagers/constants';
 import I18n from '@lib/langPack';
 import FolderItem from '@components/sidebarLeft/foldersSidebarContent/FolderItem.vue';
+import Sortable from '@helpers/dom/sortable';
+import {getMiddleware} from '@helpers/middleware';
+import {createFolderReorderController} from '@components/folderReorderController';
 const props = defineProps({
     state: {type: Object, required: true}
 });
-const emit = defineEmits(['folder-click', 'add-folders', 'open-folders', 'mounted', 'unmounted']);
+const emit = defineEmits(['folder-click', 'folder-order-preview', 'folder-order-commit', 'add-folders', 'open-folders', 'mounted', 'unmounted']);
 const backgroundCanvas = ref();
 const scrollable = ref();
 const addFoldersButton = ref();
@@ -24,12 +27,17 @@ const canShowAddFolders = ref(false);
 const addFoldersOffset = ref(0);
 const scrolledStart = ref(true);
 const scrolledEnd = ref(true);
+const orderedItems = shallowRef(props.state.folderItems);
+const announcement = ref('');
+const activeReorderId = ref();
 const equalizerIcon = 'equalizer';
 const plusIcon = getIconContent('plus');
 const foldersName = I18n.format('Filters', true);
 const addFoldersName = I18n.format('ChatList.Filter.Include.AddChat', true);
 let mounted = false;
 let addFoldersRippleDispose;
+let sortableMiddleware;
+let reorderController;
 const scrollableClass = computed(() => ({
     'scrollable-y-bordered': true,
     'scrolled-start': scrolledStart.value,
@@ -75,6 +83,56 @@ function handleAddFoldersKeydown(event) {
     event.preventDefault();
     emit('add-folders', props.state.selectedFolderId);
 }
+function getOrder() {
+    return orderedItems.value.map(({id}) => id);
+}
+function applyOrder(order) {
+    const byId = new Map(orderedItems.value.map((item) => [item.id, item]));
+    orderedItems.value = order.map((id) => byId.get(id)).filter(Boolean);
+    emit('folder-order-preview', order);
+}
+function focusHandle(id) {
+    const handle = scrollable.value === null || scrollable.value === void 0 ? void 0 : scrollable.value.querySelector(`[data-filter-id="${id}"] .folder-reorder-handle`);
+    handle === null || handle === void 0 ? void 0 : handle.focus();
+}
+function createReorderController() {
+    reorderController = createFolderReorderController({
+        getOrder,
+        getLockedIds: () => props.state.isPremium ? [] : [0],
+        isLocked: (id) => !props.state.isPremium && id === 0,
+        getName: (id) => {
+            const item = orderedItems.value.find((current) => current.id === id);
+            return (item === null || item === void 0 ? void 0 : item.name) || (item === null || item === void 0 ? void 0 : item.title.text) || '';
+        },
+        applyOrder,
+        commitOrder: (order) => emit('folder-order-commit', order),
+        announce: (message) => announcement.value = message,
+        focus: focusHandle,
+        setActive: (id) => activeReorderId.value = id
+    });
+}
+function setupSortable() {
+    sortableMiddleware === null || sortableMiddleware === void 0 ? void 0 : sortableMiddleware.destroy();
+    sortableMiddleware = undefined;
+    if(!props.state.visible || !scrollable.value)
+        return;
+    sortableMiddleware = getMiddleware();
+    const element = scrollable.value;
+    const scrollableAdapter = {
+        container: element,
+        scrollPositionProperty: 'scrollTop',
+        get scrollPosition() { return element.scrollTop; },
+        set scrollPosition(value) { element.scrollTop = value; }
+    };
+    new Sortable({
+        list: element,
+        middleware: sortableMiddleware.get(),
+        scrollable: scrollableAdapter,
+        handleSelector: '.folder-reorder-handle',
+        keyAttribute: 'filterId',
+        onOrder: (order) => emit('folder-order-commit', order)
+    });
+}
 function syncMountState() {
     return __awaiter(this, void 0, void 0, function* () {
         yield nextTick();
@@ -92,7 +150,15 @@ function syncMountState() {
         }
     });
 }
-watch(() => props.state.visible, syncMountState, {immediate: true});
+watch(() => props.state.visible, () => __awaiter(void 0, void 0, void 0, function* () {
+    yield syncMountState();
+    yield nextTick();
+    setupSortable();
+}), {immediate: true});
+watch(() => props.state.folderItems, (items) => {
+    if(activeReorderId.value === undefined)
+        orderedItems.value = items;
+}, {deep: true});
 watch(() => [props.state.selectedFolderId, props.state.folderItems], () => __awaiter(void 0, void 0, void 0, function* () {
     yield nextTick();
     updateScrollableState();
@@ -107,10 +173,12 @@ watch(canShowAddFolders, (visible) => __awaiter(void 0, void 0, void 0, function
     }
 }));
 onMounted(() => {
+    createReorderController();
     updateScrollableState();
     void syncMountState();
 });
 onBeforeUnmount(() => {
+    sortableMiddleware === null || sortableMiddleware === void 0 ? void 0 : sortableMiddleware.destroy();
     addFoldersRippleDispose === null || addFoldersRippleDispose === void 0 ? void 0 : addFoldersRippleDispose();
     if(mounted)
         emit('unmounted');
@@ -130,12 +198,18 @@ template(v-if="state.visible")
       @scroll.passive="updateScrollableState"
     )
       FolderItem(
-        v-for="item in state.folderItems"
+        v-for="item in orderedItems"
         :key="item.id"
         :item="item"
         :selected-folder-id="state.selectedFolderId"
+        :can-reorder="state.isPremium || item.id !== 0"
+        :reorder-locked="!state.isPremium && item.id === 0"
+        :reorder-active="activeReorderId === item.id"
         @click="emit('folder-click', item.id)"
+        @reorder-keydown="reorderController.handleKeydown($event, item.id)"
       )
+
+    .folder-reorder-announcement.sr-only(aria-live="polite") {{ announcement }}
 
     .folders-sidebar__add-folders-button(
       v-if="canShowAddFolders"

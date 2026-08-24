@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import copy from '@helpers/object/copy';
 import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS } from '@appManagers/constants';
+import {mergeKeyedSuborder} from '@helpers/array/keyedOrder';
 const CATEGORY_SUMMARIES = [
     ['contacts', 'FilterAllContacts'],
     ['non_contacts', 'FilterAllNonContacts'],
@@ -203,13 +204,19 @@ export function createChatFoldersController(options) {
             folders = folders.filter(({ filter }) => filter.id !== filterId);
             emit();
         },
-        updateOrder(filterIds) {
+        applyOrder(filterIds) {
+            const currentOrder = folders.map(({filter}) => filter.id);
+            const order = mergeKeyedSuborder(currentOrder, filterIds, {excludedIds: [FOLDER_ID_ARCHIVE]});
+            const byId = new Map(folders.map((item) => [item.filter.id, item]));
+            folders = order.map((filterId) => byId.get(filterId)).filter((item) => !!item);
+            emit();
+        },
+        commitOrder(filterIds) {
             return __awaiter(this, void 0, void 0, function* () {
-                const order = filterIds.filter((filterId) => folders.some(({ filter }) => filter.id === filterId));
+                const currentOrder = folders.map(({filter}) => filter.id);
+                const order = mergeKeyedSuborder(currentOrder, filterIds, {excludedIds: [FOLDER_ID_ARCHIVE]});
+                this.applyOrder(order);
                 yield options.managers.filtersStorage.updateDialogFiltersOrder(order);
-                const byId = new Map(folders.map((item) => [item.filter.id, item]));
-                folders = order.map((filterId) => byId.get(filterId)).filter((item) => !!item);
-                emit();
             });
         },
         setTabsInSidebar(value) {

@@ -67,9 +67,12 @@ describe('chatFoldersModel', () => {
         yield expect(controller.addSuggested(8)).resolves.toBe(true);
         expect(folderManagers.filtersStorage.createDialogFilter).toHaveBeenCalledWith(expect.objectContaining({ id: 8 }), true);
         expect(controller.getSnapshot().suggested).toHaveLength(0);
-        yield controller.updateOrder([7, 0]);
+        yield controller.commitOrder([7, 0]);
         expect(controller.getSnapshot().folders.map(({ filter }) => filter.id)).toEqual([7, 0]);
         expect(folderManagers.filtersStorage.updateDialogFiltersOrder).toHaveBeenCalledWith([7, 0]);
+        folderManagers.filtersStorage.updateDialogFiltersOrder.mockClear();
+        controller.applyOrder([0, 7]);
+        expect(folderManagers.filtersStorage.updateDialogFiltersOrder).not.toHaveBeenCalled();
         controller.dispose();
     }));
 });

@@ -19,6 +19,7 @@ import { getOverlayRoot } from '@helpers/appWindow';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import whichChild from '@helpers/dom/whichChild';
+import {keyedOrderFromChildren} from '@helpers/array/keyedOrder';
 export default class Sortable {
     constructor(options) {
         this.onSwipe = (xDiff, yDiff) => {
@@ -72,6 +73,11 @@ export default class Sortable {
                 return false;
             }
             this.element = this.getSortableTarget(e.target);
+            if(this.element && this.handleSelector) {
+                const handle = e.target.closest === undefined ? undefined : e.target.closest(this.handleSelector);
+                if(!handle || !this.element.contains(handle))
+                    this.element = undefined;
+            }
             return !!this.element /*  && pause(150).then(() => true) */;
         };
         this.onScroll = () => {
@@ -133,7 +139,9 @@ export default class Sortable {
             if (!move) {
                 return;
             }
-            this.onSort(idx, newIdx);
+            this.onSort === null || this.onSort === void 0 ? void 0 : this.onSort(idx, newIdx);
+            if(this.onOrder)
+                this.onOrder(keyedOrderFromChildren(this.list, this.keyAttribute || 'filterId'));
         });
         safeAssign(this, options);
         this.swipeHandler = new SwipeHandler({

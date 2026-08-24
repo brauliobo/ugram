@@ -5,13 +5,17 @@ import {getMiddleware} from '@helpers/middleware';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import FolderAnimatedIcon from '@components/sidebarLeft/foldersSidebarContent/FolderAnimatedIcon.vue';
 import {getFolderItemState} from '@components/sidebarLeft/foldersSidebarContent/folderItemModel';
+import FolderReorderHandle from '@components/FolderReorderHandle.vue';
 const props = defineProps({
     item: {type: Object, required: false},
     icon: {type: null, required: false},
     notifications: {type: Object, required: false},
-    selectedFolderId: {type: Number, required: false}
+    selectedFolderId: {type: Number, required: false},
+    canReorder: {type: Boolean, default: false},
+    reorderLocked: {type: Boolean, default: false},
+    reorderActive: {type: Boolean, default: false}
 });
-const emit = defineEmits(['click', 'element-mounted']);
+const emit = defineEmits(['click', 'element-mounted', 'reorder-keydown']);
 const rootElement = ref();
 const titleElement = ref();
 const iconFailed = ref(false);
@@ -27,6 +31,12 @@ const hasCustomIcon = computed(() => { var _a, _b; return !!(((_a = props.item) 
 const showCustomIcon = computed(() => hasCustomIcon.value && !iconFailed.value);
 const hasTitle = computed(() => { var _a, _b; return !!(((_a = props.item) === null || _a === void 0 ? void 0 : _a.name) || ((_b = props.item) === null || _b === void 0 ? void 0 : _b.title)); });
 const iconContent = computed(() => getIconContent(icon.value));
+const reorderLabel = computed(() => {
+    var _a, _b, _c;
+    const name = ((_a = props.item) === null || _a === void 0 ? void 0 : _a.name) || ((_c = (_b = props.item) === null || _b === void 0 ? void 0 : _b.title) === null || _c === void 0 ? void 0 : _c.text) || '';
+    return `Move ${name}`;
+});
+const folderLabel = computed(() => reorderLabel.value.replace(/^Move /, ''));
 function renderTitle() {
     var _a, _b;
     if(!titleElement.value)
@@ -73,28 +83,37 @@ onMounted(() => {
 <template lang="pug">
 div.folders-sidebar__folder-item(
   ref="rootElement"
-  :class="{'folders-sidebar__folder-item--selected': itemState.selected}"
+  :class="{'folders-sidebar__folder-item--selected': itemState.selected, 'cant-sort': reorderLocked}"
   :data-filter-id="item?.id"
   :data-testid="item ? `folder-item-${item.id}` : undefined"
-  :aria-current="itemState.selected ? 'page' : undefined"
-  role="button"
-  tabindex="0"
-  @click="handleClick"
-  @keydown="handleKeydown"
+  role="group"
 )
-  FolderAnimatedIcon(
-    v-if="showCustomIcon"
-    :doc-id="item?.iconDocId"
-    :emoji="item?.emojiIcon"
-    :color="itemState.iconColor"
-    :size="30"
-    :dont-animate="item?.dontAnimate"
-    @fail="iconFailed = true"
+  button.folders-sidebar__folder-activation(
+    type="button"
+    :aria-label="folderLabel"
+    :aria-current="itemState.selected ? 'page' : undefined"
+    @click="handleClick"
+    @keydown="handleKeydown"
   )
-  span.folders-sidebar__folder-item-icon.tgico(v-else) {{ iconContent }}
-  div.folders-sidebar__folder-item-name(v-if="hasTitle" ref="titleElement")
-  div.folders-sidebar__folder-item-badge.badge.badge-18(
-    v-if="itemState.hasNotifications && notifications"
-    :class="`badge-${itemState.badgeColor}`"
-  ) {{ notifications.count }}
+    FolderAnimatedIcon(
+      v-if="showCustomIcon"
+      :doc-id="item?.iconDocId"
+      :emoji="item?.emojiIcon"
+      :color="itemState.iconColor"
+      :size="30"
+      :dont-animate="item?.dontAnimate"
+      @fail="iconFailed = true"
+    )
+    span.folders-sidebar__folder-item-icon.tgico(v-else) {{ iconContent }}
+    div.folders-sidebar__folder-item-name(v-if="hasTitle" ref="titleElement")
+    div.folders-sidebar__folder-item-badge.badge.badge-18(
+      v-if="itemState.hasNotifications && notifications"
+      :class="`badge-${itemState.badgeColor}`"
+    ) {{ notifications.count }}
+  FolderReorderHandle(
+    v-if="item && canReorder"
+    :label="reorderLabel"
+    :active="reorderActive"
+    @keydown="emit('reorder-keydown', $event)"
+  )
 </template>
