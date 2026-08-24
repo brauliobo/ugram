@@ -104,7 +104,6 @@ import {useAppState} from '@stores/appState';
 import {BADGE_TRANSITION_TIME} from '@components/autonomousDialogList/constants';
 import {AutonomousDialogList} from '@components/autonomousDialogList/dialogs';
 import {PossibleDialog, setDialogTyping} from '@components/autonomousDialogList/base';
-import {tryOpenDialogUserProfile} from '@components/autonomousDialogList/userProfileRouting';
 import {ForumTab} from '@components/forumTab/forumTab';
 import findForumTabByPeerId from '@components/forumTab/findForumTabByPeerId';
 import shouldOpenForumAsNavigationTab from '@components/forumTab/communityOpenMode';
@@ -221,12 +220,6 @@ function getFolderTitleTextColor(active: boolean) {
 }
 
 const BADGE_SIZE = 22;
-
-const openDialogUserProfile = (peerId: PeerId) => {
-  void import('@components/autonomousDialogList/userProfilePopup').then(({openDialogUserProfile}) => {
-    openDialogUserProfile(peerId);
-  });
-};
 
 const avatarSizeMap: {[k in DialogElementSize]?: number} = {
   bigger: 54,
@@ -2193,24 +2186,6 @@ export class AppDialogsManager {
       }
 
       const peer = apiManagerProxy.getPeer(peerId);
-
-      if(tryOpenDialogUserProfile({
-        peer,
-        peerId,
-        myId: rootScope.myId,
-        isMobile: mediaSizes.isMobile,
-        lastMsgId,
-        threadId,
-        monoforumParentPeerId,
-        isAllChats: !!elem.dataset.isAllChats,
-        shiftKey: e.shiftKey,
-        ctrlKey: e.ctrlKey,
-        metaKey: e.metaKey,
-        openProfile: openDialogUserProfile
-      })) {
-        cancelEvent(e);
-        return;
-      }
 
       const linkedChat = peer?._ === 'channel' && peer?.pFlags?.monoforum && peer?.linked_monoforum_id ?
         apiManagerProxy.getChat(peer.linked_monoforum_id) :

@@ -165,6 +165,7 @@ import {shouldRenderForwardButton} from './forwardButton';
 import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
+import {openInConversationUserProfile, tryOpenInConversationUserProfile} from './userProfileRouting';
 import {ReactionLayoutType, stashFlightSource} from '@components/chat/reaction';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
@@ -3452,8 +3453,8 @@ export default class ChatBubbles {
       }
     }
 
-    const nameDiv = findUpClassName(target, 'peer-title') ||
-      findUpAvatar(target) ||
+    const peerIdentity = findUpClassName(target, 'peer-title') || findUpAvatar(target);
+    const nameDiv = peerIdentity ||
       findUpClassName(target, 'selector-user') ||
       findUpAttribute(target, 'data-saved-from') ||
       findUpAttribute(target, 'data-follow');
@@ -3492,6 +3493,15 @@ export default class ChatBubbles {
           const {mid} = splitFullMid(getBubbleFullMid(bubble) || EMPTY_FULL_MID);
 
           if(peerId !== NULL_PEER_ID) {
+            if(tryOpenInConversationUserProfile({
+              peerId,
+              isMobile: mediaSizes.isMobile,
+              isPeerIdentity: nameDiv === peerIdentity,
+              openProfile: openInConversationUserProfile
+            })) {
+              return;
+            }
+
             const chat = this.chat.peer;
             const linkedChat = chat?._ === 'channel' && chat?.pFlags?.monoforum && chat?.linked_monoforum_id ?
               apiManagerProxy.getChat(chat.linked_monoforum_id) :
