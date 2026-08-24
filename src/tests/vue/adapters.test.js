@@ -2,10 +2,8 @@ import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, cr
 const mocks = vi.hoisted(() => ({
     i18n: {
         format: vi.fn(),
-        getLastRequestedLangCode: vi.fn(),
-        getLastRequestedNormalizedLangCode: vi.fn(),
-        getLastAppliedLangCode: vi.fn(),
-        getIsRTL: vi.fn()
+        getSnapshot: vi.fn(),
+        subscribe: vi.fn()
     },
     setAppSettings: vi.fn(),
     appSettings: {}
@@ -49,10 +47,13 @@ describe('Vue adapter boundaries', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.i18n.format.mockReturnValue('Translated');
-        mocks.i18n.getLastRequestedLangCode.mockReturnValue('pt-BR');
-        mocks.i18n.getLastRequestedNormalizedLangCode.mockReturnValue('pt');
-        mocks.i18n.getLastAppliedLangCode.mockReturnValue('pt-BR');
-        mocks.i18n.getIsRTL.mockReturnValue(false);
+        mocks.i18n.getSnapshot.mockReturnValue({
+            languageCode: 'pt-BR',
+            normalizedLanguageCode: 'pt',
+            appliedLanguageCode: 'pt-BR',
+            isRTL: false
+        });
+        mocks.i18n.subscribe.mockReturnValue(() => {});
     });
     it('runs lifecycle cleanups once and immediately cleans late registrations', () => {
         const lifecycle = createAdapterLifecycle();
@@ -103,11 +104,16 @@ describe('Vue adapter boundaries', () => {
         expect(() => access.get('apiManager')).toThrow('does not expose apiManager');
     });
     it('formats plain strings and reports both language lifecycle events', () => {
-        const eventSource = createEventSource();
         const lifecycle = createAdapterLifecycle();
         const listener = vi.fn();
+        const unsubscribeSource = vi.fn();
+        let publish;
         const source = mocks.i18n;
-        const adapter = createI18nAdapter(source, eventSource.source);
+        source.subscribe.mockImplementation((callback) => {
+            publish = callback;
+            return unsubscribeSource;
+        });
+        const adapter = createI18nAdapter(source);
         const key = 'Some.Key';
         expect(adapter.t(key, ['argument'])).toBe('Translated');
         expect(mocks.i18n.format).toHaveBeenCalledWith(key, true, ['argument']);
@@ -118,8 +124,15 @@ describe('Vue adapter boundaries', () => {
             isRTL: false
         });
         adapter.subscribe(listener, lifecycle);
-        eventSource.emit('language_change', 'es');
-        eventSource.emit('language_apply');
+        publish({
+            reason: 'language_change',
+            languageCode: 'es',
+            snapshot: adapter.getSnapshot()
+        });
+        publish({
+            reason: 'language_apply',
+            snapshot: adapter.getSnapshot()
+        });
         expect(listener).toHaveBeenNthCalledWith(1, {
             reason: 'language_change',
             languageCode: 'es',
@@ -130,8 +143,14 @@ describe('Vue adapter boundaries', () => {
             snapshot: adapter.getSnapshot()
         });
         lifecycle.dispose();
-        eventSource.emit('language_apply');
-        expect(listener).toHaveBeenCalledTimes(2);
+        expect(unsubscribeSource).toHaveBeenCalledOnce();
+    });
+    it('does not subscribe i18n after the Vue lifecycle is disposed', () => {
+        const lifecycle = createAdapterLifecycle();
+        lifecycle.dispose();
+        const unsubscribe = createI18nAdapter(mocks.i18n).subscribe(vi.fn(), lifecycle);
+        expect(mocks.i18n.subscribe).not.toHaveBeenCalled();
+        expect(unsubscribe()).toBeUndefined();
     });
     it('returns detached app-settings snapshots and persists through the existing setter', () => {
         const settings = settingsFixture();

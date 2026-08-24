@@ -18,9 +18,9 @@ import matchUrlProtocol from '@lib/richTextProcessor/matchUrlProtocol';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import { setDirection } from '@helpers/dom/setInnerHTML';
 import setBlankToAnchor from '@lib/richTextProcessor/setBlankToAnchor';
-import { createSignal } from 'solid-js';
 import commonStateStorage from '@lib/commonStateStorage';
 import Icon from '@components/icon';
+import { createLanguageRuntime } from '@lib/languageRuntime';
 export const langPack = {
     'messageActionChatCreate': 'ActionCreateGroup',
     'messageActionChatCreateYou': 'ActionYouCreateGroup',
@@ -69,7 +69,6 @@ export const UNSUPPORTED_LANG_PACK_KEY = IS_MOBILE ? 'Message.Unsupported.Mobile
 const TEST_LOCAL = IS_BETA && true;
 var I18n;
 (function (I18n) {
-    var _a;
     I18n.strings = new Map();
     I18n.countriesList = [];
     let pluralRules;
@@ -89,7 +88,21 @@ var I18n;
     I18n.getTimeFormat = getTimeFormat;
     function getIsRTL() { return isRTL; }
     I18n.getIsRTL = getIsRTL;
-    _a = createSignal(), I18n.langCodeNormalized = _a[0], I18n.setLangCodeNormalized = _a[1];
+    I18n.langCodeNormalized = () => lastRequestedNormalizedLangCode;
+    const languageRuntime = createLanguageRuntime({
+        getSnapshot: () => ({
+            languageCode: lastRequestedLangCode,
+            normalizedLanguageCode: lastRequestedNormalizedLangCode,
+            appliedLanguageCode: lastAppliedLangCode,
+            isRTL
+        }),
+        subscribeEvent: (name, listener) => {
+            rootScope.addEventListener(name, listener);
+            return () => rootScope.removeEventListener(name, listener);
+        }
+    });
+    I18n.getSnapshot = languageRuntime.getSnapshot;
+    I18n.subscribe = languageRuntime.subscribe;
     function setRTL(rtl) {
         isRTL = rtl;
     }
@@ -97,7 +110,6 @@ var I18n;
     function setLangCode(langCode) {
         lastRequestedLangCode = langCode;
         lastRequestedNormalizedLangCode = langCode.split('-')[0];
-        I18n.setLangCodeNormalized(lastRequestedNormalizedLangCode.split('-')[0]);
     }
     function getCacheLangPack(dontLoadLocal) {
         return Promise.all([

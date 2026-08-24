@@ -12,13 +12,14 @@ import I18n from '@lib/langPack';
 import loadFonts from '@helpers/dom/loadFonts';
 import {createManagerAccess} from '@/vue/adapters/managers';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
-import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
+import {createI18nAdapter} from '@/vue/adapters/i18n';
 const LANGUAGE_KEY = 'Login.ContinueOnLanguage';
 let appliedAlready = false;
 const managerAccess = createManagerAccess();
 const accountManager = managerAccess.get('appAccountManager');
 const langPackManager = managerAccess.get('appLangPackManager');
 const lifecycle = createAdapterLifecycle();
+const i18nAdapter = createI18nAdapter();
 const visible = ref(false);
 const submitting = ref(false);
 const text = ref('');
@@ -80,8 +81,9 @@ function applySuggestedLanguage() {
     });
 }
 onMounted(() => {
-    subscribeToRootScopeEvent('language_apply', () => {
-        visible.value = false;
+    i18nAdapter.subscribe((event) => {
+        if(event.reason === 'language_apply')
+            visible.value = false;
     }, lifecycle);
     if(!appliedAlready)
         void loadSuggestedLanguage();
