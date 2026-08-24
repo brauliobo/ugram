@@ -157,7 +157,7 @@ import { shouldRenderForwardButton } from './forwardButton';
 import { isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
-import { openInConversationUserProfile, tryOpenInConversationUserProfile } from './userProfileRouting';
+import { openInConversationUserProfile, routeInConversationSenderAvatar, tryOpenInConversationUserProfile } from './userProfileRouting';
 import { ReactionLayoutType, stashFlightSource } from '@components/chat/reaction';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
@@ -834,11 +834,17 @@ export default class ChatBubbles {
                 //   return;
                 // }
                 const peerId = avatar.dataset.peerId.toPeerId();
-                if (peerId !== NULL_PEER_ID) {
-                    this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), { peerId }));
-                }
-                else {
-                    toastNew({ langPackKey: 'HidAccount' });
+                const route = routeInConversationSenderAvatar({
+                    peerId,
+                    isMobile: mediaSizes.isMobile,
+                    openProfile: openInConversationUserProfile,
+                    openConversation: (peerId) => {
+                        this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), { peerId }));
+                    },
+                    showHiddenAccount: () => toastNew({ langPackKey: 'HidAccount' })
+                });
+                if (route === 'profile') {
+                    cancelEvent(e);
                 }
                 return;
             }
