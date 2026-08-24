@@ -129,9 +129,20 @@ export const AppChatAutomationTab =
 
 
 export const AppKeyboardShortcutsTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'KeyboardShortcuts.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/keyboardShortcuts')
+    getComponentModule: () => import('../vueTabs/KeyboardShortcutsTab.vue'),
+    getComponentProps: function() {
+      const tab: VueTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        }
+      };
+
+      return {tab};
+    }
   });
 
 

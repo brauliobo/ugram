@@ -1,0 +1,51 @@
+import {expect, test} from './authenticatedFixtures';
+import type {Page} from '@playwright/test';
+
+async function openSettings(page: Page) {
+  const toolsButton = page.locator('#column-left .sidebar-tools-button');
+  await expect(toolsButton).toBeVisible();
+  await toolsButton.click();
+
+  const menu = page.locator('.btn-menu.active');
+  await expect(menu).toBeVisible();
+  await menu.locator('.btn-menu-item').filter({hasText: /^Settings$/}).click();
+
+  const settingsTab = page.locator('#column-left .settings-container:visible');
+  await expect(settingsTab).toBeVisible();
+  return settingsTab;
+}
+
+async function openKeyboardShortcuts(page: Page) {
+  const settingsTab = await openSettings(page);
+  await settingsTab.getByTestId('settings-row-keyboard').click();
+
+  const keyboardTab = page.locator('#column-left .sidebar-slider-item:visible').filter({
+    has: page.getByTestId('keyboard-shortcuts')
+  });
+  await expect(keyboardTab).toBeVisible();
+  return keyboardTab;
+}
+
+test('opens Keyboard Shortcuts, changes Send, and stays runtime-error free', async({authenticatedPage: page, runtimeErrors}) => {
+  await expect(page.locator('#page-chats')).toBeVisible();
+
+  const keyboardTab = await openKeyboardShortcuts(page);
+  await expect(keyboardTab.getByTestId('keyboard-shortcuts-section-formatting')).toContainText('Formatting');
+  await expect(keyboardTab.getByTestId('keyboard-shortcut-row-bold').locator('.kbd')).toHaveCount(2);
+  await expect(keyboardTab.getByTestId('keyboard-shortcuts-section-chat')).toContainText('Edit last message');
+  await expect(keyboardTab.getByTestId('keyboard-shortcuts-section-other')).toContainText(/Lock by passcode|passcode/);
+
+  const sendSelect = keyboardTab.getByTestId('keyboard-shortcut-send-select');
+  const initialValue = await sendSelect.inputValue();
+  const nextValue = initialValue === 'enter' ? 'ctrlEnter' : 'enter';
+  await sendSelect.selectOption(nextValue);
+  await expect(sendSelect).toHaveValue(nextValue);
+
+  const newLineKeys = keyboardTab.getByTestId('keyboard-shortcut-row-new-line').locator('.kbd');
+  await expect(newLineKeys).toHaveCount(nextValue === 'enter' ? 2 : 1);
+  await expect(newLineKeys.last()).toHaveText(nextValue === 'enter' ? /Enter|↵/ : /Enter|↵/);
+
+  await sendSelect.selectOption(initialValue);
+  await expect(sendSelect).toHaveValue(initialValue);
+  expect(runtimeErrors).toEqual([]);
+});
