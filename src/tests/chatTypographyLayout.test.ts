@@ -25,6 +25,18 @@ describe('chat typography and forwarded-message layout', () => {
     expect(bubbleSource).toContain('white-space: nowrap');
   });
 
+  it('keeps forwarded metadata below the primary message hierarchy', () => {
+    expect(bubbleSource).toContain('font-size: var(--messages-secondary-text-size);');
+    expect(bubbleSource).toContain('line-height: var(--messages-secondary-line-height);');
+    expect(bubbleSource).toContain('font-size: inherit;');
+  });
+
+  it('lets desktop media use the shared message width while handheld bubbles remain capped', () => {
+    expect(bubbleSource).toContain('--max-content-width: string.unquote(\'min(420px, var(--max-width))\');');
+    expect(bubbleSource).toContain('width: 100%;');
+    expect(bubbleSource).toContain('max-width: calc(100% - var(--message-handhelds-margin)) !important');
+  });
+
   it('keeps forwarded headers, nested media, captions, and documents inside the widened content box', () => {
     expect(bubbleSource).toContain('&.forwarded {');
     expect(bubbleSource).toContain('.bubble-content-wrapper,');
@@ -32,6 +44,8 @@ describe('chat typography and forwarded-message layout', () => {
     expect(bubbleSource).toContain('.message,');
     expect(bubbleSource).toContain('.attachment,');
     expect(bubbleSource).toContain('.document-wrapper {');
+    expect(bubbleSource).toContain('.forwarded-header {');
     expect(bubbleSource).toContain('max-width: 100%;');
+    expect(bubbleSource).not.toContain('context.isStandaloneMedia || true');
   });
 });

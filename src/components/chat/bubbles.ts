@@ -9798,6 +9798,7 @@ export default class ChatBubbles {
         }
 
         nameDiv = document.createElement('div');
+        nameDiv.classList.add('forwarded-header');
         const titlePeerId = storyFromPeerId || fwdFromId;
         title.dataset.peerId = '' + titlePeerId;
 
@@ -9831,7 +9832,7 @@ export default class ChatBubbles {
             title.classList.add('text-normal');
           }
 
-          if(context.isStandaloneMedia || true) {
+          if(context.isStandaloneMedia) {
             const br = document.createElement('br');
             br.classList.add('hide-ol');
             firstArgs.unshift(br);

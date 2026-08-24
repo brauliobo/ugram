@@ -1286,7 +1286,7 @@
   }
 
   &.audio-message {
-    --max-content-width: 335px;
+    --max-content-width: string.unquote('min(420px, var(--max-width))');
 
     .audio {
       width: var(--max-content-width);
@@ -1299,14 +1299,14 @@
   }
 
   &.voice-message {
-    --max-content-width: 364px;
+    --max-content-width: string.unquote('min(420px, var(--max-width))');
 
     // @include respond-to(handhelds) {
     //   --max-content-width: 300px;
     // }
 
     .document-message {
-      max-width: fit-content;
+      max-width: 100%;
     }
   }
 
@@ -1410,7 +1410,7 @@
   }
 
   &.document-message {
-    --max-content-width: 325px;
+    --max-content-width: string.unquote('min(420px, var(--max-width))');
   }
 
   &-call {
@@ -2069,9 +2069,13 @@
 
   &-name-forwarded {
     font-weight: var(--font-weight-normal);
+    font-size: var(--messages-secondary-text-size);
+    line-height: var(--messages-secondary-line-height);
+    white-space: normal;
 
     .peer-title {
       font-weight: var(--font-weight-bold);
+      font-size: inherit;
     }
 
     &-avatar {
@@ -3607,6 +3611,11 @@
   }
 
   &.forwarded {
+    .forwarded-header {
+      min-width: 0;
+      overflow: hidden;
+    }
+
     .bubble-content-wrapper,
     .bubble-content,
     .message,

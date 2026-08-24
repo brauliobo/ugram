@@ -28,7 +28,11 @@ export function mountMessageTypographyE2E() {
   content.className = 'bubble-content';
   const name = document.createElement('div');
   name.className = 'name';
-  name.textContent = 'Forwarded from Braulio';
+  name.classList.add('forwarded-header');
+  const forwarded = document.createElement('span');
+  forwarded.className = 'bubble-name-forwarded';
+  forwarded.textContent = 'Forwarded from Braulio';
+  name.append(forwarded);
   const message = document.createElement('div');
   message.className = 'message';
   message.dataset.testid = 'forwarded-message-text';
@@ -68,7 +72,9 @@ export function mountMessageTypographyE2E() {
       forwardedMaxWidth: getComputedStyle(bubble).getPropertyValue('--max-width').trim(),
       documentNameFontSize: documentNameStyles.fontSize,
       documentNameOverflow: documentNameStyles.textOverflow,
-      documentNameWhiteSpace: documentNameStyles.whiteSpace
+      documentNameWhiteSpace: documentNameStyles.whiteSpace,
+      forwardedFontSize: getComputedStyle(forwarded).fontSize,
+      forwardedLineHeight: getComputedStyle(forwarded).lineHeight
     };
   };
 

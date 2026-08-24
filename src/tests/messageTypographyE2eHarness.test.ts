@@ -10,9 +10,11 @@ describe('forwarded message typography harness', () => {
     const root = mountMessageTypographyE2E();
 
     expect(root.querySelector('[data-testid="forwarded-message-bubble"]')).toBeTruthy();
-    expect(root.querySelector('.name')?.textContent).toBe('Forwarded from Braulio');
+    expect(root.querySelector('.forwarded-header')?.textContent).toBe('Forwarded from Braulio');
+    expect(root.querySelector('.bubble-name-forwarded')).toBeTruthy();
     expect(root.querySelector('[data-testid="forwarded-message-text"]')?.textContent).toContain('nested media');
     expect(root.querySelector('[data-testid="forwarded-document-name"]')?.textContent).toContain('.pdf');
     expect((window as any).__messageTypographyE2E.metrics).toHaveProperty('bubbleWidth');
+    expect((window as any).__messageTypographyE2E.metrics).toHaveProperty('forwardedFontSize');
   });
 });

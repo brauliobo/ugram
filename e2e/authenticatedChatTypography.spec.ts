@@ -17,7 +17,9 @@ test('keeps desktop forwarded messages readable with nested media and long filen
       messageFontSize: message && getComputedStyle(message).fontSize,
       documentFontSize: documentName && getComputedStyle(documentName).fontSize,
       documentOverflow: documentName && getComputedStyle(documentName).textOverflow,
-      documentWhiteSpace: documentName && getComputedStyle(documentName).whiteSpace
+      documentWhiteSpace: documentName && getComputedStyle(documentName).whiteSpace,
+      forwardedFontSize: getComputedStyle(element.querySelector<HTMLElement>('.bubble-name-forwarded')!).fontSize,
+      forwardedLineHeight: getComputedStyle(element.querySelector<HTMLElement>('.bubble-name-forwarded')!).lineHeight
     };
   });
 
@@ -26,6 +28,8 @@ test('keeps desktop forwarded messages readable with nested media and long filen
   expect(Number.parseFloat(metrics.documentFontSize || '0')).toBeGreaterThanOrEqual(17);
   expect(metrics.documentOverflow).toBe('ellipsis');
   expect(metrics.documentWhiteSpace).toBe('nowrap');
+  expect(Number.parseFloat(metrics.forwardedFontSize || '0')).toBeLessThan(Number.parseFloat(metrics.messageFontSize || '0'));
+  expect(metrics.forwardedLineHeight).toBeTruthy();
 
   await page.evaluate(() => (window as any).__messageTypographyE2E.destroy());
   expect(runtimeErrors).toEqual([]);
