@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch} from 'vue';
-import {createComponent} from 'solid-js';
-import {render as renderSolid} from 'solid-js/web';
 import type {Authorization} from '@layer';
 import type {LangPackKey} from '@lib/langPack';
-import MicrophoneLevelMeter from '@components/call/microphoneLevelMeter';
+import {mountVue, type VueMountHandle} from '@/vue';
+import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
 import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import acquireStream, {type StreamAcquisition} from '@lib/calls/helpers/acquireStream';
@@ -44,8 +43,9 @@ const previewStream = shallowRef<MediaStream>();
 const previewError = ref<string>();
 const videoElement = ref<HTMLVideoElement>();
 const microphoneMeterHost = ref<HTMLDivElement>();
+const microphoneMeterProps = reactive<{deviceId?: string}>({deviceId: undefined});
 let cameraAcquisition: StreamAcquisition | undefined;
-let unmountMicrophoneMeter: (() => void) | undefined;
+let microphoneMeterMount: VueMountHandle | undefined;
 let cameraStarted = false;
 
 function t(key: LangPackKey) {
@@ -223,21 +223,18 @@ async function startCameraPreview() {
 }
 
 function mountMicrophoneMeter() {
-  // The meter still serves the in-call Solid popup, so keep it behind an
-  // explicitly owned host until that shared leaf is migrated as well.
-  unmountMicrophoneMeter?.();
-  unmountMicrophoneMeter = undefined;
   if(!microphoneMeterHost.value) return;
 
-  const deviceId = state.microphoneId || undefined;
-  unmountMicrophoneMeter = renderSolid(
-    () => createComponent(MicrophoneLevelMeter, {deviceId}),
-    microphoneMeterHost.value
-  );
+  microphoneMeterProps.deviceId = state.microphoneId || undefined;
+  microphoneMeterMount = mountVue({
+    component: MicrophoneLevelMeter,
+    target: microphoneMeterHost.value,
+    props: microphoneMeterProps
+  });
 }
 
 watch(() => state.microphoneId, () => {
-  if(microphoneMeterHost.value) mountMicrophoneMeter();
+  microphoneMeterProps.deviceId = state.microphoneId || undefined;
 });
 
 watch(() => state.cameraId, () => {
@@ -262,8 +259,8 @@ onBeforeUnmount(() => {
   cameraStarted = false;
   navigator.mediaDevices?.removeEventListener?.('devicechange', refreshDevices);
   stopCameraPreview();
-  unmountMicrophoneMeter?.();
-  unmountMicrophoneMeter = undefined;
+  microphoneMeterMount?.unmount();
+  microphoneMeterMount = undefined;
   lifecycle.dispose();
 });
 </script>
