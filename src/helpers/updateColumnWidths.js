@@ -43,56 +43,44 @@
  *                                  `body.right-column-floats` from the same
  *                                  math, so style your rules against that
  *                                  class instead of a media query.
- *   --page-chats-padding          outer chrome around each column. Owned by
- *                                  JS in two scopes:
- *                                    • :root            16 desktop / 0  handheld
- *                                                       (used by #column-left
- *                                                        and #column-right
- *                                                        margins).
- *                                    • #column-center   16 desktop / 8  handheld
- *                                                       (used by the chat
- *                                                        `inset`, .bubbles
- *                                                        inset-block, fade
- *                                                        math, pinned-call /
- *                                                        pinned-audio
- *                                                        off-screen
- *                                                        translateY — every
- *                                                        bubble-padding
- *                                                        descendant inherits
- *                                                        the same number).
+ *   --shell-*                     semantic shell geometry consumed by the
+ *                                  grid, panes, search, and conversation
+ *                                  chrome. These are independent from legacy
+ *                                  chat-scroll calculations.
+ *   --page-chats-padding          compatibility value for legacy consumers;
+ *                                  shell placement does not depend on it.
  *
  * Toggles `body.right-column-floats` when the right column overlays the chat
  * (viewport too narrow to fit left + chat + right + paddings side-by-side).
  */
 import mediaSizes from '@helpers/mediaSizes';
 import rootScope from '@lib/rootScope';
-import clamp from '@helpers/number/clamp';
 import throttle from '@helpers/schedulers/throttle';
 import { getAppWindow } from '@helpers/appWindow';
+import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/ugram/ux/shellGeometry';
 // Default and resize range for the left & right columns.
-export const DEFAULT_COLUMN_WIDTH = 360;
-export const MIN_SIDEBAR_WIDTH = 320;
-export const MAX_SIDEBAR_WIDTH = 480;
+export const DEFAULT_COLUMN_WIDTH = SHELL_GEOMETRY.listDefaultWidth;
+export const MIN_SIDEBAR_WIDTH = SHELL_GEOMETRY.listMinWidth;
+export const MAX_SIDEBAR_WIDTH = SHELL_GEOMETRY.listMaxWidth;
 export const SIDEBAR_COLLAPSE_FACTOR = 0.65;
 // Width of #column-left when collapsed. Matches --sidebar-collapsed-width in
 // scss/partials/_leftSidebar.scss.
-export const SIDEBAR_COLLAPSED_WIDTH = 80;
+export const SIDEBAR_COLLAPSED_WIDTH = SHELL_GEOMETRY.collapsedListWidth;
 // Folders sidebar geometry. Owned by JS — written to `--folders-sidebar-width`
 // and `--folders-sidebar-offset` so SCSS only consumes the vars. Swift's
-// desktop rail token is 80px; the offset adds the existing 8px gutter.
-export const FOLDERS_SIDEBAR_WIDTH = 80;
-const FOLDERS_SIDEBAR_GAP = 8;
+// desktop rail token is 72px; the offset adds the shared 8px gutter.
+export const FOLDERS_SIDEBAR_WIDTH = SHELL_GEOMETRY.folderRailWidth;
+const FOLDERS_SIDEBAR_GAP = SHELL_GEOMETRY.paneGap;
 const FOLDERS_SIDEBAR_OFFSET = FOLDERS_SIDEBAR_WIDTH + FOLDERS_SIDEBAR_GAP;
 // Outer page padding values, written into `--page-chats-padding` by JS in
 // two scopes (see below). The sidebar value collapses to 0 on handheld so
-// #column-left / #column-right fill the screen; the chat keeps 8 so the
-// floating topbar / chat-input plates have breathing room.
-const PAGE_CHATS_PADDING_ROOT_DESKTOP = 16;
+// every primary pane fills the screen on handheld layouts.
+const PAGE_CHATS_PADDING_ROOT_DESKTOP = SHELL_GEOMETRY.outerInset;
 const PAGE_CHATS_PADDING_ROOT_HANDHELD = 0;
-const PAGE_CHATS_PADDING_CHAT_DESKTOP = 16;
-const PAGE_CHATS_PADDING_CHAT_HANDHELD = 8;
+const PAGE_CHATS_PADDING_CHAT_DESKTOP = SHELL_GEOMETRY.outerInset;
+const PAGE_CHATS_PADDING_CHAT_HANDHELD = 0;
 // Used in right-column-fits math (desktop threshold).
-const PAGE_CHATS_PADDING = PAGE_CHATS_PADDING_ROOT_DESKTOP;
+const PAGE_CHATS_PADDING = SHELL_GEOMETRY.outerInset;
 // Visual cap on chat-content max width — bubbles / pinned plates / topbar
 // inner row don't grow past this even on huge viewports. Exposed via the
 // `--chat-width` CSS variable (clamped to the actually-available middle
@@ -105,7 +93,7 @@ const RIGHT_SIDEBAR_FITS_EXTRA = 64;
 export function calculateDetailChromeWidth(chatAvailableWidth, rightWidth, rightColumnDocked, isMobile, viewportWidth) {
     if (isMobile)
         return viewportWidth;
-    return Math.max(0, chatAvailableWidth - (rightColumnDocked ? rightWidth : 0));
+    return Math.max(0, chatAvailableWidth - (rightColumnDocked ? rightWidth + SHELL_GEOMETRY.paneGap : 0));
 }
 const STORAGE_KEY_LEFT = 'sidebar-left-width';
 const STORAGE_KEY_RIGHT = 'sidebar-right-width';
@@ -132,14 +120,14 @@ let foldersSidebarShown = false;
             if (n === 0)
                 userPreferredLeftCollapsed = true;
             else
-                userPreferredLeftWidth = clamp(n, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH);
+                userPreferredLeftWidth = clampShellListWidth(n);
         }
     }
     const rawRight = localStorage.getItem(STORAGE_KEY_RIGHT);
     if (rawRight != null) {
         const n = parseInt(rawRight);
         if (!isNaN(n))
-            userPreferredRightWidth = clamp(n, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH);
+            userPreferredRightWidth = clampShellListWidth(n);
     }
 })();
 const persistLeftPreference = throttle(() => {
@@ -160,7 +148,7 @@ export function setUserPreferredLeft(width) {
     }
     else {
         userPreferredLeftCollapsed = false;
-        userPreferredLeftWidth = clamp(width, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH);
+        userPreferredLeftWidth = clampShellListWidth(width);
     }
     persistLeftPreference();
     updateColumnWidths();
@@ -170,7 +158,7 @@ export function setUserPreferredLeft(width) {
  * clamped to MIN/MAX — the right column has no collapsed state.
  */
 export function setUserPreferredRight(width) {
-    userPreferredRightWidth = clamp(width, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH);
+    userPreferredRightWidth = clampShellListWidth(width);
     persistRightPreference();
     updateColumnWidths();
 }
@@ -202,7 +190,7 @@ export function setFoldersSidebarShown(value) {
 }
 function computeVisualLeftWidth() {
     const vw = getAppWindow().innerWidth;
-    const isMobile = mediaSizes.isMobile;
+    const isMobile = getShellScreen(vw) === 'mobile';
     const isFloatingLeft = mediaSizes.isLessThanFloatingLeftSidebar && !isMobile;
     const defaultColumnWidth = Math.min(vw, DEFAULT_COLUMN_WIDTH);
     // mobile — SCSS handhelds rule fills the parent grid cell regardless
@@ -225,7 +213,7 @@ function computeVisualLeftWidth() {
 // chat instead of pushing it.
 function computeLayoutLeftWidth() {
     const vw = getAppWindow().innerWidth;
-    const isMobile = mediaSizes.isMobile;
+    const isMobile = getShellScreen(vw) === 'mobile';
     const isFloatingLeft = mediaSizes.isLessThanFloatingLeftSidebar && !isMobile;
     const defaultColumnWidth = Math.min(vw, DEFAULT_COLUMN_WIDTH);
     if (isMobile)
@@ -238,7 +226,7 @@ function computeLayoutLeftWidth() {
 }
 function computeRightWidth() {
     const vw = getAppWindow().innerWidth;
-    if (mediaSizes.isMobile)
+    if (getShellScreen(vw) === 'mobile')
         return vw;
     return userPreferredRightWidth !== null && userPreferredRightWidth !== void 0 ? userPreferredRightWidth : Math.min(vw, DEFAULT_COLUMN_WIDTH);
 }
@@ -262,7 +250,8 @@ let installed = false;
 export default function updateColumnWidths() {
     const root = document.documentElement;
     const vw = getAppWindow().innerWidth;
-    const isMobile = mediaSizes.isMobile;
+    const screen = getShellScreen(vw);
+    const isMobile = screen === 'mobile';
     // `html` carries the iOS safe-area inset as horizontal padding
     // (`min(16px, env(safe-area-inset-*))` per side — see base.scss). `vw`
     // counts the full viewport including that padding, but every column lays
@@ -298,11 +287,9 @@ export default function updateColumnWidths() {
     // slider) and caps at CHAT_WIDTH_MAX otherwise. It also never exceeds the
     // space actually free beside the left column: in the docked-left range
     // (>925px) the left column + folders panel sit in-flow and the chat is
-    // centred in the gap to their right (see #column-center translateX in
-    // _chat.scss). Subtract them plus 3 paddings — the page's left inset and the
-    // two 16px gutters that flank the chat once it's clamped — so the chat keeps
-    // a symmetric gap on both sides and a wide/resized left column reclaims width
-    // from it. Uses availableWidth (not vw) so the iOS safe-area inset doesn't
+    // placed in the grid to their right. Subtract them plus the two outer
+    // insets and one pane gap so a wide/resized list reclaims detail width
+    // without overlap. Uses availableWidth (not vw) so the iOS safe-area inset doesn't
     // eat the left gap on landscape iPhones. In the floating-drawer range
     // (601-925) and on mobile the left column overlays the chat, which keeps
     // full width.
@@ -316,11 +303,23 @@ export default function updateColumnWidths() {
     // without overlapping a CHAT_WIDTH_MAX chat. Exposed for any caller that
     // wants to read the same number JS uses for `body.right-column-floats`.
     const rightSidebarFits = DEFAULT_COLUMN_WIDTH * 2 + CHAT_WIDTH_MAX + RIGHT_SIDEBAR_FITS_EXTRA;
-    // Outer chrome — split into two scopes so left/right sidebars can drop
-    // to 0 on handheld (full-screen slider) while the chat keeps an 8px
-    // breathing room for the floating topbar / chat-input plates.
+    // Compatibility chrome mirrors the semantic shell inset. Handheld layouts
+    // collapse both to zero for a true single-pane viewport.
     const pageChatsPaddingRoot = isMobile ? PAGE_CHATS_PADDING_ROOT_HANDHELD : PAGE_CHATS_PADDING_ROOT_DESKTOP;
     const pageChatsPaddingChat = isMobile ? PAGE_CHATS_PADDING_CHAT_HANDHELD : PAGE_CHATS_PADDING_CHAT_DESKTOP;
+    root.dataset.ugramShellScreen = screen;
+    root.style.setProperty('--shell-outer-inset', pageChatsPaddingRoot + 'px');
+    root.style.setProperty('--shell-pane-gap', (isMobile ? 0 : SHELL_GEOMETRY.paneGap) + 'px');
+    root.style.setProperty('--shell-pane-radius', (isMobile ? 0 : SHELL_GEOMETRY.paneRadius) + 'px');
+    root.style.setProperty('--shell-folder-rail-width', FOLDERS_SIDEBAR_WIDTH + 'px');
+    root.style.setProperty('--shell-list-width', visualLeftWidth + 'px');
+    root.style.setProperty('--shell-toolbar-height', SHELL_GEOMETRY.toolbarHeight + 'px');
+    root.style.setProperty('--shell-search-height', (isMobile ? SHELL_GEOMETRY.touchSearchHeight : SHELL_GEOMETRY.searchHeight) + 'px');
+    root.style.setProperty('--shell-bottom-bar-height', SHELL_GEOMETRY.bottomBarHeight + 'px');
+    root.style.setProperty('--shell-composer-height', (isMobile ? SHELL_GEOMETRY.touchComposerHeight : SHELL_GEOMETRY.composerHeight) + 'px');
+    root.style.setProperty('--shell-control-inset', SHELL_GEOMETRY.controlInset + 'px');
+    root.style.setProperty('--shell-conversation-min-width', SHELL_GEOMETRY.conversationMinWidth + 'px');
+    root.style.setProperty('--chat-chrome-inset', (isMobile ? 0 : SHELL_GEOMETRY.outerInset) + 'px');
     if (last.defaultColumn !== defaultColumnWidth) {
         root.style.setProperty('--default-column-width', defaultColumnWidth + 'px');
         last.defaultColumn = defaultColumnWidth;

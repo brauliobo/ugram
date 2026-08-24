@@ -367,7 +367,10 @@ export class DialogElement extends Row {
             return;
         const badge = this.dom.mentionsBadge = document.createElement('div');
         badge.className = `dialog-subtitle-badge badge badge-${BADGE_SIZE} mention mention-badge dialog-subtitle-badge-mention`;
-        badge.innerText = '@';
+        const label = document.createElement('span');
+        label.className = 'badge__label badge__label--mention';
+        label.innerText = '@';
+        badge.append(label);
         this.dom.subtitleEl.append(badge);
     }
     createReactionsBadge() {

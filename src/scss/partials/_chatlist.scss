@@ -400,10 +400,7 @@ ul.chatlist {
   .mention {
     padding: 0;
     background-color: var(--chatlist-status-color) !important;
-
-    // html.is-mac & {
-    line-height: 1.25rem !important;
-    // }
+    line-height: 1 !important;
   }
 
   .mention-badge {

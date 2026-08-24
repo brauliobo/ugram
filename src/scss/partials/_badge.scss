@@ -8,10 +8,13 @@
   color: var(--badge-text-color);
   font-size: .875rem;
   text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 
   height: var(--size);
   min-width: var(--size);
-  line-height: var(--size) !important;
+  line-height: 1 !important;
   padding: 0 var(--padding);
   
   @include animation-level(2) {
@@ -44,6 +47,15 @@
 
   &-primary {
     background-color: var(--primary-color);
+  }
+
+  &__label {
+    display: block;
+    line-height: 1;
+
+    &--mention {
+      transform: translateY(-.03125rem);
+    }
   }
 
   &-gray {

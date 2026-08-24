@@ -508,8 +508,8 @@
   --chat-topbar-height: 3rem;
   --chat-input-height-surplus: 0px;
   --pinned-floating-height: 0px;
-  --chat-padding-top: calc(var(--chat-topbar-height) + var(--page-chats-padding) + var(--pinned-floating-height));
-  --chat-padding-bottom: calc(var(--chat-input-height) + var(--page-chats-padding) + var(--chat-input-height-surplus));
+  --chat-padding-top: calc(var(--chat-topbar-height) + var(--chat-chrome-inset, var(--page-chats-padding)) + var(--pinned-floating-height));
+  --chat-padding-bottom: calc(var(--chat-input-height) + var(--chat-chrome-inset, var(--page-chats-padding)) + var(--chat-input-height-surplus));
   --chat-input-background: var(--surface-color);
 	display: flex !important;
 	width: 100%;
@@ -1124,7 +1124,7 @@
   inset-inline: 0;
   top: var(--chat-padding-top);
   bottom: var(--chat-padding-bottom);
-  margin-block: calc(var(--page-chats-padding) * -1);
+  margin-block: calc(var(--chat-chrome-inset, var(--page-chats-padding)) * -1);
 }
 
 .bubbles {
@@ -1139,10 +1139,10 @@
 	// the scroll region widens. They mirror the #column-center translateX
 	// formulas above. Base = handheld / floating-drawer range (the left bar
 	// overlays, so the chat fills the whole content box).
-	inset-inline: calc(var(--page-chats-padding) * -1);
+	inset-inline: calc(var(--chat-chrome-inset, var(--page-chats-padding)) * -1);
 	flex: 1 1 auto;
 	position: absolute;
-  inset-block: calc(var(--page-chats-padding) * -1);
+  inset-block: calc(var(--chat-chrome-inset, var(--page-chats-padding)) * -1);
   z-index: 1; // fix safari topbar bug
 
 	transform: translate3d(0, var(--translateY), 0);
@@ -1174,7 +1174,7 @@
     // No plate → chat-padding-top == 3rem + page padding, so this stays 3.5rem + padding.
     --bubbles-scrollable-fade-top: calc(var(--chat-padding-top) + 0.5rem);
     --bubbles-scrollable-fade-top-add: var(--pinned-floating-height);
-    --bubbles-scrollable-fade-bottom: calc(3.5rem + var(--page-chats-padding));
+    --bubbles-scrollable-fade-bottom: calc(3.5rem + var(--chat-chrome-inset, var(--page-chats-padding)));
     --bubbles-scrollable-fade-color: rgba(255, 255, 255, 0.24);
     --bubbles-scrollable-fade-top-ramp: calc(var(--bubbles-scrollable-fade-top) - var(--bubbles-scrollable-fade-top-add));
     // Ease the fade along a cubic-bezier(.42, 0, .58, 1) curve (iOS-style ease-in-out)

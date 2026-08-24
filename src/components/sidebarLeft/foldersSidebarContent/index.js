@@ -38,7 +38,7 @@ export function renderFoldersSidebarContent(parentEl, allNotificationsCount, _Ho
     });
     const foldersSidebar = document.createElement('div');
     foldersSidebar.id = 'folders-sidebar';
-    foldersSidebar.className = 'folders-sidebar sidebar-left-common';
+    foldersSidebar.className = 'folders-sidebar sidebar-left-common ugram-shell-pane ugram-shell-folders-pane';
     parentEl.insertBefore(foldersSidebar, parentEl.firstChild);
     const disposeSignals = createRoot((dispose) => {
         createEffect(() => {

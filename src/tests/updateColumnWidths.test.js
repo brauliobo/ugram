@@ -1,10 +1,11 @@
 import { calculateDetailChromeWidth, FOLDERS_SIDEBAR_WIDTH } from '@helpers/updateColumnWidths';
+import {SHELL_GEOMETRY, clampShellListWidth, getShellCssVariables, getShellScreen} from '@/ugram/ux/shellGeometry';
 describe('detail chrome width', () => {
     test('keeps the full pane when the right sidebar floats', () => {
         expect(calculateDetailChromeWidth(820, 360, false, false, 1280)).toBe(820);
     });
     test('reserves the docked right sidebar', () => {
-        expect(calculateDetailChromeWidth(1180, 360, true, false, 1920)).toBe(820);
+        expect(calculateDetailChromeWidth(1180, 360, true, false, 1920)).toBe(812);
     });
     test('uses the viewport width on handheld layouts', () => {
         expect(calculateDetailChromeWidth(320, 280, true, true, 390)).toBe(390);
@@ -15,6 +16,37 @@ describe('detail chrome width', () => {
 });
 describe('folders sidebar geometry', () => {
     test('uses the macOS desktop rail width', () => {
-        expect(FOLDERS_SIDEBAR_WIDTH).toBe(80);
+        expect(FOLDERS_SIDEBAR_WIDTH).toBe(72);
+    });
+});
+describe('central shell geometry', () => {
+    test('publishes TelegramSwift proportions and rounded shell layer', () => {
+        expect(SHELL_GEOMETRY).toMatchObject({
+            outerInset: 8,
+            paneGap: 8,
+            paneRadius: 16,
+            folderRailWidth: 72,
+            listDefaultWidth: 360,
+            listMinWidth: 300,
+            listMaxWidth: 480,
+            conversationMinWidth: 380,
+            toolbarHeight: 50,
+            searchHeight: 36,
+            bottomBarHeight: 50,
+            composerHeight: 50
+        });
+        expect(getShellCssVariables()['--ugram-ux-shell-pane-radius']).toBe('16px');
+    });
+    test('uses exact responsive boundaries', () => {
+        expect([599, 600, 601, 925, 926].map(getShellScreen)).toEqual([
+            'mobile',
+            'mobile',
+            'tablet',
+            'tablet',
+            'desktop'
+        ]);
+    });
+    test('clamps list resizing to 300 through 480 pixels', () => {
+        expect([250, 300, 420, 480, 520].map(clampShellListWidth)).toEqual([300, 300, 420, 480, 480]);
     });
 });

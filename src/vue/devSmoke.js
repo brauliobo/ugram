@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { VueCoexistenceSmoke, mountVue } from '@/vue';
 let mountHandle;
 let unmountSavedAvatar;
+let unmountShell;
 export function mountVueCoexistenceSmoke() {
     return __awaiter(this, void 0, void 0, function* () {
         if (!new URLSearchParams(location.search).has('vueSmoke')) {
@@ -27,11 +28,18 @@ export function mountVueCoexistenceSmoke() {
             const {mountSavedAvatarE2eHarness} = yield import('@components/avatarNewE2eHarness');
             unmountSavedAvatar = mountSavedAvatarE2eHarness();
         }
+        if(new URLSearchParams(location.search).has('shellSmoke')) {
+            const {mountShellE2eHarness} = yield import('@components/shellE2eHarness');
+            const shell = mountShellE2eHarness();
+            unmountShell = shell.destroy;
+        }
         window.addEventListener('beforeunload', () => {
             mountHandle === null || mountHandle === void 0 ? void 0 : mountHandle.unmount();
             mountHandle = undefined;
             unmountSavedAvatar === null || unmountSavedAvatar === void 0 ? void 0 : unmountSavedAvatar();
             unmountSavedAvatar = undefined;
+            unmountShell === null || unmountShell === void 0 ? void 0 : unmountShell();
+            unmountShell = undefined;
         }, { once: true });
     });
 }

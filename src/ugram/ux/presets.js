@@ -1,3 +1,5 @@
+import {getShellCssVariables} from './shellGeometry';
+
 export const DEFAULT_UGRAM_UX_PRESET_ID = 'swift';
 export const UGRAM_UX_PRESETS = {
     webk: {
@@ -91,6 +93,7 @@ export const UGRAM_UX_PRESETS = {
             }
         },
         css: {
+            ...getShellCssVariables(),
             '--ugram-ux-chat-list-row-height': '72px',
             '--ugram-ux-chat-list-avatar-size': '48px',
             '--ugram-ux-composer-min-height': '52px',
@@ -100,10 +103,7 @@ export const UGRAM_UX_PRESETS = {
             '--ugram-ux-message-radius': '16px',
             '--ugram-ux-message-spacing': '6px',
             '--ugram-ux-touch-target': '44px',
-            '--ugram-ux-shell-titlebar-height': '52px',
-            '--ugram-ux-shell-toolbar-height': '48px',
-            '--ugram-ux-shell-folder-rail-width': '80px',
-            '--ugram-ux-shell-pane-radius': '16px',
+            '--ugram-ux-shell-titlebar-height': '50px',
             '--ugram-ux-shell-reading-width': '696px',
             '--ugram-ux-shell-font-family': '-apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif',
             '--ugram-ux-shell-background': 'var(--background-color)',

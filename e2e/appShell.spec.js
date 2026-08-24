@@ -66,8 +66,8 @@ test('publishes the connected macOS shell token contract before auth', async ({ 
         };
     });
     expect(tokens).toEqual({
-        titlebarHeight: '52px',
-        toolbarHeight: '48px',
+        titlebarHeight: '50px',
+        toolbarHeight: '50px',
         shellFont: expect.stringContaining('-apple-system')
     });
     expect(runtimeErrors.filter(matchesReportedRuntimeError)).toEqual([]);

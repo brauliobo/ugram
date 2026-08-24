@@ -35,11 +35,11 @@ test('keeps the macOS shell panes and conversation chrome connected', async ({ a
     expect(shell.preset).toBe('swift');
     expect(shell.detailChromeWidth).toMatch(/px$/);
     expect(shell.messageReadingWidth).toMatch(/px$/);
-    expect((_a = shell.topbar) === null || _a === void 0 ? void 0 : _a.borderRadius).toBe('0px');
-    expect((_b = shell.topbar) === null || _b === void 0 ? void 0 : _b.boxShadow).toBe('none');
-    expect((_c = shell.composer) === null || _c === void 0 ? void 0 : _c.width).toBe(shell.detailChromeWidth);
+    expect(Number.parseFloat((_a = shell.topbar) === null || _a === void 0 ? void 0 : _a.borderRadius)).toBe(16);
+    expect((_b = shell.topbar) === null || _b === void 0 ? void 0 : _b.boxShadow).not.toBe('none');
+    expect(Number.parseFloat((_c = shell.composer) === null || _c === void 0 ? void 0 : _c.width)).toBeCloseTo(Number.parseFloat(shell.detailChromeWidth) - 16, 0);
     if (shell.folders) {
-        expect(shell.folders.borderRadius).toBe('0px');
+        expect(Number.parseFloat(shell.folders.borderRadius)).toBe(16);
         expect(shell.folders.backgroundImage).toBe('none');
     }
     expect(runtimeErrors).toEqual([]);
