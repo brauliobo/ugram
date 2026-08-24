@@ -78,7 +78,8 @@ import copyFromElement from '@helpers/dom/copyFromElement';
 import { getCodeBlockClickTarget, toggleCodeBlockWrap } from '@helpers/dom/codeBlockClick';
 import PopupElement from '@components/popups';
 import setAttachmentSize, { setAttachmentParentMaxWidth } from '@helpers/setAttachmentSize';
-import renderStoryMessageMedia from '@components/chat/renderStoryMessageMedia';
+import renderMessageMediaStoryBranch from '@components/chat/messageMediaStory';
+import { finalizeMessageAttachment, placeMessageAttachment } from '@components/chat/messageAttachmentLayout';
 import wrapWebPageDescription from '@components/wrappers/webPageDescription';
 import wrapWebPageTitle from '@components/wrappers/webPageTitle';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
@@ -6793,7 +6794,7 @@ export default class ChatBubbles {
                 box.classList.add('bubble-fact-check', 'quote-like', 'quote-like-hoverable');
             }
             const canPossiblyHavePlainMediaTail = isMessageEmpty || invertMedia;
-            let storyFromPeerId, noAttachmentDivNeeded = false, attachmentParentMaxWidthSet = false, processedWebPage = false, isRound = false, searchContext;
+            let storyFromPeerId, noAttachmentDivNeeded = false, attachmentInserted = false, attachmentParentMaxWidthSet = false, processedWebPage = false, isRound = false, searchContext;
             const globalMediaDeferred = deferredPromise();
             // media
             if (context.messageMedia) {
@@ -7892,37 +7893,34 @@ export default class ChatBubbles {
                         break;
                     }
                     case 'messageMediaStory': {
-                        const storyId = context.messageMedia.id;
-                        const storyPeerId = getPeerId(context.messageMedia.peer);
-                        const replyContainer = yield this.getStoryReplyIfExpired(storyPeerId, storyId, false, true);
-                        if (replyContainer) {
-                            bubble.classList.add('is-expired-story');
-                            // attachmentDiv = replyContainer;
-                            context.mediaRequiresMessageDiv = true;
-                            messageDiv.append(replyContainer);
-                            messageDiv.classList.add('expired-story-message', 'is-empty');
-                            break;
-                        }
-                        storyFromPeerId = storyPeerId;
-                        const storyRender = renderStoryMessageMedia({
+                        const storyRender = yield renderMessageMediaStoryBranch({
+                            messageMedia: context.messageMedia,
                             attachment: context.attachmentDiv,
                             bubble,
                             bubbleContainer,
+                            messageDiv,
                             storySize: mediaSizes.active.story,
                             withReplies,
                             isMessageEmpty,
-                            renderPreview: () => this.wrapStory({
+                            invertMedia,
+                            getStoryReplyIfExpired: (...args) => this.getStoryReplyIfExpired(...args),
+                            renderPreview: ({ attachment, storyId, storyPeerId }) => this.wrapStory({
                                 message: message,
                                 bubble,
                                 storyPeerId,
                                 storyId,
-                                container: context.attachmentDiv,
+                                container: attachment,
                                 middleware,
                                 loadPromises
                             })
                         });
-                        context.canHaveTail = storyRender.canHaveTail;
-                        attachmentParentMaxWidthSet = true;
+                        storyFromPeerId = storyRender.storyPeerId;
+                        if (storyRender.canHaveTail !== undefined) {
+                            context.canHaveTail = storyRender.canHaveTail;
+                        }
+                        context.mediaRequiresMessageDiv = storyRender.mediaRequiresMessageDiv;
+                        attachmentInserted = storyRender.attachmentInserted;
+                        attachmentParentMaxWidthSet = storyRender.attachmentParentMaxWidthSet;
                         break;
                     }
                     case 'messageMediaGiveawayResults':
@@ -8011,10 +8009,9 @@ export default class ChatBubbles {
                     context.attachmentDiv = undefined;
                 }
                 else {
-                    if (invertMedia)
-                        messageDiv.after(context.attachmentDiv);
-                    else
-                        messageDiv.before(context.attachmentDiv);
+                    if (!attachmentInserted) {
+                        placeMessageAttachment({ messageDiv, attachment: context.attachmentDiv, invertMedia });
+                    }
                     if (!attachmentParentMaxWidthSet) {
                         setAttachmentParentMaxWidth(bubbleContainer, context.attachmentDiv);
                     }
@@ -8030,8 +8027,7 @@ export default class ChatBubbles {
             }
             else {
                 if (context.attachmentDiv) {
-                    context.attachmentDiv.classList.add(invertMedia ? 'no-brt' : 'no-brb');
-                    messageDiv.classList.add(invertMedia ? 'mb-shorter' : 'mt-shorter');
+                    finalizeMessageAttachment({ messageDiv, attachment: context.attachmentDiv, invertMedia });
                 }
             }
             if (isFloatingTime) {

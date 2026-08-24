@@ -1,66 +1,132 @@
-import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
-import renderStoryMessageMedia from '@components/chat/renderStoryMessageMedia';
+import '@helpers/peerIdPolyfill';
+import renderMessageMediaStoryBranch from '@components/chat/messageMediaStory';
+import {finalizeMessageAttachment} from '@components/chat/messageAttachmentLayout';
 import mediaSizes from '@helpers/mediaSizes';
 
-describe('story message media rendering', () => {
+function createStoryFixture({storySize, withReplies, invertMedia = false, isMessageEmpty = false}) {
+  const bubble = document.createElement('div');
+  const bubbleContainer = document.createElement('div');
+  const attachment = document.createElement('div');
+  const messageDiv = document.createElement('div');
+  const trailingContent = document.createElement('div');
+  const getStoryReplyIfExpired = vi.fn().mockResolvedValue(undefined);
+  const renderPreview = vi.fn(({attachment: previewAttachment}) => {
+    expect(previewAttachment.parentElement).toBe(bubbleContainer);
+    previewAttachment.append(document.createElement('img'));
+  });
+
+  messageDiv.classList.add('message');
+  trailingContent.classList.add('trailing-content');
+  bubbleContainer.append(messageDiv, trailingContent);
+
+  const render = () => renderMessageMediaStoryBranch({
+    messageMedia: {
+      _: 'messageMediaStory',
+      id: 41,
+      peer: {user_id: 7}
+    },
+    attachment,
+    bubble,
+    bubbleContainer,
+    messageDiv,
+    storySize,
+    withReplies,
+    isMessageEmpty,
+    invertMedia,
+    getStoryReplyIfExpired,
+    renderPreview
+  });
+
+  return {
+    attachment,
+    bubble,
+    bubbleContainer,
+    getStoryReplyIfExpired,
+    messageDiv,
+    render,
+    renderPreview,
+    trailingContent
+  };
+}
+
+describe('messageMediaStory production branch', () => {
   test.each([
     ['desktop', mediaSizes.sizes.desktop.story, false, '242px', '430px'],
     ['desktop with replies', mediaSizes.sizes.desktop.story, true, '320px', '430px'],
     ['handheld', mediaSizes.sizes.handhelds.story, false, '191px', '340px'],
     ['handheld with replies', mediaSizes.sizes.handhelds.story, true, '320px', '340px']
-  ])('renders %s through the live story integration', (_surface, storySize, withReplies, width, height) => {
-    const attachment = document.createElement('div');
-    const bubble = document.createElement('div');
-    const bubbleContainer = document.createElement('div');
-    const renderPreview = vi.fn();
+  ])('renders live %s stories through production state', async(_surface, storySize, withReplies, width, height) => {
+    const fixture = createStoryFixture({storySize, withReplies});
+    const result = await fixture.render();
 
-    const result = renderStoryMessageMedia({
-      attachment,
-      bubble,
-      bubbleContainer,
-      storySize,
-      withReplies,
-      isMessageEmpty: true,
-      renderPreview
+    expect(result).toMatchObject({
+      attachmentInserted: true,
+      attachmentParentMaxWidthSet: true,
+      canHaveTail: true,
+      isExpired: false,
+      mediaRequiresMessageDiv: false
+    });
+    expect(fixture.getStoryReplyIfExpired).toHaveBeenCalledWith(result.storyPeerId, 41, false, true);
+    expect([...fixture.bubbleContainer.children]).toEqual([
+      fixture.attachment,
+      fixture.messageDiv,
+      fixture.trailingContent
+    ]);
+    expect(fixture.attachment.style.width).toBe(width);
+    expect(fixture.attachment.style.height).toBe(height);
+    expect(fixture.bubbleContainer.style.maxWidth).toBe(`min(100%, ${width})`);
+    expect(fixture.bubble.classList.contains('photo')).toBe(true);
+    expect(fixture.bubble.classList.contains('story')).toBe(true);
+    expect(fixture.renderPreview).toHaveBeenCalledOnce();
+
+    finalizeMessageAttachment({
+      messageDiv: fixture.messageDiv,
+      attachment: fixture.attachment,
+      invertMedia: false
     });
 
-    expect(attachment.style.width).toBe(width);
-    expect(attachment.style.height).toBe(height);
-    expect(bubbleContainer.style.maxWidth).toBe(`min(100%, ${width})`);
-    expect(bubble.classList.contains('photo')).toBe(true);
-    expect(bubble.classList.contains('story')).toBe(true);
-    expect(result.canHaveTail).toBe(false);
-    expect(renderPreview).toHaveBeenCalledOnce();
+    expect(fixture.attachment.style.width).toBe(width);
+    expect(fixture.attachment.style.height).toBe(height);
+    expect(fixture.bubbleContainer.style.maxWidth).toBe(`min(100%, ${width})`);
+    expect(fixture.attachment.classList.contains('no-brb')).toBe(true);
+    expect(fixture.messageDiv.classList.contains('mt-shorter')).toBe(true);
   });
 
-  test('preserves the tail for a story with message content', () => {
-    const result = renderStoryMessageMedia({
-      attachment: document.createElement('div'),
-      bubble: document.createElement('div'),
-      bubbleContainer: document.createElement('div'),
+  test('keeps inverted story attachment insertion and final state ordered', async() => {
+    const fixture = createStoryFixture({
       storySize: mediaSizes.sizes.desktop.story,
       withReplies: false,
-      isMessageEmpty: false,
-      renderPreview: vi.fn()
+      invertMedia: true
     });
 
-    expect(result.canHaveTail).toBe(true);
+    await fixture.render();
+    expect([...fixture.bubbleContainer.children]).toEqual([
+      fixture.messageDiv,
+      fixture.attachment,
+      fixture.trailingContent
+    ]);
+
+    finalizeMessageAttachment({
+      messageDiv: fixture.messageDiv,
+      attachment: fixture.attachment,
+      invertMedia: true
+    });
+
+    expect(fixture.attachment.style.width).toBe('242px');
+    expect(fixture.attachment.style.height).toBe('430px');
+    expect(fixture.attachment.classList.contains('no-brt')).toBe(true);
+    expect(fixture.messageDiv.classList.contains('mb-shorter')).toBe(true);
   });
 
-  test('delegates the live messageMediaStory branch with reply-aware sizing', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/components/chat/bubbles.js'), 'utf8');
-    const storyCaseStart = source.indexOf("case 'messageMediaStory':");
-    const storyCaseEnd = source.indexOf("case 'messageMediaGiveawayResults':", storyCaseStart);
-    const storyCase = source.slice(storyCaseStart, storyCaseEnd);
+  test('removes the tail when the live story has no message content', async() => {
+    const fixture = createStoryFixture({
+      storySize: mediaSizes.sizes.handhelds.story,
+      withReplies: false,
+      isMessageEmpty: true
+    });
 
-    expect(storyCaseStart).toBeGreaterThan(-1);
-    expect(storyCaseEnd).toBeGreaterThan(storyCaseStart);
-    expect(storyCase).toContain('renderStoryMessageMedia({');
-    expect(storyCase).toContain('storySize: mediaSizes.active.story');
-    expect(storyCase).toContain('withReplies,');
-    expect(storyCase).toContain('renderPreview: () => this.wrapStory({');
-    expect(storyCase).not.toContain('setStoryAttachmentSize');
-    expect(storyCase).not.toMatch(/style\.(?:width|height)\s*=/);
+    const result = await fixture.render();
+
+    expect(result.canHaveTail).toBe(false);
   });
 });
