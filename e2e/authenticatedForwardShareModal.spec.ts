@@ -16,5 +16,11 @@ test('renders the tdesktop-style forward/share surface with its connected region
   await expect(modal.locator('.selector-recipient-grid-avatar')).toBeVisible();
   await expect(modal.locator('.popup-footer')).toBeVisible();
 
+  const recipient = modal.locator('.selector-recipient-grid-card').first();
+  await expect(recipient.locator('input[type="checkbox"]')).not.toBeChecked();
+  await recipient.click();
+  await expect(recipient.locator('input[type="checkbox"]')).toBeChecked();
+  await expect(modal).toBeVisible();
+
   expect(runtimeErrors).toEqual([]);
 });
