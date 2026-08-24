@@ -214,9 +214,15 @@ export const AppLanguageTab =
 
 
 export const AppSpeakersAndCameraTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'AccountSettings.SpeakersAndCamera',
-    getComponentModule: () => import('../sidebarLeft/tabs/speakersAndCamera')
+    getComponentModule: () => import('../vueTabs/SpeakersAndCameraTab.vue'),
+    onOpenAfterTimeout: function() {
+      this.header.classList.add('with-border');
+    },
+    onClose: function() {
+      this.header.classList.remove('with-border');
+    }
   });
 
 
