@@ -55,6 +55,49 @@ export type AutoDownloadPeerTypeSettings = {
   channels: boolean
 };
 
+export type UgramUXPresetId = 'webk' | 'swift' | 'tdesktop' | 'compact' | 'touch';
+export type UgramUXDensity = 'compact' | 'balanced' | 'comfortable';
+export type UgramUXMotion = 'reduced' | 'balanced' | 'expressive';
+export type UgramForwardMode = 'default' | 'hideSender' | 'dropCaptions';
+export type UgramTranslationProvider = 'telegram' | 'local';
+
+export type UgramShadowHideRule = {
+  id:      string,
+  pattern: string,
+  enabled: boolean
+};
+
+export type UgramSettings = {
+  ghostMode: {
+    hideReadReceipts: boolean,
+    hideStories:      boolean,
+    hideTyping:       boolean,
+    hideOnline:       boolean
+  },
+  history: {
+    keepDeletedMessages: boolean,
+    keepEditHistory:     boolean,
+    retentionDays:       number
+  },
+  filters: {
+    enabled: boolean,
+    rules:   UgramShadowHideRule[]
+  },
+  appearance: {
+    streamerMode:        boolean,
+    localVisualExtras:   boolean
+  },
+  messageTools: {
+    forwardMode:          UgramForwardMode,
+    translationProvider:  UgramTranslationProvider
+  },
+  ux: {
+    preset:  UgramUXPresetId,
+    density: UgramUXDensity,
+    motion:  UgramUXMotion
+  }
+};
+
 export type StateSettings = {
   messagesTextSize: number,
   distanceUnit: 'kilometers' | 'miles',
@@ -186,6 +229,7 @@ export type StateSettings = {
     nightMode?: boolean,
     selectedThemeId: string
   },
+  ugram: UgramSettings
 };
 
 // (1 - use swatch, 2 - use picker color), (color from swatch), (color from picker)
@@ -568,6 +612,36 @@ export const SETTINGS_INIT: StateSettings = {
   recordingMediaType: 'voice',
   qrCode: {
     selectedThemeId: ''
+  },
+  ugram: {
+    ghostMode: {
+      hideReadReceipts: false,
+      hideStories:      false,
+      hideTyping:       false,
+      hideOnline:       false
+    },
+    history: {
+      keepDeletedMessages: false,
+      keepEditHistory:     false,
+      retentionDays:       30
+    },
+    filters: {
+      enabled: false,
+      rules:   []
+    },
+    appearance: {
+      streamerMode:        false,
+      localVisualExtras:   false
+    },
+    messageTools: {
+      forwardMode:         'default',
+      translationProvider: 'telegram'
+    },
+    ux: {
+      preset:  'swift',
+      density: 'balanced',
+      motion:  'expressive'
+    }
   }
 };
 
