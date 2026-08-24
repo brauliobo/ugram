@@ -8602,7 +8602,10 @@ export default class ChatBubbles {
               middleware,
               loadPromises,
               withoutPreloader: isSquare,
-              autoDownloadSize: this.chat.autoDownload.photo
+              // Web-page photos are preview media, not the user's original photo attachment.
+              // Fetch the selected thumbnail even when chat photo auto-download is disabled;
+              // otherwise a web page that has no stripped thumb renders only its text.
+              autoDownloadSize: undefined
             });
           }
 
