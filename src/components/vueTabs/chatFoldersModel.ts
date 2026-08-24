@@ -21,7 +21,7 @@ export type ChatFoldersManagers = {
     updateDialogFiltersOrder: (order: number[]) => MaybePromise<unknown>
   },
   dialogsStorage: {
-    getFolderDialogs: (filterId: number) => MaybePromise<Array<{peerId: PeerId}>>
+    getFolderDialogs: (filterId: number) => MaybePromise<Array<{peerId?: PeerId}>>
   },
   appPeersManager: {
     isAnyGroup: (peerId: PeerId) => MaybePromise<boolean>,
@@ -186,6 +186,7 @@ export function createChatFoldersController(options: {
     let channels = 0;
     let groups = 0;
     await Promise.all(dialogs.map(async({peerId}) => {
+      if(peerId === undefined) return;
       if(await options.managers.appPeersManager.isAnyGroup(peerId)) groups++;
       else if(await options.managers.appPeersManager.isBroadcast(peerId)) channels++;
       else chats++;

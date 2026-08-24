@@ -4,6 +4,7 @@ import type {Chat, DialogFilter, ExportedChatlistInvite, User} from '@layer';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
+import lottieLoader from '@lib/lottie/lottieLoader';
 import type {
   SharedFolderController,
   SharedFolderPayload,
@@ -19,6 +20,7 @@ const props = defineProps<{
   payload: SharedFolderPayload,
   managers: SharedFolderManagers,
   bridge: SharedFolderPrimitives,
+  loadAnimation?: (container: HTMLElement) => MaybePromise<(() => void) | undefined>,
   onDelete: () => void,
   onEdit: (chatlistInvite: ExportedChatlistInvite) => void
 }>();
@@ -44,6 +46,21 @@ lifecycle.onDispose(controller.subscribe((nextSnapshot) => {
 }));
 let animationCleanup: (() => void) | undefined;
 const renderedPeers = new Map<string, {container: HTMLElement, peer: Chat | User}>();
+
+async function defaultAnimationLoader(container: HTMLElement) {
+  const animationData = await lottieLoader.loadAnimationFromURLManually('Folders_Shared');
+  if(lifecycle.disposed) return;
+
+  const player = await animationData({
+    container,
+    loop: false,
+    autoplay: true,
+    width: 86,
+    height: 86
+  });
+  await lottieLoader.waitForFirstFrame(player);
+  return () => player.remove();
+}
 
 function t(key: Parameters<typeof i18nAdapter.t>[0], args?: Parameters<typeof i18nAdapter.t>[1]) {
   languageVersion.value;
@@ -197,6 +214,9 @@ async function initialize() {
   if(descriptionTitle.value) {
     const titleNode = await props.bridge.renderFolderTitle(snapshot.value.filter.title, props.tab.middleware);
     if(!lifecycle.disposed) descriptionTitle.value.replaceChildren(titleNode);
+  }
+  if(stickerContainer.value) {
+    animationCleanup = await (props.loadAnimation || defaultAnimationLoader)(stickerContainer.value);
   }
   isReady.value = true;
 }

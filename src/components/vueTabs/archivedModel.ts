@@ -1,4 +1,5 @@
 import type {REAL_FOLDER_ID} from '@appManagers/constants';
+import type ListenerSetter from '@helpers/listenerSetter';
 import type {VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
 
 export type ArchivedPayload = {
@@ -10,6 +11,7 @@ export type ArchivedTabBridge = VueTabBridge & {
   header: HTMLElement,
   content: HTMLElement,
   title: HTMLElement,
+  listenerSetter: ListenerSetter,
   scrollable: {container: HTMLElement}
 };
 

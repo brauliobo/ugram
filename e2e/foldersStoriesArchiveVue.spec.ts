@@ -3,7 +3,8 @@ import type {Page} from '@playwright/test';
 
 async function mount(page: Page, moduleName: string) {
   await page.evaluate(async(name) => {
-    const module = await import('/src/vue/settings/foldersStoriesArchiveE2eHarness.ts');
+    const harnessPath = '/src/vue/settings/foldersStoriesArchiveE2eHarness.ts';
+    const module = await import(harnessPath);
     (module as any)[name]();
   }, moduleName);
 }

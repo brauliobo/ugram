@@ -53,7 +53,7 @@ test('migrates profile editing, avatar and connected-bot paths without secrets',
   await page.getByTestId('edit-profile-username').fill('augusta');
   await expect(page.getByTestId('edit-profile-save')).toBeVisible();
 
-  await page.getByTestId('edit-profile-avatar-bridge').click({force: true});
+  await page.getByTestId('edit-profile-avatar-bridge').dispatchEvent('click');
   await page.getByTestId('edit-profile-chat-automation').click();
   await expect.poll(() => page.evaluate(() => (window as any).__editProfileVueE2E.chatAutomationOpened)).toBe(1);
 

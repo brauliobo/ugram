@@ -102,6 +102,7 @@ export type SharedFolderTabProps = {
   payload: SharedFolderPayload,
   managers: SharedFolderManagers,
   bridge: SharedFolderPrimitives,
+  loadAnimation?: (container: HTMLElement) => MaybePromise<(() => void) | undefined>,
   onDelete: () => void,
   onEdit: (chatlistInvite: ExportedChatlistInvite) => void
 };

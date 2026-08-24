@@ -222,6 +222,7 @@ export function mountSharedFolderE2E() {
       payload: {filter, chatlistInvite: invite},
       managers,
       bridge,
+      loadAnimation: async() => undefined,
       onDelete: () => {},
       onEdit: () => {}
     })

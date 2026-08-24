@@ -58,7 +58,9 @@ export function createArchivedLegacyBridge(): ArchivedBridge {
   return {
     getCurrentFilterId: () => appDialogsManager.filterId as REAL_FOLDER_ID,
     createDialogList,
-    setActiveFilter: (filterId) => appDialogsManager.setFilterIdAndChangeTab(filterId).then(() => undefined),
+    setActiveFilter: async(filterId: REAL_FOLDER_ID): Promise<void> => {
+      await appDialogsManager.setFilterIdAndChangeTab(filterId);
+    },
     mountStoriesList,
     createMenu: (tab: ArchivedTabBridge) => ({
       element: ButtonMenuToggle({
