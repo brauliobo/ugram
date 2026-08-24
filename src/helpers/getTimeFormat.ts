@@ -1,5 +1,9 @@
 // https://stackoverflow.com/a/61676104
 export default function getTimeFormat(): 'h12' | 'h23' {
+  if(typeof document === 'undefined' || !document.body) {
+    return 'h23';
+  }
+
   const t = document.createElement('input');
   t.type = 'time';
   t.value = '15:00';

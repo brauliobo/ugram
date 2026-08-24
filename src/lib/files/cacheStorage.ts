@@ -70,6 +70,10 @@ export default class CacheStorageController implements FileStorage {
 
   private static disabledPromisesByKey: Map<string, CancellablePromise<void>> = new Map();
 
+  private static canUseCacheStorage() {
+    return typeof caches !== 'undefined' && typeof caches.open === 'function';
+  }
+
   // private log: ReturnType<typeof logger> = logger('CS');
 
   constructor(private dbName: CacheStorageDbName) {
@@ -144,7 +148,12 @@ export default class CacheStorageController implements FileStorage {
     }
   }
 
-  private openDatabase(): Promise<Cache> {
+  private openDatabase(): Promise<Cache | undefined> {
+    if(!CacheStorageController.canUseCacheStorage()) {
+      this.useStorage = false;
+      return Promise.resolve(undefined);
+    }
+
     return this.openDbPromise ?? (this.openDbPromise = caches.open(this.dbName));
   }
 
@@ -157,6 +166,11 @@ export default class CacheStorageController implements FileStorage {
    */
   public deleteAll() {
     this.openDbPromise = undefined;
+    if(!CacheStorageController.canUseCacheStorage()) {
+      this.useStorage = false;
+      return Promise.resolve(false);
+    }
+
     return caches.delete(this.dbName);
   }
 

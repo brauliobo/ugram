@@ -59,13 +59,14 @@ export async function paintQrCode(options: PaintQrOptions) {
   const logoUrl = await getLogoUrl(logoColor);
 
   const qrCode = new QRCodeStylingCtor({
+    type: 'canvas',
     width: size * pixelRatio,
     height: size * pixelRatio,
     data,
     image: logoUrl,
     dotsOptions: {color: foreground, type: 'rounded'},
     cornersSquareOptions: {type: 'extra-rounded', color: foreground},
-    imageOptions: {imageSize: 1, margin: 0},
+    imageOptions: {imageSize: 0.4, margin: 0},
     backgroundOptions: {color: background},
     qrOptions: {errorCorrectionLevel: 'L'}
   });

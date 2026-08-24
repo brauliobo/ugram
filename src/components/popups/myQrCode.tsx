@@ -14,6 +14,7 @@ import Section from '@components/section';
 import {IconTsx} from '@components/iconTsx';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import apiManagerProxy from '@lib/apiManagerProxy';
 import themeController from '@helpers/themeController';
 import {paintQrCode, buildTelegramUserQrUrl} from '@helpers/qrCode/paintQrCode';
 import {getWallPaperColors, darkenToMaxLuminance} from '@helpers/color';
@@ -987,9 +988,11 @@ function FooterSlot(props: {shared: QrPopupShared, getBlob: () => Blob | undefin
  * for a private group's invite link, which PeerProfile.Link already resolved).
  */
 export default async function showMyQrCodePopup(peerId: PeerId = rootScope.myId, options?: {url?: string}) {
-  const self = peerId === rootScope.myId ?
-    await rootScope.managers.appUsersManager.getSelf() :
-    await rootScope.managers.appPeersManager.getPeer(peerId);
+  const self = apiManagerProxy.getPeer(peerId) || (
+    peerId === rootScope.myId ?
+      await rootScope.managers.appUsersManager.getSelf() :
+      await rootScope.managers.appPeersManager.getPeer(peerId)
+  );
   if(!self) return;
 
   createPopup(() => {
