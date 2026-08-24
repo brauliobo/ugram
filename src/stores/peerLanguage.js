@@ -9,10 +9,10 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { createMemo, batch, untrack, createRoot, createEffect, on } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import I18n from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import detectLanguage from '@lib/tinyld/detect';
 import { useAppSettings } from '@stores/appSettings';
+import useLanguageSnapshot from '@helpers/solid/useLanguageSnapshot';
 // https://core.telegram.org/api/translation
 export const MIN_TOTAL_PROCESSED_MESSAGES = 8;
 export const MIN_FOREIGN_PERCENTAGE = 0.65;
@@ -22,8 +22,9 @@ let _createStore = () => {
     [state, setState] = createStore({});
     createRoot(() => {
         const [appSettings] = useAppSettings();
+        const languageSnapshot = useLanguageSnapshot();
         myLanguages = createMemo(() => {
-            const myLanguages = new Set(appSettings.translations.doNotTranslate.concat(navigator.language.split('-')[0], I18n.langCodeNormalized()));
+            const myLanguages = new Set(appSettings.translations.doNotTranslate.concat(navigator.language.split('-')[0], languageSnapshot().normalizedLanguageCode));
             return myLanguages;
         });
         createEffect(on(myLanguages, (myLanguages) => batch(() => {

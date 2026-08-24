@@ -2,7 +2,7 @@ import { useFullPeer } from '@stores/fullPeers';
 import { createEffect, createMemo } from 'solid-js';
 import usePeerLanguage from '@stores/peerLanguage';
 import useDynamicCachedValue from '@helpers/solid/useDynamicCachedValue';
-import I18n from '@lib/langPack';
+import useLanguageSnapshot from '@helpers/solid/useLanguageSnapshot';
 import usePremium from '@stores/premium';
 import { useAppSettings } from '@stores/appSettings';
 import { usePeer } from '@stores/peers';
@@ -13,6 +13,7 @@ function _usePeerTranslation(peerId) {
     const fullPeer = useFullPeer(peerId);
     const peer = usePeer(() => peerId);
     const peerLanguage = usePeerLanguage(() => peerId, true);
+    const languageSnapshot = useLanguageSnapshot();
     const isPremium = usePremium();
     const areTranslationsAvailable = (manual) => {
         if (appState.appConfig.freeze_since_date) {
@@ -46,7 +47,7 @@ function _usePeerTranslation(peerId) {
     });
     const ret = {
         peerLanguage,
-        language: () => (appSettings.translations.peers[peerId] || I18n.langCodeNormalized()),
+        language: () => (appSettings.translations.peers[peerId] || languageSnapshot().normalizedLanguageCode),
         setLanguage: (lang) => setAppSettings('translations', 'peers', peerId, lang),
         enabled: createMemo(() => !!(canTranslate() && appSettings.translations.enabled && appSettings.translations.enabledPeers[peerId]) && shouldShow()),
         toggle: (enabled) => setAppSettings('translations', 'enabledPeers', peerId, enabled ? true : undefined),

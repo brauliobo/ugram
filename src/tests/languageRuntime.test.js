@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {createLanguageRuntime} from '@lib/languageRuntime';
 
 function createEventSource() {
@@ -102,5 +102,28 @@ describe('framework-neutral language runtime', () => {
         ].forEach((path) => {
             expect(readFileSync(path, 'utf8')).not.toMatch(/from ['"]solid-js(?:\/[^'"]*)?['"]/);
         });
+    });
+
+    it('keeps normalized-language consumers on the neutral runtime boundary', () => {
+        [
+            'src/stores/peerLanguage.js',
+            'src/hooks/usePeerTranslation.js'
+        ].forEach((path) => {
+            const source = readFileSync(path, 'utf8');
+            expect(source).toContain("from '@helpers/solid/useLanguageSnapshot'");
+            expect(source).not.toContain('I18n.langCodeNormalized()');
+            expect(source).not.toContain("addEventListener('language_");
+        });
+    });
+
+    it('keeps the Vue Pug language tab as the only registered surface', () => {
+        const registry = readFileSync('src/components/solidJsTabs/tabs.js', 'utf8');
+        const component = readFileSync('src/components/vueTabs/LanguageSettingsTab.vue', 'utf8');
+
+        expect(existsSync('src/components/sidebarLeft/tabs/language.jsx')).toBe(false);
+        expect(registry).toContain("import('../vueTabs/LanguageSettingsTab.vue')");
+        expect(component).toContain('<template lang="pug">');
+        expect(component).toContain('data-testid="language-settings"');
+        expect(component).toContain('data-testid="language-search"');
     });
 });
