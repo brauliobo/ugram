@@ -138,7 +138,7 @@ const AddToFolderDropdownMenu = defineSolidElement({
                 e.target.focus();
               }}
               onKeyDown={onInputKeyDown}
-              ref={el => void setTimeout(() => void el.focus(), 100)}
+              ref={(el): void => void setTimeout((): void => void el.focus(), 100)}
             />
           </Show>
           <Show when={!searchableFolders().visibleFoldersCount}>
