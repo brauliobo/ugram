@@ -3,7 +3,10 @@ import {AccountPasskeys, AccountPassword, Authorization, ChannelParticipant, Cha
 import type SidebarSlider from '@components/slider';
 import type {SliderSuperTab} from '@components/slider';
 import {SliderSuperTabEventable} from '@components/sliderTab';
-import type {SliderSuperTabConstructable} from '@components/sliderTab';
+import type {
+  SliderSuperTabConstructable,
+  SliderSuperTabEventableConstructable
+} from '@components/sliderTab';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import type {MyDialogFilter} from '@lib/storages/filters';
 import {FormatterArgument, LangPackKey} from '@lib/langPack';
@@ -531,25 +534,30 @@ export const AppActiveWebSessionsTab =
   });
 
 
-// ─── Data and storage + its auto-download sub-tabs (all eventable) ───
+// ─── Data and storage + its auto-download sub-tabs ───
+
+type LegacyAutoDownloadTabConstructor = SliderSuperTabEventableConstructable;
 
 export const AppAutoDownloadPhotoTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'AutoDownloadPhotos',
-    getComponentModule: () => import('../sidebarLeft/tabs/autoDownload/photo')
-  });
+    getComponentModule: () => import('../vueTabs/AutoDownloadSettingsTab.vue'),
+    getComponentProps: () => ({kind: 'photo'})
+  }) as unknown as LegacyAutoDownloadTabConstructor;
 
 export const AppAutoDownloadVideoTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'AutoDownloadVideos',
-    getComponentModule: () => import('../sidebarLeft/tabs/autoDownload/video')
-  });
+    getComponentModule: () => import('../vueTabs/AutoDownloadSettingsTab.vue'),
+    getComponentProps: () => ({kind: 'video'})
+  }) as unknown as LegacyAutoDownloadTabConstructor;
 
 export const AppAutoDownloadFileTab =
-  scaffoldSolidJSTabEventable({
+  scaffoldVueTab({
     title: 'AutoDownloadFiles',
-    getComponentModule: () => import('../sidebarLeft/tabs/autoDownload/file')
-  });
+    getComponentModule: () => import('../vueTabs/AutoDownloadSettingsTab.vue'),
+    getComponentProps: () => ({kind: 'file'})
+  }) as unknown as LegacyAutoDownloadTabConstructor;
 
 export const AppDataAndStorageTab =
   scaffoldVueTab({
@@ -576,7 +584,7 @@ export const AppDataAndStorageTab =
         }
       };
     }
-  }) as typeof AppAutoDownloadPhotoTab;
+  }) as unknown as typeof AppAutoDownloadPhotoTab;
 
 
 // ─── Right sidebar ───
