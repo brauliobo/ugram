@@ -29,10 +29,12 @@ import rootScope from '@lib/rootScope';
 import windowSize from '@helpers/windowSize';
 import {logger, LogTypes} from '@lib/logger';
 import {MOUNT_CLASS_TO} from '@config/debug';
-import {DEFAULT_BACKGROUND_SLUG} from '@config/app';
+import {DEFAULT_BACKGROUND_SLUG, migrateFactoryDefaultWallpaperForSwift} from '@config/app';
+import type {AppTheme} from '@config/state';
 import {AppManagers} from '@lib/managers';
-import {AppTheme} from '@config/state';
 import {appState} from '@stores/appState';
+import {appSettings} from '@stores/appSettings';
+import {getUgramUxPresetId} from '@/ugram/ux';
 import classNames from '@helpers/string/classNames';
 import noop from '@helpers/noop';
 
@@ -171,7 +173,17 @@ function resolveBackgroundSync(
     const globalTheme = themeController.getTheme();
     const theme = options.theme ?? globalTheme;
     const wallPaper = options.wallPaper ?? themeController.getThemeSettings(theme).wallpaper;
-    return {theme, wallPaper};
+    const isGlobalWallpaper = !options.wallPaper && (!options.theme || options.theme === globalTheme);
+    const isSwiftPresentation = getUgramUxPresetId(appSettings.ugram) === 'swift';
+    const themeName = (theme as AppTheme).name;
+    const isDarkTheme = themeName === 'night' || themeName === 'tinted';
+
+    return {
+      theme,
+      wallPaper: isGlobalWallpaper && isSwiftPresentation ?
+        migrateFactoryDefaultWallpaperForSwift(wallPaper, isSwiftPresentation, isDarkTheme) :
+        wallPaper
+    };
   });
 }
 
@@ -747,6 +759,18 @@ const appChatBackground = (() => {
     // it's revealed together with the colour reveal — and beats the racing global push from
     // appImManager. The chat's later useIsNightTheme re-publish then attaches to this in-flight
     // render via the dedup guard above (or short-circuits if it already settled).
+    setBackground({
+      theme: backgroundOwnedByChat ? ownedTheme : themeControllerSingleton.getTheme(),
+      wallPaper: backgroundOwnedByChat ? ownedWallPaper : undefined,
+      transition: 'instant'
+    });
+  });
+
+  // Switching away from Swift must restore the legacy factory wallpaper, while switching back
+  // must apply the calm sentinel without touching an explicit per-chat wallpaper.
+  rootScope.addEventListener('settings_updated', ({key}) => {
+    if(!hasSettled || key !== 'settings.ugram.ux.preset') return;
+
     setBackground({
       theme: backgroundOwnedByChat ? ownedTheme : themeControllerSingleton.getTheme(),
       wallPaper: backgroundOwnedByChat ? ownedWallPaper : undefined,

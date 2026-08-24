@@ -6,6 +6,9 @@ import type {UgramUxApplyResult, UgramUxCssVariables, UgramUxDensity, UgramUxMot
 const UGRAM_UX_CLASS_PREFIX = 'is-ugram-ux-';
 const UGRAM_UX_DENSITY_IDS: UgramUxDensity[] = ['compact', 'balanced', 'comfortable'];
 const UGRAM_UX_MOTION_IDS: UgramUxMotion[] = ['reduced', 'balanced', 'expressive'];
+const UGRAM_UX_CSS_VARIABLE_NAMES = new Set(
+  Object.values(UGRAM_UX_PRESETS).flatMap((preset) => Object.keys(preset.css))
+);
 
 export function isUgramUxPresetId(value: unknown): value is UgramUxPresetId {
   return typeof value === 'string' && UGRAM_UX_PRESET_IDS.indexOf(value as UgramUxPresetId) !== -1;
@@ -52,8 +55,13 @@ export function applyUgramUx(settings: UgramUxSettingsLike = {}, root?: HTMLElem
   target.classList.toggle('ugram-ux-streamer', !!settings.appearance?.streamerMode);
   getElectronHelpers()?.setContentProtection?.(!!settings.appearance?.streamerMode);
 
+  for(const name of UGRAM_UX_CSS_VARIABLE_NAMES) {
+    target.style.removeProperty(name);
+  }
+
   for(const name in preset.css) {
-    target.style.setProperty(name, preset.css[name as keyof UgramUxCssVariables]);
+    const value = preset.css[name as keyof UgramUxCssVariables];
+    if(value !== undefined) target.style.setProperty(name, value);
   }
 
   return {

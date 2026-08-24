@@ -57,7 +57,7 @@ export const UGRAM_UX_PRESETS: Record<UgramUxPresetId, UgramUxPreset> = {
   swift: {
     id:          'swift',
     label:       'Swift',
-    description: 'TelegramSwift-inspired balance with softer chrome and calm motion.',
+    description: 'Calm macOS presentation with connected panes and native desktop rhythm.',
     policy:      {
       shell: {
         layout:      'swift',
@@ -65,20 +65,20 @@ export const UGRAM_UX_PRESETS: Record<UgramUxPresetId, UgramUxPreset> = {
         sidebarMode: 'split'
       },
       chatList: {
-        rowHeight:      76,
-        avatarSize:     56,
+        rowHeight:      72,
+        avatarSize:     48,
         previewLines:   2,
         pinnedSections: true
       },
       timeline: {
-        bubbleRadius:     18,
-        groupSpacing:     8,
+        bubbleRadius:     16,
+        groupSpacing:     6,
         serviceAlignment: 'center',
-        motion:           'expressive'
+        motion:           'balanced'
       },
       composer: {
-        minHeight:      58,
-        actionRail:     'floating',
+        minHeight:      52,
+        actionRail:     'inline',
         attachmentMode: 'menu',
         sendButton:     'telegram'
       },
@@ -88,21 +88,33 @@ export const UGRAM_UX_PRESETS: Record<UgramUxPresetId, UgramUxPreset> = {
         statusPlacement: 'inside'
       },
       menu: {
-        itemHeight: 50,
-        radius:     14,
+        itemHeight: 44,
+        radius:     10,
         style:      'swift'
       }
     },
     css: {
-      '--ugram-ux-chat-list-row-height': '76px',
-      '--ugram-ux-chat-list-avatar-size': '56px',
-      '--ugram-ux-composer-min-height':   '58px',
+      '--ugram-ux-chat-list-row-height': '72px',
+      '--ugram-ux-chat-list-avatar-size': '48px',
+      '--ugram-ux-composer-min-height':   '52px',
       '--ugram-ux-density-scale':         '1',
-      '--ugram-ux-menu-item-height':      '50px',
-      '--ugram-ux-menu-radius':           '14px',
-      '--ugram-ux-message-radius':        '18px',
-      '--ugram-ux-message-spacing':       '8px',
-      '--ugram-ux-touch-target':          '46px'
+      '--ugram-ux-menu-item-height':      '44px',
+      '--ugram-ux-menu-radius':           '10px',
+      '--ugram-ux-message-radius':        '16px',
+      '--ugram-ux-message-spacing':       '6px',
+      '--ugram-ux-touch-target':          '44px',
+      '--ugram-ux-shell-titlebar-height': '52px',
+      '--ugram-ux-shell-toolbar-height':  '48px',
+      '--ugram-ux-shell-folder-rail-width': '80px',
+      '--ugram-ux-shell-pane-radius':     '16px',
+      '--ugram-ux-shell-reading-width':   '696px',
+      '--ugram-ux-shell-font-family':     '-apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif',
+      '--ugram-ux-shell-background':      'light-dark(#f3f5f7, #111a24)',
+      '--ugram-ux-shell-sidebar-surface': 'light-dark(#e9edf2, #172330)',
+      '--ugram-ux-shell-detail-surface':  'light-dark(#f3f5f7, #101820)',
+      '--ugram-ux-shell-divider':         'light-dark(rgba(0, 0, 0, .12), rgba(255, 255, 255, .09))',
+      '--ugram-ux-shell-hover-surface':   'light-dark(rgba(0, 0, 0, .05), rgba(255, 255, 255, .06))',
+      '--ugram-ux-shell-selected-surface': 'light-dark(rgba(10, 132, 255, .12), rgba(10, 132, 255, .22))'
     }
   },
   tdesktop: {

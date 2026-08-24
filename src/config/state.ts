@@ -640,7 +640,7 @@ export const SETTINGS_INIT: StateSettings = {
     ux: {
       preset:  'swift',
       density: 'balanced',
-      motion:  'expressive'
+      motion:  'balanced'
     }
   }
 };

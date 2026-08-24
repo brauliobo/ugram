@@ -60,8 +60,20 @@ export type UgramUxCssVariables = {
   '--ugram-ux-menu-item-height':      string,
   '--ugram-ux-menu-radius':           string,
   '--ugram-ux-message-radius':        string,
-  '--ugram-ux-message-spacing':       string,
-  '--ugram-ux-touch-target':          string
+  '--ugram-ux-message-spacing':        string,
+  '--ugram-ux-touch-target':           string,
+  '--ugram-ux-shell-titlebar-height'?: string,
+  '--ugram-ux-shell-toolbar-height'?:  string,
+  '--ugram-ux-shell-folder-rail-width'?: string,
+  '--ugram-ux-shell-pane-radius'?:     string,
+  '--ugram-ux-shell-reading-width'?:   string,
+  '--ugram-ux-shell-font-family'?:     string,
+  '--ugram-ux-shell-background'?:      string,
+  '--ugram-ux-shell-sidebar-surface'?: string,
+  '--ugram-ux-shell-detail-surface'?:  string,
+  '--ugram-ux-shell-divider'?:         string,
+  '--ugram-ux-shell-hover-surface'?:   string,
+  '--ugram-ux-shell-selected-surface'?: string
 };
 
 export type UgramUxPreset = {
