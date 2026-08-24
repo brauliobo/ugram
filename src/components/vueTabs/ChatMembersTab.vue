@@ -40,9 +40,7 @@ const managerAccess = props.managers ? undefined : createManagerAccess(props.tab
 const managers = props.managers || {
   appChatsManager: managerAccess!.get('appChatsManager'),
   appProfileManager: managerAccess!.get('appProfileManager'),
-  getAppConfig: props.tab.managers?.apiManager ?
-    () => props.tab.managers!.apiManager!.getAppConfig() :
-    () => import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig())
+  getAppConfig: () => import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig())
 };
 const selectorManagers = props.selectorManagers || props.tab.managers;
 const selectorFactory = props.selectorFactory || createSelectorForParticipants;
