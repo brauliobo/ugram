@@ -9,7 +9,7 @@ import type {PasscodeActions} from '@lib/passcode/actions';
 import {InstanceOf} from '@types';
 import {SetStoreFunction} from 'solid-js/store';
 import {scaffoldSolidJSTab, scaffoldSolidJSTabEventable} from '@components/solidJsTabs/scaffoldSolidJSTab';
-import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
+import {scaffoldVueTab, type VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
 import {SuperTabProvider} from '@components/solidJsTabs/superTabProvider';
 import rootScope from '@lib/rootScope';
 import type {EditProfileTabPayload} from '@components/sidebarLeft/tabs/editProfile';
@@ -153,9 +153,20 @@ export const AppMessagesAutoDeleteTab =
   });
 
 export const AppArchiveSettingsTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'ArchiveSettings',
-    getComponentModule: () => import('../sidebarLeft/tabs/archiveSettingsTab')
+    getComponentModule: () => import('../vueTabs/ArchiveSettingsTab.vue'),
+    getComponentProps: function() {
+      const tab: VueTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        }
+      };
+
+      return {tab};
+    }
   });
 
 export const AppGeneralSettingsTab =
@@ -201,9 +212,15 @@ export const AppUgramSettingsTab =
 
 
 export const AppQuickReactionTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'DoubleTapSetting',
-    getComponentModule: () => import('../sidebarLeft/tabs/quickReaction')
+    getComponentModule: () => import('../vueTabs/QuickReactionTab.vue'),
+    onOpenAfterTimeout: function() {
+      this.container.classList.add('quick-reaction-container');
+    },
+    onClose: function() {
+      this.container.classList.remove('quick-reaction-container');
+    }
   });
 
 

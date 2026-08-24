@@ -7,9 +7,16 @@ import {SliderSuperTab} from '@components/slider';
 type ScaffoldVueTabArgs<Payload> = {
   title: LangPackKey | ((payload: Payload) => LangPackKey),
   getComponentModule: () => Promise<{default: Component}>,
+  getComponentProps?: (this: InstanceOf<ScaffoldedClass<Payload>>, payload: Payload) => Record<string, unknown>,
   onOpenAfterTimeout?: (this: InstanceOf<ScaffoldedClass<Payload>>) => void,
   onClose?: (this: InstanceOf<ScaffoldedClass<Payload>>) => void,
   onCloseAfterTimeout?: (this: InstanceOf<ScaffoldedClass<Payload>>) => void
+};
+
+export type VueTabBridge = {
+  header: HTMLElement,
+  close: () => boolean,
+  setConfirmationGuard: (guard?: SliderSuperTab['isConfirmationNeededOnClose']) => void
 };
 
 type ScaffoldedClass<Payload = void> = new (...args: ConstructorParameters<typeof SliderSuperTab>) => SliderSuperTab & {
@@ -20,6 +27,7 @@ type ScaffoldedClass<Payload = void> = new (...args: ConstructorParameters<typeo
 export function scaffoldVueTab<Payload = void>({
   title,
   getComponentModule,
+  getComponentProps,
   onOpenAfterTimeout,
   onClose,
   onCloseAfterTimeout
@@ -38,11 +46,17 @@ export function scaffoldVueTab<Payload = void>({
       host.dataset.vueTabHost = 'true';
 
       const {default: Component} = await getComponentModule();
-
-      this.mountHandle = mountVue({
+      const componentProps = getComponentProps?.call(this, payload);
+      const mountOptions = componentProps ? {
+        component: Component,
+        target: host,
+        props: componentProps
+      } : {
         component: Component,
         target: host
-      });
+      };
+
+      this.mountHandle = mountVue(mountOptions);
 
       this.scrollable.append(host);
     }
