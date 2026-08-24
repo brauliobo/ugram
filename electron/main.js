@@ -3,6 +3,7 @@ const path            = require('node:path');
 const {pathToFileURL} = require('node:url');
 
 const {app, BrowserWindow, ipcMain, net, protocol, shell} = require('electron');
+const {getMacOSTitlebarDragRegionStyle, getMainWindowOptions, isMacOS} = require('./windowShell');
 
 const APP_PROTOCOL   = 'ugram';
 const DEV_SERVER_URL = process.env.ELECTRON_DEV_SERVER_URL || 'http://localhost:8080';
@@ -76,7 +77,7 @@ async function handleAppProtocol(request) {
     const stat       = await fs.stat(filePath);
     const targetPath = stat.isDirectory() ? path.join(filePath, 'index.html') : filePath;
 
-    return net.fetch(pathToFileURL(targetPath).toString());
+    return await net.fetch(pathToFileURL(targetPath).toString());
   } catch(error) {
     return new Response('Not found', {status: 404});
   }
@@ -101,24 +102,26 @@ async function waitForDevServer(url) {
   throw new Error(`Dev server not reachable at ${url}. Keep \`pnpm start\` running in another terminal — do not suspend it with Ctrl+Z.`);
 }
 
-async function createMainWindow() {
-  const mainWindow = new BrowserWindow({
-    width:     1280,
-    height:    860,
-    minWidth:  900,
-    minHeight: 640,
-    show:      false,
-    title:     'Ugram',
-    webPreferences: {
-      preload:                     path.join(__dirname, 'preload.js'),
-      contextIsolation:            true,
-      nodeIntegration:             false,
-      sandbox:                     true,
-      webSecurity:                 true,
-      allowRunningInsecureContent: false,
-      devTools:                    isDev
-    }
+function installMacOSTitlebarDragRegion(mainWindow) {
+  if(!isMacOS(process.platform)) {
+    return;
+  }
+
+  mainWindow.webContents.on('dom-ready', () => {
+    mainWindow.webContents.insertCSS(getMacOSTitlebarDragRegionStyle()).catch((error) => {
+      console.warn('Failed to install the macOS titlebar drag region:', error);
+    });
   });
+}
+
+async function createMainWindow() {
+  const mainWindow = new BrowserWindow(getMainWindowOptions({
+    platform:    process.platform,
+    preloadPath: path.join(__dirname, 'preload.js'),
+    devTools:    isDev
+  }));
+
+  installMacOSTitlebarDragRegion(mainWindow);
 
   mainWindow.once('ready-to-show', () => showWindow(mainWindow));
   mainWindow.webContents.on('did-fail-load', (_event, code, description, url) => {
