@@ -145,8 +145,8 @@ $corner-button-size: 2.5rem;
 // "Forgot password" / "Trouble with email" link container.
 .forgotLink {
   text-align: left;
-  font-size: var(--font-size-14);
-  line-height: var(--line-height-14);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
   margin-top: -12px;
   margin-left: 8px;
   color: var(--secondary-text-color);
@@ -213,7 +213,7 @@ $corner-button-size: 2.5rem;
   background-color: var(--light-primary-color);
   color: var(--primary-color);
   font-weight: var(--font-weight-bold);
-  font-size: var(--font-size-14);
+  font-size: var(--type-caption-size);
 }
 
 .qrDescriptionItem {

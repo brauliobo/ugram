@@ -105,7 +105,7 @@
 
 .pinned-message,
 .reply {
-  --font-size: var(--font-size-14);
+  --font-size: var(--type-caption-size);
   --custom-emoji-size: calc(var(--font-size) + 4px);
   --line-height: calc(var(--font-size) + 4px);
   cursor: pointer;
@@ -313,7 +313,7 @@
   }
 
   &-action-button {
-    --font-size: var(--font-size-16);
+    --font-size: var(--type-body-size);
     --custom-emoji-size: calc(var(--font-size) + 4px);
     height: var(--pc-button-height);
     border-radius: calc(var(--pc-button-height) / 2);
@@ -340,7 +340,7 @@
   }
 
   &-primary-button {
-    font-size: var(--font-size-16);
+    font-size: var(--type-body-size);
     font-weight: var(--font-weight-bold);
     display: flex;
     align-items: center;
@@ -436,7 +436,7 @@
 
   &-subtitle {
     .animated-super-row {
-      font-size: var(--font-size-14);
+      font-size: var(--type-caption-size);
       line-height: 18px;
       overflow: hidden;
       white-space: nowrap;
@@ -549,8 +549,8 @@
 
   &-title,
   &-subtitle {
-    font-size: var(--font-size-14);
-    line-height: var(--line-height-14);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
     width: 100%;
     max-width: 100%;
 
@@ -847,7 +847,7 @@
   color: #fff;
   cursor: pointer !important;
   padding: 0 !important;
-  font-size: var(--font-size-12);
+  font-size: var(--type-caption-size);
   background-color: var(--surface-color) !important;
   border-radius: 12px;
   overflow: hidden;
@@ -1044,7 +1044,7 @@
   --container-height: var(--pinned-fee-height);
 
   &-text {
-    font-size: var(--font-size-14);
+    font-size: var(--type-caption-size);
     text-align: center;
     color: var(--secondary-text-color);
     margin-bottom: .125rem;

@@ -115,14 +115,14 @@
     }
 
     &-title {
-      font-size: var(--font-size-15);
-      line-height: var(--line-height-15);
+      font-size: var(--type-secondary-size);
+      line-height: var(--type-body-leading);
       font-weight: var(--font-weight-bold);
     }
 
     &-text {
       color: var(--secondary-text-color);
-      font-size: var(--font-size-15);
+      font-size: var(--type-secondary-size);
       line-height: 22px;
     }
   }

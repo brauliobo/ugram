@@ -24,14 +24,14 @@
   }
 
   &-title {
-    font-size: var(--font-size-20);
+    font-size: var(--type-heading-size);
     font-weight: var(--font-weight-bold);
-    line-height: var(--line-height-20);
+    line-height: var(--type-heading-leading);
     margin-bottom: .25rem;
   }
 
   &-subtitle {
-    line-height: var(--line-height-16);
+    line-height: var(--type-body-leading);
   }
 
   &-button {

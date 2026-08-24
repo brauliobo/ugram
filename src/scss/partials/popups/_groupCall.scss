@@ -74,7 +74,7 @@
 
     &-title,
     &-subtitle {
-      font-size: var(--font-size-16);
+      font-size: var(--type-body-size);
       line-height: var(--line-height);
 
       @include text-overflow();

@@ -321,9 +321,9 @@
       width: 200vw;
       text-align: center;
       color: var(--primary-color);
-      line-height: 2.1;
+      line-height: var(--type-secondary-leading);
       font-weight: var(--font-weight-bold);
-      font-size: 15px;
+      font-size: var(--type-secondary-size);
       background-color: var(--surface-color);
       z-index: 2;
       position: relative;
@@ -1098,7 +1098,8 @@
 
   .document {
     &-name {
-      font-size: calc(var(--messages-text-size) + 1px);
+      font-size: var(--type-body-size);
+      line-height: var(--type-body-leading);
     }
 
     &-size {
@@ -1216,7 +1217,7 @@
     margin: $message-padding-top $message-padding-horizontal $message-padding-bottom;
     max-width: 100%;
     color: var(--primary-text-color);
-    line-height: var(--line-height); // 21 / 16
+    line-height: var(--messages-line-height);
     word-break: break-word;
     white-space: pre-wrap; // * fix spaces on line begin
     position: relative;
@@ -1417,13 +1418,14 @@
       }
 
       &-name {
-        font-size: 1rem;
+        font-size: var(--type-body-size);
+        line-height: var(--type-body-leading);
         font-weight: var(--font-weight-bold);
       }
 
       &-number {
-        font-size: 14px;
-        line-height: 1.4;
+        font-size: var(--type-secondary-size);
+        line-height: var(--type-secondary-leading);
         color: var(--message-status-color);
       }
     }
@@ -1502,7 +1504,7 @@
     // }
 
     &-name {
-      line-height: 1.4;
+      line-height: var(--type-body-leading);
       margin-top: 1px;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1795,9 +1797,9 @@
   .time {
     visibility: hidden; // * can't use color transparent here, because in name can be emoji
     font-size: var(--messages-time-text-size);
-    height: var(--messages-time-text-size);
+    height: var(--messages-time-line-height);
     user-select: none;
-    line-height: 1;
+    line-height: var(--messages-time-line-height);
     vertical-align: middle;
     pointer-events: none; // do not show title
     display: inline-flex;
@@ -1873,7 +1875,7 @@
 
       &-icon {
         margin-inline-start: .125rem;
-        font-size: 12px;
+        font-size: .75rem;
         height: 12px;
       }
     }
@@ -2075,7 +2077,7 @@
     font-weight: var(--font-weight-bold) !important;
     color: rgb(var(--peer-color-rgb, var(--primary-color-rgb)));
     font-size: var(--messages-secondary-text-size);
-    line-height: calc(var(--messages-secondary-text-size) + .25rem);
+    line-height: var(--messages-secondary-line-height);
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2249,7 +2251,8 @@
       padding: .375rem 0 .5rem;
 
       &-text {
-        font-size: .75rem;
+        font-size: var(--type-caption-size);
+        line-height: var(--type-caption-leading);
         margin-top: .125rem;
       }
     }
@@ -2295,12 +2298,12 @@
 
       &-text {
         font-weight: var(--font-weight-bold);
-        font-size: .9375rem;
+        font-size: var(--type-secondary-size);
+        line-height: var(--type-secondary-leading);
         margin-inline-start: .5rem;
         display: flex;
         align-items: center;
         color: var(--primary-color);
-        line-height: 1.125rem;
       }
 
       &-avatars {
@@ -2782,7 +2785,8 @@
 
     .empty-bubble-placeholder-title {
       font-weight: var(--font-weight-bold);
-      font-size: 1rem !important;
+      font-size: var(--type-body-size) !important;
+      line-height: var(--type-body-leading);
     }
 
     &:not(.with-reply-markup) {
@@ -3026,8 +3030,8 @@
     }
 
     &.is-text {
-      font-size: calc(var(--messages-text-size) - 4px);
-      line-height: calc(var(--messages-text-size) - 1px);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-leading);
       white-space: pre-wrap;
       padding: $margin 0 #{math.div($margin, 3)};
       @include text-overflow(false);
@@ -4172,7 +4176,7 @@
       height: 1em;
     }
     .empty-bubble-placeholder-star-icon {
-      font-size: 16px;
+      font-size: 1rem;
     }
   }
 

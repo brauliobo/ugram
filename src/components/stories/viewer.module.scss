@@ -273,7 +273,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       }
 
       &Secondary {
-        font-size: var(--font-size-14);
+        font-size: var(--type-caption-size);
         opacity: .5;
         flex: 0 0 auto;
       }
@@ -326,7 +326,7 @@ $color-inactive: rgba(255, 255, 255, .5);
         align-items: center;
         gap: .25rem;
         // height: 0;
-        font-size: var(--font-size-14);
+        font-size: var(--type-caption-size);
         font-weight: var(--font-weight-bold);
         max-width: 100%;
         overflow: hidden;
@@ -522,8 +522,8 @@ $color-inactive: rgba(255, 255, 255, .5);
       padding-right: 1rem;
       padding-bottom: .5rem;
       color: var(--white);
-      font-size: var(--font-size-16);
-      line-height: var(--line-height-16);
+      font-size: var(--type-body-size);
+      line-height: var(--type-body-leading);
       white-space: pre-wrap;
       text-shadow: $shadow;
       z-index: 1;
@@ -715,7 +715,7 @@ $color-inactive: rgba(255, 255, 255, .5);
         border-radius: 1rem;
         padding: 0 .5rem;
         background-color: rgba(0, 0, 0, .2);
-        font-size: var(--font-size-14);
+        font-size: var(--type-caption-size);
         font-weight: var(--font-weight-bold);
         cursor: pointer;
 

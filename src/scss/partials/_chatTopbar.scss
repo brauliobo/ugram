@@ -107,8 +107,8 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 	}
 
 	.user-title {
-		font-size: 1rem;
-		line-height: 1.5rem;
+		font-size: var(--type-topbar-size);
+		line-height: var(--type-topbar-leading);
 		max-width: calc(100% - 0.5rem);
 		display: flex;
 		align-items: center;
@@ -165,7 +165,8 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 		width: auto;
 		height: 2.25rem;
 		font-weight: 400;
-		font-size: 0.875rem;
+		font-size: var(--type-caption-size);
+		line-height: var(--type-caption-leading);
 		margin-inline-end: .5rem;
 		padding: 0 1.375rem; // same as in new media popup
 
@@ -191,7 +192,8 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 		}
 
 		.bottom {
-			font-size: .875rem;
+			font-size: var(--type-secondary-size);
+			line-height: var(--type-secondary-leading);
 			color: var(--secondary-text-color);
 
 			.online {

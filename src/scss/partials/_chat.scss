@@ -278,7 +278,7 @@
     flex-direction: column;
 
     &-subtitle {
-      font-size: var(--font-size-14);
+      font-size: var(--type-caption-size);
     }
   }
 
@@ -1096,8 +1096,8 @@
   resize: none;
   border: none;
   outline: none;
-  font-size: var(--type-size-composer);
-  line-height: var(--type-leading-message);
+  font-size: var(--type-composer-size);
+  line-height: var(--type-composer-leading);
 
   pre {
     display: inline;
@@ -1578,7 +1578,8 @@
         }
 
         &-subtitle {
-          font-size: .8125rem;
+          font-size: var(--type-caption-size);
+          line-height: var(--type-caption-leading);
           font-weight: 400;
         }
       }

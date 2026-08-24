@@ -1,42 +1,82 @@
-:root {
-  // Semantic type scale. Rem units preserve browser zoom and accessibility
-  // settings while keeping compact controls and icon glyphs independent.
-  --type-size-2xs: .75rem;
-  --type-size-xs: .8125rem;
-  --type-size-sm: .875rem;
-  --type-size-md: 1rem;
-  --type-size-lg: 1.0625rem;
-  --type-size-xl: 1.125rem;
-  --type-size-2xl: 1.25rem;
-  --type-size-message: var(--type-size-lg);
-  --type-size-message-secondary: var(--type-size-sm);
-  --type-size-message-meta: var(--type-size-xs);
-  --type-size-message-service: .9375rem;
-  --type-size-folder-label: var(--type-size-xs);
-  --type-size-chat-title: var(--type-size-md);
-  --type-size-chat-subtitle: var(--type-size-sm);
-  --type-size-settings-label: var(--type-size-md);
-  --type-size-settings-caption: var(--type-size-sm);
-  --type-size-composer: var(--type-size-md);
-  --type-size-heading: var(--type-size-xl);
-  --type-leading-tight: 1.2;
-  --type-leading-snug: 1.35;
-  --type-leading-body: 1.4;
-  --type-leading-message: var(--type-leading-body);
-  --type-leading-meta: var(--type-leading-snug);
-  --type-weight-regular: 400;
-  --type-weight-medium: 500;
+@use "../shared" as *;
 
-  // Existing message primitives consume these aliases throughout the chat
-  // renderer. Keeping the aliases avoids duplicating typography decisions in
-  // media, forwarded-message, document, and service-message components.
-  --messages-text-size: var(--type-size-md);
-  --messages-line-height: var(--type-leading-message);
-  --messages-secondary-text-size: var(--type-size-message-secondary);
-  --messages-secondary-line-height: var(--type-leading-snug);
-  --messages-time-text-size: var(--type-size-message-meta);
-  --messages-service-text-size: var(--type-size-message-service);
-  --line-height: var(--type-leading-body);
+:root {
+  // Readable typography has one owner. Layout dimensions and icon glyphs stay
+  // local to their components so browser text zoom never distorts geometry.
+  --type-family-base: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  --type-family-monospace: "Roboto Mono", monospace;
+  --type-family-rounded: ui-rounded, "Numbers Rounded", "Roboto", "Helvetica Neue", sans-serif;
+
+  --type-caption-size: .875rem;
+  --type-caption-leading: 1.1875rem;
+  --type-secondary-size: .9375rem;
+  --type-secondary-leading: 1.25rem;
+  --type-body-size: 1rem;
+  --type-body-leading: 1.375rem;
+  --type-row-title-size: 1.0625rem;
+  --type-row-title-leading: 1.4375rem;
+  --type-composer-size: 1.0625rem;
+  --type-composer-leading: 1.5rem;
+  --type-message-size: 1.125rem;
+  --type-message-leading: 1.5625rem;
+  --type-topbar-size: 1.125rem;
+  --type-topbar-leading: 1.5rem;
+  --type-heading-size: 1.25rem;
+  --type-heading-leading: 1.625rem;
+  --type-profile-name-size: 1.375rem;
+  --type-profile-name-leading: 1.75rem;
+  --type-display-size: 1.5rem;
+  --type-display-leading: 1.875rem;
+
+  --type-weight-regular: 400;
+  --type-weight-emphasis: 500;
+  --type-weight-strong: 600;
+
+  // Contextual roles let shared row primitives adapt without reintroducing
+  // numeric sizes in individual surfaces.
+  --row-title-size: var(--type-row-title-size);
+  --row-title-leading: var(--type-row-title-leading);
+  --row-subtitle-size: var(--type-secondary-size);
+  --row-subtitle-leading: var(--type-secondary-leading);
+  --settings-label-size: var(--type-row-title-size);
+  --settings-label-leading: var(--type-row-title-leading);
+  --settings-caption-size: var(--type-secondary-size);
+  --settings-caption-leading: var(--type-secondary-leading);
+  --popup-body-size: var(--type-row-title-size);
+  --popup-body-leading: var(--type-row-title-leading);
+
+  // Runtime message settings overwrite --messages-text-size. Its semantic
+  // default keeps first paint and fixtures at the same readable scale.
+  --messages-text-size: var(--type-message-size);
+  --messages-line-height: calc(var(--messages-text-size) + .4375rem);
+  --messages-secondary-text-size: var(--type-secondary-size);
+  --messages-secondary-line-height: var(--type-secondary-leading);
+  --messages-time-text-size: var(--type-caption-size);
+  --messages-time-line-height: var(--type-caption-leading);
+  --messages-service-text-size: var(--type-secondary-size);
+
+  // Compatibility primitives are semantic aliases, not a second type scale.
+  --font-regular: var(--type-family-base);
+  --font-monospace: var(--type-family-monospace);
+  --font-rounded: var(--type-family-rounded);
+  --font-weight-normal: var(--type-weight-regular);
+  --font-weight-bold: var(--type-weight-emphasis);
+  --font-weight: var(--type-weight-regular);
+  --font-size: var(--type-body-size);
+  --line-height: var(--type-body-leading);
+
+  @include respond-to(handhelds) {
+    --type-caption-size: .8125rem;
+    --type-caption-leading: 1.125rem;
+    --type-secondary-size: .875rem;
+    --type-secondary-leading: 1.1875rem;
+    --type-row-title-size: 1rem;
+    --type-row-title-leading: 1.375rem;
+    --type-composer-size: 1rem;
+    --type-composer-leading: 1.375rem;
+    --type-message-size: 1.0625rem;
+    --type-message-leading: 1.5rem;
+  }
 }
 
 a {
@@ -44,115 +84,37 @@ a {
 }
 
 html {
-  line-height: 1.5;
-  font-weight: normal;
+  font-family: var(--type-family-base);
+  font-size: 16px;
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-body-leading);
 }
 
-h1, h2, h3, h4, h5, h6 {
-  line-height: var(--type-leading-tight);
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: var(--type-heading-leading);
 }
 
-// Shared text surfaces. Icon-only controls intentionally remain outside this
-// layer so their glyph geometry is not coupled to readable text sizing.
-.row-title {
-  font-size: var(--type-size-chat-title);
-  line-height: var(--type-leading-snug);
+em {
+  font-style: italic;
 }
 
-.row-subtitle {
-  color: var(--secondary-text-color);
-  font-size: var(--type-size-chat-subtitle);
-  line-height: var(--type-leading-snug);
+strong {
+  font-weight: var(--type-weight-emphasis);
 }
 
-.row-midtitle {
-  font-size: var(--type-size-chat-subtitle);
-  line-height: var(--type-leading-snug);
+small {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
 }
 
-.folders-sidebar__folder-item {
-  font-size: var(--type-size-folder-label);
-  line-height: var(--type-leading-meta);
-}
-
-.sidebar-header {
-  &__title {
-    font-size: var(--type-size-heading);
-    line-height: var(--type-leading-tight);
-  }
-
-  &__subtitle {
-    font-size: var(--type-size-chat-subtitle);
-    line-height: var(--type-leading-snug);
-  }
-}
-
-.sidebar-left-section {
-  &-name {
-    font-size: var(--type-size-settings-label);
-    line-height: var(--type-leading-snug);
-  }
-
-  &-caption {
-    font-size: var(--type-size-settings-caption);
-    line-height: var(--type-leading-snug);
-  }
-}
-
-.popup {
-  font-size: var(--type-size-md);
-
-  &-title {
-    font-size: var(--type-size-heading);
-    line-height: var(--type-leading-tight);
-  }
-}
-
-.chatlist-chat {
-  .dialog-title-details,
-  .dialog-recent-topics {
-    font-size: var(--type-size-chat-subtitle);
-    line-height: var(--type-leading-snug);
-  }
-}
-
-.bubble {
-  .message {
-    font-size: var(--messages-text-size);
-    line-height: var(--type-leading-message);
-  }
-
-  .name,
-  .bubble-name-forwarded,
-  .forwarded-header,
-  .webpage {
-    font-size: var(--type-size-message-secondary);
-    line-height: var(--type-leading-snug);
-  }
-
-  .time,
-  .bubble-name-rank,
-  .bubble-name-boosts {
-    font-size: var(--type-size-message-meta);
-    line-height: var(--type-leading-meta);
-  }
-}
-
-.input-message-input,
-.simple-message-input-input {
-  font-size: var(--type-size-composer);
-  line-height: var(--type-leading-message);
-}
-
-// Text Styles
-em { font-style: italic; }
-strong { font-weight: 500; }
-small { font-size: 75%; }
-
-pre, code {
-  white-space: pre-wrap;       /* css-3 */
-  white-space: -moz-pre-wrap;  /* Mozilla, since 1999 */
-  white-space: -pre-wrap;      /* Opera 4-6 */
-  white-space: -o-pre-wrap;    /* Opera 7 */
-  word-wrap: break-word;       /* Internet Explorer 5.5+ */
+pre,
+code {
+  font-family: var(--type-family-monospace);
+  white-space: pre-wrap;
+  word-wrap: break-word;
 }

@@ -28,8 +28,8 @@
       flex: 1 1 auto;
 
       .sidebar-header__title {
-        font-size: var(--type-size-chat-title);
-        line-height: var(--type-leading-snug);
+        font-size: var(--type-topbar-size);
+        line-height: var(--type-topbar-leading);
         // margin-bottom: .125rem;
       }
     }
@@ -44,15 +44,15 @@
       flex: 1;
       font-weight: var(--font-weight-bold);
       padding-inline-start: 1.5rem;
-      font-size: var(--type-size-heading);
-      line-height: var(--type-leading-tight);
+      font-size: var(--type-heading-size);
+      line-height: var(--type-heading-leading);
       color: var(--primary-text-color);
     }
 
     &__subtitle {
       color: var(--secondary-text-color);
-      font-size: var(--type-size-chat-subtitle);
-      line-height: var(--type-leading-snug);
+      font-size: var(--type-secondary-size);
+      line-height: var(--type-secondary-leading);
       padding-inline-start: 1.5rem;
 
       .transition {

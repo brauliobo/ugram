@@ -41,7 +41,7 @@
   }
 
   &-title {
-    font-size: var(--font-size-20);
+    font-size: var(--type-heading-size);
     font-weight: var(--font-weight-bold);
     margin: .75rem 0;
   }
@@ -80,7 +80,7 @@
     display: inline-block;
     line-height: 20px;
     font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-13);
+    font-size: var(--type-caption-size);
   }
 
   &-confirm {

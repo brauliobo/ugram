@@ -7,15 +7,15 @@
 }
 
 .title {
-  font-size: var(--font-size-16);
-  line-height: var(--line-height-16);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
   font-weight: var(--font-weight-bold);
   color: var(--primary-text-color);
 }
 
 .subtitle {
   margin-top: 0.1875rem;
-  font-size: var(--font-size-14);
+  font-size: var(--type-caption-size);
   line-height: 1;
   color: var(--secondary-text-color);
 }
@@ -99,7 +99,7 @@
 
 .itemIcon {
   color: var(--primary-color);
-  font-size: var(--font-size-16);
+  font-size: var(--type-body-size);
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -117,7 +117,7 @@
 .itemTitle {
   display: flex;
   flex-direction: column;
-  font-size: var(--font-size-16);
+  font-size: var(--type-body-size);
   line-height: 20px;
   color: var(--primary-text-color);
 }
@@ -127,15 +127,15 @@
 }
 
 .itemCompletedBy {
-  font-size: var(--font-size-14);
-  line-height: var(--line-height-14);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
   color: var(--secondary-text-color);
   pointer-events: none;
   text-decoration: none;
 }
 
 .completed {
-  font-size: var(--font-size-14);
+  font-size: var(--type-caption-size);
   line-height: 1;
   color: var(--secondary-text-color);
   text-align: center;

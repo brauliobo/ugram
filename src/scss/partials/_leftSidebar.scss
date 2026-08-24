@@ -627,7 +627,8 @@
       position: absolute;
       right: -4px;
       top: -2px;
-      font-size: 12px;
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-leading);
     }
 
     .btn-menu {
@@ -650,7 +651,8 @@
 
   .btn-menu-account-item {
     .badge {
-      font-size: 12px;
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-leading);
       color: var(--badge-text-color) !important;
       background-color: var(--primary-color) !important;
       height: 20px;
@@ -730,8 +732,8 @@
   .caption {
     text-align: center;
     color: var(--secondary-text-color);
-    font-size: var(--font-size-14);
-    line-height: var(--line-height-14);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
     max-width: 20rem;
     margin: 0 auto;
   }
@@ -880,8 +882,8 @@
 
   &-forgot {
     color: var(--secondary-text-color);
-    font-size: var(--font-size-13);
-    line-height: var(--line-height-13);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
 
     a { color: var(--primary-color); }
   }
@@ -920,7 +922,7 @@
   }
 
   .error-label {
-    font-size: var(--font-size-14);
+    font-size: var(--type-caption-size);
     margin-top: -1rem;
     color: var(--danger-color);
     margin-left: 0.25rem;
@@ -984,9 +986,9 @@
     }
 
     &-title-right {
-      font-size: var(--font-size-12);
+      font-size: var(--type-caption-size);
       color: var(--secondary-text-color);
-      line-height: var(--line-height-12);
+      line-height: var(--type-caption-leading);
     }
 
     &-midtitle,
@@ -1020,7 +1022,7 @@
 
   &-option {
     color: var(--secondary-text-color);
-    font-size: var(--font-size-14);
+    font-size: var(--type-caption-size);
     position: absolute;
     height: var(--option-height);
     width: var(--option-width);
@@ -1187,13 +1189,15 @@
   }
 
   &-header {
-    font-size: 1.25rem;
+    font-size: var(--type-display-size);
+    line-height: var(--type-display-leading);
     font-weight: var(--font-weight-bold);
   }
 
   &-subtitle {
     color: var(--secondary-text-color);
-    font-size: .875rem;
+    font-size: var(--type-secondary-size);
+    line-height: var(--type-secondary-leading);
     margin-top: .375rem;
   }
 
@@ -1451,7 +1455,8 @@
 .sponsored-peer-chip {
   display: flex;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
   background: rgba(var(--primary-color-rgb), 0.1);
   padding-block: 0.125rem;
   padding-inline: 5px 2px;

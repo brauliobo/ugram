@@ -25,7 +25,7 @@
 
 .title {
   margin-bottom: 0.25rem;
-  font-size: var(--font-size-20);
+  font-size: var(--type-heading-size);
   font-weight: 600;
 }
 
@@ -47,7 +47,7 @@
   background: var(--background-color);
   border-radius: 9999px;
   padding-right: 0.5rem;
-  font-size: var(--font-size-14);
+  font-size: var(--type-caption-size);
 
   .forOffline & {
     margin-top: 1.5rem;

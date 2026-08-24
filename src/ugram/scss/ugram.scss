@@ -756,7 +756,7 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
   #column-left > .sidebar-slider > .settings-container .sidebar-header__title {
     padding-inline-start: 0;
     text-align: center;
-    font-size: var(--font-size-14);
+    font-size: var(--type-caption-size);
   }
 
   #column-left > .ugram-sidebar-bottom-bar {
@@ -869,7 +869,7 @@ html.ugram-ux-streamer {
 .calls-list__label {
   padding: .5rem .75rem;
   color: var(--secondary-text-color);
-  font-size: var(--font-size-13);
+  font-size: var(--type-caption-size);
   text-transform: uppercase;
 }
 
@@ -922,7 +922,7 @@ html.ugram-ux-streamer {
   align-items: center;
   gap: .25rem;
   color: var(--secondary-text-color);
-  font-size: var(--font-size-13);
+  font-size: var(--type-caption-size);
 }
 
 .calls-row__subtitle--missed {
@@ -942,5 +942,5 @@ html.ugram-ux-streamer {
 .calls-row__date {
   flex: 0 0 auto;
   color: var(--secondary-text-color);
-  font-size: var(--font-size-13);
+  font-size: var(--type-caption-size);
 }

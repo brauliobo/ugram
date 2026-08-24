@@ -1,0 +1,68 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const TYPOGRAPHY_FILE = path.join(ROOT, 'src/scss/components/_typography.scss');
+const CORE_FILES = [
+  'src/scss/partials/_foldersSidebar.scss',
+  'src/scss/partials/_row.scss',
+  'src/scss/partials/_section.scss',
+  'src/scss/partials/_sidebar.scss',
+  'src/scss/partials/_inputSearch.scss',
+  'src/scss/partials/_chatlist.scss',
+  'src/scss/partials/_chatTopbar.scss',
+  'src/scss/partials/_chatBubble.scss',
+  'src/scss/partials/_quote.scss',
+  'src/scss/partials/_document.scss',
+  'src/scss/partials/_audio.scss',
+  'src/scss/partials/_chat.scss',
+  'src/scss/partials/_simpleMessageInput.scss',
+  'src/scss/partials/_leftSidebar.scss',
+  'src/scss/partials/_rightSidebar.scss',
+  'src/scss/partials/_profile.scss',
+  'src/scss/partials/popups/_popup.scss',
+  'src/scss/partials/popups/_peer.scss'
+];
+
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+describe('centralized typography contract', () => {
+  it('defines the complete desktop and responsive semantic role scale', () => {
+    const source = fs.readFileSync(TYPOGRAPHY_FILE, 'utf8');
+    const expected = {
+      caption: ['.875rem', '1.1875rem'],
+      secondary: ['.9375rem', '1.25rem'],
+      body: ['1rem', '1.375rem'],
+      'row-title': ['1.0625rem', '1.4375rem'],
+      composer: ['1.0625rem', '1.5rem'],
+      message: ['1.125rem', '1.5625rem'],
+      topbar: ['1.125rem', '1.5rem'],
+      heading: ['1.25rem', '1.625rem'],
+      'profile-name': ['1.375rem', '1.75rem'],
+      display: ['1.5rem', '1.875rem']
+    };
+    for(const [role, [size, leading]] of Object.entries(expected)) {
+      expect(source).toContain(`--type-${role}-size: ${size}`);
+      expect(source).toContain(`--type-${role}-leading: ${leading}`);
+    }
+    expect(source).toContain('font-size: 16px');
+    expect(source).toContain('@include respond-to(handhelds)');
+    expect(source).toContain('--messages-text-size: var(--type-message-size)');
+    expect(source).toContain('small {\n  font-size: var(--type-caption-size)');
+  });
+
+  it('removes the legacy numeric scale and keeps core readable text semantic', () => {
+    const allScss = fs.readdirSync(path.join(ROOT, 'src'), {recursive: true})
+      .filter((file) => file.endsWith('.scss'))
+      .map((file) => read(path.join('src', file)))
+      .join('\n');
+    expect(allScss).not.toMatch(/--font-size-(?:10|11|12|13|14|15|16|18|20|24)\b/);
+    expect(allScss).not.toMatch(/--line-height-(?:11|12|13|14|15|16|18|20|24)\b/);
+    expect(allScss).not.toContain('small { font-size: 75%; }');
+
+    for(const file of CORE_FILES) {
+      const source = read(file).replaceAll(/\/\/[^\n]*/g, '');
+      expect(source, file).not.toMatch(/font-size:\s*(?:10|11|12|13|14|15|16|17|18|19|20|21|22|23|24)px/);
+    }
+  });
+});

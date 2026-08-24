@@ -36,8 +36,8 @@
   }
 
   &Subtitle {
-    font-size: var(--font-size-16) !important;
-    line-height: var(--line-height-16);
+    font-size: var(--type-body-size) !important;
+    line-height: var(--type-body-leading);
     margin-top: .0625rem !important;
   }
 }
@@ -47,7 +47,7 @@
   border-radius: $border-radius-big;
   padding: .625rem 1.25rem;
   text-align: center;
-  line-height: var(--line-height-16);
+  line-height: var(--type-body-leading);
   margin-top: 1rem;
 
   &Title {
@@ -56,7 +56,7 @@
   }
 
   &Subtitle {
-    font-size: var(--font-size-14);
-    line-height: var(--line-height-14);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
   }
 }

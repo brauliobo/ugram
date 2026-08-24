@@ -46,6 +46,8 @@
 
   &-input {
     max-height: inherit !important;
+    font-size: var(--type-composer-size);
+    line-height: var(--type-composer-leading);
   }
 
   &-confirm {

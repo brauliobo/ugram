@@ -113,15 +113,15 @@
       margin: .375rem 0;
 
       &.smaller-text {
-        font-size: var(--font-size-18);
-        line-height: var(--line-height-18);
+        font-size: var(--type-topbar-size);
+        line-height: var(--type-topbar-leading);
         margin-top: .625rem;
       }
     }
 
     &-text-description {
       text-align: center;
-      font-size: var(--font-size-16);
+      font-size: var(--type-body-size);
       line-height: 22px;
     }
 
@@ -156,8 +156,8 @@
     color: var(--secondary-text-color);
     margin: 1rem .5rem 0;
     white-space: pre-wrap;
-    font-size: var(--font-size-16);
-    line-height: var(--line-height-16);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
   }
 
   .premium-promo-tab {
@@ -321,7 +321,7 @@
           display: flex;
           flex-direction: column;
           align-items: center;
-          font-size: var(--font-size-20);
+          font-size: var(--type-heading-size);
           font-weight: var(--font-weight-bold);
           align-self: center;
 
@@ -472,7 +472,7 @@
 
           .carousel-item-content-title {
             text-align: center;
-            font-size: var(--font-size-20);
+            font-size: var(--type-heading-size);
             font-weight: var(--font-weight-bold);
             line-height: 30px;
           }
@@ -481,7 +481,7 @@
             text-align: center;
             color: var(--secondary-text-color);
             margin-top: 4px;
-            font-size: var(--font-size-16);
+            font-size: var(--type-body-size);
             line-height: 22px;
             // height: 44px; // only 2 lines
             padding: 0 2rem;

@@ -3,8 +3,8 @@
 .tooltip {
   position: fixed;
   padding: .5625rem 1rem;
-  font-size: var(--font-size-15);
-  line-height: calc(var(--font-size-15) + 5px);
+  font-size: var(--type-secondary-size);
+  line-height: calc(var(--type-secondary-size) + 5px);
   color: #fff;
   z-index: 5;
   word-break: break-word;
@@ -70,8 +70,8 @@
   }
 
   &-text {
-    font-size: var(--font-size-14);
-    line-height: calc(var(--font-size-14) + 2px);
+    font-size: var(--type-caption-size);
+    line-height: calc(var(--type-caption-size) + 2px);
   }
 
   &-with-icon &-text {

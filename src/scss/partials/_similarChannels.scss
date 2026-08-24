@@ -35,7 +35,7 @@
     align-items: center;
     justify-content: space-between;
     padding-inline: .75rem .25rem;
-    font-size: var(--font-size-14);
+    font-size: var(--type-caption-size);
     font-weight: var(--font-weight-bold);
 
     .btn-icon {
@@ -131,7 +131,7 @@
 
     &-name {
       margin-top: .25rem;
-      font-size: var(--font-size-11);
+      font-size: var(--type-caption-size);
       line-height: 13px;
       max-height: 1.875rem;
       text-align: center;
@@ -200,8 +200,8 @@
     display: block;
     text-align: center;
     text-wrap: balance;
-    font-size: var(--font-size-15);
-    line-height: var(--line-height-15);
+    font-size: var(--type-secondary-size);
+    line-height: var(--type-body-leading);
     color: var(--secondary-text-color);
   }
 }

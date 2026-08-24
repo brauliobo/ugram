@@ -7,8 +7,8 @@
   --padding-horizontal: calc(1rem * var(--iv-scale));
   --margin-horizontal: calc(var(--padding-horizontal) * -1);
   --paddings: 1;
-  --iv-font-size: calc(var(--font-size-16) * var(--iv-scale));
-  --iv-line-height: calc(var(--line-height-16) * var(--iv-scale));
+  --iv-font-size: calc(var(--type-body-size) * var(--iv-scale));
+  --iv-line-height: calc(var(--type-body-leading) * var(--iv-scale));
   // padding: 0 var(--padding-horizontal);
   background-color: var(--surface-color);
   color: var(--text-primary);

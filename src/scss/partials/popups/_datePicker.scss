@@ -41,7 +41,7 @@
 
     &-month-title {
       font-weight: var(--font-weight-bold);
-      font-size: var(--font-size-20);
+      font-size: var(--type-heading-size);
       flex: 1 1 auto;
     }
 
@@ -57,7 +57,7 @@
       align-items: center;
       justify-content: center;
       // font-weight: var(--font-weight-bold);
-      font-size: var(--font-size-14);
+      font-size: var(--type-caption-size);
       color: var(--primary-text-color);
     }
 
@@ -120,7 +120,7 @@
       align-items: center;
       justify-content: center;
       font-weight: var(--font-weight-bold);
-      font-size: var(--font-size-14);
+      font-size: var(--type-caption-size);
       color: var(--primary-text-color);
       background: none !important;
       border-radius: 0;

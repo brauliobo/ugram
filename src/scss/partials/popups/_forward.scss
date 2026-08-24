@@ -20,8 +20,8 @@
     background-color: var(--surface-color);
 
     .popup-title {
-      font-size: var(--font-size-20);
-      line-height: var(--line-height-24);
+      font-size: var(--type-heading-size);
+      line-height: var(--type-display-leading);
       font-weight: var(--font-weight-bold);
     }
   }
@@ -260,12 +260,12 @@
     .selector-recipient-grid-title {
       display: block;
       width: 100%;
-      height: calc(var(--line-height-18) * 2);
+      height: calc(var(--type-topbar-leading) * 2);
       margin-top: calc(var(--section-padding-inline) / 4);
       overflow: hidden;
       padding-inline: calc(var(--section-padding-inline) / 8);
-      font-size: var(--font-size-14);
-      line-height: var(--line-height-18);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-topbar-leading);
       text-align: center;
       display: -webkit-box;
       -webkit-box-orient: vertical;

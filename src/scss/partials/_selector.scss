@@ -106,7 +106,7 @@
     border-radius: 1.5rem;
     flex: 0 0 auto;
     max-width: 11.25rem;
-    font-size: var(--font-size-16);
+    font-size: var(--type-body-size);
     font-weight: var(--font-weight-bold);
     cursor: pointer;
 
@@ -336,9 +336,9 @@
     }
 
     &-title {
-      font-size: var(--font-size-20);
+      font-size: var(--type-heading-size);
       font-weight: var(--font-weight-bold);
-      line-height: var(--line-height-20);
+      line-height: var(--type-heading-leading);
     }
 
     &-title,
@@ -347,7 +347,7 @@
     }
 
     &-description {
-      line-height: var(--line-height-16);
+      line-height: var(--type-body-leading);
       margin-top: .125rem;
       padding-bottom: 40px;
       color: var(--secondary-text-color);

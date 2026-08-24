@@ -515,13 +515,15 @@
   }
 
   &-title {
-    font-size: 1rem;
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
     color: var(--primary-text-color);
   }
 
   &-time, 
   &-subtitle {
-    font-size: .875rem;
+    font-size: var(--type-secondary-size);
+    line-height: var(--type-secondary-leading);
     color: var(--secondary-text-color);
     display: flex;
 

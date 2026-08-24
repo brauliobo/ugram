@@ -76,6 +76,8 @@
     inset-inline-start: calc(var(--padding-horizontal) + var(--border-width));
     pointer-events: none;
     transform-origin: left center;
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
   }
 
   &-input {
@@ -88,7 +90,8 @@
     max-height: var(--height) !important;
     //line-height: calc(var(--height) + 2px - var(--border-width) * 2);
     border-color: var(--input-search-border-color);
-    line-height: var(--line-height-16);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
     
     @include animation-level(2) {
       transition: background-color .2s ease-in-out, border-color .2s ease-in-out;

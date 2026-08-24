@@ -41,12 +41,12 @@
 
   &-header {
     &-title {
-      font-size: var(--font-size-16);
+      font-size: var(--type-body-size);
       line-height: 20px;
     }
 
     &-subtitle {
-      font-size: var(--font-size-14);
+      font-size: var(--type-caption-size);
       line-height: 18px;
       color: var(--secondary-text-color);
       font-weight: var(--font-weight-normal);

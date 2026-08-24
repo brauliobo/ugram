@@ -137,18 +137,18 @@
 
       &-title {
         font-weight: var(--font-weight-bold);
-        // font-size: var(--font-size-20);
-        // line-height: var(--line-height-20);
+        // font-size: var(--type-heading-size);
+        // line-height: var(--type-heading-leading);
         // margin: 5px 0;
 
-        font-size: var(--font-size-16);
-        line-height: var(--line-height-16);
+        font-size: var(--type-body-size);
+        line-height: var(--type-body-leading);
       }
 
       &-description,
       &-bot-name {
         // flex: 1 1 auto;
-        font-size: var(--font-size-14);
+        font-size: var(--type-caption-size);
         line-height: 1.25rem;
         // color: var(--secondary-text-color);
 
@@ -199,7 +199,7 @@
       background-color: rgba(84, 190, 97, var(--background-intensity));
       color: #3ba748;
       font-weight: var(--font-weight-bold);
-      font-size: var(--font-size-16);
+      font-size: var(--type-body-size);
       line-height: 2.5rem;
       margin-top: .5rem;
 

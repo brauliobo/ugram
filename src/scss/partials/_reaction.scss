@@ -324,7 +324,7 @@
   }
 
   &-tag &-counter {
-    font-size: var(--font-size-16) !important;
+    font-size: var(--type-body-size) !important;
     font-weight: var(--font-weight-bold);
     margin-inline: .3125rem .0625rem;
     line-height: 21px;
@@ -334,7 +334,7 @@
     white-space: nowrap;
 
     // &-title {
-    //   font-size: var(--font-size-14);
+    //   font-size: var(--type-caption-size);
     // }
   }
 

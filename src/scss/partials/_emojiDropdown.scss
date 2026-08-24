@@ -335,9 +335,9 @@ $menu-search-translateY: -#{$menu-height};
 		}
 
     .category-title {
-      font-size: var(--font-size-16);
+      font-size: var(--type-body-size);
       font-weight: var(--font-weight-bold);
-      // line-height: var(--line-height-14);
+      // line-height: var(--type-caption-leading);
       line-height: 1.1875rem;
       // color: var(--secondary-text-color);
       color: rgba(var(--primary-text-color-rgb), .42);

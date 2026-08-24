@@ -90,7 +90,16 @@ ul.chatlist {
   -webkit-touch-callout: none; /* disable the IOS popup when long-press on a link */
 
   &-chat {
+    --row-title-size: var(--type-row-title-size);
+    --row-title-leading: var(--type-row-title-leading);
+    --row-subtitle-size: var(--type-body-size);
+    --row-subtitle-leading: var(--type-body-leading);
     --background: unset;
+
+    .row-title-right-secondary {
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-leading);
+    }
     background: var(--background) !important;
     -webkit-user-drag: none;
     // align-items: stretch !important;
@@ -287,8 +296,8 @@ ul.chatlist {
         overflow: hidden;
         white-space: nowrap;
         color: var(--secondary-text-color);
-        font-size: var(--type-size-chat-subtitle);
-        line-height: var(--type-leading-snug);
+        font-size: var(--type-secondary-size);
+        line-height: var(--type-secondary-leading);
       }
 
       .dialog-recent-topic {
@@ -514,7 +523,8 @@ ul.chatlist {
 .dialog {
   &-title {
     &-details {
-      font-size: var(--type-size-message-meta);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-leading);
       padding: 1px 0px 0px 0px;
       flex: 0 0 auto;
       margin-inline-start: .5rem !important;
@@ -566,7 +576,7 @@ ul.chatlist {
         // border: 2px solid var(--surface-color);
         border: 2px solid var(--background, var(--surface-color));
         pointer-events: none;
-        line-height: 23px !important;
+        line-height: var(--type-row-title-leading) !important;
 
         @include animation-level(2) {
            transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
@@ -611,7 +621,7 @@ ul.chatlist {
     &-media {
       width: 1.25rem;
       height: 1.25rem;
-      line-height: 1.25rem;
+      line-height: var(--type-body-leading);
       position: relative;
       flex: 0 0 auto;
       border-radius: .25rem;
@@ -631,7 +641,8 @@ ul.chatlist {
         border-radius: 50%;
 
         .dialog-subtitle-media-play {
-          font-size: .875rem;
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-leading);
         }
       }
 
@@ -665,7 +676,7 @@ ul.chatlist {
       color: var(--chatlist-pinned-color);
 
       &-storyreply {
-        font-size: 18px;
+        font-size: 1.125rem;
         margin-inline-end: .125rem;
       }
     }

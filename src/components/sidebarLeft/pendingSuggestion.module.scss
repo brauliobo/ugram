@@ -3,8 +3,8 @@
 
 .suggestion {
   &Subtitle {
-    font-size: var(--font-size-16);
-    line-height: var(--line-height-16);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
   }
 
   &Container {
@@ -65,15 +65,15 @@
 
   &Title {
     color: var(--danger-color);
-    font-size: var(--font-size-16);
+    font-size: var(--type-body-size);
     font-weight: var(--font-weight-bold);
-    line-height: var(--line-height-16);
+    line-height: var(--type-body-leading);
   }
 
   &Text {
     color: var(--secondary-text-color);
-    font-size: var(--font-size-14);
-    line-height: var(--line-height-14);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
     margin-top: .25rem;
   }
 
@@ -87,7 +87,7 @@
     min-width: 0;
     flex: 1 1 0;
     height: 2.25rem;
-    font-size: var(--font-size-14);
+    font-size: var(--type-caption-size);
   }
 
   &Reject {
