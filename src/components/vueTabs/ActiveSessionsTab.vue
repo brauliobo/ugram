@@ -1,0 +1,193 @@
+<script setup lang="ts">
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+import type {Middleware} from '@helpers/middleware';
+import type {ConnectedBot} from '@layer';
+import type {LangPackKey} from '@lib/langPack';
+import PopupElement from '@components/popups';
+import PopupPeer from '@components/popups/peer';
+import PeerTitle from '@components/peerTitle';
+import {toastNew} from '@components/toast';
+import {getIconContent} from '@components/icon';
+import type {VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
+import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
+import {createActiveSessionsContextMenu} from '@components/vueTabs/activeSessionsContextMenu';
+import {
+  createActiveSessionsController,
+  type ActiveSessionsController,
+  type ActiveSessionsManagers
+} from '@components/vueTabs/activeSessionsController';
+import type {
+  ActiveSessionRow as ActiveSessionRowState,
+  ActiveSessionsSnapshot
+} from '@components/vueTabs/activeSessionsModel';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {createManagerAccess} from '@/vue/adapters/managers';
+
+export type ActiveSessionsTabBridge = VueTabBridge & {
+  container: HTMLElement,
+  middleware: Middleware,
+  openConnectedBot: (connectedBot: ConnectedBot.connectedBot) => void
+};
+
+const props = defineProps<{
+  tab: ActiveSessionsTabBridge,
+  authorizations: import('@layer').Authorization.authorization[],
+  connectedBot?: ConnectedBot.connectedBot,
+  managers?: ActiveSessionsManagers
+}>();
+
+const lifecycle = createAdapterLifecycle();
+const i18nAdapter = createI18nAdapter();
+const languageVersion = ref(0);
+const isTerminatingAll = ref(false);
+const snapshot = ref<ActiveSessionsSnapshot>({rows: []});
+let unsubscribe: (() => void) | undefined;
+let controller: ActiveSessionsController;
+let contextMenu: ReturnType<typeof createActiveSessionsContextMenu> | undefined;
+
+i18nAdapter.subscribe(() => {
+  languageVersion.value++;
+}, lifecycle);
+
+function t(key: LangPackKey) {
+  languageVersion.value;
+  return i18nAdapter.t(key);
+}
+
+function showError(error: unknown) {
+  if((error as ApiError)?.type === 'FRESH_RESET_AUTHORISATION_FORBIDDEN') {
+    toastNew({langPackKey: 'RecentSessions.Error.FreshReset'});
+  } else {
+    toastNew({langPackKey: 'Error.AnError'});
+  }
+}
+
+function requestTerminate(row: ActiveSessionRowState) {
+  if(!row.interactive) return;
+  showSingleTermination(row);
+}
+
+function showSingleTermination(row: ActiveSessionRowState) {
+  PopupElement.createPopup(PopupPeer, 'revoke-session', {
+    buttons: [{
+      langKey: 'Terminate',
+      isDanger: true,
+      callback: () => {
+        void (row.kind === 'connectedBot' ? controller.terminateConnectedBot(row) : controller.terminateAuthorization(row));
+      }
+    }],
+    titleLangKey: 'AreYouSureSessionTitle',
+    descriptionLangKey: 'TerminateSessionText'
+  }).show();
+}
+
+function showAllTermination() {
+  const connectedBot = snapshot.value.connectedBot;
+  const connectedBotTitle = connectedBot && new PeerTitle({
+    peerId: (connectedBot.bot_id as UserId).toPeerId(false),
+    username: true
+  });
+  const terminateConnectedBotKey = 'ChatAutomation.TerminateConnectedBot' as const;
+
+  PopupElement.createPopup(PopupPeer, 'revoke-session', {
+    buttons: [{
+      langKey: 'Terminate',
+      isDanger: true,
+      callback: (_event, selectedCheckboxes) => {
+        isTerminatingAll.value = true;
+        const terminateConnectedBot = !!connectedBot && selectedCheckboxes?.has(terminateConnectedBotKey);
+        void controller.terminateAll(terminateConnectedBot).finally(() => {
+          isTerminatingAll.value = false;
+        });
+      }
+    }],
+    titleLangKey: 'AreYouSureSessionsTitle',
+    descriptionLangKey: 'AreYouSureSessions',
+    checkboxes: connectedBot ? [{
+      text: terminateConnectedBotKey,
+      textArgs: [connectedBotTitle.element]
+    }] : undefined
+  }).show();
+}
+
+function activateRow(row: ActiveSessionRowState) {
+  if(!row.interactive) return;
+
+  if(row.kind === 'connectedBot') {
+    if(row.connectedBot) props.tab.openConnectedBot(row.connectedBot);
+    return;
+  }
+
+  requestTerminate(row);
+}
+
+function openContextMenu(event: MouseEvent, row: ActiveSessionRowState) {
+  if(row.kind === 'authorization' || row.kind === 'connectedBot') {
+    contextMenu?.open(event, row);
+  }
+}
+
+onMounted(() => {
+  props.tab.container.classList.add('active-sessions-container');
+  const managerAccess = props.managers ? undefined : createManagerAccess();
+  controller = createActiveSessionsController({
+    authorizations: props.authorizations,
+    connectedBot: props.connectedBot,
+    managers: props.managers || {
+      accountManager: managerAccess!.get('appAccountManager'),
+      businessManager: managerAccess!.get('appBusinessManager')
+    },
+    onRequestTerminate: requestTerminate,
+    onError: showError
+  });
+  contextMenu = createActiveSessionsContextMenu(requestTerminate);
+  unsubscribe = controller.subscribe((nextSnapshot) => {
+    snapshot.value = nextSnapshot;
+  });
+});
+
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  contextMenu?.dispose();
+  contextMenu = undefined;
+  controller?.dispose();
+  props.tab.container.classList.remove('active-sessions-container');
+  lifecycle.dispose();
+});
+</script>
+
+<template lang="pug">
+div.active-sessions-settings(data-testid="active-sessions-settings")
+  .sidebar-left-section-container(v-if="snapshot.current" data-testid="active-sessions-current-section")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('CurrentSession') }}
+          ActiveSessionRow(:row="snapshot.current" :middleware="props.tab.middleware" @activate="activateRow" @contextmenu="openContextMenu")
+          button.btn-primary.btn-transparent.danger(
+            v-if="snapshot.rows.length"
+            type="button"
+            data-testid="active-sessions-terminate-all"
+            :disabled="isTerminatingAll"
+            :aria-busy="isTerminatingAll"
+            @click="showAllTermination"
+          )
+            span.tgico.button-icon {{ getIconContent('stop') }}
+            | {{ t('TerminateAllSessions') }}
+      .sidebar-left-section-caption.sidebar-left-section-content {{ t('ClearOtherSessionsHelp') }}
+
+  .sidebar-left-section-container(v-if="snapshot.rows.length" data-testid="active-sessions-other-section")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('OtherSessions') }}
+          ActiveSessionRow(
+            v-for="row in snapshot.rows"
+            :key="row.id"
+            :row="row"
+            :middleware="props.tab.middleware"
+            @activate="activateRow"
+            @contextmenu="openContextMenu"
+          )
+    .sidebar-left-section-caption.sidebar-left-section-content {{ t('SessionsListInfo') }}
+</template>

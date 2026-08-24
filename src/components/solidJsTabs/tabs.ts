@@ -642,9 +642,27 @@ type AppActiveSessionsTabPayload = {
 };
 
 export const AppActiveSessionsTab =
-  scaffoldSolidJSTabEventable<AppActiveSessionsTabPayload>({
+  scaffoldVueTabEventable<AppActiveSessionsTabPayload>({
     title: 'SessionsTitle',
-    getComponentModule: () => import('../sidebarLeft/tabs/activeSessions')
+    getComponentModule: () => import('../vueTabs/ActiveSessionsTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          middleware: this.middlewareHelper.get(),
+          openConnectedBot: (connectedBot: ConnectedBot.connectedBot) => {
+            void this.slider.createTab(AppConnectedBotSessionTab).open({connectedBot});
+          }
+        },
+        authorizations: payload.authorizations,
+        connectedBot: payload.connectedBot
+      };
+    }
   });
 
 type AppConnectedBotSessionTabPayload = {
@@ -658,9 +676,23 @@ export const AppConnectedBotSessionTab =
   });
 
 export const AppActiveWebSessionsTab =
-  scaffoldSolidJSTabEventable<WebAuthorization[]>({
+  scaffoldVueTabEventable<WebAuthorization[]>({
     title: 'WebSessionsTitle',
-    getComponentModule: () => import('../sidebarLeft/tabs/activeWebSessions')
+    getComponentModule: () => import('../vueTabs/ActiveWebSessionsTab.vue'),
+    getComponentProps: function(authorizations) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          middleware: this.middlewareHelper.get()
+        },
+        authorizations
+      };
+    }
   });
 
 
