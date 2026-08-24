@@ -1246,7 +1246,7 @@ export default class AppStoriesManager extends AppManager {
       max_id: maxId
     });
 
-    if(TEST_READ) {
+    if(TEST_READ || this.appUgramManager.shouldSuppressStoryViews()) {
       return;
     }
 
@@ -1260,6 +1260,10 @@ export default class AppStoriesManager extends AppManager {
   }
 
   public incrementStoryViews(peerId: PeerId, ids: StoryItem['id'][]) {
+    if(this.appUgramManager.shouldSuppressStoryViews()) {
+      return Promise.resolve();
+    }
+
     return this.apiManager.invokeApiSingleProcess({
       method: 'stories.incrementStoryViews',
       params: {

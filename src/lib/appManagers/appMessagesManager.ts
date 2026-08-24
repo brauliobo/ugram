@@ -7810,7 +7810,8 @@ export class AppMessagesManager extends AppManager {
     // user can scroll into messages whose mid <= a previously-read maxId
     // (e.g. messages loaded later, or scrolling up after a fast jump to bottom).
     // Without this, the unread counter "freezes" mid-scroll on high-volume chats.
-    const skipServerCall = historyStorage.triedToReadMaxId >= maxId || !!historyStorage.readPromise;
+    const suppressServerRead = this.appUgramManager.shouldSuppressReadReceipts();
+    const skipServerCall = suppressServerRead || historyStorage.triedToReadMaxId >= maxId || !!historyStorage.readPromise;
 
     let apiPromise: Promise<any>;
     if(monoforumThreadId) {
@@ -7908,7 +7909,7 @@ export class AppMessagesManager extends AppManager {
     }
 
     if(!apiPromise) {
-      // server call was skipped because triedToReadMaxId already covered it
+      // The server call was intentionally skipped; local read state was already applied above.
       return Promise.resolve();
     }
 
@@ -8187,6 +8188,8 @@ export class AppMessagesManager extends AppManager {
     const hadUnreadMentions = !!dialog?.unread_mentions_count;
     const hadUnreadReactions = !!dialog?.unread_reactions_count;
 
+    const suppressServerRead = this.appUgramManager.shouldSuppressReadReceipts();
+
     msgIds = msgIds.map((mid) => getServerMessageId(mid));
     let promise: Promise<any>, update: Update.updateChannelReadMessagesContents | Update.updateReadMessagesContents;
     if(peerId.isAnyChat() && this.appPeersManager.isChannel(peerId)) {
@@ -8198,10 +8201,11 @@ export class AppMessagesManager extends AppManager {
         messages: msgIds
       };
 
-      promise = this.apiManager.invokeApi('channels.readMessageContents', {
-        channel: this.appChatsManager.getChannelInput(channelId),
-        id: msgIds
-      });
+      promise = suppressServerRead ? Promise.resolve() :
+        this.apiManager.invokeApi('channels.readMessageContents', {
+          channel: this.appChatsManager.getChannelInput(channelId),
+          id: msgIds
+        });
     } else {
       update = {
         _: 'updateReadMessagesContents',
@@ -8210,7 +8214,7 @@ export class AppMessagesManager extends AppManager {
         pts_count: undefined
       };
 
-      promise = this.apiManager.invokeApi('messages.readMessageContents', {
+      promise = suppressServerRead ? Promise.resolve() : this.apiManager.invokeApi('messages.readMessageContents', {
         id: msgIds
       }).then((affectedMessages) => {
         (update as Update.updateReadMessagesContents).pts = affectedMessages.pts;
@@ -8238,6 +8242,10 @@ export class AppMessagesManager extends AppManager {
   public async readMentions(peerId: PeerId, threadId?: number, isReaction?: boolean, isPollVote?: boolean): Promise<boolean> {
     if(DO_NOT_READ_HISTORY) {
       return;
+    }
+
+    if(this.appUgramManager.shouldSuppressReadReceipts()) {
+      return false;
     }
 
     const method = isPollVote ?
@@ -9271,6 +9279,8 @@ export class AppMessagesManager extends AppManager {
     // console.trace(dT(), 'edit message', message)
 
     const oldMessage: Message = this.getMessageFromStorage(storage, mid);
+    this.appUgramManager.recordMessageEdit(peerId, mid, oldMessage, message).catch(noop);
+
     const newMessage = this.modifyMessage(oldMessage, () => {
       this.saveMessages([message], {storage});
       const newMessage: Message = this.getMessageFromStorage(storage, mid);
@@ -9732,9 +9742,16 @@ export class AppMessagesManager extends AppManager {
       }
     }
 
+    const storage = this.getHistoryMessagesStorage(peerId);
+    const deletedMessages = mids.map((mid) => {
+      const message = this.getMessageFromStorage(storage, mid) as Message;
+      return message ? {mid, message} : undefined;
+    }).filter(Boolean) as Array<{mid: number, message: Message}>;
+    this.appUgramManager.recordMessageDeletions(peerId, deletedMessages).catch(noop);
+
     const historyUpdated = this.handleDeletedMessages(
       peerId,
-      this.getHistoryMessagesStorage(peerId),
+      storage,
       mids
     );
 
@@ -10624,6 +10641,10 @@ export class AppMessagesManager extends AppManager {
     ));
     if(!mids.length) {
       return;
+    }
+
+    if(this.appUgramManager.shouldSuppressMessageViews()) {
+      return Promise.resolve();
     }
 
     return this.apiManager.invokeApiSingle('messages.getMessagesViews', {
@@ -11857,6 +11878,10 @@ export class AppMessagesManager extends AppManager {
       threadId = undefined;
     }
 
+    if(this.appUgramManager.shouldSuppressTyping(action)) {
+      return false;
+    }
+
     const key = this.getTypingKey(peerId, threadId);
     let typing = this.typings[key];
     if(
@@ -12310,6 +12335,7 @@ export class AppMessagesManager extends AppManager {
   // batches per-peer sends of messages.reportReadMetrics, mirroring tdesktop's 5s flush window.
   public reportReadMetrics(peerId: PeerId, metric: Omit<InputMessageReadMetric.inputMessageReadMetric, '_'>) {
     if(
+      this.appUgramManager.shouldSuppressReadMetrics() ||
       this.isEphemeralMessageId(metric.msg_id) ||
       this.isEphemeralMessage(this.getMessageByPeer(peerId, metric.msg_id))
     ) {
@@ -12330,6 +12356,12 @@ export class AppMessagesManager extends AppManager {
 
   private flushReadMetrics = () => {
     this.readMetricsFlushTimeout = undefined;
+
+    if(this.appUgramManager.shouldSuppressReadMetrics()) {
+      this.readMetricsPending = new Map();
+      return;
+    }
+
     const pending = this.readMetricsPending;
     this.readMetricsPending = new Map();
 

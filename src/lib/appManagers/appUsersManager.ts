@@ -1185,8 +1185,10 @@ export class AppUsersManager extends AppManager {
   }
 
   public updateMyOnlineStatus(offline: boolean) {
-    this.setUserStatus(this.getSelf().id, offline);
-    return this.apiManager.invokeApiSingle('account.updateStatus', {offline});
+    const hideOnline = this.appUgramManager.shouldSuppressOnline();
+    const nextOffline = hideOnline || offline;
+    this.setUserStatus(this.getSelf().id, nextOffline);
+    return this.apiManager.invokeApiSingle('account.updateStatus', {offline: nextOffline});
   }
 
   public addContact(
