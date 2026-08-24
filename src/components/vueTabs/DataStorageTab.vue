@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {createComponent} from 'solid-js';
-import {render} from 'solid-js/web';
+import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import type {FormatterArguments, LangPackKey} from '@lib/langPack';
-import type {StorageQuotaControls} from '@components/sidebarLeft/tabs/dataAndStorage/storageQuota';
-import {StorageQuota} from '@components/sidebarLeft/tabs/dataAndStorage/storageQuota';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import confirmationPopup from '@components/confirmationPopup';
+import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import type {VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
 import {
   createAdapterLifecycle,
@@ -33,9 +29,6 @@ const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
-const storageQuotaHost = ref<HTMLDivElement>();
-let storageQuotaUnmount: (() => void) | undefined;
-let storageQuotaControls: StorageQuotaControls | undefined;
 
 settingsAdapter.subscribe(({settings: nextSettings}) => {
   settings.value = nextSettings;
@@ -45,24 +38,7 @@ i18nAdapter.subscribe(() => {
   languageVersion.value += 1;
 }, lifecycle);
 
-onMounted(() => {
-  const host = storageQuotaHost.value;
-  if(!host) return;
-
-  storageQuotaUnmount = render(() => SolidJSHotReloadGuardProvider({
-    get children() {
-      return createComponent(StorageQuota, {
-        controlsRef: (controls) => {
-          storageQuotaControls = controls;
-        }
-      });
-    }
-  }), host);
-});
-
 onBeforeUnmount(() => {
-  void storageQuotaControls?.save();
-  storageQuotaUnmount?.();
   lifecycle.dispose();
 });
 
@@ -166,5 +142,5 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
             | {{ t('ResetAutomaticMediaDownload') }}
         .sidebar-left-section-caption {{ t('AutoDownloadAudioInfo') }}
 
-  div(data-testid="data-storage-storage-quota" data-legacy-owner="solid-storage-quota" ref="storageQuotaHost")
+  StorageQuota
 </template>

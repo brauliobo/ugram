@@ -41,8 +41,21 @@ test('opens and persists the Data and Storage settings vertical', async({authent
 
   await expect(dataRoot).toHaveAttribute('dir', /^(ltr|rtl)$/);
   await expect(dataTab.getByTestId('data-storage-auto-download')).toBeVisible();
-  await expect(dataTab.getByTestId('data-storage-storage-quota')).toContainText('Estimated storage quota');
-  await expect(dataTab.getByTestId('data-storage-storage-quota').locator('button').filter({hasText: 'Clear'})).not.toHaveCount(0);
+  const quota = dataTab.getByTestId('data-storage-storage-quota');
+  await expect(quota).toContainText('Estimated storage quota');
+  for(const row of ['cached-files', 'images', 'videos', 'stickers', 'other', 'stream-chunks']) {
+    await expect(quota.getByTestId(`storage-quota-${row}`)).toBeVisible();
+  }
+  await expect(quota.getByTestId('storage-quota-clear-files')).toBeVisible();
+  await expect(quota.getByTestId('storage-quota-clear-stream-chunks')).toBeVisible();
+  await expect(quota.getByTestId('storage-quota-clear-all')).toBeVisible();
+  for(const input of ['ttl', 'size']) {
+    const control = quota.getByTestId(`storage-quota-${input}-input`);
+    await expect(control).toBeVisible();
+    await expect(control).toHaveAttribute('type', 'range');
+    await expect(control).toHaveAttribute('min', '0');
+    await expect(control).toHaveAttribute('max', /\d+/);
+  }
 
   await dataTab.getByTestId('data-storage-photos').click();
   const photoTab = page.locator('#column-left .sidebar-slider-item:visible').filter({hasText: 'Auto-download photos'});
@@ -53,6 +66,7 @@ test('opens and persists the Data and Storage settings vertical', async({authent
   await autoDownloadToggle.click();
   await expect(autoDownloadToggle).toBeChecked({checked: !originalAutoDownload});
   await closeDataStorage(page);
+  await expect(page.getByTestId('data-storage-storage-quota')).toHaveCount(0);
 
   settingsTab = await openSettings(page);
   dataTab = await openDataStorage(page, settingsTab);
