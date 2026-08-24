@@ -1,5 +1,6 @@
 import {Accessor, createMemo} from 'solid-js';
 import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
+import {calculateStarsCommissionAndWithdrawalPrice} from '@components/vueTabs/privacyMessagesModel';
 
 
 type Options = {
@@ -14,11 +15,13 @@ const useStarsCommissionAndWithdrawalPrice = (stars: Accessor<number>, {
   const {useAppConfig} = useHotReloadGuard();
   const appConfig = useAppConfig();
 
-  const commission = createMemo(() => (+appConfig[commissionKey] || 0) / 1000);
-  const centsPerStar = createMemo(() => (+appConfig[withdrawRateKey] || 0) / 1000);
+  const price = createMemo(() => calculateStarsCommissionAndWithdrawalPrice(stars(), appConfig, {
+    commissionKey,
+    withdrawRateKey
+  }));
 
-  const commissionPercents = createMemo(() => Math.round(commission() * 100));
-  const willReceiveDollars = createMemo(() => Math.max(0.01 * Number(!!stars()), Math.round(commission() * centsPerStar() * stars()) / 100));
+  const commissionPercents = createMemo(() => price().commissionPercents);
+  const willReceiveDollars = createMemo(() => price().willReceiveDollars);
 
   return {
     commissionPercents,
