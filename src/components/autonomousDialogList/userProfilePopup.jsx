@@ -1,7 +1,10 @@
 import {createRoot} from 'solid-js';
 import {renderPeerProfile} from '@components/peerProfile';
 import PopupElement from '@components/popups';
-import {UserProfileDialogActions, UserProfileDialogSections} from '@components/profile/userProfileDialogSurface';
+import {
+    UserProfileDialogProductionActions,
+    UserProfileDialogProductionSections
+} from '@components/profile/userProfileDialogProduction';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 export class DialogUserProfilePopup extends PopupElement {
     constructor(peerId, options = {}) {
@@ -19,8 +22,8 @@ export class DialogUserProfilePopup extends PopupElement {
                 isDialog: true,
                 scrollable: this.scrollable,
                 setCollapsedOn: this.container,
-                headerAddon: () => <UserProfileDialogActions peerId={peerId} close={() => this.hide()} controller={options.controller}/>,
-                contentAddon: () => <UserProfileDialogSections peerId={peerId} close={() => this.hide()} controller={options.controller}/>
+                headerAddon: () => <UserProfileDialogProductionActions peerId={peerId} close={() => this.hide()} controller={options.controller}/>,
+                contentAddon: () => <UserProfileDialogProductionSections peerId={peerId} close={() => this.hide()} controller={options.controller}/>
             }, SolidJSHotReloadGuardProvider));
         });
     }

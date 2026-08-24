@@ -49,6 +49,13 @@
   min-height: 3.75rem;
 }
 
+.section {
+  margin: .625rem 0;
+  padding: .5rem 0;
+  border-radius: var(--border-radius-big);
+  background: var(--surface-color, var(--background-color));
+}
+
 .dedicatedAction,
 .dangerAction {
   min-height: 3.75rem;
