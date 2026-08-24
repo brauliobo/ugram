@@ -22,7 +22,7 @@ import rootScope from '@lib/rootScope';
 import {i18n} from '@lib/langPack';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import replaceContent from '@helpers/dom/replaceContent';
-import {useFullPeer} from '@stores/fullPeers';
+import useFullPeer from '@hooks/useFullPeer';
 import {appState} from '@stores/appState';
 import useIsNightTheme from '@hooks/useIsNightTheme';
 import {subscribeOn} from '@helpers/solid/subscribeOn';

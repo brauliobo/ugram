@@ -23,4 +23,24 @@ describe('Solid observable snapshot adapter', () => {
     source.setSnapshot('after-dispose');
     expect(snapshot()).toBe('updated');
   });
+
+  it('can propagate an observable update that preserves object identity', () => {
+    const value = {about: 'initial'};
+    const source = createObservableSnapshot({revision: 0, value});
+    const accessor = createSnapshotAccessor(source, (snapshot) => snapshot.value);
+    let snapshot;
+    let dispose;
+
+    createRoot((disposeRoot) => {
+      dispose = disposeRoot;
+      snapshot = useObservableSnapshot(accessor, {equals: false});
+    });
+
+    value.about = 'updated';
+    source.setSnapshot({revision: 1, value});
+
+    expect(snapshot()).toBe(value);
+    expect(snapshot().about).toBe('updated');
+    dispose();
+  });
 });

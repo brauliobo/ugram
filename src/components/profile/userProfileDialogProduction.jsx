@@ -12,7 +12,7 @@ import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import appSidebarRight from '@components/sidebarRight';
 import {showPeerReport} from '@components/popups/reportAd';
-import {useFullPeer} from '@stores/fullPeers';
+import useFullPeer from '@hooks/useFullPeer';
 import {usePeer} from '@stores/peers';
 import showShareContactPicker from './shareContact';
 import {

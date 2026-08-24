@@ -14,7 +14,7 @@ import Section from '@components/section';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {useChat, usePeer} from '@stores/peers';
-import {useFullPeer} from '@stores/fullPeers';
+import useFullPeer from '@hooks/useFullPeer';
 import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import {Skeleton} from '@components/skeleton';

@@ -6,7 +6,7 @@ import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import {useChat} from '@stores/peers';
-import {useFullPeer} from '@stores/fullPeers';
+import useFullPeer from '@hooks/useFullPeer';
 import {useCurrentGroupCall} from '@components/groupCall/hooks';
 import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 import {TopbarGroupCall} from '@components/chat/topbarGroupCall/topbarGroupCall';

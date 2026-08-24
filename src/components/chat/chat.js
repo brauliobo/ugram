@@ -37,7 +37,7 @@ import { createEffect, createMemo, createRoot, createSignal, on, onCleanup, untr
 import TopbarSearch from '@components/chat/topbarSearch';
 import createUnifiedSignal from '@helpers/solid/createUnifiedSignal';
 import liteMode from '@helpers/liteMode';
-import { useFullPeer } from '@stores/fullPeers';
+import useFullPeer from '@hooks/useFullPeer';
 import { useAppConfig, useAppState } from '@stores/appState';
 import { unwrap } from 'solid-js/store';
 import callbackify from '@helpers/callbackify';
