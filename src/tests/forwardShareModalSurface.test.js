@@ -10,12 +10,11 @@ describe('tdesktop-style share and forward surface', () => {
         expect(pickerSource).toContain('class="popup-forward"');
         expect(pickerSource).toContain('selector.selectorSearch.section.container.dataset.testid = \'forward-share-search\'');
         expect(pickerSource).toContain('mount.dataset.testid = \'forward-share-folder-filters\'');
-        expect(pickerSource).toContain('} else if(options.recipientGrid)');
+        expect(pickerSource).toMatch(/else if \(options\.recipientGrid\)/);
         expect(pickerSource).toContain('selector.section.container.dataset.testid = \'forward-share-recipient-list\'');
-        expect(pickerSource).toContain('recipientGrid?: boolean');
         expect(pickerSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
         expect(pickerSource).toContain('showSelectedChips: options.showSelectedChips');
-        expect(selectorSource).toContain('if(!this.showSelectedChips)');
+        expect(selectorSource).toContain('if (!this.showSelectedChips)');
     });
     it('keeps forwarding and copy-link semantics on the existing manager-backed picker', () => {
         expect(forwardSource).toContain('titleLangKey: \'ShareTo\'');
@@ -43,6 +42,6 @@ describe('tdesktop-style share and forward surface', () => {
         expect(selectionSource).toContain('!!options.useTopics');
         expect(selectionSource).toContain('options.isForum');
         expect(pickerSource).toContain('selector.replaceSelection(selectedParentKeys)');
-        expect(pickerSource).toContain('transition?.(fs.container)');
+        expect(pickerSource).toContain('transition === null || transition === void 0 ? void 0 : transition(fs.container)');
     });
 });

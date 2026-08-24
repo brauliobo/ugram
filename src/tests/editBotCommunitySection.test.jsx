@@ -43,14 +43,14 @@ vi.mock('@lib/appDialogsManager', () => ({
         toggleForumTabByPeerId: mocks.openCommunity
     }
 }));
-vi.mock('@stores/peers', () => __awaiter(void 0, void 0, void 0, function* () {
-    const { createSignal } = yield import('solid-js');
+vi.mock('@stores/peers', async () => {
+    const { createSignal } = await import('solid-js');
     const [user, setUser] = createSignal();
     mocks.setUser = setUser;
     return {
         useUser: () => user
     };
-}));
+});
 import EditBotCommunitySection from '@components/communities/editBotCommunitySection';
 describe('EditBotCommunitySection', () => {
     let container;

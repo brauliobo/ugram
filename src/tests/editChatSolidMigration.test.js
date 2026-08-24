@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 const source = readFileSync(resolve(process.cwd(), 'src/components/vueTabs/EditChatTab.vue'), 'utf8');
 describe('EditChat Vue migration', () => {
     it('uses a Vue SFC with a Pug template and framework-neutral controller', () => {
-        expect(source).toContain('<script setup lang="ts">');
+        expect(source).toContain('<script setup>');
         expect(source).toContain('<template lang="pug">');
         expect(source).toContain('createEditChatController');
     });

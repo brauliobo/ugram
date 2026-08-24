@@ -7,10 +7,10 @@ const createSource = read('src/components/sidebarLeft/tabs/CreateCallEntry.vue')
 const iconSource = read('src/components/sidebarLeft/tabs/CallIcon.vue');
 const sidebarSource = read('src/components/sidebarLeft/index.js');
 describe('Calls Vue surface contracts', () => {
-    it('uses one typed icon component for the create action and call rows', () => {
+    it('uses one JavaScript icon component for the create action and call rows', () => {
         expect(createSource).toContain('import CallIcon from \'@components/sidebarLeft/tabs/CallIcon.vue\';');
         expect(rowSource).toContain('import CallIcon from \'@components/sidebarLeft/tabs/CallIcon.vue\';');
-        expect(iconSource).toContain('const props = defineProps<{icon: Icon}>();');
+        expect(iconSource).toMatch(/const props = defineProps\(\{[\s\S]*icon: \{ type: null, required: true \}/);
         expect(iconSource).toContain('getIconContent(props.icon)');
         expect(iconSource).toContain('tgico-${props.icon}');
     });

@@ -22,10 +22,10 @@ import assumeType from '@helpers/assumeType';
 import { randomBytes } from '@helpers/random';
 // Keep the whole @helpers/random module real, but make randomBytes a spy so a
 // single computeSRP run can be fed a chosen ephemeral `a` (leading-zero-A test).
-vi.mock('@helpers/random', (importOriginal) => __awaiter(void 0, void 0, void 0, function* () {
-    const actual = yield importOriginal();
+vi.mock('@helpers/random', async (importOriginal) => {
+    const actual = await importOriginal();
     return Object.assign(Object.assign({}, actual), { randomBytes: vi.fn(actual.randomBytes) });
-}));
+});
 const TIMEOUT = 60000;
 // The mock prime is the well-known 2048-bit safe prime, g = 3 — exactly what
 // verifyDhPrimeAndGenerator fast-accepts, so the SRP config check passes.

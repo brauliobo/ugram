@@ -21,14 +21,14 @@ vi.mock('@lib/mainWorker/mainMessagePort', () => ({
         })
     }
 }));
-vi.mock('@lib/mainWorker/objectUrlRegistry', (importOriginal) => __awaiter(void 0, void 0, void 0, function* () {
-    const actual = yield importOriginal();
+vi.mock('@lib/mainWorker/objectUrlRegistry', async (importOriginal) => {
+    const actual = await importOriginal();
     mocks.registry = new actual.ObjectUrlRegistry({
         createObjectURL: mocks.createObjectURL,
         revokeObjectURL: mocks.revokeObjectURL
     }, 0);
     return Object.assign(Object.assign({}, actual), { default: mocks.registry });
-}));
+});
 import { releaseSharedObjectURLsWhere, resetSharedObjectURLCaches } from '@lib/mainWorker/sharedObjectUrlCache';
 import { AppAvatarsManager } from '@appManagers/appAvatarsManager';
 const peerId = 123;

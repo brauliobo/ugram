@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
     callFirstRender: true,
     hasOwner: false
 }));
-vi.mock('@components/appSelectPeers', () => __awaiter(void 0, void 0, void 0, function* () {
-    const { getOwner } = yield import('solid-js');
+vi.mock('@components/appSelectPeers', async () => {
+    const { getOwner } = await import('solid-js');
     return {
         default: class {
             constructor(options) {
@@ -24,7 +24,7 @@ vi.mock('@components/appSelectPeers', () => __awaiter(void 0, void 0, void 0, fu
             }
         }
     };
-}));
+});
 import { createSelectorForTab } from '@components/sidebarRight/tabs/participantsSelector';
 describe('participants selector', () => {
     it('owns computations created by the selector', () => __awaiter(void 0, void 0, void 0, function* () {
