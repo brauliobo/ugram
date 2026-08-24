@@ -1,5 +1,6 @@
 import bytesFromHex from '@helpers/bytes/bytesFromHex';
 import bytesToHex from '@helpers/bytes/bytesToHex';
+import bufferConcats from '@helpers/bytes/bufferConcats';
 import type {RSAPublicKeyHex} from '@lib/mtproto/rsaKeysManager';
 import '../lib/crypto/crypto.worker';
 import cryptoWorker from '@lib/crypto/cryptoMessagePort';
@@ -288,10 +289,10 @@ describe('AES-CTR', () => {
     const data = bytesFromHex('456136662b69f651903547a2e1ebb870f90c44bcf2d221b33fe8e28130e7995a3cf7840ff37758ae7da12ece0c16b603f51c56d21b7c8e09eeeeeeeeb412c889');
     const good = bytesFromHex('fb27fdb80eccf756fb9db6d9f017f9cbaacef72ba72e114949c7cb91bad86379e66185a9c31e572b89974dbac5b7e65b9f9e16c8ef025b94f749505daa4b44a8');
 
-    const encryptedHead = await encrypt(data.slice(0, data.length / 2));
-    const encryptedTail = await encrypt(data.slice(data.length / 2));
+    const encryptedHead = await encrypt(data.slice(0, 7));
+    const encryptedTail = await encrypt(data.slice(7));
 
-    const encrypted = encryptedHead.concat(encryptedTail);
+    const encrypted = bufferConcats(encryptedHead, encryptedTail);
 
     expect(encrypted).toEqual(good);
 
