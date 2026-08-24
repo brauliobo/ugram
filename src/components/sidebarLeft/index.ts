@@ -77,6 +77,7 @@ import uiNotificationsManager from '@lib/uiNotificationsManager';
 import {renderFoldersSidebarContent} from '@components/sidebarLeft/foldersSidebarContent';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import {AppChatFoldersTab} from '@components/solidJsTabs/tabs';
+import {DESKTOP_BOTTOM_BAR_LABELS} from '@components/vueTabs/settingsModel';
 import {SliderSuperTabConstructable} from '@components/sliderTab';
 import SettingsSliderPopup from '@components/sidebarLeft/settingsSliderPopup';
 import {AppEditFolderTab} from '@components/solidJsTabs/tabs';
@@ -669,20 +670,20 @@ export class AppSidebarLeft extends SidebarSlider {
       bottomBar.append(button);
     };
 
-    addButton('user', 'Profile', () => {
-      this.closeTabsBefore(() => {
-        appImManager.setPeer({peerId: appImManager.myId});
-      });
-    });
-    addButton('phone', 'Calls', () => {
+    addButton('user', DESKTOP_BOTTOM_BAR_LABELS[0], () => {
       this.closeTabsBefore(() => {
         this.createTab(AppContactsTab).open();
       });
     });
-    addButton('message', 'Chats', () => {
+    addButton('phone', DESKTOP_BOTTOM_BAR_LABELS[1], () => {
+      this.closeTabsBefore(() => {
+        this.createTab(AppContactsTab).open();
+      });
+    });
+    addButton('message', DESKTOP_BOTTOM_BAR_LABELS[2], () => {
       this.closeEverythingInside();
     });
-    addButton('settings', 'Settings', () => {
+    addButton('settings', DESKTOP_BOTTOM_BAR_LABELS[3], () => {
       this.closeTabsBefore(() => {
         this.createTab(AppSettingsTab).open();
       });

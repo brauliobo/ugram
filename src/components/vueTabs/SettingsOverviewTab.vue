@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {render} from 'solid-js/web';
 import type {Authorization, ConnectedBot} from '@layer';
+import {getIconContent} from '@components/icon';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import {attachClickEvent} from '@helpers/dom/clickEvent';

@@ -1,10 +1,16 @@
 import {
+  DESKTOP_BOTTOM_BAR_LABELS,
   getActiveSessionsCount,
   SETTINGS_NAVIGATION_ROWS,
   shouldShowTonStars
 } from './settingsModel';
 
 describe('settings model', () => {
+  it('keeps the desktop toolbar person button on Contacts', () => {
+    expect(DESKTOP_BOTTOM_BAR_LABELS).toEqual(['Contacts', 'Calls', 'Chats', 'Settings']);
+    expect(DESKTOP_BOTTOM_BAR_LABELS[0]).toBe('Contacts');
+  });
+
   it('keeps every overview navigation target represented', () => {
     expect(SETTINGS_NAVIGATION_ROWS.map(({id}) => id)).toEqual([
       'notifications',

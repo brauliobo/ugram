@@ -41,6 +41,8 @@ export type SettingsOverviewTabBridge = VueTabBridge & Pick<SliderSuperTab, 'con
   open: SettingsNavigationActions
 };
 
+export const DESKTOP_BOTTOM_BAR_LABELS = ['Contacts', 'Calls', 'Chats', 'Settings'] as const;
+
 export const SETTINGS_NAVIGATION_ROWS: readonly SettingsNavigationRow[] = [
   {id: 'notifications', icon: 'unmute', label: 'AccountSettings.Notifications', testId: 'settings-row-notifications'},
   {id: 'data', icon: 'data', label: 'DataSettings', testId: 'settings-row-data'},
