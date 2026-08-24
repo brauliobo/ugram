@@ -69,6 +69,9 @@ export default class CountryInputField extends InputField {
 
   private hideTimeout: number;
   private selectWrapper: HTMLElement;
+  private scroll: Scrollable;
+  private documentMouseDownHandler: (e: MouseEvent) => void;
+  private mouseDownHandlerAttached = false;
 
   private liMap: Map<string, HTMLLIElement[]>;
 
@@ -98,7 +101,7 @@ export default class CountryInputField extends InputField {
     const selectList = document.createElement('ul');
     selectWrapper.appendChild(selectList);
 
-    const scroll = new Scrollable(selectWrapper);
+    this.scroll = new Scrollable(selectWrapper);
 
     let initSelect = () => {
       initSelect = null;
@@ -186,14 +189,13 @@ export default class CountryInputField extends InputField {
       });
 
       setTimeout(() => {
-        if(!mouseDownHandlerAttached) {
+        if(!this.mouseDownHandlerAttached) {
           document.addEventListener('mousedown', onMouseDown, {capture: true});
-          mouseDownHandlerAttached = true;
+          this.mouseDownHandlerAttached = true;
         }
       }, 0);
     });
 
-    let mouseDownHandlerAttached = false;
     const onMouseDown = (e: MouseEvent) => {
       if(findUpClassName(e.target, 'input-select')) {
         return;
@@ -203,9 +205,9 @@ export default class CountryInputField extends InputField {
       }
 
       this.hidePicker();
-      document.removeEventListener('mousedown', onMouseDown, {capture: true});
-      mouseDownHandlerAttached = false;
+      this.removeDocumentMouseDownHandler();
     };
+    this.documentMouseDownHandler = onMouseDown;
 
     /* false && this.input.addEventListener('blur', function(this: typeof this.input, e) {
       hidePicker();
@@ -302,5 +304,23 @@ export default class CountryInputField extends InputField {
     this.lastCountrySelected = country;
     this.lastCountryCodeSelected = code;
     this.options.onCountryChange?.(this.lastCountrySelected, this.lastCountryCodeSelected);
+  }
+
+  private removeDocumentMouseDownHandler() {
+    if(!this.mouseDownHandlerAttached) return;
+
+    document.removeEventListener('mousedown', this.documentMouseDownHandler, {capture: true});
+    this.mouseDownHandlerAttached = false;
+  }
+
+  public destroy() {
+    this.removeDocumentMouseDownHandler();
+    if(this.hideTimeout !== undefined) {
+      clearTimeout(this.hideTimeout);
+      this.hideTimeout = undefined;
+    }
+
+    this.scroll.destroy();
+    this.container.remove();
   }
 }

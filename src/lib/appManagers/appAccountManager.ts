@@ -269,6 +269,17 @@ export default class AppAccountManager extends AppManager {
     });
   }
 
+  public getPasskeyLoginOptions() {
+    return Promise.all([
+      this.apiManager.getBaseDcId(),
+      this.initPasskeyLogin()
+    ]);
+  }
+
+  public setPasskeyLoginBaseDcId(dcId: TrueDcId) {
+    return this.apiManager.setBaseDcId(dcId);
+  }
+
   public async finishPasskeyLogin(credential: InputPasskeyCredential, fromDcId?: TrueDcId) {
     const fromAuthKey = fromDcId ? await this.apiManager.getAuthKeyFromHex((await AccountController.get(this.getAccountNumber()))[`dc${fromDcId as TrueDcId}_auth_key`]) : undefined;
     return this.apiManager.invokeApi('auth.finishPasskeyLogin', {
@@ -284,6 +295,57 @@ export default class AppAccountManager extends AppManager {
 
       return authorization;
     });
+  }
+
+  public sendSignInCode(phoneNumber: string) {
+    return this.apiManager.invokeApi('auth.sendCode', {
+      phone_number: phoneNumber,
+      api_id: App.id,
+      api_hash: App.hash,
+      settings: {
+        _: 'codeSettings',
+        pFlags: {}
+      }
+    }).then(async(code) => {
+      if(code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
+        await this.apiManager.setUser(code.authorization.user);
+      }
+
+      return code;
+    });
+  }
+
+  public prepareSignIn() {
+    return this.apiManager.invokeApi('help.getNearestDc').then((nearestDcResult) => {
+      const dcs = new Set([1, 2, 3, 4, 5]);
+      dcs.delete(nearestDcResult.this_dc);
+
+      if(nearestDcResult.nearest_dc !== nearestDcResult.this_dc) {
+        dcs.delete(nearestDcResult.nearest_dc);
+        this.apiManager.getNetworkerVoid(nearestDcResult.nearest_dc);
+      }
+
+      const warmNextDc = async(): Promise<void> => {
+        const dcId = dcs.values().next().value as TrueDcId;
+        if(!dcId) return;
+        dcs.delete(dcId);
+
+        const accountData = await AccountController.get(this.getAccountNumber());
+        const key = accountData[`dc${dcId}_auth_key`];
+        if(key) return warmNextDc();
+
+        setTimeout(() => {
+          this.apiManager.getNetworkerVoid(dcId).finally(warmNextDc);
+        }, 3000);
+      };
+
+      void warmNextDc();
+      return nearestDcResult;
+    });
+  }
+
+  public getSuggestedLanguageCode() {
+    return Promise.resolve(this.apiManager.getConfig()).then((config) => config.suggested_lang_code);
   }
 
   public sendVerifyEmailCode(purpose: EmailVerifyPurpose, email: string) {

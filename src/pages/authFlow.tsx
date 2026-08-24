@@ -55,6 +55,8 @@ export type CardSpec = {
     : {name: K, payload: CardPayloadMap[K]};
 }[CardName];
 
+export type AuthNavigationListener = (spec: CardSpec) => void;
+
 export type AuthFlowContextValue = {
   /** Async-proxy managers from the worker — use for any MTProto call. */
   managers: typeof rootScope.managers;
@@ -87,6 +89,13 @@ const [currentCard, setCurrentCard] = (() => {
 
 export {currentCard};
 
+const authNavigationListeners = new Set<AuthNavigationListener>();
+
+export function subscribeAuthNavigation(listener: AuthNavigationListener): () => void {
+  authNavigationListeners.add(listener);
+  return () => authNavigationListeners.delete(listener);
+}
+
 /**
  * Imperative navigation entry-point. Callable from non-Solid code (passkey button,
  * legacy adapter shims, error handlers) — the `<AuthCardsHost>` reacts to the same
@@ -94,6 +103,7 @@ export {currentCard};
  */
 export function navigateAuth(spec: CardSpec): void {
   setCurrentCard(spec);
+  authNavigationListeners.forEach((listener) => listener(spec));
 }
 
 /**

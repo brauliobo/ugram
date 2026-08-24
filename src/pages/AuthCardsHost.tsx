@@ -33,7 +33,6 @@ if(import.meta.hot) import.meta.hot.accept();
 /* Lazy card slots — same chunk-splitting as the legacy dynamic imports */
 /* ------------------------------------------------------------------ */
 
-const SignInCard = lazy(() => import('@/pages/cards/SignInCard'));
 const AuthCodeCard = lazy(() => import('@/pages/cards/AuthCodeCard'));
 const PasswordCard = lazy(() => import('@/pages/cards/PasswordCard'));
 const SignUpCard = lazy(() => import('@/pages/cards/SignUpCard'));
@@ -195,9 +194,6 @@ export default function AuthCardsHost(): JSX.Element {
 function CardsTransition(): JSX.Element {
   const cardChild = children(() => (
     <Switch>
-      <Match when={matchCard('signIn')} keyed>
-        {(spec) => <SignInCard spec={spec} />}
-      </Match>
       <Match when={matchCard('authCode')} keyed>
         {(spec) => <AuthCodeCard spec={spec} />}
       </Match>
