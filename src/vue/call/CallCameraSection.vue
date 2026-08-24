@@ -1,5 +1,6 @@
 <script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useAppSettings from '@/vue/composables/useAppSettings';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import {createCallCameraSectionController, createCallCameraSectionState} from '@components/call/callCameraSectionController';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
@@ -11,10 +12,10 @@ const props = defineProps({
     applyDeviceToActiveCall: {type: null, required: false},
     showDevicePicker: {type: Function, required: false}
 });
-const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
-const state = reactive(createCallCameraSectionState(settingsAdapter.getSnapshot()));
+const state = reactive(createCallCameraSectionState(settings.value));
 const languageVersion = ref(0);
 const videoElement = ref();
 const controller = createCallCameraSectionController({
@@ -57,6 +58,7 @@ watch(() => state.previewStream, (stream) => {
     if(videoElement.value)
         videoElement.value.srcObject = stream || null;
 }, {immediate: true});
+watch(settings, (nextSettings) => controller.syncSettings(nextSettings));
 </script>
 
 <template lang="pug">

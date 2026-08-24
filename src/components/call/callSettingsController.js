@@ -36,7 +36,6 @@ export function createCallSettingsController(controllerOptions) {
         state.microphoneId = ((_b = settings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId) || '';
         state.noiseSuppression = (_d = (_c = settings.callDevices) === null || _c === void 0 ? void 0 : _c.noiseSuppression) !== null && _d !== void 0 ? _d : true;
     };
-    settingsAdapter.subscribe(({ settings }) => syncSettings(settings), lifecycle);
     if (options.mode === 'groupCall' && eventSource) {
         subscribeToRootScopeEvent('group_call_update', (call) => {
             var _a;
@@ -132,6 +131,7 @@ export function createCallSettingsController(controllerOptions) {
     return {
         start,
         refreshDevices,
+        syncSettings,
         getDeviceLabel: (kind, deviceId, defaultLabel) => getDeviceLabel(kind, deviceId, state.devices, defaultLabel),
         setDevice,
         clearDevice,

@@ -115,6 +115,16 @@ describe('call settings controller', () => {
         expect(state.microphoneId).toBe('mic-b');
         expect(options.instance.setInputAudioDeviceId).toHaveBeenCalledWith('mic-b');
         expect(adapter.getSnapshot().callDevices.microphoneId).toBe('mic-b');
+        controller.syncSettings({
+            callDevices: {
+                speakerId: 'speaker-b',
+                microphoneId: 'mic-c',
+                noiseSuppression: false
+            }
+        });
+        expect(state.speakerId).toBe('speaker-b');
+        expect(state.microphoneId).toBe('mic-c');
+        expect(state.noiseSuppression).toBe(false);
         controller.dispose();
         expect(devices.removeEventListener).toHaveBeenCalledOnce();
         expect(eventSource.removeEventListener).toHaveBeenCalledOnce();

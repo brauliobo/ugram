@@ -8,7 +8,8 @@
     });
 };
 import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useAppSettings from '@/vue/composables/useAppSettings';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
@@ -27,10 +28,10 @@ const props = defineProps({
     toggleGroupCallSettings: {type: Function, required: false},
     showDevicePicker: {type: Function, required: false}
 });
-const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
-const state = reactive(createCallSettingsState(props.options, settingsAdapter.getSnapshot()));
+const state = reactive(createCallSettingsState(props.options, settings.value));
 const languageVersion = ref(0);
 const microphoneMeterOptions = reactive({
     deviceId: state.microphoneId || undefined
@@ -139,6 +140,7 @@ onBeforeUnmount(() => controller.dispose());
 watch(() => state.microphoneId, (deviceId) => {
     microphoneMeterOptions.deviceId = deviceId || undefined;
 });
+watch(settings, (nextSettings) => controller.syncSettings(nextSettings));
 </script>
 
 <template lang="pug">

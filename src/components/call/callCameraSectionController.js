@@ -31,7 +31,7 @@ export function createCallCameraSectionController(controllerOptions) {
     let acquisition;
     let disposed = false;
     let started = false;
-    settingsAdapter.subscribe(({ settings }) => {
+    const syncSettings = (settings) => {
         var _a;
         if (disposed)
             return;
@@ -40,7 +40,7 @@ export function createCallCameraSectionController(controllerOptions) {
             return;
         state.cameraId = nextCameraId;
         void startPreview();
-    }, lifecycle);
+    };
     const refreshDevices = () => __awaiter(this, void 0, void 0, function* () {
         if (disposed || !(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.enumerateDevices))
             return;
@@ -122,6 +122,7 @@ export function createCallCameraSectionController(controllerOptions) {
     return {
         start,
         refreshDevices,
+        syncSettings,
         startPreview,
         stopPreview,
         setCamera,

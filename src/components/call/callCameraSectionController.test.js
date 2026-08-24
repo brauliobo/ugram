@@ -92,4 +92,29 @@ describe('call camera section controller', () => {
         controller.dispose();
         expect(second.dispose).toHaveBeenCalledOnce();
     }));
+    it('synchronizes an externally changed camera and restarts its preview', () => __awaiter(void 0, void 0, void 0, function* () {
+        const first = { promise: Promise.resolve({}), dispose: vi.fn() };
+        const second = { promise: Promise.resolve({}), dispose: vi.fn() };
+        const acquireStream = vi.fn()
+            .mockReturnValueOnce(first)
+            .mockReturnValueOnce(second);
+        const { adapter } = createSettingsAdapter();
+        const state = createCallCameraSectionState(adapter.getSnapshot());
+        const controller = createCallCameraSectionController({
+            state,
+            settingsAdapter: adapter,
+            mediaDevices: createMediaDevices(),
+            acquireStream,
+            getVideoConstraints: vi.fn((deviceId) => ({ deviceId })),
+            applyDeviceToActiveCall: vi.fn()
+        });
+        controller.start();
+        yield Promise.resolve();
+        controller.syncSettings({ callDevices: { cameraId: 'camera-external' } });
+        yield Promise.resolve();
+        expect(state.cameraId).toBe('camera-external');
+        expect(first.dispose).toHaveBeenCalledOnce();
+        expect(acquireStream).toHaveBeenCalledTimes(2);
+        controller.dispose();
+    }));
 });

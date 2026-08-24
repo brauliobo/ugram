@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createAppSettingsContract, createAppSettingsSnapshot} from '@lib/appSettingsContract';
@@ -23,6 +23,15 @@ function createEventSource() {
       return listeners.get(name)?.size || 0;
     }
   };
+}
+
+function readVueSources(directory = resolve('src/vue')) {
+  return readdirSync(directory, {withFileTypes: true}).flatMap((entry) => {
+    const path = resolve(directory, entry.name);
+    if(entry.isDirectory()) return readVueSources(path);
+    if(!/\.(?:js|vue)$/.test(entry.name)) return [];
+    return [{path, source: readFileSync(path, 'utf8')}];
+  });
 }
 
 describe('framework-neutral app settings contract', () => {
@@ -69,5 +78,21 @@ describe('framework-neutral app settings contract', () => {
     const boundarySource = adapterSource + composableSource + contractSource;
 
     expect(boundarySource).not.toMatch(/solid-js|@stores\/appSettings|unwrap\s*\(/);
+  });
+
+  it('requires Vue components to consume app settings through the lifecycle-safe composable', () => {
+    const productionConsumers = readVueSources().filter(({path, source}) =>
+      path.endsWith('.vue') && /settingsAdapter|useAppSettings/.test(source)
+    );
+
+    expect(productionConsumers.map(({path}) => path.replace(resolve('.') + '/', '')).sort()).toEqual([
+      'src/vue/call/CallCameraSection.vue',
+      'src/vue/call/CallSettingsPopup.vue',
+      'src/vue/settings/AppSettingsContractHarness.vue'
+    ]);
+    for(const {path, source} of productionConsumers) {
+      expect(source, path).toMatch(/useAppSettings/);
+      expect(source, path).not.toMatch(/createAppSettingsAdapter|settingsAdapter\.subscribe|@stores\/appSettings|solid-js(?:\/store)?/);
+    }
   });
 });
