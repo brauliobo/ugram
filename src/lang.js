@@ -2591,6 +2591,12 @@ const lang = {
     'StoryPinnedToPosts': 'Story posted to the channel page',
     'StoryUnpinnedFromPosts': 'Story removed from the channel page',
     'ProfileStories': 'Posts',
+    'Profile.DataCenter': 'Data center',
+    'Profile.DataCenterValue': 'DC %d',
+    'Profile.ItemsCount': {
+        'one_value': '%d item',
+        'other_value': '%d items'
+    },
     'BoostsLevel': 'Level %d',
     'BoostChannel': 'Boost Channel',
     'BoostGroup': 'Boost Group',

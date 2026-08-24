@@ -15,7 +15,7 @@ import {
 
 const USER_ID = 424242;
 
-function createDeterministicManagers(fullUser) {
+function createDeterministicManagers(fullUser, state) {
     return {
         apiManager: {
             getAccountNumber: () => Promise.resolve(1),
@@ -23,16 +23,30 @@ function createDeterministicManagers(fullUser) {
             getTimezonesList: () => Promise.resolve({timezones: []})
         },
         appNotificationsManager: {
-            isPeerLocalMuted: () => Promise.resolve(false)
+            isPeerLocalMuted: () => Promise.resolve(state.muted)
         },
         appPeersManager: {
-            getPeerPhoto: () => Promise.resolve()
+            getPeerPhoto: () => Promise.resolve(),
+            isContact: () => Promise.resolve(true)
         },
         appPhotosManager: {
             getUserPhotos: () => Promise.resolve({count: 0, photos: []})
         },
         appProfileManager: {
             getProfileByPeerId: () => Promise.resolve(fullUser)
+        },
+        appMessagesManager: {
+            getSearchCounters: () => Promise.resolve([
+                {count: 3},
+                {count: 2},
+                {count: 1},
+                {count: 1}
+            ]),
+            togglePeerMute: ({mute}) => {
+                state.muted = mute;
+                state.muteToggles++;
+                return Promise.resolve();
+            }
         },
         appStoriesManager: {
             getStealthMode: () => Promise.resolve({_: 'storiesStealthMode'}),
@@ -43,7 +57,14 @@ function createDeterministicManagers(fullUser) {
             })
         },
         appUsersManager: {
-            getApiUsers: () => Promise.resolve([])
+            getApiUsers: () => Promise.resolve([]),
+            toggleBlock: (peerId, blocked) => {
+                state.blockToggles.push({peerId, blocked});
+                return Promise.resolve();
+            }
+        },
+        rootScope: {
+            getPremium: () => Promise.resolve(false)
         }
     };
 }
@@ -67,14 +88,27 @@ export function mountConversationUserProfileE2E() {
         _: 'userFull',
         id: USER_ID,
         about: 'Deterministic profile rendered through the production profile surface.',
-        pFlags: {}
+        common_chats_count: 3,
+        pFlags: {
+            phone_calls_available: true,
+            stories_pinned_available: true
+        },
+        profile_photo: {dc_id: 4}
     };
 
+    const state = {
+        blockToggles: [],
+        conversationNavigations: 0,
+        muted: false,
+        muteToggles: 0
+    };
     const previousManagers = rootScope.managers;
     const previousPopupManagers = PopupElement.MANAGERS;
     const previousPeer = apiManagerProxy.mirrors.peers[peerId];
-    const managers = createDeterministicManagers(fullUser);
+    const previousMyId = rootScope.myId;
+    const managers = createDeterministicManagers(fullUser, state);
     rootScope.managers = PopupElement.MANAGERS = managers;
+    rootScope.myId = (777777).toPeerId();
     apiManagerProxy.mirrors.peers[peerId] = user;
     reconcilePeer(peerId, user);
 
@@ -100,7 +134,6 @@ export function mountConversationUserProfileE2E() {
     host.append(avatarContainer, chatListRow);
     document.body.append(host);
 
-    const state = {conversationNavigations: 0};
     const openConversation = () => {
         state.conversationNavigations++;
     };
@@ -121,7 +154,7 @@ export function mountConversationUserProfileE2E() {
         getState: () => ({...state}),
         openProfileDirectly: () => openDialogUserProfile(peerId),
         destroy: () => {
-            PopupElement.getPopups().forEach((popup) => popup.forceHide());
+            PopupElement.POPUPS.slice().forEach((popup) => popup.forceHide());
             avatarMiddleware.destroy();
             host.remove();
             reconcilePeer(peerId);
@@ -132,6 +165,7 @@ export function mountConversationUserProfileE2E() {
                 apiManagerProxy.mirrors.peers[peerId] = previousPeer;
             }
             rootScope.managers = previousManagers;
+            rootScope.myId = previousMyId;
             PopupElement.MANAGERS = previousPopupManagers;
             delete window.__conversationUserProfileE2E;
         }

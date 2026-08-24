@@ -43,7 +43,15 @@ test('uses the production sender avatar and profile dialog path on docked deskto
     await expect(popup).toHaveAttribute('aria-modal', 'true');
     await expect(popup.locator('.profile-content')).toBeVisible();
     await expect(popup).toContainText('Deterministic profile rendered through the production profile surface.');
-    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toEqual({
+    await expect(popup.getByTestId('profile-primary-actions')).toContainText('Message');
+    await expect(popup.getByTestId('profile-primary-actions')).toContainText('Mute');
+    await expect(popup.getByTestId('profile-primary-actions')).toContainText('Call');
+    await expect(popup.getByTestId('profile-primary-actions')).toContainText('More');
+    await expect(popup).toContainText('DC 4');
+    await expect(popup).toContainText('Posts');
+    await expect(popup).toContainText('7 items');
+    await expect(popup).toContainText('3 groups in common');
+    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toMatchObject({
         conversationNavigations: 0
     });
 
@@ -58,9 +66,38 @@ test('uses the production sender avatar and profile dialog path on docked deskto
 
     await page.getByTestId('chat-list-row').click();
     await expect(page.locator('.popup-user-profile.active')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toEqual({
+    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toMatchObject({
         conversationNavigations: 1
     });
+
+    await page.evaluate(() => window.__conversationUserProfileE2E.destroy());
+    expect(runtimeErrors).toEqual([]);
+});
+
+test('wires profile actions and tdesktop More menu to production managers', async({page, runtimeErrors}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await mountHarness(page);
+    await page.evaluate(() => window.__conversationUserProfileE2E.openProfileDirectly());
+
+    const popup = page.locator('.popup-user-profile.active');
+    await popup.getByRole('button', {name: 'Mute'}).click();
+    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toMatchObject({
+        muted: true,
+        muteToggles: 1
+    });
+    await expect(popup.getByRole('button', {name: 'Unmute'})).toBeVisible();
+
+    await popup.getByRole('button', {name: 'More'}).click();
+    const menu = page.locator('.btn-menu.active');
+    await expect(menu).toBeVisible();
+    for(const label of ['Edit', 'Share contact', 'Report', 'Block user']) {
+        await expect(menu.locator('.btn-menu-item').filter({hasText: label})).toBeVisible();
+    }
+    await menu.locator('.btn-menu-item').filter({hasText: 'Block user'}).click();
+    const confirmation = page.locator('.popup-confirmation.active');
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button').filter({hasText: 'Block user'}).click();
+    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState().blockToggles.length)).toBe(1);
 
     await page.evaluate(() => window.__conversationUserProfileE2E.destroy());
     expect(runtimeErrors).toEqual([]);
@@ -73,7 +110,7 @@ test('keeps sender-avatar navigation on mobile and floating tablet layouts', asy
 
     await avatar.click();
     await expect(page.locator('.popup-user-profile.active')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toEqual({
+    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toMatchObject({
         conversationNavigations: 1
     });
 
@@ -82,7 +119,7 @@ test('keeps sender-avatar navigation on mobile and floating tablet layouts', asy
     await avatar.focus();
     await page.keyboard.press('Space');
     await expect(page.locator('.popup-user-profile.active')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toEqual({
+    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toMatchObject({
         conversationNavigations: 2
     });
 

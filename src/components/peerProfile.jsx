@@ -154,10 +154,12 @@ const PeerProfile = (props) => {
     return (<PeerProfileContext.Provider value={value}>
       <div class={classNames('profile-content', value.hasSavedMusic && 'has-music', value.peerId === rootScope.myId && 'is-me')}>
         <PeerProfile.AutoAvatar />
+        {props.headerAddon === null || props.headerAddon === void 0 ? void 0 : props.headerAddon()}
         <div class="profile-content-delimiter"></div>
         <PeerProfile.UnofficialWarning />
         <PeerProfile.PersonalChannel />
         <PeerProfile.MainSection />
+        {props.contentAddon === null || props.contentAddon === void 0 ? void 0 : props.contentAddon()}
         <PeerProfile.BotMainApp />
         <PeerProfile.LinkedCommunity />
         <PeerProfile.BotVerification />

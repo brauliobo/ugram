@@ -25,8 +25,7 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { toastNew } from '@components/toast';
 import replaceContent from '@helpers/dom/replaceContent';
-import { showSharingPickerPopup } from '@components/popups/pickUser';
-import PopupPeer from '@components/popups/peer';
+import showShareContactPicker from '@components/profile/shareContact';
 import { AppEditContactTab } from '@components/solidJsTabs/tabs';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CALL_SUPPORTED from '@environment/callSupport';
@@ -52,7 +51,6 @@ import { ChatType } from './chatType';
 import { RtmpStartStreamPopup } from '@components/rtmp/adminPopup';
 import assumeType from '@helpers/assumeType';
 import PopupSendGift from '@components/popups/sendGift';
-import PaidMessagesInterceptor, { PAYMENT_REJECTED } from '@components/chat/paidMessagesInterceptor';
 import { openRemoveFeePopup } from '@components/chat/removeFee';
 import { createTopbarPlates } from '@components/chat/topbarPlates';
 import pause from '@helpers/schedulers/pause';
@@ -652,42 +650,10 @@ export default class ChatTopbar {
                 icon: 'forward',
                 text: 'ShareContact',
                 onClick: () => {
-                    const contactPeerId = this.peerId;
-                    showSharingPickerPopup({
-                        onSelect: (chosen) => __awaiter(this, void 0, void 0, function* () {
-                            const { peerId, monoforumThreadId } = chosen[0];
-                            const preparedPaymentResult = yield PaidMessagesInterceptor.prepareStarsForPayment({ messageCount: 1, peerId });
-                            if (preparedPaymentResult === PAYMENT_REJECTED)
-                                throw new Error();
-                            const send = () => {
-                                this.managers.appMessagesManager.sendContact({ peerId, contactPeerId, confirmedPaymentResult: preparedPaymentResult, monoforumThreadId });
-                                this.chat.appImManager.setInnerPeer({ peerId });
-                            };
-                            if (preparedPaymentResult)
-                                return void send();
-                            return new Promise((resolve, reject) => {
-                                PopupElement.createPopup(PopupPeer, '', {
-                                    titleLangKey: 'SendMessageTitle',
-                                    descriptionLangKey: 'SendContactToGroupText',
-                                    descriptionLangArgs: [new PeerTitle({ peerId, dialog: true }).element],
-                                    buttons: [{
-                                            langKey: 'Send',
-                                            callback: () => __awaiter(this, void 0, void 0, function* () {
-                                                resolve();
-                                                send();
-                                            })
-                                        }, {
-                                            langKey: 'Cancel',
-                                            callback: () => {
-                                                reject();
-                                            },
-                                            isCancel: true
-                                        }],
-                                    peerId,
-                                    overlayClosable: true
-                                }).show();
-                            });
-                        })
+                    showShareContactPicker({
+                        contactPeerId: this.peerId,
+                        managers: this.managers,
+                        appImManager: this.chat.appImManager
                     });
                 },
                 verify: () => __awaiter(this, void 0, void 0, function* () { return rootScope.myId !== this.peerId && this.peerId.isUser() && (yield this.managers.appPeersManager.isContact(this.peerId)) && !!(yield this.managers.appUsersManager.getUser(this.peerId.toUserId())).phone; })
