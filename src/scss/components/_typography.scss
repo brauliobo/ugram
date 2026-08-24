@@ -1,3 +1,44 @@
+:root {
+  // Semantic type scale. Rem units preserve browser zoom and accessibility
+  // settings while keeping compact controls and icon glyphs independent.
+  --type-size-2xs: .75rem;
+  --type-size-xs: .8125rem;
+  --type-size-sm: .875rem;
+  --type-size-md: 1rem;
+  --type-size-lg: 1.0625rem;
+  --type-size-xl: 1.125rem;
+  --type-size-2xl: 1.25rem;
+  --type-size-message: var(--type-size-lg);
+  --type-size-message-secondary: var(--type-size-sm);
+  --type-size-message-meta: var(--type-size-xs);
+  --type-size-message-service: .9375rem;
+  --type-size-folder-label: var(--type-size-xs);
+  --type-size-chat-title: var(--type-size-md);
+  --type-size-chat-subtitle: var(--type-size-sm);
+  --type-size-settings-label: var(--type-size-md);
+  --type-size-settings-caption: var(--type-size-sm);
+  --type-size-composer: var(--type-size-md);
+  --type-size-heading: var(--type-size-xl);
+  --type-leading-tight: 1.2;
+  --type-leading-snug: 1.35;
+  --type-leading-body: 1.4;
+  --type-leading-message: var(--type-leading-body);
+  --type-leading-meta: var(--type-leading-snug);
+  --type-weight-regular: 400;
+  --type-weight-medium: 500;
+
+  // Existing message primitives consume these aliases throughout the chat
+  // renderer. Keeping the aliases avoids duplicating typography decisions in
+  // media, forwarded-message, document, and service-message components.
+  --messages-text-size: var(--type-size-md);
+  --messages-line-height: var(--type-leading-message);
+  --messages-secondary-text-size: var(--type-size-message-secondary);
+  --messages-secondary-line-height: var(--type-leading-snug);
+  --messages-time-text-size: var(--type-size-message-meta);
+  --messages-service-text-size: var(--type-size-message-service);
+  --line-height: var(--type-leading-body);
+}
+
 a {
   text-decoration: none;
 }
@@ -8,7 +49,99 @@ html {
 }
 
 h1, h2, h3, h4, h5, h6 {
-	line-height: 1.3;
+  line-height: var(--type-leading-tight);
+}
+
+// Shared text surfaces. Icon-only controls intentionally remain outside this
+// layer so their glyph geometry is not coupled to readable text sizing.
+.row-title {
+  font-size: var(--type-size-chat-title);
+  line-height: var(--type-leading-snug);
+}
+
+.row-subtitle {
+  color: var(--secondary-text-color);
+  font-size: var(--type-size-chat-subtitle);
+  line-height: var(--type-leading-snug);
+}
+
+.row-midtitle {
+  font-size: var(--type-size-chat-subtitle);
+  line-height: var(--type-leading-snug);
+}
+
+.folders-sidebar__folder-item {
+  font-size: var(--type-size-folder-label);
+  line-height: var(--type-leading-meta);
+}
+
+.sidebar-header {
+  &__title {
+    font-size: var(--type-size-heading);
+    line-height: var(--type-leading-tight);
+  }
+
+  &__subtitle {
+    font-size: var(--type-size-chat-subtitle);
+    line-height: var(--type-leading-snug);
+  }
+}
+
+.sidebar-left-section {
+  &-name {
+    font-size: var(--type-size-settings-label);
+    line-height: var(--type-leading-snug);
+  }
+
+  &-caption {
+    font-size: var(--type-size-settings-caption);
+    line-height: var(--type-leading-snug);
+  }
+}
+
+.popup {
+  font-size: var(--type-size-md);
+
+  &-title {
+    font-size: var(--type-size-heading);
+    line-height: var(--type-leading-tight);
+  }
+}
+
+.chatlist-chat {
+  .dialog-title-details,
+  .dialog-recent-topics {
+    font-size: var(--type-size-chat-subtitle);
+    line-height: var(--type-leading-snug);
+  }
+}
+
+.bubble {
+  .message {
+    font-size: var(--type-size-message);
+    line-height: var(--type-leading-message);
+  }
+
+  .name,
+  .bubble-name-forwarded,
+  .forwarded-header,
+  .webpage {
+    font-size: var(--type-size-message-secondary);
+    line-height: var(--type-leading-snug);
+  }
+
+  .time,
+  .bubble-name-rank,
+  .bubble-name-boosts {
+    font-size: var(--type-size-message-meta);
+    line-height: var(--type-leading-meta);
+  }
+}
+
+.input-message-input,
+.simple-message-input-input {
+  font-size: var(--type-size-composer);
+  line-height: var(--type-leading-message);
 }
 
 // Text Styles

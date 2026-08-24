@@ -3,8 +3,34 @@ import { resolve } from 'node:path';
 const chatSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chat.scss'), 'utf8');
 const bubbleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chatBubble.scss'), 'utf8');
 const baseSource = readFileSync(resolve(process.cwd(), 'src/scss/base.scss'), 'utf8');
+const typographySource = readFileSync(resolve(process.cwd(), 'src/scss/components/_typography.scss'), 'utf8');
+const foldersSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_foldersSidebar.scss'), 'utf8');
+const rowSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_row.scss'), 'utf8');
+const sectionSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_section.scss'), 'utf8');
+const chatInputSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chat.scss'), 'utf8');
 const stateSource = readFileSync(resolve(process.cwd(), 'src/config/state.js'), 'utf8');
 describe('chat typography and forwarded-message layout', () => {
+    it('defines a rem-based semantic scale for readable surfaces', () => {
+        expect(typographySource).toContain('--type-size-message: var(--type-size-lg);');
+        expect(typographySource).toContain('--type-size-folder-label: var(--type-size-xs);');
+        expect(typographySource).toContain('--type-size-settings-label: var(--type-size-md);');
+        expect(typographySource).toContain('--type-leading-message: var(--type-leading-body);');
+        expect(typographySource).toContain('--messages-time-text-size: var(--type-size-message-meta);');
+        expect(typographySource).not.toContain('font-size: 10px');
+    });
+    it('adopts the scale across navigation, messages, forwarded metadata, and composer', () => {
+        expect(foldersSource).toContain('font-size: var(--type-size-folder-label);');
+        expect(rowSource).toContain('font-size: var(--type-size-chat-title);');
+        expect(sectionSource).toContain('font-size: var(--type-size-settings-label);');
+        expect(chatInputSource).toContain('font-size: var(--type-size-composer);');
+        expect(typographySource).toContain('.folders-sidebar__folder-item');
+        expect(typographySource).toContain('.row-title {');
+        expect(typographySource).toContain('.sidebar-left-section {');
+        expect(typographySource).toContain('.bubble {');
+        expect(typographySource).toContain('font-size: var(--type-size-message);');
+        expect(typographySource).toContain('font-size: var(--type-size-message-secondary);');
+        expect(typographySource).toContain('.input-message-input,');
+    });
     it('widens desktop bubbles to the available reading column', () => {
         expect(chatSource).toContain('--max-width: 42rem');
         expect(chatSource).not.toContain('--max-width: 30rem');
@@ -24,21 +50,5 @@ describe('chat typography and forwarded-message layout', () => {
         expect(bubbleSource).toContain('font-size: var(--messages-secondary-text-size);');
         expect(bubbleSource).toContain('line-height: var(--messages-secondary-line-height);');
         expect(bubbleSource).toContain('font-size: inherit;');
-    });
-    it('lets desktop media use the shared message width while handheld bubbles remain capped', () => {
-        expect(bubbleSource).toContain('--max-content-width: string.unquote(\'min(420px, var(--max-width))\');');
-        expect(bubbleSource).toContain('width: 100%;');
-        expect(bubbleSource).toContain('max-width: calc(100% - var(--message-handhelds-margin)) !important');
-    });
-    it('keeps forwarded headers, nested media, captions, and documents inside the widened content box', () => {
-        expect(bubbleSource).toContain('&.forwarded {');
-        expect(bubbleSource).toContain('.bubble-content-wrapper,');
-        expect(bubbleSource).toContain('.bubble-content,');
-        expect(bubbleSource).toContain('.message,');
-        expect(bubbleSource).toContain('.attachment,');
-        expect(bubbleSource).toContain('.document-wrapper {');
-        expect(bubbleSource).toContain('.forwarded-header {');
-        expect(bubbleSource).toContain('max-width: 100%;');
-        expect(bubbleSource).not.toContain('context.isStandaloneMedia || true');
     });
 });

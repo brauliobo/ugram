@@ -28,8 +28,8 @@
       flex: 1 1 auto;
 
       .sidebar-header__title {
-        font-size: var(--font-size-16);
-        line-height: var(--line-height-16);
+        font-size: var(--type-size-chat-title);
+        line-height: var(--type-leading-snug);
         // margin-bottom: .125rem;
       }
     }
@@ -44,14 +44,15 @@
       flex: 1;
       font-weight: var(--font-weight-bold);
       padding-inline-start: 1.5rem;
-      font-size: 1.25rem;
+      font-size: var(--type-size-heading);
+      line-height: var(--type-leading-tight);
       color: var(--primary-text-color);
     }
 
     &__subtitle {
       color: var(--secondary-text-color);
-      font-size: var(--font-size-14);
-      line-height: 20px;
+      font-size: var(--type-size-chat-subtitle);
+      line-height: var(--type-leading-snug);
       padding-inline-start: 1.5rem;
 
       .transition {

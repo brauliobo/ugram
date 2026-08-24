@@ -287,8 +287,8 @@ ul.chatlist {
         overflow: hidden;
         white-space: nowrap;
         color: var(--secondary-text-color);
-        font-size: var(--font-size-14);
-        line-height: 20px;
+        font-size: var(--type-size-chat-subtitle);
+        line-height: var(--type-leading-snug);
       }
 
       .dialog-recent-topic {
@@ -517,7 +517,7 @@ ul.chatlist {
 .dialog {
   &-title {
     &-details {
-      font-size: .75rem;
+      font-size: var(--type-size-message-meta);
       padding: 1px 0px 0px 0px;
       flex: 0 0 auto;
       margin-inline-start: .5rem !important;
