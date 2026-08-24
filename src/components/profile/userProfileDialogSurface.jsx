@@ -23,6 +23,10 @@ import {
   getUserProfileDialogEntries,
   ProfileDialogSection
 } from './userProfileDialogModel';
+import {
+  createUserProfileDialogController,
+  getUserProfileDialogMoreActions
+} from './userProfileDialogController';
 import styles from './userProfileDialogSurface.module.scss';
 
 const MEDIA_COUNTER_FILTERS = [{_: 'inputMessagesFilterPhotoVideo'}, {
@@ -41,7 +45,6 @@ function openEditContact(peerId, close) {
 }
 
 async function openProfileSection(peerId, section, close) {
-  close();
   const tab = appSidebarRight.createSharedMediaTab();
   tab.isFirst = true;
   tab.setPeer(peerId);
@@ -50,6 +53,38 @@ async function openProfileSection(peerId, section, close) {
   tab.setSearchTab(section);
   await tab.open();
   appSidebarRight.toggleSidebar(true);
+}
+
+function createProductionController(peerId, close) {
+  return createUserProfileDialogController({
+    peerId,
+    close,
+    actions: {
+      addContact: () => openEditContact(peerId, () => undefined),
+      block: async() => {
+        await confirmationPopup({
+          peerId,
+          titleLangKey: 'BlockUser',
+          descriptionLangKey: 'AreYouSureBlockContact2',
+          descriptionLangArgs: [new PeerTitle({peerId}).element],
+          button: {langKey: 'BlockUser', isDanger: true}
+        });
+        await rootScope.managers.appUsersManager.toggleBlock(peerId, true);
+        toastNew({langPackKey: 'UserBlocked'});
+      },
+      call: () => appImManager.callUser(peerId.toUserId(), 'voice'),
+      edit: () => openEditContact(peerId, () => undefined),
+      message: () => appImManager.setInnerPeer({peerId}),
+      openSection: (_peerId, section) => openProfileSection(peerId, section, () => undefined),
+      report: () => showPeerReport(peerId),
+      share: () => showShareContactPicker({contactPeerId: peerId, managers: rootScope.managers, appImManager}),
+      toggleMute: (_peerId, mute) => rootScope.managers.appMessagesManager.togglePeerMute({peerId, mute}),
+      unblock: async() => {
+        await rootScope.managers.appUsersManager.toggleBlock(peerId, false);
+        toastNew({langPackKey: 'UserUnblocked'});
+      }
+    }
+  });
 }
 
 function ProfileActionButton(props) {
@@ -63,7 +98,7 @@ export function UserProfileDialogActions(props) {
   const peer = usePeer(props.peerId);
   const fullPeer = useFullPeer(props.peerId);
   const listenerSetter = new ListenerSetter();
-  const [isContact, {refetch: refetchContact}] = createResource(() => {
+  const [isContact, {refetch: refetchContact}] = createResource(() => props.peerId, () => {
     return rootScope.managers.appPeersManager.isContact(props.peerId);
   });
   const [muted, {refetch: refetchMuted}] = createResource(() => {
@@ -79,67 +114,17 @@ export function UserProfileDialogActions(props) {
     fullUser: fullPeer(),
     isContact: isContact()
   }));
-
-  const openConversation = () => {
-    appImManager.setInnerPeer({peerId: props.peerId});
-    props.close();
-  };
+  const controller = props.controller || createProductionController(props.peerId, props.close);
   const toggleMute = async() => {
-    await rootScope.managers.appMessagesManager.togglePeerMute({
-      peerId: props.peerId,
-      mute: !muted()
-    });
+    await controller.toggleMute(!muted());
     refetchMuted();
   };
-  const toggleBlock = async(block) => {
-    if(block) {
-      await confirmationPopup({
-        peerId: props.peerId,
-        titleLangKey: 'BlockUser',
-        descriptionLangKey: 'AreYouSureBlockContact2',
-        descriptionLangArgs: [new PeerTitle({peerId: props.peerId}).element],
-        button: {langKey: 'BlockUser', isDanger: true}
-      });
-    }
-    await rootScope.managers.appUsersManager.toggleBlock(props.peerId, block);
-    toastNew({langPackKey: block ? 'UserBlocked' : 'UserUnblocked'});
-  };
-  const moreButtons = [{
-    icon: 'adduser',
-    text: 'AddContact',
-    onClick: () => openEditContact(props.peerId, props.close),
-    verify: () => capabilities().addContact
-  }, {
-    icon: 'edit',
-    text: 'Edit',
-    onClick: () => openEditContact(props.peerId, props.close),
-    verify: () => capabilities().editContact
-  }, {
-    icon: 'forward',
-    text: 'ShareContact',
-    onClick: () => showShareContactPicker({
-      contactPeerId: props.peerId,
-      managers: rootScope.managers,
-      appImManager
-    }),
-    verify: () => capabilities().shareContact
-  }, {
-    icon: 'flag',
-    text: 'ReportChat',
-    onClick: () => showPeerReport(props.peerId),
-    verify: () => capabilities().report
-  }, {
-    icon: 'lock',
-    text: 'BlockUser',
-    danger: true,
-    onClick: () => toggleBlock(true),
-    verify: () => capabilities().block
-  }, {
-    icon: 'lockoff',
-    text: 'Unblock',
-    onClick: () => toggleBlock(false),
-    verify: () => capabilities().unblock
-  }];
+  const moreButtons = getUserProfileDialogMoreActions().map((item) => ({
+    icon: item.icon,
+    text: item.text,
+    onClick: () => controller[item.action](),
+    verify: () => capabilities()[item.capability]
+  }));
   let moreButton;
   onMount(() => {
     ButtonMenuToggle({
@@ -153,13 +138,10 @@ export function UserProfileDialogActions(props) {
   subscribeOn(rootScope)('contacts_update', refetchContact);
 
   return (<div class={styles.actions} data-testid="profile-primary-actions">
-    <ProfileActionButton icon="message" label={i18n('Message')} onClick={openConversation} disabled={!capabilities().message}/>
+    <ProfileActionButton icon="message" label={i18n('Message')} onClick={controller.message} disabled={!capabilities().message}/>
     <ProfileActionButton icon={muted() ? 'unmute' : 'mute'} label={i18n(muted() ? 'ChatList.Context.Unmute' : 'ChatList.Context.Mute')} onClick={toggleMute}/>
     <Show when={capabilities().call} fallback={<ProfileActionButton icon="phone" label={i18n('Call')} disabled/>}>
-      <ProfileActionButton icon="phone" label={i18n('Call')} onClick={() => {
-        appImManager.callUser(props.peerId.toUserId(), 'voice');
-        props.close();
-      }}/>
+      <ProfileActionButton icon="phone" label={i18n('Call')} onClick={controller.call}/>
     </Show>
     <ProfileActionButton ref={(element) => moreButton = element} icon="more" label={i18n('More')}/>
   </div>);
@@ -181,6 +163,18 @@ export function UserProfileDialogSections(props) {
   }));
   const entry = (section) => entries().find((item) => item.section === section);
   const dataCenter = createMemo(() => getUserProfileDataCenter(peer, fullPeer()));
+  const [isContact] = createResource(
+    () => props.peerId,
+    () => rootScope.managers.appPeersManager.isContact(props.peerId)
+  );
+  const capabilities = createMemo(() => getUserProfileDialogCapabilities({
+    peerId: props.peerId,
+    myId: rootScope.myId,
+    user: peer,
+    fullUser: fullPeer(),
+    isContact: isContact()
+  }));
+  const controller = props.controller || createProductionController(props.peerId, props.close);
 
   return (<>
     <Show when={fullPeer()} fallback={<div class={styles.loading} data-testid="profile-sections-loading">
@@ -197,8 +191,14 @@ export function UserProfileDialogSections(props) {
         </Section>
       </Show>
       <Section noDelimiter>
+        <Show when={capabilities().addContact}>
+          <Row class={styles.dedicatedAction} clickable={controller.addContact} tabIndex={0} aria-label={i18n('AddContact').textContent}>
+            <Row.Icon icon="adduser"/>
+            <Row.Title>{i18n('AddContact')}</Row.Title>
+          </Row>
+        </Show>
         <Show when={entry(ProfileDialogSection.posts)?.visible}>
-          <Row class={styles.sectionRow} clickable={() => openProfileSection(props.peerId, ProfileDialogSection.posts, props.close)} tabIndex={0}>
+          <Row class={styles.sectionRow} clickable={() => controller.openSection(ProfileDialogSection.posts)} tabIndex={0} aria-label={i18n('ProfileStories').textContent}>
             <Row.Icon icon="story"/>
             <Row.Title>{i18n('ProfileStories')}</Row.Title>
             <Row.Subtitle>{entry(ProfileDialogSection.posts).count}</Row.Subtitle>
@@ -206,7 +206,7 @@ export function UserProfileDialogSections(props) {
           </Row>
         </Show>
         <Show when={entry(ProfileDialogSection.sharedMedia)?.visible}>
-          <Row class={styles.sectionRow} clickable={() => openProfileSection(props.peerId, ProfileDialogSection.sharedMedia, props.close)} tabIndex={0}>
+          <Row class={styles.sectionRow} clickable={() => controller.openSection(ProfileDialogSection.sharedMedia)} tabIndex={0} aria-label={i18n('PeerInfo.SharedMedia').textContent}>
             <Row.Icon icon="image"/>
             <Row.Title>{i18n('PeerInfo.SharedMedia')}</Row.Title>
             <Row.Subtitle>{i18n('Profile.ItemsCount', [entry(ProfileDialogSection.sharedMedia).count])}</Row.Subtitle>
@@ -214,13 +214,21 @@ export function UserProfileDialogSections(props) {
           </Row>
         </Show>
         <Show when={entry(ProfileDialogSection.commonGroups)?.visible}>
-          <Row class={styles.sectionRow} clickable={() => openProfileSection(props.peerId, ProfileDialogSection.commonGroups, props.close)} tabIndex={0}>
+          <Row class={styles.sectionRow} clickable={() => controller.openSection(ProfileDialogSection.commonGroups)} tabIndex={0} aria-label={i18n('CommonGroups', [entry(ProfileDialogSection.commonGroups).count]).textContent}>
             <Row.Icon icon="group"/>
             <Row.Title>{i18n('CommonGroups', [entry(ProfileDialogSection.commonGroups).count])}</Row.Title>
             <Row.RightContent><IconTsx icon="next"/></Row.RightContent>
           </Row>
         </Show>
       </Section>
+      <Show when={capabilities().block || capabilities().unblock}>
+        <Section noDelimiter>
+          <Row class={styles.dangerAction} clickable={capabilities().block ? controller.block : controller.unblock} tabIndex={0} aria-label={i18n(capabilities().block ? 'BlockUser' : 'Unblock').textContent}>
+            <Row.Icon icon={capabilities().block ? 'lock' : 'lockoff'}/>
+            <Row.Title>{i18n(capabilities().block ? 'BlockUser' : 'Unblock')}</Row.Title>
+          </Row>
+        </Section>
+      </Show>
     </Show>
   </>);
 }

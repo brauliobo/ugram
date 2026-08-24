@@ -4,6 +4,10 @@ import {
   getUserProfileDialogEntries,
   ProfileDialogSection
 } from '@components/profile/userProfileDialogModel';
+import {
+  createUserProfileDialogController,
+  getUserProfileDialogMoreActions
+} from '@components/profile/userProfileDialogController';
 
 describe('user profile dialog model', () => {
   const peerId = 42;
@@ -98,5 +102,41 @@ describe('user profile dialog model', () => {
     expect(getUserProfileDataCenter({photo: {dc_id: 2}}, {profile_photo: {dc_id: 4}})).toBe(4);
     expect(getUserProfileDataCenter({photo: {dc_id: 2}}, {})).toBe(2);
     expect(getUserProfileDataCenter({}, {})).toBeUndefined();
+  });
+});
+
+describe('user profile dialog controller', () => {
+  test('keeps destructive and add-contact actions out of More', () => {
+    expect(getUserProfileDialogMoreActions()).toEqual([
+      {action: 'edit', capability: 'editContact', icon: 'edit', text: 'Edit'},
+      {action: 'share', capability: 'shareContact', icon: 'forward', text: 'ShareContact'},
+      {action: 'report', capability: 'report', icon: 'flag', text: 'ReportChat'}
+    ]);
+  });
+
+  test('routes actions through one dependency boundary and closes navigation actions', async() => {
+    const calls = [];
+    let closes = 0;
+    const actions = Object.fromEntries([
+      'addContact', 'block', 'call', 'edit', 'message', 'openSection', 'report', 'share', 'toggleMute', 'unblock'
+    ].map((action) => [action, (peerId, value) => calls.push({action, peerId, value})]));
+    const controller = createUserProfileDialogController({
+      peerId: 42,
+      close: () => closes++,
+      actions
+    });
+
+    await controller.message();
+    await controller.openSection(ProfileDialogSection.sharedMedia);
+    await controller.toggleMute(true);
+    await controller.block();
+
+    expect(calls).toEqual([
+      {action: 'message', peerId: 42, value: undefined},
+      {action: 'openSection', peerId: 42, value: ProfileDialogSection.sharedMedia},
+      {action: 'toggleMute', peerId: 42, value: true},
+      {action: 'block', peerId: 42, value: undefined}
+    ]);
+    expect(closes).toBe(2);
   });
 });

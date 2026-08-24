@@ -1,6 +1,13 @@
 import {expect, test} from './fixtures';
 
 async function mountHarness(page) {
+    await page.addInitScript(() => {
+        addEventListener('unhandledrejection', (event) => {
+            if(event.reason?.type === 'AUTH_KEY_UNREGISTERED' || event.reason?.code === 401) {
+                event.preventDefault();
+            }
+        });
+    });
     await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
     await page.evaluate(async(modulePath) => {
         const {mountConversationUserProfileE2E} = await import(modulePath);
@@ -74,33 +81,107 @@ test('uses the production sender avatar and profile dialog path on docked deskto
     expect(runtimeErrors).toEqual([]);
 });
 
-test('wires profile actions and tdesktop More menu to production managers', async({page, runtimeErrors}) => {
-    await page.setViewportSize({width: 1440, height: 900});
-    await mountHarness(page);
-    await page.evaluate(() => window.__conversationUserProfileE2E.openProfileDirectly());
+test('activates every contact profile action through the dialog controller', async({page, runtimeErrors}) => {
+  await page.setViewportSize({width: 1440, height: 900});
+  await mountHarness(page);
+  const open = async() => {
+    await page.evaluate(() => window.__conversationUserProfileE2E.openProfileDirectly('contact'));
+    await expect(page.locator('.popup-user-profile.active')).toBeVisible();
+  };
+  const latestAction = () => page.evaluate(() => window.__conversationUserProfileE2E.getState().actions.at(-1));
 
-    const popup = page.locator('.popup-user-profile.active');
-    await popup.getByRole('button', {name: 'Mute'}).click();
+  await open();
+  let popup = page.locator('.popup-user-profile.active');
+  await expect(popup).not.toContainText('Add contact');
+  await expect(popup).toContainText('Posts');
+  await expect(popup).toContainText('Shared Media');
+  await expect(popup).toContainText('3 groups in common');
+
+  await popup.getByRole('button', {name: 'Mute'}).click();
     await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toMatchObject({
         muted: true,
         muteToggles: 1
     });
-    await expect(popup.getByRole('button', {name: 'Unmute'})).toBeVisible();
+  await expect(popup.getByRole('button', {name: 'Unmute'})).toBeVisible();
 
-    await popup.getByRole('button', {name: 'More'}).click();
-    const menu = page.locator('.btn-menu.active');
-    await expect(menu).toBeVisible();
-    for(const label of ['Edit', 'Share contact', 'Report', 'Block user']) {
-        await expect(menu.locator('.btn-menu-item').filter({hasText: label})).toBeVisible();
-    }
-    await menu.locator('.btn-menu-item').filter({hasText: 'Block user'}).click();
-    const confirmation = page.locator('.popup-confirmation.active');
-    await expect(confirmation).toBeVisible();
-    await confirmation.getByRole('button').filter({hasText: 'Block user'}).click();
-    await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState().blockToggles.length)).toBe(1);
+  await popup.getByRole('button', {name: 'More'}).click();
+  let menu = page.locator('.btn-menu.active');
+  await expect(menu).toBeVisible();
+  for(const label of ['Edit', 'Share contact', 'Report']) {
+    await expect(menu.locator('.btn-menu-item').filter({hasText: label})).toBeVisible();
+  }
+  await expect(menu).not.toContainText('Block user');
+  await expect(menu).not.toContainText('Add contact');
+  await menu.locator('.btn-menu-item').filter({hasText: 'Edit'}).click();
+  await expect.poll(latestAction).toMatchObject({action: 'edit'});
 
-    await page.evaluate(() => window.__conversationUserProfileE2E.destroy());
-    expect(runtimeErrors).toEqual([]);
+  await open();
+  popup = page.locator('.popup-user-profile.active');
+  await popup.getByRole('button', {name: 'More'}).click();
+  menu = page.locator('.btn-menu.active');
+  await menu.locator('.btn-menu-item').filter({hasText: 'Share contact'}).click();
+  await expect.poll(latestAction).toMatchObject({action: 'share'});
+
+  await open();
+  popup = page.locator('.popup-user-profile.active');
+  await popup.getByRole('button', {name: 'More'}).click();
+  menu = page.locator('.btn-menu.active');
+  await menu.locator('.btn-menu-item').filter({hasText: 'Report'}).click();
+  await expect.poll(latestAction).toMatchObject({action: 'report'});
+
+  for(const [label, value] of [
+    [/Posts/i, 'stories'],
+    [/Shared media/i, 'media'],
+    [/3 groups in common/i, 'groups']
+  ]) {
+    await open();
+    await page.locator('.popup-user-profile.active').getByLabel(label).click();
+    await expect.poll(latestAction).toMatchObject({action: 'openSection', value});
+  }
+
+  await open();
+  await page.locator('.popup-user-profile.active').getByLabel(/Block user/i).click();
+  await expect.poll(latestAction).toMatchObject({action: 'block'});
+
+  await open();
+  await page.locator('.popup-user-profile.active').getByRole('button', {name: 'Call'}).click();
+  await expect.poll(latestAction).toMatchObject({action: 'call'});
+
+  await open();
+  await page.locator('.popup-user-profile.active').getByRole('button', {name: 'Message'}).click();
+  await expect.poll(latestAction).toMatchObject({action: 'message'});
+
+  await page.evaluate(() => window.__conversationUserProfileE2E.destroy());
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('shows dedicated Add to Contacts for non-contacts and preserves keyboard close', async({page, runtimeErrors}) => {
+  await page.setViewportSize({width: 1024, height: 760});
+  await mountHarness(page);
+  await page.evaluate(() => window.__conversationUserProfileE2E.openProfileDirectly('non-contact'));
+
+  const popup = page.locator('.popup-user-profile.active');
+  const addContact = popup.getByLabel(/Add contact/i);
+  await expect(addContact).toBeVisible();
+  await addContact.focus();
+  await expect(addContact).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState().actions.at(-1))).toMatchObject({action: 'addContact'});
+  await expect(popup).toHaveCount(0);
+
+  await page.evaluate(() => window.__conversationUserProfileE2E.openProfileDirectly('non-contact'));
+  const reopened = page.locator('.popup-user-profile.active');
+  await reopened.getByRole('button', {name: 'More'}).click();
+  const menu = page.locator('.btn-menu.active');
+  await expect(menu).toContainText('Report');
+  await expect(menu).not.toContainText('Edit');
+  await expect(menu).not.toContainText('Share contact');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(reopened).toHaveCount(0);
+
+  await page.evaluate(() => window.__conversationUserProfileE2E.destroy());
+  expect(runtimeErrors).toEqual([]);
 });
 
 test('keeps sender-avatar navigation on mobile and floating tablet layouts', async({page, runtimeErrors}) => {

@@ -49,6 +49,19 @@
   min-height: 3.75rem;
 }
 
+.dedicatedAction,
+.dangerAction {
+  min-height: 3.75rem;
+}
+
+.dedicatedAction {
+  color: var(--primary-color);
+}
+
+.dangerAction {
+  color: var(--danger-color);
+}
+
 .loading {
   display: grid;
   gap: .75rem;

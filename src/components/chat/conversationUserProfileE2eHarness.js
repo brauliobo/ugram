@@ -12,6 +12,7 @@ import {
     getConversationUserProfilePresentation,
     routeConversationSenderAvatarTarget
 } from '@components/chat/userProfileRouting';
+import {createUserProfileDialogController} from '@components/profile/userProfileDialogController';
 
 const USER_ID = 424242;
 
@@ -27,7 +28,7 @@ function createDeterministicManagers(fullUser, state) {
         },
         appPeersManager: {
             getPeerPhoto: () => Promise.resolve(),
-            isContact: () => Promise.resolve(true)
+            isContact: () => state.isContact
         },
         appPhotosManager: {
             getUserPhotos: () => Promise.resolve({count: 0, photos: []})
@@ -72,6 +73,8 @@ function createDeterministicManagers(fullUser, state) {
 export function mountConversationUserProfileE2E() {
     const host = document.createElement('main');
     host.className = 'conversation-user-profile-e2e-host';
+    document.body.classList.add('animation-level-0');
+    document.body.style.setProperty('--ripple-duration', '0s');
 
     const peerId = USER_ID.toPeerId();
     const user = {
@@ -97,8 +100,10 @@ export function mountConversationUserProfileE2E() {
     };
 
     const state = {
+        actions: [],
         blockToggles: [],
         conversationNavigations: 0,
+        isContact: true,
         muted: false,
         muteToggles: 0
     };
@@ -137,6 +142,36 @@ export function mountConversationUserProfileE2E() {
     const openConversation = () => {
         state.conversationNavigations++;
     };
+    const closeProfile = () => {
+        PopupElement.POPUPS.find((popup) => popup.container.classList.contains('popup-user-profile'))?.hide();
+    };
+    const recordAction = (action) => (_peerId, value) => {
+        state.actions.push({action, value});
+        if(action === 'message') {
+            state.conversationNavigations++;
+        }
+        if(action === 'toggleMute') {
+            state.muted = value;
+            state.muteToggles++;
+        }
+        return Promise.resolve();
+    };
+    const profileController = createUserProfileDialogController({
+        peerId,
+        close: closeProfile,
+        actions: {
+            addContact: recordAction('addContact'),
+            block: recordAction('block'),
+            call: recordAction('call'),
+            edit: recordAction('edit'),
+            message: recordAction('message'),
+            openSection: recordAction('openSection'),
+            report: recordAction('report'),
+            share: recordAction('share'),
+            toggleMute: recordAction('toggleMute'),
+            unblock: recordAction('unblock')
+        }
+    });
     const routeAvatar = (target) => routeConversationSenderAvatarTarget({
         target,
         presentation: getConversationUserProfilePresentation(mediaSizes.activeScreen),
@@ -152,11 +187,16 @@ export function mountConversationUserProfileE2E() {
 
     window.__conversationUserProfileE2E = {
         getState: () => ({...state}),
-        openProfileDirectly: () => openDialogUserProfile(peerId),
+        openProfileDirectly: (mode = 'contact') => {
+            state.isContact = mode === 'contact';
+            openDialogUserProfile(peerId, {controller: profileController});
+        },
         destroy: () => {
             PopupElement.POPUPS.slice().forEach((popup) => popup.forceHide());
             avatarMiddleware.destroy();
             host.remove();
+            document.body.classList.remove('animation-level-0');
+            document.body.style.removeProperty('--ripple-duration');
             reconcilePeer(peerId);
             if(previousPeer === undefined) {
                 delete apiManagerProxy.mirrors.peers[peerId];
