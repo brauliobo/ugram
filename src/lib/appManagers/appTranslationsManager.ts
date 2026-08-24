@@ -140,6 +140,19 @@ export default class AppTranslationsManager extends AppManager {
   } | {
     text: TextWithEntities
   }) & {lang: string, onlyCache?: boolean}): MaybeDeferredPromise<TextWithEntities> {
+    if(this.appUgramManager.usesLocalTranslation()) {
+      if('text' in options) {
+        return options.text;
+      }
+
+      const message = this.appMessagesManager.getMessageByPeer(options.peerId, options.mid);
+      return {
+        _: 'textWithEntities',
+        text: message?._ === 'message' ? message.message : '',
+        entities: message?._ === 'message' ? message.entities || [] : []
+      };
+    }
+
     this.translateTextBatch[options.lang] ??= {text: new Map(), messages: new Map(), messagesPromises: new Map()};
     const batch = this.translateTextBatch[options.lang];
     const isMessage = 'peerId' in options;

@@ -9,6 +9,8 @@ import ChatRecording from '@components/chat/recording/chatRecording';
 import {ButtonMenuItemOptions, ButtonMenuItemOptionsVerifiable, ButtonMenuSync} from '@components/buttonMenu';
 import emoticonsDropdown, {EmoticonsDropdown} from '@components/emoticonsDropdown';
 import showForwardPopup from '@components/popups/forward';
+import {appSettings} from '@stores/appSettings';
+import {getForwardFlags} from '@/ugram/features/messageTools';
 import PopupNewMedia, {getCurrentNewMediaPopup} from '@components/popups/newMedia';
 import {toast, toastNew} from '@components/toast';
 import {MessageEntity, DraftMessage, WebPage, Message, UserFull, AttachMenuPeerType, BotMenuButton, MessageMedia, InputReplyTo, Chat as MTChat, User, ChatFull, Dialog, PhotoSize, Photo, Document, TextWithEntities, GlobalPrivacySettings} from '@layer';
@@ -4744,6 +4746,13 @@ export default class ChatInput {
       });
 
       const {forwardElements} = this;
+      const ugramForward = getForwardFlags(appSettings.ugram?.messageTools.forwardMode);
+      if(ugramForward.dropCaptions) {
+        forwardElements.hideCaption.checkboxField.setValueSilently(true);
+      }
+      if(ugramForward.dropAuthor && this.forwardWasDroppingAuthor === undefined) {
+        forwardElements.hideSender.checkboxField.setValueSilently(true);
+      }
       const form = findUpTag(forwardElements.showCaption.checkboxField.label, 'FORM');
       form.classList.toggle('hide', !messagesWithCaptionsLength);
       const hideCaption = forwardElements.hideCaption.checkboxField.checked;
