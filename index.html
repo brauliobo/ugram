@@ -83,16 +83,6 @@
         </linearGradient>
       </defs>
     </svg>
-    <div id="ugram-window-titlebar" hidden>
-      <div class="ugram-window-titlebar__drag-region" data-ugram-window-drag-region>
-        <div class="ugram-window-titlebar__controls" role="group" aria-label="Window controls">
-          <button type="button" class="ugram-window-titlebar__control ugram-window-titlebar__control--minimize" data-ugram-window-action="minimize" aria-label="Minimize"></button>
-          <button type="button" class="ugram-window-titlebar__control ugram-window-titlebar__control--maximize" data-ugram-window-action="maximize" aria-label="Zoom"></button>
-          <button type="button" class="ugram-window-titlebar__control ugram-window-titlebar__control--close" data-ugram-window-action="close" aria-label="Close"></button>
-        </div>
-        <div class="ugram-window-titlebar__title">Ugram</div>
-      </div>
-    </div>
     <div class="sidebar-left-overlay"></div>
     <div class="whole page-chats" style="display: none;" id="page-chats">
       <div id="main-columns" class="tabs-container" data-animation="navigation">
@@ -103,6 +93,12 @@
                 <div class="sidebar-header__btn-container left-sidebar-burger">
                   <div class="animated-menu-icon"></div>
                   <div class="btn-icon sidebar-back-button"></div>
+                </div>
+                <div class="ugram-window-drag-spacer" data-ugram-window-drag-region></div>
+                <div id="ugram-window-controls" class="ugram-window-controls" hidden role="group" aria-label="Window controls">
+                  <button type="button" class="ugram-window-controls__control ugram-window-controls__control--minimize" data-ugram-window-action="minimize" aria-label="Minimize"></button>
+                  <button type="button" class="ugram-window-controls__control ugram-window-controls__control--maximize" data-ugram-window-action="maximize" aria-label="Maximize"></button>
+                  <button type="button" class="ugram-window-controls__control ugram-window-controls__control--close" data-ugram-window-action="close" aria-label="Close"></button>
                 </div>
               </div>
               <div class="sidebar-content transition zoom-fade can-have-forum">

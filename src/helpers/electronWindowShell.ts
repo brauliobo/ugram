@@ -25,29 +25,28 @@ export default function installElectronWindowShell() {
     return false;
   }
 
-  const titlebar = document.getElementById('ugram-window-titlebar');
-  if(!(titlebar instanceof HTMLElement)) {
+  const controlsElement = document.getElementById('ugram-window-controls');
+  if(!(controlsElement instanceof HTMLElement)) {
     return false;
   }
 
-  if(titlebar.dataset.ugramShellReady === 'true') {
+  if(controlsElement.dataset.ugramShellReady === 'true') {
     return true;
   }
 
-  titlebar.hidden = false;
+  controlsElement.hidden = false;
   document.documentElement.classList.add('is-ugram-electron-custom-shell');
-  titlebar.dataset.ugramWindowPlatform = controls.platform;
+  controlsElement.dataset.ugramWindowPlatform = controls.platform;
 
-  const controlsContainer = titlebar.querySelector<HTMLElement>('.ugram-window-titlebar__controls');
   NON_DARWIN_WINDOW_ACTION_ORDER.forEach((action) => {
-    const button = titlebar.querySelector<HTMLButtonElement>(`[data-ugram-window-action="${action}"]`);
+    const button = controlsElement.querySelector<HTMLButtonElement>(`[data-ugram-window-action="${action}"]`);
     if(button) {
-      controlsContainer?.append(button);
+      controlsElement.append(button);
     }
   });
 
   (Object.keys(WINDOW_ACTIONS) as Array<keyof typeof WINDOW_ACTIONS>).forEach((action) => {
-    const button = titlebar.querySelector<HTMLButtonElement>(`[data-ugram-window-action="${action}"]`);
+    const button = controlsElement.querySelector<HTMLButtonElement>(`[data-ugram-window-action="${action}"]`);
     if(!button) {
       return;
     }
@@ -56,8 +55,8 @@ export default function installElectronWindowShell() {
     button.addEventListener('click', () => controls[WINDOW_ACTIONS[action]]());
   });
 
-  const dragRegion = titlebar.querySelector<HTMLElement>('[data-ugram-window-drag-region]');
+  const dragRegion = controlsElement.parentElement?.querySelector<HTMLElement>('[data-ugram-window-drag-region]');
   dragRegion?.addEventListener('dblclick', () => controls.toggleMaximize());
-  titlebar.dataset.ugramShellReady = 'true';
+  controlsElement.dataset.ugramShellReady = 'true';
   return true;
 }

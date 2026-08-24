@@ -148,45 +148,33 @@ html.is-ugram-ux-swift {
 }
 
 html.is-ugram-electron-custom-shell {
-  body {
-    display: flex;
-    flex-direction: column;
-  }
-
-  #ugram-window-titlebar {
+  .ugram-window-drag-spacer {
     display: block;
-    flex: 0 0 var(--ugram-ux-shell-titlebar-height, 3.25rem);
-    height: var(--ugram-ux-shell-titlebar-height, 3.25rem);
-    color: var(--primary-text-color);
-    background: var(--ugram-ux-shell-background, var(--surface-color));
-    border-block-end: 1px solid var(--ugram-ux-shell-divider, var(--border-color));
+    flex: 1 1 auto;
+    order: 5;
+    align-self: stretch;
+    min-width: .5rem;
     user-select: none;
-  }
-
-  #ugram-window-titlebar[hidden] {
-    display: none;
-  }
-
-  .ugram-window-titlebar__drag-region {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
     -webkit-app-region: drag;
   }
 
-  .ugram-window-titlebar__controls {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
+  .ugram-window-controls {
     display: flex;
     align-items: center;
-    height: 100%;
+    order: 6;
+    flex: 0 0 auto;
+    align-self: stretch;
+    height: var(--ugram-shell-toolbar-height, 3.25rem);
+    color: var(--primary-text-color);
+    background: var(--ugram-shell-sidebar-background, var(--surface-color));
+    user-select: none;
   }
 
-  .ugram-window-titlebar__control {
+  .ugram-window-controls[hidden] {
+    display: none;
+  }
+
+  .ugram-window-controls__control {
     display: grid;
     place-items: center;
     width: 2.75rem;
@@ -200,39 +188,51 @@ html.is-ugram-electron-custom-shell {
     -webkit-app-region: no-drag;
   }
 
-  .ugram-window-titlebar__control .tgico {
+  .ugram-window-controls__control .tgico {
     display: block;
     font-size: .875rem;
     line-height: 1;
   }
 
-  .ugram-window-titlebar__control:hover,
-  .ugram-window-titlebar__control:focus-visible {
+  .ugram-window-controls__control:hover,
+  .ugram-window-controls__control:focus-visible {
     color: var(--primary-text-color);
     background: rgba(var(--primary-text-color-rgb), .1);
   }
 
-  .ugram-window-titlebar__control--close:hover,
-  .ugram-window-titlebar__control--close:focus-visible {
+  .ugram-window-controls__control--close:hover,
+  .ugram-window-controls__control--close:focus-visible {
     color: #fff;
     background: #e81123;
   }
 
-  .ugram-window-titlebar__control:focus-visible {
+  .ugram-window-controls__control:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
   }
 
-  .ugram-window-titlebar__title {
-    font-size: var(--font-size-14);
-    font-weight: var(--font-weight-bold);
-    pointer-events: none;
+  #column-left .main-search-sidebar-header {
+    min-height: var(--ugram-shell-toolbar-height, 3.25rem);
+    -webkit-app-region: no-drag;
   }
 
-  .whole {
-    min-height: 0;
-    height: auto;
-    flex: 1 1 auto;
+  #column-left .main-search-sidebar-header > .input-search,
+  #column-left .main-search-sidebar-header > .sidebar-emoji-status,
+  #column-left .main-search-sidebar-header > .sidebar-lock-button {
+    order: 1;
+  }
+
+  #column-left .main-search-sidebar-header > * {
+    -webkit-app-region: no-drag;
+  }
+
+  #column-left .main-search-sidebar-header > .ugram-window-drag-spacer,
+  #column-left .main-search-sidebar-header > .ugram-window-controls {
+    order: 2;
+  }
+
+  #column-left .main-search-sidebar-header > .ugram-window-drag-spacer {
+    -webkit-app-region: drag;
   }
 }
 
