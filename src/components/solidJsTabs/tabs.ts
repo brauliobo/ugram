@@ -170,9 +170,24 @@ export const AppArchiveSettingsTab =
   });
 
 export const AppGeneralSettingsTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'Telegram.GeneralSettingsViewController',
-    getComponentModule: () => import('../sidebarLeft/tabs/generalSettings')
+    getComponentModule: () => import('../vueTabs/GeneralSettingsTab.vue'),
+    getComponentProps: function() {
+      const tab: VueTabBridge = {
+        header: this.header,
+        close: () => this.close(),
+        setConfirmationGuard: (guard) => {
+          this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+        }
+      };
+
+      return {
+        tab,
+        openChatBackground: () => this.slider.createTab(AppChatBackgroundTab).open(),
+        openPowerSaving: () => this.slider.createTab(AppPowerSavingTab).open()
+      };
+    }
   });
 
 
