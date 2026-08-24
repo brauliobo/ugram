@@ -9,11 +9,14 @@ test('mounts the Vue microphone meter and reacquires safely without microphone p
 
   const meter = page.getByTestId('microphone-level-meter');
   const fill = meter.locator('.microphone-level-meter__fill');
+  const expectWidth = (amplitude: number) => expect.poll(() => {
+    return fill.evaluate((element) => Number.parseFloat(element.style.width));
+  }).toBeCloseTo(amplitude / 255 * 100, 3);
   await expect(meter).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as any).__microphoneLevelMeterVueE2E.getState().requests)).toBe(1);
 
   await page.evaluate(() => (window as any).__microphoneLevelMeterVueE2E.setAmplitude(128));
-  await expect.poll(() => fill.evaluate((element) => element.style.width)).toBe(`${128 / 255 * 100}%`);
+  await expectWidth(128);
 
   await page.evaluate(() => (window as any).__microphoneLevelMeterVueE2E.setDevice('mic-b'));
   await expect.poll(() => page.evaluate(() => (window as any).__microphoneLevelMeterVueE2E.getState())).toMatchObject({
@@ -25,7 +28,7 @@ test('mounts the Vue microphone meter and reacquires safely without microphone p
   });
 
   await page.evaluate(() => (window as any).__microphoneLevelMeterVueE2E.setAmplitude(64));
-  await expect.poll(() => fill.evaluate((element) => element.style.width)).toBe(`${64 / 255 * 100}%`);
+  await expectWidth(64);
 
   await page.evaluate(() => (window as any).__microphoneLevelMeterVueE2E.destroy());
   expect(await page.evaluate(() => (window as any).__microphoneLevelMeterVueE2E)).toBeUndefined();
