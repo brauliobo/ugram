@@ -15,6 +15,7 @@ import {InstanceOf} from '@types';
 import {SetStoreFunction} from 'solid-js/store';
 import {scaffoldSolidJSTab, scaffoldSolidJSTabEventable} from '@components/solidJsTabs/scaffoldSolidJSTab';
 import {scaffoldVueTab, type VueTabBridge} from '@components/vueTabs/scaffoldVueTab';
+import {scaffoldVueTabEventable, type VueTabEventableInstance} from '@components/vueTabs/scaffoldVueTabEventable';
 import {SuperTabProvider} from '@components/solidJsTabs/superTabProvider';
 import rootScope from '@lib/rootScope';
 import type {EditProfileTabPayload} from '@components/sidebarLeft/tabs/editProfile';
@@ -31,6 +32,7 @@ import type {AppChatFull} from '@appManagers/appProfileManager';
 import type {SettingsNavigationActions, SettingsOverviewTabBridge} from '@components/vueTabs/settingsModel';
 import type {PrivacyExceptionPickerOptions} from '@components/privacySectionModel';
 import type {PrivacyLeafTabId, PrivacyTabBridge} from '@components/vueTabs/privacyTabsModel';
+import type {GlobalPrivacyTabBridge} from '@components/vueTabs/privacyGlobalSettingsController';
 import type {ChatBackgroundTabBridge} from '@components/vueTabs/chatBackgroundModel';
 
 
@@ -584,16 +586,53 @@ type AppPrivacyGlobalTabEvents = {
   privacy: (globalPrivacy: Promise<GlobalPrivacySettings>) => void
 };
 
+type PrivacyGlobalTabInstance = VueTabEventableInstance<GlobalPrivacySettings, AppPrivacyGlobalTabEvents>;
+
+function createPrivacyGlobalTabProps(tab: PrivacyGlobalTabInstance) {
+  const bridge: GlobalPrivacyTabBridge = {
+    ...createPrivacyTabProps(tab, 'about').tab,
+    openException: (options) => {
+      tab.slider.createTab(AppAddMembersTab).open({
+        type: 'privacy',
+        skippable: true,
+        title: options.title,
+        placeholder: 'PrivacyModal.Search.Placeholder',
+        takeOut: options.onSelected,
+        selectedPeerIds: options.selectedPeerIds,
+        selectedExtras: options.selectedExtras,
+        extraCategories: options.allowMiniApps ? [{
+          key: 'miniapps',
+          icon: 'bot_filled' as Icon,
+          text: 'PrivacyMiniApps' as LangPackKey,
+          statusLangKey: 'PrivacyMiniAppsStatus' as LangPackKey
+        }] : undefined
+      });
+    },
+    onPrivacySaved: (promise) => tab.eventListener.dispatchEvent('privacy', promise)
+  };
+
+  return {
+    tab: bridge,
+    globalPrivacy: tab.payload
+  };
+}
+
 export const AppPrivacyLastSeenTab =
-  scaffoldSolidJSTabEventable<GlobalPrivacySettings, AppPrivacyGlobalTabEvents>({
+  scaffoldVueTabEventable<GlobalPrivacySettings, AppPrivacyGlobalTabEvents>({
     title: 'PrivacyLastSeen',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/lastSeen')
+    getComponentModule: () => import('../vueTabs/PrivacyLastSeenTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyGlobalTabProps(this);
+    }
   });
 
 export const AppPrivacyGiftsTab =
-  scaffoldSolidJSTabEventable<GlobalPrivacySettings, AppPrivacyGlobalTabEvents>({
+  scaffoldVueTabEventable<GlobalPrivacySettings, AppPrivacyGlobalTabEvents>({
     title: 'PrivacyGifts',
-    getComponentModule: () => import('../sidebarLeft/tabs/privacy/gifts')
+    getComponentModule: () => import('../vueTabs/PrivacyGiftsTab.vue'),
+    getComponentProps: function() {
+      return createPrivacyGlobalTabProps(this);
+    }
   });
 
 
