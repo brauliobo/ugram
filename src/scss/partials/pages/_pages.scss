@@ -10,7 +10,7 @@
 
 .main-screen {
   &-enter {
-    transition: 0.2s;
+    transition: opacity var(--motion-duration-standard) var(--motion-easing-standard), transform var(--motion-duration-standard) var(--motion-easing-standard);
     transform: scale(1.75);
     opacity: 0;
   }
@@ -21,7 +21,7 @@
   }
 
   &-exit {
-    transition: 0.2s, transform 0.2s ease-in;
+    transition: opacity var(--motion-duration-standard) var(--motion-easing-standard), transform var(--motion-duration-standard) var(--motion-easing-standard);
     transform: scale(1);
     opacity: 1;
   }
@@ -34,7 +34,7 @@
 
 .chatlist {
   &-exit {
-    transition: 0.2s;
+    transition: opacity var(--motion-duration-standard) var(--motion-easing-standard), transform var(--motion-duration-standard) var(--motion-easing-standard);
     transform: translateY(0) scale(1);
     opacity: 1;
   }

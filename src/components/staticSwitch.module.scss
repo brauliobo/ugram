@@ -3,22 +3,25 @@
 
 .StaticSwitch {
   --color: var(--secondary-color);
+  --switch-width: 2.25rem;
+  --switch-height: 1.5rem;
   position: relative;
 
-  width: 36px;
-  height: 24px;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  flex: 0 0 var(--switch-width);
 
   display: flex;
   align-items: center;
   justify-content: center;
 
-  margin-right: 2px;
+  margin-inline-end: var(--spacing-1);
 
   &.checked {
     --color: var(--primary-color);
 
     .Handle {
-      left: calc(100% - var(--size));
+      inset-inline-start: calc(100% - var(--size));
     }
   }
 }
@@ -34,7 +37,7 @@
   background-color: var(--color);
 
   @include animation-level-global(2) {
-    transition: background-color 0.2s;
+    transition: background-color var(--motion-duration-standard) var(--motion-easing-standard);
   }
 }
 
@@ -44,7 +47,7 @@
   position: absolute;
   width: var(--size);
   height: var(--size);
-  left: 0;
+  inset-inline-start: 0;
   top: 50%;
   transform: translateY(-50%);
 
@@ -54,7 +57,7 @@
   border: 2px solid var(--color);
 
   @include animation-level-global(2) {
-    transition: left 0.1s cubic-bezier(0.22, 0.75, 0.7, 1.3);
+    transition: inset-inline-start var(--motion-duration-fast) var(--motion-easing-emphasized);
   }
 
   display: flex;

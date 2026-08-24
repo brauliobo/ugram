@@ -101,7 +101,7 @@
 .bluff-spoiler {
   position: relative;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
 
   &.is-visible {
     opacity: 1;

@@ -616,7 +616,7 @@
   // from "trigger never was". The class persists across the open lifetime,
   // so the close transition (width 2.5rem → 0) also runs.
   .left-sidebar-burger.appear-animated {
-    transition: width 0.12s, opacity 0.12s, margin-inline-start 0.12s;
+    transition: width var(--motion-duration-fast) var(--motion-easing-standard), opacity var(--motion-duration-fast) var(--motion-easing-standard), margin-inline-start var(--motion-duration-fast) var(--motion-easing-standard);
   }
 
   .sidebar-tools-button {
@@ -1308,7 +1308,7 @@
   background-color: var(--primary-color);
   opacity: 0;
 
-  transition: opacity 0.2s;
+  transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
   cursor: col-resize;
 
   box-shadow: 0 0 1.5px 0.5px rgba(255, 255, 255, 1);

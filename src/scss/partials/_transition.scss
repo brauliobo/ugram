@@ -31,11 +31,11 @@
 
     &.animating {
       > .from {
-        animation: fade-out-opacity .15s ease;
+        animation: fade-out-opacity var(--motion-duration-standard) var(--motion-easing-standard);
       }
 
       > .to {
-        animation: fade-in-opacity .15s ease, zoom-fade-in-move .15s ease;
+        animation: fade-in-opacity var(--motion-duration-standard) var(--motion-easing-standard), zoom-fade-in-move var(--motion-duration-standard) var(--motion-easing-standard);
       }
     }
   }
@@ -51,11 +51,11 @@
 
     &.animating {
       > .from {
-        animation: fade-in-backwards-opacity .1s ease, zoom-fade-in-backwards-move .15s ease;
+        animation: fade-in-backwards-opacity var(--motion-duration-fast) var(--motion-easing-standard), zoom-fade-in-backwards-move var(--motion-duration-standard) var(--motion-easing-standard);
       }
 
       > .to {
-        animation: fade-out-backwards-opacity .15s ease, zoom-fade-out-backwards-move .15s ease;
+        animation: fade-out-backwards-opacity var(--motion-duration-standard) var(--motion-easing-standard), zoom-fade-out-backwards-move var(--motion-duration-standard) var(--motion-easing-standard);
       }
     }
   }
@@ -74,11 +74,11 @@
 
     &.animating {
       > .from {
-        animation: fade-out-opacity .15s ease;
+        animation: fade-out-opacity var(--motion-duration-standard) var(--motion-easing-standard);
       }
 
       > .to {
-        animation: fade-in-opacity .15s ease;
+        animation: fade-in-opacity var(--motion-duration-standard) var(--motion-easing-standard);
       }
     }
   }
@@ -86,11 +86,11 @@
   &.fade.backwards {
     &.animating {
       > .from {
-        animation: fade-in-backwards-opacity .1s ease;
+        animation: fade-in-backwards-opacity var(--motion-duration-fast) var(--motion-easing-standard);
       }
 
       > .to {
-        animation: fade-out-backwards-opacity .15s ease;
+        animation: fade-out-backwards-opacity var(--motion-duration-standard) var(--motion-easing-standard);
       }
     }
   }
@@ -117,11 +117,11 @@
 
     &.animating {
       > .from {
-        animation: fade-out-opacity .4s ease-out, slide-fade-out-move .4s;
+        animation: fade-out-opacity var(--motion-duration-emphasis) var(--motion-easing-standard), slide-fade-out-move var(--motion-duration-emphasis) var(--motion-easing-standard);
       }
 
       > .to {
-        animation: fade-in-opacity .4s var(--easeInSine), slide-fade-in-move .4s;
+        animation: fade-in-opacity var(--motion-duration-emphasis) var(--easeInSine), slide-fade-in-move var(--motion-duration-emphasis) var(--motion-easing-standard);
       }
     }
   }
@@ -139,11 +139,11 @@
 
     &.animating {
       > .from {
-        animation: fade-in-backwards-opacity .4s ease-out, slide-fade-in-backwards-move .4s;
+        animation: fade-in-backwards-opacity var(--motion-duration-emphasis) var(--motion-easing-standard), slide-fade-in-backwards-move var(--motion-duration-emphasis) var(--motion-easing-standard);
       }
 
       > .to {
-        animation: fade-out-backwards-opacity .4s var(--easeOutSine), slide-fade-out-backwards-move .4s;
+        animation: fade-out-backwards-opacity var(--motion-duration-emphasis) var(--easeOutSine), slide-fade-out-backwards-move var(--motion-duration-emphasis) var(--motion-easing-standard);
       }
     }
   }
@@ -163,17 +163,17 @@
 
 .fade-enter-active,
 .fade-exit-active {
-  transition: opacity 0.1s ease-out;
+  transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .fade-2-enter-active,
 .fade-2-exit-active {
-  transition: opacity 0.2s ease-out;
+  transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
 }
 
 .fade-4-enter-active,
 .fade-4-exit-active {
-  transition: opacity 0.4s ease-out;
+  transition: opacity var(--motion-duration-emphasis) var(--motion-easing-standard);
 }
 
 .fade-enter,
@@ -186,19 +186,19 @@
 }
 
 .t-move {
-  transition: transform 0.2s ease-out;
+  transition: transform var(--motion-duration-standard) var(--motion-easing-standard);
 }
 
 .t-move-std {
   // Do not change easing function here, some places need synced easings for animations to not be jerky
-  transition: transform 0.2s;
+  transition: transform var(--motion-duration-standard) var(--motion-easing-standard);
 }
 
 .t-zoom-enter-active,
 .t-zoom-exit-active,
 .t-var-zoom-enter-active,
 .t-var-zoom-exit-active {
-  transition: transform 0.12s ease-out;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .t-zoom-enter,

@@ -6,6 +6,9 @@
 
   display: inline-block;
   position: relative;
+  box-sizing: border-box;
+  flex: 0 0 var(--size);
+  vertical-align: middle;
 
   width: var(--size);
   height: var(--size);
@@ -27,12 +30,12 @@
     background: var(--primary-color);
 
     @include animation-level-global(2) {
-      transition: transform 0.1s;
+      transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
     }
   }
 
   @include animation-level-global(2) {
-    transition: border-color 0.1s;
+    transition: border-color var(--motion-duration-fast) var(--motion-easing-standard);
   }
 
   &.floating {

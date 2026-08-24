@@ -10,7 +10,7 @@
 
   z-index: var(--passcode-lock-screen-z-index, 100000);
 
-  transition: opacity 0.4s;
+  transition: opacity var(--motion-duration-emphasis) var(--motion-easing-standard);
   opacity: 1;
 
   &--hidden {

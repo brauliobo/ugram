@@ -3,7 +3,7 @@
 .sidebar-left {
   &-section {
     background-color: var(--surface-color);
-    padding: .5rem 0;
+    padding: var(--spacing-2) 0;
     border-radius: #{$section-rounded-border-radius};
     margin-bottom: var(--section-padding-bottom);
     box-shadow: var(--section-box-shadow);
@@ -50,7 +50,7 @@
     }
 
     &-name {
-      padding: .5rem 1rem;
+      padding: var(--spacing-2) var(--spacing-4);
       display: flex;
       justify-content: space-between;
       color: var(--primary-color);
@@ -67,7 +67,7 @@
       font-size: var(--font-size-14);
       line-height: var(--line-height-14);
       color: var(--secondary-text-color);
-      padding: 0 1rem;
+      padding: 0 var(--spacing-4);
 
       &:first-child {
         margin-top: .8125rem;

@@ -29,10 +29,10 @@ $btn-menu-z-index: 4;
   color: var(--secondary-text-color);
   background-color: transparent;
   border: none;
-  padding: .5rem;
+  padding: var(--spacing-2);
   position: relative;
   // overflow: hidden;
-  transition: color .15s ease-in-out, opacity .15s ease-in-out/* , background-color .15s ease-in-out */;
+  transition: color var(--motion-duration-fast) var(--motion-easing-standard), opacity var(--motion-duration-fast) var(--motion-easing-standard)/* , background-color var(--motion-duration-fast) var(--motion-easing-standard) */;
 
   /* kostil */
   display: flex;
@@ -313,7 +313,7 @@ $btn-menu-z-index: 4;
     }
 
     @include animation-level(2) {
-      transition: transform .1s var(--transition-standard-easing);
+      transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
     }
 
     &.submenu-trigger {
@@ -884,7 +884,7 @@ $btn-menu-z-index: 4;
           }
 
           html:not(.is-safari) body.animation-level-2 & {
-            transition: transform .1s linear;
+            transition: transform var(--motion-duration-fast) linear;
           }
         }
       }
@@ -1029,7 +1029,7 @@ $btn-menu-z-index: 4;
 
 .floating-button-menu-container {
   position: fixed;
-  transition: .2s;
+  transition: all var(--motion-duration-standard) var(--motion-easing-standard);
 
   z-index: 10;
 
@@ -1154,7 +1154,7 @@ $btn-menu-z-index: 4;
     font-weight: var(--font-weight-bold);
 
     @include animation-level(2) {
-      transition: width 0.2s, background-color .2s, color .2s;
+      transition: width var(--motion-duration-standard) var(--motion-easing-standard), background-color var(--motion-duration-standard) var(--motion-easing-standard), color var(--motion-duration-standard) var(--motion-easing-standard);
     }
 
     &.active {
