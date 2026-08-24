@@ -1,15 +1,16 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import {IS_APPLE} from '@environment/userAgent';
 import styles from '@components/sidebarLeft/tabs/keyboardShortcuts.module.scss';
 import {formatShortcutCombo, getNewLineKeys, getPasscodeLockKeys, KEYBOARD_SHORTCUT_SECTIONS} from '@components/vueTabs/keyboardShortcutsModel';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
+import useAppState from '@/vue/composables/useAppState';
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
-const appStateManager = createManagerAccess().get('appStateManager');
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
-const passcodeKeys = ref();
+const {snapshot: appState} = useAppState();
+const passcodeKeys = computed(() => getPasscodeLockKeys(appState.value.settings?.passcode));
 settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
 }, lifecycle);
@@ -41,14 +42,6 @@ function setSendShortcut(event) {
     void settingsAdapter.setPath(['sendShortcut'], value);
     settings.value = settingsAdapter.getSnapshot();
 }
-onMounted(() => {
-    void appStateManager.getState().then((state) => {
-        var _a;
-        if(lifecycle.disposed)
-            return;
-        passcodeKeys.value = getPasscodeLockKeys((_a = state === null || state === void 0 ? void 0 : state.settings) === null || _a === void 0 ? void 0 : _a.passcode);
-    });
-});
 const SEND_SHORTCUT_OPTIONS = [
     {value: 'enter', combo: ['enter']},
     {value: 'ctrlEnter', combo: ['ctrl', 'enter']}
