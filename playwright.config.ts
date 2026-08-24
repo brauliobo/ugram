@@ -9,6 +9,7 @@ import {defineConfig, devices} from '@playwright/test';
 // itself plays .tgs animations), so a plain HTTP Vite preview is enough - no auth/seed needed.
 const PORT = 8099;
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${PORT}/`;
+const AUTH_PREVIEW_URL = process.env.PLAYWRIGHT_AUTH_BASE_URL?.trim();
 const WEB_SERVER_COMMAND = process.env.PLAYWRIGHT_WEB_SERVER_COMMAND || `pnpm exec vite --port ${PORT} --strictPort`;
 
 
@@ -24,7 +25,21 @@ export default defineConfig({
     headless: true,
     viewport: {width: 800, height: 600}
   },
-  projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}],
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: '**/authenticatedSmoke.spec.ts',
+      use: {...devices['Desktop Chrome']}
+    },
+    {
+      name: 'authenticated-chromium',
+      testMatch: '**/authenticatedSmoke.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: AUTH_PREVIEW_URL || BASE_URL
+      }
+    }
+  ],
   webServer: {
     command: WEB_SERVER_COMMAND,
     url: BASE_URL,
