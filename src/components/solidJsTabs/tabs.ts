@@ -9,8 +9,7 @@ import type {
 } from '@components/sliderTab';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import type {MyDialogFilter} from '@lib/storages/filters';
-import {FormatterArgument, LangPackKey} from '@lib/langPack';
-import type {PasscodeActions} from '@lib/passcode/actions';
+import {FormatterArgument, i18n, LangPackKey} from '@lib/langPack';
 import {InstanceOf} from '@types';
 import {SetStoreFunction} from 'solid-js/store';
 import {scaffoldSolidJSTab, scaffoldSolidJSTabEventable} from '@components/solidJsTabs/scaffoldSolidJSTab';
@@ -34,12 +33,40 @@ import type {PrivacyExceptionPickerOptions} from '@components/privacySectionMode
 import type {PrivacyLeafTabId, PrivacyTabBridge} from '@components/vueTabs/privacyTabsModel';
 import type {GlobalPrivacyTabBridge} from '@components/vueTabs/privacyGlobalSettingsController';
 import type {ChatBackgroundTabBridge} from '@components/vueTabs/chatBackgroundModel';
+import type {PasscodeEnterPasswordPayload, PasskeyTabPayload, PasscodeLockTabBridge} from '@components/vueTabs/passcodeLockModel';
+import {createPasscodeActionsBridge} from '@components/vueTabs/passcodeActionsBridge';
+import {setQuizHint} from '@components/quizHint';
 
 
 export const AppPasscodeLockTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'PasscodeLock.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/passcodeLock/mainTab'),
+    getComponentModule: () => import('../vueTabs/PasscodeLockTab.vue'),
+    getComponentProps: function() {
+      const actions = createPasscodeActionsBridge();
+      const owner = this;
+      const makeHint = (title: LangPackKey, target: {scrollable: {container: HTMLElement}} = owner) => setQuizHint({
+        appendTo: target.scrollable.container,
+        duration: 2500,
+        from: 'bottom',
+        textElement: i18n(title),
+        icon: 'premium_lock',
+        canCloseOnPeerChange: false
+      });
+      const tab: PasscodeLockTabBridge = {
+        container: this.container,
+        close: () => this.close(),
+        openEnterPassword: (payload: PasscodeEnterPasswordPayload, title?: LangPackKey) => {
+          void this.slider.createTab(AppPasscodeEnterPasswordTab).open(payload, title);
+        },
+        finishEnterPassword: (tab) => {
+          tab.slider.sliceTabsUntilTab(AppPasscodeLockTab, tab);
+        },
+        showHint: makeHint,
+        getPrivacyTab: () => this.slider.getTab(AppPrivacyAndSecurityTab)
+      };
+      return {tab, passcodeActions: actions};
+    },
     onOpenAfterTimeout: async function() {
       // Remove the previous enter password tab
       this.slider.sliceTabsUntilTab(
@@ -50,17 +77,16 @@ export const AppPasscodeLockTab =
   });
 
 
-type AppPasscodeEnterPasswordTabPayload = {
-  onSubmit: (passcode: string, tab: InstanceOf<typeof AppPasscodeEnterPasswordTab>, passcodeActions: PasscodeActions) => MaybePromise<void>;
-
-  inputLabel: LangPackKey;
-  buttonText: LangPackKey;
-};
-
 export const AppPasscodeEnterPasswordTab =
-  scaffoldSolidJSTab<AppPasscodeEnterPasswordTabPayload>({
+  scaffoldVueTab<PasscodeEnterPasswordPayload>({
     title: 'PasscodeLock.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/passcodeLock/enterPasswordTab')
+    getComponentModule: () => import('../vueTabs/PasscodeEnterPasswordTab.vue'),
+    getComponentProps: function() {
+      return {
+        tab: this,
+        passcodeActions: createPasscodeActionsBridge()
+      };
+    }
   });
 
 
@@ -163,15 +189,17 @@ export const AppAdminRecentActionsTab =
   });
 
 
-type AppPasskeysTabPayload = {
-  passkeys: Passkey[],
-  setPasskeys: SetStoreFunction<Passkey[]>
-};
-
 export const AppPasskeysTab =
-  scaffoldSolidJSTab<AppPasskeysTabPayload>({
+  scaffoldVueTab<PasskeyTabPayload>({
     title: 'Privacy.Passkeys',
-    getComponentModule: () => import('../sidebarLeft/tabs/passkeys')
+    getComponentModule: () => import('../vueTabs/PasskeysTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        payload,
+        managers: {accountManager: this.managers.appAccountManager},
+        maxPasskeys: this.managers.apiManager.getAppConfig().then((config) => config.passkeys_account_passkeys_max || 0)
+      };
+    }
   });
 
 type AppMessagesAutoDeleteTabPayload = {
@@ -394,11 +422,24 @@ export const AppStickersAndEmojiTab =
 
 
 export const AppContactsTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'Contacts',
-    getComponentModule: () => import('../sidebarLeft/tabs/contacts'),
-    onOpenAfterTimeout: function() {
-      (this as any)._focusOnOpen?.();
+    getComponentModule: () => import('../sidebarLeft/tabs/contacts.vue'),
+    getComponentProps: function() {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: () => {},
+          container: this.container,
+          content: this.content,
+          title: this.title,
+          listenerSetter: this.listenerSetter,
+          managers: this.managers,
+          middleware: this.middlewareHelper.get(),
+          scrollable: this.scrollable
+        }
+      };
     }
   });
 (AppContactsTab as any).noSame = true;
@@ -419,9 +460,25 @@ type AppBlockedUsersTabPayload = {
 };
 
 export const AppBlockedUsersTab =
-  scaffoldSolidJSTab<AppBlockedUsersTabPayload>({
+  scaffoldVueTab<AppBlockedUsersTabPayload>({
     title: 'BlockedUsers',
-    getComponentModule: () => import('../sidebarLeft/tabs/blockedUsers'),
+    getComponentModule: () => import('../sidebarLeft/tabs/blockedUsers.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: () => {},
+          container: this.container,
+          content: this.content,
+          listenerSetter: this.listenerSetter,
+          managers: this.managers,
+          middleware: this.middlewareHelper.get(),
+          scrollable: this.scrollable
+        },
+        peerIds: payload.peerIds
+      };
+    },
     onOpenAfterTimeout: function() {
       this.scrollable.onScroll();
     }
