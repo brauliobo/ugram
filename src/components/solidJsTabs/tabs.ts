@@ -9,6 +9,7 @@ import type {PasscodeActions} from '@lib/passcode/actions';
 import {InstanceOf} from '@types';
 import {SetStoreFunction} from 'solid-js/store';
 import {scaffoldSolidJSTab, scaffoldSolidJSTabEventable} from '@components/solidJsTabs/scaffoldSolidJSTab';
+import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {SuperTabProvider} from '@components/solidJsTabs/superTabProvider';
 import rootScope from '@lib/rootScope';
 import type {EditProfileTabPayload} from '@components/sidebarLeft/tabs/editProfile';
@@ -193,9 +194,9 @@ export const AppSettingsTab =
 
 
 export const AppUgramSettingsTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'Ugram.Settings.Title',
-    getComponentModule: () => import('../sidebarLeft/tabs/ugramSettings')
+    getComponentModule: () => import('../vueTabs/UgramSettingsTab.vue')
   });
 
 
