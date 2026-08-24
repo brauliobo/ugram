@@ -199,9 +199,17 @@ export const AppChatBackgroundTab =
 
 
 export const AppLanguageTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'Telegram.LanguageViewController',
-    getComponentModule: () => import('../sidebarLeft/tabs/language')
+    getComponentModule: () => import('../vueTabs/LanguageSettingsTab.vue'),
+    onOpenAfterTimeout: function() {
+      this.header.classList.add('with-border');
+      this.container.classList.add('language-container');
+    },
+    onClose: function() {
+      this.header.classList.remove('with-border');
+      this.container.classList.remove('language-container');
+    }
   });
 
 
