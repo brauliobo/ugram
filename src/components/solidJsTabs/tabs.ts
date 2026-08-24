@@ -106,9 +106,29 @@ type AppDirectMessagesTabPayload = {
 };
 
 export const AppDirectMessagesTab =
-  scaffoldSolidJSTab<AppDirectMessagesTabPayload>({
+  scaffoldVueTab<AppDirectMessagesTabPayload>({
     title: 'ChannelDirectMessages.Settings.Title',
-    getComponentModule: () => import('../sidebarRight/tabs/channelDirectMessages')
+    getComponentModule: () => import('../vueTabs/DirectMessagesTab.vue'),
+    getComponentProps: function(payload) {
+      return {
+        tab: {
+          header: this.header,
+          close: () => this.close(),
+          setConfirmationGuard: (guard: SliderSuperTab['isConfirmationNeededOnClose'] | undefined) => {
+            this.isConfirmationNeededOnClose = guard as typeof this.isConfirmationNeededOnClose;
+          },
+          container: this.container,
+          content: this.content,
+          title: this.title,
+          listenerSetter: this.listenerSetter,
+          scrollable: this.scrollable
+        },
+        payload,
+        managers: {
+          appChatsManager: this.managers.appChatsManager
+        }
+      };
+    }
   });
 
 
@@ -819,9 +839,29 @@ export const AppRemovedUsersTab =
   });
 
 export const AppGifsTab =
-  scaffoldSolidJSTab({
+  scaffoldVueTab({
     title: 'SearchGifsTitle',
-    getComponentModule: () => import('../sidebarRight/tabs/gifs')
+    getComponentModule: () => import('../vueTabs/GifsTab.vue'),
+    getComponentProps: function() {
+      return {
+        tab: {
+          container: this.container,
+          title: this.title,
+          listenerSetter: this.listenerSetter,
+          scrollable: this.scrollable
+        },
+        managers: {
+          appUsersManager: this.managers.appUsersManager,
+          appInlineBotsManager: this.managers.appInlineBotsManager
+        },
+        navigation: {
+          ensureSidebarOpen: () => import('@components/sidebarRight').then(({default: appSidebarRight}) => appSidebarRight.toggleSidebar(true)),
+          sendDocument: (document: DocId, target: HTMLElement) => import('@lib/appImManager').then(({default: appImManager}) => appImManager.chat.input.sendMessageWithDocument({document, target})),
+          closeSidebar: () => import('@components/sidebarRight').then(({default: appSidebarRight}) => appSidebarRight.onCloseBtnClick()),
+          closeAfterSend: () => import('@helpers/mediaSizes').then(({default: mediaSizes}) => mediaSizes.isMobile)
+        }
+      };
+    }
   });
 
 export const AppChatRequestsTab =
