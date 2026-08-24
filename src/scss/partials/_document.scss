@@ -1,4 +1,6 @@
+@use "sass:string";
 @use "../shared" as *;
+@use "mediaSizing" as *;
 
 .document {
   --background-color: #{var(--primary-color)};
@@ -197,6 +199,7 @@
   padding: var(--padding);
   padding-inline-start: var(--padding-left);
   display: flex;
+  min-width: string.unquote('min(#{$media-file-min-width}, 100%)');
   flex-direction: column;
   justify-content: center;
   cursor: pointer;

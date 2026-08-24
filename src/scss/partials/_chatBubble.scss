@@ -2,6 +2,7 @@
 @use "sass:math";
 @use "../shared" as *;
 @use "chatVariables" as *;
+@use "mediaSizing" as *;
 
 @keyframes bubbleSelected {
   0% {
@@ -198,6 +199,15 @@
   &:not(.service) {
     @include respond-to(not-handhelds) {
       --max-width: 85%;
+
+      &.photo,
+      &.video,
+      &.has-webpage,
+      &.audio-message,
+      &.voice-message,
+      &.document-message {
+        --max-width: 100%;
+      }
     }
   }
 
@@ -813,7 +823,7 @@
       }
 
       .bubble-content {
-        max-width: string.unquote('min(420px, 100%)');
+        max-width: string.unquote('min(#{$media-message-max-width}, 100%)');
       }
     }
   }
@@ -858,8 +868,8 @@
 
   &.round {
     .attachment {
-      max-width: var(--round-video-size) !important;
-      max-height: var(--round-video-size) !important;
+      max-width: #{$media-round-max-size} !important;
+      max-height: #{$media-round-max-size} !important;
       // border-radius: 50%;
       // width: var(--round-video-size) !important;
       // height: var(--round-video-size) !important;
@@ -870,6 +880,16 @@
       border-radius: 50% !important;
       pointer-events: none;
     }
+  }
+
+  &.sticker .attachment {
+    max-width: #{$media-sticker-max-size} !important;
+    max-height: #{$media-sticker-max-size} !important;
+  }
+
+  .attachment.media-gif-wrapper {
+    max-width: string.unquote('min(#{$media-gif-max-width}, 100%)');
+    max-height: string.unquote('min(#{$media-gif-max-width}, 100%)');
   }
 
   &:not(.emoji-big) .attachment {
@@ -949,8 +969,8 @@
 
   &:not(.sticker) {
     .attachment {
-      max-width: string.unquote('min(420px, 100%)');
-      max-height: string.unquote('min(400px, 100%)');
+      max-width: string.unquote('min(#{$media-max-width}, 100%)');
+      max-height: string.unquote('min(#{$media-max-width}, 100%)');
 
       width: max-content;
     }
@@ -969,7 +989,7 @@
 
   &.is-album {
     .attachment {
-      max-width: string.unquote('min(451px, 100%)');
+      max-width: string.unquote('min(#{$media-max-width}, 100%)');
       max-height: none;
       //overflow: hidden;
     }
@@ -1286,7 +1306,7 @@
   }
 
   &.audio-message {
-    --max-content-width: string.unquote('min(420px, var(--max-width))');
+    --max-content-width: string.unquote('min(#{$media-message-max-width}, var(--max-width))');
 
     .audio {
       width: var(--max-content-width);
@@ -1299,7 +1319,7 @@
   }
 
   &.voice-message {
-    --max-content-width: string.unquote('min(420px, var(--max-width))');
+    --max-content-width: string.unquote('min(#{$media-message-max-width}, var(--max-width))');
 
     // @include respond-to(handhelds) {
     //   --max-content-width: 300px;
@@ -1410,7 +1430,7 @@
   }
 
   &.document-message {
-    --max-content-width: string.unquote('min(420px, var(--max-width))');
+    --max-content-width: string.unquote('min(#{$media-message-max-width}, var(--max-width))');
   }
 
   &-call {
@@ -2879,8 +2899,8 @@
   }
 
   &-preview {
-    max-width: string.unquote('min(420px, 100%)');
-    max-height: string.unquote('min(380px, 100%)');
+    max-width: string.unquote('min(#{$media-max-width}, 100%)');
+    max-height: string.unquote('min(#{$media-max-width}, 100%)');
     border-radius: var(--border-radius);
     overflow: hidden;
     user-select: none;

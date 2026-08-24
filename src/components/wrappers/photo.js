@@ -64,10 +64,11 @@ export default function wrapPhoto(_a) {
         }
         let noAutoDownload = autoDownloadSize === 0;
         if (!size) {
+            const mediaSize = photo.type === 'gif' || photo.mime_type === 'image/gif' ? mediaSizes.active.gif : mediaSizes.active.regular;
             if (boxWidth === undefined)
-                boxWidth = mediaSizes.active.regular.width;
+                boxWidth = mediaSize.width;
             if (boxHeight === undefined)
-                boxHeight = mediaSizes.active.regular.height;
+                boxHeight = mediaSize.height;
         }
         container && container.classList.add('media-container');
         let aspecter = container;

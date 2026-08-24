@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import ProgressivePreloader from '@components/preloader';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
-import mediaSizes from '@helpers/mediaSizes';
+import mediaSizes, { getAudioWaveformWidth } from '@helpers/mediaSizes';
 import { IS_SAFARI } from '@environment/userAgent';
 import rootScope from '@lib/rootScope';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -25,7 +25,6 @@ import throttleWithRaf from '@helpers/schedulers/throttleWithRaf';
 import { NULL_PEER_ID } from '@appManagers/constants';
 import formatBytes from '@helpers/formatBytes';
 import { animateSingle } from '@helpers/animation';
-import clamp from '@helpers/number/clamp';
 import toHHMMSS from '@helpers/string/toHHMMSS';
 import MediaProgressLine from '@components/mediaProgressLine';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
@@ -76,14 +75,12 @@ export function decodeWaveform(waveform) {
     }
     return result;
 }
-function createWaveformBars(waveform, duration) {
+export function createWaveformBars(waveform, duration) {
     const barWidth = 2;
-    const barMargin = 2;
+    const barMargin = 1;
     const barHeightMin = 4;
     const barHeightMax = mediaSizes.isMobile && false ? 16 : 23;
-    const minW = mediaSizes.isMobile ? 152 : 190;
-    const maxW = mediaSizes.isMobile ? 190 : 256;
-    const availW = clamp(duration / 60 * maxW, minW, maxW);
+    const availW = getAudioWaveformWidth(duration, mediaSizes.isMobile);
     const normValue = Math.max(...waveform);
     const wfSize = waveform.length;
     const barCount = Math.min((availW / (barWidth + barMargin)) | 0, wfSize);

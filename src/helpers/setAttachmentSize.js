@@ -1,10 +1,11 @@
 import { REPLIES_HIDDEN_CHANNEL_ID } from '@appManagers/constants';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import { makeMediaSize } from '@helpers/mediaSize';
+import { MEDIA_SIZE_LIMITS } from '@helpers/mediaSizes';
 import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
 export const EXPAND_TEXT_WIDTH = 320;
-export const MIN_IMAGE_WIDTH = 120;
-export const MIN_SIDE_SIZE = 200;
+export const MIN_IMAGE_WIDTH = MEDIA_SIZE_LIMITS.mediaMinSize;
+export const MIN_SIDE_SIZE = MEDIA_SIZE_LIMITS.mediaMinSize;
 export const MIN_VIDEO_SIDE_SIZE = 368;
 export default function setAttachmentSize({ photo, element, boxWidth, boxHeight, noZoom = true, message, pushDocumentSize, photoSize, size, canHaveVideoPlayer, noMinSize }) {
     const _isWebDocument = isWebDocument(photo);

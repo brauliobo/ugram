@@ -1,4 +1,6 @@
+@use "sass:string";
 @use "../shared" as *;
+@use "mediaSizing" as *;
 
 .audio {
   // position: relative;
@@ -567,7 +569,7 @@
     .progress-line {
       margin-top: 4px;
       margin-inline-start: 0;
-      min-width: 11.25rem;
+      min-width: string.unquote('min(#{$media-file-min-width}, 100%)');
 
       &__filled:after {
         opacity: 0;

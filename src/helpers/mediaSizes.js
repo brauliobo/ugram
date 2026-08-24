@@ -19,6 +19,21 @@ const LARGE_SIZE = 1680;
 const CUSTOM_EMOJI_SIZE = makeMediaSize(20, 20);
 const ESG_CUSTOM_EMOJI_SIZE = makeMediaSize(36, 36);
 const EMOJI_STATUS_SIZE = makeMediaSize(18, 18);
+export const MEDIA_SIZE_LIMITS = Object.freeze({
+    messageMaxWidth: 430,
+    messageMinWidth: 160,
+    mediaMaxWidth: 430,
+    mediaMinSize: 100,
+    gifMaxWidth: 320,
+    roundMaxSize: 240,
+    stickerMaxSize: 224,
+    fileMinWidth: 268
+});
+export function getAudioWaveformWidth(duration, isMobile) {
+    const minWidth = isMobile ? 152 : MEDIA_SIZE_LIMITS.fileMinWidth;
+    const maxWidth = isMobile ? 190 : MEDIA_SIZE_LIMITS.mediaMaxWidth;
+    return Math.max(minWidth, Math.min(duration / 60 * maxWidth, maxWidth));
+}
 const [store, setStore] = createStore({
     isMobile: false,
     isFloatingLeftSidebar: false,
@@ -39,6 +54,7 @@ class MediaSizes extends EventListenerBase {
                 regular: makeMediaSize(340, 340),
                 webpage: makeMediaSize(340, 200),
                 album: makeMediaSize(340, 0),
+                gif: makeMediaSize(320, 320),
                 esgSticker: makeMediaSize(68, 68),
                 animatedSticker: makeMediaSize(180, 180),
                 staticSticker: makeMediaSize(180, 180),
@@ -54,16 +70,17 @@ class MediaSizes extends EventListenerBase {
                 popupSticker: makeMediaSize(68, 68)
             },
             desktop: {
-                regular: makeMediaSize(420, 400),
-                webpage: makeMediaSize(420, 380),
-                album: makeMediaSize(420, 0),
+                regular: makeMediaSize(MEDIA_SIZE_LIMITS.mediaMaxWidth, MEDIA_SIZE_LIMITS.mediaMaxWidth),
+                webpage: makeMediaSize(MEDIA_SIZE_LIMITS.mediaMaxWidth, MEDIA_SIZE_LIMITS.mediaMaxWidth),
+                album: makeMediaSize(MEDIA_SIZE_LIMITS.mediaMaxWidth, 0),
+                gif: makeMediaSize(MEDIA_SIZE_LIMITS.gifMaxWidth, MEDIA_SIZE_LIMITS.gifMaxWidth),
                 esgSticker: makeMediaSize(72, 72),
-                animatedSticker: makeMediaSize(200, 200),
-                staticSticker: makeMediaSize(200, 200),
+                animatedSticker: makeMediaSize(MEDIA_SIZE_LIMITS.stickerMaxSize, MEDIA_SIZE_LIMITS.stickerMaxSize),
+                staticSticker: makeMediaSize(MEDIA_SIZE_LIMITS.stickerMaxSize, MEDIA_SIZE_LIMITS.stickerMaxSize),
                 emojiSticker: makeMediaSize(112, 112),
                 poll: makeMediaSize(330, 0),
-                round: makeMediaSize(280, 280),
-                documentName: makeMediaSize(240, 0),
+                round: makeMediaSize(MEDIA_SIZE_LIMITS.roundMaxSize, MEDIA_SIZE_LIMITS.roundMaxSize),
+                documentName: makeMediaSize(MEDIA_SIZE_LIMITS.fileMinWidth, 0),
                 invoice: makeMediaSize(320, 320),
                 extendedInvoice: makeMediaSize(420, 400),
                 customEmoji: CUSTOM_EMOJI_SIZE,
