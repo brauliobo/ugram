@@ -1,8 +1,9 @@
-import { expect, test } from './fixtures';
-test('migrates requested-member loading, navigation, actions, finish, and cleanup without secrets', async ({ page, runtimeErrors }) => {
-    await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(async (modulePath) => {
-        const { mountChatRequestsE2E } = await import(modulePath);
+import {expect, initializeE2ELocale, test} from './fixtures';
+test('migrates requested-member loading, navigation, actions, finish, and cleanup without secrets', async({page, runtimeErrors}) => {
+    await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
+    await initializeE2ELocale(page);
+    await page.evaluate(async(modulePath) => {
+        const {mountChatRequestsE2E} = await import(modulePath);
         mountChatRequestsE2E();
     }, '/src/vue/settings/chatRequestsE2eHarness.js');
     await expect(page.getByTestId('chat-requests-tab')).toBeVisible();

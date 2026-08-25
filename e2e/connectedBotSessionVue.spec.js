@@ -1,7 +1,8 @@
-import {expect, test} from './fixtures';
+import {expect, initializeE2ELocale, test} from './fixtures';
 
 test('manages a connected bot session with native Vue guards and cleanup', async({page, runtimeErrors}) => {
   await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
+  await initializeE2ELocale(page);
   await page.evaluate(async(modulePath) => {
     const {mountConnectedBotSessionE2E} = await import(modulePath);
     mountConnectedBotSessionE2E();
