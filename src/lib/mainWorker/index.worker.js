@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 // just to include
 import '@lib/polyfill';
 import '@helpers/peerIdPolyfill';
@@ -83,7 +74,7 @@ port.addMultipleEventsListeners({
         appStateManager.resetStoragesPromise.resolve({
             storages: resetStorages,
             refetch: refetchStorages,
-            callback: () => __awaiter(void 0, void 0, void 0, function* () {
+            callback: async () => {
                 const promises = [];
                 const map = new Map();
                 const pushedKeysCombined = [...pushedKeys];
@@ -100,8 +91,8 @@ port.addMultipleEventsListeners({
                     const promise = appStateManager.pushToState(key, value, true, !pushedKeysCombined.includes(key));
                     promises.push(promise);
                 }
-                yield Promise.all(promises);
-            })
+                await Promise.all(promises);
+            }
         });
         // haveState = true;
     },
@@ -147,60 +138,60 @@ port.addMultipleEventsListeners({
     terminate: () => {
         selfTerminate();
     },
-    toggleUsingPasscode: (payload, source) => __awaiter(void 0, void 0, void 0, function* () {
+    toggleUsingPasscode: async (payload, source) => {
         DeferredIsUsingPasscode.resolveDeferred(payload.isUsingPasscode);
         EncryptionKeyStore.save(payload.encryptionKey);
-        yield Promise.all([
+        await Promise.all([
             AppStorage.toggleEncryptedForAll(payload.isUsingPasscode),
             payload.isUsingPasscode ?
                 sessionStorage.encryptEncryptable() :
                 sessionStorage.decryptEncryptable()
         ]);
         pushSingleManager.registerAgain();
-        yield port.invokeExceptSourceAsync('toggleUsingPasscode', payload, source);
+        await port.invokeExceptSourceAsync('toggleUsingPasscode', payload, source);
         isLocked = false;
-    }),
-    changePasscode: (_a, source_1) => __awaiter(void 0, [_a, source_1], void 0, function* ({ toStore, encryptionKey }, source) {
-        yield commonStateStorage.set({ passcode: toStore });
+    },
+    changePasscode: async ({ toStore, encryptionKey }, source) => {
+        await commonStateStorage.set({ passcode: toStore });
         EncryptionKeyStore.save(encryptionKey);
-        yield Promise.all([
+        await Promise.all([
             AppStorage.reEncryptEncrypted(),
             sessionStorage.reEncryptEncryptable()
         ]);
-        yield port.invokeExceptSourceAsync('saveEncryptionKey', encryptionKey, source);
-    }),
-    isLocked: (_, source) => __awaiter(void 0, void 0, void 0, function* () {
-        const isUsingPasscode = yield DeferredIsUsingPasscode.isUsingPasscode();
+        await port.invokeExceptSourceAsync('saveEncryptionKey', encryptionKey, source);
+    },
+    isLocked: async (_, source) => {
+        const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
         if (isUsingPasscode) {
             if (!isLocked) {
-                yield port.invoke('saveEncryptionKey', yield EncryptionKeyStore.get(), undefined, source);
+                await port.invoke('saveEncryptionKey', await EncryptionKeyStore.get(), undefined, source);
             }
             return isLocked;
         }
         return false;
-    }),
+    },
     toggleLockOthers: (value, source) => {
         isLocked = value;
         port.invokeExceptSource('toggleLock', value, source);
     },
-    saveEncryptionKey: (payload, source) => __awaiter(void 0, void 0, void 0, function* () {
+    saveEncryptionKey: async (payload, source) => {
         EncryptionKeyStore.save(payload);
         isLocked = false;
-        yield port.invokeExceptSourceAsync('saveEncryptionKey', payload, source);
-    }),
+        await port.invokeExceptSourceAsync('saveEncryptionKey', payload, source);
+    },
     localStorageEncryptedProxy: (payload) => {
         return sessionStorage.encryptedStorageProxy(payload.type, ...payload.args);
     },
-    toggleCacheStorage: (enabled, source) => __awaiter(void 0, void 0, void 0, function* () {
+    toggleCacheStorage: async (enabled, source) => {
         CacheStorageController.temporarilyToggle(enabled);
-        yield port.invokeExceptSourceAsync('toggleCacheStorage', enabled, source);
-    }),
+        await port.invokeExceptSourceAsync('toggleCacheStorage', enabled, source);
+    },
     resetEncryptableCacheStorages: () => {
         CacheStorageController.resetOpenEncryptableCacheStorages();
     },
-    forceLogout: () => __awaiter(void 0, void 0, void 0, function* () {
-        yield ApiManager.forceLogOutAll();
-    }),
+    forceLogout: async () => {
+        await ApiManager.forceLogOutAll();
+    },
     toggleUninteruptableActivity: ({ activity, active }, source) => {
         autoLockControls.toggleUninteruptableActivity(source, activity, active);
     },
