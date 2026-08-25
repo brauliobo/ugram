@@ -300,6 +300,12 @@ export default class AppPaymentsManager extends AppManager {
     getStarsGiveawayOptions() {
         return this.apiManager.invokeApi('payments.getStarsGiveawayOptions');
     }
+    getStarGiftWithdrawalUrl(stargift, password) {
+        return this.apiManager.invokeApi('payments.getStarGiftWithdrawalUrl', {
+            stargift,
+            password
+        });
+    }
     updateLocalStarsBalance(balance, fulfilledReservedStars) {
         const ton = balance._ === 'starsTonAmount';
         const starsStatus = balance._ === 'starsTonAmount' ? this.starsStatusTon : this.starsStatus;

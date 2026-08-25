@@ -169,10 +169,7 @@ export default function transferStarGift(gift, toPeerId) {
                         button: {
                             langKey: 'Confirm'
                         },
-                        callback: (password) => rootScope.managers.apiManager.invokeApi('payments.getStarGiftWithdrawalUrl', {
-                            stargift: input,
-                            password: password
-                        })
+                        callback: (password) => rootScope.managers.appPaymentsManager.getStarGiftWithdrawalUrl(input, password)
                     });
                     safeWindowOpen(url.url);
                     deferred.resolve(true);
