@@ -33,7 +33,7 @@ describe('Edit Bot Vue boundary', () => {
     const registrySource = read('../solidJsTabs/tabs.js');
     const registrationSource = registrySource.slice(
       registrySource.indexOf('export const AppEditBotTab'),
-      registrySource.indexOf('export const AppEditContactTab')
+      registrySource.indexOf('export const AppEditTopicTab')
     );
     expect(registrationSource).toContain('navigation:');
     expect(registrationSource).toContain('openAddCommunity:');

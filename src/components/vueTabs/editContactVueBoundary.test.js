@@ -33,7 +33,9 @@ describe('Edit Contact Vue ownership boundary', () => {
 
   it('has no remaining Solid owner for the tab', () => {
     const registry = read('../solidJsTabs/tabs.js');
-    expect(registry).toContain("import('../vueTabs/EditContactTab.vue')");
+    const registration = read('./chatTopbarNavigation.js');
+    expect(registry).toContain('export {AppAdminRecentActionsTab, AppEditContactTab} from \'@components/vueTabs/chatTopbarNavigation\'');
+    expect(registration).toContain('import(\'../vueTabs/EditContactTab.vue\')');
     expect(registry).not.toMatch(/sidebarRight\/tabs\/editContact\.(jsx|tsx)/);
     expect(existsSync(new URL('../sidebarRight/tabs/editContact.jsx', import.meta.url))).toBe(false);
   });

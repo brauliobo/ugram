@@ -39,3 +39,24 @@ export function createTopbarShellModel(actions) {
     activateProfile: actions.activateProfile
   };
 }
+
+export function subscribeHistoryCounter(options) {
+  const initial = options.accessor.getSnapshot();
+  let count = initial.count;
+  let wasFetched = initial.wasFetched;
+
+  const update = (historyStorage) => {
+    if(historyStorage.count === count && historyStorage.wasFetched === wasFetched) return;
+    count = historyStorage.count;
+    wasFetched = historyStorage.wasFetched;
+    options.onCount(count - (options.minusFirst ? 1 : 0));
+  };
+
+  if(options.displayLoading && wasFetched) {
+    options.onCount(count - (options.minusFirst ? 1 : 0));
+  }
+
+  const unsubscribe = options.accessor.subscribe(update);
+  options.middleware.onClean(unsubscribe);
+  return unsubscribe;
+}

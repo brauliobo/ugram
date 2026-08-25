@@ -30,6 +30,25 @@ describe('chat topbar Vue source boundary', () => {
     expect(source).not.toContain('pinnedMessageSetupForPeerId');
   });
 
+  it('keeps the topbar owner free of direct Solid and registry ownership', () => {
+    const source = read('./topbar.js');
+    expect(source).not.toMatch(/solid-js|solidJsTabs|@helpers\/solid|@lib\/solidjs/);
+    expect(source).not.toMatch(/\b(?:createRoot|createEffect|untrack)\b/);
+    expect(source).not.toMatch(/\b(?:AppEditContactTab|AppAdminRecentActionsTab)\b/);
+    expect(source).toContain('createChatTopbarNavigation');
+    expect(source).toContain('getHistoryStorageAccessor');
+  });
+
+  it('imports and re-exports shared topbar tab constructors from the neutral owner', () => {
+    const registry = read('../solidJsTabs/tabs.js');
+    const navigation = read('../vueTabs/chatTopbarNavigation.js');
+    expect(registry).toContain('import {AppAdminRecentActionsTab, AppEditContactTab} from \'@components/vueTabs/chatTopbarNavigation\'');
+    expect(registry).toContain('export {AppAdminRecentActionsTab, AppEditContactTab} from \'@components/vueTabs/chatTopbarNavigation\'');
+    expect(navigation.match(/export const AppAdminRecentActionsTab/g)).toHaveLength(1);
+    expect(navigation.match(/export const AppEditContactTab/g)).toHaveLength(1);
+    expect(registry).not.toMatch(/export const (?:AppAdminRecentActionsTab|AppEditContactTab)/);
+  });
+
   it('keeps the Vue shell free of manager and framework-specific domain access', () => {
     const source = [
       '../../vue/chat/ChatTopbarShell.vue',

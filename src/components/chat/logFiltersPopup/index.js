@@ -11,9 +11,10 @@ var __rest = (this && this.__rest) || function (s, e) {
 };
 import PopupElement from '@components/popups';
 import LogFiltersPopupContent from '@components/chat/logFiltersPopup/content';
+import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 export default class LogFiltersPopup extends PopupElement {
     constructor(_a) {
-        var { HotReloadGuard, onFinish } = _a, rest = __rest(_a, ["HotReloadGuard", "onFinish"]);
+        var { onFinish } = _a, rest = __rest(_a, ["onFinish"]);
         super('log-filters-popup', {
             overlayClosable: true,
             closable: true,
@@ -21,7 +22,7 @@ export default class LogFiltersPopup extends PopupElement {
             title: 'RecentActions'
         });
         const content = new LogFiltersPopupContent;
-        content.HotReloadGuard = HotReloadGuard;
+        content.HotReloadGuard = SolidJSHotReloadGuardProvider;
         content.feedProps(Object.assign(Object.assign({}, rest), { onFinish: (payload) => {
                 onFinish(payload);
                 this.hide();

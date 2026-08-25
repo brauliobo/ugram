@@ -25,7 +25,6 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { toastNew } from '@components/toast';
 import replaceContent from '@helpers/dom/replaceContent';
 import showShareContactPicker from '@components/profile/shareContact';
-import { AppEditContactTab } from '@components/solidJsTabs/tabs';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CALL_SUPPORTED from '@environment/callSupport';
 import PopupMute from '@components/popups/mute';
@@ -57,12 +56,8 @@ import appImManager from '@lib/appImManager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import namedPromises from '@helpers/namedPromises';
 import appDialogsManager from '@lib/appDialogsManager';
-import { createEffect, createRoot, on, untrack } from 'solid-js';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
-import { AppAdminRecentActionsTab } from '@components/solidJsTabs/tabs';
-import { setAppSettings } from '@helpers/solid/appSettings';
+import { createAppSettingsContract } from '@lib/appSettingsContract';
 import { wrapAsyncClickHandler } from '@helpers/wrapAsyncClickHandler';
-import liteMode from '@helpers/liteMode';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';
 import ButtonMenu from '@components/buttonMenu';
 import Icon from '@components/icon';
@@ -77,7 +72,11 @@ import canReportBot from '@appManagers/utils/bots/canReportBot';
 import { handleChannelsTooMuch } from '@components/popups/channelsTooMuch';
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
 import { mountChatTopbarShell } from '@components/chat/topbarVue';
-import { createAsyncVerificationGuard, createTopbarShellModel, getTopbarIdentity } from '@components/chat/topbarShellModel';
+import { createAsyncVerificationGuard, createTopbarShellModel, getTopbarIdentity, subscribeHistoryCounter } from '@components/chat/topbarShellModel';
+import { createChatTopbarNavigation } from '@components/vueTabs/chatTopbarNavigation';
+import getHistoryStorageKey, { getHistoryStorageType } from '@appManagers/utils/messages/getHistoryStorageKey';
+import { getHistoryStorageAccessor } from '@stores/historyStorages';
+const appSettingsContract = createAppSettingsContract();
 export default class ChatTopbar {
     constructor(chat, appSidebarRight, managers) {
         this.chat = chat;
@@ -208,7 +207,6 @@ export default class ChatTopbar {
                 channelId: this.peerId.toChatId(),
                 isBroadcast: this.chat.isBroadcast,
                 committedFilters: this.chat.bubbles.committedLogsFilters,
-                HotReloadGuard: SolidJSHotReloadGuardProvider,
                 onFinish: ({ committedFilters }) => {
                     this.chat.bubbles.setLogFilters(committedFilters);
                 }
@@ -323,6 +321,11 @@ export default class ChatTopbar {
         this.listenerSetter = new ListenerSetter();
         this.menuButtons = [];
         this.buttonsToVerify = [];
+        this.chatTopbarNavigation = createChatTopbarNavigation({
+            chat: this.chat,
+            sidebar: this.appSidebarRight,
+            settings: appSettingsContract
+        });
         this.buttonVerificationGuard = createAsyncVerificationGuard(() => getTopbarIdentity(this.chat));
         this.peerChangeGeneration = 0;
     }
@@ -718,7 +721,7 @@ export default class ChatTopbar {
                     }
                     else {
                         showNoForwardsPopup(() => {
-                            setAppSettings('seenTooltips', 'noForwards', true);
+                            appSettingsContract.set('seenTooltips', 'noForwards', true);
                             cb();
                         });
                     }
@@ -772,18 +775,7 @@ export default class ChatTopbar {
                 icon: 'clipboard',
                 text: 'CompactDiffView',
                 onClick: wrapAsyncClickHandler(() => __awaiter(this, void 0, void 0, function* () {
-                    if (!this.chat.popIfMoreThanOne()) {
-                        yield this.chat.setPeer({ peerId: this.peerId });
-                    }
-                    setAppSettings('logsDiffView', true);
-                    // awaiting this doesn't help
-                    this.appSidebarRight.toggleSidebar(true, true);
-                    if (liteMode.isAvailable('animations'))
-                        yield pause(100);
-                    this.appSidebarRight.createTab(AppAdminRecentActionsTab).open({
-                        channelId: this.peerId.toChatId(),
-                        isBroadcast: this.chat.isBroadcast
-                    });
+                    yield this.chatTopbarNavigation.openAdminRecentActions();
                 })),
                 verify: () => this.chat.type === ChatType.Logs
             }, {
@@ -812,10 +804,7 @@ export default class ChatTopbar {
         });
     }
     addContact() {
-        if (!this.appSidebarRight.isTabExists(AppEditContactTab)) {
-            this.appSidebarRight.createTab(AppEditContactTab).open(this.peerId);
-            this.appSidebarRight.toggleSidebar(true);
-        }
+        this.chatTopbarNavigation.openEditContact();
     }
     blockUser(showReport, showDelete, onConfirmed) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1065,7 +1054,7 @@ export default class ChatTopbar {
         else {
             newPlate.setUserHidden(!!this.chat.appState.hiddenPinnedMessages[peerId]);
             const savedPosition = this.chat.appImManager.getChatSavedPosition(this.chat);
-            const cachedFull = untrack(() => this.chat.fullPeer());
+            const cachedFull = this.chat.fullPeer();
             // Prefer the full saved plate state (mid + index + count) so the
             // plate restores exactly the view the user left on — including the
             // pin-list border indicator and counter. Fall back to fullPeer's
@@ -1328,11 +1317,16 @@ export default class ChatTopbar {
             key,
             args: [1]
         });
-        createRoot((dispose) => {
-            middleware.onDestroy(dispose);
-            createEffect(on(() => [this.chat.historyStorage.count, this.chat.historyStorage.wasFetched], ([count]) => {
-                el.compareAndUpdate({ key, args: [count - (minusFirst ? 1 : 0)] });
-            }, { defer: displayLoading ? !this.chat.historyStorage.wasFetched : true }));
+        const historyOptions = this.chat.requestHistoryOptionsPart;
+        const storageKey = getHistoryStorageKey(Object.assign({
+            type: getHistoryStorageType(historyOptions)
+        }, historyOptions));
+        subscribeHistoryCounter({
+            accessor: getHistoryStorageAccessor(storageKey),
+            displayLoading,
+            middleware,
+            minusFirst,
+            onCount: (count) => el.compareAndUpdate({ key, args: [count] })
         });
         return el;
     }

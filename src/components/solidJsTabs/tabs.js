@@ -10,10 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { SliderSuperTab } from '@components/slider';
 import { SliderSuperTabEventable } from '@components/sliderTab';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import {isParticipantAdmin} from '@appManagers/utils/chats/isParticipantAdmin';
-import {ChatType} from '@components/chat/chatType';
 import appDialogsManager from '@lib/appDialogsManager';
-import appImManager from '@lib/appImManager';
 import { i18n } from '@lib/langPack';
 import { scaffoldVueTab } from '@components/vueTabs/scaffoldVueTab';
 import { scaffoldVueTabEventable } from '@components/vueTabs/scaffoldVueTabEventable';
@@ -33,10 +30,12 @@ import {createAppGroupPermissionsVueTab} from '@components/vueTabs/groupPermissi
 import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
 import { PRIVACY_NAVIGATION_TARGETS } from '@components/vueTabs/privacyAndSecurityNavigationTargets';
-import pause from '@helpers/schedulers/pause';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import {toastNew} from '@components/toast';
 import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
+import {AppAdminRecentActionsTab, AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
+
+export {AppAdminRecentActionsTab, AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
 
 const appSettingsContract = createAppSettingsContract();
 export const AppPasscodeLockTab = scaffoldVueTab({
@@ -239,58 +238,6 @@ export const AppKeyboardShortcutsTab = scaffoldVueTab({
             }
         };
         return { tab };
-    }
-});
-export const AppAdminRecentActionsTab = scaffoldVueTab({
-    title: 'RecentActions',
-    getComponentModule: () => import('../vueTabs/AdminRecentActionsTab.vue'),
-    getComponentProps: function (payload) {
-        const owner = this;
-        const tab = {
-            header: this.header,
-            close: () => this.close(),
-            setConfirmationGuard: (guard) => {
-                this.isConfirmationNeededOnClose = guard;
-            },
-            container: this.container,
-            content: this.content,
-            scrollable: this.scrollable,
-            slider: this.slider,
-            managers: this.managers,
-            middleware: this.middlewareHelper.get()
-        };
-        const managers = {
-            appChatsManager: this.managers.appChatsManager,
-            appProfileManager: this.managers.appProfileManager
-        };
-        const navigation = {
-            openLogMessage(intent) {
-                return owner.managers.appMessagesManager.saveLogsMessage(
-                    intent.channelId.toPeerId(true),
-                    intent.message
-                ).then((message) => appImManager.setPeer({
-                    messages: [message],
-                    peerId: intent.channelId.toPeerId(true),
-                    type: ChatType.Static
-                }));
-            },
-            openParticipantPermissions(channelId, peerId) {
-                return owner.managers.appProfileManager.getParticipant(channelId, peerId).then((participant) => {
-                    if(!participant) throw new Error('Participant is no longer available');
-                    openUserPermissionsTab(owner.slider, channelId, participant, isParticipantAdmin(participant));
-                    return pause(200);
-                }).catch(() => toastNew({langPackKey: 'AdminRecentActions.UserNotMemberAnymore'}));
-            },
-            viewChat(nextPayload) {
-                appSettingsContract.set('logsDiffView', false);
-                owner.close();
-                return appImManager.setInnerPeer({
-                    peerId: nextPayload.channelId.toPeerId(true),
-                    type: ChatType.Logs
-                });
-            }
-        };
-        return {managers, navigation, payload, tab};
     }
 });
 export const AppPasskeysTab = scaffoldVueTab({
@@ -1113,34 +1060,6 @@ export const AppEditBotTab = scaffoldVueTab({
                 appCommunitiesManager: this.managers.appCommunitiesManager
             }
         };
-    }
-});
-export const AppEditContactTab = scaffoldVueTab({
-    title: 'Edit',
-    getComponentModule: () => import('../vueTabs/EditContactTab.vue'),
-    getComponentProps: function (peerId) {
-        const tab = {
-            header: this.header,
-            close: () => this.close(),
-            setConfirmationGuard: (guard) => {
-                this.isConfirmationNeededOnClose = guard;
-            },
-            container: this.container,
-            content: this.content,
-            title: this.title,
-            listenerSetter: this.listenerSetter,
-            middlewareHelper: this.middlewareHelper,
-            managers: this.managers,
-            slider: this.slider
-        };
-        const managers = {
-            usersManager: this.managers.appUsersManager,
-            privacyManager: this.managers.appPrivacyManager,
-            profileManager: this.managers.appProfileManager,
-            notificationsManager: this.managers.appNotificationsManager,
-            messagesManager: this.managers.appMessagesManager
-        };
-        return { tab, payload: peerId, managers };
     }
 });
 export const AppEditTopicTab = scaffoldVueTab({
