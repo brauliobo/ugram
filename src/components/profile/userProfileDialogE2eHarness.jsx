@@ -62,7 +62,7 @@ function renderPureMenu({anchor, items}) {
       anchor.focus();
     }
   };
-  const buttons = items().map((item) => {
+  const buttons = items.map((item) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.role = 'menuitem';

@@ -49,7 +49,14 @@ test('uses the production sender avatar and profile dialog path on docked deskto
     await expect(popup).toHaveAttribute('role', 'dialog');
     await expect(popup).toHaveAttribute('aria-modal', 'true');
     await expect(popup.locator('.profile-content')).toBeVisible();
+    await expect(popup.getByTestId('user-profile-dialog-header').locator('.session-avatar')).toHaveAttribute('data-peer-id', '424242');
+    await expect(popup).toContainText('Selma Santos');
     await expect(popup).toContainText('Deterministic profile rendered through the production profile surface.');
+    await expect(popup).toContainText('+1 555 123 4567');
+    await expect(popup).toContainText('selma_santos');
+    await expect(popup).toContainText('Recife, Brazil');
+    await expect(popup).toContainText('Birthday');
+    await expect(popup.getByRole('button', {name: 'QR Code'})).toBeVisible();
     await expect(popup.getByTestId('profile-primary-actions')).toContainText('Message');
     await expect(popup.getByTestId('profile-primary-actions')).toContainText('Mute');
     await expect(popup.getByTestId('profile-primary-actions')).toContainText('Call');
@@ -161,7 +168,7 @@ test('shows dedicated Add to Contacts for non-contacts and preserves keyboard cl
   await page.evaluate(() => window.__conversationUserProfileE2E.openProfileDirectly('non-contact'));
 
   const popup = page.locator('.popup-user-profile.active');
-  const addContact = popup.getByLabel(/Add contact/i);
+  const addContact = popup.getByLabel(/Add (?:to )?contact/i);
   await expect(addContact).toBeVisible();
   await addContact.focus();
   await expect(addContact).toBeFocused();

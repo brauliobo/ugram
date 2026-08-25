@@ -1,0 +1,39 @@
+.header {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding: 2rem 1.5rem 1rem;
+  background: var(--surface-color, var(--background-color));
+}
+
+.avatar {
+  width: 7.5rem;
+  height: 7.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.avatar :global(.session-avatar) {
+  width: 100%;
+  height: 100%;
+}
+
+.identity {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  justify-items: center;
+  gap: .125rem;
+  text-align: center;
+}
+
+.identity :global(.profile-name),
+.identity :global(.profile-subtitle) {
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding-block-start: 1.5rem;
+  }
+}

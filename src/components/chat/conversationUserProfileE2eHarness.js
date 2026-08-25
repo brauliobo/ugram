@@ -91,7 +91,13 @@ export function mountConversationUserProfileE2E() {
         _: 'userFull',
         id: USER_ID,
         about: 'Deterministic profile rendered through the production profile surface.',
+        birthday: {_: 'birthday', day: 14, month: 4, year: 1992},
         common_chats_count: 3,
+        location: {
+            _: 'channelLocation',
+            address: 'Recife, Brazil',
+            geo_point: {_: 'geoPointEmpty'}
+        },
         pFlags: {
             phone_calls_available: true,
             stories_pinned_available: true
@@ -143,7 +149,7 @@ export function mountConversationUserProfileE2E() {
         state.conversationNavigations++;
     };
     const closeProfile = () => {
-        PopupElement.POPUPS.find((popup) => popup.container.classList.contains('popup-user-profile'))?.hide();
+        PopupElement.POPUPS.findLast((popup) => popup.container.classList.contains('popup-user-profile'))?.hide();
     };
     const recordAction = (action) => (_peerId, value) => {
         state.actions.push({action, value});

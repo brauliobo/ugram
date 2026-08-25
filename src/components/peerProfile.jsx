@@ -153,7 +153,7 @@ const PeerProfile = (props) => {
     }
     return (<PeerProfileContext.Provider value={value}>
       <div class={classNames('profile-content', value.hasSavedMusic && 'has-music', value.peerId === rootScope.myId && 'is-me')}>
-        <PeerProfile.AutoAvatar />
+        {props.avatarAddon ? props.avatarAddon() : <PeerProfile.AutoAvatar />}
         {props.headerAddon === null || props.headerAddon === void 0 ? void 0 : props.headerAddon()}
         <div class="profile-content-delimiter"></div>
         <PeerProfile.UnofficialWarning />
@@ -584,10 +584,10 @@ PeerProfile.Username = () => {
 };
 PeerProfile.QrButton = () => {
     const context = useContext(PeerProfileContext);
-    const {showMyQrCodePopup, rootScope} = useHotReloadGuard();
+    const {i18n, showMyQrCodePopup, rootScope} = useHotReloadGuard();
     return (<Show when={context.peerId !== rootScope.myId}>
       <Row.RightContent>
-        <Button.Icon icon="qr" onClick={(e) => {
+        <Button.Icon icon="qr" tabIndex={0} aria-label={i18n('QRCode.Title').textContent} onClick={(e) => {
             cancelEvent(e);
             showMyQrCodePopup(context.peerId);
         }}/>

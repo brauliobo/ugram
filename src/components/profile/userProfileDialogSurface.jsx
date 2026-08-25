@@ -1,4 +1,4 @@
-import {For, onCleanup, onMount, Show} from 'solid-js';
+import {createEffect, For, onCleanup, Show} from 'solid-js';
 import {IconTsx} from '@components/iconTsx';
 import {getUserProfileDialogMoreActions} from './userProfileDialogController';
 import {ProfileDialogSection} from './userProfileDialogModel';
@@ -26,10 +26,12 @@ export function UserProfileDialogActions(props) {
     await props.refreshMuted?.();
   };
 
-  onMount(() => {
+  createEffect(() => {
+    const items = moreActions();
+    disposeMenu?.();
     disposeMenu = props.renderMenu({
       anchor: moreButton,
-      items: moreActions
+      items
     });
   });
   onCleanup(() => disposeMenu?.());
