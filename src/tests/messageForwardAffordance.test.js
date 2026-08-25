@@ -24,6 +24,15 @@ describe('message forward affordance', () => {
         });
         expect(shouldRenderForwardButton(message, ChatType.Chat, canForward(message))).toBe(true);
     });
+    test('renders for bot media messages without optional flags', () => {
+        const message = createMessage({
+            pFlags: undefined,
+            peerId: 200..toPeerId(),
+            fromId: 200..toPeerId(),
+            media: {_: 'messageMediaDocument', document: {mime_type: 'video/mp4'}}
+        });
+        expect(shouldRenderForwardButton(message, ChatType.Chat, true)).toBe(true);
+    });
     test('hides for protected content and chat-level no-forward settings', () => {
         const protectedMessage = createMessage({ pFlags: { noforwards: true } });
         const unrestrictedMessage = createMessage();
