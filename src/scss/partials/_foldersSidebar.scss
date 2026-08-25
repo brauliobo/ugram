@@ -9,7 +9,6 @@
   --folders-sidebar-item-selected-color: var(--sidebar-item-selected-color, var(--primary-color));
   --folders-sidebar-item-selected-background: var(--sidebar-item-selected-background, rgba(var(--primary-color-rgb), .14));
   --folders-sidebar-background-hover: var(--sidebar-item-hover-background, rgba(var(--primary-color-rgb), .08));
-  --folders-sidebar-item-ripple-color: rgba(var(--primary-color-rgb), #{$hover-alpha});
   --folders-sidebar-item-focus-color: var(--sidebar-item-focus-color, var(--primary-color));
 
   // Consume the existing folder offset so the rail and chat list share one
@@ -40,25 +39,6 @@
     display: none;
   }
 
-  &__background {
-    position: absolute;
-    inset: 0;
-    border-start-start-radius: inherit;
-    border-end-start-radius: inherit;
-    background-color: var(--folders-sidebar-surface);
-    pointer-events: none;
-
-    // Kept for the existing renderer mount contract. The folder rail uses a
-    // semantic sidebar surface instead of mirroring the chat wallpaper.
-    &-gradient {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-    }
-  }
-
   &__scrollable {
     --border-color: var(--folders-sidebar-divider);
 
@@ -72,7 +52,6 @@
 
   &__folder-item {
     --size: var(--ugram-ux-shell-folder-icon-size, 1.875rem);
-    --ripple-color: var(--folders-sidebar-item-ripple-color) !important;
     position: relative;
     flex-shrink: 0;
     flex-grow: 0;
@@ -120,19 +99,16 @@
       height: var(--size);
 
       pointer-events: none;
+    }
 
-      .emoji-image {
-        width: 100%;
-        height: 100%;
-      }
-
-      .emoji-native {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        font-size: var(--size);
-      }
+    &-native-emoji {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      font-size: var(--size);
+      line-height: 1;
     }
 
     &-badge {
@@ -147,13 +123,6 @@
     }
 
     &-name {
-      --custom-emoji-size: 1.25em;
-
-      .emoji-image {
-        width: var(--custom-emoji-size);
-        height: var(--custom-emoji-size);
-      }
-
       pointer-events: none;
 
       max-width: 80%;
@@ -214,6 +183,9 @@
 
     width: 4.5rem;
     height: 5.5rem;
+    padding: 0;
+    border-block: 0;
+    border-inline-end: 0;
     border-inline-start: 1px solid var(--folders-sidebar-divider);
     background-color: var(--folders-sidebar-surface);
 

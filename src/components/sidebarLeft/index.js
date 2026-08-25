@@ -7,7 +7,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createRoot, createSignal, on } from 'solid-js';
+import { createEffect, createRoot, on } from 'solid-js';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import { createSearchGroup } from '@components/searchGroup';
@@ -80,7 +80,6 @@ import AccountsLimitPopup from '@components/sidebarLeft/accountsLimitPopup';
 import { changeAccount } from '@lib/accounts/changeAccount';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import { renderFoldersSidebarContent } from '@components/sidebarLeft/foldersSidebarContent';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import { AppChatFoldersTab } from '@components/solidJsTabs/tabs';
 import { DESKTOP_BOTTOM_BAR_LABELS } from '@components/vueTabs/settingsModel';
 import SettingsSliderPopup from '@components/sidebarLeft/settingsSliderPopup';
@@ -224,11 +223,10 @@ export class AppSidebarLeft extends SidebarSlider {
         this.totalNotificationsCount = createBadge('span', 20, 'primary');
         this.totalNotificationsCount.classList.add('sidebar-tools-button-notifications');
         this.toolsBtn.append(this.totalNotificationsCount);
-        const [allNotificationsCount, setAllNotificationsCount] = createSignal(0);
         const mainMiddleware = this.middlewareHelper.get();
         // renderFoldersSidebarContent creates the #folders-sidebar element
         // itself and inserts it as the first child of #main-columns.
-        renderFoldersSidebarContent(document.getElementById('main-columns'), allNotificationsCount, SolidJSHotReloadGuardProvider, mainMiddleware);
+        renderFoldersSidebarContent(document.getElementById('main-columns'), mainMiddleware);
         // If it has z-index to early, the browser makes it shift a few times before showing it properly in its position (on very large screens)
         // Doesn't solve the blinking, which doesn't seem to appear when the project is built
         pause(1000).then(() => {
@@ -238,7 +236,6 @@ export class AppSidebarLeft extends SidebarSlider {
             const notificationsCount = yield uiNotificationsManager.getNotificationsCountForAllAccounts();
             const count = Object.entries(notificationsCount).reduce((prev, [accountNumber, count]) => prev +
                 (+accountNumber !== getCurrentAccount() ? count || 0 : 0), 0);
-            setAllNotificationsCount(count);
             [this.totalNotificationsCount].forEach((el) => {
                 setBadgeContent(el, '' + (count || ''));
             });
