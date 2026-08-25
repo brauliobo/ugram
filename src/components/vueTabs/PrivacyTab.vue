@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import PrivacySectionController from '@components/privacySectionModel';
 import {copyTextToClipboard} from '@helpers/clipboard';
@@ -61,62 +52,60 @@ function createManagerBridge() {
         getUserInput: (userId) => usersManager.getUserInput(userId)
     };
 }
-function buildSections() {
-    return __awaiter(this, void 0, void 0, function* () {
-        let phoneNumber;
-        if(props.tabId === 'phoneNumber') {
-            const self = yield usersManager.getSelf();
-            if(lifecycle.disposed)
-                return;
-            phoneNumber = '+' + self.phone;
-        }
-        const definition = getPrivacyLeafTabDefinition(props.tabId, phoneNumber);
-        appliedClass = definition.className;
-        props.tab.container.classList.add(definition.className);
-        const managerBridge = createManagerBridge();
-        let addedByPhoneController;
-        const views = [];
-        definition.sections.forEach((sectionDefinition, index) => {
-            const onRadioChange = props.tabId === 'phoneNumber' && index === 0 ? (type) => {
-                addedByPhoneController === null || addedByPhoneController === void 0 ? void 0 : addedByPhoneController.setType(PrivacyType.Everybody, true);
-                const addedByPhone = views[1];
-                if(addedByPhone) {
-                    addedByPhone.hidden = type !== PrivacyType.Nobody;
-                    sections.value = [...sections.value];
-                }
-            } : undefined;
-            const controller = new PrivacySectionController(Object.assign(Object.assign({}, sectionDefinition), {onRadioChange, managers: managerBridge, premium: premiumSource}));
-            if(props.tabId === 'phoneNumber' && index === 1) {
-                addedByPhoneController = controller;
-            }
-            views.push({
-                definition: sectionDefinition,
-                controller,
-                state: controller.getSnapshot(),
-                hidden: false,
-                unsubscribe: () => { }
-            });
-        });
-        sections.value = views;
-        views.forEach((view) => {
-            view.unsubscribe = view.controller.subscribe((state) => {
-                view.state = state;
-                sections.value = [...sections.value];
-            });
-        });
-        yield Promise.all(views.map(({controller}) => controller.ready));
+async function buildSections() {
+    let phoneNumber;
+    if(props.tabId === 'phoneNumber') {
+        const self = await usersManager.getSelf();
         if(lifecycle.disposed)
             return;
-        if(props.tabId === 'phoneNumber') {
+        phoneNumber = '+' + self.phone;
+    }
+    const definition = getPrivacyLeafTabDefinition(props.tabId, phoneNumber);
+    appliedClass = definition.className;
+    props.tab.container.classList.add(definition.className);
+    const managerBridge = createManagerBridge();
+    let addedByPhoneController;
+    const views = [];
+    definition.sections.forEach((sectionDefinition, index) => {
+        const onRadioChange = props.tabId === 'phoneNumber' && index === 0 ? (type) => {
+            addedByPhoneController === null || addedByPhoneController === void 0 ? void 0 : addedByPhoneController.setType(PrivacyType.Everybody, true);
             const addedByPhone = views[1];
             if(addedByPhone) {
-                addedByPhone.controller.setType(PrivacyType.Everybody, true);
-                addedByPhone.hidden = views[0].state.type !== PrivacyType.Nobody;
+                addedByPhone.hidden = type !== PrivacyType.Nobody;
                 sections.value = [...sections.value];
             }
+        } : undefined;
+        const controller = new PrivacySectionController(Object.assign(Object.assign({}, sectionDefinition), {onRadioChange, managers: managerBridge, premium: premiumSource}));
+        if(props.tabId === 'phoneNumber' && index === 1) {
+            addedByPhoneController = controller;
         }
-        isReady.value = true;
+        views.push({
+            definition: sectionDefinition,
+            controller,
+            state: controller.getSnapshot(),
+            hidden: false,
+            unsubscribe: () => { }
+        });
     });
+    sections.value = views;
+    views.forEach((view) => {
+        view.unsubscribe = view.controller.subscribe((state) => {
+            view.state = state;
+            sections.value = [...sections.value];
+        });
+    });
+    await Promise.all(views.map(({controller}) => controller.ready));
+    if(lifecycle.disposed)
+        return;
+    if(props.tabId === 'phoneNumber') {
+        const addedByPhone = views[1];
+        if(addedByPhone) {
+            addedByPhone.controller.setType(PrivacyType.Everybody, true);
+            addedByPhone.hidden = views[0].state.type !== PrivacyType.Nobody;
+            sections.value = [...sections.value];
+        }
+    }
+    isReady.value = true;
 }
 function selectOption(view, type) {
     if(view.state.locked && type !== PrivacyType.Everybody) {
@@ -135,21 +124,19 @@ function showPremiumError(langPackKey) {
             })]
     });
 }
-function openException(view, key) {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield view.controller.ready;
-        if(lifecycle.disposed)
-            return;
-        const exception = view.controller.getSnapshot().exceptions[key];
-        if(!exception.visible)
-            return;
-        const selection = view.controller.getExceptionSelection(key);
-        props.tab.openException({
-            title: view.definition.exceptionTexts[key === 'allow' ? 1 : 0],
-            selectedPeerIds: selection.peerIds,
-            selectedExtras: selection.extras,
-            onSelected: (peerIds, extras) => view.controller.setExceptionSelection(key, peerIds, extras)
-        });
+async function openException(view, key) {
+    await view.controller.ready;
+    if(lifecycle.disposed)
+        return;
+    const exception = view.controller.getSnapshot().exceptions[key];
+    if(!exception.visible)
+        return;
+    const selection = view.controller.getExceptionSelection(key);
+    props.tab.openException({
+        title: view.definition.exceptionTexts[key === 'allow' ? 1 : 0],
+        selectedPeerIds: selection.peerIds,
+        selectedExtras: selection.extras,
+        onSelected: (peerIds, extras) => view.controller.setExceptionSelection(key, peerIds, extras)
     });
 }
 function summaryText(view, key) {

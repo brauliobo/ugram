@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {toastNew} from '@components/toast';
 import {createI18nAdapter} from '@/vue/adapters';
 import {createForgotPasswordController} from '@components/vueTabs/twoFactorAuthModel';
@@ -42,22 +33,20 @@ function t(key, args) {
 function defaultToast(key, args) {
     toastNew({langPackKey: key, langPackArguments: args});
 }
-function defaultConfirmReset() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-        try {
-            yield confirmationPopup({
-                titleLangKey: 'ResetPassword.Title',
-                descriptionLangKey: view.value.mode === 'ready' ? 'ResetPassword.Confirm' :
-                    props.forEmail ? 'ResetPassword.TroubleText' : 'ResetPassword.NoRecovery',
-                button: {langKey: 'Reset'}
-            });
-            return true;
-        }
-        catch(_a) {
-            return false;
-        }
-    });
+async function defaultConfirmReset() {
+    const {default: confirmationPopup} = await import('@components/confirmationPopup');
+    try {
+        await confirmationPopup({
+            titleLangKey: 'ResetPassword.Title',
+            descriptionLangKey: view.value.mode === 'ready' ? 'ResetPassword.Confirm' :
+                props.forEmail ? 'ResetPassword.TroubleText' : 'ResetPassword.NoRecovery',
+            button: {langKey: 'Reset'}
+        });
+        return true;
+    }
+    catch(_a) {
+        return false;
+    }
 }
 function resetText() {
     if(view.value.mode !== 'pending')
@@ -68,15 +57,11 @@ function resetText() {
 function pendingText() {
     return t('ResetPassword.RequestPending', [resetText()]);
 }
-function handleClick() {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield controller.reset();
-    });
+async function handleClick() {
+    await controller.reset();
 }
-function handleCancel() {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield controller.cancel();
-    });
+async function handleCancel() {
+    await controller.cancel();
 }
 onMounted(() => {
     controller = createForgotPasswordController({

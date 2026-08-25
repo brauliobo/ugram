@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var _a;
+<script setup vapor>var _a;
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
@@ -166,12 +157,12 @@ function setSensitive(event) {
     const input = event.currentTarget;
     if(enabled && snapshot.value.needAgeVerification && !snapshot.value.ageVerified) {
         input.checked = false;
-        void props.actions.openAgeVerification().then((verified) => __awaiter(this, void 0, void 0, function* () {
+        void props.actions.openAgeVerification().then(async(verified) => {
             if(!verified)
                 return;
-            yield controller.setSensitiveEnabled(true);
+            await controller.setSensitiveEnabled(true);
             props.actions.clearSensitiveSpoilers();
-        }));
+        });
         return;
     }
     void controller.setSensitiveEnabled(enabled).catch(() => {
@@ -179,66 +170,62 @@ function setSensitive(event) {
         input.checked = !enabled;
     });
 }
-function clearPayments() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const options = {
-            titleLangKey: 'PrivacyPaymentsClearAlertTitle',
-            descriptionLangKey: 'PrivacyPaymentsClearAlertText',
-            button: {langKey: 'Clear'},
-            checkboxes: [{
-                    text: 'PrivacyClearShipping',
-                    checked: true
-                }, {
-                    text: 'PrivacyClearPayment',
-                    checked: true
-                }]
-        };
-        try {
-            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-            yield confirmationPopup(options);
+async function clearPayments() {
+    const options = {
+        titleLangKey: 'PrivacyPaymentsClearAlertTitle',
+        descriptionLangKey: 'PrivacyPaymentsClearAlertText',
+        button: {langKey: 'Clear'},
+        checkboxes: [{
+                text: 'PrivacyClearShipping',
+                checked: true
+            }, {
+                text: 'PrivacyClearPayment',
+                checked: true
+            }]
+    };
+    try {
+        const {default: confirmationPopup} = await import('@components/confirmationPopup');
+        await confirmationPopup(options);
+    }
+    catch(_a) {
+        return;
+    }
+    const [info, payment] = options.checkboxes.map((checkbox) => checkbox.checkboxField.checked);
+    isClearing.value = true;
+    try {
+        await props.managers.appPaymentsManager.clearSavedInfo(info, payment);
+        if(info || payment) {
+            toastNew({
+                langPackKey: info && payment ? 'PrivacyPaymentsPaymentShippingCleared' : (info ? 'PrivacyPaymentsShippingInfoCleared' : 'PrivacyPaymentsPaymentInfoCleared')
+            });
         }
-        catch(_a) {
-            return;
-        }
-        const [info, payment] = options.checkboxes.map((checkbox) => checkbox.checkboxField.checked);
-        isClearing.value = true;
-        try {
-            yield props.managers.appPaymentsManager.clearSavedInfo(info, payment);
-            if(info || payment) {
-                toastNew({
-                    langPackKey: info && payment ? 'PrivacyPaymentsPaymentShippingCleared' : (info ? 'PrivacyPaymentsShippingInfoCleared' : 'PrivacyPaymentsPaymentInfoCleared')
-                });
-            }
-        }
-        finally {
-            isClearing.value = false;
-        }
-    });
+    }
+    finally {
+        isClearing.value = false;
+    }
 }
-function deleteDrafts() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const [{default: PopupElement}, {default: PopupPeer}] = yield Promise.all([
-            import('@components/popups'),
-            import('@components/popups/peer')
-        ]);
-        if(lifecycle.disposed)
-            return;
-        const popup = PopupElement.createPopup(PopupPeer, 'popup-delete-drafts', {
-            buttons: [{
-                    langKey: 'Delete',
-                    isDanger: true,
-                    callback: () => {
-                        isDeleting.value = true;
-                        void props.managers.appDraftsManager.clearAllDrafts().finally(() => {
-                            isDeleting.value = false;
-                        });
-                    }
-                }],
-            titleLangKey: 'AreYouSureClearDraftsTitle',
-            descriptionLangKey: 'AreYouSureClearDrafts'
-        });
-        popup.show();
+async function deleteDrafts() {
+    const [{default: PopupElement}, {default: PopupPeer}] = await Promise.all([
+        import('@components/popups'),
+        import('@components/popups/peer')
+    ]);
+    if(lifecycle.disposed)
+        return;
+    const popup = PopupElement.createPopup(PopupPeer, 'popup-delete-drafts', {
+        buttons: [{
+                langKey: 'Delete',
+                isDanger: true,
+                callback: () => {
+                    isDeleting.value = true;
+                    void props.managers.appDraftsManager.clearAllDrafts().finally(() => {
+                        isDeleting.value = false;
+                    });
+                }
+            }],
+        titleLangKey: 'AreYouSureClearDraftsTitle',
+        descriptionLangKey: 'AreYouSureClearDrafts'
     });
+    popup.show();
 }
 watch(() => { var _a; return (_a = snapshot.value.passwordState) === null || _a === void 0 ? void 0 : _a.login_email_pattern; }, () => {
     var _a;

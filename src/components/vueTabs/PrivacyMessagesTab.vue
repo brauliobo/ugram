@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var _a;
+<script setup vapor>var _a;
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import I18n from '@lib/langPack';
 import anchorCallback from '@helpers/dom/anchorCallback';
@@ -120,33 +111,31 @@ function updateSaveButton() {
     saveButton.disabled = snapshot.value.saving;
     saveButton.setAttribute('aria-label', t('Save'));
 }
-function confirmClose() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!snapshot.value.hasChanges)
-            return;
-        const saveButtonOptions = {langKey: 'Save'};
-        try {
-            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-            yield confirmationPopup({
-                titleLangKey: 'UnsavedChanges',
-                descriptionLangKey: 'UnsavedChangesDescription.Privacy',
-                button: saveButtonOptions,
-                buttons: [
-                    saveButtonOptions,
-                    {isCancel: true, langKey: 'Discard'}
-                ],
-                rejectWithReason: true
-            });
-        }
-        catch(reason) {
-            const rejectReason = reason;
-            if(rejectReason === 'closed')
-                throw new Error();
-            return;
-        }
-        yield controller.save();
-        return true;
-    });
+async function confirmClose() {
+    if(!snapshot.value.hasChanges)
+        return;
+    const saveButtonOptions = {langKey: 'Save'};
+    try {
+        const {default: confirmationPopup} = await import('@components/confirmationPopup');
+        await confirmationPopup({
+            titleLangKey: 'UnsavedChanges',
+            descriptionLangKey: 'UnsavedChangesDescription.Privacy',
+            button: saveButtonOptions,
+            buttons: [
+                saveButtonOptions,
+                {isCancel: true, langKey: 'Discard'}
+            ],
+            rejectWithReason: true
+        });
+    }
+    catch(reason) {
+        const rejectReason = reason;
+        if(rejectReason === 'closed')
+            throw new Error();
+        return;
+    }
+    await controller.save();
+    return true;
 }
 function animateOpacity(element, from, to, duration) {
     return element.animate({opacity: [from, to]}, {duration}).finished.then(() => { });

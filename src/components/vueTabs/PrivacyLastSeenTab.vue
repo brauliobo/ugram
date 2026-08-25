@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import PrivacyGlobalSection from '@components/vueTabs/PrivacyGlobalSection.vue';
 import PopupPremium from '@components/popups/premium';
@@ -57,21 +48,19 @@ function getChecked(event) {
 function selectOption(type) {
     controller.section.setType(type);
 }
-function openException(key) {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield controller.section.ready;
-        if(lifecycle.disposed)
-            return;
-        const exception = controller.section.getSnapshot().exceptions[key];
-        if(!exception.visible)
-            return;
-        const selection = controller.section.getExceptionSelection(key);
-        props.tab.openException({
-            title: exceptionTexts[key === 'allow' ? 1 : 0],
-            selectedPeerIds: selection.peerIds,
-            selectedExtras: selection.extras,
-            onSelected: (peerIds, extras) => controller.section.setExceptionSelection(key, peerIds, extras)
-        });
+async function openException(key) {
+    await controller.section.ready;
+    if(lifecycle.disposed)
+        return;
+    const exception = controller.section.getSnapshot().exceptions[key];
+    if(!exception.visible)
+        return;
+    const selection = controller.section.getExceptionSelection(key);
+    props.tab.openException({
+        title: exceptionTexts[key === 'allow' ? 1 : 0],
+        selectedPeerIds: selection.peerIds,
+        selectedExtras: selection.extras,
+        onSelected: (peerIds, extras) => controller.section.setExceptionSelection(key, peerIds, extras)
     });
 }
 function setHideReadTime(event) {

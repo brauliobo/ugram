@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -30,15 +21,15 @@ const controller = createRemovedUsersController({
     tab: props.tab,
     payload: props.payload,
     sourceFactories: props.sourceFactories,
-    getSubtitleForElement: (peerId) => __awaiter(void 0, void 0, void 0, function* () {
+    getSubtitleForElement: async(peerId) => {
         var _a;
         const participant = (_a = snapshot.value.selector) === null || _a === void 0 ? void 0 : _a.participants.get(peerId);
         if(!participant || participant._ !== 'channelParticipantBanned' || !participant.pFlags.left)
             return;
         return i18n('UserRemovedBy', [
-            yield wrapPeerTitle({peerId: participant.kicked_by.toPeerId(false)})
+            await wrapPeerTitle({peerId: participant.kicked_by.toPeerId(false)})
         ]);
-    }),
+    },
     onError: (error) => {
         var _a;
         (_a = props.onError) === null || _a === void 0 ? void 0 : _a.call(props, error);
