@@ -1,4 +1,4 @@
-import { expect, test as base } from '@playwright/test';
+import {expect, test as base} from '@playwright/test';
 function formatConsoleMessage(message) {
     return message.location().url ?
         `${message.text()} (${message.location().url}:${message.location().lineNumber})` :
@@ -7,7 +7,7 @@ function formatConsoleMessage(message) {
 async function installWorkerErrorTrap(worker) {
     await worker.evaluate(() => {
         const global = self;
-        if (global.__ugramE2EErrorTrapInstalled) {
+        if(global.__ugramE2EErrorTrapInstalled) {
             return;
         }
         global.__ugramE2EErrorTrapInstalled = true;
@@ -25,12 +25,12 @@ async function installWorkerErrorTrap(worker) {
 }
 function attachRuntimeErrorListeners(page, errors) {
     page.on('console', (message) => {
-        if (message.type() === 'error') {
-            errors.push({ source: 'console', message: formatConsoleMessage(message) });
+        if(message.type() === 'error') {
+            errors.push({source: 'console', message: formatConsoleMessage(message)});
         }
     });
     page.on('pageerror', (error) => {
-        errors.push({ source: 'pageerror', message: error.stack || error.message });
+        errors.push({source: 'pageerror', message: error.stack || error.message});
     });
     page.on('worker', (worker) => {
         installWorkerErrorTrap(worker);
@@ -39,12 +39,19 @@ function attachRuntimeErrorListeners(page, errors) {
 function formatRuntimeErrors(errors) {
     return errors.map((error, index) => `${index + 1}. [${error.source}] ${error.message}`).join('\n');
 }
+export async function initializeE2ELocale(page) {
+    await page.evaluate(async() => {
+        const {I18n} = await import('/src/lib/langPack.js');
+        await I18n.getCacheLangPackAndApply();
+        I18n.setTimeFormat('h23');
+    });
+}
 export const test = base.extend({
-    runtimeErrors: async ({ page }, use) => {
+    runtimeErrors: async({page}, use) => {
         const errors = [];
         attachRuntimeErrorListeners(page, errors);
         await use(errors);
         expect(errors, formatRuntimeErrors(errors)).toEqual([]);
     }
 });
-export { expect };
+export {expect};
