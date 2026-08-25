@@ -1,16 +1,6 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deferredPromise from '@helpers/cancellablePromise';
 import createVideoForDrawing from '@components/mediaEditor/canvas/createVideoForDrawing';
-export function loadTexture(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ gl, mediaSrc, mediaType, videoTime, waitToSeek, middleware }) {
+export async function loadTexture({ gl, mediaSrc, mediaType, videoTime, waitToSeek, middleware }) {
         const texture = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
         let media;
@@ -19,7 +9,7 @@ export function loadTexture(_a) {
             image.src = mediaSrc;
             const deferred = deferredPromise();
             image.addEventListener('load', () => void deferred.resolve());
-            yield deferred;
+            await deferred;
             media = {
                 image,
                 width: image.naturalWidth,
@@ -27,7 +17,7 @@ export function loadTexture(_a) {
             };
         }
         else {
-            const video = yield createVideoForDrawing(mediaSrc, { currentTime: videoTime, waitToSeek, middleware });
+            const video = await createVideoForDrawing(mediaSrc, { currentTime: videoTime, waitToSeek, middleware });
             media = {
                 video,
                 width: video.videoWidth,
@@ -41,5 +31,4 @@ export function loadTexture(_a) {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         return { media, texture };
-    });
 }

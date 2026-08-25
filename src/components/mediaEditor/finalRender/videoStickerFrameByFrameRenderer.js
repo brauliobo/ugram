@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deferredPromise from '@helpers/cancellablePromise';
 import appDownloadManager from '@lib/appDownloadManager';
 import { getMiddleware } from '@helpers/middleware';
@@ -24,9 +15,8 @@ export default class VideoStickerFrameByFrameRenderer {
         this.objectURLs = new ObjectURLScope();
         this.destroyed = false;
     }
-    init(doc) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const blob = yield appDownloadManager.downloadMedia({
+    async init(doc) {
+            const blob = await appDownloadManager.downloadMedia({
                 media: doc
             });
             if (this.destroyed)
@@ -39,10 +29,10 @@ export default class VideoStickerFrameByFrameRenderer {
             // video.loop = true;
             video.preload = 'auto';
             const promise = onMediaLoad(video);
-            yield handleVideoLeak(video, promise);
+            await handleVideoLeak(video, promise);
             if (this.destroyed)
                 return;
-            yield delay(100); // Necessary
+            await delay(100); // Necessary
             if (this.destroyed)
                 return;
             this.duration = video.duration;
@@ -50,19 +40,16 @@ export default class VideoStickerFrameByFrameRenderer {
                 var _a;
                 (_a = this.currentDeferredFrame) === null || _a === void 0 ? void 0 : _a.resolve();
             });
-        });
     }
     getTotalFrames() {
         return IS_FIREFOX ? 1 : Math.max(1, Math.floor(this.duration * FRAMES_PER_SECOND));
     }
-    renderFrame(frame) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async renderFrame(frame) {
             if (IS_FIREFOX)
                 return;
             this.currentDeferredFrame = deferredPromise();
             this.video.currentTime = (1 / FRAMES_PER_SECOND) * frame;
-            yield this.currentDeferredFrame;
-        });
+            await this.currentDeferredFrame;
     }
     getRatio() {
         return this.video.videoWidth / this.video.videoHeight;

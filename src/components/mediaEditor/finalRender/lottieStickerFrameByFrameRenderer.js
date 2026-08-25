@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deferredPromise from '@helpers/cancellablePromise';
 import appDownloadManager from '@lib/appDownloadManager';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -15,10 +6,9 @@ export default class LottieStickerFrameByFrameRenderer {
         this.frameCount = 0;
         this.destroyed = false;
     }
-    init(doc, size) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async init(doc, size) {
             var _a;
-            const blob = yield appDownloadManager.downloadMedia({
+            const blob = await appDownloadManager.downloadMedia({
                 media: doc
             });
             if (this.destroyed)
@@ -31,7 +21,7 @@ export default class LottieStickerFrameByFrameRenderer {
             container.style.pointerEvents = 'none';
             document.body.append(container);
             try {
-                const animation = (this.animation = yield lottieLoader.loadAnimationWorker({
+                const animation = (this.animation = await lottieLoader.loadAnimationWorker({
                     container: container,
                     autoplay: false,
                     animationData: blob,
@@ -53,7 +43,7 @@ export default class LottieStickerFrameByFrameRenderer {
                     var _a;
                     (_a = this.currentDeferredFrame) === null || _a === void 0 ? void 0 : _a.reject(error);
                 });
-                yield animation.loadPromise;
+                await animation.loadPromise;
                 if (this.destroyed)
                     return;
                 if (animation.hasFailed) {
@@ -66,7 +56,6 @@ export default class LottieStickerFrameByFrameRenderer {
                 container.remove();
                 throw err;
             }
-        });
     }
     getTotalFrames() {
         return this.frameCount;
@@ -74,8 +63,7 @@ export default class LottieStickerFrameByFrameRenderer {
     getRatio() {
         return 1 / 1;
     }
-    renderFrame(frame) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async renderFrame(frame) {
             this.currentDeferredFrame = deferredPromise();
             if (this.animation.hasFailed) {
                 this.currentDeferredFrame.reject(this.animation.error);
@@ -83,8 +71,7 @@ export default class LottieStickerFrameByFrameRenderer {
             else {
                 this.animation.requestFrame(frame);
             }
-            yield this.currentDeferredFrame;
-        });
+            await this.currentDeferredFrame;
     }
     getRenderedFrame() {
         return this.animation.canvas[0];
