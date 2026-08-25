@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import appDialogsManager, {DIALOG_LIST_ELEMENT_TAG} from '@lib/appDialogsManager';
 import ButtonCorner from '@components/buttonCorner';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
@@ -63,25 +54,22 @@ const listAdapter = {
         void updateSubtitle(dialogElement, peerId);
     },
     remove: (peerId) => {
-        var _a;
-        const element = list === null || list === void 0 ? void 0 : list.querySelector(`[data-peer-id="${peerId}"]`);
-        (_a = element === null || element === void 0 ? void 0 : element.dialogElement) === null || _a === void 0 ? void 0 : _a.remove();
+        const element = list?.querySelector(`[data-peer-id="${peerId}"]`);
+        element?.dialogElement?.remove();
     }
 };
-function updateSubtitle(dialogElement, peerId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const user = yield usersManager.getUser(peerId.toUserId());
-        if(!user || lifecycle.disposed)
-            return;
-        const usernames = getPeerActiveUsernames(user);
-        const username = usernames[0];
-        if(user.pFlags.bot)
-            dialogElement.dom.lastMessageSpan.append('@' + username);
-        else if(user.phone)
-            dialogElement.dom.lastMessageSpan.textContent = formatUserPhone(user.phone);
-        else
-            dialogElement.dom.lastMessageSpan.append(username ? '@' + username : getUserStatusString(user));
-    });
+async function updateSubtitle(dialogElement, peerId) {
+    const user = await usersManager.getUser(peerId.toUserId());
+    if(!user || lifecycle.disposed)
+        return;
+    const usernames = getPeerActiveUsernames(user);
+    const username = usernames[0];
+    if(user.pFlags.bot)
+        dialogElement.dom.lastMessageSpan.append('@' + username);
+    else if(user.phone)
+        dialogElement.dom.lastMessageSpan.textContent = formatUserPhone(user.phone);
+    else
+        dialogElement.dom.lastMessageSpan.append(username ? '@' + username : getUserStatusString(user));
 }
 const controller = createBlockedUsersController({
     peerIds: props.peerIds,
@@ -91,12 +79,11 @@ const controller = createBlockedUsersController({
     eventSource: rootScope
 });
 onMounted(() => {
-    var _a;
     props.tab.container.classList.add('blocked-users-container');
     props.tab.scrollable.container.classList.add('chatlist-container');
     list = appDialogsManager.createChatList();
     list.dataset.testid = 'blocked-users-list';
-    (_a = listHost.value) === null || _a === void 0 ? void 0 : _a.replaceWith(list);
+    listHost.value?.replaceWith(list);
     addButton = ButtonCorner({icon: 'add', className: 'is-visible'});
     props.tab.content.append(addButton);
     attachClickEvent(addButton, () => {
