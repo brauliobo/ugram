@@ -1,6 +1,7 @@
-import {expect, test} from './fixtures';
+import {expect, initializeE2ELocale, test} from './fixtures';
 test('migrates admin recent actions with deterministic filtering and expansion', async({page, runtimeErrors}) => {
     await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
+    await initializeE2ELocale(page);
     await page.evaluate(async(modulePath) => {
         const {mountAdminRecentActionsE2E} = await import(modulePath);
         mountAdminRecentActionsE2E();
