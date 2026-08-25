@@ -1,7 +1,8 @@
-import {expect, test} from './fixtures';
+import {expect, initializeE2ELocale, test} from './fixtures';
 
 test('hands text drags off to multi-message selection actions and cleans up', async({page, runtimeErrors}) => {
   await page.goto('/?vueSmoke=1&test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1', {waitUntil: 'domcontentloaded'});
+  await initializeE2ELocale(page);
   await expect(page.locator('#page-chats')).toBeAttached();
   const result = await page.evaluate(async() => {
     const {default: ChatSelection} = await import('/src/components/chat/selection.js');

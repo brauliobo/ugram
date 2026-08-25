@@ -101,7 +101,10 @@ watch(() => state.value.view, async(view, previous) => {
     return;
   }
   await nextTick();
-  dialog.value?.querySelector('button, input, [tabindex="0"]')?.focus();
+  const initialControl = state.value.view === 'gift-recipients' ?
+    dialog.value?.querySelector('[data-testid="settings-gift-recipient-search"]') :
+    dialog.value?.querySelector('button, input, [tabindex="0"]');
+  initialControl?.focus();
 });
 onBeforeUnmount(() => {
   unsubscribe();
@@ -327,10 +330,12 @@ Teleport(:to="overlayRoot")
 @media(max-width: 480px) {
   .settings-overview-popup {
     align-items: flex-end;
+    padding: 0;
 
     .popup-container {
       width: 100%;
       max-height: calc(100vh - 1rem);
+      margin: 0;
       border-radius: 1rem 1rem 0 0;
     }
   }

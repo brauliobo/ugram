@@ -133,8 +133,12 @@ export function createEditProfileUsernamesController(options) {
                 const active = !item.pFlags.active;
                 try {
                     await options.toggleUsername({username, active});
-                    if(!disposed)
-                        item.pFlags.active = active || undefined;
+                    if(!disposed) {
+                        usernames = usernames.map((candidate) => candidate.username === username ? {
+                            ...candidate,
+                            pFlags: {...candidate.pFlags, active: active || undefined}
+                        } : candidate);
+                    }
                     return true;
                 }
                 catch(error) {
