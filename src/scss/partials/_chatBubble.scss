@@ -3382,6 +3382,35 @@
   }
 }
 
+@include respond-to(not-handhelds) {
+  .bubbles-inner.is-chat {
+    .bubble.photo,
+    .bubble.video,
+    .bubble.audio-message,
+    .bubble.voice-message,
+    .bubble.document-message,
+    .bubble.has-webpage {
+      // Telegram Desktop keeps media and attachment bubbles at msgMaxWidth;
+      // the row itself may span the lane for alignment, but the painted
+      // surface must not grow with a long forwarded caption.
+      width: string.unquote('min(100%, var(--message-bubble-max-width))');
+      max-width: string.unquote('min(100%, var(--message-bubble-max-width))');
+    }
+
+    .bubble.is-in {
+      align-self: flex-start;
+      margin-inline-end: auto;
+      margin-inline-start: 0;
+    }
+
+    .bubble.is-out {
+      align-self: flex-end;
+      margin-inline-end: 0;
+      margin-inline-start: auto;
+    }
+  }
+}
+
 .bubble.service {
   align-self: center;
   justify-content: center;
