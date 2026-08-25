@@ -2,7 +2,8 @@ import {describe, expect, it, vi} from 'vitest';
 import {
   bindMessageForwardability,
   computeMessageForwardability,
-  createBooleanController
+  createBooleanController,
+  createValueController
 } from './bubbleStateControllers';
 
 function createEventSource() {
@@ -23,6 +24,18 @@ function createEventSource() {
 }
 
 describe('neutral bubble state controllers', () => {
+  it('publishes arbitrary message projection state without Solid ownership', () => {
+    const controller = createValueController({text: 'loading'});
+    const listener = vi.fn();
+    controller.subscribe(listener);
+
+    controller.set({text: 'verified'});
+
+    expect(controller.get()).toEqual({text: 'verified'});
+    expect(controller.accessor()).toEqual({text: 'verified'});
+    expect(listener).toHaveBeenCalledWith({text: 'verified'});
+  });
+
   it('publishes summary state without a UI framework owner', () => {
     const controller = createBooleanController();
     const listener = vi.fn();

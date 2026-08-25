@@ -1,15 +1,22 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 
-export function createBooleanController(initialValue = false) {
-  const source = createObservableSnapshot(!!initialValue);
+export function createValueController(initialValue) {
+  const source = createObservableSnapshot(initialValue);
   const accessor = createSnapshotAccessor(source);
   return {
     accessor,
     get: source.getSnapshot,
     set: source.setSnapshot,
-    subscribe: source.subscribe,
-    toggle: () => source.setSnapshot(value => !value)
+    subscribe: source.subscribe
+  };
+}
+
+export function createBooleanController(initialValue = false) {
+  const controller = createValueController(!!initialValue);
+  return {
+    ...controller,
+    toggle: () => controller.set(value => !value)
   };
 }
 
