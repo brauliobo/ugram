@@ -2,22 +2,21 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import sequentialDom from '@helpers/sequentialDom';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
-import { fastRaf } from '@helpers/schedulers';
+import {fastRaf} from '@helpers/schedulers';
 import liteMode from '@helpers/liteMode';
-import { createRenderEffect, onCleanup } from 'solid-js';
 let rippleClickId = 0;
 function _ripple(elem, prepend = true, callback = () => Promise.resolve(), onEnd = null, attachListenerTo = elem) {
     // return;
-    if (elem.querySelector('.c-ripple'))
+    if(elem.querySelector('.c-ripple'))
         return;
     elem.classList.add('rp');
     const r = document.createElement('div');
     r.classList.add('c-ripple');
     const isSquare = elem.classList.contains('rp-square');
-    if (isSquare) {
+    if(isSquare) {
         r.classList.add('is-square');
     }
-    if (prepend !== 'no') {
+    if(prepend !== 'no') {
         elem[prepend ? 'prepend' : 'append'](r);
     }
     let handler, lastHandler;
@@ -44,7 +43,7 @@ function _ripple(elem, prepend = true, callback = () => Promise.resolve(), onEnd
                 });
                 onEnd === null || onEnd === void 0 ? void 0 : onEnd(clickId);
             };
-            if (elapsedTime < duration) {
+            if(elapsedTime < duration) {
                 const delay = Math.max(duration - elapsedTime, duration / 2);
                 setTimeout(() => circle.classList.add('hiding'), Math.max(delay - duration / 2, 0));
                 setTimeout(cb, delay);
@@ -53,7 +52,7 @@ function _ripple(elem, prepend = true, callback = () => Promise.resolve(), onEnd
                 circle.classList.add('hiding');
                 setTimeout(cb, duration / 2);
             }
-            if (!IS_TOUCH_SUPPORTED) {
+            if(!IS_TOUCH_SUPPORTED) {
                 // Same window the listeners were attached to (the element's own — the Document PiP window
                 // when the client is popped out), not the main `window`.
                 const win = r.ownerDocument.defaultView || window;
@@ -77,7 +76,7 @@ function _ripple(elem, prepend = true, callback = () => Promise.resolve(), onEnd
             return;
           } */
         fastRaf(() => {
-            if (lastHandler !== _handler) {
+            if(lastHandler !== _handler) {
                 return;
             }
             const rect = r.getBoundingClientRect();
@@ -109,7 +108,7 @@ function _ripple(elem, prepend = true, callback = () => Promise.resolve(), onEnd
             r.append(circle);
             void circle.offsetWidth; // force reflow
             circle.style.opacity = '';
-            if (auto) {
+            if(auto) {
                 // window.addEventListener('mousemove', handler, {once: true, passive: true});
                 _handler();
             }
@@ -125,31 +124,31 @@ function _ripple(elem, prepend = true, callback = () => Promise.resolve(), onEnd
     };
     // TODO: rename this variable
     let touchStartFired = false;
-    if (IS_TOUCH_SUPPORTED) {
+    if(IS_TOUCH_SUPPORTED) {
         const touchEnd = () => {
             handler === null || handler === void 0 ? void 0 : handler();
         };
         const onTouchStart = (e) => {
-            if (!liteMode.isAvailable('animations')) {
+            if(!liteMode.isAvailable('animations')) {
                 return;
             }
             // console.log('ripple touchstart', e);
-            if (e.touches.length > 1 || touchStartFired || isRippleUnneeded(e)) {
+            if(e.touches.length > 1 || touchStartFired || isRippleUnneeded(e)) {
                 return;
             }
             // console.log('touchstart', e);
             touchStartFired = true;
-            const { clientX, clientY } = e.touches[0];
+            const {clientX, clientY} = e.touches[0];
             drawRipple(clientX, clientY);
-            attachListenerTo.addEventListener('touchend', touchEnd, { once: true });
+            attachListenerTo.addEventListener('touchend', touchEnd, {once: true});
             window.addEventListener('touchmove', (e) => {
                 e.cancelBubble = true;
                 e.stopPropagation();
                 touchEnd();
                 attachListenerTo.removeEventListener('touchend', touchEnd);
-            }, { once: true });
+            }, {once: true});
         };
-        attachListenerTo.addEventListener('touchstart', onTouchStart, { passive: true });
+        attachListenerTo.addEventListener('touchstart', onTouchStart, {passive: true});
         return {
             dispose: () => {
                 attachListenerTo.removeEventListener('touchstart', onTouchStart);
@@ -160,29 +159,29 @@ function _ripple(elem, prepend = true, callback = () => Promise.resolve(), onEnd
     }
     else {
         const onMouseDown = (e) => {
-            if (![0, 2].includes(e.button)) { // only left and right buttons
+            if(![0, 2].includes(e.button)) { // only left and right buttons
                 return;
             }
-            if (!liteMode.isAvailable('animations')) {
+            if(!liteMode.isAvailable('animations')) {
                 return;
             }
             // console.log('ripple mousedown', e, e.target, findUpClassName(e.target as HTMLElement, 'c-ripple') === r);
-            if (attachListenerTo.dataset.ripple === '0' || isRippleUnneeded(e)) {
+            if(attachListenerTo.dataset.ripple === '0' || isRippleUnneeded(e)) {
                 return;
             }
-            else if (touchStartFired) {
+            else if(touchStartFired) {
                 touchStartFired = false;
                 return;
             }
-            const { clientX, clientY } = e;
+            const {clientX, clientY} = e;
             drawRipple(clientX, clientY);
             // Attach the ripple-end listeners to the element's OWN window — in a Document PiP window the
             // mouseup fires there, not on the main `window`, so binding to main left the ripple stuck.
             const win = attachListenerTo.ownerDocument.defaultView || window;
-            win.addEventListener('mouseup', handler, { once: true, passive: true });
-            win.addEventListener('contextmenu', handler, { once: true, passive: true });
+            win.addEventListener('mouseup', handler, {once: true, passive: true});
+            win.addEventListener('contextmenu', handler, {once: true, passive: true});
         };
-        attachListenerTo.addEventListener('mousedown', onMouseDown, { passive: true });
+        attachListenerTo.addEventListener('mousedown', onMouseDown, {passive: true});
         return {
             dispose: () => {
                 attachListenerTo.removeEventListener('mousedown', onMouseDown);
@@ -193,17 +192,10 @@ function _ripple(elem, prepend = true, callback = () => Promise.resolve(), onEnd
     }
 }
 export default function ripple(elem, accessor, prepend) {
-    if (accessor) {
-        createRenderEffect(() => {
-            const value = accessor();
-            if (value === undefined || value) {
-                const ret = _ripple(elem, prepend);
-                onCleanup(() => {
-                    ret === null || ret === void 0 ? void 0 : ret.dispose();
-                });
-            }
-        });
-        return;
+    if(accessor) {
+        if(accessor() === false) {
+            return;
+        }
     }
     const ret = _ripple(elem, prepend);
     return ret;

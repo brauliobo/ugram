@@ -1,0 +1,53 @@
+import {readFileSync} from 'node:fs';
+import {describe, expect, it} from 'vitest';
+import Button from '@components/buttonTsx';
+import {ButtonIconTsx} from '@components/buttonIconTsx';
+import {IconTsx} from '@components/iconTsx';
+import RippleElement from '@components/rippleElement';
+import {StaticCheckbox} from '@components/staticCheckbox';
+import ProgressRing, {getProgressRingCircumference} from '@components/progressRing';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+describe('shared primitive DOM contracts', () => {
+  it('renders icons and buttons without a framework owner', () => {
+    const icon = IconTsx({icon: 'search', class: 'test-icon', 'aria-hidden': true});
+    const button = Button({icon: 'close', children: 'Close', 'aria-label': 'Close'});
+    const iconButton = ButtonIconTsx({icon: 'more', class: 'test-button'});
+
+    expect(icon.matches('.tgico.test-icon')).toBe(true);
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    expect(button.matches('button')).toBe(true);
+    expect(button.querySelector('.button-icon')).not.toBeNull();
+    expect(button.textContent).toContain('Close');
+    expect(iconButton.classList.contains('btn-icon')).toBe(true);
+  });
+
+  it('keeps cleanup and accessibility contracts on neutral controls', () => {
+    const button = RippleElement({component: 'button', children: 'Open', noRipple: true, tabIndex: 0, 'aria-expanded': false});
+    const checkbox = StaticCheckbox({checked: true, round: true});
+
+    expect(button.tabIndex).toBe(0);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(checkbox.className).toContain('checked');
+    expect(checkbox.className).toContain('round');
+  });
+
+  it('uses one progress-ring geometry contract for imperative consumers', () => {
+    const ring = ProgressRing({size: 40, progress: .5});
+    const circle = ring.querySelector('circle');
+    const circumference = getProgressRingCircumference(40);
+
+    expect(circle.style.strokeDasharray).toContain(String(circumference));
+    expect(Number.parseFloat(circle.style.strokeDashoffset)).toBeCloseTo(circumference / 2);
+  });
+
+  it('keeps the migrated primitive sources free of Solid and JSX ownership', () => {
+    const sources = [
+      './buttonTsx.js', './buttonIconTsx.js', './iconTsx.js', './ripple.js',
+      './rippleElement.js', './rippleTsx.js', './staticCheckbox.js', './section.js',
+      './space.js', './progressRing.js', './remainingTime.js'
+    ].map(read).join('\n');
+    expect(sources).not.toMatch(/solid-js|solid-js\/web|@helpers\/solid|\.jsx/);
+  });
+});
