@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -39,5 +39,29 @@ describe('community-management Vue boundary', () => {
     expect(source).toContain('CommunityAvatarEditor');
     expect(source).toContain('CommunityPeerRow');
     expect(source).toContain('community-edit-description');
+  });
+
+  it('renders Add Chat natively in Vue', () => {
+    const source = read('./AddChatToCommunityTab.vue');
+    expect(source).not.toContain('props.bridge');
+    expect(source).not.toContain('solid-js');
+    expect(source).not.toContain('AppSelectPeers');
+    expect(source).toContain('CommunityPeerRow');
+    expect(source).toContain('community-add-chat-search');
+  });
+
+  it('renders Pending Requests natively in Vue', () => {
+    const source = read('./CommunityPendingRequestsTab.vue');
+    expect(source).not.toContain('props.bridge');
+    expect(source).not.toContain('solid-js');
+    expect(source).toContain('CommunityPendingRequestRow');
+    expect(source).toContain('Teleport(:to="tab.container")');
+  });
+
+  it('removes the final reverse-Solid community bridge from production', () => {
+    const tabs = read('../solidJsTabs/tabs.js');
+    expect(tabs).not.toContain('communityManagementBridge');
+    expect(existsSync(new URL('./communityManagementBridge.jsx', import.meta.url))).toBe(false);
+    expect(read('../communities/communityPendingRequestUndo.js')).not.toContain('solid-js');
   });
 });

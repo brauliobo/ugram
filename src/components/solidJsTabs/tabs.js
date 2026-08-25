@@ -1625,20 +1625,13 @@ function createCommunityManagementNavigation(tab) {
         })
     };
 }
-function createCommunityManagementProps(tab, includeBridge = true) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const bridgeTab = createCommunityManagementTabBridge(tab);
-        const props = {
-            tab: bridgeTab,
-            managers: createCommunityManagementManagers(tab),
-            navigation: createCommunityManagementNavigation(tab)
-        };
-        if(includeBridge) {
-            const { createCommunityManagementBridgeForTab } = yield import('@components/vueTabs/communityManagementBridge');
-            props.bridge = createCommunityManagementBridgeForTab(bridgeTab);
-        }
-        return props;
-    });
+function createCommunityManagementProps(tab) {
+    const bridgeTab = createCommunityManagementTabBridge(tab);
+    return {
+        tab: bridgeTab,
+        managers: createCommunityManagementManagers(tab),
+        navigation: createCommunityManagementNavigation(tab)
+    };
 }
 export const AppAddGroupToCommunityTab = scaffoldVueTab({
     title: 'Community.AddGroup',
@@ -1654,7 +1647,7 @@ export const AppCreateCommunityTab = scaffoldVueTab({
     getComponentModule: () => import('../vueTabs/CreateCommunityTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
-            return Object.assign(Object.assign({}, (yield createCommunityManagementProps(this, false))), { payload });
+            return Object.assign(Object.assign({}, createCommunityManagementProps(this)), { payload });
         });
     }
 });
@@ -1665,7 +1658,7 @@ export const AppCommunityChatSettingsTab = scaffoldVueTab({
     getComponentModule: () => import('../vueTabs/CommunityChatSettingsTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
-            return Object.assign(Object.assign({}, (yield createCommunityManagementProps(this, false))), { payload, peer: apiManagerProxy.getPeer(payload.peerId) });
+            return Object.assign(Object.assign({}, createCommunityManagementProps(this)), { payload, peer: apiManagerProxy.getPeer(payload.peerId) });
         });
     }
 });

@@ -413,10 +413,26 @@ export function createCommunityCandidatesController(options) {
     let bots = [];
     let disposed = false;
     let promise;
+    let query = '';
+    let snapshot = {
+        peerIds: [],
+        isLoading: false,
+        isReady: false
+    };
+    const listeners = new Set();
+    const emit = () => {
+        snapshot = Object.assign(Object.assign({}, snapshot), {
+            peerIds: filterCommunityCandidates(chats, bots, query)
+        });
+        if(!disposed)
+            listeners.forEach((listener) => listener(snapshot));
+    };
     return {
         load() {
             if (promise)
                 return promise;
+            snapshot = Object.assign(Object.assign({}, snapshot), {isLoading: true});
+            emit();
             promise = Promise.all([
                 options.managers.getChatsToAdd(),
                 options.managers.getBotsToAdd()
@@ -425,14 +441,38 @@ export function createCommunityCandidatesController(options) {
                     return;
                 chats = nextChats;
                 bots = nextBots;
+                snapshot = Object.assign(Object.assign({}, snapshot), {
+                    isLoading: false,
+                    isReady: true,
+                    error: undefined
+                });
+                emit();
+            }).catch((error) => {
+                if(disposed)
+                    return;
+                snapshot = Object.assign(Object.assign({}, snapshot), {
+                    isLoading: false,
+                    isReady: true,
+                    error
+                });
+                emit();
+                throw error;
             });
             return promise;
         },
-        getPeerIds(query) {
-            return filterCommunityCandidates(chats, bots, query);
+        search(nextQuery) {
+            query = nextQuery;
+            emit();
         },
+        subscribe(listener) {
+            listeners.add(listener);
+            listener(snapshot);
+            return () => listeners.delete(listener);
+        },
+        getSnapshot: () => snapshot,
         dispose() {
             disposed = true;
+            listeners.clear();
         }
     };
 }

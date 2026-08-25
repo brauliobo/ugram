@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@helpers/peerIdPolyfill';
-import { createCommunityCreateController, createCommunityPendingRequestsController, filterCommunityCandidates, getCommunityEditChanges, getCommunityPeerPresentation, validateCommunityTitle } from '@components/vueTabs/communityManagementModel';
+import { createCommunityCandidatesController, createCommunityCreateController, createCommunityPendingRequestsController, filterCommunityCandidates, getCommunityEditChanges, getCommunityPeerPresentation, validateCommunityTitle } from '@components/vueTabs/communityManagementModel';
 function channel(id, title, broadcast = false) {
     return {
         _: 'channel',
@@ -59,6 +59,25 @@ describe('community management model', () => {
             12..toPeerId(false)
         ]);
     });
+    it('publishes native candidate loading and search state', () => __awaiter(void 0, void 0, void 0, function* () {
+        const controller = createCommunityCandidatesController({
+            managers: {
+                getChatsToAdd: vi.fn().mockResolvedValue([channel(10, 'Design Team')]),
+                getBotsToAdd: vi.fn().mockResolvedValue([bot(12, 'design_helper'), bot(13, 'billing')])
+            }
+        });
+        const snapshots = [];
+        controller.subscribe((snapshot) => snapshots.push(snapshot));
+        yield controller.load();
+        controller.search('billing');
+        expect(snapshots.at(-1)).toEqual({
+            peerIds: [13..toPeerId(false)],
+            isLoading: false,
+            isReady: true,
+            error: undefined
+        });
+        controller.dispose();
+    }));
     it('validates community names and reports edit dirty state by permission', () => {
         expect(validateCommunityTitle('  Community  ')).toBe(true);
         expect(validateCommunityTitle('')).toBe(false);

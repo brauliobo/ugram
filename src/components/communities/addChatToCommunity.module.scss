@@ -1,5 +1,13 @@
+.root {
+  min-height: 100%;
+}
+
+.search {
+  padding: .5rem 1rem;
+}
+
 .listSection {
   display: flow-root;
   height: auto;
-  min-height: 100%;
+  min-height: 0;
 }

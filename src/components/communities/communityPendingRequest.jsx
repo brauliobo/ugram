@@ -20,6 +20,7 @@ import {toastNew} from '@components/toast';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import showCommunityPrivateChat from '@components/popups/communityPrivateChat';
 import {isCommunityRequestPrivate} from '@components/communities/communityRequestNavigation';
+import {getCommunityPendingRequestSuggestionKey} from '@components/communities/communityPendingRequestPresentation';
 import styles from '@components/communities/communityManagement.module.scss';
 import sharedStyles from '@components/communities/communityShared.module.scss';
 import formatNumber from '@helpers/number/formatNumber';
@@ -50,16 +51,6 @@ export function showCommunityRequestError(options) {
                 'Community.RequestFailed'
         });
     });
-}
-function getSuggestedKey(peerId) {
-    const peer = apiManagerProxy.getPeer(peerId);
-    if((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot) {
-        return 'Community.SuggestedBot';
-    }
-    if((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast) {
-        return 'Community.SuggestedChannel';
-    }
-    return 'Community.SuggestedGroup';
 }
 export function CommunityPendingRequestRow(props) {
     const peerId = getPeerId(props.request.peer);
@@ -115,7 +106,7 @@ export function CommunityPendingRequestRow(props) {
         <Show when={requester} fallback={i18n('Community.SuggestedBySomeone')}>
           <PeerTitleTsx peerId={requestedBy}/>
           {' '}
-          {i18n(getSuggestedKey(peerId))}
+          {i18n(getCommunityPendingRequestSuggestionKey(peer))}
         </Show>
       </Row.Subtitle>
       <div class={styles.requestActions}>

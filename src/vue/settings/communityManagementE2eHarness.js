@@ -53,13 +53,21 @@ function linkedPeer() {
         peer: { _: 'peerChannel', channel_id: 201 }
     };
 }
-function request() {
+function request(channelId = 202, visible = true) {
     return {
         _: 'communityPeerRequest',
-        pFlags: { visible: true },
-        peer: { _: 'peerChannel', channel_id: 202 },
+        pFlags: visible ? { visible: true } : {},
+        peer: { _: 'peerChannel', channel_id: channelId },
         requested_by: 9,
         date: 1
+    };
+}
+function requester() {
+    return {
+        _: 'user',
+        id: 9,
+        first_name: 'E2E Requester',
+        pFlags: {}
     };
 }
 function candidateChannel() {
@@ -139,92 +147,6 @@ function createManagers(state) {
     };
     return managers;
 }
-function createBridge() {
-    return {
-        renderAvatar: ({ target }) => {
-            target.textContent = 'E2E avatar';
-            return () => target.replaceChildren();
-        },
-        renderAvatarEditor: ({ target }) => {
-            target.textContent = 'E2E avatar editor';
-            return () => target.replaceChildren();
-        },
-        renderCommunityList: ({ target, communities, onClick }) => {
-            target.replaceChildren();
-            communities.forEach((item) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.dataset.testid = `community-option-${String(item.id)}`;
-                button.textContent = item.title;
-                button.addEventListener('click', () => onClick(item));
-                target.append(button);
-            });
-            return () => target.replaceChildren();
-        },
-        renderPeerList: ({ target, props }) => {
-            target.replaceChildren();
-            props.items.forEach((item) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.dataset.testid = `community-peer-${String(props.getPeerId(item))}`;
-                button.textContent = 'E2E peer';
-                button.addEventListener('click', (event) => { var _a; return (_a = props.onClick) === null || _a === void 0 ? void 0 : _a.call(props, item, event); });
-                target.append(button);
-            });
-            return () => target.replaceChildren();
-        },
-        renderPendingRequest: ({ target, request: nextRequest, disabled, onApply }) => {
-            target.replaceChildren();
-            const add = document.createElement('button');
-            add.type = 'button';
-            add.dataset.testid = 'community-pending-add';
-            add.disabled = disabled;
-            add.textContent = 'Add';
-            add.addEventListener('click', () => onApply(nextRequest, false));
-            const decline = document.createElement('button');
-            decline.type = 'button';
-            decline.dataset.testid = 'community-pending-decline';
-            decline.disabled = disabled;
-            decline.textContent = 'Decline';
-            decline.addEventListener('click', () => onApply(nextRequest, true));
-            target.append(add, decline);
-            return () => target.replaceChildren();
-        },
-        createPeerSelector: (options) => {
-            const container = document.createElement('div');
-            const section = document.createElement('div');
-            const list = document.createElement('div');
-            container.dataset.testid = 'community-candidate-selector';
-            section.append(list);
-            container.append(section);
-            options.appendTo.append(container);
-            const render = () => __awaiter(this, void 0, void 0, function* () {
-                var _a;
-                const result = yield ((_a = options.getMoreCustom) === null || _a === void 0 ? void 0 : _a.call(options, '', () => true));
-                result === null || result === void 0 ? void 0 : result.result.forEach((nextPeerId) => {
-                    const button = document.createElement('button');
-                    button.type = 'button';
-                    button.dataset.testid = `community-candidate-${String(nextPeerId)}`;
-                    button.textContent = String(nextPeerId);
-                    button.addEventListener('click', () => {
-                        var _a;
-                        void ((_a = options.onSelect) === null || _a === void 0 ? void 0 : _a.call(options, nextPeerId, true, new MouseEvent('click')));
-                    });
-                    list.append(button);
-                });
-            });
-            void render();
-            return {
-                container,
-                section: { container: section },
-                scrollable: { prepend: (...nodes) => list.prepend(...nodes) },
-                checkForTriggers: () => { },
-                destroy: () => container.remove()
-            };
-        },
-        showPendingUndo: ({ onCommit }) => onCommit()
-    };
-}
 function createNavigation(state) {
     return {
         openCreateCommunity: () => { state.opened.push('create'); },
@@ -295,6 +217,7 @@ export function mountCommunityManagementE2E(kind) {
         visibilityCalls: [],
         singleRequestCalls: [],
         bulkRequestCalls: [],
+        confirmAllCalls: [],
         opened: [],
         closed: 0,
         destroy() {
@@ -307,18 +230,28 @@ export function mountCommunityManagementE2E(kind) {
     const managers = createManagers(state);
     const tab = createTab(host, managers, state);
     const navigation = createNavigation(state);
-    const bridge = createBridge();
     const props = {
         tab,
         managers,
-        bridge,
         navigation,
         notify: (key) => state.notifications.push(key),
-        confirmAll: () => __awaiter(this, void 0, void 0, function* () { return true; }),
+        confirmAll: (reject, count) => __awaiter(this, void 0, void 0, function* () {
+            state.confirmAllCalls.push({ reject, count });
+            return true;
+        }),
+        openRequest: () => state.opened.push('request'),
+        showUndo: ({ onCommit }) => onCommit(),
         payload: { peerId: sourcePeerId }
     };
     props.peersAdapter = {
-        getPeer: (nextPeerId) => nextPeerId === sourcePeerId || nextPeerId === linkedPeerId ? candidateChannel() : undefined,
+        getPeer: (nextPeerId) => {
+            if(nextPeerId === sourcePeerId || nextPeerId === linkedPeerId || nextPeerId === 202..toPeerId(true) || nextPeerId === 207..toPeerId(true))
+                return Object.assign(Object.assign({}, candidateChannel()), { id: Math.abs(nextPeerId) });
+            if(nextPeerId === 204..toPeerId(false))
+                return candidateBot();
+            if(nextPeerId === 9..toPeerId(false))
+                return requester();
+        },
         subscribe: (_listener, lifecycle) => lifecycle.onDispose(() => { })
     };
     props.avatarEditorFactory = (onChange) => {
@@ -365,11 +298,16 @@ export function mountCommunityManagementE2E(kind) {
         case 'pending':
             component = CommunityPendingRequestsTab;
             props.payload = { communityId };
-            props.initialCommunity = community();
+            props.initialCommunity = Object.assign(Object.assign({}, community()), {
+                default_banned_rights: {
+                    _: 'chatBannedRights',
+                    pFlags: { manage_linked_peers: true }
+                }
+            });
             props.initialState = {
                 loaded: true,
-                totalCount: 1,
-                requests: [request()],
+                totalCount: 2,
+                requests: [request(), request(207, false)],
                 nextOffset: ''
             };
             break;

@@ -1,118 +1,112 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityCandidatesController} from '@components/vueTabs/communityManagementModel';
 import styles from '@components/communities/addChatToCommunity.module.scss';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    managers: {type: Object, required: true},
-    bridge: {type: Object, required: true},
-    navigation: {type: Object, required: true}
+  tab: {type: Object, required: true},
+  payload: {type: Object, required: true},
+  managers: {type: Object, required: true},
+  navigation: {type: Object, required: true},
+  peersAdapter: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
-const i18nAdapter = createI18nAdapter();
+const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const actionsHost = ref();
-let selector;
+const query = ref('');
+const snapshot = ref({peerIds: [], isLoading: true, isReady: false});
 let controller;
+
 function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+  languageVersion.value;
+  return i18n.t(key);
 }
-function openChatSettings(peerId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b;
-        yield ((_b = (_a = props.navigation).openCommunityChatSettings) === null || _b === void 0 ? void 0 : _b.call(_a, {
-            communityId: props.payload.communityId,
-            peerId,
-            mode: 'add',
-            initialVisibility: 'visible',
-            returnToEditCommunity: true
-        }));
-        props.tab.slider.removeTabFromHistory(props.tab);
-    });
+
+async function openChatSettings(peerId) {
+  await props.navigation.openCommunityChatSettings?.({
+    communityId: props.payload.communityId,
+    peerId,
+    mode: 'add',
+    initialVisibility: 'visible',
+    returnToEditCommunity: true
+  });
+  props.tab.slider.removeTabFromHistory(props.tab);
 }
+
 function createGroup() {
-    var _a, _b;
-    void ((_b = (_a = props.navigation).openNewGroup) === null || _b === void 0 ? void 0 : _b.call(_a, {
-        onCreate: (chatId) => openChatSettings(chatId.toPeerId(true))
-    }));
+  void props.navigation.openNewGroup?.({
+    onCreate: (chatId) => openChatSettings(chatId.toPeerId(true))
+  });
 }
+
 function createChannel() {
-    var _a, _b;
-    void ((_b = (_a = props.navigation).openNewChannel) === null || _b === void 0 ? void 0 : _b.call(_a, {
-        onCreate: (chatId) => openChatSettings(chatId.toPeerId(true))
-    }));
+  void props.navigation.openNewChannel?.({
+    onCreate: (chatId) => openChatSettings(chatId.toPeerId(true))
+  });
 }
-i18nAdapter.subscribe(() => {
-    languageVersion.value++;
-}, lifecycle);
+
+function search() {
+  controller?.search(query.value);
+}
+
+i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
-    controller = createCommunityCandidatesController({
-        managers: props.managers.appCommunitiesManager
-    });
-    selector = props.bridge.createPeerSelector({
-        appendTo: props.tab.content,
-        managers: props.tab.managers,
-        middleware: props.tab.middleware,
-        peerType: ['custom'],
-        multiSelect: false,
-        meAsSaved: false,
-        placeholder: 'SearchPlaceholder',
-        sectionNameLangPackKey: 'FilterChats',
-        getMoreCustom: (query, middleware) => __awaiter(void 0, void 0, void 0, function* () {
-            yield controller.load();
-            if(!middleware())
-                return;
-            return {
-                result: controller.getPeerIds(query),
-                isEnd: true
-            };
-        }),
-        onSelect: (peerId) => {
-            void openChatSettings(peerId);
-            return false;
-        }
-    });
-    selector.section.container.classList.add(styles.listSection);
-    if(actionsHost.value)
-        selector.scrollable.prepend(actionsHost.value);
-    selector.checkForTriggers();
-    void controller.load().catch((error) => console.error('load community candidates error', error));
+  controller = createCommunityCandidatesController({
+    managers: props.managers.appCommunitiesManager
+  });
+  lifecycle.onDispose(controller.subscribe((next) => snapshot.value = next));
+  void controller.load().catch((error) => console.error('load community candidates error', error));
 });
 onBeforeUnmount(() => {
-    selector === null || selector === void 0 ? void 0 : selector.container.remove();
-    controller === null || controller === void 0 ? void 0 : controller.dispose();
-    lifecycle.dispose();
+  controller?.dispose();
+  lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.community-add-chat-tab(data-testid="community-add-chat-tab" :data-ready="!!selector ? 'true' : 'false'")
-  section(ref="actionsHost" data-testid="community-add-chat-actions")
-    button.row.row-clickable.hover-effect.row-with-padding(
-      type="button"
-      data-testid="community-add-chat-new-group"
-      @click="createGroup"
-    )
-      span.row-icon.tgico.tgico-newgroup(aria-hidden="true")
-      .row-title-row.row-row
-        .row-title {{ t('NewGroup') }}
-    button.row.row-clickable.hover-effect.row-with-padding(
-      type="button"
-      data-testid="community-add-chat-new-channel"
-      @click="createChannel"
-    )
-      span.row-icon.tgico.tgico-newchannel(aria-hidden="true")
-      .row-title-row.row-row
-        .row-title {{ t('NewChannel') }}
+div.community-add-chat-tab(:class="styles.root" data-testid="community-add-chat-tab" :data-ready="snapshot.isReady ? 'true' : 'false'")
+  .input-wrapper(:class="styles.search")
+    .input-field
+      input.input-field-input(
+        v-model="query"
+        type="search"
+        data-testid="community-add-chat-search"
+        :placeholder="t('SearchPlaceholder')"
+        @input="search"
+      )
+  section.sidebar-left-section-container(data-testid="community-add-chat-actions")
+    .sidebar-left-section
+      .sidebar-left-section-content
+        button.row.row-clickable.hover-effect.row-with-padding(
+          type="button"
+          data-testid="community-add-chat-new-group"
+          @click="createGroup"
+        )
+          span.row-icon.tgico.tgico-newgroup(aria-hidden="true")
+          .row-title-row.row-row
+            .row-title {{ t('NewGroup') }}
+        button.row.row-clickable.hover-effect.row-with-padding(
+          type="button"
+          data-testid="community-add-chat-new-channel"
+          @click="createChannel"
+        )
+          span.row-icon.tgico.tgico-newchannel(aria-hidden="true")
+          .row-title-row.row-row
+            .row-title {{ t('NewChannel') }}
+  section.sidebar-left-section-container(v-if="snapshot.isReady" :class="styles.listSection")
+    .sidebar-left-section
+      .sidebar-left-section-name {{ t('FilterChats') }}
+      .sidebar-left-section-content(data-testid="community-add-chat-candidates")
+        CommunityPeerRow(
+          v-for="peerId in snapshot.peerIds"
+          :key="peerId"
+          :peer-id="peerId"
+          :middleware="tab.middleware"
+          :peers-adapter="peersAdapter"
+          :data-testid="`community-candidate-${String(peerId)}`"
+          @activate="openChatSettings(peerId)"
+        )
+        .community-empty(v-if="!snapshot.peerIds.length") {{ t('SearchEmptyViewTitle') }}
 </template>
