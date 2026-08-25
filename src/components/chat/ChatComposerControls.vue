@@ -35,13 +35,14 @@ const state = reactive({
   aiEditorMessageCount: 0,
   aiEditorContainerInited: false,
   aiEditorClick: undefined,
+  aiEditorPending: false,
   responsiveTarget: undefined
 });
 let unsubscribeLanguage;
 let unsubscribeResize;
 let unsubscribeViewport;
 let selectedEffectDispose;
-let selectedEffectPendingDispose;
+let selectedEffectPendingRender;
 let selectedEffectVersion = 0;
 
 const icons = Object.fromEntries([
@@ -155,7 +156,39 @@ function getSelectedEffect() {
 }
 
 function setSelectedEffect(effect) {
+  if(Object.is(selectedEffect.value, effect)) {
+    return;
+  }
+
+  selectedEffectVersion++;
+  invalidateSelectedEffectRender();
   selectedEffect.value = effect;
+}
+
+function invalidateSelectedEffectRender() {
+  const render = selectedEffectPendingRender;
+  selectedEffectPendingRender = undefined;
+  render?.middlewareHelper.destroy();
+}
+
+function isSelectedEffectRenderCurrent(render) {
+  return render.version === selectedEffectVersion && selectedEffectPendingRender === render;
+}
+
+function onAiEditorClick(event) {
+  if(state.aiEditorPending) {
+    return;
+  }
+
+  const result = state.aiEditorClick?.(event);
+  if(!(result instanceof Promise)) {
+    return result;
+  }
+
+  state.aiEditorPending = true;
+  return result.finally(() => {
+    state.aiEditorPending = false;
+  });
 }
 
 function onAttachmentClick(event) {
@@ -187,14 +220,12 @@ onBeforeUnmount(() => {
   unsubscribeLanguage?.();
   unsubscribeResize?.();
   unsubscribeViewport?.();
-  selectedEffectPendingDispose?.();
+  invalidateSelectedEffectRender();
   selectedEffectDispose?.();
 });
 
 watch(selectedEffect, async(effect) => {
-  const version = ++selectedEffectVersion;
-  selectedEffectPendingDispose?.();
-  selectedEffectPendingDispose = undefined;
+  const version = selectedEffectVersion;
   if(!effect) {
     selectedEffectDispose?.();
     selectedEffectDispose = undefined;
@@ -203,14 +234,24 @@ watch(selectedEffect, async(effect) => {
   }
 
   const middlewareHelper = getMiddleware();
-  selectedEffectPendingDispose = () => middlewareHelper.destroy();
-  const element = await props.renderSelectedEffect(effect, middlewareHelper.get());
-  if(version !== selectedEffectVersion) {
+  const render = {middlewareHelper, version};
+  selectedEffectPendingRender = render;
+  let element;
+  try {
+    element = await props.renderSelectedEffect(effect, middlewareHelper.get());
+  } catch(error) {
+    if(selectedEffectPendingRender === render) {
+      selectedEffectPendingRender = undefined;
+    }
+    middlewareHelper.destroy();
+    throw error;
+  }
+  if(!isSelectedEffectRenderCurrent(render)) {
     middlewareHelper.destroy();
     return;
   }
-  selectedEffectPendingDispose = undefined;
   if(!element) {
+    selectedEffectPendingRender = undefined;
     middlewareHelper.destroy();
     selectedEffectDispose?.();
     selectedEffectDispose = undefined;
@@ -219,6 +260,11 @@ watch(selectedEffect, async(effect) => {
   }
 
   await nextTick();
+  if(!isSelectedEffectRenderCurrent(render)) {
+    middlewareHelper.destroy();
+    return;
+  }
+  selectedEffectPendingRender = undefined;
   selectedEffectDispose?.();
   selectedEffectDispose = () => middlewareHelper.destroy();
   selectedEffectContainer.value?.replaceChildren(element);
@@ -291,7 +337,9 @@ div.new-message-wrapper.rows-wrapper-row(ref="root" data-testid="chat-composer-r
     type="button"
     data-testid="chat-composer-ai-editor"
     aria-label="AI editor"
-    @click="state.aiEditorClick"
+    :disabled="state.aiEditorPending"
+    :aria-disabled="state.aiEditorPending"
+    @click="onAiEditorClick"
   )
     span.overlayed-icon.chat-input-ai-editor-button__icon(aria-hidden="true")
       span.tgico {{ icons.ai_letters }}

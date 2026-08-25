@@ -1,20 +1,40 @@
 import mountChatComposerControls from './composerControlsVue';
 
+function createDeferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((promiseResolve, promiseReject) => {
+    resolve = promiseResolve;
+    reject = promiseReject;
+  });
+  return {promise, reject, resolve};
+}
+
 export function mountChatComposerE2eHarness() {
   const shell = document.createElement('section');
   shell.classList.add('chat-input', 'rows-wrapper', 'chat-composer-smoke');
   shell.dataset.testid = 'chat-composer-harness';
   shell.style.cssText = 'position:fixed;z-index:10000;inset-inline:0;bottom:24px;width:calc(100% - 32px);max-width:720px;margin-inline:auto;box-sizing:border-box;background:var(--surface-color,#fff);border-radius:12px;';
-  let disposedEffects = 0;
+  const disposedEffects = new Map();
+  const effectGates = new Map();
+  const effectRenderPromises = new Map();
+  let aiEditorActivations = 0;
+  let aiEditorDeferred;
+  let controlsMounted = true;
   const controls = mountChatComposerControls({
     showEmoji: true,
     noRipple: true,
-    renderSelectedEffect: async(effect, middleware) => {
-      const element = document.createElement('span');
-      element.dataset.testid = 'chat-composer-selected-effect-content';
-      element.textContent = effect;
-      middleware.onClean(() => disposedEffects++);
-      return element;
+    renderSelectedEffect: (effect, middleware) => {
+      const renderPromise = (async() => {
+        await effectGates.get(effect)?.promise;
+        const element = document.createElement('span');
+        element.dataset.testid = 'chat-composer-selected-effect-content';
+        element.textContent = effect;
+        middleware.onClean(() => disposedEffects.set(effect, (disposedEffects.get(effect) || 0) + 1));
+        return element;
+      })();
+      effectRenderPromises.set(effect, renderPromise);
+      return renderPromise;
     }
   });
   const inputContainer = document.createElement('div');
@@ -28,7 +48,11 @@ export function mountChatComposerE2eHarness() {
   inputContainer.append(input);
   controls.configureAiEditor({
     container: inputContainer,
-    onClick: () => status.textContent = 'ai-editor-opened'
+    onClick: () => {
+      aiEditorActivations++;
+      status.textContent = 'ai-editor-opened';
+      return aiEditorDeferred?.promise;
+    }
   });
   controls.content.append(inputContainer);
   const responsiveTarget = document.createElement('div');
@@ -67,21 +91,53 @@ export function mountChatComposerE2eHarness() {
   });
 
   window.__chatComposerSmoke = {
+    deferAiEditor() {
+      aiEditorDeferred = createDeferred();
+    },
+    deferEffect(effect) {
+      effectGates.set(effect, createDeferred());
+    },
+    getAiEditorActivations: () => aiEditorActivations,
     setDisabled: controls.setDisabledState,
     setEffect: controls.setSelectedEffect,
     setInputHeight(height) {
       inputContainer.style.height = `${height}px`;
     },
-    getDisposedEffects: () => disposedEffects,
+    getDisposedEffects: (effect) => effect ? disposedEffects.get(effect) || 0 :
+      [...disposedEffects.values()].reduce((total, count) => total + count, 0),
+    hasEffectRender: (effect) => effectRenderPromises.has(effect),
+    rejectAiEditor() {
+      const deferred = aiEditorDeferred;
+      aiEditorDeferred = undefined;
+      deferred.reject(new Error('AI editor test rejection'));
+    },
+    resolveAiEditor() {
+      const deferred = aiEditorDeferred;
+      aiEditorDeferred = undefined;
+      deferred.resolve();
+    },
+    resolveEffect(effect) {
+      effectGates.get(effect).resolve();
+    },
+    resolveEffectThenChange(effect, nextEffect) {
+      effectRenderPromises.get(effect).then(() => controls.setSelectedEffect(nextEffect));
+      effectGates.get(effect).resolve();
+    },
     setDirection(direction) {
       document.documentElement.dir = direction;
       document.documentElement.classList.toggle('is-rtl', direction === 'rtl');
+    },
+    unmountControls() {
+      controls.unmount();
+      controlsMounted = false;
     }
   };
 
   return () => {
     delete window.__chatComposerSmoke;
-    controls.unmount();
+    if(controlsMounted) {
+      controls.unmount();
+    }
     shell.remove();
     status.remove();
   };

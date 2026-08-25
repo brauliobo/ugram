@@ -69,6 +69,92 @@ test('owns AI editor and selected message effects in the Vue lifecycle', async({
   await expect.poll(() => page.evaluate(() => window.__chatComposerSmoke.getDisposedEffects())).toBe(1);
 });
 
+test('locks the AI editor button until async activation settles', async({page}) => {
+  const input = page.getByTestId('chat-composer-input');
+  await page.evaluate(() => {
+    window.__chatComposerSmoke.setInputHeight(80);
+    window.__chatComposerSmoke.deferAiEditor();
+  });
+  await input.fill('Rewrite this');
+  const aiEditor = page.getByTestId('chat-composer-ai-editor');
+  await expect(aiEditor).toBeVisible();
+
+  await aiEditor.evaluate((button) => {
+    button.click();
+    button.click();
+  });
+  await expect.poll(() => page.evaluate(() => window.__chatComposerSmoke.getAiEditorActivations())).toBe(1);
+  await expect(aiEditor).toBeDisabled();
+  await expect(aiEditor).toHaveAttribute('aria-disabled', 'true');
+
+  await page.evaluate(() => window.__chatComposerSmoke.resolveAiEditor());
+  await expect(aiEditor).toBeEnabled();
+  await expect(aiEditor).toHaveAttribute('aria-disabled', 'false');
+
+  await page.evaluate(() => window.__chatComposerSmoke.deferAiEditor());
+  await aiEditor.click();
+  await expect(aiEditor).toBeDisabled();
+  await page.evaluate(() => window.__chatComposerSmoke.rejectAiEditor());
+  await expect(aiEditor).toBeEnabled();
+  await expect(aiEditor).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('ignores a deferred selected effect after the effect changes', async({page}) => {
+  const effect = page.getByTestId('chat-composer-selected-effect');
+  await page.evaluate(() => {
+    window.__chatComposerSmoke.deferEffect('old-effect');
+    window.__chatComposerSmoke.setEffect('old-effect');
+  });
+  await expect.poll(() => page.evaluate(() =>
+    window.__chatComposerSmoke.hasEffectRender('old-effect'))).toBe(true);
+
+  await page.evaluate(() => window.__chatComposerSmoke.setEffect('new-effect'));
+  await expect(page.getByTestId('chat-composer-selected-effect-content')).toHaveText('new-effect');
+  await page.evaluate(() => window.__chatComposerSmoke.resolveEffect('old-effect'));
+
+  await expect.poll(() => page.evaluate(() =>
+    window.__chatComposerSmoke.getDisposedEffects('old-effect'))).toBe(1);
+  await expect(effect.getByTestId('chat-composer-selected-effect-content')).toHaveText('new-effect');
+  expect(await page.evaluate(() => window.__chatComposerSmoke.getDisposedEffects('new-effect'))).toBe(0);
+});
+
+test('invalidates selected-effect ownership between render and nextTick', async({page}) => {
+  const effect = page.getByTestId('chat-composer-selected-effect');
+  await page.evaluate(() => {
+    window.__chatComposerSmoke.deferEffect('pre-tick-effect');
+    window.__chatComposerSmoke.setEffect('pre-tick-effect');
+  });
+  await expect.poll(() => page.evaluate(() =>
+    window.__chatComposerSmoke.hasEffectRender('pre-tick-effect'))).toBe(true);
+
+  await page.evaluate(() =>
+    window.__chatComposerSmoke.resolveEffectThenChange('pre-tick-effect', 'post-tick-effect'));
+
+  await expect(effect.getByTestId('chat-composer-selected-effect-content')).toHaveText('post-tick-effect');
+  await expect.poll(() => page.evaluate(() =>
+    window.__chatComposerSmoke.getDisposedEffects('pre-tick-effect'))).toBe(1);
+  expect(await page.evaluate(() => window.__chatComposerSmoke.getDisposedEffects('post-tick-effect'))).toBe(0);
+});
+
+test('disposes a deferred selected effect that completes after unmount', async({page}) => {
+  await page.evaluate(() => {
+    window.__chatComposerSmoke.deferEffect('unmounted-effect');
+    window.__chatComposerSmoke.setEffect('unmounted-effect');
+  });
+  await expect.poll(() => page.evaluate(() =>
+    window.__chatComposerSmoke.hasEffectRender('unmounted-effect'))).toBe(true);
+
+  await page.evaluate(() => {
+    window.__chatComposerSmoke.unmountControls();
+    window.__chatComposerSmoke.resolveEffect('unmounted-effect');
+  });
+
+  await expect(page.getByTestId('chat-composer-row')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() =>
+    window.__chatComposerSmoke.getDisposedEffects('unmounted-effect'))).toBe(1);
+  await expect(page.getByTestId('chat-composer-selected-effect-content')).toHaveCount(0);
+});
+
 test('updates responsive dropdown placement from the Vue viewport owner', async({page}) => {
   const target = page.getByTestId('chat-composer-responsive-target');
 

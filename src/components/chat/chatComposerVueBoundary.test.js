@@ -63,7 +63,8 @@ describe('native Vue chat composer boundary', () => {
     expect(component).toContain('watch(selectedEffect');
     expect(component).toContain('unsubscribeResize?.()');
     expect(component).toContain('unsubscribeViewport?.()');
-    expect(component).toContain('selectedEffectPendingDispose?.()');
+    expect(component).toContain('invalidateSelectedEffectRender()');
+    expect(component).toContain('isSelectedEffectRenderCurrent(render)');
     expect(component).toContain('selectedEffectDispose?.()');
   });
 
