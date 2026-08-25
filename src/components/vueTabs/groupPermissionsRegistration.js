@@ -5,6 +5,7 @@ import {createGroupPermissionsActions} from '@components/vueTabs/groupPermission
 export function createAppGroupPermissionsVueTab(options) {
   return scaffoldVueTab({
     title: 'ChannelPermissions',
+    vapor: false,
     getComponentModule: () => import('../vueTabs/GroupPermissionsTab.vue'),
     getComponentProps: function(payload) {
       const openPermissions = (chatId, participant) => {
