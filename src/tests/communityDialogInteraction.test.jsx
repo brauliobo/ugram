@@ -1,9 +1,22 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
-const mocks = vi.hoisted(() => ({
-    communityDialog: undefined,
-    getMessageByPeer: vi.fn()
-}));
+const mocks = vi.hoisted(() => {
+    const communityAccessor = () => ({
+        _: 'community',
+        id: 123,
+        pFlags: {},
+        title: 'Community'
+    });
+    communityAccessor.subscribe = vi.fn(() => vi.fn());
+    const communityDialogAccessor = () => mocks.communityDialog;
+    communityDialogAccessor.subscribe = vi.fn(() => vi.fn());
+    return {
+        communityDialog: undefined,
+        communityDialogAccessor,
+        communityAccessor,
+        getMessageByPeer: vi.fn()
+    };
+});
 vi.mock('@components/communities/communityAvatar', () => ({
     default: () => <span data-community-avatar="true"/>
 }));
@@ -13,6 +26,7 @@ vi.mock('@components/communities/communityChildBadge', () => ({
 vi.mock('@lib/apiManagerProxy', () => ({
     default: {
         getChat: () => ({title: 'Community'}),
+        getPeer: () => ({_: 'channel', pFlags: {}, title: 'Community'}),
         getMessageByPeer: mocks.getMessageByPeer
     }
 }));
@@ -20,13 +34,12 @@ vi.mock('@lib/langPack', () => ({
     i18n: (key) => document.createTextNode(key)
 }));
 vi.mock('@stores/communities', () => ({
-    useCommunity: () => () => ({
-        _: 'community',
-        id: 123,
-        pFlags: {},
-        title: 'Community'
-    }),
-    useCommunityDialog: () => () => mocks.communityDialog
+    communitiesStore: {
+        useCommunity: () => mocks.communityAccessor,
+        useCommunityDialog: () => mocks.communityDialogAccessor
+    },
+    useCommunity: () => mocks.communityAccessor,
+    useCommunityDialog: () => mocks.communityDialogAccessor
 }));
 import {createCommunityDialogListElement} from '@components/communities/communityDialog';
 function createManager() {
