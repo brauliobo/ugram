@@ -1,10 +1,19 @@
-import { createRoot, createSignal } from 'solid-js';
 import { setReservedStars } from '@stores/stars';
-const createPendingUndoableMessage = () => createRoot(dispose => {
-    const [messageCount, setMessageCount] = createSignal(0);
-    const [sendTime, setSendTime] = createSignal(0);
-    const [reserved, setReserved] = createSignal(0);
+function createValueSignal(initialValue) {
+    let value = initialValue;
+    const read = () => value;
+    const write = (nextValue) => {
+        value = typeof nextValue === 'function' ? nextValue(value) : nextValue;
+        return value;
+    };
+    return [read, write];
+}
+const createPendingUndoableMessage = () => {
+    const [messageCount, setMessageCount] = createValueSignal(0);
+    const [sendTime, setSendTime] = createValueSignal(0);
+    const [reserved, setReserved] = createValueSignal(0);
     let abortController = new AbortController;
+    let disposed = false;
     return {
         timeoutId: 0,
         messageCount,
@@ -33,7 +42,13 @@ const createPendingUndoableMessage = () => createRoot(dispose => {
             setMessageCount(0);
             setReserved(0);
         },
-        dispose
+        dispose() {
+            if(disposed) {
+                return;
+            }
+            disposed = true;
+            this.reset();
+        }
     };
-});
+};
 export default createPendingUndoableMessage;

@@ -33,7 +33,6 @@ import appSidebarRight from '@components/sidebarRight';
 import AppPollResultsTab from '@components/sidebarRight/tabs/pollResults';
 import Slideshow from '@components/slideshow';
 import {AppChatFoldersTab, AppEditFolderTab} from '@components/solidJsTabs/tabs';
-import {StoriesProvider, useStories} from '@components/stories/store';
 import {hideToast, toast, toastNew} from '@components/toast';
 import {TranslatableMessageTsx} from '@components/translatableMessage';
 import {wrapAdaptiveCustomEmoji} from '@components/wrappers/customEmojiSimple';
@@ -131,8 +130,6 @@ export default function SolidJSHotReloadGuardProvider(props) {
             wrapFolderTitle,
             ButtonMenu,
             ButtonMenuSync,
-            StoriesProvider,
-            useStories,
             StoriesSegments,
             appSidebarRight,
             createEmojiDropdownButton,

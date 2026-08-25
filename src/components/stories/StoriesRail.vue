@@ -1,0 +1,50 @@
+<script setup vapor>
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+
+const props = defineProps({
+  store: {type: Object, required: true},
+  onSelect: {type: Function, required: true}
+});
+const snapshot = ref(props.store.state);
+const list = ref();
+let unsubscribe;
+
+function select(peer) {
+  props.onSelect(peer, list.value?.querySelector(`[data-peer-id="${peer.peerId}"]`));
+}
+
+onMounted(() => {
+  unsubscribe = props.store.subscribe(next => snapshot.value = {...next, peers: next.peers.slice()});
+  void props.store.actions.load();
+});
+
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  props.store.dispose();
+});
+</script>
+
+<template lang="pug">
+.stories-rail(data-testid="stories-rail" ref="list" :class="{'is-ready': snapshot.ready}")
+  button.stories-rail-item(
+    v-for="peer in snapshot.peers"
+    :key="peer.peerId"
+    type="button"
+    :data-peer-id="peer.peerId"
+    @click="select(peer)"
+  )
+    .stories-rail-avatar(:class="{'is-read': peer.maxReadId && peer.stories?.at(-1)?.id <= peer.maxReadId}")
+      img(v-if="peer.previewUrl" :src="peer.previewUrl" alt="")
+      span(v-else) {{ peer.title || peer.name || '•' }}
+    span.stories-rail-name {{ peer.peerId === 0 ? 'My Story' : (peer.title || peer.name || 'Story') }}
+</template>
+
+<style scoped>
+.stories-rail { display:flex; align-items:flex-start; gap:8px; min-height:92px; overflow-x:auto; padding:6px; }
+.stories-rail-item { display:grid; flex:0 0 66px; gap:4px; justify-items:center; border:0; color:var(--primary-text-color); background:transparent; cursor:pointer; }
+.stories-rail-avatar { display:grid; width:54px; height:54px; place-items:center; overflow:hidden; border:2px solid var(--accent-color, #8774e1); border-radius:50%; background:var(--secondary-bg-color, #263747); font-size:20px; }
+.stories-rail-avatar.is-read { border-color:var(--secondary-text-color, #8d99a8); }
+.stories-rail-avatar img { width:100%; height:100%; object-fit:cover; }
+.stories-rail-name { max-width:66px; overflow:hidden; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+</style>
+

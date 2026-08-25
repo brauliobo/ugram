@@ -25,7 +25,7 @@ import NativeVoiceRecorder, { isNativeVoiceRecorderSupported } from '@helpers/vo
 import NativeVideoRecorder, { isNativeVideoRecorderSupported } from '@helpers/videoRecorder/nativeVideoRecorder';
 import VoiceRecordingPanel from '@components/chat/voiceRecording/voiceRecordingPanel';
 import { createVideoRecordingPanel } from '@components/chat/recording/videoRecordingPanel';
-import { appSettings } from '@helpers/solid/appSettings';
+import { appSettings } from '@stores/appSettings';
 import { toast, toastNew } from '@components/toast';
 import appNavigationController from '@components/appNavigationController';
 import findUpClassName from '@helpers/dom/findUpClassName';

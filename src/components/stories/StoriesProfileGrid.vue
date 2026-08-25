@@ -1,0 +1,61 @@
+<script setup vapor>
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+
+const props = defineProps({
+  controller: {type: Object, required: true},
+  selection: {type: Object, default: undefined},
+  onReady: {type: Function, default: undefined}
+});
+const snapshot = ref(props.controller.getSnapshot());
+const grid = ref();
+let unsubscribe;
+
+function activate(story, event) {
+  if(props.selection?.isSelecting) {
+    props.selection.toggleMid(props.controller.peerId, story.id);
+    event.currentTarget.classList.toggle('is-selected', props.selection.isMidSelected(props.controller.peerId, story.id));
+    return;
+  }
+  props.controller.openStory(story.id, event.currentTarget);
+}
+
+onMounted(() => {
+  unsubscribe = props.controller.subscribe(next => snapshot.value = {...next, items: next.items.slice()});
+  props.onReady?.();
+  void props.controller.start();
+});
+
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  props.controller.dispose();
+});
+</script>
+
+<template lang="pug">
+.search-super-content-container.search-super-content-stories(data-testid="stories-profile-grid")
+  .stories-grid(v-if="snapshot.status === 'success'" ref="grid" role="grid")
+    button.search-super-item.stories-grid-item(
+      v-for="story in snapshot.items"
+      :key="story.id"
+      type="button"
+      role="gridcell"
+      :data-mid="story.id"
+      :data-peer-id="controller.peerId"
+      @click="activate(story, $event)"
+    )
+      img(v-if="story.previewUrl" :src="story.previewUrl" alt="")
+      span(v-else) {{ story.id }}
+      span.stories-grid-check(v-if="selection?.isMidSelected(controller.peerId, story.id)") ✓
+  .stories-grid-state(v-else-if="snapshot.status === 'loading'" role="status") Loading…
+  .stories-grid-state(v-else-if="snapshot.status === 'error'" role="alert") Unable to load stories.
+  .stories-grid-state(v-else) No stories
+</template>
+
+<style scoped>
+.stories-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; padding:8px; }
+.stories-grid-item { position:relative; aspect-ratio:1; overflow:hidden; border:0; border-radius:10px; color:var(--primary-text-color); background:var(--secondary-bg-color, #263747); cursor:pointer; }
+.stories-grid-item img { width:100%; height:100%; object-fit:cover; }
+.stories-grid-item span:not(.stories-grid-check) { display:grid; height:100%; place-items:center; font-size:18px; }
+.stories-grid-check { position:absolute; right:6px; bottom:6px; display:grid; width:22px; height:22px; place-items:center; border-radius:50%; color:#fff; background:var(--accent-color, #8774e1); }
+.stories-grid-state { padding:24px; color:var(--secondary-text-color); text-align:center; }
+</style>

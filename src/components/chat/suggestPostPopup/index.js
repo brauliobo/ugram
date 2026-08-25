@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import SuggestPostPopupContent from '@components/chat/suggestPostPopup/SuggestPostPopupContent.vue';
 import {SuggestPostController} from '@components/chat/suggestPostPopup/model';
 import PopupElement from '@components/popups';
@@ -32,10 +32,11 @@ export default class SuggestPostPopup extends PopupElement {
       }
     });
     this.body.append(host);
-    this.mountHandle = mountVue({
+    this.mountHandle = mountVueRegion({
       component: SuggestPostPopupContent,
       target: host,
-      props: {controller}
+      props: {controller},
+      mode: VueRegionMode.PURE_VAPOR
     });
     this.addEventListener('closeAfterTimeout', () => {
       this.mountHandle.unmount();
