@@ -22,8 +22,9 @@ import { deleteFolder as deleteEditFolder, getEditFolderInitArgs } from '@compon
 import { createPasscodeActionsBridge } from '@components/vueTabs/passcodeActionsBridge';
 import { setQuizHint } from '@components/quizHint';
 import { createArchivedAdapter } from '@components/vueTabs/archivedAdapter';
-import { createMyStoriesLegacyBridge } from '@components/vueTabs/myStoriesBridge';
 import { mountLegacyAnimation } from '@components/vueTabs/legacyAnimation';
+import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
+import appDownloadManager from '@lib/appDownloadManager';
 import { AppGroupPermissionsVueTab } from '@components/vueTabs/groupPermissionsRegistration';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
@@ -1732,6 +1733,12 @@ function createMyStoriesTabBridge(tab) {
 function createMyStoriesNavigation(tab) {
     return {
         openArchive: (payload) => tab.slider.createTab(AppMyStoriesTab).open(Object.assign(Object.assign(Object.assign({}, getMyStoriesInitArgs()), payload), { isArchive: true })),
+        openStory: ({ peerId, stories, index, count, target }) => import('@components/stories/viewer').then(({ createStoriesViewer }) => createStoriesViewer({
+            peers: [{ peerId, stories, index, count }],
+            index: 0,
+            splitByDays: true,
+            target: () => target
+        })),
         getArchiveCaption: (chatId) => __awaiter(this, void 0, void 0, function* () {
             return (yield tab.managers.appChatsManager.isBroadcast(chatId)) ?
                 'ProfileStoriesArchiveChannelHint' :
@@ -1739,16 +1746,27 @@ function createMyStoriesNavigation(tab) {
         })
     };
 }
-function createMyStoriesAnimationBridge(tab) {
-    return Object.assign(Object.assign({}, createMyStoriesLegacyBridge({ slider: tab.slider })), { loadAnimation: (container, payload) => mountLegacyAnimation({
-            animationData: payload.animationData,
+function createMyStoriesAdapter(tab, payload) {
+    const peerId = payload.chatId ? payload.chatId.toPeerId(true) : rootScope.myId;
+    return {
+        peerId,
+        storiesManager: tab.managers.appStoriesManager,
+        events: rootScope,
+        resolvePreview: (story) => {
+            const media = story.media.document || story.media.photo;
+            const thumb = choosePhotoSize(media, 200, 267);
+            return appDownloadManager.downloadMediaURL({ media, thumb });
+        },
+        loadAnimation: (container, animationPayload) => mountLegacyAnimation({
+            animationData: animationPayload.animationData,
             container,
             isDisposed: () => false,
             loop: false,
             autoplay: false,
             width: 100,
             height: 100
-        }) });
+        })
+    };
 }
 function createArchivedTabBridge(tab) {
     return {
@@ -1815,7 +1833,7 @@ export const AppMyStoriesTab = Object.assign(scaffoldVueTab({
         return {
             tab: createMyStoriesTabBridge(this),
             payload,
-            bridge: createMyStoriesAnimationBridge(this),
+            adapter: createMyStoriesAdapter(this, payload),
             navigation: createMyStoriesNavigation(this)
         };
     }

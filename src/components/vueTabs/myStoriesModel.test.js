@@ -1,24 +1,158 @@
-import { createMyStoriesController } from '@components/vueTabs/myStoriesModel';
+import {createMyStoriesController} from '@components/vueTabs/myStoriesModel';
+
+function story(id, pinned = true, pinnedIndex) {
+  return {_: 'storyItem', id, date: id, pFlags: {pinned}, pinnedIndex, media: {photo: {}}};
+}
+
+function createEvents() {
+  const listeners = new Map();
+  return {
+    addEventListener(name, listener) {
+      const values = listeners.get(name) || new Set();
+      values.add(listener);
+      listeners.set(name, values);
+    },
+    removeEventListener(name, listener) {
+      listeners.get(name)?.delete(listener);
+    },
+    emit(name, payload) {
+      listeners.get(name)?.forEach((listener) => listener(payload));
+    },
+    count() {
+      return [...listeners.values()].reduce((total, values) => total + values.size, 0);
+    }
+  };
+}
+
+function createManager(overrides = {}) {
+  return {
+    getPinnedStories: vi.fn(async () => ({count: 2, stories: [story(2), story(1)]})),
+    getStoriesArchive: vi.fn(async () => ({count: 1, stories: [story(3, false)]})),
+    hasRights: vi.fn(async () => true),
+    cantPinDeleteStories: vi.fn(async () => ({cantPin: false, cantDelete: false})),
+    togglePinned: vi.fn(async () => {}),
+    togglePinnedToTop: vi.fn(async () => {}),
+    deleteStories: vi.fn(async () => {}),
+    ...overrides
+  };
+}
+
+function setup({payload = {}, manager = createManager(), events = createEvents(), ...options} = {}) {
+  const controller = createMyStoriesController({
+    payload,
+    peerId: 99,
+    storiesManager: manager,
+    events,
+    openStory: vi.fn(),
+    ...options
+  });
+  return {controller, manager, events};
+}
+
 describe('myStoriesModel', () => {
-    it('tracks profile story readiness and hides the empty placeholder after stories load', () => {
-        const controller = createMyStoriesController({});
-        expect(controller.getSnapshot()).toMatchObject({
-            isArchive: false,
-            showPlaceholder: true,
-            placeholderVisible: true
-        });
-        controller.setReady();
-        controller.setStoryCount(2);
-        expect(controller.getSnapshot()).toMatchObject({ isReady: true, storyCount: 2, placeholderVisible: false });
-        controller.dispose();
-    });
-    it('uses the archive hint when opening the account story archive without a chat', () => {
-        const controller = createMyStoriesController({ isArchive: true });
-        expect(controller.getSnapshot()).toMatchObject({
-            isArchive: true,
-            showPlaceholder: false,
-            archiveCaption: 'ProfileStoriesArchiveHint'
-        });
-        controller.dispose();
-    });
+  it('distinguishes unknown loading, known success, and known empty collections', async () => {
+    const loading = setup();
+    expect(loading.controller.getSnapshot()).toMatchObject({status: 'loading', countKnown: false, isEmpty: false});
+    await loading.controller.start();
+    expect(loading.controller.getSnapshot()).toMatchObject({status: 'success', count: 2, isReady: true});
+
+    const empty = setup({manager: createManager({getPinnedStories: vi.fn(async () => ({count: 0, stories: []}))})});
+    await empty.controller.start();
+    expect(empty.controller.getSnapshot()).toMatchObject({status: 'empty', countKnown: true, isEmpty: true});
+  });
+
+  it('shows a retryable error and ignores an older failed request', async () => {
+    const manager = createManager();
+    manager.getPinnedStories.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({count: 1, stories: [story(5)]});
+    const {controller} = setup({manager});
+    await controller.start();
+    expect(controller.getSnapshot().status).toBe('error');
+    await controller.retry();
+    expect(controller.getSnapshot()).toMatchObject({status: 'success', count: 1});
+  });
+
+  it('reconciles live adds, updates, profile/archive transitions, pin order, and deletion', async () => {
+    const {controller, events} = setup();
+    await controller.start();
+    events.emit('story_new', {peerId: 99, story: story(4)});
+    expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([4, 2, 1]);
+    events.emit('story_update', {peerId: 99, story: story(1, true, 0), modifiedPinnedToTop: true});
+    expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([1, 4, 2]);
+    events.emit('story_update', {peerId: 99, story: story(2, false), modifiedPinned: true});
+    expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([1, 4]);
+    events.emit('story_deleted', {peerId: 99, id: 4});
+    expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([1]);
+
+    const archive = setup({payload: {isArchive: true}, events});
+    await archive.controller.start();
+    events.emit('story_update', {peerId: 99, story: story(3, true), modifiedPinned: true});
+    expect(archive.controller.getSnapshot().items).toEqual([]);
+  });
+
+  it('loads subsequent pages from the last visible story without duplicates', async () => {
+    const manager = createManager();
+    manager.getPinnedStories
+      .mockResolvedValueOnce({count: 3, stories: [story(3), story(2)]})
+      .mockResolvedValueOnce({count: 3, stories: [story(2), story(1)]});
+    const {controller} = setup({manager});
+    await controller.start();
+    expect(controller.getSnapshot().hasMore).toBe(true);
+    await controller.loadMore();
+    expect(manager.getPinnedStories).toHaveBeenLastCalledWith(99, 30, 2);
+    expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([3, 2, 1]);
+  });
+
+  it('capability-gates and clears selection after move, pin, and confirmed delete mutations', async () => {
+    const {controller, manager} = setup();
+    await controller.start();
+    controller.toggleSelection(2);
+    await vi.waitFor(() => expect(controller.getSnapshot()).toMatchObject({selectedCount: 1, canPin: true, canDelete: true}));
+    await controller.pinSelected();
+    expect(manager.togglePinnedToTop).toHaveBeenCalledWith(99, [2], true);
+    expect(controller.getSnapshot().selectedCount).toBe(0);
+
+    controller.toggleSelection(1);
+    await controller.moveSelected();
+    expect(manager.togglePinned).toHaveBeenCalledWith(99, [1], false);
+
+    controller.toggleSelection(2);
+    const confirmDelete = vi.fn(async () => true);
+    await controller.deleteSelected(confirmDelete);
+    expect(confirmDelete).toHaveBeenCalledWith(1);
+    expect(manager.deleteStories).toHaveBeenCalledWith(99, [2]);
+    expect(controller.getSnapshot()).toMatchObject({selecting: false, selectedCount: 0});
+  });
+
+  it('opens the viewer at the exact clicked story with its neighbors', async () => {
+    const openStory = vi.fn();
+    const {controller} = setup({openStory});
+    await controller.start();
+    const target = document.createElement('button');
+    controller.openStory(1, target);
+    expect(openStory).toHaveBeenCalledWith(expect.objectContaining({
+      peerId: 99,
+      id: 1,
+      index: 1,
+      count: 2,
+      target
+    }));
+    expect(openStory.mock.calls[0][0].stories.map(({id}) => id)).toEqual([2, 1]);
+  });
+
+  it('removes all event listeners and suppresses async preview updates on disposal', async () => {
+    let resolvePreview;
+    const preview = new Promise((resolve) => resolvePreview = resolve);
+    const {controller, events} = setup({resolvePreview: () => preview});
+    const listener = vi.fn();
+    controller.subscribe(listener);
+    await controller.start();
+    expect(events.count()).toBe(3);
+    const callsBeforeDispose = listener.mock.calls.length;
+    controller.dispose();
+    resolvePreview('blob:preview');
+    await Promise.resolve();
+    events.emit('story_deleted', {peerId: 99, id: 2});
+    expect(events.count()).toBe(0);
+    expect(listener).toHaveBeenCalledTimes(callsBeforeDispose);
+  });
 });

@@ -1,47 +1,334 @@
-export function createMyStoriesController(payload) {
-    const listeners = new Set();
-    let disposed = false;
-    let isReady = false;
-    let storyCount = 0;
-    let archiveCaption = payload.isArchive && !payload.chatId ? 'ProfileStoriesArchiveHint' : undefined;
-    const getSnapshot = () => ({
-        isArchive: !!payload.isArchive,
-        chatId: payload.chatId,
-        initialAlbumId: payload.initialAlbumId,
-        showPlaceholder: !(payload.isArchive && !payload.chatId),
-        placeholderVisible: !(payload.isArchive && !payload.chatId) && storyCount === 0,
-        archiveCaption,
-        storyCount,
-        isReady
-    });
-    const emit = () => {
-        if (disposed)
-            return;
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
-    return {
-        getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
-        setReady() {
-            isReady = true;
-            emit();
-        },
-        setStoryCount(count) {
-            storyCount = count;
-            emit();
-        },
-        setArchiveCaption(caption) {
-            archiveCaption = caption;
-            emit();
-        },
-        dispose() {
-            disposed = true;
-            listeners.clear();
-        }
-    };
+const PAGE_SIZE = 30;
+
+function sortStories(stories, isArchive) {
+  return stories.slice().sort((left, right) => {
+    if(!isArchive) {
+      const leftPinned = left.pinnedIndex;
+      const rightPinned = right.pinnedIndex;
+      if(leftPinned !== undefined || rightPinned !== undefined) {
+        if(leftPinned === undefined)
+          return 1;
+        if(rightPinned === undefined)
+          return -1;
+        return leftPinned - rightPinned;
+      }
+    }
+    return right.id - left.id;
+  });
+}
+
+function uniqueStories(stories) {
+  return [...new Map(stories.map((story) => [story.id, story])).values()];
+}
+
+export function createMyStoriesController(options) {
+  const payload = options.payload || {};
+  const manager = options.storiesManager;
+  const peerId = options.peerId;
+  const events = options.events;
+  const isArchive = !!payload.isArchive;
+  const listeners = new Set();
+  const selected = new Set();
+  const eventCleanups = [];
+  let disposed = false;
+  let requestGeneration = 0;
+  let started = false;
+  let items = [];
+  let count;
+  let status = 'loading';
+  let error;
+  let loadingMore = false;
+  let selecting = false;
+  let pendingAction = false;
+  let selectionGeneration = 0;
+  let canPin = false;
+  let canDelete = false;
+  let archiveCaption = isArchive && !payload.chatId ? 'ProfileStoriesArchiveHint' : undefined;
+
+  const getSnapshot = () => ({
+    isArchive,
+    chatId: payload.chatId,
+    archiveCaption,
+    status,
+    error,
+    items,
+    count,
+    countKnown: count !== undefined,
+    isReady: status === 'success' || status === 'empty',
+    isEmpty: status === 'empty',
+    hasMore: count !== undefined && items.length < count,
+    loadingMore,
+    selecting,
+    selectedIds: [...selected],
+    selectedCount: selected.size,
+    canPin,
+    canDelete,
+    pendingAction
+  });
+
+  const emit = () => {
+    if(disposed)
+      return;
+    const snapshot = getSnapshot();
+    listeners.forEach((listener) => listener(snapshot));
+  };
+
+  const setItems = (nextItems, nextCount = count) => {
+    const previousItems = new Map(items.map((story) => [story.id, story]));
+    items = sortStories(uniqueStories(nextItems).map((story) => {
+      const previous = previousItems.get(story.id);
+      return {
+        ...story,
+        previewUrl: story.previewUrl || previous?.previewUrl,
+        previewPending: story.previewPending || previous?.previewPending
+      };
+    }), isArchive);
+    count = Math.max(nextCount === undefined ? items.length : nextCount, items.length);
+    for(const id of selected) {
+      if(!items.some((story) => story.id === id))
+        selected.delete(id);
+    }
+    if(!selected.size)
+      selecting = false;
+    status = items.length ? 'success' : 'empty';
+    error = undefined;
+  };
+
+  const updateSelectionCapabilities = async () => {
+    const generation = ++selectionGeneration;
+    const ids = [...selected];
+    if(!ids.length) {
+      canPin = false;
+      canDelete = false;
+      emit();
+      return;
+    }
+    const capabilities = await manager.cantPinDeleteStories(peerId, ids);
+    if(disposed || generation !== selectionGeneration)
+      return;
+    canPin = !capabilities.cantPin;
+    canDelete = !capabilities.cantDelete;
+    emit();
+  };
+
+  const loadPreviews = (stories) => {
+    if(!options.resolvePreview)
+      return;
+    for(const story of stories) {
+      if(story.previewUrl || story.previewPending)
+        continue;
+      story.previewPending = true;
+      Promise.resolve(options.resolvePreview(story)).then((url) => {
+        if(disposed)
+          return;
+        story.previewPending = false;
+        story.previewUrl = url;
+        emit();
+      }, () => {
+        if(disposed)
+          return;
+        story.previewPending = false;
+        emit();
+      });
+    }
+  };
+
+  const load = async (append = false) => {
+    if(disposed || loadingMore || (append && count !== undefined && items.length >= count))
+      return false;
+    const generation = ++requestGeneration;
+    if(append)
+      loadingMore = true;
+    else {
+      status = 'loading';
+      error = undefined;
+    }
+    emit();
+    try {
+      const offsetId = append && items.length ? items[items.length - 1].id : 0;
+      const result = await (isArchive ?
+        manager.getStoriesArchive(peerId, PAGE_SIZE, offsetId) :
+        manager.getPinnedStories(peerId, PAGE_SIZE, offsetId));
+      if(disposed || generation !== requestGeneration)
+        return false;
+      const nextItems = append ? items.concat(result.stories) : result.stories;
+      setItems(nextItems, result.count);
+      const loadedIds = new Set(result.stories.map((story) => story.id));
+      loadPreviews(items.filter((story) => loadedIds.has(story.id)));
+      return true;
+    }
+    catch(nextError) {
+      if(disposed || generation !== requestGeneration)
+        return false;
+      error = nextError;
+      if(!append)
+        status = 'error';
+      return false;
+    }
+    finally {
+      if(!disposed && generation === requestGeneration) {
+        loadingMore = false;
+        emit();
+      }
+    }
+  };
+
+  const reconcileStory = ({peerId: eventPeerId, story, modifiedPinned, modifiedPinnedToTop}) => {
+    if(disposed || eventPeerId !== peerId || !story)
+      return;
+    const index = items.findIndex((item) => item.id === story.id);
+    const belongs = isArchive ? !story.pFlags?.pinned : !!story.pFlags?.pinned;
+    let changed = index !== -1;
+    if(modifiedPinned && !belongs) {
+      if(index !== -1) {
+        items = items.filter((item) => item.id !== story.id);
+        count = Math.max(0, (count || items.length + 1) - 1);
+        selected.delete(story.id);
+      }
+    }
+    else if(index !== -1) {
+      items = items.map((item) => item.id === story.id ? story : item);
+    }
+    else if(belongs) {
+      items = items.concat(story);
+      count = (count || 0) + 1;
+      changed = true;
+    }
+    if(modifiedPinnedToTop || modifiedPinned || changed) {
+      setItems(items, count);
+      if(index === -1 && belongs)
+        loadPreviews(items.filter((item) => item.id === story.id));
+      emit();
+    }
+  };
+
+  const deleteStory = ({peerId: eventPeerId, id}) => {
+    if(disposed || eventPeerId !== peerId || !items.some((story) => story.id === id))
+      return;
+    items = items.filter((story) => story.id !== id);
+    count = Math.max(0, (count || items.length + 1) - 1);
+    selected.delete(id);
+    setItems(items, count);
+    emit();
+  };
+
+  const addEvent = (name, listener) => {
+    if(!events)
+      return;
+    events.addEventListener(name, listener);
+    eventCleanups.push(() => events.removeEventListener(name, listener));
+  };
+
+  const selectedStories = () => items.filter((story) => selected.has(story.id));
+  const can = async (right, stories = selectedStories()) => {
+    if(!stories.length)
+      return false;
+    const rights = await Promise.all(stories.map((story) => manager.hasRights(peerId, story.id, right)));
+    return rights.every(Boolean);
+  };
+  const runMutation = async (right, mutation) => {
+    const stories = selectedStories();
+    if(!await can(right, stories))
+      return false;
+    pendingAction = true;
+    emit();
+    try {
+      await mutation(stories.map((story) => story.id), stories);
+      selected.clear();
+      selecting = false;
+      ++selectionGeneration;
+      canPin = false;
+      canDelete = false;
+      return true;
+    }
+    finally {
+      if(!disposed) {
+        pendingAction = false;
+        emit();
+      }
+    }
+  };
+
+  return {
+    getSnapshot,
+    subscribe(listener) {
+      listeners.add(listener);
+      listener(getSnapshot());
+      return () => listeners.delete(listener);
+    },
+    async start() {
+      if(started)
+        return;
+      started = true;
+      addEvent('story_update', reconcileStory);
+      addEvent('story_new', reconcileStory);
+      addEvent('story_deleted', deleteStory);
+      return load();
+    },
+    retry() {
+      return load();
+    },
+    loadMore() {
+      return load(true);
+    },
+    setArchiveCaption(caption) {
+      archiveCaption = caption;
+      emit();
+    },
+    beginSelection(id) {
+      selecting = true;
+      if(id !== undefined)
+        selected.add(id);
+      emit();
+      void updateSelectionCapabilities();
+    },
+    toggleSelection(id) {
+      selecting = true;
+      if(selected.has(id))
+        selected.delete(id);
+      else
+        selected.add(id);
+      emit();
+      void updateSelectionCapabilities();
+    },
+    selectAll() {
+      selecting = true;
+      items.forEach((story) => selected.add(story.id));
+      emit();
+      void updateSelectionCapabilities();
+    },
+    clearSelection() {
+      selected.clear();
+      selecting = false;
+      ++selectionGeneration;
+      canPin = false;
+      canDelete = false;
+      emit();
+    },
+    moveSelected() {
+      return runMutation('pin', (ids) => manager.togglePinned(peerId, ids, isArchive));
+    },
+    pinSelected(pin = true) {
+      return runMutation('pin', (ids) => manager.togglePinnedToTop(peerId, ids, pin));
+    },
+    async deleteSelected(confirmDelete) {
+      const stories = selectedStories();
+      if(!await can('delete', stories) || !await confirmDelete(stories.length))
+        return false;
+      return runMutation('delete', (ids) => manager.deleteStories(peerId, ids));
+    },
+    openStory(id, target) {
+      const index = items.findIndex((story) => story.id === id);
+      if(index === -1)
+        return;
+      return options.openStory({peerId, id, stories: items.slice(), index, count, target});
+    },
+    dispose() {
+      disposed = true;
+      ++requestGeneration;
+      eventCleanups.splice(0).forEach((cleanup) => cleanup());
+      listeners.clear();
+      selected.clear();
+    }
+  };
 }

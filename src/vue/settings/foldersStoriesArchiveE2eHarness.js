@@ -220,42 +220,37 @@ export function mountEditFolderE2E() {
     window.__foldersStoriesArchiveVueE2E = state;
     return state;
 }
-function createStoriesBridge(state) {
+function story(id, pinned = true, pinnedIndex) {
+    return { _: 'storyItem', id, date: id, pFlags: { pinned }, pinnedIndex, media: { photo: {} } };
+}
+function createStoryEvents() {
+    const listeners = new Map();
     return {
-        createProfileList: (_a) => __awaiter(this, [_a], void 0, function* ({ onCountChange, onReady }) {
-            const element = document.createElement('div');
-            element.dataset.testid = 'stories-profile-list';
-            element.textContent = 'Stories';
-            onCountChange(1);
-            onReady();
-            return {
-                element,
-                actions: {
-                    load: () => __awaiter(this, void 0, void 0, function* () {
-                        state.storyLoaded++;
-                        return true;
-                    })
-                },
-                state: { canEdit: true },
-                setAlbum: () => { },
-                destroy: () => {
-                    state.storyDestroyed++;
-                    element.remove();
-                }
-            };
-        }),
-        createMenu: (_a) => __awaiter(this, [_a], void 0, function* ({ onOpenArchive }) {
-            const element = document.createElement('button');
-            element.type = 'button';
-            element.dataset.testid = 'my-stories-menu';
-            element.textContent = 'Open archive';
-            element.addEventListener('click', onOpenArchive);
-            return { element };
-        })
+        addEventListener(name, listener) {
+            const values = listeners.get(name) || new Set();
+            values.add(listener);
+            listeners.set(name, values);
+        },
+        removeEventListener(name, listener) {
+            listeners.get(name)?.delete(listener);
+        },
+        emit(name, payload) {
+            listeners.get(name)?.forEach((listener) => listener(payload));
+        },
+        count() {
+            return [...listeners.values()].reduce((total, values) => total + values.size, 0);
+        }
     };
 }
-export function mountMyStoriesE2E() {
+function mountMyStoriesScenario(scenario) {
     const host = createHost('my-stories-e2e-host');
+    const events = createStoryEvents();
+    let resolveInitial;
+    let rejectInitial;
+    const initial = new Promise((resolve, reject) => {
+        resolveInitial = resolve;
+        rejectInitial = reject;
+    });
     const state = {
         kind: 'stories',
         closed: 0,
@@ -266,15 +261,53 @@ export function mountMyStoriesE2E() {
         archiveOpened: 0,
         storyLoaded: 0,
         storyDestroyed: 0,
+        viewerTarget: undefined,
+        moved: undefined,
+        pinned: undefined,
+        deletePayload: undefined,
+        confirmCount: undefined,
+        eventListeners: () => events.count(),
+        resolveSuccess: () => resolveInitial({ count: 3, stories: [story(3), story(2)] }),
+        resolveEmpty: () => resolveInitial({ count: 0, stories: [] }),
+        resolveError: () => rejectInitial(new Error('offline')),
+        liveAdd: () => events.emit('story_new', { peerId: 99, story: story(4) }),
+        liveUpdate: () => events.emit('story_update', { peerId: 99, story: story(2, true, 0), modifiedPinnedToTop: true }),
+        liveDelete: () => events.emit('story_deleted', { peerId: 99, id: 3 }),
         clearCount: 0,
         archiveDestroyed: 0,
         destroy: () => finish(host, state)
     };
     states.set(host, state);
+    let loadCount = 0;
+    const storiesManager = {
+        getPinnedStories: async () => {
+            loadCount++;
+            state.storyLoaded++;
+            if(loadCount === 1)
+                return initial;
+            return { count: 3, stories: [story(1)] };
+        },
+        getStoriesArchive: async () => initial,
+        hasRights: async () => true,
+        cantPinDeleteStories: async () => ({ cantPin: false, cantDelete: false }),
+        togglePinned: async (_peerId, ids, pinned) => {
+            state.moved = { ids, pinned };
+            ids.forEach((id) => events.emit('story_update', { peerId: 99, story: story(id, pinned), modifiedPinned: true }));
+        },
+        togglePinnedToTop: async (_peerId, ids, pinned) => {
+            state.pinned = { ids, pinned };
+            ids.forEach((id, index) => events.emit('story_update', { peerId: 99, story: story(id, true, index), modifiedPinnedToTop: true }));
+        },
+        deleteStories: async (_peerId, ids) => {
+            state.deletePayload = ids;
+            ids.forEach((id) => events.emit('story_deleted', { peerId: 99, id }));
+        }
+    };
     const navigation = {
-        openArchive: () => __awaiter(this, void 0, void 0, function* () {
+        openArchive: async () => {
             state.archiveOpened++;
-        })
+        },
+        openStory: (payload) => state.viewerTarget = { id: payload.id, index: payload.index, neighbors: payload.stories.map(({ id }) => id) }
     };
     const tab = baseTab(host);
     host.mount = mountVue({
@@ -283,12 +316,35 @@ export function mountMyStoriesE2E() {
         props: {
             tab,
             payload: { animationData: Promise.resolve(undefined) },
-            bridge: createStoriesBridge(state),
+            adapter: {
+                peerId: 99,
+                storiesManager,
+                events,
+                resolvePreview: async () => undefined,
+                loadAnimation: async () => () => state.storyDestroyed++,
+                confirmDelete: async (count) => {
+                    state.confirmCount = count;
+                    return true;
+                }
+            },
             navigation
         }
     });
     window.__foldersStoriesArchiveVueE2E = state;
+    if(scenario === 'empty')
+        state.resolveEmpty();
+    else if(scenario === 'error')
+        state.resolveError();
     return state;
+}
+export function mountMyStoriesE2E() {
+    return mountMyStoriesScenario('success');
+}
+export function mountMyStoriesEmptyE2E() {
+    return mountMyStoriesScenario('empty');
+}
+export function mountMyStoriesErrorE2E() {
+    return mountMyStoriesScenario('error');
 }
 export function mountArchivedE2E() {
     const host = createHost('archived-e2e-host');

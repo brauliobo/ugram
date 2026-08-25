@@ -1,136 +1,365 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>
+import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {getIconContent} from '@components/icon';
+import {toastNew} from '@components/toast';
 import {createMyStoriesController} from '@components/vueTabs/myStoriesModel';
-import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    bridge: {type: Object, required: true},
-    navigation: {type: Object, required: true}
+  tab: {type: Object, required: true},
+  payload: {type: Object, required: true},
+  adapter: {type: Object, required: true},
+  navigation: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({
-    isArchive: !!props.payload.isArchive,
-    chatId: props.payload.chatId,
-    initialAlbumId: props.payload.initialAlbumId,
-    showPlaceholder: !(props.payload.isArchive && !props.payload.chatId),
-    placeholderVisible: !(props.payload.isArchive && !props.payload.chatId),
-    archiveCaption: props.payload.isArchive && !props.payload.chatId ? 'ProfileStoriesArchiveHint' : undefined,
-    storyCount: 0,
-    isReady: false
-});
-const storiesHost = ref();
-const placeholderHost = ref();
 const animationHost = ref();
+const grid = ref();
+const menuOpen = ref(false);
+const snapshot = ref({
+  isArchive: !!props.payload.isArchive,
+  archiveCaption: props.payload.isArchive && !props.payload.chatId ? 'ProfileStoriesArchiveHint' : undefined,
+  status: 'loading',
+  items: [],
+  selectedIds: [],
+  selectedCount: 0,
+  selecting: false,
+  canPin: false,
+  canDelete: false,
+  isReady: false,
+  isEmpty: false,
+  hasMore: false,
+  loadingMore: false,
+  pendingAction: false
+});
 let controller;
-let list;
-let menu;
 let animationCleanup;
 let previousOnScrolledBottom;
-function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+
+i18nAdapter.subscribe(() => languageVersion.value++, lifecycle);
+
+function t(key, args) {
+  languageVersion.value;
+  return i18nAdapter.t(key, args);
 }
+
+function isSelected(id) {
+  return snapshot.value.selectedIds.includes(id);
+}
+
+function closeMenu() {
+  menuOpen.value = false;
+}
+
 function openArchive() {
-    void props.navigation.openArchive(Object.assign(Object.assign({}, props.payload), {isArchive: true}));
+  closeMenu();
+  void props.navigation.openArchive({...props.payload, isArchive: true});
 }
-const isPlaceholderVisible = computed(() => snapshot.value.showPlaceholder && snapshot.value.placeholderVisible);
-onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
-    props.tab.header.classList.add('with-border');
-    props.tab.container.classList.add('chat-folders-container', `${snapshot.value.isArchive ? 'archive' : 'my'}-stories-container`);
-    controller = createMyStoriesController(props.payload);
-    snapshot.value = controller.getSnapshot();
-    lifecycle.onDispose(controller.subscribe((nextSnapshot) => {
-        snapshot.value = nextSnapshot;
-    }));
-    i18nAdapter.subscribe(() => {
-        languageVersion.value++;
-    }, lifecycle);
-    if(snapshot.value.chatId && props.navigation.getArchiveCaption) {
-        const caption = yield props.navigation.getArchiveCaption(snapshot.value.chatId);
-        if(!lifecycle.disposed)
-            controller.setArchiveCaption(caption);
-    }
-    list = yield props.bridge.createProfileList({
-        payload: props.payload,
-        tab: props.tab,
-        onCountChange: (count) => controller.setStoryCount(count),
-        onReady: () => controller.setReady()
+
+function selectAll() {
+  closeMenu();
+  controller.selectAll();
+}
+
+function activateStory(story, event) {
+  if(snapshot.value.selecting)
+    controller.toggleSelection(story.id);
+  else
+    controller.openStory(story.id, event.currentTarget);
+}
+
+function storyKeydown(story, index, event) {
+  if(event.key === 'Enter') {
+    event.preventDefault();
+    activateStory(story, event);
+    return;
+  }
+  if(event.key === ' ') {
+    event.preventDefault();
+    controller.toggleSelection(story.id);
+    return;
+  }
+  if(event.key === 'Delete' && isSelected(story.id)) {
+    event.preventDefault();
+    void deleteSelected();
+    return;
+  }
+  const columns = 3;
+  const offsets = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns};
+  if(offsets[event.key] === undefined)
+    return;
+  event.preventDefault();
+  const nextIndex = Math.max(0, Math.min(snapshot.value.items.length - 1, index + offsets[event.key]));
+  grid.value?.querySelector(`[data-story-index="${nextIndex}"]`)?.focus();
+}
+
+async function moveSelected() {
+  if(await controller.moveSelected()) {
+    toastNew({
+      langPackKey: snapshot.value.isArchive ? 'StorySavedTitle' : 'StoryArchived',
+      langPackArguments: [snapshot.value.selectedCount]
     });
-    if(lifecycle.disposed) {
-        list.destroy();
-        return;
-    }
-    (_a = storiesHost.value) === null || _a === void 0 ? void 0 : _a.append(list.element);
-    previousOnScrolledBottom = props.tab.scrollable.onScrolledBottom;
-    props.tab.scrollable.onScrolledBottom = () => void list.actions.load();
-    if(props.bridge.createMenu) {
-        menu = yield props.bridge.createMenu({
-            payload: props.payload,
-            tab: props.tab,
-            list,
-            onOpenArchive: openArchive
-        });
-        if(menu && !lifecycle.disposed)
-            props.tab.header.append(menu.element);
-    }
-    if(props.bridge.loadAnimation && animationHost.value && !snapshot.value.isArchive) {
-        animationCleanup = yield props.bridge.loadAnimation(animationHost.value, props.payload);
-    }
-    else if(animationHost.value && !snapshot.value.isArchive) {
-        try {
-            animationCleanup = yield mountLegacyAnimation({
-                animationData: props.payload.animationData,
-                container: animationHost.value,
-                isDisposed: () => lifecycle.disposed,
-                loop: false,
-                autoplay: false,
-                width: 100,
-                height: 100
-            });
-        }
-        catch(error) {
-            if(!lifecycle.disposed)
-                console.error('my stories animation error', error);
-        }
-    }
-}));
+  }
+}
+
+async function pinSelected() {
+  try {
+    await controller.pinSelected(true);
+  }
+  catch(error) {
+    if(error.type === 'STORY_ID_TOO_MANY')
+      toastNew({langPackKey: 'StoriesPinLimit', langPackArguments: [+error.message]});
+    else
+      toastNew({langPackKey: 'Error.AnError'});
+  }
+}
+
+async function confirmDelete(count) {
+  const {default: confirmationPopup} = await import('@components/confirmationPopup');
+  try {
+    await confirmationPopup({
+      titleLangKey: count === 1 ? 'DeleteStoryTitle' : 'DeleteStoriesTitle',
+      descriptionLangKey: count === 1 ? 'DeleteStorySubtitle' : 'DeleteStoriesSubtitle',
+      descriptionLangArgs: [count],
+      button: {langKey: 'Delete', isDanger: true}
+    });
+    return true;
+  }
+  catch(_) {
+    return false;
+  }
+}
+
+async function deleteSelected() {
+  await controller.deleteSelected(props.adapter.confirmDelete || confirmDelete);
+}
+
+async function ensureEmptyAnimation() {
+  if(snapshot.value.isArchive || !snapshot.value.isEmpty || animationCleanup)
+    return;
+  await nextTick();
+  if(lifecycle.disposed || !animationHost.value)
+    return;
+  animationCleanup = await props.adapter.loadAnimation(animationHost.value, props.payload);
+}
+
+watch(() => snapshot.value.isEmpty, () => void ensureEmptyAnimation());
+
+onMounted(async() => {
+  props.tab.header.classList.add('with-border');
+  props.tab.container.classList.add('chat-folders-container', `${snapshot.value.isArchive ? 'archive' : 'my'}-stories-container`);
+  controller = createMyStoriesController({
+    payload: props.payload,
+    peerId: props.adapter.peerId,
+    storiesManager: props.adapter.storiesManager,
+    events: props.adapter.events,
+    resolvePreview: props.adapter.resolvePreview,
+    openStory: props.navigation.openStory
+  });
+  lifecycle.onDispose(controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot));
+  previousOnScrolledBottom = props.tab.scrollable.onScrolledBottom;
+  props.tab.scrollable.onScrolledBottom = () => void controller.loadMore();
+  if(snapshot.value.chatId && props.navigation.getArchiveCaption) {
+    const caption = await props.navigation.getArchiveCaption(snapshot.value.chatId);
+    if(!lifecycle.disposed)
+      controller.setArchiveCaption(caption);
+  }
+  void controller.start();
+  void ensureEmptyAnimation();
+});
+
 onBeforeUnmount(() => {
-    var _a;
-    props.tab.scrollable.onScrolledBottom = previousOnScrolledBottom;
-    animationCleanup === null || animationCleanup === void 0 ? void 0 : animationCleanup();
-    (_a = menu === null || menu === void 0 ? void 0 : menu.destroy) === null || _a === void 0 ? void 0 : _a.call(menu);
-    list === null || list === void 0 ? void 0 : list.destroy();
-    props.tab.container.classList.remove('with-border', 'chat-folders-container', 'archive-stories-container', 'my-stories-container');
-    lifecycle.dispose();
-    controller === null || controller === void 0 ? void 0 : controller.dispose();
+  props.tab.scrollable.onScrolledBottom = previousOnScrolledBottom;
+  animationCleanup?.();
+  props.tab.header.classList.remove('with-border');
+  props.tab.container.classList.remove('chat-folders-container', 'archive-stories-container', 'my-stories-container');
+  lifecycle.dispose();
+  controller?.dispose();
 });
 </script>
 
 <template lang="pug">
-div.my-stories-tab(data-testid="my-stories-tab" :data-ready="snapshot.isReady" :data-mode="snapshot.isArchive ? 'archive' : 'profile'")
-  .my-stories-content
-    .stories-archive-caption(v-if="snapshot.archiveCaption" data-testid="my-stories-caption") {{ t(snapshot.archiveCaption) }}
-    .search-super(ref="storiesHost" data-testid="my-stories-list")
-    .my-stories-placeholder(v-if="isPlaceholderVisible" ref="placeholderHost" data-testid="my-stories-placeholder")
-      .sticker-container(ref="animationHost")
-      .caption {{ t('MyStories.Subtitle') }}
-      button.btn-primary.btn-color-primary.btn-control(
-        type="button"
-        data-testid="my-stories-open-archive"
-        @click="openArchive"
-      )
-        span {{ t('MyStories.ShowArchive') }}
+Teleport(:to="tab.header")
+  .my-stories-header-actions(v-if="!snapshot.selecting")
+    button.btn-icon(
+      type="button"
+      data-testid="my-stories-menu"
+      :aria-label="t('More')"
+      :aria-expanded="menuOpen"
+      @click="menuOpen = !menuOpen"
+    )
+      span.tgico.tgico-more {{ getIconContent('more') }}
+    .btn-menu.bottom-left.active(v-if="menuOpen" role="menu" data-testid="my-stories-menu-options")
+      button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-open-archive" @click="openArchive") {{ t('MyStories.ShowArchive') }}
+      button.btn-menu-item(type="button" role="menuitem" data-testid="my-stories-select" @click="selectAll") {{ t('Message.Context.Select') }}
+  .my-stories-selection(v-else role="toolbar" :aria-label="t('StoriesCount', [snapshot.selectedCount])")
+    button.btn-icon(type="button" data-testid="my-stories-clear-selection" :aria-label="t('Message.Context.Selection.Clear')" @click="controller.clearSelection()")
+      span.tgico.tgico-close {{ getIconContent('close') }}
+    span.my-stories-selection-count(data-testid="my-stories-selected-count") {{ t('StoriesCount', [snapshot.selectedCount]) }}
+    button.btn-icon(
+      v-if="snapshot.canPin && !snapshot.isArchive"
+      type="button"
+      data-testid="my-stories-pin"
+      :disabled="snapshot.pendingAction"
+      :aria-label="t('ChatList.Context.Pin')"
+      @click="pinSelected"
+    )
+      span.tgico.tgico-pin {{ getIconContent('pin') }}
+    button.btn-icon(
+      v-if="snapshot.canPin"
+      type="button"
+      data-testid="my-stories-move"
+      :disabled="snapshot.pendingAction"
+      :aria-label="t(snapshot.isArchive ? 'UnarchiveStories' : 'Archive')"
+      @click="moveSelected"
+    )
+      span.tgico(:class="snapshot.isArchive ? 'tgico-unarchive' : 'tgico-archive'") {{ getIconContent(snapshot.isArchive ? 'unarchive' : 'archive') }}
+    button.btn-icon.danger(
+      v-if="snapshot.canDelete"
+      type="button"
+      data-testid="my-stories-delete"
+      :disabled="snapshot.pendingAction"
+      :aria-label="t('Delete')"
+      @click="deleteSelected"
+    )
+      span.tgico.tgico-delete {{ getIconContent('delete') }}
+
+div.my-stories-tab(
+  data-testid="my-stories-tab"
+  :data-ready="snapshot.isReady"
+  :data-mode="snapshot.isArchive ? 'archive' : 'profile'"
+  :aria-busy="snapshot.status === 'loading' || snapshot.loadingMore"
+)
+  .stories-archive-caption(v-if="snapshot.archiveCaption" data-testid="my-stories-caption") {{ t(snapshot.archiveCaption) }}
+  .my-stories-state(v-if="snapshot.status === 'loading'" role="status" data-testid="my-stories-loading") {{ t('Loading') }}
+  .my-stories-state(v-else-if="snapshot.status === 'error'" role="alert" data-testid="my-stories-error")
+    span {{ t('Error.AnError') }}
+    button.btn-primary.btn-color-primary.btn-control(type="button" data-testid="my-stories-retry" @click="controller.retry()") {{ t('Community.Retry') }}
+  .my-stories-placeholder(v-else-if="snapshot.isEmpty" data-testid="my-stories-empty")
+    .sticker-container(v-if="!snapshot.isArchive" ref="animationHost")
+    .caption {{ t(snapshot.isArchive ? 'ProfileStoriesArchiveHint' : 'MyStories.Subtitle') }}
+    button.btn-primary.btn-color-primary.btn-control(
+      v-if="!snapshot.isArchive"
+      type="button"
+      data-testid="my-stories-empty-open-archive"
+      @click="openArchive"
+    ) {{ t('MyStories.ShowArchive') }}
+  .search-super-content-container.search-super-content-stories(v-else)
+    .stories-album-wrapper
+      .stories-album-content
+        .grid.my-stories-grid(ref="grid" role="grid" :aria-label="t(snapshot.isArchive ? 'ArchivedStories' : 'SavedStories')")
+          button.grid-item.search-super-item.my-stories-item(
+            v-for="(story, index) in snapshot.items"
+            :key="story.id"
+            type="button"
+            role="gridcell"
+            :data-testid="'my-story-' + story.id"
+            :data-story-index="index"
+            :data-mid="story.id"
+            :aria-label="t('StoriesCount', [index + 1])"
+            :aria-selected="isSelected(story.id)"
+            :class="{active: isSelected(story.id)}"
+            @click="activateStory(story, $event)"
+            @contextmenu.prevent="controller.beginSelection(story.id)"
+            @keydown="storyKeydown(story, index, $event)"
+          )
+            img.grid-item-media(v-if="story.previewUrl" :src="story.previewUrl" alt="")
+            .my-stories-media-placeholder(v-else aria-hidden="true")
+            span.grid-item-pin.tgico.tgico-pin(v-if="story.pinnedIndex !== undefined") {{ getIconContent('pin') }}
+            span.my-stories-check.tgico.tgico-check(v-if="isSelected(story.id)") {{ getIconContent('check') }}
+    button.my-stories-load-more.btn-primary.btn-color-primary.btn-control(
+      v-if="snapshot.hasMore"
+      type="button"
+      data-testid="my-stories-load-more"
+      :disabled="snapshot.loadingMore"
+      @click="controller.loadMore()"
+    ) {{ t(snapshot.loadingMore ? 'Loading' : 'More') }}
 </template>
+
+<style scoped>
+.my-stories-tab,
+.search-super-content-stories {
+  min-height: calc(var(--100vh-inset) - 57px);
+}
+
+.my-stories-header-actions,
+.my-stories-selection {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.my-stories-selection-count {
+  min-width: 5rem;
+  text-align: center;
+  font-weight: 500;
+}
+
+.my-stories-state,
+.my-stories-placeholder {
+  min-height: calc(var(--100vh-inset) - 96px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.my-stories-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .25rem;
+  padding: .25rem;
+}
+
+.my-stories-item {
+  appearance: none;
+  border: 0;
+  height: auto;
+  padding: 0;
+  background: var(--surface-color);
+  aspect-ratio: 3 / 4;
+  height: auto;
+  padding-bottom: 0;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.grid-item-media,
+.my-stories-media-placeholder {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: var(--light-secondary-text-color);
+}
+
+.my-stories-check,
+.grid-item-pin {
+  position: absolute;
+  z-index: 2;
+  color: #fff;
+  border-radius: 50%;
+  background: var(--primary-color);
+  padding: .3rem;
+}
+
+.my-stories-check {
+  top: .4rem;
+  inset-inline-end: .4rem;
+}
+
+.grid-item-pin {
+  bottom: .4rem;
+  inset-inline-start: .4rem;
+}
+
+.my-stories-load-more {
+  display: block;
+  margin: 1rem auto;
+}
+</style>

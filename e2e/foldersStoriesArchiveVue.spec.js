@@ -35,15 +35,56 @@ test('migrated folder editor validates and saves through the manager boundary', 
     await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.destroy());
     expect(runtimeErrors).toEqual([]);
 });
-test('migrated stories tab exposes profile actions without Telegram credentials', async ({ page, runtimeErrors }) => {
+test('Vue My Stories reconciles live collections, actions, viewer targets, pagination, and keyboard access', async ({ page, runtimeErrors }) => {
     await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
     await mount(page, 'mountMyStoriesE2E');
+    await expect(page.getByTestId('my-stories-loading')).toBeVisible();
+    await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.resolveSuccess());
     await expect(page.getByTestId('my-stories-tab')).toHaveAttribute('data-ready', 'true');
-    await expect(page.getByTestId('stories-profile-list')).toBeVisible();
-    await page.getByTestId('my-stories-menu').click();
-    await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.archiveOpened)).toBe(1);
+    await expect(page.getByRole('grid', { name: 'Posted Stories' })).toBeVisible();
+    await page.evaluate(() => {
+        const state = window.__foldersStoriesArchiveVueE2E;
+        state.liveAdd();
+        state.liveUpdate();
+        state.liveDelete();
+    });
+    await expect(page.getByTestId('my-story-3')).toHaveCount(0);
+    await page.getByTestId('my-story-4').click();
+    await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.viewerTarget)).toEqual({ id: 4, index: 1, neighbors: [2, 4] });
+    await page.getByTestId('my-stories-load-more').click();
+    await expect(page.getByTestId('my-story-1')).toBeVisible();
+    await page.getByTestId('my-story-4').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('my-story-1')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('toolbar')).toBeVisible();
+    await page.getByTestId('my-stories-pin').click();
+    await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.pinned)).toEqual({ ids: [1], pinned: true });
+    await page.getByTestId('my-story-4').focus();
+    await page.keyboard.press('Space');
+    await page.getByTestId('my-stories-move').click();
+    await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.moved)).toEqual({ ids: [4], pinned: false });
+    await page.getByTestId('my-story-2').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Delete');
+    await expect.poll(() => page.evaluate(() => ({
+        count: window.__foldersStoriesArchiveVueE2E.confirmCount,
+        ids: window.__foldersStoriesArchiveVueE2E.deletePayload
+    }))).toEqual({ count: 1, ids: [2] });
     await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.destroy());
     await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E)).toBeUndefined();
+    expect(runtimeErrors).toEqual([]);
+});
+test('Vue My Stories shows known empty and retryable error states', async ({ page, runtimeErrors }) => {
+    await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
+    await mount(page, 'mountMyStoriesEmptyE2E');
+    await expect(page.getByTestId('my-stories-empty')).toBeVisible();
+    await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.destroy());
+    await mount(page, 'mountMyStoriesErrorE2E');
+    await expect(page.getByTestId('my-stories-error')).toBeVisible();
+    await page.getByTestId('my-stories-retry').click();
+    await expect(page.getByTestId('my-story-1')).toBeVisible();
+    await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.destroy());
     expect(runtimeErrors).toEqual([]);
 });
 test('migrated archive tab switches filters and exposes accessible archive actions', async ({ page, runtimeErrors }) => {
