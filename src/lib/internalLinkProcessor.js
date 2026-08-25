@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import PopupElement from '@components/popups';
 import PopupSharedFolderInvite from '@components/popups/sharedFolderInvite';
 import PopupJoinChatInvite from '@components/popups/joinChatInvite';
@@ -63,9 +54,9 @@ export class InternalLinkProcessor {
             if (link.startgroup !== undefined || link.startchannel !== undefined) {
                 const requestedRights = parseBotAdminRights(link.admin);
                 const scope = getBotAddToChatScope(link, requestedRights);
-                return this.managers.appUsersManager.resolveUsername(link.domain).then((peer) => __awaiter(this, void 0, void 0, function* () {
+                return this.managers.appUsersManager.resolveUsername(link.domain).then(async(peer) => {
                     if (peer._ === 'user' && peer.pFlags.bot) {
-                        yield showAddBotToChat({
+                        await showAddBotToChat({
                             botId: peer.id,
                             scope,
                             startParam: link.startgroup,
@@ -73,8 +64,8 @@ export class InternalLinkProcessor {
                         });
                         return;
                     }
-                    yield appImManager.openUsername({ userName: link.domain });
-                }), (err) => {
+                    await appImManager.openUsername({ userName: link.domain });
+                }, (err) => {
                     if (err.type === 'USERNAME_NOT_OCCUPIED') {
                         toastNew({ langPackKey: 'NoUsernameFound' });
                     }
@@ -98,17 +89,17 @@ export class InternalLinkProcessor {
                 text: link.text
             });
         };
-        this.processPrivatePostLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        this.processPrivatePostLink = async(link) => {
             const chatId = link.channel.toChatId();
             const userId = link.channel.toUserId();
-            const { chat, isBotforum, user } = yield namedPromises({
+            const { chat, isBotforum, user } = await namedPromises({
                 chat: this.managers.appChatsManager.getChat(chatId),
                 isBotforum: this.managers.appUsersManager.isBotforum(userId),
                 user: this.managers.appUsersManager.getUser(userId)
             });
             if (!chat && !isBotforum) {
                 try {
-                    yield this.managers.appChatsManager.resolveChannel(chatId);
+                    await this.managers.appChatsManager.resolveChannel(chatId);
                 }
                 catch (err) {
                     toastNew({ langPackKey: 'LinkNotFound' });
@@ -125,12 +116,12 @@ export class InternalLinkProcessor {
                 stack: link.stack,
                 mediaTimestamp: link.t && +link.t
             });
-        });
+        };
         this.processStickerSetLink = (link) => {
             return showStickersPopup(getStickerSetInputByShortName(link.set), link._ === INTERNAL_LINK_TYPE.EMOJI_SET);
         };
         this.processJoinChatLink = (link) => {
-            return this.managers.appChatInvitesManager.checkChatInvite(link.invite).then((chatInvite) => __awaiter(this, void 0, void 0, function* () {
+            return this.managers.appChatInvitesManager.checkChatInvite(link.invite).then(async(chatInvite) => {
                 if (chatInvite._ === 'chatInviteAlready' ||
                     chatInvite._ === 'chatInvitePeek' /*  && chatInvite.expires > tsNow(true) */) {
                     // `open` (not `setInnerPeer`) so a forum routes through `op` and opens the topics tab
@@ -146,7 +137,7 @@ export class InternalLinkProcessor {
                         _: 'inputInvoiceChatInviteSubscription',
                         hash: link.invite
                     };
-                    const popup = yield PopupPayment.create({
+                    const popup = await PopupPayment.create({
                         inputInvoice,
                         chatInvite,
                         noPaymentForm: true
@@ -159,22 +150,22 @@ export class InternalLinkProcessor {
                     return popup;
                 }
                 return PopupElement.createPopup(PopupJoinChatInvite, link.invite, chatInvite);
-            }), (err) => {
+            }, (err) => {
                 if (err.type === 'INVITE_HASH_EXPIRED') {
                     toastNew({ langPackKey: 'InviteExpired' });
                 }
             });
         };
-        this.processVoiceChatLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        this.processVoiceChatLink = async(link) => {
             const openPeerId = (peerId) => {
                 if (appImManager.chat.peerId !== peerId) {
                     return appImManager.setInnerPeer({ peerId });
                 }
             };
             if (link.livestream !== undefined) {
-                const peer = yield this.managers.appUsersManager.resolveUsername(link.domain);
+                const peer = await this.managers.appUsersManager.resolveUsername(link.domain);
                 const peerId = peer.id.toPeerId(true);
-                yield openPeerId(peerId);
+                await openPeerId(peerId);
                 return appImManager.joinLiveStream(peerId);
             }
             if (!IS_GROUP_CALL_SUPPORTED) {
@@ -182,10 +173,10 @@ export class InternalLinkProcessor {
             }
             if (link.id) {
                 const peerId = link.chat_id.toPeerId(true);
-                yield openPeerId(peerId);
+                await openPeerId(peerId);
                 return appImManager.joinGroupCall(peerId, link.id);
             }
-        });
+        };
         // t.me/call/<slug> handler. Hand the slug to `appImManager.joinConference`,
         // the single conference-join policy entry point — it owns the support gate,
         // the "already in a call" guard and the dead-link error UX (so re-clicking
@@ -194,12 +185,12 @@ export class InternalLinkProcessor {
         this.processConferenceCallLink = (link) => {
             return appImManager.joinConference({ _: 'inputGroupCallSlug', slug: link.slug });
         };
-        this.processAddAiStyleLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        this.processAddAiStyleLink = async(link) => {
             if (this.processingAddAiStyleSlugs.has(link.slug))
                 return;
             this.processingAddAiStyleSlugs.add(link.slug);
             try {
-                const { module: { default: showViewTonePopup }, tone, tones } = yield namedPromises({
+                const { module: { default: showViewTonePopup }, tone, tones } = await namedPromises({
                     module: import('@components/popups/aiEditorPopup/viewTonePopup'),
                     tone: this.managers.aiTonesManager.getToneBySlug(link.slug),
                     tones: this.managers.aiTonesManager.getTones()
@@ -222,7 +213,7 @@ export class InternalLinkProcessor {
             finally {
                 this.processingAddAiStyleSlugs.delete(link.slug);
             }
-        });
+        };
         this.processUserPhoneNumberLink = (link) => {
             return this.managers.appUsersManager.resolvePhone(link.phone).then((user) => {
                 return appImManager.setInnerPeer({
@@ -260,9 +251,9 @@ export class InternalLinkProcessor {
                 });
             });
         };
-        this.processAttachMenuBotLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        this.processAttachMenuBotLink = async(link) => {
             const botUsername = link.attach || link.domain || link.nestedLink.domain;
-            const user = yield this.managers.appUsersManager.resolveUserByUsername(botUsername).catch(() => undefined);
+            const user = await this.managers.appUsersManager.resolveUserByUsername(botUsername).catch(() => undefined);
             let processInternalLinkResult;
             if (link.attach !== undefined) {
                 processInternalLinkResult = this.processInternalLink(link.nestedLink);
@@ -280,8 +271,8 @@ export class InternalLinkProcessor {
                 toastNew({ langPackKey: errorLangPackKey });
                 return;
             }
-            processInternalLinkResult && (yield processInternalLinkResult);
-            const attachMenuBot = yield appImManager.toggleBotInAttachMenu(user.id, true);
+            processInternalLinkResult && (await processInternalLinkResult);
+            const attachMenuBot = await appImManager.toggleBotInAttachMenu(user.id, true);
             if (link.choose) {
                 const choose = link.choose.split('+');
                 const verifyMap = {
@@ -294,13 +285,13 @@ export class InternalLinkProcessor {
                     const peerTypePredicate = verifyMap[type];
                     return attachMenuBot.peer_types.some((peerType) => peerType._ === peerTypePredicate);
                 });
-                const chosenPeerId = yield showPickUser3Popup(filteredTypes);
-                yield appImManager.setInnerPeer({ peerId: chosenPeerId });
+                const chosenPeerId = await showPickUser3Popup(filteredTypes);
+                await appImManager.setInnerPeer({ peerId: chosenPeerId });
             }
             appImManager.chat.openWebApp({ attachMenuBot, startParam: link.startattach });
-        });
-        this.processWebAppLink = (link) => __awaiter(this, void 0, void 0, function* () {
-            const user = yield this.managers.appUsersManager.resolveUserByUsername(link.domain).catch(() => undefined);
+        };
+        this.processWebAppLink = async(link) => {
+            const user = await this.managers.appUsersManager.resolveUserByUsername(link.domain).catch(() => undefined);
             if (!user) {
                 toastNew({ langPackKey: 'Alert.UserDoesntExists' });
                 return;
@@ -318,7 +309,7 @@ export class InternalLinkProcessor {
                     return;
                 }
                 if (link.masked) {
-                    yield appImManager.confirmBotWebViewInner({
+                    await appImManager.confirmBotWebViewInner({
                         botId
                     });
                 }
@@ -327,7 +318,7 @@ export class InternalLinkProcessor {
             }
             let messagesBotApp;
             try {
-                messagesBotApp = yield this.managers.appAttachMenuBotsManager.getBotApp(botId, link.appname);
+                messagesBotApp = await this.managers.appAttachMenuBotsManager.getBotApp(botId, link.appname);
             }
             catch (err) {
                 if (err.type === 'BOT_APP_INVALID') {
@@ -338,23 +329,23 @@ export class InternalLinkProcessor {
                     throw err;
                 }
             }
-            const attachMenuBot = user.pFlags.bot_attach_menu && (yield appImManager.toggleBotInAttachMenu(botId, true));
+            const attachMenuBot = user.pFlags.bot_attach_menu && (await appImManager.toggleBotInAttachMenu(botId, true));
             let haveWriteAccess;
             if (attachMenuBot) {
             }
             else if (link.masked || messagesBotApp.pFlags.inactive) {
-                haveWriteAccess = yield appImManager.confirmBotWebViewInner({
+                haveWriteAccess = await appImManager.confirmBotWebViewInner({
                     botId,
                     requestWriteAccess: messagesBotApp.pFlags.request_write_access,
                     showDisclaimer: user.pFlags.bot_attach_menu && messagesBotApp.pFlags.inactive
                 });
             }
             appImManager.chat.openWebApp(Object.assign(Object.assign({}, commonOptions), { attachMenuBot, writeAllowed: haveWriteAccess, app: messagesBotApp.app, noConfirmation: !attachMenuBot, hasSettings: messagesBotApp.pFlags.has_settings }));
-        });
-        this.processListLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.processListLink = async(link) => {
             let chatlistInvite;
             try {
-                chatlistInvite = yield this.managers.filtersStorage.checkChatlistInvite(link.slug);
+                chatlistInvite = await this.managers.filtersStorage.checkChatlistInvite(link.slug);
             }
             catch (err) {
                 if (err.type === 'INVITE_SLUG_EXPIRED') {
@@ -367,8 +358,8 @@ export class InternalLinkProcessor {
                 chatlistInvite,
                 slug: link.slug
             });
-        });
-        this.processStoryLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.processStoryLink = async(link) => {
             const event = window.event;
             const bubble = findUpClassName(event.target, 'bubble');
             if (bubble && bubble.classList.contains('story')) {
@@ -377,7 +368,7 @@ export class InternalLinkProcessor {
             }
             let peer;
             try {
-                peer = yield this.managers.appUsersManager.resolveUsername(link.domain);
+                peer = await this.managers.appUsersManager.resolveUsername(link.domain);
             }
             catch (err) {
                 if (err.type === 'USERNAME_NOT_OCCUPIED') {
@@ -389,7 +380,7 @@ export class InternalLinkProcessor {
                 return;
             }
             const peerId = peer.id.toPeerId(peer._ !== 'user');
-            const storyItem = yield this.managers.appStoriesManager.getStoryById(peerId, +link.story);
+            const storyItem = await this.managers.appStoriesManager.getStoryById(peerId, +link.story);
             if (!storyItem) {
                 toastNew({ langPackKey: 'NoStoryFound' });
                 return;
@@ -398,36 +389,36 @@ export class InternalLinkProcessor {
                 peerId,
                 id: +link.story
             });
-        });
-        this.processBoostLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.processBoostLink = async(link) => {
             let peerId = link.channel ? link.channel.toPeerId(true) : undefined;
             if (peerId === undefined) {
-                const chat = yield this.managers.appUsersManager.resolveUsername(link.domain);
+                const chat = await this.managers.appUsersManager.resolveUsername(link.domain);
                 peerId = chat.id.toPeerId(true);
             }
             PopupElement.createPopup(PopupBoost, peerId);
-        });
-        this.processPremiumFeaturesLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.processPremiumFeaturesLink = async(link) => {
             if (rootScope.premium) {
                 toastNew({ langPackKey: 'Premium.Offset.AlreadyHave' });
                 return;
             }
             PopupPremium.show();
-        });
+        };
         this.processGiftCodeLink = (link) => {
             PopupElement.createPopup(PopupGiftLink, link.slug, link.stack);
         };
-        this.processBusinessChatLink = (link) => __awaiter(this, void 0, void 0, function* () {
-            const resolved = yield this.managers.appBusinessManager.resolveBusinessChatLink(link.slug);
+        this.processBusinessChatLink = async(link) => {
+            const resolved = await this.managers.appBusinessManager.resolveBusinessChatLink(link.slug);
             appImManager.setInnerPeer({
                 peerId: resolved.peerId,
                 text: resolved.message,
                 entities: resolved.entities
             });
-        });
-        this.processStarsTopupLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.processStarsTopupLink = async(link) => {
             const middlewareHelper = getMiddleware();
-            const balance = +(yield prefetchStars(middlewareHelper.get()));
+            const balance = +(await prefetchStars(middlewareHelper.get()));
             middlewareHelper.destroy();
             const purpose = link.purpose || 'topup';
             const itemPrice = +link.balance;
@@ -455,38 +446,38 @@ export class InternalLinkProcessor {
                 },
                 purpose
             });
-        });
-        this.processShareLink = (link) => __awaiter(this, void 0, void 0, function* () {
-            const { peerId, threadId, monoforumThreadId } = yield showSharingPicker2Popup();
+        };
+        this.processShareLink = async(link) => {
+            const { peerId, threadId, monoforumThreadId } = await showSharingPicker2Popup();
             appImManager.setInnerPeer({
                 peerId,
                 threadId,
                 monoforumThreadId,
                 text: [link.url, link.text].filter(Boolean).join('\n')
             });
-        });
-        this.processUniqueStarGiftLink = (link) => __awaiter(this, void 0, void 0, function* () {
-            const gift = yield this.managers.appGiftsManager.getGiftBySlug(link.slug).catch(noop);
+        };
+        this.processUniqueStarGiftLink = async(link) => {
+            const gift = await this.managers.appGiftsManager.getGiftBySlug(link.slug).catch(noop);
             if (!gift) {
                 toastNew({ langPackKey: 'Error.AnError' });
                 return;
             }
             PopupStarGiftInfo.open(gift);
-        });
-        this.processStarGiftCollectionLink = (link) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.processStarGiftCollectionLink = async(link) => {
             var _a;
-            const peer = yield this.managers.appUsersManager.resolveUsername(link.domain);
+            const peer = await this.managers.appUsersManager.resolveUsername(link.domain);
             const peerId = peer.id.toPeerId(peer._ !== 'user');
             if (appImManager.chat.peerId !== peerId) {
-                yield appImManager.setInnerPeer({ peerId });
-                yield pause(500);
+                await appImManager.setInnerPeer({ peerId });
+                await pause(500);
             }
             appSidebarRight.toggleSidebar(true, true);
             appSidebarRight.sharedMediaTab.setSearchTab('gifts');
             (_a = appSidebarRight.sharedMediaTab.searchSuper.stargiftsActions) === null || _a === void 0 ? void 0 : _a.setFilters({ chosenCollection: Number(link.id) });
-        });
-        this.processStoryAlbumLink = (link) => __awaiter(this, void 0, void 0, function* () {
-            const peer = yield this.managers.appUsersManager.resolveUsername(link.domain);
+        };
+        this.processStoryAlbumLink = async(link) => {
+            const peer = await this.managers.appUsersManager.resolveUsername(link.domain);
             const peerId = peer.id.toPeerId(peer._ !== 'user');
             const albumId = +link.id;
             if (peerId === rootScope.myId) {
@@ -495,19 +486,19 @@ export class InternalLinkProcessor {
                     existing.setAlbum(albumId);
                     return;
                 }
-                yield appSidebarRight.createTab(AppMyStoriesTab).open(Object.assign(Object.assign({}, AppMyStoriesTab.getInitArgs()), { initialAlbumId: albumId }));
+                await appSidebarRight.createTab(AppMyStoriesTab).open(Object.assign(Object.assign({}, AppMyStoriesTab.getInitArgs()), { initialAlbumId: albumId }));
                 appSidebarRight.toggleSidebar(true, true);
             }
             else {
                 if (appImManager.chat.peerId !== peerId) {
-                    yield appImManager.setInnerPeer({ peerId });
-                    yield pause(500);
+                    await appImManager.setInnerPeer({ peerId });
+                    await pause(500);
                 }
                 appSidebarRight.toggleSidebar(true, true);
                 appSidebarRight.sharedMediaTab.setSearchTab('stories');
                 appSidebarRight.sharedMediaTab.searchSuper.storiesSetAlbum(albumId);
             }
-        });
+        };
         this.processInstantViewLink = (link) => {
             openInstantViewInAppBrowser({
                 cachedPage: link.url,
@@ -694,7 +685,7 @@ export class InternalLinkProcessor {
         }
         addAnchorListener({
             name: 'im',
-            callback: (_a) => __awaiter(this, [_a], void 0, function* ({ pathnameParams, uriParams, element, masked }) {
+            callback: async({ pathnameParams, uriParams, element, masked }) => {
                 let link;
                 if ('voicechat' in uriParams || 'videochat' in uriParams || 'livestream' in uriParams) {
                     assumeType(uriParams);
@@ -786,7 +777,7 @@ export class InternalLinkProcessor {
                     link = Object.assign({ _: INTERNAL_LINK_TYPE.ATTACH_MENU_BOT, nestedLink: link }, uriParams);
                 }
                 return this.processInternalLink(link);
-            })
+            }
         });
         addAnchorListener({
             name: 'resolve',

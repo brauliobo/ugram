@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import rootScope from '@lib/rootScope';
 import webpWorkerController from '@lib/webp/webpWorkerController';
 import DEBUG, { MOUNT_CLASS_TO } from '@config/debug';
@@ -327,15 +318,15 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 this.allTabStates = payload;
                 rootScope.dispatchEvent('notification_count_update');
             },
-            callNotification: (payload) => __awaiter(this, void 0, void 0, function* () {
+            callNotification: async(payload) => {
                 const { accountNumber } = payload;
                 const managers = createProxiedManagersForAccount(accountNumber);
                 const peerId = payload.callerId.toPeerId();
-                const peer = yield managers.appPeersManager.getPeer(peerId);
-                const title = yield getPeerTitle({ peerId: peerId, managers, plainText: true, limitSymbols: 20, useManagers: true });
+                const peer = await managers.appPeersManager.getPeer(peerId);
+                const title = await getPeerTitle({ peerId: peerId, managers, plainText: true, limitSymbols: 20, useManagers: true });
                 const notification = new Notification(title, {
                     body: I18n.format('Call.StatusCalling', true),
-                    icon: yield createNotificationImage(managers, peerId, title),
+                    icon: await createNotificationImage(managers, peerId, title),
                     badge: NOTIFICATION_BADGE_PATH
                 });
                 notification.onclick = () => {
@@ -350,7 +341,7 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 setTimeout(() => {
                     notification.close();
                 }, 5000);
-            }),
+            },
             log: (payload) => {
                 console.log('[SharedWorker]', payload);
             },
@@ -676,79 +667,75 @@ class ApiManagerProxy extends MTProtoMessagePort {
                     this.log('will try to share something');
                     this.share = payload;
                 },
-                clearCacheStoragesByNames: (payload) => __awaiter(this, void 0, void 0, function* () {
-                    yield this.clearCacheStoragesByNames(payload);
-                })
+                clearCacheStoragesByNames: async(payload) => {
+                    await this.clearCacheStoragesByNames(payload);
+                }
             });
         }
         worker.addEventListener('messageerror', (e) => {
             this.log.error('SW messageerror:', e);
         });
     }
-    registerThreadedWorker(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ type, createWorker: _createWorker, superMessagePort }) {
-            const get = (url) => {
-                return fetch(url).then((response) => response.text()).then((text) => {
-                    const pathnameSplitted = location.pathname.split('/');
-                    pathnameSplitted[pathnameSplitted.length - 1] = '';
-                    const pre = location.origin + pathnameSplitted.join('/');
-                    text = text.replace(/(import (?:.+? from )?['"])\//g, '$1' + pre);
-                    const blob = new Blob([text], { type: 'application/javascript' });
-                    return blob;
-                });
-            };
-            const workerHandler = {
-                construct(target, args) {
-                    return {
-                        url: makeWorkerURL(args[0]).toString()
-                    };
-                }
-            };
-            const originals = [
-                Worker,
-                typeof (SharedWorker) !== 'undefined' && SharedWorker
-            ].filter(Boolean);
-            originals.forEach((w) => window[w.name] = new Proxy(w, workerHandler));
-            const worker = _createWorker();
-            originals.forEach((w) => window[w.name] = w);
-            const originalUrl = worker.url;
-            const createWorker = (url) => new constructor(url, { type: 'module' });
-            const attachWorkerToPort = (worker) => this.attachWorkerToPort(worker, superMessagePort, type);
-            // Safari silently wedges a {type:'module'} SharedWorker used for lottie sticker decoding:
-            // frames never arrive, no error is thrown, and every sticker canvas stays blank (never appended).
-            // Keep MTProto/crypto on the shared worker, but hand the lottie pool per-tab dedicated Workers.
-            const constructor = IS_SHARED_WORKER_SUPPORTED && !(IS_SAFARI && type === 'lottie') ? SharedWorker : Worker;
-            superMessagePort.addEventListener('port', (payload, source, event) => {
-                this.invokeVoid('threadedPort', type, undefined, [event.ports[0]]);
+    async registerThreadedWorker({ type, createWorker: _createWorker, superMessagePort }) {
+        const get = (url) => {
+            return fetch(url).then((response) => response.text()).then((text) => {
+                const pathnameSplitted = location.pathname.split('/');
+                pathnameSplitted[pathnameSplitted.length - 1] = '';
+                const pre = location.origin + pathnameSplitted.join('/');
+                text = text.replace(/(import (?:.+? from )?['"])\//g, '$1' + pre);
+                const blob = new Blob([text], { type: 'application/javascript' });
+                return blob;
             });
-            const firstWorker = createWorker(originalUrl);
-            attachWorkerToPort(firstWorker);
-            const blob = yield get(originalUrl);
-            const urlsPromise = yield this.invoke('createProxyWorkerURLs', { originalUrl, blob, type });
-            const workers = urlsPromise.slice(1).map(createWorker);
-            workers.forEach(attachWorkerToPort);
-            if (DEBUG) {
-                console.log('Workers URLs', type, urlsPromise);
+        };
+        const workerHandler = {
+            construct(target, args) {
+                return {
+                    url: makeWorkerURL(args[0]).toString()
+                };
             }
+        };
+        const originals = [
+            Worker,
+            typeof (SharedWorker) !== 'undefined' && SharedWorker
+        ].filter(Boolean);
+        originals.forEach((w) => window[w.name] = new Proxy(w, workerHandler));
+        const worker = _createWorker();
+        originals.forEach((w) => window[w.name] = w);
+        const originalUrl = worker.url;
+        const createWorker = (url) => new constructor(url, { type: 'module' });
+        const attachWorkerToPort = (worker) => this.attachWorkerToPort(worker, superMessagePort, type);
+        // Safari silently wedges a {type:'module'} SharedWorker used for lottie sticker decoding:
+        // frames never arrive, no error is thrown, and every sticker canvas stays blank (never appended).
+        // Keep MTProto/crypto on the shared worker, but hand the lottie pool per-tab dedicated Workers.
+        const constructor = IS_SHARED_WORKER_SUPPORTED && !(IS_SAFARI && type === 'lottie') ? SharedWorker : Worker;
+        superMessagePort.addEventListener('port', (payload, source, event) => {
+            this.invokeVoid('threadedPort', type, undefined, [event.ports[0]]);
         });
+        const firstWorker = createWorker(originalUrl);
+        attachWorkerToPort(firstWorker);
+        const blob = await get(originalUrl);
+        const urlsPromise = await this.invoke('createProxyWorkerURLs', { originalUrl, blob, type });
+        const workers = urlsPromise.slice(1).map(createWorker);
+        workers.forEach(attachWorkerToPort);
+        if (DEBUG) {
+            console.log('Workers URLs', type, urlsPromise);
+        }
     }
-    registerCryptoWorker() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (Modes.noWorker) {
-                // Import the registry side; it adds an `invoke` listener on the shared
-                // cryptoMessagePort singleton. CryptoMessagePort.invokeCryptoNew detects
-                // a same-realm listener and short-circuits directly into it, so no port
-                // bridge is needed.
-                yield import('./crypto/crypto.worker');
-                return;
-            }
-            yield this.registerThreadedWorker({
-                type: 'crypto',
-                createWorker: () => {
-                    return new Worker(new URL('./crypto/crypto.worker.js', import.meta.url), { type: 'module' });
-                },
-                superMessagePort: cryptoMessagePort
-            });
+    async registerCryptoWorker() {
+        if (Modes.noWorker) {
+            // Import the registry side; it adds an `invoke` listener on the shared
+            // cryptoMessagePort singleton. CryptoMessagePort.invokeCryptoNew detects
+            // a same-realm listener and short-circuits directly into it, so no port
+            // bridge is needed.
+            await import('./crypto/crypto.worker');
+            return;
+        }
+        await this.registerThreadedWorker({
+            type: 'crypto',
+            createWorker: () => {
+                return new Worker(new URL('./crypto/crypto.worker.js', import.meta.url), { type: 'module' });
+            },
+            superMessagePort: cryptoMessagePort
         });
     }
     registerWorker() {
@@ -799,30 +786,26 @@ class ApiManagerProxy extends MTProtoMessagePort {
             this.attachWorkerToPort(worker, this, 'mtproto');
         }
     }
-    loadAllStates() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const loadedStates = yield loadStateForAllAccountsOnce();
-            this.dispatchUserAuth();
-            const stateForThisAccount = loadedStates[getCurrentAccount()];
-            this.newVersion = stateForThisAccount.newVersion;
-            this.oldVersion = stateForThisAccount.oldVersion;
-            this.mirrors['state'] = stateForThisAccount.state;
-            setAppStateSilent(stateForThisAccount.state);
-            setAppSettingsSilent(stateForThisAccount.common.settings);
-            return loadedStates;
-        });
+    async loadAllStates() {
+        const loadedStates = await loadStateForAllAccountsOnce();
+        this.dispatchUserAuth();
+        const stateForThisAccount = loadedStates[getCurrentAccount()];
+        this.newVersion = stateForThisAccount.newVersion;
+        this.oldVersion = stateForThisAccount.oldVersion;
+        this.mirrors['state'] = stateForThisAccount.state;
+        setAppStateSilent(stateForThisAccount.state);
+        setAppSettingsSilent(stateForThisAccount.common.settings);
+        return loadedStates;
     }
-    dispatchUserAuth() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const accountData = yield AccountController.get(getCurrentAccount());
-            if (accountData.userId) {
-                rootScope.dispatchEvent('user_auth', {
-                    dcID: accountData.dcId || 0,
-                    date: accountData.date || (Date.now() / 1000 | 0),
-                    id: accountData.userId.toPeerId(false)
-                });
-            }
-        });
+    async dispatchUserAuth() {
+        const accountData = await AccountController.get(getCurrentAccount());
+        if (accountData.userId) {
+            rootScope.dispatchEvent('user_auth', {
+                dcID: accountData.dcId || 0,
+                date: accountData.date || (Date.now() / 1000 | 0),
+                id: accountData.userId.toPeerId(false)
+            });
+        }
     }
     hasTabOpenFor(accountNumber) {
         return !!this.allTabStates.find((tab) => tab.accountNumber === accountNumber);
@@ -845,19 +828,15 @@ class ApiManagerProxy extends MTProtoMessagePort {
         }
         return cryptoMessagePort.invokeCrypto(method, ...args);
     }
-    toggleStorages(enabled, clearWrite) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            yield toggleStorages(enabled, clearWrite);
-            this.invoke('toggleStorages', { enabled, clearWrite });
-            (_a = this.serviceMessagePort) === null || _a === void 0 ? void 0 : _a.invokeVoid('toggleStorages', { enabled, clearWrite });
-        });
+    async toggleStorages(enabled, clearWrite) {
+        var _a;
+        await toggleStorages(enabled, clearWrite);
+        this.invoke('toggleStorages', { enabled, clearWrite });
+        (_a = this.serviceMessagePort) === null || _a === void 0 ? void 0 : _a.invokeVoid('toggleStorages', { enabled, clearWrite });
     }
-    getMirror(name) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const mirror = this.mirrors[name];
-            return mirror;
-        });
+    async getMirror(name) {
+        const mirror = this.mirrors[name];
+        return mirror;
     }
     addSharedObjectURLUpdateListener(listener) {
         this.sharedObjectURLUpdateListeners.add(listener);
@@ -1035,19 +1014,17 @@ class ApiManagerProxy extends MTProtoMessagePort {
             return !!appConfig.premium_purchase_blocked;
         });
     }
-    hasSomeonePremium() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const totalAccounts = yield AccountController.getTotalAccounts();
-            let hasSomeonePremium = false;
-            for (let i = 1; i <= totalAccounts; i++) {
-                const accountNumber = i;
-                const managers = createProxiedManagersForAccount(accountNumber);
-                hasSomeonePremium || (hasSomeonePremium = yield managers.rootScope.getPremium());
-                if (hasSomeonePremium)
-                    break;
-            }
-            return hasSomeonePremium;
-        });
+    async hasSomeonePremium() {
+        const totalAccounts = await AccountController.getTotalAccounts();
+        let hasSomeonePremium = false;
+        for (let i = 1; i <= totalAccounts; i++) {
+            const accountNumber = i;
+            const managers = createProxiedManagersForAccount(accountNumber);
+            hasSomeonePremium || (hasSomeonePremium = await managers.rootScope.getPremium());
+            if (hasSomeonePremium)
+                break;
+        }
+        return hasSomeonePremium;
     }
     updateTabState(key, value) {
         this.tabState[key] = value;
@@ -1059,18 +1036,14 @@ class ApiManagerProxy extends MTProtoMessagePort {
     getTabState() {
         return this.tabState;
     }
-    setInterval(callback, ms) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const intervalId = yield this.invoke('setInterval', ms);
-            this.intervals.set(intervalId, callback);
-            return intervalId;
-        });
+    async setInterval(callback, ms) {
+        const intervalId = await this.invoke('setInterval', ms);
+        this.intervals.set(intervalId, callback);
+        return intervalId;
     }
-    clearInterval(intervalId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.intervals.delete(intervalId);
-            yield this.invoke('clearInterval', intervalId);
-        });
+    async clearInterval(intervalId) {
+        this.intervals.delete(intervalId);
+        await this.invoke('clearInterval', intervalId);
     }
     createSingleManagerProxy(name) {
         const proxy = new Proxy({}, {
@@ -1092,10 +1065,8 @@ class ApiManagerProxy extends MTProtoMessagePort {
         this.mainBroadcastChannel.emitVoid('reload');
         appNavigationController.reload();
     }
-    clearCacheStoragesByNames(names) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.cacheStorageThreadedControls.clearCacheStoragesByNames(names);
-        });
+    async clearCacheStoragesByNames(names) {
+        await this.cacheStorageThreadedControls.clearCacheStoragesByNames(names);
     }
 }
 const apiManagerProxy = new ApiManagerProxy();
