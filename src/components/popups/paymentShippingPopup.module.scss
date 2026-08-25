@@ -1,0 +1,68 @@
+.popup {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.header h2,
+.section h3 {
+  margin: 0;
+}
+
+.form,
+.section {
+  display: grid;
+  gap: 1rem;
+}
+
+.form {
+  margin-top: 1rem;
+}
+
+.section {
+  padding: 1rem;
+  border-radius: .85rem;
+  background: var(--secondary-bg-color);
+}
+
+.field {
+  display: grid;
+  gap: .35rem;
+  color: var(--secondary-text-color);
+  font-size: .9rem;
+}
+
+.field input,
+.field select {
+  min-height: 2.7rem;
+  padding: .6rem .7rem;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, .14));
+  border-radius: .6rem;
+  background: var(--primary-bg-color);
+  color: var(--text-color);
+  font: inherit;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-color);
+}

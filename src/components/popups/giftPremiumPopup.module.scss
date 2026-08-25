@@ -1,0 +1,58 @@
+.popup {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.header h2 {
+  margin: 0;
+}
+
+.subtitle {
+  margin: 1rem 0;
+  color: var(--secondary-text-color);
+}
+
+.options {
+  display: grid;
+  gap: .5rem;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem;
+  border-radius: .75rem;
+  background: var(--secondary-bg-color);
+  cursor: pointer;
+}
+
+.details {
+  display: grid;
+  gap: .25rem;
+}
+
+.details small {
+  color: var(--secondary-text-color);
+}
+
+.discount {
+  color: var(--primary-color);
+}
+
+.amount {
+  white-space: nowrap;
+}
+
+.options button {
+  margin-top: .75rem;
+}

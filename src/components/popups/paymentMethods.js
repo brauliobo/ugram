@@ -35,9 +35,8 @@ export default class PopupPaymentMethods {
 
   async select(method) {
     this.popup.hide();
-    const {default: PopupElement} = await import('@components/popups/indexTsx');
     const {default: PopupPaymentCard} = await import('@components/popups/paymentCard');
-    const popup = PopupElement.createPopup(PopupPaymentCard, this.paymentForm, this.user, undefined, method);
+    const popup = new PopupPaymentCard(this.paymentForm, this.user, undefined, method);
     this.promise.resolve(popup);
     return popup;
   }

@@ -3080,7 +3080,7 @@ export class AppImManager extends EventListenerBase {
     }
     giftPremium(peerId) {
         this.managers.appPaymentsManager.getPremiumGiftCodeOptions().then((giftCodeOptions) => {
-            PopupElement.createPopup(PopupGiftPremium, peerId, giftCodeOptions.filter((option) => option.users === 1 && option.currency !== STARS_CURRENCY));
+            new PopupGiftPremium(peerId, giftCodeOptions.filter((option) => option.users === 1 && option.currency !== STARS_CURRENCY));
         });
     }
     requestPhone(peerId) {

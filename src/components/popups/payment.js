@@ -468,7 +468,7 @@ export default class PopupPayment extends PopupElement {
                 assumeType(paymentForm);
                 let popup;
                 if (paymentForm.additional_methods) {
-                    popup = PopupElement.createPopup(PopupPaymentMethods, paymentForm, user, previousCardDetails);
+                    popup = new PopupPaymentMethods(paymentForm, user, previousCardDetails);
                     popup = yield popup.waitForMethodPopup();
                     // * reusing same card
                     if (!popup) {
@@ -476,7 +476,7 @@ export default class PopupPayment extends PopupElement {
                     }
                 }
                 else {
-                    popup = PopupElement.createPopup(PopupPaymentCard, paymentForm, user, previousCardDetails);
+                    popup = new PopupPaymentCard(paymentForm, user, previousCardDetails);
                 }
                 popup.addEventListener('finish', ({ token, card }) => {
                     previousToken = token, previousCardDetails = card;
@@ -530,7 +530,7 @@ export default class PopupPayment extends PopupElement {
             };
             if (!isReceipt) {
                 onShippingAddressClick = (focus) => {
-                    PopupElement.createPopup(PopupPaymentShipping, paymentForm, inputInvoice, focus).addEventListener('finish', ({ shippingAddress, requestedInfo }) => {
+                    new PopupPaymentShipping(paymentForm, inputInvoice, focus).addEventListener('finish', ({ shippingAddress, requestedInfo }) => {
                         lastRequestedInfo = requestedInfo;
                         savedInfo = paymentForm.saved_info = shippingAddress;
                         setShippingInfo(shippingAddress);
@@ -577,7 +577,7 @@ export default class PopupPayment extends PopupElement {
                     icon: 'shipping',
                     titleLangKey: 'PaymentCheckoutShippingMethod',
                     clickable: !isReceipt && (onShippingMethodClick = () => {
-                        PopupElement.createPopup(PopupPaymentShippingMethods, paymentForm, lastRequestedInfo, lastShippingOption).addEventListener('finish', (shippingOption) => {
+                        new PopupPaymentShippingMethods(paymentForm, lastRequestedInfo, lastShippingOption).addEventListener('finish', (shippingOption) => {
                             setShippingOption(shippingOption);
                         });
                     })
@@ -658,7 +658,7 @@ export default class PopupPayment extends PopupElement {
                         return;
                     }
                     Promise.resolve(passwordState !== null && passwordState !== void 0 ? passwordState : this.managers.passwordManager.getState()).then((_passwordState) => {
-                        PopupElement.createPopup(PopupPaymentCardConfirmation, savedCredentials.title, _passwordState).addEventListener('finish', (tmpPassword) => {
+                        new PopupPaymentCardConfirmation(savedCredentials.title, _passwordState).addEventListener('finish', (tmpPassword) => {
                             passwordState = undefined;
                             lastTmpPasword = tmpPassword;
                             simulateClickEvent(payButton);
@@ -695,7 +695,7 @@ export default class PopupPayment extends PopupElement {
                             onConfirmed();
                         }
                         else {
-                            popupPaymentVerification = PopupElement.createPopup(PopupPaymentVerification, paymentResult.url, !(mediaInvoice === null || mediaInvoice === void 0 ? void 0 : mediaInvoice.extended_media));
+                            popupPaymentVerification = new PopupPaymentVerification(paymentResult.url, !(mediaInvoice === null || mediaInvoice === void 0 ? void 0 : mediaInvoice.extended_media));
                             popupPaymentVerification.addEventListener('finish', () => {
                                 popupPaymentVerification = undefined;
                                 onConfirmed();
