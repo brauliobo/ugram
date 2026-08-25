@@ -8,7 +8,7 @@
  */
 import IS_LIVE_STREAM_SUPPORTED from '@environment/liveStreamSupport';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
-import createChatRequestsPlate from '@components/chat/requests';
+import createChatRequestsPlate from '@components/chat/requests.js';
 import createChatActionsPlate from '@components/chat/actions.js';
 import createChatRemoveFeePlate from '@components/chat/removeFee';
 import createChatLivePlate from '@components/chat/topbarLive/container';
