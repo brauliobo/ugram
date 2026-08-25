@@ -1,0 +1,175 @@
+<script setup>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {filterCountries} from '@components/countryInputField';
+import {moveCountrySelection} from '@components/popups/popupBatch2Model';
+import getPollCountryName from '@helpers/getPollCountryName';
+import I18n from '@lib/langPack';
+import {getCountryEmoji} from '@vendor/emoji';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+
+const props = defineProps({
+  excludeVirtual: {type: Boolean, default: false},
+  initial: {type: Array, default: () => []},
+  getLimit: {type: Function, required: true},
+  naming: {type: String, required: false},
+  onLimitReached: {type: Function, required: true},
+  onSelectionChange: {type: Function, required: true},
+  registerSelection: {type: Function, required: true}
+});
+const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const languageVersion = ref(0);
+const query = ref('');
+const selected = ref(new Set(props.initial));
+const activeIndex = ref(0);
+const list = ref();
+
+function t(key) {
+  languageVersion.value;
+  return i18n.t(key);
+}
+
+function countryName(country) {
+  languageVersion.value;
+  if(props.naming === 'poll') return getPollCountryName(country.iso2);
+  return I18n.format(country.default_name, true);
+}
+
+const countries = computed(() => {
+  languageVersion.value;
+  let result = filterCountries(query.value, props.excludeVirtual);
+  if(props.naming === 'poll' && query.value.trim()) {
+    const normalized = query.value.trim().toLocaleLowerCase();
+    const pollMatches = filterCountries('', props.excludeVirtual)
+      .filter((country) => countryName(country).toLocaleLowerCase().includes(normalized));
+    result = [...new Map([...result, ...pollMatches].map((country) => [country.iso2, country])).values()];
+  }
+  return result.sort((left, right) => countryName(left).localeCompare(countryName(right)));
+});
+
+function toggle(country) {
+  const next = new Set(selected.value);
+  if(next.has(country.iso2)) next.delete(country.iso2);
+  else {
+    const limit = props.getLimit();
+    if(limit && next.size >= limit) {
+      props.onLimitReached();
+      return;
+    }
+    next.add(country.iso2);
+  }
+  selected.value = next;
+  props.onSelectionChange([...next]);
+}
+
+function handleNavigation(event) {
+  if(event.key === 'Enter') {
+    event.preventDefault();
+    const country = countries.value[activeIndex.value];
+    if(country) toggle(country);
+    return;
+  }
+  const next = moveCountrySelection(activeIndex.value, event.key, countries.value.length);
+  if(next === activeIndex.value && !['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  activeIndex.value = next;
+  void nextTick(() => list.value?.querySelector(`[data-country-index="${next}"]`)?.scrollIntoView({block: 'nearest'}));
+}
+
+watch(countries, () => activeIndex.value = countries.value.length ? 0 : -1);
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+onMounted(() => props.registerSelection(
+  () => [...selected.value],
+  (values) => selected.value = new Set(values.map(String))
+));
+onBeforeUnmount(() => lifecycle.dispose());
+</script>
+
+<template lang="pug">
+.pick-country-content
+  label.pick-country-search
+    span.sr-only {{ t('Search') }}
+    input(
+      autofocus
+      type="search"
+      aria-controls="pick-country-results"
+      :aria-activedescendant="activeIndex >= 0 ? `pick-country-${activeIndex}` : undefined"
+      :placeholder="t('Search')"
+      :value="query"
+      @input="query = $event.target.value"
+      @keydown="handleNavigation"
+    )
+  ul.pick-country-results#pick-country-results(ref="list" role="listbox" aria-multiselectable="true")
+    li.pick-country-empty(v-if="!countries.length") {{ t('NoResults') }}
+    li(
+      v-for="(country, index) in countries"
+      :id="`pick-country-${index}`"
+      :key="country.iso2"
+      :class="['pick-country-row', {'is-active': index === activeIndex}]"
+      :data-country-index="index"
+      role="option"
+      :aria-selected="selected.has(country.iso2)"
+      @mousemove="activeIndex = index"
+    )
+      label
+        input(
+          type="checkbox"
+          :checked="selected.has(country.iso2)"
+          @change="toggle(country)"
+        )
+        span.pick-country-emoji(aria-hidden="true") {{ getCountryEmoji(country.iso2) }}
+        span.pick-country-name {{ countryName(country) }}
+</template>
+
+<style lang="scss">
+.popup-pick-country-native .popup-container {
+  width: min(28rem, calc(100vw - 2rem));
+}
+
+.pick-country-search input {
+  width: 100%;
+  height: 3rem;
+  padding: 0 .875rem;
+  border: 1px solid var(--input-border-color, var(--secondary-text-color));
+  border-radius: .75rem;
+  outline: 0;
+  background: transparent;
+  color: var(--primary-text-color);
+}
+
+.pick-country-results {
+  max-height: min(25rem, calc(100dvh - 15rem));
+  margin: .75rem -1.25rem -.75rem;
+  padding: .25rem 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.pick-country-row {
+  min-height: 3.25rem;
+
+  &.is-active {
+    background: var(--light-secondary-text-color);
+  }
+
+  label {
+    display: grid;
+    grid-template-columns: 1.25rem 2rem minmax(0, 1fr);
+    align-items: center;
+    gap: .625rem;
+    min-height: 3.25rem;
+    padding: .375rem 1.25rem;
+    cursor: pointer;
+  }
+}
+
+.pick-country-emoji {
+  font-size: 1.5rem;
+}
+
+.pick-country-empty {
+  padding: 2rem 1.25rem;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+</style>

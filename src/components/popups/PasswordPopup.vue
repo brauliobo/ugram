@@ -1,0 +1,90 @@
+<script setup>
+import {onBeforeUnmount, ref} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+
+const props = defineProps({
+  hint: {type: String, default: ''},
+  onInput: {type: Function, required: true},
+  onRecovery: {type: Function, required: false},
+  recoveryAvailable: {type: Boolean, default: false}
+});
+const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const languageVersion = ref(0);
+const visible = ref(false);
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
+}
+
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+onBeforeUnmount(() => lifecycle.dispose());
+</script>
+
+<template lang="pug">
+.password-popup-content
+  label.password-popup-field
+    span.password-popup-label {{ hint || t('PleaseEnterCurrentPassword') }}
+    .password-popup-input-wrap
+      input.password-popup-input(
+        autofocus
+        :type="visible ? 'text' : 'password'"
+        autocomplete="current-password"
+        data-testid="password-popup-input"
+        @input="onInput($event.target.value)"
+      )
+      button.password-popup-toggle.btn-icon(
+        type="button"
+        :aria-label="t(visible ? 'Hide' : 'Show')"
+        :aria-pressed="visible"
+        @click="visible = !visible"
+      ) {{ visible ? '×' : '•' }}
+  button.password-popup-recovery.btn-transparent.primary(
+    v-if="recoveryAvailable && onRecovery"
+    type="button"
+    @click="onRecovery"
+  ) {{ t('ForgotPassword') }}
+</template>
+
+<style lang="scss">
+.password-popup-content {
+  padding-top: .5rem;
+}
+
+.password-popup-field,
+.password-popup-input-wrap {
+  display: grid;
+}
+
+.password-popup-label {
+  margin-bottom: .375rem;
+  color: var(--secondary-text-color);
+  font-size: var(--type-caption-size);
+}
+
+.password-popup-input-wrap {
+  grid-template-columns: minmax(0, 1fr) 2.75rem;
+  border: 1px solid var(--input-border-color, var(--secondary-text-color));
+  border-radius: .75rem;
+}
+
+.password-popup-input {
+  min-width: 0;
+  height: 3rem;
+  padding: 0 .875rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--primary-text-color);
+}
+
+.password-popup-toggle {
+  width: 2.75rem;
+  height: 3rem;
+}
+
+.password-popup-recovery {
+  margin-top: .75rem;
+}
+</style>

@@ -53,7 +53,10 @@ export class VuePopupLifecycle extends EventListenerBase {
       descriptionLangKey: options.descriptionLangKey,
       error: undefined,
       hiding: false,
+      keepBodyWhileLoading: !!options.keepBodyWhileLoading,
       loading: !!options.loading,
+      layoutComponent: options.layoutComponent ? markRaw(options.layoutComponent) : undefined,
+      layoutProps: options.layoutProps || {},
       overlayClosable: options.overlayClosable !== false,
       peerId: options.peerId,
       radioOptions: options.radioOptions || [],
@@ -104,6 +107,10 @@ export class VuePopupLifecycle extends EventListenerBase {
 
   setBodyProps(bodyProps) {
     this.update({bodyProps});
+  }
+
+  setLayoutProps(layoutProps) {
+    this.update({layoutProps});
   }
 
   setLoading(loading) {

@@ -62,11 +62,12 @@ function focusableElements() {
 }
 
 function focusInitial() {
+  const autofocus = dialog.value?.querySelector('[autofocus]');
   const defaultButton = snapshot.value.buttons.find((button) => button.isDefault) ||
     snapshot.value.buttons.find((button) => !button.isCancel);
-  const element = defaultButton ?
+  const element = autofocus || (defaultButton ?
     dialog.value?.querySelector(`[data-popup-action="${defaultButton.id}"]`) :
-    focusableElements()[0];
+    focusableElements()[0]);
   element?.focus();
 }
 
@@ -143,70 +144,77 @@ onBeforeUnmount(() => {
     :data-testid="snapshot.testId"
     :dir="direction"
   )
-    .popup-header
-      button.popup-close.btn-icon(
-        v-if="snapshot.closable"
-        type="button"
-        :aria-label="translate('Close')"
-        :disabled="snapshot.loading"
-        @click="controller.requestClose()"
-      )
-        span.tgico(aria-hidden="true") {{ getIconContent('close') }}
-      CommunityAvatar.popup-native-avatar(
-        v-if="snapshot.showAvatar && snapshot.communityId"
-        :middleware="controller.middleware"
-        :peer-id="snapshot.communityPeerId"
-        :size="32"
-        :title="snapshot.communityTitle"
-      )
-      SessionAvatar.popup-native-avatar(
-        v-else-if="snapshot.showAvatar && snapshot.peerId"
-        :me-as-notes="snapshot.meAsNotes"
-        :middleware="controller.middleware"
-        :peer-id="snapshot.peerId"
-        :size="32"
-      )
-      h2.popup-title(:id="titleId") {{ title() }}
-    .popup-body
-      p.popup-description(v-if="description()" :id="descriptionId") {{ description() }}
-      .popup-native-loading(v-if="snapshot.loading" role="status") {{ translate('Loading') }}
-      component(
-        v-if="snapshot.bodyComponent && !snapshot.loading"
-        :is="snapshot.bodyComponent"
-        v-bind="snapshot.bodyProps"
-      )
-      .popup-native-radio-group(v-if="snapshot.radioOptions.length" role="radiogroup")
-        label.popup-native-choice(v-for="option in snapshot.radioOptions" :key="option.value")
-          input(
-            type="radio"
-            :name="`${snapshot.testId}-choice`"
-            :value="option.value"
-            :checked="snapshot.selectedRadio === option.value"
-            :disabled="snapshot.loading"
-            @change="controller.selectRadio(option.value)"
-          )
-          span {{ radioText(option) }}
-      .popup-native-checkboxes(v-if="snapshot.checkboxes.length")
-        label.popup-native-choice(v-for="checkbox in snapshot.checkboxes" :key="checkbox.text")
-          input(
-            type="checkbox"
-            :checked="snapshot.checkedKeys.has(checkbox.text)"
-            :disabled="snapshot.loading"
-            @change="controller.toggleCheckbox(checkbox.text, $event.target.checked)"
-          )
-          span {{ checkboxText(checkbox) }}
-      p.popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
-    .popup-buttons(v-if="snapshot.buttons.length")
-      button.popup-button.btn(
-        v-for="button in snapshot.buttons"
-        :key="button.id"
-        type="button"
-        :class="[button.isDanger ? 'danger' : 'primary', {'is-cancel': button.isCancel}]"
-        :data-popup-action="button.id"
-        :data-testid="button.testId"
-        :disabled="snapshot.loading || button.disabled"
-        @click="controller.runButton(button, $event)"
-      ) {{ buttonText(button) }}
+    component(
+      v-if="snapshot.layoutComponent"
+      :is="snapshot.layoutComponent"
+      :popup-props="snapshot.layoutProps"
+      :controller="controller"
+    )
+    template(v-if="!snapshot.layoutComponent")
+      .popup-header
+        button.popup-close.btn-icon(
+          v-if="snapshot.closable"
+          type="button"
+          :aria-label="translate('Close')"
+          :disabled="snapshot.loading"
+          @click="controller.requestClose()"
+        )
+          span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+        CommunityAvatar.popup-native-avatar(
+          v-if="snapshot.showAvatar && snapshot.communityId"
+          :middleware="controller.middleware"
+          :peer-id="snapshot.communityPeerId"
+          :size="32"
+          :title="snapshot.communityTitle"
+        )
+        SessionAvatar.popup-native-avatar(
+          v-else-if="snapshot.showAvatar && snapshot.peerId"
+          :me-as-notes="snapshot.meAsNotes"
+          :middleware="controller.middleware"
+          :peer-id="snapshot.peerId"
+          :size="32"
+        )
+        h2.popup-title(:id="titleId") {{ title() }}
+      .popup-body(:inert="snapshot.loading && snapshot.keepBodyWhileLoading")
+        p.popup-description(v-if="description()" :id="descriptionId") {{ description() }}
+        .popup-native-loading(v-if="snapshot.loading" role="status") {{ translate('Loading') }}
+        component(
+          v-if="snapshot.bodyComponent && (!snapshot.loading || snapshot.keepBodyWhileLoading)"
+          :is="snapshot.bodyComponent"
+          v-bind="snapshot.bodyProps"
+        )
+        .popup-native-radio-group(v-if="snapshot.radioOptions.length" role="radiogroup")
+          label.popup-native-choice(v-for="option in snapshot.radioOptions" :key="option.value")
+            input(
+              type="radio"
+              :name="`${snapshot.testId}-choice`"
+              :value="option.value"
+              :checked="snapshot.selectedRadio === option.value"
+              :disabled="snapshot.loading"
+              @change="controller.selectRadio(option.value)"
+            )
+            span {{ radioText(option) }}
+        .popup-native-checkboxes(v-if="snapshot.checkboxes.length")
+          label.popup-native-choice(v-for="checkbox in snapshot.checkboxes" :key="checkbox.text")
+            input(
+              type="checkbox"
+              :checked="snapshot.checkedKeys.has(checkbox.text)"
+              :disabled="snapshot.loading"
+              @change="controller.toggleCheckbox(checkbox.text, $event.target.checked)"
+            )
+            span {{ checkboxText(checkbox) }}
+        p.popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
+      .popup-buttons(v-if="snapshot.buttons.length")
+        button.popup-button.btn(
+          v-for="button in snapshot.buttons"
+          :key="button.id"
+          type="button"
+          :class="[button.isDanger ? 'danger' : 'primary', {'is-cancel': button.isCancel}]"
+          :data-popup-action="button.id"
+          :data-testid="button.testId"
+          :disabled="snapshot.loading || button.disabled"
+          @click="controller.runButton(button, $event)"
+        ) {{ buttonText(button) }}
 </template>
 
 <style lang="scss">
