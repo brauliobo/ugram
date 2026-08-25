@@ -15,27 +15,8 @@ import {doubleRaf, fastRaf} from '@helpers/schedulers';
 import Animated from '@helpers/solid/animations';
 import rootScope from '@lib/rootScope';
 import {subscribeOn} from '@helpers/solid/subscribeOn';
-import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-export function wrapEmailPattern(pattern) {
-    if(pattern.includes(' ') || !pattern.includes('*'))
-        return pattern;
-    const entities = [];
-    for(let i = 0; i < pattern.length;) {
-        const idx = pattern.indexOf('*', i);
-        if(idx === -1)
-            break;
-        let endIdx = idx + 1;
-        while(pattern[endIdx] === '*')
-            endIdx++;
-        entities.push({
-            _: 'messageEntitySpoiler',
-            offset: idx,
-            length: endIdx - idx
-        });
-        i = endIdx;
-    }
-    return wrapRichText(pattern, {entities, noTextFormat: true});
-}
+import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
+export {wrapEmailPattern};
 export function EnterEmailStep(props) {
     const [error, setError] = createSignal(undefined);
     const [email, setEmail] = createSignal('');

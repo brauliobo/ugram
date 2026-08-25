@@ -187,7 +187,18 @@ export function mountPrivacyAndSecurityE2E() {
     mountHandle.value = mountVue({
         component: PrivacyAndSecurityTab,
         target: host,
-        props: { tab, payload, managers, navigation, premium: true }
+        props: {
+            tab,
+            payload,
+            managers,
+            navigation,
+            premium: true,
+            actions: {
+                openAgeVerification: async () => true,
+                openPasskeyDetails: () => { },
+                clearSensitiveSpoilers: () => { }
+            }
+        }
     });
     window.__privacyAndSecurityVueE2E = state;
     return state;

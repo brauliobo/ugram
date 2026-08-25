@@ -294,7 +294,51 @@ export const AppPasskeysTab = scaffoldVueTab({
         return {
             payload,
             managers: { accountManager: this.managers.appAccountManager },
-            maxPasskeys: this.managers.apiManager.getAppConfig().then((config) => config.passkeys_account_passkeys_max || 0)
+            maxPasskeys: this.managers.apiManager.getAppConfig().then((config) => config.passkeys_account_passkeys_max || 0),
+            openPasskeyDetails: (options) => {
+                void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => showPasskeyPopup(options));
+            }
+        };
+    }
+});
+export const AppChangeLoginEmailCodeTab = scaffoldVueTab({
+    title: 'EmailSetup.ChangeEmail',
+    getComponentModule: () => import('../vueTabs/ChangeLoginEmailCodeTab.vue'),
+    getComponentProps: function (payload) {
+        return {
+            tab: {
+                container: this.container,
+                close: () => this.close()
+            },
+            payload,
+            navigation: {
+                finish: (isInitialSetup) => {
+                    toastNew({langPackKey: isInitialSetup ? 'EmailSetup.SetupToast' : 'EmailSetup.ChangeToast'});
+                    this.slider.sliceTabsUntilTab(AppSettingsTab, this);
+                    this.close();
+                }
+            }
+        };
+    }
+});
+export const AppChangeLoginEmailTab = scaffoldVueTab({
+    title: 'EmailSetup.ChangeEmail',
+    getComponentModule: () => import('../vueTabs/ChangeLoginEmailTab.vue'),
+    getComponentProps: function (payload) {
+        return {
+            tab: {
+                container: this.container,
+                close: () => this.close()
+            },
+            payload,
+            managers: {
+                appAccountManager: this.managers.appAccountManager
+            },
+            navigation: {
+                openCode: (codePayload) => {
+                    void this.slider.createTab(AppChangeLoginEmailCodeTab).open(codePayload);
+                }
+            }
         };
     }
 });
@@ -1334,15 +1378,11 @@ const getPrivacyAndSecurityInitArgs = (fromTab) => ({
 function createPrivacyAndSecurityNavigation(tab) {
     return {
         createTab(target) {
-            if(target === PRIVACY_NAVIGATION_TARGETS.changeLoginEmail) {
-                return import('@components/sidebarLeft/tabs/changeLoginEmail').then(({default: ChangeLoginEmailTab}) => {
-                    return tab.slider.createTab(ChangeLoginEmailTab);
-                });
-            }
             const registry = {
                 [PRIVACY_NAVIGATION_TARGETS.activeWebSessions]: AppActiveWebSessionsTab,
                 [PRIVACY_NAVIGATION_TARGETS.autoDelete]: AppMessagesAutoDeleteTab,
                 [PRIVACY_NAVIGATION_TARGETS.blockedUsers]: AppBlockedUsersTab,
+                [PRIVACY_NAVIGATION_TARGETS.changeLoginEmail]: AppChangeLoginEmailTab,
                 [PRIVACY_NAVIGATION_TARGETS.passkeys]: AppPasskeysTab,
                 [PRIVACY_NAVIGATION_TARGETS.passcodeEnter]: AppPasscodeEnterPasswordTab,
                 [PRIVACY_NAVIGATION_TARGETS.passcodeLock]: AppPasscodeLockTab,
@@ -1388,6 +1428,15 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
                 tab,
                 payload,
                 managers,
+                actions: {
+                    openAgeVerification: () => import('@components/popups/ageVerification').then(({AgeVerificationPopup}) => AgeVerificationPopup.create()),
+                    openPasskeyDetails: (options) => {
+                        void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => showPasskeyPopup(options));
+                    },
+                    clearSensitiveSpoilers: () => {
+                        void import('@components/wrappers/mediaSpoiler').then(({clearSensitiveSpoilers}) => clearSensitiveSpoilers());
+                    }
+                },
                 navigation: createPrivacyAndSecurityNavigation(this),
                 eventSource: rootScope
             };

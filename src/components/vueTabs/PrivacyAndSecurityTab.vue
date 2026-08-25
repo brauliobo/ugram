@@ -11,10 +11,8 @@ var _a;
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
-import {AgeVerificationPopup} from '@components/popups/ageVerification';
-import {clearSensitiveSpoilers} from '@components/wrappers/mediaSpoiler';
 import {toastNew} from '@components/toast';
-import {wrapEmailPattern} from '@components/popups/emailSetup';
+import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import {findExistingOrCreateCustomOption} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
@@ -28,6 +26,7 @@ const props = defineProps({
     payload: {type: Object, required: true},
     managers: {type: Object, required: true},
     navigation: {type: Object, required: true},
+    actions: {type: Object, required: true},
     premium: {type: Boolean, required: false},
     eventSource: {type: Object, required: false}
 });
@@ -135,11 +134,9 @@ function openPasskeys() {
         navigationController.openPasskeys(passkeysController);
         return;
     }
-    void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => {
-        showPasskeyPopup((passkey) => {
-            passkeysController.update(passkey);
-            navigationController.openPasskeys(passkeysController);
-        });
+    props.actions.openPasskeyDetails({
+        controller: passkeysController,
+        onCreation: () => navigationController.openPasskeys(passkeysController)
     });
 }
 function openPasscode() {
@@ -169,11 +166,11 @@ function setSensitive(event) {
     const input = event.currentTarget;
     if(enabled && snapshot.value.needAgeVerification && !snapshot.value.ageVerified) {
         input.checked = false;
-        void AgeVerificationPopup.create().then((verified) => __awaiter(this, void 0, void 0, function* () {
+        void props.actions.openAgeVerification().then((verified) => __awaiter(this, void 0, void 0, function* () {
             if(!verified)
                 return;
             yield controller.setSensitiveEnabled(true);
-            clearSensitiveSpoilers();
+            props.actions.clearSensitiveSpoilers();
         }));
         return;
     }

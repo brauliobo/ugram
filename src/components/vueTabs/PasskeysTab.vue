@@ -19,7 +19,8 @@ import styles from '@components/sidebarLeft/tabs/passkeys.module.scss';
 const props = defineProps({
     controller: {type: Object, required: false},
     payload: {type: Object, required: false},
-    confirmDelete: {type: Function, required: false}
+    confirmDelete: {type: Function, required: false},
+    openPasskeyDetails: {type: Function, required: false}
 });
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -65,11 +66,8 @@ function remove(passkey) {
     });
 }
 function openCreationPopup() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: showPasskeyPopup} = yield import('@components/popups/passkey');
-        if(!disposed)
-            showPasskeyPopup((passkey) => passkeysController.update(passkey));
-    });
+    if(!disposed)
+        props.openPasskeyDetails?.({controller: passkeysController});
 }
 function create() {
     return __awaiter(this, void 0, void 0, function* () {
