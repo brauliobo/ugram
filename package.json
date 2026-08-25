@@ -58,7 +58,7 @@
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-vue": "^6.0.8",
-    "@vue/compiler-sfc": "^3.5.41",
+    "@vue/compiler-sfc": "3.6.0-rc.5",
     "aes-js": "^3.1.2",
     "autoprefixer": "^10.5.4",
     "big-integer": "^1.6.52",
@@ -95,6 +95,6 @@
   "packageManager": "pnpm@11.16.0",
   "dependencies": {
     "temml": "^0.13.3",
-    "vue": "^3.5.41"
+    "vue": "3.6.0-rc.5"
   }
 }
