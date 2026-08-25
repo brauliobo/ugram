@@ -15,11 +15,14 @@ describe('community-management Vue boundary', () => {
 
   it('renders Create Community without the Solid community bridge', () => {
     const source = read('./CreateCommunityTab.vue');
+    const controller = read('./communityCreateModel.js');
     expect(source).not.toContain('communityManagementBridge');
     expect(source).not.toContain('props.bridge');
     expect(source).not.toContain('solid-js');
     expect(source).toContain('CommunityAvatarEditor');
     expect(source).toContain('CommunityPeerRow');
+    expect(source).toContain('createCommunityCreateController');
+    expect(controller).not.toContain('solid-js');
   });
 
   it('renders Community Chat Settings without the Solid community bridge', () => {

@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@helpers/peerIdPolyfill';
-import { createCommunityCandidatesController, createCommunityCreateController, createCommunityPendingRequestsController, filterCommunityCandidates, getCommunityEditChanges, getCommunityPeerPresentation, validateCommunityTitle } from '@components/vueTabs/communityManagementModel';
+import { createCommunityCandidatesController, createCommunityPendingRequestsController, filterCommunityCandidates, getCommunityEditChanges, getCommunityPeerPresentation } from '@components/vueTabs/communityManagementModel';
 function channel(id, title, broadcast = false) {
     return {
         _: 'channel',
@@ -78,9 +78,7 @@ describe('community management model', () => {
         });
         controller.dispose();
     }));
-    it('validates community names and reports edit dirty state by permission', () => {
-        expect(validateCommunityTitle('  Community  ')).toBe(true);
-        expect(validateCommunityTitle('')).toBe(false);
+    it('reports edit dirty state by permission', () => {
         expect(getCommunityEditChanges({
             title: 'Changed',
             savedTitle: 'Original',
@@ -90,43 +88,6 @@ describe('community management model', () => {
             permissions: { canEditInfo: false, canManageChats: true, canDeleteCommunity: false }
         })).toEqual({ dirty: false, canSave: false });
     });
-    it('creates a community, persists initial fields, then opens edit', () => __awaiter(void 0, void 0, void 0, function* () {
-        const createCommunity = vi.fn().mockResolvedValue(50);
-        const editTitle = vi.fn().mockResolvedValue(undefined);
-        const editDefaultBannedRightsMode = vi.fn().mockResolvedValue(undefined);
-        const openEditCommunity = vi.fn().mockResolvedValue(undefined);
-        const notify = vi.fn();
-        const controller = createCommunityCreateController({
-            peerId: 20..toPeerId(true),
-            managers: {
-                createCommunity,
-                togglePeerLink: vi.fn().mockResolvedValue({ status: 'linked' }),
-                editDefaultBannedRightsMode,
-                appChatsManager: {
-                    editTitle,
-                    editPhoto: vi.fn()
-                }
-            },
-            isAlive: () => true,
-            openEditCommunity,
-            notify
-        });
-        yield expect(controller.submit({
-            title: '  New community  ',
-            visibility: 'visible',
-            mode: 'admins',
-            hasAvatarPreview: false
-        })).resolves.toBe(true);
-        expect(createCommunity).toHaveBeenCalledWith({
-            title: 'New community',
-            peerId: 20..toPeerId(true),
-            hidden: false
-        });
-        expect(editTitle).not.toHaveBeenCalled();
-        expect(editDefaultBannedRightsMode).toHaveBeenCalledWith(50, 'admins');
-        expect(openEditCommunity).toHaveBeenCalledWith(50);
-        expect(notify).toHaveBeenCalledWith('Community.Created');
-    }));
     it('flushes a staged pending request before bulk approval', () => __awaiter(void 0, void 0, void 0, function* () {
         const pending = request(30);
         const order = [];

@@ -9,15 +9,19 @@ async function mount(page, kind) {
     });
 }
 test('migrates community creation without an authenticated account', async ({ page, runtimeErrors }) => {
+    await page.setViewportSize({width: 744, height: 900});
     await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.documentElement.dir = 'rtl');
     await mount(page, 'create');
     await expect(page.getByTestId('community-create-tab')).toBeVisible();
+    await expect(page.getByTestId('community-create-name')).toBeFocused();
     await page.getByTestId('community-create-source').click();
     await expect.poll(() => page.evaluate(() => window.__communityManagementVueE2E.opened)).toEqual(['settings']);
     await page.getByTestId('community-create-avatar-control').click();
+    await page.getByTestId('community-create-mode-admins-row').click();
+    await expect(page.getByTestId('community-create-mode-admins')).toBeChecked();
     await page.getByTestId('community-create-name').fill('E2E Community');
-    await page.getByTestId('community-create-mode-admins').locator('..').click();
-    await page.getByTestId('community-create-submit').click();
+    await page.getByTestId('community-create-name').press('Enter');
     await expect.poll(() => page.evaluate(() => {
         const state = window.__communityManagementVueE2E;
         return {
@@ -34,6 +38,7 @@ test('migrates community creation without an authenticated account', async ({ pa
         opened: ['settings', 'edit'],
         order: ['create', 'mode', 'avatar', 'edit']
     });
+    expect(await page.getByTestId('community-create-tab').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await page.evaluate(() => window.__communityManagementVueE2E.destroy());
     expect(runtimeErrors).toEqual([]);
 });

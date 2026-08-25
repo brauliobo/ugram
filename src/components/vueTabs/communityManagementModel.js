@@ -10,7 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { getCommunityAddMode } from '@appManagers/utils/communities/communityAddMode';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { COMMUNITY_TITLE_MAX_LENGTH, canSaveCommunityEdit, hasCommunityCreateChanges, hasCommunityEditChanges, saveCreatedCommunityFields, saveCurrentCommunityAvatar } from '@components/communities/communityEditState';
+import { canSaveCommunityEdit, hasCommunityEditChanges, saveCurrentCommunityAvatar } from '@components/communities/communityEditState';
 export function getCommunityPeerKind(peer) {
     if ((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot) {
         return 'bot';
@@ -89,9 +89,6 @@ export function saveCommunityChatSettings(options) {
         }
     });
 }
-export function validateCommunityTitle(title) {
-    return !!title.trim() && [...title].length <= COMMUNITY_TITLE_MAX_LENGTH;
-}
 export function createAddGroupController(options) {
     let snapshot = {
         communities: [],
@@ -143,114 +140,6 @@ export function createAddGroupController(options) {
         dispose() {
             disposed = true;
             listeners.clear();
-        }
-    };
-}
-export function createCommunityCreateController(options) {
-    let createdCommunityId;
-    let savedState;
-    let submitting = false;
-    let disposed = false;
-    return {
-        isSubmitting: () => submitting,
-        submit(draft, uploadAvatar) {
-            return __awaiter(this, void 0, void 0, function* () {
-                var _a;
-                const trimmedTitle = draft.title.trim();
-                if (disposed || submitting || !validateCommunityTitle(trimmedTitle)) {
-                    return false;
-                }
-                submitting = true;
-                let didRequestPeerLink = false;
-                try {
-                    if (!createdCommunityId) {
-                        const communityId = yield options.managers.createCommunity({
-                            title: trimmedTitle,
-                            peerId: options.peerId,
-                            hidden: draft.visibility === 'hidden'
-                        });
-                        if (!options.isAlive())
-                            return false;
-                        createdCommunityId = communityId;
-                        savedState = {
-                            title: trimmedTitle,
-                            visibility: draft.visibility
-                        };
-                    }
-                    if (!savedState || !createdCommunityId || !options.isAlive())
-                        return false;
-                    const current = {
-                        title: draft.title,
-                        visibility: draft.visibility,
-                        mode: draft.mode
-                    };
-                    yield saveCreatedCommunityFields({
-                        current,
-                        saved: savedState,
-                        saveTitle: (title) => {
-                            if (!options.isAlive())
-                                return Promise.resolve();
-                            return options.managers.appChatsManager.editTitle(createdCommunityId, title);
-                        },
-                        saveVisibility: (visibility) => __awaiter(this, void 0, void 0, function* () {
-                            if (!options.isAlive())
-                                return;
-                            const result = yield options.managers.togglePeerLink({
-                                communityId: createdCommunityId,
-                                peerId: options.peerId,
-                                action: visibility
-                            });
-                            didRequestPeerLink || (didRequestPeerLink = result.status === 'requested');
-                        }),
-                        saveMode: (mode) => {
-                            if (!options.isAlive())
-                                return Promise.resolve();
-                            return options.managers.editDefaultBannedRightsMode(createdCommunityId, mode);
-                        }
-                    });
-                    if (!options.isAlive())
-                        return false;
-                    let avatarPending = draft.hasAvatarPreview;
-                    if (avatarPending && uploadAvatar) {
-                        yield saveCurrentCommunityAvatar({
-                            getPayload: () => uploadAvatar,
-                            save: (upload) => options.managers.appChatsManager.editPhoto(createdCommunityId, upload),
-                            clear: () => {
-                                avatarPending = false;
-                                uploadAvatar = undefined;
-                            }
-                        });
-                    }
-                    if (!options.isAlive())
-                        return false;
-                    if (hasCommunityCreateChanges({
-                        title: draft.title,
-                        visibility: draft.visibility,
-                        mode: draft.mode
-                    }, savedState) || avatarPending) {
-                        return false;
-                    }
-                    options.notify(didRequestPeerLink ? 'Community.RequestSent' : 'Community.Created');
-                    yield options.openEditCommunity(createdCommunityId);
-                    if (options.isAlive() && options.sliceToEditChat && options.createEditCommunityTab) {
-                        yield options.sliceToEditChat(options.createEditCommunityTab(createdCommunityId));
-                    }
-                    return true;
-                }
-                catch (error) {
-                    if (options.isAlive()) {
-                        (_a = options.onError) === null || _a === void 0 ? void 0 : _a.call(options, error);
-                        options.notify('Error.AnError');
-                    }
-                    return false;
-                }
-                finally {
-                    submitting = false;
-                }
-            });
-        },
-        dispose() {
-            disposed = true;
         }
     };
 }
