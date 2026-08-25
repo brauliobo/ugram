@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 var __rest = (this && this.__rest) || function (s, e) {
     var t = {};
     for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
@@ -90,8 +81,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             });
         }
         this.needPlaceholderAtFirstTime = true;
-        this.listenerSetter.add(rootScope)('peer_typings', (_a) => __awaiter(this, [_a], void 0, function* ({ peerId, typings }) {
-            const [dialog, isForum] = yield Promise.all([
+        this.listenerSetter.add(rootScope)('peer_typings', async({ peerId, typings }) => {
+            const [dialog, isForum] = await Promise.all([
                 this.managers.appMessagesManager.getDialogOnly(peerId),
                 this.managers.appPeersManager.isForum(peerId)
             ]);
@@ -103,8 +94,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             else {
                 this.unsetTyping(dialog);
             }
-        }));
-        this.listenerSetter.add(rootScope)('user_update', (userId) => __awaiter(this, void 0, void 0, function* () {
+        });
+        this.listenerSetter.add(rootScope)('user_update', async(userId) => {
             if (!this.isActive) {
                 return;
             }
@@ -113,21 +104,21 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             if (!dom) {
                 return;
             }
-            const status = yield this.managers.appUsersManager.getUserStatus(userId);
+            const status = await this.managers.appUsersManager.getUserStatus(userId);
             const online = (status === null || status === void 0 ? void 0 : status._) === 'userStatusOnline';
             this.setOnlineStatus(dom.avatarEl.node, online);
-        }));
-        this.listenerSetter.add(rootScope)('chat_update', (chatId) => __awaiter(this, void 0, void 0, function* () {
+        });
+        this.listenerSetter.add(rootScope)('chat_update', async(chatId) => {
             const peerId = chatId.toPeerId(true);
             this.processDialogForCallStatus(peerId);
-        }));
+        });
         this.listenerSetter.add(rootScope)('dialog_flush', ({ dialog }) => {
             if (!this.isActive || !dialog) {
                 return;
             }
             this.updateDialog(dialog);
         });
-        this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => __awaiter(this, void 0, void 0, function* () {
+        this.listenerSetter.add(rootScope)('dialogs_multiupdate', async(dialogs) => {
             var _a, _b, _c, _d;
             if (!this.isActive) {
                 return;
@@ -139,14 +130,14 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                     continue;
                 }
                 if (topics === null || topics === void 0 ? void 0 : topics.size) {
-                    const parentDialog = yield this.managers.dialogsStorage.getDialogOnly(peerId);
+                    const parentDialog = await this.managers.dialogsStorage.getDialogOnly(peerId);
                     if (parentDialog) {
                         this.updateDialog(parentDialog);
                         (_d = (_c = this.appDialogsManager).processContact) === null || _d === void 0 ? void 0 : _d.call(_c, peerId.toPeerId());
                     }
                 }
             }
-        }));
+        });
         this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
             var _a, _b;
             if (!this.isActive || !isDialog(dialog)) {
@@ -188,15 +179,15 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             }
             (_b = (_a = this.appDialogsManager).processContact) === null || _b === void 0 ? void 0 : _b.call(_a, peerId);
         });
-        this.listenerSetter.add(rootScope)('filter_update', (filter) => __awaiter(this, void 0, void 0, function* () {
+        this.listenerSetter.add(rootScope)('filter_update', async(filter) => {
             var _a, _b;
             if (filter.id === this.filterId && !REAL_FOLDERS.has(filter.id)) {
                 this.filterPinnedPeerIds = new Set(filter.pinnedPeerIds);
-                yield this.scheduleCommunityProjection();
+                await this.scheduleCommunityProjection();
             }
             if (this.isActive && filter.id === this.filterId && !REAL_FOLDERS.has(filter.id)) {
-                const dialogs = yield this.managers.dialogsStorage.getCachedDialogs(true);
-                yield this.validateListForFilter();
+                const dialogs = await this.managers.dialogsStorage.getCachedDialogs(true);
+                await this.validateListForFilter();
                 for (let i = 0, length = dialogs.length; i < length; ++i) {
                     const dialog = dialogs[i];
                     this.updateDialog(dialog);
@@ -205,7 +196,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                     (_b = (_a = this.appDialogsManager).fetchChatlistUpdates) === null || _b === void 0 ? void 0 : _b.call(_a);
                 }
             }
-        }));
+        });
         this.listenerSetter.add(rootScope)('auto_delete_period_update', ({ peerId, period }) => {
             var _a, _b, _c;
             (_c = (_b = (_a = this.getDialogElement(peerId)) === null || _a === void 0 ? void 0 : _a.dom) === null || _b === void 0 ? void 0 : _b.avatarEl) === null || _c === void 0 ? void 0 : _c.setAutoDeletePeriod(period);
@@ -278,46 +269,39 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         }
         return true;
     }
-    loadDialogsInner(_a) {
-        const _super = Object.create(null, {
-            loadDialogsInner: { get: () => super.loadDialogsInner }
-        });
-        return __awaiter(this, arguments, void 0, function* ({ offsetIndex, canFinish }) {
-            var _b;
-            const isFirstLoad = !offsetIndex;
-            const unblock = isFirstLoad ? this.sortedList.blockAnimation() : noop;
-            try {
-                const { result } = yield namedPromises({
-                    result: _super.loadDialogsInner.call(this, {
-                        offsetIndex,
-                        removePlaceholder: false,
-                        canFinish
-                    }),
-                    _ignore: this.ensureArchiveDialogHydrated()
-                });
-                yield this.scheduleCommunityProjection();
-                (_b = this.placeholder) === null || _b === void 0 ? void 0 : _b.detach(this.sortedList.itemsLength());
-                return Object.assign(Object.assign({}, result), { totalCount: this.sortedList.itemsLength() });
-            }
-            finally {
-                unblock();
-            }
-        });
+    async loadDialogsInner({ offsetIndex, canFinish }) {
+        var _b;
+        const isFirstLoad = !offsetIndex;
+        const unblock = isFirstLoad ? this.sortedList.blockAnimation() : noop;
+        try {
+            const { result } = await namedPromises({
+                result: super.loadDialogsInner({
+                    offsetIndex,
+                    removePlaceholder: false,
+                    canFinish
+                }),
+                _ignore: this.ensureArchiveDialogHydrated()
+            });
+            await this.scheduleCommunityProjection();
+            (_b = this.placeholder) === null || _b === void 0 ? void 0 : _b.detach(this.sortedList.itemsLength());
+            return Object.assign(Object.assign({}, result), { totalCount: this.sortedList.itemsLength() });
+        }
+        finally {
+            unblock();
+        }
     }
-    ensureArchiveDialogHydrated() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.archiveDialogState)
-                return;
-            const promise = this.archiveDialogState.state.ensureHydrated();
-            if (!promise) {
-                yield this.onHasArchiveDialogChanged(this.archiveDialogState.hasArchiveDialog());
-                return;
-            }
-            const ackedResult = yield promise;
-            if (!ackedResult.cached)
-                return;
-            return ackedResult.result;
-        });
+    async ensureArchiveDialogHydrated() {
+        if (!this.archiveDialogState)
+            return;
+        const promise = this.archiveDialogState.state.ensureHydrated();
+        if (!promise) {
+            await this.onHasArchiveDialogChanged(this.archiveDialogState.hasArchiveDialog());
+            return;
+        }
+        const ackedResult = await promise;
+        if (!ackedResult.cached)
+            return;
+        return ackedResult.result;
     }
     setupCommunityProjection() {
         if (this.communityProjectionDispose) {
@@ -381,99 +365,97 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         };
         this.communityProjectionPromise = this.communityProjectionPromise
             .catch(noop)
-            .then(() => __awaiter(this, void 0, void 0, function* () {
+            .then(async() => {
             if (!canFinish()) {
                 return;
             }
             const unblock = this.sortedList.blockAnimation();
             try {
-                yield this.applyCommunityProjection(this.communityProjectionSnapshot, canFinish);
+                await this.applyCommunityProjection(this.communityProjectionSnapshot, canFinish);
             }
             finally {
                 unblock();
             }
-        }));
+        });
         return this.communityProjectionPromise;
     }
-    applyCommunityProjection(projection, canFinish) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!canFinish()) {
-                return;
-            }
-            const hasCommunityRows = this.filterId === FOLDER_ID_ALL;
-            if (hasCommunityRows) {
-                const projectedCommunityIds = new Set(projection.map(({ communityId }) => communityId));
-                for (const [communityId, row] of this.communityProjectionRows) {
-                    if (projectedCommunityIds.has(communityId)) {
-                        continue;
-                    }
-                    this.sortedList.delete(row, false);
-                    row.destroy();
-                    this.communityProjectionRows.delete(communityId);
-                }
-            }
-            const hiddenPeerIds = new Set();
-            const peerFolderIds = new Map();
-            for (const item of projection) {
-                if (hasCommunityRows) {
-                    let row = this.communityProjectionRows.get(item.communityId);
-                    if (!row) {
-                        row = this.createCommunityProjectionRow(item.communityId);
-                        this.communityProjectionRows.set(item.communityId, row);
-                    }
-                    if (this.sortedList.has(row)) {
-                        yield this.sortedList.update(row, canFinish);
-                    }
-                    else {
-                        yield this.sortedList.add(row, canFinish);
-                    }
-                    if (!canFinish()) {
-                        return;
-                    }
-                }
-                for (const { peerId, folderId, filterIndex } of item.dialogs) {
-                    peerFolderIds.set(peerId, folderId);
-                    const hiddenInFilter = REAL_FOLDERS.has(this.filterId) ?
-                        folderId === this.filterId :
-                        filterIndex !== undefined &&
-                            !this.filterPinnedPeerIds.has(peerId);
-                    if (!hiddenInFilter) {
-                        continue;
-                    }
-                    hiddenPeerIds.add(peerId);
-                    if (this.sortedList.has(peerId)) {
-                        this.sortedList.delete(peerId, false);
-                    }
-                }
-            }
-            for (const peerId of this.projectedPeerIds) {
-                if (hiddenPeerIds.has(peerId)) {
+    async applyCommunityProjection(projection, canFinish) {
+        if (!canFinish()) {
+            return;
+        }
+        const hasCommunityRows = this.filterId === FOLDER_ID_ALL;
+        if (hasCommunityRows) {
+            const projectedCommunityIds = new Set(projection.map(({ communityId }) => communityId));
+            for (const [communityId, row] of this.communityProjectionRows) {
+                if (projectedCommunityIds.has(communityId)) {
                     continue;
                 }
-                const dialog = yield this.managers.appMessagesManager
-                    .getDialogOnly(peerId);
+                this.sortedList.delete(row, false);
+                row.destroy();
+                this.communityProjectionRows.delete(communityId);
+            }
+        }
+        const hiddenPeerIds = new Set();
+        const peerFolderIds = new Map();
+        for (const item of projection) {
+            if (hasCommunityRows) {
+                let row = this.communityProjectionRows.get(item.communityId);
+                if (!row) {
+                    row = this.createCommunityProjectionRow(item.communityId);
+                    this.communityProjectionRows.set(item.communityId, row);
+                }
+                if (this.sortedList.has(row)) {
+                    await this.sortedList.update(row, canFinish);
+                }
+                else {
+                    await this.sortedList.add(row, canFinish);
+                }
                 if (!canFinish()) {
                     return;
                 }
-                if (dialog &&
-                    this.testDialogForFilter(dialog) &&
-                    this.canUpdateDialog(dialog) &&
-                    !this.sortedList.has(peerId)) {
-                    yield this.sortedList.add(peerId, canFinish);
-                    if (!canFinish()) {
-                        return;
-                    }
+            }
+            for (const { peerId, folderId, filterIndex } of item.dialogs) {
+                peerFolderIds.set(peerId, folderId);
+                const hiddenInFilter = REAL_FOLDERS.has(this.filterId) ?
+                    folderId === this.filterId :
+                    filterIndex !== undefined &&
+                        !this.filterPinnedPeerIds.has(peerId);
+                if (!hiddenInFilter) {
+                    continue;
+                }
+                hiddenPeerIds.add(peerId);
+                if (this.sortedList.has(peerId)) {
+                    this.sortedList.delete(peerId, false);
                 }
             }
-            const folderCountDelta = REAL_FOLDERS.has(this.filterId) ?
-                getCommunityProjectionFolderCountDelta(this.projectedPeerFolderIds, peerFolderIds, this.filterId) :
-                0;
-            this.projectedPeerIds = hiddenPeerIds;
-            this.projectedPeerFolderIds = peerFolderIds;
-            // Community rows join the list, their hidden ordinary peers leave it.
-            const communityRowsCount = hasCommunityRows ? projection.length : 0;
-            this.sortedList.setTotalCountOffset(communityRowsCount - hiddenPeerIds.size, folderCountDelta);
-        });
+        }
+        for (const peerId of this.projectedPeerIds) {
+            if (hiddenPeerIds.has(peerId)) {
+                continue;
+            }
+            const dialog = await this.managers.appMessagesManager
+                .getDialogOnly(peerId);
+            if (!canFinish()) {
+                return;
+            }
+            if (dialog &&
+                this.testDialogForFilter(dialog) &&
+                this.canUpdateDialog(dialog) &&
+                !this.sortedList.has(peerId)) {
+                await this.sortedList.add(peerId, canFinish);
+                if (!canFinish()) {
+                    return;
+                }
+            }
+        }
+        const folderCountDelta = REAL_FOLDERS.has(this.filterId) ?
+            getCommunityProjectionFolderCountDelta(this.projectedPeerFolderIds, peerFolderIds, this.filterId) :
+            0;
+        this.projectedPeerIds = hiddenPeerIds;
+        this.projectedPeerFolderIds = peerFolderIds;
+        // Community rows join the list, their hidden ordinary peers leave it.
+        const communityRowsCount = hasCommunityRows ? projection.length : 0;
+        this.sortedList.setTotalCountOffset(communityRowsCount - hiddenPeerIds.size, folderCountDelta);
     }
     createCommunityProjectionRow(communityId) {
         let dialogElement;
@@ -517,20 +499,18 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
     /**
      * Удалит неподходящие чаты из списка, но не добавит их(!)
      */
-    validateListForFilter() {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.sortedList.getAllDialogElementsMap().forEach((_, key) => __awaiter(this, void 0, void 0, function* () {
-                const dialog = yield rootScope.managers.appMessagesManager.getDialogOnly(key);
-                if (!this.testDialogForFilter(dialog)) {
-                    if (REAL_FOLDERS.has(this.filterId) &&
-                        this.getCollapsedCommunityId(dialog.peerId)) {
-                        this.sortedList.delete(dialog.peerId, false);
-                    }
-                    else {
-                        this.deleteDialog(dialog);
-                    }
+    async validateListForFilter() {
+        this.sortedList.getAllDialogElementsMap().forEach(async(_, key) => {
+            const dialog = await rootScope.managers.appMessagesManager.getDialogOnly(key);
+            if (!this.testDialogForFilter(dialog)) {
+                if (REAL_FOLDERS.has(this.filterId) &&
+                    this.getCollapsedCommunityId(dialog.peerId)) {
+                    this.sortedList.delete(dialog.peerId, false);
                 }
-            }));
+                else {
+                    this.deleteDialog(dialog);
+                }
+            }
         });
     }
     updateDialog(dialog) {
@@ -644,17 +624,15 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             return false;
         return super.canUpdateDialog(dialog);
     }
-    onHasArchiveDialogChanged(hasArchiveDialog) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.customPinnedDialog || !this.archiveDialogState)
-                return;
-            if (hasArchiveDialog) {
-                yield this.sortedList.ensurePinned(this.customPinnedDialog);
-            }
-            else {
-                this.sortedList.removePinned(this.customPinnedDialog);
-            }
-        });
+    async onHasArchiveDialogChanged(hasArchiveDialog) {
+        if (!this.customPinnedDialog || !this.archiveDialogState)
+            return;
+        if (hasArchiveDialog) {
+            await this.sortedList.ensurePinned(this.customPinnedDialog);
+        }
+        else {
+            this.sortedList.removePinned(this.customPinnedDialog);
+        }
     }
     clear() {
         ++this.communityProjectionGeneration;
