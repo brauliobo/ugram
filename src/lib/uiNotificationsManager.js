@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import { FontFamily } from '@config/font';
@@ -91,13 +82,13 @@ export class UiNotificationsManager {
                 }));
             }
         };
-        this.onPushConditionsChange = () => __awaiter(this, void 0, void 0, function* () {
+        this.onPushConditionsChange = async() => {
             const needPush = this.settings.push &&
                 webPushApiManager.isAvailable &&
                 Notification.permission === 'granted';
-            let tokenData = yield webPushApiManager.getSubscription();
+            let tokenData = await webPushApiManager.getSubscription();
             if (needPush) {
-                tokenData || (tokenData = yield webPushApiManager.subscribe());
+                tokenData || (tokenData = await webPushApiManager.subscribe());
                 if (tokenData) {
                     apiManagerProxy.pushSingleManager.registerDevice(tokenData);
                 }
@@ -106,10 +97,10 @@ export class UiNotificationsManager {
                 webPushApiManager.unsubscribe();
                 apiManagerProxy.pushSingleManager.unregisterDevice(tokenData);
             }
-        });
-        this.onTitleInterval = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onTitleInterval = async() => {
             const middleware = this.titleMiddlewareHelper.get();
-            const count = yield this.getNotificationsCountForAllAccountsForTitle();
+            const count = await this.getNotificationsCountForAllAccountsForTitle();
             if (!middleware())
                 return;
             const titleChanged = this.titleChanged;
@@ -157,10 +148,10 @@ export class UiNotificationsManager {
               ctx.drawImage(img, 0, 0, canvas.width, canvas.height); */
             this.setFavicon(canvas.toDataURL());
             // });
-        });
-        this.updateLocalSettings = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.updateLocalSettings = async() => {
             webPushApiManager.setSettings(this.settings);
-        });
+        };
         this.clear = (accountNumber) => {
             this.log.warn('clear');
             for (const key in this.notificationsShown) {
@@ -175,50 +166,42 @@ export class UiNotificationsManager {
     get settings() {
         return this.appSettings.notifications;
     }
-    getPendingNotifications() {
-        return __awaiter(this, void 0, void 0, function* () {
-            return (yield commonStateStorage.get('pendingNotifications', false)) || {};
-        });
+    async getPendingNotifications() {
+        return (await commonStateStorage.get('pendingNotifications', false)) || {};
     }
-    getNotificationsCountForAllAccounts() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const pending = yield this.getPendingNotifications();
-            const count = {};
-            for (const key in pending) {
-                const accountNumber = +key;
-                count[accountNumber] = ((_a = pending[accountNumber]) === null || _a === void 0 ? void 0 : _a.length) || 0;
+    async getNotificationsCountForAllAccounts() {
+        var _a;
+        const pending = await this.getPendingNotifications();
+        const count = {};
+        for (const key in pending) {
+            const accountNumber = +key;
+            count[accountNumber] = ((_a = pending[accountNumber]) === null || _a === void 0 ? void 0 : _a.length) || 0;
+        }
+        return count;
+    }
+    async getNotificationsCountForAllAccountsForTitle() {
+        const notificationsCount = await this.getNotificationsCountForAllAccounts();
+        const shouldCount = (accountNumber) => accountNumber === getCurrentAccount() ||
+            (SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !apiManagerProxy.hasTabOpenFor(accountNumber));
+        const count = Object.entries(notificationsCount).reduce((prev, [accountNumber, count]) => prev + (shouldCount(+accountNumber) ? count : 0) || 0, 0);
+        return count;
+    }
+    async modifyPendingNotifications(accountNumber, modify) {
+        // * make it safe to call from multiple tabs
+        await navigator.locks.request('notificationsCount', async() => {
+            const pending = await this.getPendingNotifications();
+            const keys = pending[accountNumber] || [];
+            let newKeys = modify(keys);
+            if (newKeys.length > MAX_PENDING_NOTIFICATIONS) {
+                newKeys = newKeys.slice(newKeys.length - MAX_PENDING_NOTIFICATIONS);
             }
-            return count;
-        });
-    }
-    getNotificationsCountForAllAccountsForTitle() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const notificationsCount = yield this.getNotificationsCountForAllAccounts();
-            const shouldCount = (accountNumber) => accountNumber === getCurrentAccount() ||
-                (SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !apiManagerProxy.hasTabOpenFor(accountNumber));
-            const count = Object.entries(notificationsCount).reduce((prev, [accountNumber, count]) => prev + (shouldCount(+accountNumber) ? count : 0) || 0, 0);
-            return count;
-        });
-    }
-    modifyPendingNotifications(accountNumber, modify) {
-        return __awaiter(this, void 0, void 0, function* () {
-            // * make it safe to call from multiple tabs
-            yield navigator.locks.request('notificationsCount', () => __awaiter(this, void 0, void 0, function* () {
-                const pending = yield this.getPendingNotifications();
-                const keys = pending[accountNumber] || [];
-                let newKeys = modify(keys);
-                if (newKeys.length > MAX_PENDING_NOTIFICATIONS) {
-                    newKeys = newKeys.slice(newKeys.length - MAX_PENDING_NOTIFICATIONS);
-                }
-                if (newKeys.length === keys.length && newKeys.every((key, idx) => key === keys[idx])) {
-                    return;
-                }
-                yield commonStateStorage.set({
-                    pendingNotifications: Object.assign(Object.assign({}, pending), { [accountNumber]: newKeys })
-                });
-                rootScope.dispatchEvent('notification_count_update');
-            }));
+            if (newKeys.length === keys.length && newKeys.every((key, idx) => key === keys[idx])) {
+                return;
+            }
+            await commonStateStorage.set({
+                pendingNotifications: Object.assign(Object.assign({}, pending), { [accountNumber]: newKeys })
+            });
+            rootScope.dispatchEvent('notification_count_update');
         });
     }
     addPendingNotification(key, accountNumber) {
@@ -311,11 +294,11 @@ export class UiNotificationsManager {
             // unregisterTopMsgs()
             this.topMessagesDeferred.resolve();
         }, { once: true });
-        webPushApiManager.addEventListener('push_notification_click', (notificationData) => __awaiter(this, void 0, void 0, function* () {
+        webPushApiManager.addEventListener('push_notification_click', async(notificationData) => {
             var _a;
             if (notificationData.p) { // * decrypt push notification
-                notificationData = yield apiManagerProxy.pushSingleManager.decryptPush(notificationData.p, notificationData.keyIdBase64);
-                notificationData = yield apiManagerProxy.serviceMessagePort.invoke('fillPushObject', notificationData);
+                notificationData = await apiManagerProxy.pushSingleManager.decryptPush(notificationData.p, notificationData.keyIdBase64);
+                notificationData = await apiManagerProxy.serviceMessagePort.invoke('fillPushObject', notificationData);
             }
             if (notificationData.action === 'push_settings') {
                 /* this.topMessagesDeferred.then(() => {
@@ -341,309 +324,295 @@ export class UiNotificationsManager {
             if (!peerId && !isStoryReaction) {
                 return;
             }
-            this.topMessagesDeferred.then(() => __awaiter(this, void 0, void 0, function* () {
+            this.topMessagesDeferred.then(async() => {
                 const managers = rootScope.managers;
                 if (isStoryReaction) {
                     // * the server sends the story id as msg_id, our own notification as story_id
                     const storyId = +((custom === null || custom === void 0 ? void 0 : custom.story_id) || (custom === null || custom === void 0 ? void 0 : custom.msg_id)) || undefined;
-                    const self = yield managers.appUsersManager.getSelf();
+                    const self = await managers.appUsersManager.getSelf();
                     appImManager.openStoriesForPeer(self.id.toPeerId(), storyId);
                     return;
                 }
                 const chatId = peerId.isAnyChat() ? peerId.toChatId() : undefined;
                 let channelId;
                 if (chatId) {
-                    if (!(yield managers.appChatsManager.hasChat(chatId))) {
+                    if (!(await managers.appChatsManager.hasChat(chatId))) {
                         return;
                     }
-                    channelId = (yield managers.appChatsManager.isChannel(chatId)) ? chatId : undefined;
+                    channelId = (await managers.appChatsManager.isChannel(chatId)) ? chatId : undefined;
                 }
-                if (!chatId && !(yield managers.appUsersManager.hasUser(peerId.toUserId()))) {
+                if (!chatId && !(await managers.appUsersManager.hasUser(peerId.toUserId()))) {
                     return;
                 }
                 if (custom.story_id) {
                     appImManager.openStoriesForPeer(peerId);
                     return;
                 }
-                const lastMsgId = yield managers.appMessagesIdsManager.generateMessageId(+custom.msg_id, channelId);
+                const lastMsgId = await managers.appMessagesIdsManager.generateMessageId(+custom.msg_id, channelId);
                 appImManager.setInnerPeer({
                     peerId,
                     lastMsgId
                 });
-            }));
-        }));
-    }
-    buildNotificationQueue(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.notificationsQueue.push({
-                load: () => this.buildNotification(options)
             });
         });
     }
-    buildNotification(payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if ('story' in payload) {
-                return this.buildStoryNotification(payload);
-            }
-            if ('storyReaction' in payload) {
-                return this.buildStoryReactionNotification(payload);
-            }
-            const { fwdCount, peerReaction, peerTypeNotifySettings, isOtherTabActive, accountNumber } = payload;
-            let { message } = payload;
-            const peerId = message.peerId;
-            const isAnyChat = peerId.isAnyChat();
-            const notification = {};
-            const account = this.accounts.get(accountNumber);
-            const [peerString, isForum = false] = yield Promise.all([
-                account.managers.appPeersManager.getPeerString(peerId),
-                isAnyChat && account.managers.appPeersManager.isForum(peerId)
-            ]);
-            let notificationMessage;
-            let wrappedMessage = false;
-            const isLocked = PasscodeLockScreenController.getIsLocked();
-            if (peerTypeNotifySettings.show_previews && !isLocked) {
-                if (message._ === 'message' && message.fwd_from && fwdCount > 1) {
-                    notificationMessage = I18n.format('Notifications.Forwarded', true, [fwdCount]);
-                }
-                else {
-                    notificationMessage = yield wrapMessageForReply({ message, plain: true, managers: account.managers });
-                    const emoticon = yield this.getReactionEmoticon(account.managers, peerReaction === null || peerReaction === void 0 ? void 0 : peerReaction.reaction);
-                    if (emoticon) {
-                        const langPackKey = /* isAnyChat ? 'Notification.Group.Reacted' :  */ 'Notification.Contact.Reacted';
-                        const args = [
-                            fixEmoji(emoticon), // can be plain heart
-                            notificationMessage
-                        ];
-                        /* if(isAnyChat) {
-                          args.unshift(appPeersManager.getPeerTitle(message.fromId, true));
-                        } */
-                        notificationMessage = I18n.format(langPackKey, true, args);
-                    }
-                    else {
-                        wrappedMessage = true;
-                    }
-                }
+    async buildNotificationQueue(options) {
+        this.notificationsQueue.push({
+            load: () => this.buildNotification(options)
+        });
+    }
+    async buildNotification(payload) {
+        if ('story' in payload) {
+            return this.buildStoryNotification(payload);
+        }
+        if ('storyReaction' in payload) {
+            return this.buildStoryReactionNotification(payload);
+        }
+        const { fwdCount, peerReaction, peerTypeNotifySettings, isOtherTabActive, accountNumber } = payload;
+        let { message } = payload;
+        const peerId = message.peerId;
+        const isAnyChat = peerId.isAnyChat();
+        const notification = {};
+        const account = this.accounts.get(accountNumber);
+        const [peerString, isForum = false] = await Promise.all([
+            account.managers.appPeersManager.getPeerString(peerId),
+            isAnyChat && account.managers.appPeersManager.isForum(peerId)
+        ]);
+        let notificationMessage;
+        let wrappedMessage = false;
+        const isLocked = PasscodeLockScreenController.getIsLocked();
+        if (peerTypeNotifySettings.show_previews && !isLocked) {
+            if (message._ === 'message' && message.fwd_from && fwdCount > 1) {
+                notificationMessage = I18n.format('Notifications.Forwarded', true, [fwdCount]);
             }
             else {
-                notificationMessage = I18n.format('Notifications.New', true);
-            }
-            if (peerReaction) {
-                notification.noIncrement = true;
-            }
-            const peerTitleOptions /* : Partial<Parameters<typeof getPeerTitle>[0]> */ = {
-                plainText: true,
-                managers: account.managers
-            };
-            const threadId = isForum ? getMessageThreadId(message, { isForum }) : undefined;
-            const notificationFromPeerId = peerReaction ? getPeerId(peerReaction.peer_id) : message.fromId;
-            const peerTitle = notification.title = yield getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId, threadId: threadId, managers: account.managers, useManagers: true }));
-            if (isForum) {
-                const peerTitle = yield getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId }));
-                notification.title += ` (${peerTitle})`;
-                if (wrappedMessage && notificationFromPeerId !== message.peerId) {
-                    notificationMessage = (yield getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId: notificationFromPeerId, managers: account.managers, useManagers: true }))) +
-                        ': ' + notificationMessage;
-                }
-            }
-            else if (isAnyChat && notificationFromPeerId !== message.peerId) {
-                notification.title = (yield getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId: notificationFromPeerId, managers: account.managers, useManagers: true }))) +
-                    ' @ ' +
-                    notification.title;
-            }
-            const isDifferentAccount = accountNumber !== getCurrentAccount();
-            notification.onclick = () => {
-                if (isDifferentAccount) {
-                    const url = createAppURLForAccount(accountNumber, {
-                        p: '' + peerId,
-                        message: '' + (message.mid || ''),
-                        thread: '' + (threadId || '')
-                    });
-                    window.open(url, '_blank');
+                notificationMessage = await wrapMessageForReply({ message, plain: true, managers: account.managers });
+                const emoticon = await this.getReactionEmoticon(account.managers, peerReaction === null || peerReaction === void 0 ? void 0 : peerReaction.reaction);
+                if (emoticon) {
+                    const langPackKey = /* isAnyChat ? 'Notification.Group.Reacted' :  */ 'Notification.Contact.Reacted';
+                    const args = [
+                        fixEmoji(emoticon), // can be plain heart
+                        notificationMessage
+                    ];
+                    /* if(isAnyChat) {
+                      args.unshift(appPeersManager.getPeerTitle(message.fromId, true));
+                    } */
+                    notificationMessage = I18n.format(langPackKey, true, args);
                 }
                 else {
-                    appImManager.setInnerPeer({ peerId, lastMsgId: message.mid, threadId });
+                    wrappedMessage = true;
                 }
-            };
-            notification.message = notificationMessage;
-            notification.key = `msg_${accountNumber}_${message.peerId}_${message.mid}`;
-            if (!peerReaction) { // ! WARNING, message can be already read
-                message = yield account.managers.appMessagesManager.getMessageByPeer(message.peerId, message.mid);
-                if (!message || !message.pFlags.unread)
-                    return;
             }
-            const result = yield this.finishNotification({
-                notification,
-                account,
-                accountNumber,
-                isDifferentAccount,
-                isOtherTabActive,
-                peerId,
-                peerString,
-                peerTitle,
-                hideContent: isLocked,
-                custom: {
-                    msg_id: '' + message.mid,
-                    peerId: '' + peerId
+        }
+        else {
+            notificationMessage = I18n.format('Notifications.New', true);
+        }
+        if (peerReaction) {
+            notification.noIncrement = true;
+        }
+        const peerTitleOptions /* : Partial<Parameters<typeof getPeerTitle>[0]> */ = {
+            plainText: true,
+            managers: account.managers
+        };
+        const threadId = isForum ? getMessageThreadId(message, { isForum }) : undefined;
+        const notificationFromPeerId = peerReaction ? getPeerId(peerReaction.peer_id) : message.fromId;
+        const peerTitle = notification.title = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId, threadId: threadId, managers: account.managers, useManagers: true }));
+        if (isForum) {
+            const peerTitle = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId }));
+            notification.title += ` (${peerTitle})`;
+            if (wrappedMessage && notificationFromPeerId !== message.peerId) {
+                notificationMessage = (await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId: notificationFromPeerId, managers: account.managers, useManagers: true }))) +
+                    ': ' + notificationMessage;
+            }
+        }
+        else if (isAnyChat && notificationFromPeerId !== message.peerId) {
+            notification.title = (await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId: notificationFromPeerId, managers: account.managers, useManagers: true }))) +
+                ' @ ' +
+                notification.title;
+        }
+        const isDifferentAccount = accountNumber !== getCurrentAccount();
+        notification.onclick = () => {
+            if (isDifferentAccount) {
+                const url = createAppURLForAccount(accountNumber, {
+                    p: '' + peerId,
+                    message: '' + (message.mid || ''),
+                    thread: '' + (threadId || '')
+                });
+                window.open(url, '_blank');
+            }
+            else {
+                appImManager.setInnerPeer({ peerId, lastMsgId: message.mid, threadId });
+            }
+        };
+        notification.message = notificationMessage;
+        notification.key = `msg_${accountNumber}_${message.peerId}_${message.mid}`;
+        if (!peerReaction) { // ! WARNING, message can be already read
+            message = await account.managers.appMessagesManager.getMessageByPeer(message.peerId, message.mid);
+            if (!message || !message.pFlags.unread)
+                return;
+        }
+        const result = await this.finishNotification({
+            notification,
+            account,
+            accountNumber,
+            isDifferentAccount,
+            isOtherTabActive,
+            peerId,
+            peerString,
+            peerTitle,
+            hideContent: isLocked,
+            custom: {
+                msg_id: '' + message.mid,
+                peerId: '' + peerId
+            }
+        });
+        if (result && (await apiManagerProxy.pushSingleManager.isRegistered())) {
+            webPushApiManager.ignorePushByMid(peerId, message.mid);
+        }
+    }
+    async buildStoryNotification({ story: { peerId, storyId }, accountNumber, isOtherTabActive }) {
+        const account = this.accounts.get(accountNumber);
+        if (!account) {
+            return;
+        }
+        const { peerString, peerTitle } = await this.getNotificationPeer(account, peerId);
+        const isDifferentAccount = accountNumber !== getCurrentAccount();
+        return this.finishNotification({
+            notification: {
+                title: peerTitle,
+                message: I18n.format('Story.Notification', true),
+                key: `story_${accountNumber}_${peerId}_${storyId}`,
+                // * stories shouldn't play the notification sound nor bump the tab-title counter
+                noIncrement: true,
+                onclick: () => {
+                    if (isDifferentAccount) {
+                        const url = createAppURLForAccount(accountNumber, { p: '' + peerId, story: '1' });
+                        window.open(url, '_blank');
+                    }
+                    else {
+                        appImManager.openStoriesForPeer(peerId);
+                    }
                 }
-            });
-            if (result && (yield apiManagerProxy.pushSingleManager.isRegistered())) {
-                webPushApiManager.ignorePushByMid(peerId, message.mid);
+            },
+            account,
+            accountNumber,
+            isDifferentAccount,
+            isOtherTabActive,
+            peerId,
+            peerString,
+            peerTitle,
+            hideContent: PasscodeLockScreenController.getIsLocked(),
+            custom: {
+                msg_id: '0',
+                story_id: '' + storyId,
+                peerId: '' + peerId
             }
         });
     }
-    buildStoryNotification(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ story: { peerId, storyId }, accountNumber, isOtherTabActive }) {
-            const account = this.accounts.get(accountNumber);
-            if (!account) {
-                return;
-            }
-            const { peerString, peerTitle } = yield this.getNotificationPeer(account, peerId);
-            const isDifferentAccount = accountNumber !== getCurrentAccount();
-            return this.finishNotification({
-                notification: {
-                    title: peerTitle,
-                    message: I18n.format('Story.Notification', true),
-                    key: `story_${accountNumber}_${peerId}_${storyId}`,
-                    // * stories shouldn't play the notification sound nor bump the tab-title counter
-                    noIncrement: true,
-                    onclick: () => {
-                        if (isDifferentAccount) {
-                            const url = createAppURLForAccount(accountNumber, { p: '' + peerId, story: '1' });
-                            window.open(url, '_blank');
-                        }
-                        else {
-                            appImManager.openStoriesForPeer(peerId);
-                        }
+    async buildStoryReactionNotification({ storyReaction: { peerId, storyId, reaction, showPreview }, accountNumber, isOtherTabActive }) {
+        const account = this.accounts.get(accountNumber);
+        if (!account) {
+            return;
+        }
+        const [{ peerString, peerTitle }, emoticon, self] = await Promise.all([
+            this.getNotificationPeer(account, peerId),
+            this.getReactionEmoticon(account.managers, reaction),
+            account.managers.appUsersManager.getSelf()
+        ]);
+        // * without a preview the notification must not tell who reacted with what
+        const hideContent = !showPreview || !emoticon || PasscodeLockScreenController.getIsLocked();
+        const selfPeerId = self.id.toPeerId();
+        const isDifferentAccount = accountNumber !== getCurrentAccount();
+        return this.finishNotification({
+            notification: {
+                title: hideContent ? I18n.format('Story.Notification.ReactedHiddenSender', true) : peerTitle,
+                message: hideContent ?
+                    I18n.format('Story.Notification.ReactedHidden', true) :
+                    I18n.format('Story.Notification.Reacted', true, [fixEmoji(emoticon)]),
+                key: `storyReaction_${accountNumber}_${peerId}_${storyId}`,
+                // * reactions shouldn't play the notification sound nor bump the tab-title counter
+                noIncrement: true,
+                // * open our own story that was reacted to, as the mobile clients do
+                onclick: () => {
+                    if (isDifferentAccount) {
+                        const url = createAppURLForAccount(accountNumber, {
+                            p: '' + selfPeerId,
+                            story: '1',
+                            story_id: '' + storyId
+                        });
+                        window.open(url, '_blank');
                     }
-                },
-                account,
-                accountNumber,
-                isDifferentAccount,
-                isOtherTabActive,
-                peerId,
-                peerString,
-                peerTitle,
-                hideContent: PasscodeLockScreenController.getIsLocked(),
-                custom: {
-                    msg_id: '0',
-                    story_id: '' + storyId,
-                    peerId: '' + peerId
-                }
-            });
-        });
-    }
-    buildStoryReactionNotification(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ storyReaction: { peerId, storyId, reaction, showPreview }, accountNumber, isOtherTabActive }) {
-            const account = this.accounts.get(accountNumber);
-            if (!account) {
-                return;
-            }
-            const [{ peerString, peerTitle }, emoticon, self] = yield Promise.all([
-                this.getNotificationPeer(account, peerId),
-                this.getReactionEmoticon(account.managers, reaction),
-                account.managers.appUsersManager.getSelf()
-            ]);
-            // * without a preview the notification must not tell who reacted with what
-            const hideContent = !showPreview || !emoticon || PasscodeLockScreenController.getIsLocked();
-            const selfPeerId = self.id.toPeerId();
-            const isDifferentAccount = accountNumber !== getCurrentAccount();
-            return this.finishNotification({
-                notification: {
-                    title: hideContent ? I18n.format('Story.Notification.ReactedHiddenSender', true) : peerTitle,
-                    message: hideContent ?
-                        I18n.format('Story.Notification.ReactedHidden', true) :
-                        I18n.format('Story.Notification.Reacted', true, [fixEmoji(emoticon)]),
-                    key: `storyReaction_${accountNumber}_${peerId}_${storyId}`,
-                    // * reactions shouldn't play the notification sound nor bump the tab-title counter
-                    noIncrement: true,
-                    // * open our own story that was reacted to, as the mobile clients do
-                    onclick: () => {
-                        if (isDifferentAccount) {
-                            const url = createAppURLForAccount(accountNumber, {
-                                p: '' + selfPeerId,
-                                story: '1',
-                                story_id: '' + storyId
-                            });
-                            window.open(url, '_blank');
-                        }
-                        else {
-                            appImManager.openStoriesForPeer(selfPeerId, storyId);
-                        }
+                    else {
+                        appImManager.openStoriesForPeer(selfPeerId, storyId);
                     }
-                },
-                account,
-                accountNumber,
-                isDifferentAccount,
-                isOtherTabActive,
-                peerId,
-                peerString,
-                peerTitle,
-                hideContent,
-                self,
-                locKey: STORY_REACTION_LOC_KEY,
-                custom: {
-                    msg_id: '0',
-                    story_id: '' + storyId,
-                    peerId: '' + selfPeerId
                 }
-            });
+            },
+            account,
+            accountNumber,
+            isDifferentAccount,
+            isOtherTabActive,
+            peerId,
+            peerString,
+            peerTitle,
+            hideContent,
+            self,
+            locKey: STORY_REACTION_LOC_KEY,
+            custom: {
+                msg_id: '0',
+                story_id: '' + storyId,
+                peerId: '' + selfPeerId
+            }
         });
     }
     // * the peer a notification is attributed to: its title is (part of) the notification
     // * title, its avatar is the image and its string is the tag notifications collapse by
-    getNotificationPeer(account, peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const [peerString, peerTitle] = yield Promise.all([
-                account.managers.appPeersManager.getPeerString(peerId),
-                getPeerTitle({ peerId, plainText: true, managers: account.managers, useManagers: true })
-            ]);
-            return { peerString, peerTitle };
-        });
+    async getNotificationPeer(account, peerId) {
+        const [peerString, peerTitle] = await Promise.all([
+            account.managers.appPeersManager.getPeerString(peerId),
+            getPeerTitle({ peerId, plainText: true, managers: account.managers, useManagers: true })
+        ]);
+        return { peerString, peerTitle };
     }
     /**
      * Shared tail of every builder: the other-account title suffix, the peer's avatar, the
      * passcode-lock override and the push payload boilerplate.
      */
-    finishNotification(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ notification, account, accountNumber, isDifferentAccount, isOtherTabActive, peerId, peerString, peerTitle, hideContent, self, custom, locKey }) {
-            const hasMoreThanOneAccount = (yield AccountController.getTotalAccounts()) > 1;
-            if ((hasMoreThanOneAccount && isOtherTabActive) || isDifferentAccount) {
-                // ' ➜ '
-                notification.title += ' ➜ ' + wrapUserName(self !== null && self !== void 0 ? self : yield account.managers.appUsersManager.getSelf());
-            }
-            notification.title = wrapPlainText(notification.title);
-            notification.tag = peerString;
-            notification.silent = true; // message.pFlags.silent || false;
-            if (!hideContent) {
-                notification.image = yield createNotificationImage(account.managers, peerId, peerTitle);
-            }
-            if (PasscodeLockScreenController.getIsLocked()) {
-                notification.title = I18n.format('PasscodeLock.NotificationTitle', true);
-                notification.message = I18n.format('PasscodeLock.NotificationDescription', true);
-            }
-            return this.notify(notification, {
-                custom,
-                // * only routing matters here: the service-worker fallback reads it back on click
-                loc_key: locKey || '',
-                description: '',
-                loc_args: [],
-                mute: '',
-                random_id: 0,
-                title: '',
-                accountNumber
-            });
+    async finishNotification({ notification, account, accountNumber, isDifferentAccount, isOtherTabActive, peerId, peerString, peerTitle, hideContent, self, custom, locKey }) {
+        const hasMoreThanOneAccount = (await AccountController.getTotalAccounts()) > 1;
+        if ((hasMoreThanOneAccount && isOtherTabActive) || isDifferentAccount) {
+            // ' ➜ '
+            notification.title += ' ➜ ' + wrapUserName(self !== null && self !== void 0 ? self : await account.managers.appUsersManager.getSelf());
+        }
+        notification.title = wrapPlainText(notification.title);
+        notification.tag = peerString;
+        notification.silent = true; // message.pFlags.silent || false;
+        if (!hideContent) {
+            notification.image = await createNotificationImage(account.managers, peerId, peerTitle);
+        }
+        if (PasscodeLockScreenController.getIsLocked()) {
+            notification.title = I18n.format('PasscodeLock.NotificationTitle', true);
+            notification.message = I18n.format('PasscodeLock.NotificationDescription', true);
+        }
+        return this.notify(notification, {
+            custom,
+            // * only routing matters here: the service-worker fallback reads it back on click
+            loc_key: locKey || '',
+            description: '',
+            loc_args: [],
+            mute: '',
+            random_id: 0,
+            title: '',
+            accountNumber
         });
     }
-    getReactionEmoticon(managers, reaction) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionEmoji') {
-                return reaction.emoticon;
-            }
-            if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionCustomEmoji') {
-                const doc = yield managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
-                return doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw;
-            }
-        });
+    async getReactionEmoticon(managers, reaction) {
+        if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionEmoji') {
+            return reaction.emoticon;
+        }
+        if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionCustomEmoji') {
+            const doc = await managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
+            return doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw;
+        }
     }
     constructAndStartNotificationManagerFor(accountNumber) {
         if (this.accounts.has(accountNumber)) {
@@ -705,19 +674,17 @@ export class UiNotificationsManager {
         }
         catch (e) { }
     }
-    start() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.stopped) {
-                return;
-            }
-            this.stopped = false;
-            const totalAccounts = yield AccountController.getTotalAccounts();
-            for (let i = 1; i <= totalAccounts; i++) {
-                const accountNumber = i;
-                this.constructAndStartNotificationManagerFor(accountNumber);
-            }
-            this.clearPendingNotifications(getCurrentAccount());
-        });
+    async start() {
+        if (!this.stopped) {
+            return;
+        }
+        this.stopped = false;
+        const totalAccounts = await AccountController.getTotalAccounts();
+        for (let i = 1; i <= totalAccounts; i++) {
+            const accountNumber = i;
+            this.constructAndStartNotificationManagerFor(accountNumber);
+        }
+        this.clearPendingNotifications(getCurrentAccount());
     }
     resetTitle(isBlink) {
         if (!this.titleChanged) {
@@ -727,22 +694,20 @@ export class UiNotificationsManager {
         document.title = this.titleBackup;
         this.setFavicon();
     }
-    toggleToggler() {
-        return __awaiter(this, arguments, void 0, function* (enable = idleController.isIdle) {
-            if (IS_MOBILE)
-                return;
-            this.titleMiddlewareHelper.clean();
-            const middleware = this.titleMiddlewareHelper.get();
-            if (!enable) {
-                this.resetTitle();
-            }
-            else {
-                const titleInterval = yield apiManagerProxy.setInterval(this.onTitleInterval, 1000);
-                middleware.onClean(() => {
-                    apiManagerProxy.clearInterval(titleInterval);
-                });
-            }
-        });
+    async toggleToggler(enable = idleController.isIdle) {
+        if (IS_MOBILE)
+            return;
+        this.titleMiddlewareHelper.clean();
+        const middleware = this.titleMiddlewareHelper.get();
+        if (!enable) {
+            this.resetTitle();
+        }
+        else {
+            const titleInterval = await apiManagerProxy.setInterval(this.onTitleInterval, 1000);
+            middleware.onClean(() => {
+                apiManagerProxy.clearInterval(titleInterval);
+            });
+        }
     }
     setFavicon(href) {
         if (this.prevFavicon === href) {
@@ -757,104 +722,102 @@ export class UiNotificationsManager {
             element.replaceWith(arr[idx] = link);
         });
     }
-    notify(data, pushData) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            this.log('notify', data, idleController.isIdle, this.notificationsUiSupport, this.stopped);
-            if (this.stopped) {
+    async notify(data, pushData) {
+        var _a, _b;
+        this.log('notify', data, idleController.isIdle, this.notificationsUiSupport, this.stopped);
+        if (this.stopped) {
+            return;
+        }
+        if (((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.filters.enabled) && matchesShadowHide(appSettings.ugram.filters.rules, data.message || '')) {
+            return;
+        }
+        data.image || (data.image = NOTIFICATION_ICON_PATH);
+        const idx = ++this.notificationIndex;
+        const key = data.key || 'k' + idx;
+        this.notificationsShown[key] = true;
+        if (!data.noIncrement) {
+            this.addPendingNotification(key, pushData.accountNumber);
+        }
+        this.toggleToggler();
+        const now = tsNow();
+        if (this.settings.volume > 0 && this.settings.sound && !data.noIncrement) {
+            this.testSound(this.settings.volume);
+            this.soundsPlayed[data.tag] = now;
+        }
+        if (!this.notificationsUiSupport ||
+            'Notification' in window && Notification.permission !== 'granted') {
+            return;
+        }
+        if (!this.settings.desktop) {
+            if (this.vibrateSupport && !this.settings.novibrate) {
+                navigator.vibrate([200, 100, 200]);
                 return;
             }
-            if (((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.filters.enabled) && matchesShadowHide(appSettings.ugram.filters.rules, data.message || '')) {
-                return;
-            }
-            data.image || (data.image = NOTIFICATION_ICON_PATH);
-            const idx = ++this.notificationIndex;
-            const key = data.key || 'k' + idx;
-            this.notificationsShown[key] = true;
-            if (!data.noIncrement) {
-                this.addPendingNotification(key, pushData.accountNumber);
-            }
-            this.toggleToggler();
-            const now = tsNow();
-            if (this.settings.volume > 0 && this.settings.sound && !data.noIncrement) {
-                this.testSound(this.settings.volume);
-                this.soundsPlayed[data.tag] = now;
-            }
-            if (!this.notificationsUiSupport ||
-                'Notification' in window && Notification.permission !== 'granted') {
-                return;
-            }
-            if (!this.settings.desktop) {
-                if (this.vibrateSupport && !this.settings.novibrate) {
-                    navigator.vibrate([200, 100, 200]);
-                    return;
-                }
-                return;
-            }
-            if (!('Notification' in window)) {
-                return;
-            }
-            let notification;
-            const notificationOptions = {
-                badge: NOTIFICATION_BADGE_PATH,
-                icon: data.image || '',
-                body: data.message || '',
-                tag: data.tag || '',
-                silent: data.silent || false,
-                data: pushData
-            };
-            try {
-                if (data.tag) {
-                    for (const key in this.notificationsShown) {
-                        const notification = this.notificationsShown[key];
-                        if (typeof (notification) !== 'boolean' && notification.tag === data.tag) {
-                            notification.hidden = true;
-                        }
+            return;
+        }
+        if (!('Notification' in window)) {
+            return;
+        }
+        let notification;
+        const notificationOptions = {
+            badge: NOTIFICATION_BADGE_PATH,
+            icon: data.image || '',
+            body: data.message || '',
+            tag: data.tag || '',
+            silent: data.silent || false,
+            data: pushData
+        };
+        try {
+            if (data.tag) {
+                for (const key in this.notificationsShown) {
+                    const notification = this.notificationsShown[key];
+                    if (typeof (notification) !== 'boolean' && notification.tag === data.tag) {
+                        notification.hidden = true;
                     }
                 }
-                // throw new Error('test');
-                notification = new Notification(data.title, notificationOptions);
             }
-            catch (e) {
-                try {
-                    const registration = yield navigator.serviceWorker.ready;
-                    yield registration.showNotification(data.title, notificationOptions);
-                    const notifications = yield registration.getNotifications({ tag: notificationOptions.tag });
-                    notification = notifications[notifications.length - 1];
-                }
-                catch (err) {
-                    this.log.error('creating push error', err, data, notificationOptions);
-                }
-                if (!notification) {
-                    this.notificationsUiSupport = false;
-                    webPushApiManager.setLocalNotificationsDisabled();
-                    return;
-                }
+            // throw new Error('test');
+            notification = new Notification(data.title, notificationOptions);
+        }
+        catch (e) {
+            try {
+                const registration = await navigator.serviceWorker.ready;
+                await registration.showNotification(data.title, notificationOptions);
+                const notifications = await registration.getNotifications({ tag: notificationOptions.tag });
+                notification = notifications[notifications.length - 1];
             }
-            notification.onclick = () => {
-                var _a;
-                this.log('notification onclick');
-                notification.close();
-                appNavigationController.focus();
+            catch (err) {
+                this.log.error('creating push error', err, data, notificationOptions);
+            }
+            if (!notification) {
+                this.notificationsUiSupport = false;
+                webPushApiManager.setLocalNotificationsDisabled();
+                return;
+            }
+        }
+        notification.onclick = () => {
+            var _a;
+            this.log('notification onclick');
+            notification.close();
+            appNavigationController.focus();
+            this.clear(pushData.accountNumber);
+            (_a = data.onclick) === null || _a === void 0 ? void 0 : _a.call(data);
+        };
+        notification.onclose = () => {
+            this.log('notification onclose');
+            if (!notification.hidden) {
+                delete this.notificationsShown[key];
                 this.clear(pushData.accountNumber);
-                (_a = data.onclick) === null || _a === void 0 ? void 0 : _a.call(data);
-            };
-            notification.onclose = () => {
-                this.log('notification onclose');
-                if (!notification.hidden) {
-                    delete this.notificationsShown[key];
-                    this.clear(pushData.accountNumber);
-                }
-            };
-            (_b = notification.show) === null || _b === void 0 ? void 0 : _b.call(notification);
-            this.notificationsShown[key] = notification;
-            if (!IS_MOBILE) {
-                setTimeout(() => {
-                    this.hide(key);
-                }, 8000);
             }
-            return true;
-        });
+        };
+        (_b = notification.show) === null || _b === void 0 ? void 0 : _b.call(notification);
+        this.notificationsShown[key] = notification;
+        if (!IS_MOBILE) {
+            setTimeout(() => {
+                this.hide(key);
+            }, 8000);
+        }
+        return true;
     }
     getLocalSettings() {
         return this.settings;
@@ -875,16 +838,14 @@ export class UiNotificationsManager {
     testSound(volume) {
         this.audioAssetPlayer.playWithThrottle({ name: 'notification', volume }, 1000);
     }
-    cancel(key) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const notification = this.notificationsShown[key];
-            this.log('cancel', key, notification);
-            if (notification) {
-                this.closeNotification(notification);
-                delete this.notificationsShown[key];
-            }
-            this.queueNotificationCancel(key);
-        });
+    async cancel(key) {
+        const notification = this.notificationsShown[key];
+        this.log('cancel', key, notification);
+        if (notification) {
+            this.closeNotification(notification);
+            delete this.notificationsShown[key];
+        }
+        this.queueNotificationCancel(key);
     }
     closeNotification(notification) {
         try {

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import AppStorage from '@lib/storage';
 import { getDatabaseState } from '@config/databases/state';
 import assumeType from '@helpers/assumeType';
@@ -59,11 +50,11 @@ export class AppStickersManager extends AppManager {
             var _a;
             setTimeout(() => {
                 this.getAnimatedEmojiStickerSet();
-                Promise.resolve(this.getLocalStickerSet(STICKERS_LOCAL_IDS.GENERIC_ANIMATIONS)).then((messagesStickerSet) => __awaiter(this, void 0, void 0, function* () {
+                Promise.resolve(this.getLocalStickerSet(STICKERS_LOCAL_IDS.GENERIC_ANIMATIONS)).then(async(messagesStickerSet) => {
                     for (const doc of (messagesStickerSet === null || messagesStickerSet === void 0 ? void 0 : messagesStickerSet.documents) || []) {
-                        yield this.apiFileManager.downloadMedia({ media: doc });
+                        await this.apiFileManager.downloadMedia({ media: doc });
                     }
-                }));
+                });
                 // this.getFavedStickersStickers();
             }, 1000);
             if (!this.getGreetingStickersPromise) {
@@ -106,13 +97,11 @@ export class AppStickersManager extends AppManager {
             // }
         });
     }
-    onStickersUpdated(type, overwrite) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const stickers = yield (type === 'faved' ? this.getFavedStickersStickers(overwrite) : this.getRecentStickersStickers(overwrite));
-            this.rootScope.dispatchEvent('stickers_updated', {
-                type,
-                stickers
-            });
+    async onStickersUpdated(type, overwrite) {
+        const stickers = await (type === 'faved' ? this.getFavedStickersStickers(overwrite) : this.getRecentStickersStickers(overwrite));
+        this.rootScope.dispatchEvent('stickers_updated', {
+            type,
+            stickers
         });
     }
     getGreetingSticker(justPreload = false) {
@@ -172,9 +161,9 @@ export class AppStickersManager extends AppManager {
                 return cachedSet;
             }
         }
-        const promise = this.getStickerSetPromises[cacheKey] = new Promise((resolve) => __awaiter(this, void 0, void 0, function* () {
+        const promise = this.getStickerSetPromises[cacheKey] = new Promise(async(resolve) => {
             if (!params.overwrite) {
-                const cachedSet = yield this.storage.get(cacheKey);
+                const cachedSet = await this.storage.get(cacheKey);
                 if (this.canUseStickerSetCache(cachedSet, params.useCache)) {
                     delete cachedSet.documents.saved;
                     this.saveStickerSetLocal(cachedSet);
@@ -186,7 +175,7 @@ export class AppStickersManager extends AppManager {
                 }
             }
             try {
-                const stickerSet = yield this.apiManager.invokeApi('messages.getStickerSet', {
+                const stickerSet = await this.apiManager.invokeApi('messages.getStickerSet', {
                     stickerset: set,
                     hash: 0
                 });
@@ -199,7 +188,7 @@ export class AppStickersManager extends AppManager {
             if (this.getStickerSetPromises[cacheKey] === promise) {
                 delete this.getStickerSetPromises[cacheKey];
             }
-        }));
+        });
         return promise;
     }
     getLocalStickerSet(id) {
@@ -260,20 +249,18 @@ export class AppStickersManager extends AppManager {
         });
         return promise;
     }
-    getRecentStickers(overwrite) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const res = yield this.apiManager.invokeApiHashable({
-                method: 'messages.getRecentStickers',
-                processResult: (res) => {
-                    assumeType(res);
-                    this.recentStickers = res.stickers;
-                    this.saveStickers(res.stickers, { type: 'recentStickers' });
-                    return res;
-                },
-                overwrite
-            });
-            return res;
+    async getRecentStickers(overwrite) {
+        const res = await this.apiManager.invokeApiHashable({
+            method: 'messages.getRecentStickers',
+            processResult: (res) => {
+                assumeType(res);
+                this.recentStickers = res.stickers;
+                this.saveStickers(res.stickers, { type: 'recentStickers' });
+                return res;
+            },
+            overwrite
         });
+        return res;
     }
     getRecentStickersStickers(overwrite) {
         if (overwrite)
@@ -282,36 +269,34 @@ export class AppStickersManager extends AppManager {
             return this.recentStickers;
         return this.getRecentStickers(overwrite).then(() => this.recentStickers);
     }
-    saveRecentSticker(docId, unsave, attached) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.getRecentStickersStickers();
-            const doc = this.appDocsManager.getDoc(docId);
-            findAndSplice(this.recentStickers, (_doc) => _doc.id === docId);
-            if (!unsave) {
-                this.recentStickers.unshift(doc);
-                const docEmoticon = fixEmoji(doc.stickerEmojiRaw);
-                for (const emoticon in this.getStickersByEmoticonsPromises) {
-                    const promise = this.getStickersByEmoticonsPromises[emoticon];
-                    promise.then((stickers) => {
-                        const _doc = findAndSplice(stickers, (_doc) => _doc.id === doc.id);
-                        if (_doc) {
-                            stickers.unshift(_doc);
-                        }
-                        else if (emoticon.includes(docEmoticon)) {
-                            stickers.unshift(doc);
-                        }
-                    });
-                }
+    async saveRecentSticker(docId, unsave, attached) {
+        await this.getRecentStickersStickers();
+        const doc = this.appDocsManager.getDoc(docId);
+        findAndSplice(this.recentStickers, (_doc) => _doc.id === docId);
+        if (!unsave) {
+            this.recentStickers.unshift(doc);
+            const docEmoticon = fixEmoji(doc.stickerEmojiRaw);
+            for (const emoticon in this.getStickersByEmoticonsPromises) {
+                const promise = this.getStickersByEmoticonsPromises[emoticon];
+                promise.then((stickers) => {
+                    const _doc = findAndSplice(stickers, (_doc) => _doc.id === doc.id);
+                    if (_doc) {
+                        stickers.unshift(_doc);
+                    }
+                    else if (emoticon.includes(docEmoticon)) {
+                        stickers.unshift(doc);
+                    }
+                });
             }
-            this.rootScope.dispatchEvent('sticker_updated', { type: 'recent', faved: !unsave, document: doc });
-            if (unsave) {
-                this.onStickersUpdated('recent', false);
-            }
-            return this.apiManager.invokeApi('messages.saveRecentSticker', {
-                id: getDocumentInput(doc),
-                unsave,
-                attached
-            });
+        }
+        this.rootScope.dispatchEvent('sticker_updated', { type: 'recent', faved: !unsave, document: doc });
+        if (unsave) {
+            this.onStickersUpdated('recent', false);
+        }
+        return this.apiManager.invokeApi('messages.saveRecentSticker', {
+            id: getDocumentInput(doc),
+            unsave,
+            attached
         });
     }
     getAnimatedEmojiSticker(emoji, isAnimation) {
@@ -466,25 +451,23 @@ export class AppStickersManager extends AppManager {
   
       //return promise;
     } */
-    getFeaturedStickers() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const res = yield this.apiManager.invokeApiHashable({
-                method: 'messages.getFeaturedStickers',
-                processResult: (res) => {
-                    assumeType(res);
-                    // forEachReverse(res.sets, (covered, idx, arr) => {
-                    //   if(covered.set.pFlags.videos && !getEnvironment().IS_WEBM_SUPPORTED) {
-                    //     arr.splice(idx, 1);
-                    //   }
-                    // });
-                    res.sets.forEach((covered) => {
-                        this.saveStickerSet(Object.assign({ documents: [], packs: [], keywords: [] }, covered), this.getCacheKey(getStickerSetInputById(covered.set)));
-                    });
-                    return res;
-                }
-            });
-            return res.sets;
+    async getFeaturedStickers() {
+        const res = await this.apiManager.invokeApiHashable({
+            method: 'messages.getFeaturedStickers',
+            processResult: (res) => {
+                assumeType(res);
+                // forEachReverse(res.sets, (covered, idx, arr) => {
+                //   if(covered.set.pFlags.videos && !getEnvironment().IS_WEBM_SUPPORTED) {
+                //     arr.splice(idx, 1);
+                //   }
+                // });
+                res.sets.forEach((covered) => {
+                    this.saveStickerSet(Object.assign({ documents: [], packs: [], keywords: [] }, covered), this.getCacheKey(getStickerSetInputById(covered.set)));
+                });
+                return res;
+            }
         });
+        return res.sets;
     }
     getPromoPremiumStickers() {
         return this.getStickersByEmoticon({
@@ -520,100 +503,94 @@ export class AppStickersManager extends AppManager {
     getFavedStickersLimit() {
         return this.apiManager.getLimit('favedStickers');
     }
-    faveSticker(docId, unfave) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.favedStickers) {
-                yield this.getFavedStickersStickers();
+    async faveSticker(docId, unfave) {
+        if (!this.favedStickers) {
+            await this.getFavedStickersStickers();
+        }
+        const limit = await this.getFavedStickersLimit();
+        const doc = this.appDocsManager.getDoc(docId);
+        findAndSplice(this.favedStickers, (_doc) => _doc.id === doc.id);
+        let limitReached = false;
+        if (!unfave) {
+            this.favedStickers.unshift(doc);
+            const spliced = this.favedStickers.splice(limit, this.favedStickers.length - limit);
+            limitReached = spliced.length > 0;
+        }
+        this.rootScope.dispatchEvent('sticker_updated', { type: 'faved', faved: !unfave, document: doc, limitReached });
+        return this.apiManager.invokeApi('messages.faveSticker', {
+            id: getDocumentInput(doc),
+            unfave
+        }).then(() => {
+            if (unfave) {
+                this.onStickersUpdated('faved', true);
             }
-            const limit = yield this.getFavedStickersLimit();
-            const doc = this.appDocsManager.getDoc(docId);
-            findAndSplice(this.favedStickers, (_doc) => _doc.id === doc.id);
-            let limitReached = false;
-            if (!unfave) {
-                this.favedStickers.unshift(doc);
-                const spliced = this.favedStickers.splice(limit, this.favedStickers.length - limit);
-                limitReached = spliced.length > 0;
-            }
-            this.rootScope.dispatchEvent('sticker_updated', { type: 'faved', faved: !unfave, document: doc, limitReached });
-            return this.apiManager.invokeApi('messages.faveSticker', {
-                id: getDocumentInput(doc),
-                unfave
-            }).then(() => {
-                if (unfave) {
-                    this.onStickersUpdated('faved', true);
-                }
-            });
         });
     }
-    toggleStickerSet(set) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const input = getStickerSetInputByStickerSet(set);
-            const cacheKey = this.getCacheKey(input);
-            const stickerSet = this.storage.getFromCache(cacheKey);
-            set = stickerSet.set;
-            if (set.installed_date) {
-                const res = yield this.apiManager.invokeApi('messages.uninstallStickerSet', {
-                    stickerset: input
-                });
-                if (res) {
-                    delete set.installed_date;
-                    this.saveStickerSetLocal(stickerSet);
-                    this.rootScope.dispatchEvent('stickers_deleted', set);
-                    this.storage.delete(cacheKey, true);
-                    return true;
-                }
+    async toggleStickerSet(set) {
+        const input = getStickerSetInputByStickerSet(set);
+        const cacheKey = this.getCacheKey(input);
+        const stickerSet = this.storage.getFromCache(cacheKey);
+        set = stickerSet.set;
+        if (set.installed_date) {
+            const res = await this.apiManager.invokeApi('messages.uninstallStickerSet', {
+                stickerset: input
+            });
+            if (res) {
+                delete set.installed_date;
+                this.saveStickerSetLocal(stickerSet);
+                this.rootScope.dispatchEvent('stickers_deleted', set);
+                this.storage.delete(cacheKey, true);
+                return true;
             }
-            else {
-                const res = yield this.apiManager.invokeApi('messages.installStickerSet', {
-                    stickerset: input,
-                    archived: false
-                });
-                if (res) {
-                    set.installed_date = tsNow(true);
-                    this.saveStickerSetLocal(stickerSet);
-                    this.rootScope.dispatchEvent('stickers_installed', set);
-                    return true;
-                }
+        }
+        else {
+            const res = await this.apiManager.invokeApi('messages.installStickerSet', {
+                stickerset: input,
+                archived: false
+            });
+            if (res) {
+                set.installed_date = tsNow(true);
+                this.saveStickerSetLocal(stickerSet);
+                this.rootScope.dispatchEvent('stickers_installed', set);
+                return true;
             }
-            return false;
-        });
+        }
+        return false;
     }
     toggleStickerSets(sets) {
         return Promise.all(sets.map((set) => this.toggleStickerSet(set)));
     }
-    searchStickerSets(query_1) {
-        return __awaiter(this, arguments, void 0, function* (query, excludeFeatured = true) {
-            const flags = excludeFeatured ? 1 : 0;
-            const res = yield this.apiManager.invokeApiHashable({
-                method: 'messages.searchStickerSets',
-                params: {
-                    flags,
-                    exclude_featured: excludeFeatured || undefined,
-                    q: query
-                },
-                processResult: (res) => {
-                    assumeType(res);
-                    // forEachReverse(res.sets, (covered, idx, arr) => {
-                    //   if(covered.set.pFlags.videos && !getEnvironment().IS_WEBM_SUPPORTED) {
-                    //     arr.splice(idx, 1);
-                    //   }
-                    // });
-                    res.sets.forEach((covered) => {
-                        this.saveStickerSet(Object.assign({ set: covered.set, documents: [], keywords: [], packs: [] }, covered), this.getCacheKey(getStickerSetInputById(covered.set)));
-                    });
-                    return res;
-                }
-            });
-            const foundSaved = [];
-            const cache = this.storage.getCache();
-            for (const id in cache) {
-                const { set } = cache[id];
-                if (set.title.toLowerCase().includes(query.toLowerCase()) && !res.sets.find((c) => c.set.id === set.id)) {
-                    foundSaved.push({ _: 'stickerSetCovered', set, cover: null });
-                }
+    async searchStickerSets(query, excludeFeatured = true) {
+        const flags = excludeFeatured ? 1 : 0;
+        const res = await this.apiManager.invokeApiHashable({
+            method: 'messages.searchStickerSets',
+            params: {
+                flags,
+                exclude_featured: excludeFeatured || undefined,
+                q: query
+            },
+            processResult: (res) => {
+                assumeType(res);
+                // forEachReverse(res.sets, (covered, idx, arr) => {
+                //   if(covered.set.pFlags.videos && !getEnvironment().IS_WEBM_SUPPORTED) {
+                //     arr.splice(idx, 1);
+                //   }
+                // });
+                res.sets.forEach((covered) => {
+                    this.saveStickerSet(Object.assign({ set: covered.set, documents: [], keywords: [], packs: [] }, covered), this.getCacheKey(getStickerSetInputById(covered.set)));
+                });
+                return res;
             }
-            return res.sets.concat(foundSaved);
         });
+        const foundSaved = [];
+        const cache = this.storage.getCache();
+        for (const id in cache) {
+            const { set } = cache[id];
+            if (set.title.toLowerCase().includes(query.toLowerCase()) && !res.sets.find((c) => c.set.id === set.id)) {
+                foundSaved.push({ _: 'stickerSetCovered', set, cover: null });
+            }
+        }
+        return res.sets.concat(foundSaved);
     }
     getAllStickers() {
         return this.apiManager.invokeApiHashable({
@@ -701,29 +678,25 @@ export class AppStickersManager extends AppManager {
             return stickers;
         });
     }
-    splitSearchQuery(query) {
-        return __awaiter(this, void 0, void 0, function* () {
-            query = query.trim();
-            if (!query) {
-                return [];
-            }
-            const entities = parseEntities(query);
-            const emojiEntities = entities
-                .filter((entity) => entity._ === 'messageEntityEmoji' || entity._ === 'messageEntityCustomEmoji')
-                .map((entity) => query.slice(entity.offset, entity.offset + entity.length));
-            let emojis = emojiEntities;
-            if (!emojis.length) {
-                emojis = (yield this.appEmojiManager.prepareAndSearchEmojis({ q: query, limit: 200, minChars: 1 })).map(({ emoji }) => emoji);
-            }
-            return emojis;
-        });
+    async splitSearchQuery(query) {
+        query = query.trim();
+        if (!query) {
+            return [];
+        }
+        const entities = parseEntities(query);
+        const emojiEntities = entities
+            .filter((entity) => entity._ === 'messageEntityEmoji' || entity._ === 'messageEntityCustomEmoji')
+            .map((entity) => query.slice(entity.offset, entity.offset + entity.length));
+        let emojis = emojiEntities;
+        if (!emojis.length) {
+            emojis = (await this.appEmojiManager.prepareAndSearchEmojis({ q: query, limit: 200, minChars: 1 })).map(({ emoji }) => emoji);
+        }
+        return emojis;
     }
-    searchStickers(query) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return this.getStickersByEmoticon({
-                emoticon: yield this.splitSearchQuery(query),
-                includeOurStickers: true
-            });
+    async searchStickers(query) {
+        return this.getStickersByEmoticon({
+            emoticon: await this.splitSearchQuery(query),
+            includeOurStickers: true
         });
     }
     clearRecentStickers() {
