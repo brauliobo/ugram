@@ -1,11 +1,11 @@
-import { getNextRevealIdx } from '@components/deferredSortedVirtualList';
+import {getNextRevealIdx} from '@components/deferredSortedVirtualList';
 describe('deferred sorted virtual list reveal threshold', () => {
     it('reveals nothing while the queue is empty', () => {
         expect(getNextRevealIdx([])).toBe(null);
     });
     it('reveals the whole ready batch in a single hop', () => {
         // A scroll window of rows 290..309 arrives already loaded (warm cache).
-        const queued = Array.from({ length: 20 }, (_, i) => 290 + i);
+        const queued = Array.from({length: 20}, (_, i) => 290 + i);
         expect(getNextRevealIdx(queued)).toBe(310);
     });
     it('does not depend on the order the rows queued themselves', () => {
@@ -17,14 +17,14 @@ describe('deferred sorted virtual list reveal threshold', () => {
         const drain = (queued, step) => {
             let remaining = queued.slice();
             let hops = 0;
-            while (remaining.length) {
+            while(remaining.length) {
                 const next = step(remaining);
                 remaining = remaining.filter((n) => n >= next);
                 ++hops;
             }
             return hops;
         };
-        const window = Array.from({ length: 20 }, (_, i) => 290 + i);
+        const window = Array.from({length: 20}, (_, i) => 290 + i);
         const oldStep = (q) => Math.min(...q) + 1;
         expect(drain(window, oldStep)).toBe(20);
         expect(drain(window, (q) => getNextRevealIdx(q))).toBe(1);
