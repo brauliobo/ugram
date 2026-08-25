@@ -35,6 +35,7 @@ vi.mock('@components/vueTabs/StickerMedia.vue', async() => {
 
 import FolderAnimatedIcon from '@components/sidebarLeft/foldersSidebarContent/FolderAnimatedIcon.vue';
 import FolderItem from '@components/sidebarLeft/foldersSidebarContent/FolderItem.vue';
+import {segmentFolderTitle} from '@components/sidebarLeft/foldersSidebarContent/folderTitleSegments';
 
 function deferred() {
   let reject;
@@ -209,6 +210,63 @@ describe('native Vue folder item', () => {
     mounted.props.item.notifications.count = 0;
     await nextTick();
     expect(mounted.host.querySelector('.folders-sidebar__folder-item-badge')).toBeNull();
+    mounted.app.unmount();
+  });
+
+  it('segments and renders multiple non-edge custom emoji in UTF-16 order', async() => {
+    const title = {
+      text: 'A😀B🙂C',
+      entities: [
+        {_: 'messageEntityCustomEmoji', document_id: 22, offset: 4, length: 2},
+        {_: 'messageEntityCustomEmoji', document_id: 11, offset: 1, length: 2}
+      ]
+    };
+    expect(segmentFolderTitle(title)).toEqual([
+      {type: 'text', key: 'text:0:1', text: 'A'},
+      {type: 'customEmoji', documentId: 11, key: '1:2:11:1', text: '😀'},
+      {type: 'text', key: 'text:3:4', text: 'B'},
+      {type: 'customEmoji', documentId: 22, key: '4:2:22:0', text: '🙂'},
+      {type: 'text', key: 'text:6:7', text: 'C'}
+    ]);
+    manager.getCustomEmojiDocument.mockImplementation(async(id) => ({id: `document-${id}`}));
+    const mounted = mountReactive(FolderItem, {
+      item: {id: 8, dontAnimate: true, title},
+      selectedFolderId: 8
+    });
+    await settle();
+
+    const name = mounted.host.querySelector('.folders-sidebar__folder-item-name');
+    const children = [...name.children];
+    expect(children.map((child) => child.querySelector('[data-testid="sticker-media"]')?.getAttribute('data-document-id') ||
+      child.textContent
+    )).toEqual(['A', 'document-11', 'B', 'document-22', 'C']);
+    expect(name.querySelectorAll('[data-text-color="primary-color"]')).toHaveLength(2);
+    expect(name.querySelectorAll('[data-autoplay="false"][data-loop="false"]')).toHaveLength(2);
+    expect(name.getAttribute('aria-hidden')).toBe('true');
+    expect(mounted.host.querySelector('.folders-sidebar__folder-activation').getAttribute('aria-label')).toBe(title.text);
+    mounted.props.selectedFolderId = 0;
+    await nextTick();
+    expect(name.querySelectorAll('[data-text-color="folders-sidebar-item-color"]')).toHaveLength(2);
+
+    children[1].querySelector('[data-testid="sticker-media"]').click();
+    await nextTick();
+    expect(name.textContent).toBe('A😀BC');
+    name.querySelector('[data-document-id="document-22"]').click();
+    await nextTick();
+    expect(name.textContent).toBe(title.text);
+    mounted.app.unmount();
+  });
+
+  it('renders plain titles without custom emoji media', async() => {
+    const mounted = mountReactive(FolderItem, {
+      item: {id: 9, title: {text: 'Plain folder', entities: []}},
+      selectedFolderId: 0
+    });
+    await nextTick();
+
+    expect(mounted.host.querySelector('.folders-sidebar__folder-item-name')?.textContent).toBe('Plain folder');
+    expect(mounted.host.querySelector('[data-testid="sticker-media"]')).toBeNull();
+    expect(manager.getCustomEmojiDocument).not.toHaveBeenCalled();
     mounted.app.unmount();
   });
 });

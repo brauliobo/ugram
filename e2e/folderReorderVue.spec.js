@@ -8,6 +8,18 @@ async function openHarness(page) {
     await page.evaluate(() => window.__folderReorderE2E.reset());
 }
 
+function richTitleState(autoplay) {
+    return {
+        activePlayers: 2,
+        documentRequests: [11, 22],
+        loadCount: 2,
+        playback: [
+            {autoplay, documentId: 11, loop: autoplay, removed: false},
+            {autoplay, documentId: 22, loop: autoplay, removed: false}
+        ]
+    };
+}
+
 test.describe('folder reorder desktop rail', () => {
     test.use({viewport: {width: 1440, height: 900}});
 
@@ -59,6 +71,31 @@ test.describe('folder reorder desktop rail', () => {
         await expect(page.getByTestId('folders-sidebar-list')).toBeVisible();
         await expect.poll(() => page.evaluate(() => window.__folderReorderE2E.getLifecycle())).toEqual({mounts: 1, unmounts: 1});
         await expect(page.getByTestId('folder-item-2').locator('.folders-sidebar__folder-item-native-emoji')).toHaveText('📁');
+        expect(runtimeErrors).toEqual([]);
+    });
+
+    test('preserves multiple non-edge folder title custom emoji entities', async({page, runtimeErrors}) => {
+        await openHarness(page);
+        const title = page.getByTestId('folder-rich-title');
+        await expect.poll(() => page.evaluate(() => window.__folderReorderE2E.getRichTitleState())).toEqual(richTitleState(true));
+        const segments = await title.evaluate((element) => [
+            ...element.querySelectorAll(':scope > span, :scope > .folders-sidebar__folder-item-animated-icon')
+        ].map((node) => node.querySelector('[data-document-id]')?.dataset.documentId || node.textContent));
+        expect(segments).toEqual(['A', '11', 'B', '22', 'C']);
+        expect(runtimeErrors).toEqual([]);
+    });
+
+    test('reconfigures mounted folder title Lottie playback without duplicate players', async({page, runtimeErrors}) => {
+        await openHarness(page);
+        await expect.poll(() => page.evaluate(() => window.__folderReorderE2E.getRichTitleState().activePlayers)).toBe(2);
+
+        await page.evaluate(() => window.__folderReorderE2E.setTitleDontAnimate(true));
+        await expect(page.getByTestId('folder-rich-title').locator('[data-document-id="11"]')).toHaveAttribute('data-autoplay', 'false');
+        await expect.poll(() => page.evaluate(() => window.__folderReorderE2E.getRichTitleState())).toEqual(richTitleState(false));
+
+        await page.evaluate(() => window.__folderReorderE2E.setTitleDontAnimate(false));
+        await expect(page.getByTestId('folder-rich-title').locator('[data-document-id="22"]')).toHaveAttribute('data-loop', 'true');
+        await expect.poll(() => page.evaluate(() => window.__folderReorderE2E.getRichTitleState())).toEqual(richTitleState(true));
         expect(runtimeErrors).toEqual([]);
     });
 

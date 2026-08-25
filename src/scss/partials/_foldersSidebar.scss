@@ -131,6 +131,14 @@
       text-overflow: ellipsis;
     }
 
+    &-title-custom-emoji {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      margin-inline: .0625em;
+      vertical-align: -.125em;
+    }
+
     &--selected {
       background-color: var(--folders-sidebar-item-selected-background);
       color: var(--folders-sidebar-item-selected-color);

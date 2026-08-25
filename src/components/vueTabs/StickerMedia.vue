@@ -47,6 +47,7 @@ function mediaFailed() {
 
 watch(() => [props.document, props.set], () => void load(), {deep: false});
 watch(() => snapshot.value.kind, () => void mountLottie());
+watch(() => [props.autoplay, props.loop], ([autoplay, loop]) => controller.setPlayback?.(autoplay, loop));
 watch(() => props.textColor, (textColor) => controller.setTextColor?.(textColor));
 
 onMounted(() => void load());

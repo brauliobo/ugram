@@ -158,14 +158,50 @@ describe('sticker settings controllers', () => {
     expect(remove).toHaveBeenCalledOnce();
   });
 
+  it('reconfigures same-document Lottie playback without duplicate players', async() => {
+    let activePlayers = 0;
+    const pause = vi.fn();
+    const play = vi.fn();
+    const onPlaybackParamsMutated = vi.fn();
+    const remove = vi.fn(() => activePlayers--);
+    const player = {pause, play, remove, onPlaybackParamsMutated};
+    const loadAnimationWorker = vi.fn(async() => {
+      activePlayers++;
+      return player;
+    });
+    const controller = createStickerMediaController({
+      manager: {},
+      downloadManager: {downloadMedia: vi.fn(async() => new Blob(['animation']))},
+      lottieLoader: {loadAnimationWorker}
+    });
+    await controller.loadDocument({...document(7), sticker: 2});
+    await controller.mountLottie(globalThis.document.createElement('div'), 36, true, true);
+
+    controller.setPlayback(false, false);
+    expect(player).toMatchObject({autoplay: false, loop: false, _autoplay: false, _loop: false});
+    expect(pause).toHaveBeenCalledOnce();
+    controller.setPlayback(true, true);
+    expect(player).toMatchObject({autoplay: true, loop: true, _autoplay: true, _loop: true});
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(onPlaybackParamsMutated).toHaveBeenCalledTimes(3);
+    expect(loadAnimationWorker).toHaveBeenCalledOnce();
+    expect(activePlayers).toBe(1);
+
+    controller.dispose();
+    expect(remove).toHaveBeenCalledOnce();
+    expect(activePlayers).toBe(0);
+  });
+
   it('forwards reactive text color changes through StickerMedia and preserves cleanup', async() => {
     const dispose = vi.fn();
     const setTextColor = vi.fn();
+    const setPlayback = vi.fn();
     const unsubscribe = vi.fn();
     const controllerFactory = vi.fn((options) => ({
       dispose,
       getSnapshot: () => ({status: 'loading'}),
       loadDocument: vi.fn(),
+      setPlayback,
       setTextColor,
       subscribe: () => unsubscribe
     }));
@@ -173,6 +209,8 @@ describe('sticker settings controllers', () => {
       controllerFactory,
       document: document(6),
       manager: {},
+      autoplay: true,
+      loop: true,
       textColor: 'folders-sidebar-item-color'
     });
     const host = globalThis.document.createElement('div');
@@ -187,6 +225,14 @@ describe('sticker settings controllers', () => {
     props.textColor = 'folders-sidebar-item-selected-color';
     await nextTick();
     expect(setTextColor).toHaveBeenCalledWith('folders-sidebar-item-selected-color');
+    props.autoplay = false;
+    props.loop = false;
+    await nextTick();
+    expect(setPlayback).toHaveBeenLastCalledWith(false, false);
+    props.autoplay = true;
+    props.loop = true;
+    await nextTick();
+    expect(setPlayback).toHaveBeenLastCalledWith(true, true);
 
     app.unmount();
     expect(unsubscribe).toHaveBeenCalledOnce();

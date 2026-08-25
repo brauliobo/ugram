@@ -14,10 +14,13 @@ function emptySnapshot() {
 export function createStickerMediaController(options) {
   const listeners = new Set();
   let objectURLs;
-  let snapshot = emptySnapshot();
-  let disposed = false;
+  let snapshot  = emptySnapshot();
+  let disposed  = false;
+  let mountId   = 0;
   let requestId = 0;
   let textColor = options.textColor;
+  let autoplay  = true;
+  let loop      = true;
   let unpin;
   let player;
 
@@ -31,6 +34,7 @@ export function createStickerMediaController(options) {
     emit();
   };
   const clearMedia = () => {
+    mountId++;
     unpin?.();
     unpin = undefined;
     player?.remove();
@@ -115,27 +119,51 @@ export function createStickerMediaController(options) {
       return false;
     }
   };
-  const mountLottie = async(container, size, autoplay, loop) => {
+  const applyPlayback = () => {
+    if(!player)
+      return;
+    player.autoplay = autoplay;
+    player.loop = loop;
+    player._autoplay = autoplay;
+    player._loop = loop;
+    player.onPlaybackParamsMutated?.();
+    if(autoplay)
+      player.play?.();
+    else
+      player.pause?.();
+  };
+  const setPlayback = (nextAutoplay, nextLoop) => {
+    autoplay = nextAutoplay;
+    loop = nextLoop;
+    applyPlayback();
+  };
+  const mountLottie = async(container, size, nextAutoplay, nextLoop) => {
     if(snapshot.kind !== 'lottie' || !snapshot.animationData || disposed)
       return;
-    player?.remove();
+    const currentMount = ++mountId;
+    const previousPlayer = player;
+    player = undefined;
+    previousPlayer?.remove();
+    setPlayback(nextAutoplay, nextLoop);
     const loader = options.lottieLoader || (await import('@lib/lottie/lottieLoader')).default;
-    player = await loader.loadAnimationWorker({
+    const nextPlayer = await loader.loadAnimationWorker({
       container,
       animationData: snapshot.animationData,
-      autoplay,
-      loop,
-      width: size,
-      height: size,
-      name: `sticker-settings-${snapshot.document?.id || 'set'}`,
-      group: options.group || 'GENERAL-SETTINGS',
-      noOffscreen: true,
+      autoplay:      nextAutoplay,
+      loop:          nextLoop,
+      width:         size,
+      height:        size,
+      name:          `sticker-settings-${snapshot.document?.id || 'set'}`,
+      group:         options.group || 'GENERAL-SETTINGS',
+      noOffscreen:   true,
       textColor
     });
-    if(disposed) {
-      player.remove();
-      player = undefined;
+    if(disposed || currentMount !== mountId) {
+      nextPlayer.remove();
+      return;
     }
+    player = nextPlayer;
+    applyPlayback();
   };
 
   return {
@@ -147,6 +175,7 @@ export function createStickerMediaController(options) {
     loadDocument,
     loadSet,
     mountLottie,
+    setPlayback,
     setTextColor(nextTextColor) {
       if(textColor === nextTextColor)
         return;

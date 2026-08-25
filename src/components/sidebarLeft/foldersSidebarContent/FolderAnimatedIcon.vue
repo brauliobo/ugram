@@ -4,15 +4,17 @@ import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {createManagerAccess} from '@/vue/adapters';
 
 const props = defineProps({
-  docId: {type: [String, Number], required: false},
-  emoji: {type: String, required: false},
-  color: {type: String, required: true},
-  size: {type: Number, required: true},
-  dontAnimate: {type: Boolean, required: false}
+  docId:             {type: [String, Number], required: false},
+  emoji:             {type: String, required: false},
+  color:             {type: String, required: true},
+  size:              {type: Number, required: true},
+  dontAnimate:       {type: Boolean, required: false},
+  manager:           {type: Object, required: false},
+  controllerFactory: {type: Function, required: false}
 });
 
 const emit = defineEmits(['fail']);
-const emojiManager = createManagerAccess().get('appEmojiManager');
+const emojiManager = props.manager || createManagerAccess().get('appEmojiManager');
 const customEmojiDocument = shallowRef();
 let requestId = 0;
 
@@ -53,6 +55,7 @@ onBeforeUnmount(() => requestId++);
     v-else-if="customEmojiDocument"
     :key="String(docId)"
     :autoplay="!dontAnimate"
+    :controller-factory="controllerFactory"
     :document="customEmojiDocument"
     :loop="!dontAnimate"
     :manager="emojiManager"

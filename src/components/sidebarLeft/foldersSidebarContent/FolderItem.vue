@@ -4,6 +4,7 @@ import {getIconContent} from '@components/icon';
 import FolderAnimatedIcon from '@components/sidebarLeft/foldersSidebarContent/FolderAnimatedIcon.vue';
 import {getFolderItemState} from '@components/sidebarLeft/foldersSidebarContent/folderItemModel';
 import FolderReorderHandle from '@components/FolderReorderHandle.vue';
+import FolderTitle from '@components/sidebarLeft/foldersSidebarContent/FolderTitle.vue';
 
 const props = defineProps({
   item: {type: Object, required: false},
@@ -58,7 +59,14 @@ div.folders-sidebar__folder-item(
       @fail="iconFailed = true"
     )
     span.folders-sidebar__folder-item-icon.tgico(v-else) {{ iconContent }}
-    .folders-sidebar__folder-item-name(v-if="folderName") {{ folderName }}
+    .folders-sidebar__folder-item-name(v-if="folderName" aria-hidden="true")
+      FolderTitle(
+        v-if="item?.title"
+        :title="item.title"
+        :color="itemState.iconColor"
+        :dont-animate="item?.dontAnimate"
+      )
+      template(v-else) {{ folderName }}
     .folders-sidebar__folder-item-badge.badge.identity-circle.badge-18(
       v-if="itemState.hasNotifications && notifications"
       :class="`badge-${itemState.badgeColor}`"
