@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { AppManager } from '@appManagers/manager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutoconfirmPeriod } from '@appManagers/utils/authorizationAutoconfirmPeriod';
@@ -158,144 +149,134 @@ export default class AppBusinessManager extends AppManager {
     getBotConnectionReviews() {
         return this.loadBotConnectionReviews().then(() => this.botConnectionReviews);
     }
-    confirmBotConnection(botId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const connectedBot = yield this.getConnectedBot(true);
-            if (!connectedBot || !isSameUserId(connectedBot.bot_id, botId)) {
-                this.recomputeConnectedBot(true);
-                return false;
-            }
-            const result = yield this.apiManager.invokeApiSingle('account.confirmBotConnection', {
-                bot_id: this.appUsersManager.getUserInput(botId)
-            });
-            if (result) {
-                this.removeBotConnectionReview(botId);
-            }
-            return result;
+    async confirmBotConnection(botId) {
+        const connectedBot = await this.getConnectedBot(true);
+        if (!connectedBot || !isSameUserId(connectedBot.bot_id, botId)) {
+            this.recomputeConnectedBot(true);
+            return false;
+        }
+        const result = await this.apiManager.invokeApiSingle('account.confirmBotConnection', {
+            bot_id: this.appUsersManager.getUserInput(botId)
         });
+        if (result) {
+            this.removeBotConnectionReview(botId);
+        }
+        return result;
     }
-    rejectBotConnection(botId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const connectedBot = yield this.getConnectedBot(true);
-            if (!connectedBot || !isSameUserId(connectedBot.bot_id, botId)) {
-                this.recomputeConnectedBot(true);
-                return false;
-            }
-            yield this.updateConnectedBot({ previousBotId: botId });
-            return true;
-        });
+    async rejectBotConnection(botId) {
+        const connectedBot = await this.getConnectedBot(true);
+        if (!connectedBot || !isSameUserId(connectedBot.bot_id, botId)) {
+            this.recomputeConnectedBot(true);
+            return false;
+        }
+        await this.updateConnectedBot({ previousBotId: botId });
+        return true;
     }
-    searchBusinessBots(query) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const username = normalizeBusinessBotUsername(query);
-            if (!username) {
-                return { userIds: [] };
-            }
-            const user = yield this.appUsersManager.resolveUsername(username);
-            if ((user === null || user === void 0 ? void 0 : user._) !== 'user') {
-                return { userIds: [] };
-            }
-            return this.isBusinessBot(user) ?
-                { userIds: [user.id] } :
-                { userIds: [], unsupportedUserId: ((_a = user.pFlags) === null || _a === void 0 ? void 0 : _a.bot) ? user.id : undefined };
-        });
+    async searchBusinessBots(query) {
+        var _a;
+        const username = normalizeBusinessBotUsername(query);
+        if (!username) {
+            return { userIds: [] };
+        }
+        const user = await this.appUsersManager.resolveUsername(username);
+        if ((user === null || user === void 0 ? void 0 : user._) !== 'user') {
+            return { userIds: [] };
+        }
+        return this.isBusinessBot(user) ?
+            { userIds: [user.id] } :
+            { userIds: [], unsupportedUserId: ((_a = user.pFlags) === null || _a === void 0 ? void 0 : _a.bot) ? user.id : undefined };
     }
     updateConnectedBot(options) {
         return this.enqueueConnectedBotMutation(() => this.updateConnectedBotInternal(options));
     }
-    updateConnectedBotInternal(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { botId, previousBotId } = options;
-            const deleteBot = !botId;
-            const targetBotId = botId || previousBotId;
-            if (!targetBotId) {
-                return;
-            }
-            if (!(yield this.hasConnectedBotPrincipal(previousBotId))) {
-                this.recomputeConnectedBot(true);
-                throw new Error('CONNECTED_BOT_CHANGED');
-            }
-            const recipients = toInputBusinessBotRecipients(deleteBot ? undefined : options.recipients, (userId) => this.appUsersManager.getUserInput(userId));
-            yield this.apiManager.invokeApiSingleProcess({
-                method: 'account.updateConnectedBot',
-                params: {
-                    deleted: deleteBot || undefined,
-                    rights: deleteBot ? undefined : options.rights,
-                    bot: this.appUsersManager.getUserInput(targetBotId),
-                    recipients
-                },
-                processResult: (updates) => {
-                    this.apiUpdatesManager.processUpdateMessage(updates);
-                }
-            });
-            this.clearConfirmedConnectedBotPeerRevokes();
-            let connectedBot;
-            let hasCanonicalConnectedBot = true;
-            try {
-                connectedBot = yield this.getConnectedBot(true);
-            }
-            catch (_a) {
-                hasCanonicalConnectedBot = false;
-                const cachedConnectedBot = this.connectedBotBase || this.connectedBot;
-                const keepCachedMetadata = !deleteBot && cachedConnectedBot &&
-                    isSameUserId(cachedConnectedBot.bot_id, targetBotId);
-                connectedBot = deleteBot ? undefined : Object.assign(Object.assign({}, (keepCachedMetadata ? cachedConnectedBot : {})), { _: 'connectedBot', bot_id: targetBotId, recipients: options.recipients || (keepCachedMetadata ? cachedConnectedBot.recipients : {
-                        _: 'businessBotRecipients',
-                        pFlags: {}
-                    }), rights: options.rights || (keepCachedMetadata ? cachedConnectedBot.rights : {
-                        _: 'businessBotRights',
-                        pFlags: {}
-                    }) });
-                connectedBot = this.commitConnectedBotBase(connectedBot);
-            }
-            connectedBot = this.connectedBot;
-            this.rootScope.dispatchEvent('chat_automation_update', connectedBot);
-            const targetStillConnected = connectedBot && isSameUserId(connectedBot.bot_id, targetBotId);
-            if (deleteBot && (!hasCanonicalConnectedBot || !targetStillConnected)) {
-                this.removeBotConnectionReview(targetBotId);
-            }
-            else if (!deleteBot &&
-                previousBotId &&
-                !isSameUserId(previousBotId, botId) &&
-                (!hasCanonicalConnectedBot || !isSameUserId(connectedBot === null || connectedBot === void 0 ? void 0 : connectedBot.bot_id, previousBotId))) {
-                this.removeBotConnectionReview(previousBotId);
-            }
-            if (!hasCanonicalConnectedBot) {
-                this.refreshConnectedBot();
+    async updateConnectedBotInternal(options) {
+        const { botId, previousBotId } = options;
+        const deleteBot = !botId;
+        const targetBotId = botId || previousBotId;
+        if (!targetBotId) {
+            return;
+        }
+        if (!(await this.hasConnectedBotPrincipal(previousBotId))) {
+            this.recomputeConnectedBot(true);
+            throw new Error('CONNECTED_BOT_CHANGED');
+        }
+        const recipients = toInputBusinessBotRecipients(deleteBot ? undefined : options.recipients, (userId) => this.appUsersManager.getUserInput(userId));
+        await this.apiManager.invokeApiSingleProcess({
+            method: 'account.updateConnectedBot',
+            params: {
+                deleted: deleteBot || undefined,
+                rights: deleteBot ? undefined : options.rights,
+                bot: this.appUsersManager.getUserInput(targetBotId),
+                recipients
+            },
+            processResult: (updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
             }
         });
+        this.clearConfirmedConnectedBotPeerRevokes();
+        let connectedBot;
+        let hasCanonicalConnectedBot = true;
+        try {
+            connectedBot = await this.getConnectedBot(true);
+        }
+        catch (_a) {
+            hasCanonicalConnectedBot = false;
+            const cachedConnectedBot = this.connectedBotBase || this.connectedBot;
+            const keepCachedMetadata = !deleteBot && cachedConnectedBot &&
+                isSameUserId(cachedConnectedBot.bot_id, targetBotId);
+            connectedBot = deleteBot ? undefined : Object.assign(Object.assign({}, (keepCachedMetadata ? cachedConnectedBot : {})), { _: 'connectedBot', bot_id: targetBotId, recipients: options.recipients || (keepCachedMetadata ? cachedConnectedBot.recipients : {
+                    _: 'businessBotRecipients',
+                    pFlags: {}
+                }), rights: options.rights || (keepCachedMetadata ? cachedConnectedBot.rights : {
+                    _: 'businessBotRights',
+                    pFlags: {}
+                }) });
+            connectedBot = this.commitConnectedBotBase(connectedBot);
+        }
+        connectedBot = this.connectedBot;
+        this.rootScope.dispatchEvent('chat_automation_update', connectedBot);
+        const targetStillConnected = connectedBot && isSameUserId(connectedBot.bot_id, targetBotId);
+        if (deleteBot && (!hasCanonicalConnectedBot || !targetStillConnected)) {
+            this.removeBotConnectionReview(targetBotId);
+        }
+        else if (!deleteBot &&
+            previousBotId &&
+            !isSameUserId(previousBotId, botId) &&
+            (!hasCanonicalConnectedBot || !isSameUserId(connectedBot === null || connectedBot === void 0 ? void 0 : connectedBot.bot_id, previousBotId))) {
+            this.removeBotConnectionReview(previousBotId);
+        }
+        if (!hasCanonicalConnectedBot) {
+            this.refreshConnectedBot();
+        }
     }
     toggleConnectedBotPaused(peerId, paused, expectedBotId) {
         return this.enqueueConnectedBotMutation(() => (this.toggleConnectedBotPausedInternal(peerId, paused, expectedBotId)));
     }
-    toggleConnectedBotPausedInternal(peerId, paused, expectedBotId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!(yield this.hasConnectedBotPrincipal(expectedBotId))) {
-                this.recomputeConnectedBot(true);
-                throw new Error('CONNECTED_BOT_CHANGED');
-            }
-            const result = yield this.apiManager.invokeApiSingle('account.toggleConnectedBotPaused', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                paused
-            });
-            if (!result)
-                throw new Error('ACCOUNT_TOGGLE_CONNECTED_BOT_PAUSED_FAILED');
-            const modifiedCachedSettings = this.appProfileManager.modifyCachedPeerSettings(peerId, (settings) => {
-                if (paused) {
-                    settings.pFlags.business_bot_paused = true;
-                    delete settings.pFlags.business_bot_can_reply;
-                }
-                else {
-                    delete settings.pFlags.business_bot_paused;
-                    settings.pFlags.business_bot_can_reply = true;
-                }
-            });
-            if (!modifiedCachedSettings) {
-                Promise.resolve(this.appProfileManager.refreshPeerSettings(peerId)).catch(() => { });
-            }
-            return result;
+    async toggleConnectedBotPausedInternal(peerId, paused, expectedBotId) {
+        if (!(await this.hasConnectedBotPrincipal(expectedBotId))) {
+            this.recomputeConnectedBot(true);
+            throw new Error('CONNECTED_BOT_CHANGED');
+        }
+        const result = await this.apiManager.invokeApiSingle('account.toggleConnectedBotPaused', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            paused
         });
+        if (!result)
+            throw new Error('ACCOUNT_TOGGLE_CONNECTED_BOT_PAUSED_FAILED');
+        const modifiedCachedSettings = this.appProfileManager.modifyCachedPeerSettings(peerId, (settings) => {
+            if (paused) {
+                settings.pFlags.business_bot_paused = true;
+                delete settings.pFlags.business_bot_can_reply;
+            }
+            else {
+                delete settings.pFlags.business_bot_paused;
+                settings.pFlags.business_bot_can_reply = true;
+            }
+        });
+        if (!modifiedCachedSettings) {
+            Promise.resolve(this.appProfileManager.refreshPeerSettings(peerId)).catch(() => { });
+        }
+        return result;
     }
     disablePeerConnectedBot(peerId, expectedBotId) {
         let peerRevokeId;
@@ -313,60 +294,58 @@ export default class AppBusinessManager extends AppManager {
         }
         return this.enqueueConnectedBotMutation(() => (this.disablePeerConnectedBotInternal(peerId, expectedBotId, peerRevokeId)));
     }
-    disablePeerConnectedBotInternal(peerId, expectedBotId, peerRevokeId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            let hasExpectedPrincipal;
-            try {
-                hasExpectedPrincipal = yield this.hasConnectedBotPrincipal(expectedBotId);
-            }
-            catch (err) {
-                if (peerRevokeId)
-                    this.pendingConnectedBotPeerRevokes.delete(peerRevokeId);
-                this.recomputeConnectedBot(true);
-                throw err;
-            }
-            if (!hasExpectedPrincipal) {
-                if (peerRevokeId)
-                    this.pendingConnectedBotPeerRevokes.delete(peerRevokeId);
-                this.recomputeConnectedBot(true);
-                return true;
-            }
+    async disablePeerConnectedBotInternal(peerId, expectedBotId, peerRevokeId) {
+        let hasExpectedPrincipal;
+        try {
+            hasExpectedPrincipal = await this.hasConnectedBotPrincipal(expectedBotId);
+        }
+        catch (err) {
             if (peerRevokeId)
-                this.recomputeConnectedBot(true);
-            let result = false;
-            let requestError;
-            try {
-                result = yield this.apiManager.invokeApiSingle('account.disablePeerConnectedBot', {
-                    peer: this.appPeersManager.getInputPeerById(peerId)
-                });
-                if (!result) {
-                    throw new Error('ACCOUNT_DISABLE_PEER_CONNECTED_BOT_FAILED');
-                }
+                this.pendingConnectedBotPeerRevokes.delete(peerRevokeId);
+            this.recomputeConnectedBot(true);
+            throw err;
+        }
+        if (!hasExpectedPrincipal) {
+            if (peerRevokeId)
+                this.pendingConnectedBotPeerRevokes.delete(peerRevokeId);
+            this.recomputeConnectedBot(true);
+            return true;
+        }
+        if (peerRevokeId)
+            this.recomputeConnectedBot(true);
+        let result = false;
+        let requestError;
+        try {
+            result = await this.apiManager.invokeApiSingle('account.disablePeerConnectedBot', {
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            });
+            if (!result) {
+                throw new Error('ACCOUNT_DISABLE_PEER_CONNECTED_BOT_FAILED');
             }
-            catch (err) {
-                requestError = err;
-            }
-            if (requestError) {
-                if (peerRevokeId)
-                    this.pendingConnectedBotPeerRevokes.delete(peerRevokeId);
-                this.recomputeConnectedBot(true);
-            }
-            else {
-                const peerRevoke = peerRevokeId && this.pendingConnectedBotPeerRevokes.get(peerRevokeId);
-                if (peerRevoke)
-                    peerRevoke.confirmed = true;
-                this.appProfileManager.modifyCachedPeerSettings(peerId, (settings) => {
-                    delete settings.pFlags.business_bot_paused;
-                    delete settings.pFlags.business_bot_can_reply;
-                    delete settings.business_bot_id;
-                    delete settings.business_bot_manage_url;
-                });
-            }
-            yield this.reconcileConnectedBot();
-            if (requestError)
-                throw requestError;
-            return result;
-        });
+        }
+        catch (err) {
+            requestError = err;
+        }
+        if (requestError) {
+            if (peerRevokeId)
+                this.pendingConnectedBotPeerRevokes.delete(peerRevokeId);
+            this.recomputeConnectedBot(true);
+        }
+        else {
+            const peerRevoke = peerRevokeId && this.pendingConnectedBotPeerRevokes.get(peerRevokeId);
+            if (peerRevoke)
+                peerRevoke.confirmed = true;
+            this.appProfileManager.modifyCachedPeerSettings(peerId, (settings) => {
+                delete settings.pFlags.business_bot_paused;
+                delete settings.pFlags.business_bot_can_reply;
+                delete settings.business_bot_id;
+                delete settings.business_bot_manage_url;
+            });
+        }
+        await this.reconcileConnectedBot();
+        if (requestError)
+            throw requestError;
+        return result;
     }
     requestConnectedBot(overwrite) {
         return this.apiManager.invokeApiSingleProcess({
@@ -422,24 +401,20 @@ export default class AppBusinessManager extends AppManager {
     clearConnectedBotPeerRevokes(ids) {
         ids.forEach((id) => this.pendingConnectedBotPeerRevokes.delete(id));
     }
-    hasConnectedBotPrincipal(expectedBotId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.getConnectedBot(true);
-            return expectedBotId ?
-                !!this.connectedBot && isSameUserId(this.connectedBot.bot_id, expectedBotId) :
-                !this.connectedBot;
-        });
+    async hasConnectedBotPrincipal(expectedBotId) {
+        await this.getConnectedBot(true);
+        return expectedBotId ?
+            !!this.connectedBot && isSameUserId(this.connectedBot.bot_id, expectedBotId) :
+            !this.connectedBot;
     }
-    reconcileConnectedBot() {
-        return __awaiter(this, void 0, void 0, function* () {
-            try {
-                yield this.getConnectedBot(true);
-                this.recomputeConnectedBot(true);
-            }
-            catch (_a) {
-                this.retryConnectedBotReconciliation();
-            }
-        });
+    async reconcileConnectedBot() {
+        try {
+            await this.getConnectedBot(true);
+            this.recomputeConnectedBot(true);
+        }
+        catch (_a) {
+            this.retryConnectedBotReconciliation();
+        }
     }
     retryConnectedBotReconciliation() {
         this.getConnectedBot(true).then(() => {

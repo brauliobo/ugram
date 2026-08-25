@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { getEnvironment } from '@environment/utils';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import { nextRandomUint } from '@helpers/random';
@@ -99,12 +90,10 @@ export class AppCallsManager extends AppManager {
             access_hash: call.access_hash
         };
     }
-    getCallHistory() {
-        return __awaiter(this, arguments, void 0, function* (offsetId = 0, limit = 20) {
-            const result = yield this.apiManager.invokeApiSingle('messages.search', createCallHistoryRequest(offsetId, limit), { noErrorBox: true });
-            this.appPeersManager.saveApiPeers(result);
-            return projectCallHistoryResult(result);
-        });
+    async getCallHistory(offsetId = 0, limit = 20) {
+        const result = await this.apiManager.invokeApiSingle('messages.search', createCallHistoryRequest(offsetId, limit), { noErrorBox: true });
+        this.appPeersManager.saveApiPeers(result);
+        return projectCallHistoryResult(result);
     }
     savePhonePhoneCall(phonePhoneCall) {
         this.appUsersManager.saveApiUsers(phonePhoneCall.users);
@@ -126,35 +115,31 @@ export class AppCallsManager extends AppManager {
     //     return compareVersion(myVersion, version) > 0;
     //   });
     // }
-    requestCall(userId, protocol, g_a_hash, video) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.log('requestCall', userId, { video });
-            const phonePhoneCall = yield this.apiManager.invokeApi('phone.requestCall', {
-                user_id: this.appUsersManager.getUserInput(userId),
-                protocol: protocol,
-                video: video,
-                random_id: nextRandomUint(32),
-                g_a_hash: g_a_hash
-            });
-            return this.savePhonePhoneCall(phonePhoneCall);
+    async requestCall(userId, protocol, g_a_hash, video) {
+        this.log('requestCall', userId, { video });
+        const phonePhoneCall = await this.apiManager.invokeApi('phone.requestCall', {
+            user_id: this.appUsersManager.getUserInput(userId),
+            protocol: protocol,
+            video: video,
+            random_id: nextRandomUint(32),
+            g_a_hash: g_a_hash
         });
+        return this.savePhonePhoneCall(phonePhoneCall);
     }
-    discardCall(callId, duration, reason, video) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.log('discardCall', callId, { duration, reason: reason === null || reason === void 0 ? void 0 : reason._, video });
-            if (!this.getCall(callId)) {
-                this.log.warn('discardCall: unknown call', callId);
-                return;
-            }
-            const updates = yield this.apiManager.invokeApi('phone.discardCall', {
-                video,
-                peer: this.getCallInput(callId),
-                duration,
-                reason,
-                connection_id: '0'
-            });
-            this.apiUpdatesManager.processUpdateMessage(updates);
+    async discardCall(callId, duration, reason, video) {
+        this.log('discardCall', callId, { duration, reason: reason === null || reason === void 0 ? void 0 : reason._, video });
+        if (!this.getCall(callId)) {
+            this.log.warn('discardCall: unknown call', callId);
+            return;
+        }
+        const updates = await this.apiManager.invokeApi('phone.discardCall', {
+            video,
+            peer: this.getCallInput(callId),
+            duration,
+            reason,
+            connection_id: '0'
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
     }
     // ===== TdE2E conference call MTProto methods =====
     //
@@ -178,30 +163,26 @@ export class AppCallsManager extends AppManager {
     // an existing 1-on-1 / scheduled call. Server returns `CONF_WRITE_CHAIN_INVALID`
     // when called outside that context — use `createEmptyConferenceCall` +
     // `joinGroupCall` for fresh conferences instead.
-    createAndJoinConferenceCall(opts) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.log('createAndJoinConferenceCall', { muted: opts.muted, videoStopped: opts.videoStopped });
-            return this.apiManager.invokeApi('phone.createConferenceCall', {
-                muted: opts.muted,
-                video_stopped: opts.videoStopped,
-                join: true,
-                random_id: nextRandomUint(32),
-                public_key: opts.publicKey,
-                block: opts.block,
-                params: opts.params
-            });
+    async createAndJoinConferenceCall(opts) {
+        this.log('createAndJoinConferenceCall', { muted: opts.muted, videoStopped: opts.videoStopped });
+        return this.apiManager.invokeApi('phone.createConferenceCall', {
+            muted: opts.muted,
+            video_stopped: opts.videoStopped,
+            join: true,
+            random_id: nextRandomUint(32),
+            public_key: opts.publicKey,
+            block: opts.block,
+            params: opts.params
         });
     }
     // Invite a user to a conference. Returns Updates which include the user-side
     // `updatePhoneCallRequested` for the invitee.
-    inviteConferenceCallParticipant(call, userId, video) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.log('inviteConferenceCallParticipant', 'id' in call ? call.id : call._, userId, { video });
-            return this.apiManager.invokeApi('phone.inviteConferenceCallParticipant', {
-                video,
-                call,
-                user_id: this.appUsersManager.getUserInput(userId)
-            });
+    async inviteConferenceCallParticipant(call, userId, video) {
+        this.log('inviteConferenceCallParticipant', 'id' in call ? call.id : call._, userId, { video });
+        return this.apiManager.invokeApi('phone.inviteConferenceCallParticipant', {
+            video,
+            call,
+            user_id: this.appUsersManager.getUserInput(userId)
         });
     }
     // Decline an invitation we received. msgId is the service message id that

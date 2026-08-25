@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deepEqual from '@helpers/object/deepEqual';
 import isObject from '@helpers/object/isObject';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
@@ -631,24 +622,22 @@ export class AppChatsManager extends AppManager {
             channel: this.getChannelInput(id)
         }).then(this.onChatUpdated.bind(this, id));
     }
-    migrateChat(id) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const chat = this.getChat(id);
-            if (chat._ === 'channel' || chat._ === 'community')
-                return chat.id;
-            else {
-                const migratedTo = chat.migrated_to;
-                if (migratedTo) {
-                    return migratedTo.channel_id;
-                }
+    async migrateChat(id) {
+        const chat = this.getChat(id);
+        if (chat._ === 'channel' || chat._ === 'community')
+            return chat.id;
+        else {
+            const migratedTo = chat.migrated_to;
+            if (migratedTo) {
+                return migratedTo.channel_id;
             }
-            return this.apiManager.invokeApi('messages.migrateChat', {
-                chat_id: id
-            }).then((updates) => {
-                this.onChatUpdated(id, updates);
-                const update = updates.updates.find((u) => u._ === 'updateChannel');
-                return update.channel_id;
-            });
+        }
+        return this.apiManager.invokeApi('messages.migrateChat', {
+            chat_id: id
+        }).then((updates) => {
+            this.onChatUpdated(id, updates);
+            const update = updates.updates.find((u) => u._ === 'updateChannel');
+            return update.channel_id;
         });
     }
     updateUsername(id, username, doNotRefresh) {
@@ -658,78 +647,76 @@ export class AppChatsManager extends AppManager {
         });
         return this.refreshChatAfterRequest(id, promise, doNotRefresh);
     }
-    editAdmin(id_1, participant_1, rights_1) {
-        return __awaiter(this, arguments, void 0, function* (id, participant, rights, rank = '', returnParticipant = false) {
-            const wasChannel = this.isChannel(id) || this.isCommunity(id);
-            const peerId = getParticipantPeerId(participant);
-            const userId = peerId.toUserId();
-            const makingAdmin = Object.keys(rights.pFlags).length > 0;
-            const canStickToLegacy = !rank && (!makingAdmin || deepEqual(rights, CHAT_LEGACY_ADMIN_RIGHTS));
-            if (!wasChannel && canStickToLegacy) {
-                const editChatAdmin = () => this.apiManager.invokeApi('messages.editChatAdmin', {
-                    chat_id: id,
-                    user_id: this.appUsersManager.getUserInput(userId),
-                    is_admin: makingAdmin
-                });
-                try {
-                    yield editChatAdmin();
-                }
-                catch (err) {
-                    if (!makingAdmin || (err === null || err === void 0 ? void 0 : err.type) !== 'USER_NOT_PARTICIPANT') {
-                        throw err;
-                    }
-                    const missingInvitees = yield this.addChatUser(id, userId);
-                    if (missingInvitees.length) {
-                        throw err;
-                    }
-                    yield editChatAdmin();
-                }
-                this.apiUpdatesManager.processLocalUpdate({
-                    _: 'updateChatParticipantAdmin',
-                    chat_id: id,
-                    user_id: userId,
-                    is_admin: makingAdmin,
-                    version: 0
-                });
-                return id;
-            }
-            id = yield this.migrateChat(id);
-            const updates = yield this.apiManager.invokeApi('channels.editAdmin', {
-                channel: this.getChannelInput(id),
+    async editAdmin(id, participant, rights, rank = '', returnParticipant = false) {
+        const wasChannel = this.isChannel(id) || this.isCommunity(id);
+        const peerId = getParticipantPeerId(participant);
+        const userId = peerId.toUserId();
+        const makingAdmin = Object.keys(rights.pFlags).length > 0;
+        const canStickToLegacy = !rank && (!makingAdmin || deepEqual(rights, CHAT_LEGACY_ADMIN_RIGHTS));
+        if (!wasChannel && canStickToLegacy) {
+            const editChatAdmin = () => this.apiManager.invokeApi('messages.editChatAdmin', {
+                chat_id: id,
                 user_id: this.appUsersManager.getUserInput(userId),
-                admin_rights: rights,
-                rank
+                is_admin: makingAdmin
             });
-            const timestamp = tsNow(true);
-            const update = this.generateUpdateChannelParticipant({
-                chatId: id,
-                newParticipant: makingAdmin ? {
-                    _: 'channelParticipantAdmin',
-                    date: timestamp,
-                    admin_rights: rights,
-                    promoted_by: this.appUsersManager.getSelf().id,
-                    user_id: userId,
-                    rank,
-                    pFlags: {}
-                } : {
-                    _: 'channelParticipant',
-                    date: timestamp,
-                    user_id: userId
-                },
-                prevParticipant: participant,
-                wasChannel
-            });
-            if (this.isCommunity(id)) {
-                this.appCommunitiesManager.handleAdminEdited({
-                    communityId: id,
-                    previousParticipant: participant,
-                    participant: update.new_participant
-                });
+            try {
+                await editChatAdmin();
             }
-            this.apiUpdatesManager.processLocalUpdate(update);
-            this.onChatUpdatedForce(id, updates);
-            return returnParticipant ? update.new_participant : id;
+            catch (err) {
+                if (!makingAdmin || (err === null || err === void 0 ? void 0 : err.type) !== 'USER_NOT_PARTICIPANT') {
+                    throw err;
+                }
+                const missingInvitees = await this.addChatUser(id, userId);
+                if (missingInvitees.length) {
+                    throw err;
+                }
+                await editChatAdmin();
+            }
+            this.apiUpdatesManager.processLocalUpdate({
+                _: 'updateChatParticipantAdmin',
+                chat_id: id,
+                user_id: userId,
+                is_admin: makingAdmin,
+                version: 0
+            });
+            return id;
+        }
+        id = await this.migrateChat(id);
+        const updates = await this.apiManager.invokeApi('channels.editAdmin', {
+            channel: this.getChannelInput(id),
+            user_id: this.appUsersManager.getUserInput(userId),
+            admin_rights: rights,
+            rank
         });
+        const timestamp = tsNow(true);
+        const update = this.generateUpdateChannelParticipant({
+            chatId: id,
+            newParticipant: makingAdmin ? {
+                _: 'channelParticipantAdmin',
+                date: timestamp,
+                admin_rights: rights,
+                promoted_by: this.appUsersManager.getSelf().id,
+                user_id: userId,
+                rank,
+                pFlags: {}
+            } : {
+                _: 'channelParticipant',
+                date: timestamp,
+                user_id: userId
+            },
+            prevParticipant: participant,
+            wasChannel
+        });
+        if (this.isCommunity(id)) {
+            this.appCommunitiesManager.handleAdminEdited({
+                communityId: id,
+                previousParticipant: participant,
+                participant: update.new_participant
+            });
+        }
+        this.apiUpdatesManager.processLocalUpdate(update);
+        this.onChatUpdatedForce(id, updates);
+        return returnParticipant ? update.new_participant : id;
     }
     editPhoto(id, upload) {
         const inputChatPhoto = upload ? {
@@ -797,33 +784,31 @@ export class AppChatsManager extends AppManager {
             pFlags: {}
         };
     }
-    editBanned(id, participant, bannedRights) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const peerId = getParticipantPeerId(participant);
-            const wasChannel = this.isChannel(id);
-            id = yield this.migrateChat(id);
-            const updates = yield this.apiManager.invokeApi('channels.editBanned', {
-                channel: this.getChannelInput(id),
-                participant: this.appPeersManager.getInputPeerById(peerId),
-                banned_rights: bannedRights
-            });
-            const timestamp = tsNow(true);
-            const update = this.generateUpdateChannelParticipant({
-                chatId: id,
-                wasChannel,
-                prevParticipant: participant,
-                newParticipant: Object.keys(bannedRights.pFlags).length ? {
-                    _: 'channelParticipantBanned',
-                    date: timestamp,
-                    banned_rights: bannedRights,
-                    kicked_by: this.appUsersManager.getSelf().id,
-                    peer: this.appPeersManager.getOutputPeer(peerId),
-                    pFlags: bannedRights.pFlags.view_messages ? { left: true } : {}
-                } : undefined
-            });
-            this.apiUpdatesManager.processLocalUpdate(update);
-            this.onChatUpdated(id, updates);
+    async editBanned(id, participant, bannedRights) {
+        const peerId = getParticipantPeerId(participant);
+        const wasChannel = this.isChannel(id);
+        id = await this.migrateChat(id);
+        const updates = await this.apiManager.invokeApi('channels.editBanned', {
+            channel: this.getChannelInput(id),
+            participant: this.appPeersManager.getInputPeerById(peerId),
+            banned_rights: bannedRights
         });
+        const timestamp = tsNow(true);
+        const update = this.generateUpdateChannelParticipant({
+            chatId: id,
+            wasChannel,
+            prevParticipant: participant,
+            newParticipant: Object.keys(bannedRights.pFlags).length ? {
+                _: 'channelParticipantBanned',
+                date: timestamp,
+                banned_rights: bannedRights,
+                kicked_by: this.appUsersManager.getSelf().id,
+                peer: this.appPeersManager.getOutputPeer(peerId),
+                pFlags: bannedRights.pFlags.view_messages ? { left: true } : {}
+            } : undefined
+        });
+        this.apiUpdatesManager.processLocalUpdate(update);
+        this.onChatUpdated(id, updates);
     }
     clearChannelParticipantBannedRights(id, participant) {
         return this.editBanned(id, participant, {
@@ -989,18 +974,16 @@ export class AppChatsManager extends AppManager {
     /**
      * Sets (or removes, when `stickerSet` is omitted) the group's sticker set or custom emoji pack.
      */
-    setGroupStickerSet(chatId, stickerSet, isEmoji) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.apiManager.invokeApi(isEmoji ? 'channels.setEmojiStickers' : 'channels.setStickers', {
-                channel: this.getChannelInput(chatId),
-                stickerset: stickerSet ? getStickerSetInputById(stickerSet) : { _: 'inputStickerSetEmpty' }
-            });
-            this.appProfileManager.modifyCachedFullChat(chatId, (channelFull) => {
-                if (isEmoji)
-                    channelFull.emojiset = stickerSet;
-                else
-                    channelFull.stickerset = stickerSet;
-            });
+    async setGroupStickerSet(chatId, stickerSet, isEmoji) {
+        await this.apiManager.invokeApi(isEmoji ? 'channels.setEmojiStickers' : 'channels.setStickers', {
+            channel: this.getChannelInput(chatId),
+            stickerset: stickerSet ? getStickerSetInputById(stickerSet) : { _: 'inputStickerSetEmpty' }
+        });
+        this.appProfileManager.modifyCachedFullChat(chatId, (channelFull) => {
+            if (isEmoji)
+                channelFull.emojiset = stickerSet;
+            else
+                channelFull.stickerset = stickerSet;
         });
     }
     getGroupsForDiscussion() {
@@ -1009,45 +992,41 @@ export class AppChatsManager extends AppManager {
             return messagesChats.chats;
         });
     }
-    setDiscussionGroup(id, groupId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.getChat(groupId) && !this.isChannel(groupId)) {
-                groupId = yield this.migrateChat(groupId);
+    async setDiscussionGroup(id, groupId) {
+        if (this.getChat(groupId) && !this.isChannel(groupId)) {
+            groupId = await this.migrateChat(groupId);
+        }
+        if (groupId) {
+            const channelFull = await this.appProfileManager.getChannelFull(groupId);
+            if (channelFull.pFlags.hidden_prehistory) {
+                await this.togglePreHistoryHidden(groupId, false);
             }
-            if (groupId) {
-                const channelFull = yield this.appProfileManager.getChannelFull(groupId);
-                if (channelFull.pFlags.hidden_prehistory) {
-                    yield this.togglePreHistoryHidden(groupId, false);
-                }
+        }
+        return this.apiManager.invokeApi('channels.setDiscussionGroup', {
+            broadcast: this.getChannelInput(id),
+            group: this.getChannelInput(groupId)
+        }).then(() => {
+            const channelFull = this.appProfileManager.getCachedFullChat(id);
+            const newOrWasGroupId = groupId || channelFull.linked_chat_id;
+            const groupChannelFull = this.appProfileManager.getCachedFullChat(newOrWasGroupId);
+            if (channelFull) {
+                channelFull.linked_chat_id = groupId;
             }
-            return this.apiManager.invokeApi('channels.setDiscussionGroup', {
-                broadcast: this.getChannelInput(id),
-                group: this.getChannelInput(groupId)
-            }).then(() => {
-                const channelFull = this.appProfileManager.getCachedFullChat(id);
-                const newOrWasGroupId = groupId || channelFull.linked_chat_id;
-                const groupChannelFull = this.appProfileManager.getCachedFullChat(newOrWasGroupId);
-                if (channelFull) {
-                    channelFull.linked_chat_id = groupId;
-                }
-                if (groupChannelFull) {
-                    groupChannelFull.linked_chat_id = id;
-                }
-                if (channelFull)
-                    this.rootScope.dispatchEvent('chat_full_update', id);
-                if (groupChannelFull)
-                    this.rootScope.dispatchEvent('chat_full_update', newOrWasGroupId);
-            });
+            if (groupChannelFull) {
+                groupChannelFull.linked_chat_id = id;
+            }
+            if (channelFull)
+                this.rootScope.dispatchEvent('chat_full_update', id);
+            if (groupChannelFull)
+                this.rootScope.dispatchEvent('chat_full_update', newOrWasGroupId);
         });
     }
-    toggleSlowMode(id, seconds) {
-        return __awaiter(this, void 0, void 0, function* () {
-            id = yield this.migrateChat(id);
-            return this.apiManager.invokeApi('channels.toggleSlowMode', {
-                channel: this.getChannelInput(id),
-                seconds
-            }).then(this.onChatUpdated.bind(this, id));
-        });
+    async toggleSlowMode(id, seconds) {
+        id = await this.migrateChat(id);
+        return this.apiManager.invokeApi('channels.toggleSlowMode', {
+            channel: this.getChannelInput(id),
+            seconds
+        }).then(this.onChatUpdated.bind(this, id));
     }
     hideChatJoinRequest(chatId, userId, approved) {
         return this.apiManager.invokeApi('messages.hideChatJoinRequest', {
@@ -1141,24 +1120,22 @@ export class AppChatsManager extends AppManager {
             admins
         });
     }
-    getAdminLogs(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ channelId, search, flags, admins, offsetId, limit, backLimit }) {
-            const key = this.getAdminLogsFetcherKey({ channelId, search, flags, admins });
-            const cachedFetcher = this.adminLogsFetcherMap.get(key) || new SlicedCachedFetcher;
-            if (!this.adminLogsFetcherMap.has(key))
-                this.adminLogsFetcherMap.set(key, cachedFetcher);
-            const result = yield cachedFetcher.getItems({
-                offsetId,
-                limit,
-                backLimit,
-                fetchItems: ({ offsetId, limit }) => this.fetchAdminLogs({ channelId, search, flags, admins, offsetId, limit }),
-                getId: (log) => log.id
-            });
-            // const slices = cachedFetcher.cachedSlices.map(s => [...s])
-            // MTProtoMessagePort.getInstance<false>().invoke('log', {m: 'my-debug', result, slices})
-            // console.log('my-debug', {channelId, offsetId, limit, backLimit, result, slices})
-            return result;
+    async getAdminLogs({ channelId, search, flags, admins, offsetId, limit, backLimit }) {
+        const key = this.getAdminLogsFetcherKey({ channelId, search, flags, admins });
+        const cachedFetcher = this.adminLogsFetcherMap.get(key) || new SlicedCachedFetcher;
+        if (!this.adminLogsFetcherMap.has(key))
+            this.adminLogsFetcherMap.set(key, cachedFetcher);
+        const result = await cachedFetcher.getItems({
+            offsetId,
+            limit,
+            backLimit,
+            fetchItems: ({ offsetId, limit }) => this.fetchAdminLogs({ channelId, search, flags, admins, offsetId, limit }),
+            getId: (log) => log.id
         });
+        // const slices = cachedFetcher.cachedSlices.map(s => [...s])
+        // MTProtoMessagePort.getInstance<false>().invoke('log', {m: 'my-debug', result, slices})
+        // console.log('my-debug', {channelId, offsetId, limit, backLimit, result, slices})
+        return result;
     }
     setBoostsToUnblockRestrictions(id, boosts) {
         return this.apiManager.invokeApi('channels.setBoostsToUnblockRestrictions', {

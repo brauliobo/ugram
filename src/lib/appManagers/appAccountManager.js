@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import App from '@config/app';
 import ctx from '@environment/ctx';
 import { bigIntFromBytes } from '@helpers/bigInt/bigIntConversion';
@@ -197,18 +188,16 @@ export default class AppAccountManager extends AppManager {
     setPasskeyLoginBaseDcId(dcId) {
         return this.apiManager.setBaseDcId(dcId);
     }
-    finishPasskeyLogin(credential, fromDcId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const fromAuthKey = fromDcId ? yield this.apiManager.getAuthKeyFromHex((yield AccountController.get(this.getAccountNumber()))[`dc${fromDcId}_auth_key`]) : undefined;
-            return this.apiManager.invokeApi('auth.finishPasskeyLogin', Object.assign({ credential }, (fromDcId ? {
-                from_dc_id: fromDcId,
-                from_auth_key_id: bigIntFromBytes(fromAuthKey.id.reverse()).toString()
-            } : {})), { ignoreErrors: true }).then((authorization) => {
-                if (authorization._ === 'auth.authorization') {
-                    this.apiManager.setUser(authorization.user);
-                }
-                return authorization;
-            });
+    async finishPasskeyLogin(credential, fromDcId) {
+        const fromAuthKey = fromDcId ? await this.apiManager.getAuthKeyFromHex((await AccountController.get(this.getAccountNumber()))[`dc${fromDcId}_auth_key`]) : undefined;
+        return this.apiManager.invokeApi('auth.finishPasskeyLogin', Object.assign({ credential }, (fromDcId ? {
+            from_dc_id: fromDcId,
+            from_auth_key_id: bigIntFromBytes(fromAuthKey.id.reverse()).toString()
+        } : {})), { ignoreErrors: true }).then((authorization) => {
+            if (authorization._ === 'auth.authorization') {
+                this.apiManager.setUser(authorization.user);
+            }
+            return authorization;
         });
     }
     sendSignInCode(phoneNumber) {
@@ -220,38 +209,32 @@ export default class AppAccountManager extends AppManager {
                 _: 'codeSettings',
                 pFlags: {}
             }
-        }).then((code) => __awaiter(this, void 0, void 0, function* () {
+        }).then(async(code) => {
             if (code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
-                yield this.apiManager.setUser(code.authorization.user);
+                await this.apiManager.setUser(code.authorization.user);
             }
             return code;
-        }));
-    }
-    signIn(params) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const authorization = yield this.apiManager.invokeApi('auth.signIn', params, { ignoreErrors: true });
-            if (authorization._ === 'auth.authorization') {
-                yield this.apiManager.setUser(authorization.user);
-            }
-            return authorization;
         });
     }
-    signUp(params) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const authorization = yield this.apiManager.invokeApi('auth.signUp', params);
-            if (authorization._ === 'auth.authorization') {
-                yield this.apiManager.setUser(authorization.user);
-            }
-            return authorization;
-        });
+    async signIn(params) {
+        const authorization = await this.apiManager.invokeApi('auth.signIn', params, { ignoreErrors: true });
+        if (authorization._ === 'auth.authorization') {
+            await this.apiManager.setUser(authorization.user);
+        }
+        return authorization;
     }
-    processLoginToken(loginToken) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (loginToken._ === 'auth.loginTokenSuccess' && loginToken.authorization._ === 'auth.authorization') {
-                yield this.apiManager.setUser(loginToken.authorization.user);
-            }
-            return loginToken;
-        });
+    async signUp(params) {
+        const authorization = await this.apiManager.invokeApi('auth.signUp', params);
+        if (authorization._ === 'auth.authorization') {
+            await this.apiManager.setUser(authorization.user);
+        }
+        return authorization;
+    }
+    async processLoginToken(loginToken) {
+        if (loginToken._ === 'auth.loginTokenSuccess' && loginToken.authorization._ === 'auth.authorization') {
+            await this.apiManager.setUser(loginToken.authorization.user);
+        }
+        return loginToken;
     }
     resetLoginEmail(phoneNumber, phoneCodeHash) {
         return this.apiManager.invokeApi('auth.resetLoginEmail', {
@@ -259,38 +242,32 @@ export default class AppAccountManager extends AppManager {
             phone_code_hash: phoneCodeHash
         });
     }
-    exportLoginToken(exceptIds) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const loginToken = yield this.apiManager.invokeApi('auth.exportLoginToken', {
-                api_id: App.id,
-                api_hash: App.hash,
-                except_ids: exceptIds
-            }, { ignoreErrors: true });
-            return this.processLoginToken(loginToken);
-        });
+    async exportLoginToken(exceptIds) {
+        const loginToken = await this.apiManager.invokeApi('auth.exportLoginToken', {
+            api_id: App.id,
+            api_hash: App.hash,
+            except_ids: exceptIds
+        }, { ignoreErrors: true });
+        return this.processLoginToken(loginToken);
     }
-    importLoginToken(token, dcId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (dcId !== undefined) {
-                yield this.apiManager.setBaseDcId(dcId);
-            }
-            const loginToken = yield this.apiManager.invokeApi('auth.importLoginToken', { token }, Object.assign(Object.assign({}, (dcId !== undefined ? { dcId } : {})), { ignoreErrors: true }));
-            return this.processLoginToken(loginToken);
-        });
+    async importLoginToken(token, dcId) {
+        if (dcId !== undefined) {
+            await this.apiManager.setBaseDcId(dcId);
+        }
+        const loginToken = await this.apiManager.invokeApi('auth.importLoginToken', { token }, Object.assign(Object.assign({}, (dcId !== undefined ? { dcId } : {})), { ignoreErrors: true }));
+        return this.processLoginToken(loginToken);
     }
-    importWebTokenAuthorization(data) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.apiManager.setBaseDcId(data.dcId);
-            const authorization = yield this.apiManager.invokeApi('auth.importWebTokenAuthorization', {
-                api_id: App.id,
-                api_hash: App.hash,
-                web_auth_token: data.token
-            }, { dcId: data.dcId, ignoreErrors: true });
-            if (authorization._ === 'auth.authorization') {
-                yield this.apiManager.setUser(authorization.user);
-            }
-            return authorization;
-        });
+    async importWebTokenAuthorization(data) {
+        await this.apiManager.setBaseDcId(data.dcId);
+        const authorization = await this.apiManager.invokeApi('auth.importWebTokenAuthorization', {
+            api_id: App.id,
+            api_hash: App.hash,
+            web_auth_token: data.token
+        }, { dcId: data.dcId, ignoreErrors: true });
+        if (authorization._ === 'auth.authorization') {
+            await this.apiManager.setUser(authorization.user);
+        }
+        return authorization;
     }
     prepareSignIn() {
         return this.apiManager.invokeApi('help.getNearestDc').then((nearestDcResult) => {
@@ -300,19 +277,19 @@ export default class AppAccountManager extends AppManager {
                 dcs.delete(nearestDcResult.nearest_dc);
                 this.apiManager.getNetworkerVoid(nearestDcResult.nearest_dc);
             }
-            const warmNextDc = () => __awaiter(this, void 0, void 0, function* () {
+            const warmNextDc = async() => {
                 const dcId = dcs.values().next().value;
                 if (!dcId)
                     return;
                 dcs.delete(dcId);
-                const accountData = yield AccountController.get(this.getAccountNumber());
+                const accountData = await AccountController.get(this.getAccountNumber());
                 const key = accountData[`dc${dcId}_auth_key`];
                 if (key)
                     return warmNextDc();
                 setTimeout(() => {
                     this.apiManager.getNetworkerVoid(dcId).finally(warmNextDc);
                 }, 3000);
-            });
+            };
             void warmNextDc();
             return nearestDcResult;
         });
