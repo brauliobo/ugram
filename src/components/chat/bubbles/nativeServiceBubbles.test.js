@@ -6,8 +6,18 @@ vi.mock('@lib/lottie/lottieLoader', () => ({
 vi.mock('@components/wrappers/sticker', () => ({
   default: vi.fn()
 }));
+vi.mock('@components/avatarNew', () => ({
+  avatarNew: () => ({element: document.createElement('div')})
+}));
+vi.mock('@components/wrappers/getCommunityServiceMessageKey', () => ({
+  getCommunityServiceTitle: community => community?.title
+}));
+vi.mock('@components/wrappers/messageActionTextNew', () => ({
+  default: ({message}) => Promise.resolve(document.createTextNode(message.text))
+}));
 
 import {createPremiumGiftBubble} from './premiumGiftNative';
+import {createCommunityChangedServiceBubble} from './communityChangedNative';
 import {
   createNoForwardsRequestContent,
   createNoForwardsRequestReplyMarkup
@@ -15,8 +25,10 @@ import {
 
 function createMiddleware() {
   const cleanups = [];
+  const middleware = () => true;
+  middleware.onClean = callback => cleanups.push(callback);
   return {
-    middleware: {onClean: callback => cleanups.push(callback)},
+    middleware,
     clean: () => cleanups.splice(0).forEach(callback => callback())
   };
 }
@@ -67,5 +79,39 @@ describe('native service bubbles', () => {
     clean();
     buttons[0].click();
     expect(toggleNoForwards).toHaveBeenCalledTimes(2);
+  });
+
+  it('updates community service cards from the neutral community accessor', async() => {
+    const listeners = new Set();
+    const id = {toPeerId: () => -11};
+    let community = {id, title: 'Health'};
+    const communityAccessor = () => community;
+    communityAccessor.subscribe = listener => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    };
+    const {clean, middleware} = createMiddleware();
+    const serviceContainer = document.createElement('div');
+
+    createCommunityChangedServiceBubble({
+      communityAccessor,
+      communityId: 11,
+      initialCommunity: community,
+      initialText: document.createTextNode('Initial'),
+      message: {text: 'Joined Health'},
+      middleware,
+      onViewClick: vi.fn(),
+      serviceContainer,
+      wrapOptions: {}
+    });
+    await vi.waitFor(() => expect(serviceContainer.textContent).toContain('Joined Health'));
+    expect(serviceContainer.classList.contains('bubble-community-changed')).toBe(true);
+
+    community = {id, title: 'Science'};
+    listeners.forEach(listener => listener());
+    await vi.waitFor(() => expect(serviceContainer.querySelector('button')).not.toBeNull());
+    clean();
+    expect(listeners).toHaveLength(0);
+    expect(serviceContainer.classList.contains('bubble-community-changed')).toBe(false);
   });
 });

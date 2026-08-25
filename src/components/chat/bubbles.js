@@ -243,7 +243,7 @@ import mountChatBubbleList from '@components/chat/bubbleListVue';
 import mountMessageBubbleShell from '@components/chat/messageBubbleShellVue';
 import mountMessageSummaryButton from '@components/chat/messageSummaryButtonVue';
 import {bindMessageForwardability, computeMessageForwardability, createBooleanController, createValueController} from '@components/chat/bubbleStateControllers';
-import { CommunityChangedServiceBubble } from '@components/chat/bubbles/communityChanged';
+import {createCommunityChangedServiceBubble} from '@components/chat/bubbles/communityChangedNative';
 export const USER_REACTIONS_INLINE = false;
 export const TEST_BUBBLES_DELETION = false;
 const USE_MEDIA_TAILS = false;
@@ -5916,7 +5916,7 @@ export default class ChatBubbles {
                         const communityId = action.community_id.toChatId();
                         const community = yield this.managers.appChatsManager.getChat(communityId);
                         const text = yield wrapMessageActionTextNew(Object.assign(Object.assign({ message }, wrapOptions), { noLinks: !!(community === null || community === void 0 ? void 0 : community.title) }));
-                        this.wrapSomeSolid(() => CommunityChangedServiceBubble({
+                        createCommunityChangedServiceBubble({
                             communityId,
                             initialCommunity: (community === null || community === void 0 ? void 0 : community._) === 'community' ||
                                 (community === null || community === void 0 ? void 0 : community._) === 'communityForbidden' ? community : undefined,
@@ -5928,8 +5928,9 @@ export default class ChatBubbles {
                                 });
                             },
                             serviceContainer: s,
-                            wrapOptions
-                        }), s, middleware);
+                            wrapOptions,
+                            middleware
+                        });
                     }
                     else if (PHOTO_BUBBLE_ACTIONS[action._] &&
                         ((_f = action.photo) === null || _f === void 0 ? void 0 : _f._) === 'photo') {
