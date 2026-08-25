@@ -4,17 +4,16 @@ import {i18n} from '@lib/langPack';
 import {ButtonIconTsx} from '@components/buttonIconTsx';
 import ripple from '@components/ripple';
 import {useMediaEditorContext} from '@components/mediaEditor/context';
-import {processHistoryItem} from '@components/mediaEditor/utils';
+import {moveMediaStateHistory} from '@components/mediaEditor/history';
 export default function Topbar(props) {
     const {canFinish, mediaState, editorState} = useMediaEditorContext();
     let doneButton;
     function processHistory(history, otherHistory) {
         batch(() => {
-            const item = history.pop();
-            if(!item)
+            const historyKey = history === mediaState.history ? 'history' : 'redoHistory';
+            const otherHistoryKey = otherHistory === mediaState.history ? 'history' : 'redoHistory';
+            if(!moveMediaStateHistory(mediaState, historyKey, otherHistoryKey))
                 return;
-            otherHistory.push(Object.assign(Object.assign({}, item), {path: item.path, newValue: item.oldValue, oldValue: item.newValue}));
-            processHistoryItem(item, mediaState);
             editorState.selectedResizableLayer = undefined;
         });
     }

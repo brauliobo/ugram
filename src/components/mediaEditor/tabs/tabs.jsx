@@ -2,20 +2,14 @@ import {ButtonIconTsx} from '@components/buttonIconTsx';
 import {useMediaEditorContext} from '@components/mediaEditor/context';
 import {requestRAF} from '@helpers/solid/requestRAF';
 import {createEffect, createSignal, untrack} from 'solid-js';
-const config = [
-    {icon: 'equalizer', key: 'adjustments'},
-    {icon: 'crop', key: 'crop'},
-    {icon: 'text', key: 'text'},
-    {icon: 'brush', key: 'brush'},
-    {icon: 'smile', key: 'stickers'}
-];
-export const mediaEditorTabsOrder = config.map((item) => item.key);
+import {mediaEditorTabs, mediaEditorTabsOrder} from '@components/mediaEditor/controller';
+export {mediaEditorTabsOrder} from '@components/mediaEditor/controller';
 export default function Tabs() {
     const {editorState} = useMediaEditorContext();
     const [noTransition, setNoTransition] = createSignal(true);
     let container;
     let underline;
-    const tabs = config.map((item) => (Object.assign(Object.assign({}, item), {element: (<div class="media-editor__tabs-item" classList={{'media-editor__tabs-item--active': editorState.currentTab === item.key}}>
+    const tabs = mediaEditorTabs.map((item) => (Object.assign(Object.assign({}, item), {element: (<div class="media-editor__tabs-item" classList={{'media-editor__tabs-item--active': editorState.currentTab === item.key}}>
         <ButtonIconTsx icon={item.icon} onClick={() => onTabClick(item.key)}/>
       </div>)})));
     function onTabClick(key) {

@@ -1,4 +1,3 @@
-import { HistoryItem } from '@components/mediaEditor/context';
 import StickerType from '@config/stickerType';
 import { IS_FIREFOX } from '@environment/userAgent';
 import { hexaToHsla } from '@helpers/color';
@@ -39,31 +38,6 @@ export function approximateDeepEqual(x, y) {
             .from(new Set([...Object.keys(x), ...Object.keys(y)]))
             .every(key => approximateDeepEqual(x[key], y[key]));
     return false;
-}
-export function processHistoryItem(item, mediaState) {
-    const path = [...item.path].reverse();
-    if (!(path === null || path === void 0 ? void 0 : path.length))
-        return;
-    let obj = mediaState;
-    while (path.length > 1)
-        obj = obj[path.pop()];
-    let key = path.pop();
-    if (obj instanceof Array) {
-        key = key;
-        if (item.findBy)
-            key = obj.findIndex((value) => (value === null || value === void 0 ? void 0 : value.id) === item.findBy.id);
-        if (key === -1)
-            key = obj.length;
-        if (item.newValue === HistoryItem.RemoveArrayItem)
-            obj.splice(key, 0, item.oldValue);
-        else if (item.oldValue === HistoryItem.RemoveArrayItem)
-            obj.splice(key, 1);
-        else
-            obj[key] = item.oldValue;
-    }
-    else {
-        obj[key] = item.oldValue;
-    }
 }
 export function traverseObjectDeep(obj) {
     if (obj instanceof Array)

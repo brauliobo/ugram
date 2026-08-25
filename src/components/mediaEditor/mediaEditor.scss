@@ -160,6 +160,16 @@
     &--no-transition {
       transition: none;
     }
+
+    &--vapor {
+      --tab-progress: 0;
+      left: auto;
+      inset-inline-start: calc(36px + (100% - 72px) * var(--tab-progress));
+    }
+  }
+
+  &__chrome[dir='rtl'] &__tabs-underline--vapor {
+    transform: translateX(50%);
   }
 
   &__topbar {
@@ -221,6 +231,13 @@
     @include media-editor-mobile {
       display: block;
     }
+  }
+
+  &__topbar button,
+  &__finish-button,
+  &__large-button {
+    border: 0;
+    font: inherit;
   }
 
   &__tab-content {
