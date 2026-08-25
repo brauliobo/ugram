@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {createEffect, createMemo, createSelector, createSignal, For, onCleanup, onMount} from 'solid-js';
 import {Portal} from 'solid-js/web';
 import {Transition} from 'solid-transition-group';
@@ -77,11 +68,11 @@ const InlineSelect = (props) => {
             }
         });
     };
-    const onExit = (el, done) => __awaiter(void 0, void 0, void 0, function* () {
+    const onExit = async(el, done) => {
         const selectEl = el.firstElementChild;
-        yield selectEl.animate({opacity: [1, 0]}, {duration: 120}).finished;
+        await selectEl.animate({opacity: [1, 0]}, {duration: 120}).finished;
         done();
-    });
+    };
     const onMouseMove = (e) => {
         var _a;
         const toCheck = [props.parent, selectEl()];

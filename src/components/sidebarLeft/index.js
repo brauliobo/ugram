@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import { createSearchGroup } from '@components/searchGroup';
@@ -188,17 +179,17 @@ export class AppSidebarLeft extends SidebarSlider {
                 });
             }
         };
-        this.addAccount = (e) => __awaiter(this, void 0, void 0, function* () {
-            const totalAccounts = yield AccountController.getTotalAccounts();
+        this.addAccount = async(e) => {
+            const totalAccounts = await AccountController.getTotalAccounts();
             if (totalAccounts >= MAX_ACCOUNTS)
                 return;
-            const hasSomeonePremium = yield apiManagerProxy.hasSomeonePremium();
+            const hasSomeonePremium = await apiManagerProxy.hasSomeonePremium();
             if (totalAccounts === MAX_ACCOUNTS_FREE && !hasSomeonePremium) {
                 new AccountsLimitPopup().show();
                 return;
             }
             localStorage.setItem('previous-account', getCurrentAccount() + '');
-            const isUsingPasscode = yield DeferredIsUsingPasscode.isUsingPasscode();
+            const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
             const openTabs = apiManagerProxy.getOpenTabsCount();
             const newTab = e.ctrlKey || e.metaKey || (openTabs <= 1 && isUsingPasscode);
             if (!newTab) {
@@ -206,12 +197,12 @@ export class AppSidebarLeft extends SidebarSlider {
                 localStorage.setItem('should-animate-auth', 'true');
                 const chatsPageEl = document.querySelector('.page-chats');
                 chatsPageEl.classList.add('main-screen-exit');
-                yield doubleRaf();
+                await doubleRaf();
                 chatsPageEl.classList.add('main-screen-exiting');
-                yield pause(200);
+                await pause(200);
             }
             changeAccount((totalAccounts + 1), newTab);
-        });
+        };
     }
     construct(managers) {
         var _a;
@@ -238,14 +229,14 @@ export class AppSidebarLeft extends SidebarSlider {
         pause(1000).then(() => {
             this.sidebarEl.classList.add('can-menu-have-z-index');
         });
-        rootScope.addEventListener('notification_count_update', () => __awaiter(this, void 0, void 0, function* () {
-            const notificationsCount = yield uiNotificationsManager.getNotificationsCountForAllAccounts();
+        rootScope.addEventListener('notification_count_update', async() => {
+            const notificationsCount = await uiNotificationsManager.getNotificationsCountForAllAccounts();
             const count = Object.entries(notificationsCount).reduce((prev, [accountNumber, count]) => prev +
                 (+accountNumber !== getCurrentAccount() ? count || 0 : 0), 0);
             [this.totalNotificationsCount].forEach((el) => {
                 setBadgeContent(el, '' + (count || ''));
             });
-        }));
+        });
         this.backBtn.parentElement.insertBefore(this.toolsBtn, this.backBtn);
         this.buttonsContainer = this.backBtn.parentElement;
         this.newBtnMenu = this.createNewChatsMenuButton();
@@ -266,15 +257,15 @@ export class AppSidebarLeft extends SidebarSlider {
         this.archivedCount = createBadge('span', 24, 'gray');
         this.archivedCount.classList.add('archived-count');
         let archiveCountGeneration = 0;
-        const updateArchivedCount = () => __awaiter(this, void 0, void 0, function* () {
+        const updateArchivedCount = async() => {
             const generation = ++archiveCountGeneration;
-            const { unreadCount } = yield rootScope.managers.dialogsStorage
+            const { unreadCount } = await rootScope.managers.dialogsStorage
                 .getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
             if (generation !== archiveCountGeneration) {
                 return;
             }
             setBadgeContent(this.archivedCount, unreadCount ? '' + formatNumber(unreadCount, 1) : '');
-        });
+        };
         rootScope.addEventListener('folder_unread', (folder) => {
             if (folder.id === FOLDER_ID_ARCHIVE) {
                 void updateArchivedCount().catch(noop);
@@ -306,7 +297,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 }
             });
         });
-        const wrapStatus = (middleware) => __awaiter(this, void 0, void 0, function* () {
+        const wrapStatus = async(middleware) => {
             const user = apiManagerProxy.getUser(rootScope.myId.toUserId());
             const emojiStatus = user.emoji_status;
             if (!emojiStatus) {
@@ -331,7 +322,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 textColor: 'primary-color'
             });
             fireOnNew = false;
-            const container = yield wrapEmojiStatus({
+            const container = await wrapEmojiStatus({
                 wrapOptions: {
                     middleware
                 },
@@ -341,13 +332,13 @@ export class AppSidebarLeft extends SidebarSlider {
             container.classList.replace('emoji-status', 'sidebar-emoji-status-emoji');
             container.classList.add('identity-circle__content');
             statusBtnIcon.replaceChildren(container);
-        });
-        const onPremium = (isPremium) => __awaiter(this, void 0, void 0, function* () {
+        };
+        const onPremium = async(isPremium) => {
             var _a;
             premiumMiddlewareHelper.clean();
             const middleware = premiumMiddlewareHelper.get();
             if (isPremium) {
-                yield wrapStatus((statusMiddlewareHelper = middleware.create()).get());
+                await wrapStatus((statusMiddlewareHelper = middleware.create()).get());
                 if (!middleware())
                     return;
                 toggleRightButtons(true, passcodeEnabled);
@@ -367,7 +358,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 toggleRightButtons(false, passcodeEnabled);
             }
             (_a = appDialogsManager.resizeStoriesList) === null || _a === void 0 ? void 0 : _a.call(appDialogsManager);
-        });
+        };
         const toggleRightButtons = (isPremium, isUsingPasscode) => {
             if (isPremium)
                 sidebarHeader.append(statusBtnIcon);
@@ -535,9 +526,8 @@ export class AppSidebarLeft extends SidebarSlider {
     // the back arrow) so a tab can still confirm before closing. Returns false —
     // without touching the search or the forum — if the user declines a tab's
     // close confirmation, so the caller can cancel whatever triggered the close.
-    closeEverythingInsideNaturally() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!(yield this.closeAllTabsNaturally())) {
+    async closeEverythingInsideNaturally() {
+            if (!(await this.closeAllTabsNaturally())) {
                 return false;
             }
             if (this.isSearchActive) {
@@ -545,8 +535,7 @@ export class AppSidebarLeft extends SidebarSlider {
             }
             appDialogsManager.toggleForumTab();
             return true;
-        });
-    }
+        }
     showCtrlFTip() {
         const DATE_KEY = 'ctrlf-toast-to-show-again';
         const showAgain = parseInt(localStorage.getItem(DATE_KEY));
@@ -655,21 +644,21 @@ export class AppSidebarLeft extends SidebarSlider {
         });
     }
     createToolsMenu(mountTo, positionPadding, direction = 'bottom-right') {
-        const closeTabsBefore = (clb) => __awaiter(this, void 0, void 0, function* () {
-            this.closeEverythingInside() && (yield pause(200));
+        const closeTabsBefore = async(clb) => {
+            this.closeEverythingInside() && (await pause(200));
             clb();
-        });
+        };
         const btnArchive = {
             icon: 'archive',
             text: 'ArchivedChats',
             onClick: () => {
                 this.openArchiveTab();
             },
-            verify: () => __awaiter(this, void 0, void 0, function* () {
-                const folder = yield this.managers.dialogsStorage.getFolderDialogs(FOLDER_ID_ARCHIVE, false);
-                const hasArchiveStories = yield this.managers.appStoriesManager.hasArchive();
-                return !!folder.length || hasArchiveStories || !(yield this.managers.dialogsStorage.isDialogsLoaded(FOLDER_ID_ARCHIVE));
-            })
+            verify: async() => {
+                const folder = await this.managers.dialogsStorage.getFolderDialogs(FOLDER_ID_ARCHIVE, false);
+                const hasArchiveStories = await this.managers.appStoriesManager.hasArchive();
+                return !!folder.length || hasArchiveStories || !(await this.managers.dialogsStorage.isDialogsLoaded(FOLDER_ID_ARCHIVE));
+            }
         };
         const onContactsClick = () => {
             closeTabsBefore(() => {
@@ -696,10 +685,10 @@ export class AppSidebarLeft extends SidebarSlider {
                 icon: 'plus',
                 text: 'MultiAccount.AddAccount',
                 onClick: this.addAccount,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
-                    const totalAccounts = yield AccountController.getTotalAccounts();
+                verify: async() => {
+                    const totalAccounts = await AccountController.getTotalAccounts();
                     return totalAccounts < MAX_ACCOUNTS;
-                })
+                }
             }, newSubmenu, {
                 icon: 'savedmessages',
                 text: 'SavedMessages',
@@ -742,10 +731,10 @@ export class AppSidebarLeft extends SidebarSlider {
             buttons: filteredButtons,
             container: mountTo,
             positionPadding,
-            onOpenBefore: () => __awaiter(this, void 0, void 0, function* () {
+            onOpenBefore: async() => {
                 var _a;
                 const emptyAttachMenuBots = [];
-                const attachMenuBots = yield Promise.race([
+                const attachMenuBots = await Promise.race([
                     pause(30).then(() => emptyAttachMenuBots),
                     this.managers.appAttachMenuBotsManager.getAttachMenuBots().catch(() => emptyAttachMenuBots)
                 ]);
@@ -783,7 +772,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 buttons[targetIdx].separator = !!attachMenuBotsButtons.length;
                 buttons.splice(targetIdx, 0, ...attachMenuBotsButtons);
                 buttons[targetIdx].separator = true;
-                const [totalAccounts, notificationsCount] = yield Promise.all([
+                const [totalAccounts, notificationsCount] = await Promise.all([
                     AccountController.getTotalAccounts(),
                     uiNotificationsManager.getNotificationsCountForAllAccounts()
                 ]);
@@ -791,7 +780,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 for (let i = 1; i <= totalAccounts; i++) {
                     const accountNumber = i;
                     if (accountNumber === getCurrentAccount()) {
-                        const user = yield this.managers.appUsersManager.getSelf();
+                        const user = await this.managers.appUsersManager.getSelf();
                         accountButtons.push({
                             avatarInfo: {
                                 accountNumber: getCurrentAccount(),
@@ -808,9 +797,9 @@ export class AppSidebarLeft extends SidebarSlider {
                     }
                     else {
                         const otherManagers = createProxiedManagersForAccount(accountNumber);
-                        const accountData = yield AccountController.get(accountNumber);
+                        const accountData = await AccountController.get(accountNumber);
                         const peerId = (_a = accountData.userId) === null || _a === void 0 ? void 0 : _a.toPeerId();
-                        const user = yield otherManagers.appUsersManager.getSelf();
+                        const user = await otherManagers.appUsersManager.getSelf();
                         const content = document.createElement('span');
                         content.append(wrapUserName(user || peerId));
                         if (notificationsCount[accountNumber]) {
@@ -826,26 +815,26 @@ export class AppSidebarLeft extends SidebarSlider {
                             },
                             className: 'btn-menu-account-item',
                             regularText: content,
-                            onClick: (e) => __awaiter(this, void 0, void 0, function* () {
+                            onClick: async(e) => {
                                 var _a;
                                 const newTab = e.ctrlKey || e.metaKey;
                                 if (!newTab) {
                                     appImManager.goOffline();
                                     const chatListEl = (_a = document.querySelector('.chatlist-container')) === null || _a === void 0 ? void 0 : _a.firstElementChild;
                                     chatListEl.classList.add('chatlist-exit');
-                                    yield doubleRaf();
+                                    await doubleRaf();
                                     chatListEl.classList.add('chatlist-exiting');
-                                    yield pause(200);
-                                    yield this.saveEncryptionKeyBeforeSwitchingAccounts();
+                                    await pause(200);
+                                    await this.saveEncryptionKeyBeforeSwitchingAccounts();
                                 }
                                 changeAccount(accountNumber, newTab);
-                            })
+                            }
                         });
                     }
                 }
                 buttons.splice(0, 0, ...accountButtons);
                 filteredButtons.splice(0, filteredButtons.length, ...buttons);
-            }),
+            },
             onOpen: () => {
                 var _a;
                 moreSubmenu.onOpen();
@@ -860,17 +849,14 @@ export class AppSidebarLeft extends SidebarSlider {
         });
         return buttonMenuToggle;
     }
-    saveEncryptionKeyBeforeSwitchingAccounts() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const isUsingPasscode = yield DeferredIsUsingPasscode.isUsingPasscode();
+    async saveEncryptionKeyBeforeSwitchingAccounts() {
+            const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
             if (!isUsingPasscode)
                 return;
             const openTabs = apiManagerProxy.getOpenTabsCount();
-            openTabs <= 1 && (yield saveEncryptionKeyForHandoff());
-        });
-    }
-    createMoreSubmenu(_a, closeTabsBefore_1) {
-        return __awaiter(this, arguments, void 0, function* ({ middleware }, closeTabsBefore) {
+            openTabs <= 1 && (await saveEncryptionKeyForHandoff());
+        }
+    async createMoreSubmenu({ middleware }, closeTabsBefore) {
             const toggleTheme = () => {
                 const item = btns[0].element;
                 const icon = item.querySelector('.tgico');
@@ -964,26 +950,19 @@ export class AppSidebarLeft extends SidebarSlider {
                     // Document Picture-in-Picture is Chromium-only — gate the entry on actual support.
                     verify: () => DOCUMENT_PICTURE_IN_PICTURE_SUPPORTED
                 }];
-            function hasAnimations() {
-                return __awaiter(this, void 0, void 0, function* () {
+            async function hasAnimations() {
                     const [appSettings] = useAppSettings();
                     return !appSettings.liteMode.animations;
-                });
-            }
-            function initAnimationsToggleIcon() {
-                return __awaiter(this, void 0, void 0, function* () {
-                    updateAnimationsToggleButton(yield hasAnimations());
-                });
-            }
-            function toggleAnimations() {
-                return __awaiter(this, void 0, void 0, function* () {
-                    updateAnimationsToggleButton(!(yield hasAnimations()));
+                }
+            async function initAnimationsToggleIcon() {
+                    updateAnimationsToggleButton(await hasAnimations());
+                }
+            async function toggleAnimations() {
+                    updateAnimationsToggleButton(!(await hasAnimations()));
                     const [, setAppSettings] = useAppSettings();
-                    yield setAppSettings('liteMode', 'animations', yield hasAnimations());
-                });
-            }
-            function updateAnimationsToggleButton(enabled) {
-                return __awaiter(this, void 0, void 0, function* () {
+                    await setAppSettings('liteMode', 'animations', await hasAnimations());
+                }
+            async function updateAnimationsToggleButton(enabled) {
                     var _a;
                     const animationToggleButton = (_a = btns.find((button) => button.id === 'animations-toggle')) === null || _a === void 0 ? void 0 : _a.element;
                     if (!animationToggleButton)
@@ -993,10 +972,9 @@ export class AppSidebarLeft extends SidebarSlider {
                         icon === null || icon === void 0 ? void 0 : icon.classList.add('animations-icon-off') :
                         icon === null || icon === void 0 ? void 0 : icon.classList.remove('animations-icon-off');
                     animationsText.replaceChildren(i18n(enabled ? 'DisableAnimations' : 'EnableAnimations'));
-                });
-            }
-            const filtered = yield filterAsync(btns, (button) => { var _a; return (button === null || button === void 0 ? void 0 : button.verify) ? (_a = button.verify()) !== null && _a !== void 0 ? _a : false : true; });
-            const menu = yield ButtonMenu({
+                }
+            const filtered = await filterAsync(btns, (button) => { var _a; return (button === null || button === void 0 ? void 0 : button.verify) ? (_a = button.verify()) !== null && _a !== void 0 ? _a : false : true; });
+            const menu = await ButtonMenu({
                 buttons: filtered
             });
             menu.append(getVersionLink());
@@ -1011,15 +989,14 @@ export class AppSidebarLeft extends SidebarSlider {
             if (!middleware())
                 return;
             return menu;
-        });
-    }
+        }
     createNewChatsMenuOptions(closeBefore, singular) {
-        const closeTabsBefore = (clb) => __awaiter(this, void 0, void 0, function* () {
+        const closeTabsBefore = async(clb) => {
             if (closeBefore) {
-                this.closeEverythingInside() && (yield pause(200));
+                this.closeEverythingInside() && (await pause(200));
             }
             clb();
-        });
+        };
         const onNewGroupClick = () => {
             closeTabsBefore(() => {
                 createNewGroupTab(this);
@@ -1507,18 +1484,17 @@ export class AppSidebarLeft extends SidebarSlider {
             }
         };
     }
-    watchChannelsTabVisibility(listenerSetter) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const checkChannelsVisiblity = () => __awaiter(this, void 0, void 0, function* () {
+    async watchChannelsTabVisibility(listenerSetter) {
+            const checkChannelsVisiblity = async() => {
                 var _a;
                 if (!this.searchSuper)
                     return;
-                const dialogs = yield this.managers.dialogsStorage.getCachedDialogs();
+                const dialogs = await this.managers.dialogsStorage.getCachedDialogs();
                 if (!this.searchSuper)
                     return;
                 let hasChannels = false;
                 for (const dialog of dialogs) {
-                    hasChannels = yield this.managers.appPeersManager.isBroadcast(dialog.peerId);
+                    hasChannels = await this.managers.appPeersManager.isBroadcast(dialog.peerId);
                     if (hasChannels)
                         break;
                 }
@@ -1526,7 +1502,7 @@ export class AppSidebarLeft extends SidebarSlider {
                     return;
                 const channelsTab = this.searchSuper.mediaTabs.find((tab) => tab.type === 'channels');
                 (_a = channelsTab.menuTab) === null || _a === void 0 ? void 0 : _a.classList.toggle('hide', !hasChannels || !!this.searchSuper.searchContext.communityId);
-            });
+            };
             checkChannelsVisiblity();
             listenerSetter.add(rootScope)('channel_update', () => {
                 pause(200).then(() => checkChannelsVisiblity());
@@ -1534,8 +1510,7 @@ export class AppSidebarLeft extends SidebarSlider {
             listenerSetter.add(rootScope)('peer_deleted', () => {
                 checkChannelsVisiblity();
             });
-        });
-    }
+        }
     closeSearch() {
         if (!this.isSearchActive) {
             return;
@@ -1565,12 +1540,10 @@ export class AppSidebarLeft extends SidebarSlider {
             tab.container.classList.add('item-secondary');
         }
     }
-    closeTabsBefore(clb) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.closeEverythingInside() && (yield pause(200));
+    async closeTabsBefore(clb) {
+            this.closeEverythingInside() && (await pause(200));
             clb();
-        });
-    }
+        }
     openArchiveTab() {
         this.closeTabsBefore(() => {
             this.createTab(AppArchivedTab).open({});

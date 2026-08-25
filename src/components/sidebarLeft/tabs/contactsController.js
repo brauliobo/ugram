@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
 export function createContactsController(options) {
@@ -31,12 +22,12 @@ export function createContactsController(options) {
         const page = remaining.splice(0, pageSize);
         page.forEach((peerId) => options.list.add(peerId));
     };
-    const onContactsUpdate = (userId) => __awaiter(this, void 0, void 0, function* () {
+    const onContactsUpdate = async(userId) => {
         if (currentQuery || !listReady) {
-            yield open(currentQuery);
+            await open(currentQuery);
             return;
         }
-        const isContact = yield options.isContact(userId);
+        const isContact = await options.isContact(userId);
         if (lifecycle.disposed || !listReady)
             return;
         const peerId = userId.toPeerId();
@@ -44,9 +35,9 @@ export function createContactsController(options) {
             options.list.add(peerId);
         else
             options.list.delete(peerId);
-    });
+    };
     subscribeToRootScopeEvent('contacts_update', onContactsUpdate, lifecycle, options.eventSource);
-    const open = (query) => __awaiter(this, void 0, void 0, function* () {
+    const open = async(query) => {
         const currentGeneration = ++generation;
         currentQuery = query || undefined;
         isLoading = true;
@@ -56,7 +47,7 @@ export function createContactsController(options) {
         listReady = false;
         options.list.clear();
         try {
-            const contacts = yield options.getContactsPeerIds(currentQuery, undefined, 'online');
+            const contacts = await options.getContactsPeerIds(currentQuery, undefined, 'online');
             if (lifecycle.disposed || currentGeneration !== generation)
                 return;
             options.list.create();
@@ -78,7 +69,7 @@ export function createContactsController(options) {
                 notify();
             }
         }
-    });
+    };
     return {
         open,
         loadMore: renderPage,
