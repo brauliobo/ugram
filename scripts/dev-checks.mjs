@@ -9,6 +9,7 @@ const virtualClientId = 'virtual:tweb-dev-checks-client';
 const resolvedVirtualClientId = `\0${virtualClientId}`;
 const virtualClientPath = `/@id/__x00__${virtualClientId}`;
 const maxOverlayOutputLength = 50_000;
+const maxLintThreads = 4;
 const colors = {
   lint: '\u001B[33m'
 };
@@ -189,7 +190,7 @@ export default function devChecks(rootDir) {
         }
 
         const lintLines = [];
-        lint = run('oxlint', ['src'], 'lint', (line) => {
+        lint = run('oxlint', ['--threads', String(maxLintThreads), 'src'], 'lint', (line) => {
           if(line.trim()) {
             lintLines.push(line);
           }
