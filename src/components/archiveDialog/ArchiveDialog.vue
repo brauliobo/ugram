@@ -1,0 +1,94 @@
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {getPeer} from '@stores/peers';
+import {getIconContent} from '@components/icon';
+import I18n from '@lib/langPack';
+import formatNumber from '@helpers/number/formatNumber';
+import limitSymbols from '@helpers/string/limitSymbols';
+
+const props = defineProps({
+  state: {type: Object, required: true},
+  controls: {type: Object, required: true}
+});
+const revision = ref(0);
+let unsubscribe;
+const snapshot = computed(() => {
+  revision.value;
+  return props.state.getSnapshot();
+});
+const dialogs = computed(() => snapshot.value.dialogs.slice(0, 10));
+const hasStories = computed(() => snapshot.value.segments?.length > 0);
+const archiveIcon = getIconContent('archive_filled');
+
+function peerTitle(peerId) {
+  const peer = getPeer(peerId);
+  if(!peer) return I18n.format('HiddenName', true);
+  const title = peer.first_name || peer.title || '';
+  return limitSymbols(title, 20, 20);
+}
+
+onMounted(() => {
+  unsubscribe = props.state.subscribe(() => revision.value++);
+});
+onBeforeUnmount(() => unsubscribe?.());
+
+const archiveTarget = ref();
+</script>
+
+<template lang="pug">
+.archive-dialog-surface(
+  data-testid="native-archive-dialog"
+  :class="{'archive-dialog-with-stories': hasStories}"
+)
+  .archive-dialog-media.row-media.row-media-bigger.dialog-avatar(
+    ref="archiveTarget"
+    @click="props.controls.openStory"
+  )
+    .archive-dialog-media-content {{ archiveIcon }}
+  .row-row.row-title-row
+    .archive-dialog-title {{ I18n.format('ArchivedChats', true) }}
+  .row-row.row-subtitle-row
+    .archive-dialog-subtitle
+      template(v-for="(dialog, index) in dialogs" :key="dialog.peerId")
+        span(:class="{'is-unread': dialog.unread_count > 0}") {{ peerTitle(dialog.peerId) }}
+        template(v-if="index < dialogs.length - 1") ,&nbsp;
+    span.archive-dialog-unread-badge.badge.identity-circle.badge-18(v-if="snapshot.totalUnreadCount > 0")
+      span.identity-glyph {{ formatNumber(snapshot.totalUnreadCount, 1) }}
+</template>
+
+<style scoped>
+.archive-dialog-surface {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.archive-dialog-media {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+}
+.archive-dialog-media-content {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 28px;
+}
+.archive-dialog-title,
+.archive-dialog-subtitle {
+  min-width: 0;
+}
+.archive-dialog-title {
+  font-weight: 500;
+}
+.archive-dialog-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-dialog-unread-badge {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+}
+</style>

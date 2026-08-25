@@ -119,3 +119,19 @@ test('migrated archive tab switches filters and exposes accessible archive actio
     await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E)).toBeUndefined();
     expect(runtimeErrors).toEqual([]);
 });
+
+test('native archive dialog keeps its row contract across updates and cleanup', async({page, runtimeErrors}) => {
+    await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
+    await page.evaluate(async() => {
+        const {mountArchiveDialogE2E} = await import('/src/components/archiveDialog/archiveDialogE2eHarness.js');
+        mountArchiveDialogE2E();
+    });
+    await expect(page.getByTestId('native-archive-dialog')).toBeVisible();
+    await page.evaluate(() => document.querySelector('[data-testid="native-archive-dialog"] .archive-dialog-media').click());
+    await expect.poll(() => page.evaluate(() => window.__archiveDialogE2E.openedStories)).toBe(1);
+    await page.evaluate(() => window.__archiveDialogE2E.update());
+    await expect(page.locator('[data-testid="native-archive-dialog"] .archive-dialog-subtitle span')).toHaveCount(2);
+    await page.evaluate(() => window.__archiveDialogE2E.destroy());
+    await expect(page.getByTestId('native-archive-dialog')).toHaveCount(0);
+    expect(runtimeErrors).toEqual([]);
+});

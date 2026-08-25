@@ -1,5 +1,5 @@
 import {reactive} from 'vue';
-import {mountVue} from '@/vue/bootstrap';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import VideoRecordingPanel from '@/vue/chat/VideoRecordingPanel.vue';
 export function createVideoRecordingPanelModel() {
     const state = reactive({
@@ -28,10 +28,11 @@ export function createVideoRecordingPanelModel() {
 export function createVideoRecordingPanel() {
     const model = createVideoRecordingPanelModel();
     const host = document.createElement('div');
-    const mountHandle = mountVue({
+    const mountHandle = mountVueRegion({
         component: VideoRecordingPanel,
         target: host,
-        props: {state: model.state}
+        props: {state: model.state},
+        mode: VueRegionMode.PURE_VAPOR
     });
     const element = host.firstElementChild;
     const previewVideo = element.querySelector('.video-recording-preview');
