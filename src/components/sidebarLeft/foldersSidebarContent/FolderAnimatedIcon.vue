@@ -57,6 +57,7 @@ onBeforeUnmount(() => requestId++);
     :loop="!dontAnimate"
     :manager="emojiManager"
     :size="size"
+    :text-color="color"
     group="FOLDERS-SIDEBAR"
     @error="handleMediaError"
   )

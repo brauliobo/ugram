@@ -11,7 +11,8 @@ const props = defineProps({
   manager: {type: Object, required: true},
   renderer: {type: Object, required: false},
   set: {type: Object, required: false},
-  size: {type: Number, default: 36}
+  size: {type: Number, default: 36},
+  textColor: {type: String, required: false}
 });
 
 const emit = defineEmits(['error']);
@@ -20,6 +21,7 @@ const media = ref();
 const controller = props.renderer || (props.controllerFactory || createStickerMediaController)({
   manager: props.manager,
   group: props.group,
+  textColor: props.textColor,
   onError: (error) => emit('error', error)
 });
 const snapshot = ref(controller.getSnapshot());
@@ -45,6 +47,7 @@ function mediaFailed() {
 
 watch(() => [props.document, props.set], () => void load(), {deep: false});
 watch(() => snapshot.value.kind, () => void mountLottie());
+watch(() => props.textColor, (textColor) => controller.setTextColor?.(textColor));
 
 onMounted(() => void load());
 onBeforeUnmount(() => {

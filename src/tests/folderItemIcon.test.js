@@ -16,7 +16,7 @@ vi.mock('@components/vueTabs/StickerMedia.vue', async() => {
   return {
     default: {
       emits: ['error'],
-      props: ['autoplay', 'document', 'group', 'loop', 'manager', 'size'],
+      props: ['autoplay', 'document', 'group', 'loop', 'manager', 'size', 'textColor'],
       setup(props, {emit}) {
         return () => h('button', {
           'data-autoplay': String(props.autoplay),
@@ -24,6 +24,7 @@ vi.mock('@components/vueTabs/StickerMedia.vue', async() => {
           'data-group': props.group,
           'data-loop': String(props.loop),
           'data-size': String(props.size),
+          'data-text-color': props.textColor,
           'data-testid': 'sticker-media',
           onClick: () => emit('error', new Error('media failed'))
         });
@@ -97,6 +98,10 @@ describe('native Vue folder animated icon', () => {
     expect(media?.getAttribute('data-loop')).toBe('false');
     expect(media?.getAttribute('data-size')).toBe('30');
     expect(media?.getAttribute('data-group')).toBe('FOLDERS-SIDEBAR');
+    expect(media?.getAttribute('data-text-color')).toBe('folders-sidebar-item-color');
+    mounted.props.color = 'folders-sidebar-item-selected-color';
+    await nextTick();
+    expect(media?.getAttribute('data-text-color')).toBe('folders-sidebar-item-selected-color');
     mounted.app.unmount();
   });
 

@@ -1,9 +1,11 @@
 import {describe, expect, it, vi} from 'vitest';
+import {createApp, defineComponent, h, nextTick, reactive} from 'vue';
 
 import {createStickersController} from '@components/vueTabs/stickersController';
 import {createStickerSetPreviewController} from '@components/vueTabs/stickerSetPreviewController';
 import {createStickersAndEmojiController} from '@components/vueTabs/stickersAndEmojiController';
 import {createStickerMediaController} from '@components/vueTabs/stickerMediaController';
+import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 
 function eventSource() {
   const listeners = new Map();
@@ -135,16 +137,59 @@ describe('sticker settings controllers', () => {
     expect(source.removeEventListener).toHaveBeenCalledTimes(5);
   });
 
-  it('removes an active Lottie player when sticker media is disposed', async() => {
+  it('tints an active Lottie player reactively and removes it when disposed', async() => {
     const remove = vi.fn();
+    const setColor = vi.fn();
+    const loadAnimationWorker = vi.fn(async() => ({remove, setColor}));
     const controller = createStickerMediaController({
       manager: {},
       downloadManager: {downloadMedia: vi.fn(async() => new Blob(['animation']))},
-      lottieLoader: {loadAnimationWorker: vi.fn(async() => ({remove}))}
+      lottieLoader: {loadAnimationWorker},
+      textColor: 'folders-sidebar-item-color'
     });
     await controller.loadDocument({...document(5), sticker: 2});
     await controller.mountLottie(globalThis.document.createElement('div'), 36, true, true);
+    expect(loadAnimationWorker).toHaveBeenCalledWith(expect.objectContaining({
+      textColor: 'folders-sidebar-item-color'
+    }));
+    controller.setTextColor('folders-sidebar-item-selected-color');
+    expect(setColor).toHaveBeenCalledWith('folders-sidebar-item-selected-color', true);
     controller.dispose();
     expect(remove).toHaveBeenCalledOnce();
+  });
+
+  it('forwards reactive text color changes through StickerMedia and preserves cleanup', async() => {
+    const dispose = vi.fn();
+    const setTextColor = vi.fn();
+    const unsubscribe = vi.fn();
+    const controllerFactory = vi.fn((options) => ({
+      dispose,
+      getSnapshot: () => ({status: 'loading'}),
+      loadDocument: vi.fn(),
+      setTextColor,
+      subscribe: () => unsubscribe
+    }));
+    const props = reactive({
+      controllerFactory,
+      document: document(6),
+      manager: {},
+      textColor: 'folders-sidebar-item-color'
+    });
+    const host = globalThis.document.createElement('div');
+    const app = createApp(defineComponent({
+      setup: () => () => h(StickerMedia, props)
+    }));
+    app.mount(host);
+
+    expect(controllerFactory).toHaveBeenCalledWith(expect.objectContaining({
+      textColor: 'folders-sidebar-item-color'
+    }));
+    props.textColor = 'folders-sidebar-item-selected-color';
+    await nextTick();
+    expect(setTextColor).toHaveBeenCalledWith('folders-sidebar-item-selected-color');
+
+    app.unmount();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledOnce();
   });
 });

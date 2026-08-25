@@ -17,6 +17,7 @@ export function createStickerMediaController(options) {
   let snapshot = emptySnapshot();
   let disposed = false;
   let requestId = 0;
+  let textColor = options.textColor;
   let unpin;
   let player;
 
@@ -128,7 +129,8 @@ export function createStickerMediaController(options) {
       height: size,
       name: `sticker-settings-${snapshot.document?.id || 'set'}`,
       group: options.group || 'GENERAL-SETTINGS',
-      noOffscreen: true
+      noOffscreen: true,
+      textColor
     });
     if(disposed) {
       player.remove();
@@ -145,6 +147,12 @@ export function createStickerMediaController(options) {
     loadDocument,
     loadSet,
     mountLottie,
+    setTextColor(nextTextColor) {
+      if(textColor === nextTextColor)
+        return;
+      textColor = nextTextColor;
+      player?.setColor(textColor ?? '', true);
+    },
     mediaFailed(error) {
       if(disposed)
         return;
