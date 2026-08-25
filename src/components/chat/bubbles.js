@@ -218,8 +218,11 @@ import { renderComponent } from '@helpers/solid/renderComponent';
 import deepEqual from '@helpers/object/deepEqual';
 import { openInstantViewInAppBrowser } from '@components/browser';
 import { setPeerColorToElement } from '@components/peerColors';
-import { showStarGiftOfferButtons, StarGiftOfferBubble, StarGiftOfferReplyMarkup } from '@components/chat/bubbles/starGiftOffer';
-import { wrapSolidComponent } from '@helpers/solid/wrapSolidComponent';
+import {
+    createStarGiftOfferBubble,
+    createStarGiftOfferReplyMarkup,
+    showStarGiftOfferButtons
+} from '@components/chat/bubbles/starGiftOffer';
 import wrapDice from '@components/chat/bubbleParts/dice';
 import animateSomethingWithScroll from '@helpers/animateSomethingWithScroll';
 import onQuoteClick from '@helpers/dom/onQuoteClick';
@@ -5876,21 +5879,22 @@ export default class ChatBubbles {
                             wrapMessageActionTextNew({ message, middleware }),
                             this.managers.appGiftsManager.wrapGift(action.gift)
                         ]);
-                        const container = wrapSolidComponent(() => StarGiftOfferBubble({
-                            gift: gift,
+                        const container = createStarGiftOfferBubble({
+                            gift,
                             title,
-                            outgoing: message.pFlags.out,
                             action,
-                            modifyBubble: this.modifyBubble
-                        }), middleware);
+                            middleware,
+                            modifyBubble: this.modifyBubble,
+                            onOpen: (gift) => PopupElement.createPopup(PopupStarGiftInfo, { gift })
+                        });
                         s.append(container);
                         if (!message.pFlags.out && showStarGiftOfferButtons(action)) {
                             bubble.classList.add('with-reply-markup');
-                            const buttons = wrapSolidComponent(() => StarGiftOfferReplyMarkup({
+                            const buttons = createStarGiftOfferReplyMarkup({
                                 gift,
                                 message: message,
-                                chat: this.chat
-                            }), middleware);
+                                middleware
+                            });
                             contentWrapper.append(buttons);
                         }
                     }

@@ -161,6 +161,11 @@ describe('native Vue chat bubble shells', () => {
     expect(bubbles).not.toContain('UnknownUserBubble');
     expect(read('./bubbles/unknownUser.js')).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|\.jsx['"]|renderComponent/);
     expect(existsSync(resolve(sourceRoot, 'components/chat/bubbles/unknownUser.jsx'))).toBe(false);
+    expect(bubbles).toContain('createStarGiftOfferBubble({');
+    expect(bubbles).toContain('createStarGiftOfferReplyMarkup({');
+    expect(bubbles).not.toContain('wrapSolidComponent');
+    expect(read('./bubbles/starGiftOffer.js')).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|\.jsx['"]|renderComponent/);
+    expect(existsSync(resolve(sourceRoot, 'components/chat/bubbles/starGiftOffer.jsx'))).toBe(false);
     expect(checklistSources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|\.jsx['"]|invokeApi/);
     expect(existsSync(resolve(sourceRoot, 'components/chat/bubbles/checklist.jsx'))).toBe(false);
     expect(bubbles).toContain('textController: textController.accessor');
