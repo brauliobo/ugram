@@ -20,6 +20,8 @@ import {findExistingOrCreateCustomOption} from '@components/sidebarLeft/tabs/aut
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import rootScope from '@lib/rootScope';
 import {createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeaturesHidden, PRIVACY_AND_SECURITY_ROWS} from '@components/vueTabs/privacyAndSecurityModel';
+import {createPasskeysController} from '@components/vueTabs/passkeysController';
+import usePasskeys from '@/vue/composables/usePasskeys';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -36,6 +38,11 @@ const controller = createPrivacyAndSecurityController({
     managers: props.managers,
     premium: isPremium.value
 });
+const passkeysController = createPasskeysController({
+    accountManager: props.managers.appAccountManager,
+    getMaxPasskeys: () => Promise.resolve(props.payload.appConfig).then((config) => config.passkeys_account_passkeys_max || 0)
+});
+const {snapshot: passkeysSnapshot} = usePasskeys(passkeysController, {dispose: true});
 const snapshot = shallowRef(controller.getSnapshot());
 const clearButton = ref();
 const deleteButton = ref();
@@ -52,7 +59,7 @@ const privacyRows = computed(() => {
 });
 const passkeysVisible = computed(() => {
     const appConfig = snapshot.value.appConfig;
-    return !!snapshot.value.passkeys.length || !!(appConfig === null || appConfig === void 0 ? void 0 : appConfig.settings_display_passkeys) && IS_WEB_AUTHN_SUPPORTED;
+    return !!passkeysSnapshot.value.passkeys.length || !!(appConfig === null || appConfig === void 0 ? void 0 : appConfig.settings_display_passkeys) && IS_WEB_AUTHN_SUPPORTED;
 });
 function t(key, args) {
     languageVersion.value;
@@ -117,14 +124,14 @@ function openTwoFactor() {
         props.tab.openTwoFactor(passwordState);
 }
 function openPasskeys() {
-    if(snapshot.value.passkeys.length) {
-        props.tab.openPasskeys(snapshot.value.passkeys);
+    if(passkeysSnapshot.value.passkeys.length) {
+        props.tab.openPasskeys(passkeysController);
         return;
     }
     void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => {
         showPasskeyPopup((passkey) => {
-            controller.addPasskey(passkey);
-            props.tab.openPasskeys(controller.getSnapshot().passkeys);
+            passkeysController.update(passkey);
+            props.tab.openPasskeys(passkeysController);
         });
     });
 }
@@ -264,6 +271,7 @@ onMounted(() => {
             controller.setPasscodeEnabled(!!value);
     }, lifecycle, props.eventSource);
     void controller.load();
+    void passkeysController.load();
 });
 onBeforeUnmount(() => {
     void controller.saveNewChats();
@@ -350,7 +358,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             span.row-icon.tgico.tgico-faceid {{ getIconContent('faceid') }}
             .row-title-row.row-row
               .row-title {{ t('Privacy.Passkeys') }}
-              .row-subtitle {{ snapshot.loaded ? t('Passkeys', [snapshot.passkeys.length]) : t('Loading') }}
+              .row-subtitle {{ passkeysSnapshot.loaded ? t('Passkeys', [passkeysSnapshot.passkeys.length]) : t('Loading') }}
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('ClearOtherSessionsHelp') }}
 
   .sidebar-left-section-container(data-testid="privacy-navigation-section")

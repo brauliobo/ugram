@@ -89,7 +89,10 @@ export function mountPrivacyAndSecurityE2E() {
                     _: 'account.passkeys',
                     passkeys: []
                 });
-            })
+            }),
+            initPasskeyRegistration: () => Promise.resolve({options: {data: '{}'}}),
+            registerPasskey: () => Promise.resolve({}),
+            deletePasskey: () => Promise.resolve(true)
         },
         passwordManager: {
             getState: () => __awaiter(this, void 0, void 0, function* () { return passwordState; }),

@@ -79,7 +79,7 @@ export function getPrivacyRowText(row, t) {
 export function loadPrivacyAndSecurityData(payload, managers) {
     return __awaiter(this, void 0, void 0, function* () {
         var _a, _b;
-        const [appConfig, globalPrivacy, webAuthorizations, blocked, passwordState, appState, autoDeletePeriod, passkeysResult, contentSettings] = yield Promise.all([
+        const [appConfig, globalPrivacy, webAuthorizations, blocked, passwordState, appState, autoDeletePeriod, contentSettings] = yield Promise.all([
             Promise.resolve(payload.appConfig),
             Promise.resolve(payload.globalPrivacy),
             Promise.resolve(payload.webAuthorizations),
@@ -87,7 +87,6 @@ export function loadPrivacyAndSecurityData(payload, managers) {
             managers.passwordManager.getState(),
             managers.appStateManager.getState(),
             managers.appPrivacyManager.getDefaultAutoDeletePeriod(),
-            managers.appAccountManager.getPasskeys(),
             managers.appPrivacyManager.getContentSettings()
         ]);
         return {
@@ -97,7 +96,6 @@ export function loadPrivacyAndSecurityData(payload, managers) {
             blockedPeerIds: blocked.peerIds,
             blockedCount: blocked.count,
             passwordState,
-            passkeys: passkeysResult.passkeys,
             passcodeEnabled: !!((_b = (_a = appState.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.enabled),
             autoDeletePeriod,
             contentSettings,
@@ -118,7 +116,6 @@ export function createPrivacyAndSecurityController(options) {
         webAuthorizations: [],
         blockedPeerIds: [],
         blockedCount: 0,
-        passkeys: [],
         passcodeEnabled: false,
         privacyRows: Object.fromEntries(PRIVACY_AND_SECURITY_ROWS.map(({ key }) => [key, LOADING_ROW])),
         newChatsVisible: false,
@@ -176,7 +173,6 @@ export function createPrivacyAndSecurityController(options) {
                 blockedPeerIds: data.blockedPeerIds,
                 blockedCount: data.blockedCount,
                 passwordState: data.passwordState,
-                passkeys: data.passkeys,
                 passcodeEnabled: data.passcodeEnabled,
                 autoDeletePeriod: data.autoDeletePeriod,
                 privacyCaption: isPremiumFeaturesHidden(data.appConfig, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
@@ -263,9 +259,6 @@ export function createPrivacyAndSecurityController(options) {
                 if (!disposed)
                     update({ sensitiveEnabled: enabled });
             });
-        },
-        addPasskey(passkey) {
-            update({ passkeys: [...snapshot.passkeys, passkey] });
         },
         dispose() {
             disposed = true;

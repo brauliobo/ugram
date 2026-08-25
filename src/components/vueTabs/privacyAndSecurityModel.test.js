@@ -39,7 +39,6 @@ const passwordState = {
 function createManagers() {
     const savedGlobalSettings = [];
     const savedContentSettings = [];
-    const passkeys = [];
     const webAuthorizations = [];
     const rules = [{
             _: 'privacyValueAllowContacts'
@@ -53,14 +52,6 @@ function createManagers() {
         },
         appSeamlessLoginManager: {
             getWebAuthorizations: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return webAuthorizations; }))
-        },
-        appAccountManager: {
-            getPasskeys: vi.fn(() => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'account.passkeys',
-                    passkeys
-                });
-            }))
         },
         passwordManager: {
             getState: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return passwordState; })),

@@ -65,11 +65,17 @@ export function mountPasscodeLockE2E() {
             onSubmit: () => __awaiter(this, void 0, void 0, function* () { })
         }
     };
-    const passkeyPayload = {
-        passkeys: [passkey('preview-key')],
-        setPasskeys(update) {
-            passkeyPayload.passkeys = typeof update === 'function' ? update(passkeyPayload.passkeys) : update;
-        }
+    const passkeyController = {
+        getSnapshot: () => ({passkeys: [passkey('preview-key')], maxPasskeys: 3, loading: false, loaded: true, creating: false, deletingIds: new Set(), error: undefined}),
+        subscribe(listener) {
+            listener(this.getSnapshot());
+            return () => { };
+        },
+        load: () => Promise.resolve(),
+        register: () => Promise.resolve(passkey('created')),
+        delete: () => Promise.resolve(true),
+        update: () => { },
+        dispose: () => { }
     };
     const managers = {
         appStateManager: { getState: () => __awaiter(this, void 0, void 0, function* () { return ({ settings: settings(false) }); }) },
@@ -94,9 +100,8 @@ export function mountPasscodeLockE2E() {
                 passcodeActions: bridge
             } }),
         mountVue({ component: PasskeysTab, target: passkeysHost, props: {
-                payload: passkeyPayload,
-                managers,
-                maxPasskeys: 3
+                controller: passkeyController,
+                confirmDelete: () => Promise.resolve(true)
             } })
     ];
     const state = {

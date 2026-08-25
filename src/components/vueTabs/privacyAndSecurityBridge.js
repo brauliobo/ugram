@@ -8,7 +8,6 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import ChangeLoginEmailTab from '@components/sidebarLeft/tabs/changeLoginEmail';
-import { createStore } from 'solid-js/store';
 import { AppActiveWebSessionsTab, AppBlockedUsersTab, AppMessagesAutoDeleteTab, AppPasscodeEnterPasswordTab, AppPasscodeLockTab, AppPasskeysTab, AppPrivacyAboutTab, AppPrivacyAddToGroupsTab, AppPrivacyBirthdayTab, AppPrivacyCallsTab, AppPrivacyForwardMessagesTab, AppPrivacyGiftsTab, AppPrivacyLastSeenTab, AppPrivacyMessagesTab, AppPrivacyPhoneNumberTab, AppPrivacyProfilePhotoTab, AppPrivacySavedMusicTab, AppPrivacyVoicesTab, AppTwoStepVerificationEmailConfirmationTab, AppTwoStepVerificationEnterPasswordTab, AppTwoStepVerificationTab } from '@components/solidJsTabs/tabs';
 import { wrapEmailPattern } from '@components/popups/emailSetup';
 export function createPrivacyAndSecurityLegacyBridge(options) {
@@ -34,12 +33,8 @@ export function createPrivacyAndSecurityLegacyBridge(options) {
                 void slider.createTab(AppTwoStepVerificationTab).open({ state });
             }
         },
-        openPasskeys(passkeys) {
-            const [passkeyStore, setPasskeys] = createStore(passkeys);
-            void slider.createTab(AppPasskeysTab).open({
-                passkeys: passkeyStore,
-                setPasskeys
-            });
+        openPasskeys(controller) {
+            void slider.createTab(AppPasskeysTab).open(controller);
         },
         openPasscode(enabled) {
             if (!enabled) {
