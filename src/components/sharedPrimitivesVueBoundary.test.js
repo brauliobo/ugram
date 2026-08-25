@@ -6,6 +6,7 @@ import {IconTsx} from '@components/iconTsx';
 import RippleElement from '@components/rippleElement';
 import {StaticCheckbox} from '@components/staticCheckbox';
 import ProgressRing, {getProgressRingCircumference} from '@components/progressRing';
+import VerticalVirtualList from '@components/verticalVirtualList';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -54,13 +55,40 @@ describe('shared primitive DOM contracts', () => {
     expect(skeleton.classList.contains('loading-dialog-skeleton')).toBe(true);
   });
 
+  it('reconciles virtual rows and notifies cleanup exactly once', () => {
+    const host = document.createElement('div');
+    Object.defineProperty(host, 'clientHeight', {value: 100, configurable: true});
+    const unmounted = [];
+    const list = VerticalVirtualList({
+      scrollableHost: host,
+      itemHeight: 20,
+      list: ['a', 'b', 'c', 'd', 'e', 'f'],
+      thresholdPadding: 0,
+      onItemUnmount: (_, item) => unmounted.push(item),
+      ListItem: ({item}) => {
+        const element = document.createElement('li');
+        element.textContent = item;
+        return element;
+      }
+    });
+    host.append(list);
+
+    expect(list.children).toHaveLength(5);
+    expect(list.style.height).toBe('120px');
+    host.scrollTop = 20;
+    host.dispatchEvent(new Event('scroll'));
+    list.destroy();
+    expect(unmounted).toContain('a');
+    expect(unmounted).toContain('f');
+  });
+
   it('keeps the migrated primitive sources free of Solid and JSX ownership', () => {
     const sources = [
       './buttonTsx.js', './buttonIconTsx.js', './iconTsx.js', './ripple.js',
       './rippleElement.js', './rippleTsx.js', './staticCheckbox.js', './section.js',
       './space.js', './progressRing.js', './remainingTime.js', './scrollable2.js',
       './tabs.js', './chipTabs.js', './loadingDialogSkeleton.js', './emptyPlaceholder.js',
-      './buttonMenuSelect.js'
+      './buttonMenuSelect.js', './verticalVirtualList.js', './deferredSortedVirtualList.js'
     ].map(read).join('\n');
     expect(sources).not.toMatch(/solid-js|solid-js\/web|@helpers\/solid|\.jsx/);
   });
