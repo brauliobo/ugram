@@ -143,6 +143,8 @@ describe('native Vue chat bubble shells', () => {
 
     expect(sources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|invokeApi/);
     expect(shellSources).not.toContain('__awaiter');
+    expect(shellSources).not.toMatch(/\bcreate(?:Vapor)?App\b/);
+    expect(read('./messageSummaryButtonVue.js')).toContain('mode: VueRegionMode.PURE_VAPOR');
     expect(bubbles).toContain('mountChatBubbleList()');
     expect(bubbles).toContain('mountMessageBubbleShell({bubble, middleware})');
     expect(bubbles).not.toContain("from 'solid-js/web'");

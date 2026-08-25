@@ -17,30 +17,6 @@ const rootDir = resolve(path.dirname(fileURLToPath(import.meta.url)));
 const certsDir = path.join(rootDir, 'certs');
 const ENV_LOCAL_FILE_PATH = path.join(rootDir, '.env.local');
 const LANG_PACK_LOCAL_FILE_PATH = path.join(rootDir, 'src', 'langPackLocalVersion.js');
-const VDOM_COMPILER_EXCEPTIONS = new Set([
-  resolve(rootDir, 'src/vue/chat/messages/MessageSummaryButton.vue')
-]);
-
-function isVdomCompilerException(filename) {
-  return VDOM_COMPILER_EXCEPTIONS.has(filename.replace(/\?.*$/, ''));
-}
-
-const vaporFirstVueCompiler = {
-  ...vueCompilerSfc,
-  compileScript(descriptor, options) {
-    return vueCompilerSfc.compileScript(descriptor, {
-      ...options,
-      vapor: isVdomCompilerException(descriptor.filename) ? false : options.vapor
-    });
-  },
-  compileTemplate(options) {
-    return vueCompilerSfc.compileTemplate({
-      ...options,
-      vapor: isVdomCompilerException(options.filename) ? false : options.vapor
-    });
-  }
-};
-
 const isDEV = process.env.NODE_ENV === 'development';
 if(!existsSync(LANG_PACK_LOCAL_FILE_PATH)) {
   copyFileSync(path.join(rootDir, 'src', 'langPackLocalVersion.example.js'), LANG_PACK_LOCAL_FILE_PATH);
@@ -154,7 +130,7 @@ export default defineConfig({
     // }),
     process.env.VITEST || process.env.TWEB_PREVIEW ? undefined : devChecks(rootDir),
     vuePlugin({
-      compiler: vaporFirstVueCompiler,
+    compiler: vueCompilerSfc,
       features: {
         vapor: true
       }

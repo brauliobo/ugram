@@ -23,12 +23,6 @@ const interopImport = /import\s*{[^}]*\bvaporInteropPlugin\b[^}]*}\s*from\s*['"]
 const NON_PRODUCTION_FIXTURES = new Set([
   'src/vue/VaporPugFixture.vue'
 ]);
-const TEMPORARY_VDOM_FACTORY_DEBT_ALLOWLIST = [
-  'src/components/chat/messageSummaryButtonVue.js'
-];
-const EXPLICIT_VDOM_SFC_ALLOWLIST = [
-  'src/vue/chat/messages/MessageSummaryButton.vue'
-];
 
 vi.mock('vue', async(importOriginal) => {
   const vue = await importOriginal();
@@ -95,22 +89,16 @@ describe('Vue Vapor architecture', () => {
     expect(viteConfig).toMatch(/features:\s*{\s*vapor:\s*true\s*}/);
   });
 
-  it('keeps direct VDOM roots explicit and excluded from global Vapor forcing', () => {
+  it('does not carry per-component VDOM compiler exceptions', () => {
     const viteConfig = readFileSync(viteConfigPath, 'utf8');
 
-    expect(viteConfig).toContain('src/vue/chat/messages/MessageSummaryButton.vue');
-    expect(viteConfig).toContain('VDOM_COMPILER_EXCEPTIONS');
-    expect(viteConfig).toMatch(/isVdomCompilerException\(descriptor\.filename\)\s*\?\s*false/);
-    expect(viteConfig).toMatch(/isVdomCompilerException\(options\.filename\)\s*\?\s*false/);
-    expect(EXPLICIT_VDOM_SFC_ALLOWLIST).toEqual([
-      'src/vue/chat/messages/MessageSummaryButton.vue'
-    ]);
+    expect(viteConfig).not.toContain('VDOM_COMPILER_EXCEPTIONS');
+    expect(viteConfig).not.toContain('isVdomCompilerException');
   });
 
   it('only globally forces SFC shapes supported by the Vapor compiler', () => {
     const incompatible = getProductionSourceFiles()
       .filter((path) => path.endsWith('.vue'))
-      .filter((path) => !EXPLICIT_VDOM_SFC_ALLOWLIST.includes(relative(process.cwd(), path)))
       .filter((path) => {
         const {descriptor, errors} = parse(readFileSync(path, 'utf8'), {filename: path});
 
@@ -218,13 +206,13 @@ describe('Vue Vapor architecture', () => {
     expect(violations).toEqual([]);
   });
 
-  it('keeps Vue app factories centralized apart from named temporary debt', () => {
+  it('keeps Vue app factories centralized', () => {
     const violations = getProductionSourceFiles()
       .filter((path) => path !== bootstrapPath)
       .filter((path) => appFactoryImport.test(readFileSync(path, 'utf8')))
       .map((path) => relative(process.cwd(), path))
       .sort();
 
-    expect(violations).toEqual(TEMPORARY_VDOM_FACTORY_DEBT_ALLOWLIST);
+    expect(violations).toEqual([]);
   });
 });
