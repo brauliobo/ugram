@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 const pickerSource = readFileSync(resolve(process.cwd(), 'src/components/popups/pickUser.js'), 'utf8');
 const selectorSource = readFileSync(resolve(process.cwd(), 'src/components/appSelectPeers.js'), 'utf8');
 const forwardSource = readFileSync(resolve(process.cwd(), 'src/components/popups/forward.jsx'), 'utf8');
+const forwardFooterSource = readFileSync(resolve(process.cwd(), 'src/components/popups/PickUserForwardFooter.vue'), 'utf8');
 const styleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/popups/_forward.scss'), 'utf8');
 const selectionSource = readFileSync(resolve(process.cwd(), 'src/components/popups/forwardShareSelection.js'), 'utf8');
 describe('tdesktop-style share and forward surface', () => {
@@ -24,8 +25,10 @@ describe('tdesktop-style share and forward surface', () => {
         expect(forwardSource).toContain('showSelectedChips: false');
         expect(forwardSource).toContain('chatRightsActions');
         expect(forwardSource).toContain('canCopyLink');
-        expect(forwardSource).toContain('getForwardFooterMode');
-        expect(forwardSource).toContain('i18n(\'CopyShareLink\')');
+        expect(forwardSource).toContain('createForwardFooterController');
+        expect(forwardSource).toContain("type: 'forward-message'");
+        expect(selectionSource).toContain('getForwardFooterMode');
+        expect(forwardFooterSource).toContain("i18n.t('CopyShareLink')");
     });
     it('uses a four-column circular recipient grid and hides folder filters when there is no second category', () => {
         expect(styleSource).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');

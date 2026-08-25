@@ -1,7 +1,8 @@
 import PickUserPopup from '@components/popups/PickUserPopup.vue';
+import {createForwardFooterController} from '@components/popups/forwardShareSelection';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 
-function createSelector({multi, onActivate}) {
+function createSelector({folders, multi, onActivate}) {
   const tabsContainer = document.createElement('div');
   tabsContainer.className = 'tabs-container';
   const selector = document.createElement('div');
@@ -31,9 +32,32 @@ function createSelector({multi, onActivate}) {
   recipient.append(avatarContainer, title);
   recipient.addEventListener('click', () => onActivate(recipient, multi));
   list.append(recipient);
-  selector.append(search, list);
+  const folderTarget = document.createElement('div');
+  folderTarget.className = 'popup-forward-folder-tabs-container';
+  folderTarget.dataset.testid = 'forward-share-folder-filters';
+  selector.append(search);
+  if(folders) selector.append(folderTarget);
+  selector.append(list);
   tabsContainer.append(selector);
-  return {recipient, search, tabsContainer};
+  return {folderTarget, recipient, search, tabsContainer};
+}
+
+function createFoldersAdapter() {
+  const title = (text) => ({_: 'textWithEntities', entities: [], text});
+  const snapshot = {
+    folderItems: [
+      {chatsCount: 1, filter: {id: 0, pFlags: {}, title: title('All Chats')}, id: 0, notifications: {count: 1, muted: false}},
+      {chatsCount: 1, filter: {id: 2, pFlags: {}, title: title('Work')}, id: 2, notifications: {count: 4, muted: true}}
+    ],
+    isPremium: true,
+    selectedFolderId: 0
+  };
+  return {
+    getSnapshot: () => snapshot,
+    subscribe() {
+      return () => {};
+    }
+  };
 }
 
 export function mountPickUserE2E() {
@@ -47,12 +71,24 @@ export function mountPickUserE2E() {
   const state = {
     calls,
     launcher,
-    show({multi = true, rtl = false} = {}) {
+    show({customFooter = false, folders = false, multi = true, rtl = false} = {}) {
       launcher.focus();
       let selected = false;
       let selectionVersion = 0;
       let popup;
       let selector;
+      const footerController = createForwardFooterController({
+        canCopyLink: false,
+        copyLink: () => calls.push('copy-link'),
+        getStarsAmountByPeer: () => new Map([[1, 2]]),
+        maxMessageLength: 10,
+        messageCount: 1,
+        send: () => {
+          calls.push('footer-send');
+          popup.hide();
+        },
+        setSendButton() {}
+      });
       const layoutProps = () => ({
         busy: false,
         canGoBack: false,
@@ -62,20 +98,32 @@ export function mountPickUserE2E() {
           selector.search.dispatchEvent(new Event('input', {bubbles: true}));
           return true;
         },
-        customFooter: false,
+        folderTabs: folders ? {
+          adapter: createFoldersAdapter(),
+          controller: {
+            select(id) {
+              calls.push(`folder:${id}`);
+              return true;
+            }
+          },
+          target: selector.folderTarget
+        } : undefined,
+        footer: customFooter ? {controller: footerController, type: 'forward-message'} : undefined,
         footerButtonProps: multi ? {langKey: 'Send'} : {},
         onBack() {},
         selectionVersion,
-        showFooter: multi,
+        showFooter: multi || customFooter,
         tabsContainer: selector?.tabsContainer,
         titleLangKey: 'ShareTo'
       });
       selector = createSelector({
+        folders,
         multi,
         onActivate: (recipient) => {
           selected = !selected;
           recipient.setAttribute('aria-pressed', String(selected));
           selectionVersion++;
+          footerController.setSelectedPeerIds(selected ? [1] : []);
           popup.setLayoutProps(layoutProps());
           if(!multi && selected) {
             calls.push('select:1');

@@ -6,24 +6,17 @@ import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import findAndSplice from '@helpers/array/findAndSplice';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
-import findUpAttribute from '@helpers/dom/findUpAttribute';
 import {getMiddleware} from '@helpers/middleware';
 import {makeMediaSize} from '@helpers/mediaSize';
-import whichChild from '@helpers/dom/whichChild';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import {REAL_FOLDERS} from '@lib/appManagers/constants';
 import {i18n} from '@lib/langPack';
 import Row from '@components/row';
 import {observeResize} from '@components/resizeObserver';
-import {selectTarget} from '@components/horizontalMenu';
 import TransitionSlider from '@components/transition';
 import createTopPeersList from '@components/topPeersList';
 import showLimitPopup from '@components/popups/limit';
 import PickUserPopup from '@components/popups/PickUserPopup.vue';
-import {
-  mountPickUserFolderTabs,
-  mountPickUserSolidFooter
-} from '@components/popups/pickUserSolidFooter';
 import {normalizePickUserMultiSelect} from '@components/popups/pickUserModel';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -83,7 +76,6 @@ export default function showPickUserPopup(options) {
   const middleware = selectorMiddlewareHelper.get();
   const managers = options.managers || rootScope.managers;
   const night = overlayCounter.isDarkOverlayActive;
-  const solidDisposers = [];
   let selector;
   let forumSelector;
   let transition;
@@ -92,9 +84,8 @@ export default function showPickUserPopup(options) {
   let isMonoforum = false;
   let busy = false;
   let canGoBack = false;
-  let multiSelectMode = multiSelect;
   let selectionVersion = 0;
-  let solidFooter;
+  let folderTabs;
 
   const containerProps = options.containerProps || {};
   const {class: containerClass, ref: containerRef, ...containerAttrs} = containerProps;
@@ -137,7 +128,8 @@ export default function showPickUserPopup(options) {
         activeSelector.clearInput();
         return true;
       },
-      customFooter: !!options.footer,
+      folderTabs,
+      footer: options.footer,
       footerButtonProps: options.footerButtonProps || {},
       onBack: onBackClick,
       onMounted() {
@@ -145,11 +137,6 @@ export default function showPickUserPopup(options) {
       },
       registerFooterButton(element) {
         options.footerButtonProps?.ref?.(element);
-      },
-      registerFooterMount(element) {
-        if(!element || solidFooter || !options.footer) return;
-        solidFooter = mountPickUserSolidFooter(element, options.footer, multiSelectMode);
-        solidDisposers.push(solidFooter.dispose);
       },
       selectionVersion,
       showFooter: multiSelect !== 'disabled' || !!options.footer,
@@ -307,19 +294,16 @@ export default function showPickUserPopup(options) {
   }
 
   function createFolderTabs(afterElement) {
-    let menu;
-    let prevId = -1;
+    let hasSelected = false;
     const mount = document.createElement('div');
     mount.classList.add('popup-forward-folder-tabs-container', 'collapsable');
     mount.dataset.testid = 'forward-share-folder-filters';
     afterElement.after(mount);
-    let scrollableContext;
     const sectionContainer = selector.selectorSearch.section.container;
     const unobserve = observeResize(sectionContainer, () => {
       mount.style.top = sectionContainer.offsetHeight + 'px';
     });
     middleware.onClean(unobserve);
-    const deferred = deferredPromise();
     const scrollToStart = (callback) => {
       let clicked = false;
       const onFinish = () => {
@@ -339,56 +323,28 @@ export default function showPickUserPopup(options) {
         }
       }).finally(callback);
     };
-    const onTabClick = (target, id) => selectTarget({
-      target,
-      id,
-      tabs: menu,
-      async onClick() {
-        const filterId = +(target.dataset.filterId || 0);
-        const available = REAL_FOLDERS.has(filterId) ||
-          ((await rootScope.managers.filtersStorage.isFilterIdAvailable(filterId)) ?? true);
-        if(!available) {
-          showLimitPopup('folders');
-          return false;
+    folderTabs = {
+      target: mount,
+      controller: {
+        async select(filterId) {
+          const available = REAL_FOLDERS.has(filterId) ||
+            ((await rootScope.managers.filtersStorage.isFilterIdAvailable(filterId)) ?? true);
+          if(!available) {
+            showLimitPopup('folders');
+            return false;
+          }
+          if(hasSelected) await new Promise((resolve) => scrollToStart(resolve));
+          selector.setFolderId(filterId);
+          hasSelected = true;
+          return true;
         }
-        if(prevId !== -1) await new Promise((resolve) => scrollToStart(resolve));
-        selector.setFolderId(filterId);
-        prevId = id;
-      },
-      prevId,
-      scrollableX: scrollableContext
-    });
-    const dispose = mountPickUserFolderTabs(mount, {
-      scrollableProps: {
-        class: 'popup-forward-folder-tabs',
-        scrollableProps: {
-          contextRef: (ref) => scrollableContext = ref
-        }
-      },
-      menuProps: {
-        ref: (ref) => {
-          menu = ref;
-          queueMicrotask(async() => {
-            const first = ref.firstElementChild;
-            if(first) await onTabClick(first, 0);
-            deferred.resolve();
-          });
-        },
-        onClick: (event) => {
-          cancelEvent(event);
-          const target = findUpAttribute(event.target, 'data-filter-id');
-          if(!target) return;
-          void onTabClick(target, whichChild(target));
-        }
-      },
-      gradientProps: {
-        color: 'background',
-        className: 'popup-forward-folder-tabs-gradient'
       }
-    });
-    solidDisposers.push(dispose);
+    };
+    selector.setFolderId(0);
+    hasSelected = true;
+    updateLayout();
     selector.onSearchChange = (query) => mount.classList.toggle('is-collapsed', !!query);
-    return deferred;
+    return Promise.resolve();
   }
 
   selector = new AppSelectPeers({
@@ -444,12 +400,6 @@ export default function showPickUserPopup(options) {
   selector.container.classList.toggle('recipient-grid', !!options.recipientGrid);
   selector.selectorSearch?.section.container.setAttribute('data-testid', 'forward-share-search');
   selector.section.container.dataset.testid = 'forward-share-recipient-list';
-  const originalSetMultiSelectMode = selector.setMultiSelectMode.bind(selector);
-  selector.setMultiSelectMode = (mode) => {
-    originalSetMultiSelectMode(mode);
-    multiSelectMode = mode;
-    solidFooter?.setMultiSelect(mode);
-  };
   selector.setMultiSelectMode(selector.multiSelect);
 
   const loadPromises = [];
@@ -511,7 +461,6 @@ export default function showPickUserPopup(options) {
   popup.addEventListener('closeAfterTimeout', () => {
     selector?.destroy();
     selector = undefined;
-    solidDisposers.splice(0).forEach((dispose) => dispose());
     options.onCloseAfterTimeout?.();
   });
   Object.defineProperty(popup, 'selector', {get: () => selector});

@@ -39,6 +39,55 @@ export function getForwardFooterMode(options) {
     }
     return 'hidden';
 }
+export function createForwardFooterController(options) {
+    const listeners = new Set();
+    let inputField;
+    let messageLength = 0;
+    let selectedPeerIds = [];
+    const getSnapshot = () => {
+        const messageCount = options.messageCount + (messageLength ? Math.max(1, Math.ceil(messageLength / options.maxMessageLength)) : 0);
+        const starsAmountByPeer = options.getStarsAmountByPeer();
+        const totalStars = starsAmountByPeer ? selectedPeerIds.reduce((sum, peerId) => {
+            return sum + (starsAmountByPeer.get(peerId) || 0) * messageCount;
+        }, 0) : 0;
+        return {
+            hasMessage: !!messageLength,
+            mode: getForwardFooterMode({
+                canCopyLink: options.canCopyLink,
+                hasSelection: !!selectedPeerIds.length,
+                hasMessage: !!messageLength
+            }),
+            totalStars
+        };
+    };
+    const notify = () => {
+        const snapshot = getSnapshot();
+        listeners.forEach((listener) => listener(snapshot));
+    };
+    return {
+        copyLink: options.copyLink,
+        getInputField: () => inputField,
+        getSnapshot,
+        send: options.send,
+        setInputField(value) {
+            inputField = value;
+        },
+        setMessageLength(value) {
+            messageLength = value;
+            notify();
+        },
+        setSelectedPeerIds(value) {
+            selectedPeerIds = value.slice();
+            notify();
+        },
+        setSendButton: options.setSendButton,
+        subscribe(listener) {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+        updateStars: notify
+    };
+}
 export function createForwardShareSelectionController(options) {
     const useTopics = options.useTopics !== false;
     const recipients = options.recipients || [];

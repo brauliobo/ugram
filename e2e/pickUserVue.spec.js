@@ -94,6 +94,32 @@ test('mirrors the dialog in RTL', async({page, runtimeErrors}) => {
   expect(runtimeErrors).toEqual([]);
 });
 
+test('renders the custom forwarding footer through Vue data and actions', async({page, runtimeErrors}) => {
+  await mount(page);
+  await page.evaluate(() => window.__pickUserE2E.show({customFooter: true}));
+  const popup = page.getByTestId('fixture-pick-user');
+  await popup.locator('.selector-recipient-grid-card').click();
+  const input = popup.locator('.simple-message-input-input').first();
+  await input.fill('Forward note');
+  await expect(popup.locator('.simple-message-input-confirm-inner')).toContainText('6');
+  await popup.getByRole('button', {name: /Send/i}).click();
+  await expect(popup).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.__pickUserE2E.snapshot().calls)).toContain('footer-send');
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('filters recipients through Vue-native folder tabs', async({page, runtimeErrors}) => {
+  await mount(page);
+  await page.evaluate(() => window.__pickUserE2E.show({folders: true}));
+  const filters = page.getByTestId('forward-share-folder-filters');
+  const work = filters.getByRole('tab', {name: 'Work'});
+  await expect(filters.getByRole('tab', {name: 'All Chats'})).toHaveAttribute('aria-selected', 'true');
+  await work.click();
+  await expect(work).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => page.evaluate(() => window.__pickUserE2E.snapshot().calls)).toContain('folder:2');
+  expect(runtimeErrors).toEqual([]);
+});
+
 for(const viewport of [
   {name: 'phone', width: 390, height: 844},
   {name: 'tablet', width: 820, height: 1180}

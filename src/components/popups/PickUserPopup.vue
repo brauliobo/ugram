@@ -1,6 +1,8 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
+import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
+import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
 import {
   isPickUserNavigationKey,
   movePickUserSelection
@@ -15,7 +17,6 @@ const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const tabsMount = ref();
-const footerMount = ref();
 let observer;
 
 const titleId = computed(() => `${props.controller.getSnapshot().testId}-title`);
@@ -104,7 +105,6 @@ function submit(event) {
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
   tabsMount.value.append(props.popupProps.tabsContainer);
-  props.popupProps.registerFooterMount?.(footerMount.value);
   observer = new MutationObserver(enhanceRows);
   observer.observe(tabsMount.value, {childList: true, subtree: true});
   enhanceRows();
@@ -129,10 +129,19 @@ watch(() => props.popupProps.selectionVersion, () => void nextTick(enhanceRows))
     h2.popup-title(:id="titleId") {{ t(popupProps.titleLangKey) }}
   .popup-body
     .pick-user-tabs(ref="tabsMount")
+    PickUserFolderTabs(
+      v-if="popupProps.folderTabs"
+      :adapter="popupProps.folderTabs.adapter"
+      :controller="popupProps.folderTabs.controller"
+      :target="popupProps.folderTabs.target"
+    )
   .popup-footer.popup-footer-abitlarger.popup-footer-floating.popup-forward-footer(
     v-if="popupProps.showFooter"
   )
-    .pick-user-custom-footer(v-if="popupProps.customFooter" ref="footerMount")
+    PickUserForwardFooter(
+      v-if="popupProps.footer?.type === 'forward-message'"
+      :controller="popupProps.footer.controller"
+    )
     button.popup-footer-button.btn-primary(
       v-else=""
       :ref="popupProps.registerFooterButton"

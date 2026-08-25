@@ -17,20 +17,13 @@ import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId'
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {i18n, join} from '@lib/langPack';
 import {useAppConfig, useIsFrozen} from '@stores/appState';
-import {createMemo, createRoot, Show} from 'solid-js';
-import {createStore} from 'solid-js/store';
-import Animated from '@helpers/solid/animations';
-import classNames from '@helpers/string/classNames';
-import InputFieldMessage from '@components/inputFieldMessage';
-import PopupElement from '@components/popups/indexTsx';
 import ChatInput from '@components/chat/input';
-import ListenerSetter from '@helpers/listenerSetter';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import SendMenu from '@components/chat/sendContextMenu';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
 import {getMiddleware} from '@helpers/middleware';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
-import {getForwardFooterMode, getForwardSelectionPeerIds, getForwardUseTopics} from '@components/popups/forwardShareSelection';
+import {createForwardFooterController, getForwardSelectionPeerIds, getForwardUseTopics} from '@components/popups/forwardShareSelection';
 function resolveChatRightsActions(peerIdMids) {
     return __awaiter(this, void 0, void 0, function* () {
         const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
@@ -118,51 +111,13 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             canCopyLink = !!((_a = firstMessage === null || firstMessage === void 0 ? void 0 : firstMessage.pFlags) === null || _a === void 0 ? void 0 : _a.post);
         }
         const {message_length_max: MAX_MESSAGE_LENGTH} = yield rootScope.managers.apiManager.getConfig();
-        const listenerSetter = new ListenerSetter();
         const sendMenuMiddleware = getMiddleware();
         let sendMenu;
         let sendMenuElement;
         let silent = false;
         let scheduleDate;
         let scheduleRepeatPeriod;
-        // eslint-disable-next-line prefer-const -- referenced by starsState memo created before the popup handle is assigned
-        let handle;
         let finalizingThroughButton = false;
-        let starsStateDispose;
-        const starsState = createRoot((dispose) => {
-            starsStateDispose = dispose;
-            const [store, set] = createStore({
-                messageLength: 0,
-                selectedPeers: [],
-                starsTick: 0
-            });
-            const messageMsgCount = createMemo(() => {
-                const len = store.messageLength;
-                if(!len)
-                    return 0;
-                return Math.max(1, Math.ceil(len / MAX_MESSAGE_LENGTH));
-            });
-            const totalMessages = createMemo(() => messageCount + messageMsgCount());
-            const totalStars = createMemo(() => {
-                var _a;
-                store.starsTick;
-                const msgs = totalMessages();
-                if(!msgs)
-                    return 0;
-                const map = (_a = handle === null || handle === void 0 ? void 0 : handle.selector) === null || _a === void 0 ? void 0 : _a.starsAmountByPeer;
-                if(!map)
-                    return 0;
-                const peers = store.selectedPeers;
-                if(!peers.length)
-                    return 0;
-                let sum = 0;
-                for(const peerId of peers) {
-                    sum += (map.get(peerId) || 0) * msgs;
-                }
-                return sum;
-            });
-            return {store, set, totalStars};
-        });
         const handleCopyLink = () => __awaiter(this, void 0, void 0, function* () {
             const fromPeerIdStr = Object.keys(peerIdMids)[0];
             const fromPeerId = fromPeerIdStr.toPeerId();
@@ -194,7 +149,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             }
             else {
                 const result = yield ChatInput.sendMessageWithForward({
-                    inputField,
+                    inputField: footerController.getInputField(),
                     sendingParams: {
                         peerId,
                         threadId,
@@ -302,7 +257,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 const succeeded = [];
                 const isSavedMessagesNoText = chosen.length === 1 &&
                     chosen[0].peerId === rootScope.myId &&
-                    !starsState.store.messageLength;
+                    !footerController.getSnapshot().hasMessage;
                 const openChat = chosen.length === 1 && !finalizingThroughButton && !isSavedMessagesNoText;
                 for(const item of chosen) {
                     const success = yield processSingle(item, openChat);
@@ -337,13 +292,29 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 }
             });
         }
-        let btnRef, inputField, popupContainerEl;
-        handle = showPickUserPopup(Object.assign(Object.assign({peerType: ['dialogs', 'contacts'], containerProps: {ref: (el) => popupContainerEl = el}, onSelect, onChange: () => {
+        let btnRef, popupContainerEl;
+        const footerController = createForwardFooterController({
+            canCopyLink,
+            copyLink: handleCopyLink,
+            getStarsAmountByPeer: () => { var _a; return (_a = handle === null || handle === void 0 ? void 0 : handle.selector) === null || _a === void 0 ? void 0 : _a.starsAmountByPeer; },
+            maxMessageLength: MAX_MESSAGE_LENGTH,
+            messageCount,
+            send: () => {
+                resetSendOptions();
+                finalizingThroughButton = true;
+                return handle.finalize();
+            },
+            setSendButton: (button) => {
+                btnRef = button;
+                setupSendMenu(button);
+            }
+        });
+        const handle = showPickUserPopup(Object.assign(Object.assign({peerType: ['dialogs', 'contacts'], containerProps: {ref: (el) => popupContainerEl = el}, onSelect, onChange: () => {
                 const peerIds = getForwardSelectionPeerIds(handle.getSelected());
-                starsState.set('selectedPeers', peerIds);
+                footerController.setSelectedPeerIds(peerIds);
                 updateSendMenuPeerParams();
             }, onSelectionChange: (selected) => {
-                starsState.set('selectedPeers', getForwardSelectionPeerIds(selected));
+                footerController.setSelectedPeerIds(getForwardSelectionPeerIds(selected));
                 updateSendMenuPeerParams();
             }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: getForwardUseTopics(noTopics), showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: false, recipientGrid: true}, (useIsFrozen() && {
             getMoreCustom: () => __awaiter(this, void 0, void 0, function* () {
@@ -357,47 +328,17 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             peerType: ['custom'],
             noSearch: true,
             headerLangPackKey: 'Forward'
-        })), {footer: () => {
-                const hasMessage = () => !!starsState.store.messageLength;
-                const hasSelection = () => !!starsState.store.selectedPeers.length;
-                const footerMode = () => getForwardFooterMode({
-                    canCopyLink,
-                    hasSelection: hasSelection(),
-                    hasMessage: hasMessage()
-                });
-                const showCopyLink = () => footerMode() === 'copy-link';
-                const isFooterHidden = () => footerMode() === 'hidden';
-                return (<div class={classNames('popup-forward-footer-content', isFooterHidden() && 'is-hidden')}>
-          <Animated type="cross-fade" itemClass="popup-forward-footer-item">
-            <Show when={showCopyLink()} fallback={<InputFieldMessage btnProps={{
-                            ref: (ref) => {
-                                btnRef = ref;
-                                setupSendMenu(ref);
-                            },
-                            onClick: () => {
-                                resetSendOptions();
-                                finalizingThroughButton = true;
-                                handle.finalize();
-                            }
-                        }} ref={(ref) => inputField = ref} listenerSetter={listenerSetter} onInput={(_hasValue, length) => starsState.set('messageLength', length)} stars={starsState.totalStars}/>}>
-              <PopupElement.FooterButton callback={handleCopyLink}>
-                {i18n('CopyShareLink')}
-              </PopupElement.FooterButton>
-            </Show>
-          </Animated>
-        </div>);
+        })), {footer: {
+                type: 'forward-message',
+                controller: footerController
             }, onClose: () => {
-                listenerSetter.removeAll();
                 sendMenuElement === null || sendMenuElement === void 0 ? void 0 : sendMenuElement.remove();
                 sendMenuMiddleware.destroy();
-                starsStateDispose === null || starsStateDispose === void 0 ? void 0 : starsStateDispose();
                 handle.selector && (handle.selector.onStarsAmountUpdate = undefined);
                 onClose === null || onClose === void 0 ? void 0 : onClose();
             }, btnConfirmOnEnter: () => btnRef}));
         if(handle.selector) {
-            handle.selector.onStarsAmountUpdate = () => {
-                starsState.set('starsTick', (t) => t + 1);
-            };
+            handle.selector.onStarsAmountUpdate = footerController.updateStars;
         }
     });
 }
