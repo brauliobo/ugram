@@ -1,5 +1,5 @@
 import PopupElement from '@components/popups';
-import { mountVue } from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import AutoDeleteMessagesCustomTimePopupContent from '@components/vueTabs/AutoDeleteMessagesCustomTimePopup.vue';
 class AutoDeleteMessagesCustomTimePopup extends PopupElement {
     constructor({ descriptionLangKey, period, onFinish }) {
@@ -26,9 +26,10 @@ class AutoDeleteMessagesCustomTimePopup extends PopupElement {
         const host = document.createElement('div');
         host.dataset.vueMountOwner = 'auto-delete-messages-custom-time-popup';
         this.body.append(host);
-        this.mountHandle = mountVue({
+        this.mountHandle = mountVueRegion({
             component: AutoDeleteMessagesCustomTimePopupContent,
             target: host,
+            mode: VueRegionMode.VAPOR_WITH_VDOM,
             props: {
                 initialPeriod: period || 0,
                 descriptionLangKey,

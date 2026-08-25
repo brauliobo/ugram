@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import BotConnectionReviewSuggestion from '@components/vueTabs/BotConnectionReviewSuggestion.vue';
 import {createChatAutomationConnectionReviewController} from '@components/vueTabs/chatAutomationConnectionReviewModel';
 import {botConnectionReviewsSource} from '@stores/chatAutomation';
@@ -20,9 +20,10 @@ export function mountChatAutomationConnectionReview(target) {
     }),
     onError: () => toastNew({langPackKey: 'Error.AnError'})
   });
-  const mount = mountVue({
+  const mount = mountVueRegion({
     component: BotConnectionReviewSuggestion,
     target,
+    mode: VueRegionMode.VAPOR_WITH_VDOM,
     props: {
       collapsed,
       controller,

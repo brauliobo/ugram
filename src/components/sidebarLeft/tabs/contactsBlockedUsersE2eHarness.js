@@ -8,7 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import '@helpers/peerIdPolyfill';
-import { mountVue } from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import { getMiddleware } from '@helpers/middleware';
 import ListenerSetter from '@helpers/listenerSetter';
 import rootScope from '@lib/rootScope';
@@ -108,8 +108,8 @@ export function mountContactsBlockedUsersE2E() {
     const contactsTab = createTab(managers, middlewareHelper.get());
     const blockedTab = createTab(managers, middlewareHelper.get());
     const mounts = [
-        mountVue({ component: ContactsTab, target: contactsHost, props: { tab: contactsTab } }),
-        mountVue({ component: BlockedUsersTab, target: blockedHost, props: { tab: blockedTab, peerIds: [21] } })
+        mountVueRegion({component: ContactsTab, target: contactsHost, mode: VueRegionMode.PURE_VAPOR, props: {tab: contactsTab}}),
+        mountVueRegion({component: BlockedUsersTab, target: blockedHost, mode: VueRegionMode.PURE_VAPOR, props: {tab: blockedTab, peerIds: [21]}})
     ];
     const state = {
         dispatchPeerBlock(peerId, blocked) {

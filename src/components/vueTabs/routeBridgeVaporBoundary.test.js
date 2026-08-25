@@ -68,4 +68,26 @@ describe('route/runtime Vapor bridge', () => {
         expect(index).toContain('from \'@components/solidJsTabs/tabRegistry\'');
         expect(readSource('components/solidJsTabs/tabRegistry.js')).toContain('export const tabRegistry = {};');
     });
+
+    it('centralizes remaining sidebar and popup mounts behind the region bridge', () => {
+        for(const path of [
+            'components/vueTabs/autoDeleteMessagesCustomTimePopup.js',
+            'components/sidebarLeft/lockButton.js',
+            'components/sidebarLeft/chatAutomationConnectionReview.js'
+        ]) {
+            const source = readSource(path);
+            expect(source, path).not.toMatch(/\bmountVue\(/);
+            expect(source, path).toContain('mountVueRegion');
+            expect(source, path).toContain('mode: VueRegionMode.VAPOR_WITH_VDOM');
+        }
+
+        const e2eHarness = readSource('components/sidebarLeft/tabs/contactsBlockedUsersE2eHarness.js');
+        expect(e2eHarness).not.toMatch(/\bmountVue\(/);
+        expect(e2eHarness).toContain('mode: VueRegionMode.PURE_VAPOR');
+
+        const reorderHarness = readSource('components/folderReorderE2eHarness.js');
+        expect(reorderHarness).not.toMatch(/\bmountVue\(/);
+        expect(reorderHarness).toContain('mode: VueRegionMode.PURE_VAPOR');
+        expect(reorderHarness).toContain('mode: VueRegionMode.VAPOR_WITH_VDOM');
+    });
 });

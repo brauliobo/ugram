@@ -1,5 +1,5 @@
 import {h, reactive} from 'vue';
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import FoldersSidebar from '@components/sidebarLeft/foldersSidebarContent/FoldersSidebar.vue';
 import FolderTitle from '@components/sidebarLeft/foldersSidebarContent/FolderTitle.vue';
 import {createStickerMediaController} from '@components/vueTabs/stickerMediaController';
@@ -101,11 +101,12 @@ export function mountFolderReorderE2eHarness() {
         }
     });
     Object.assign(titleProps, {controllerFactory, manager});
-    const titleMount = mountVue({
+    const titleMount = mountVueRegion({
         component: {
             setup: () => () => h(FolderTitle, titleProps)
         },
-        target: richTitle
+        target: richTitle,
+        mode: VueRegionMode.VAPOR_WITH_VDOM
     });
 
     const source = createObservableSnapshot({
@@ -129,9 +130,10 @@ export function mountFolderReorderE2eHarness() {
         reflected.textContent = order.join(',');
     };
     const mount = () => {
-        mountHandle = mountVue({
+        mountHandle = mountVueRegion({
             component: FoldersSidebar,
             target: sidebar,
+            mode: VueRegionMode.PURE_VAPOR,
             props: {
                 foldersAdapter,
                 onFolderClick: (id) => source.setSnapshot((snapshot) => ({...snapshot, selectedFolderId: id})),
