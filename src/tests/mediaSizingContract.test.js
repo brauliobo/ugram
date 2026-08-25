@@ -40,6 +40,7 @@ describe('desktop media sizing contract', () => {
         });
         expect(element.style.width).toBe('430px');
         expect(element.style.height).toBe('215px');
+        expect(element.style.getPropertyValue('--message-attachment-aspect-ratio')).toBe('430 / 215');
     });
 
     test('keeps small media at the shared minimum size', () => {
@@ -103,7 +104,8 @@ describe('desktop media sizing contract', () => {
 
     test('widens media-bearing bubbles without changing narrow special-media caps', () => {
         expect(chatBubbleSource).toContain('&.has-webpage');
-        expect(chatBubbleSource).toContain('--max-width: 100%');
+        expect(chatBubbleSource).toContain('--max-width: var(--message-bubble-max-width)');
+        expect(chatBubbleSource).toContain('aspect-ratio: var(--message-attachment-aspect-ratio)');
         expect(chatBubbleSource).toContain('--max-content-width: var(--message-bubble-max-width)');
         expect(chatBubbleSource).toContain('media-gif-max-width');
         expect(chatBubbleSource).toContain('media-round-max-size');

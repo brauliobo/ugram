@@ -1,5 +1,6 @@
 import mediaSizes from '@helpers/mediaSizes';
-import {setAttachmentLayoutWidth} from '@helpers/setAttachmentSize';
+import {makeMediaSize} from '@helpers/mediaSize';
+import setAttachmentSize, {setAttachmentLayoutWidth} from '@helpers/setAttachmentSize';
 import {calculateMessageGeometry, getMessageGeometryCssVariables, getMessageGeometryScreen} from '@/ugram/ux/messageGeometry';
 
 const LONG_TEXT = 'A long Telegram message should use the readable native-sized bubble while keeping the full history row available for left and right alignment. '.repeat(5);
@@ -29,8 +30,13 @@ function makeContent({attachmentClass = 'media-photo', attachmentHeight = 320, a
   if(attachmentWidth) {
     const attachment = document.createElement('div');
     attachment.className = `attachment ${attachmentClass}`;
-    attachment.style.width = `${attachmentWidth}px`;
-    attachment.style.height = `${attachmentHeight}px`;
+    setAttachmentSize({
+      element: attachment,
+      size: makeMediaSize(attachmentWidth, attachmentHeight),
+      boxWidth: attachmentWidth,
+      boxHeight: attachmentHeight,
+      noMinSize: true
+    });
     attachment.dataset.testid = 'message-attachment';
     content.append(attachment);
     setAttachmentLayoutWidth(wrapper, attachment);
@@ -60,7 +66,7 @@ function makeContent({attachmentClass = 'media-photo', attachmentHeight = 320, a
   return bubble;
 }
 
-export function mountMessageGeometryE2E() {
+function createGeometryRoot() {
   const root = document.createElement('section');
   root.className = 'chat message-geometry-e2e';
   root.dataset.testid = 'message-geometry-e2e';
@@ -74,6 +80,12 @@ export function mountMessageGeometryE2E() {
     width: '100vw',
     zIndex: '10000'
   });
+
+  return root;
+}
+
+export function mountMessageGeometryE2E() {
+  const root = createGeometryRoot();
 
   const viewport = document.createElement('div');
   viewport.className = 'bubbles-viewport';
@@ -158,4 +170,77 @@ export function mountMessageGeometryE2E() {
   };
 
   return window.__messageGeometryE2E;
+}
+
+export function mountForwardedMediaGeometryE2E() {
+  const root = createGeometryRoot();
+  root.classList.add('ugram-shell-detail-pane');
+  root.dataset.testid = 'forwarded-media-geometry-e2e';
+  root.style.width = 'min(100vw, 800px)';
+  root.style.setProperty('--chat-chrome-inset', '8px');
+  root.style.setProperty('--chat-padding-top', '72px');
+  root.style.setProperty('--chat-padding-bottom', '64px');
+  root.style.setProperty('--detail-chrome-width', 'calc(100% - 16px)');
+
+  const viewport = document.createElement('div');
+  viewport.className = 'bubbles-viewport';
+  const scrollable = document.createElement('div');
+  scrollable.className = 'bubbles bubbles-scrollable scrollable scrollable-y';
+  scrollable.dataset.testid = 'forwarded-media-scrollable';
+  const paddingTop = document.createElement('div');
+  paddingTop.className = 'bubbles-padding bubbles-padding-top';
+  paddingTop.style.height = '72px';
+  const inner = document.createElement('div');
+  inner.className = 'bubbles-inner is-chat';
+  inner.dataset.testid = 'forwarded-media-lane';
+  const forwarded = makeContent({
+    attachmentClass: 'media-video',
+    attachmentHeight: 242,
+    attachmentWidth: 430,
+    classes: ['is-out', 'video', 'forwarded'],
+    text: LONG_TEXT.repeat(2)
+  });
+  forwarded.dataset.testid = 'forwarded-video-message';
+  const paddingBottom = document.createElement('div');
+  paddingBottom.className = 'bubbles-padding bubbles-padding-bottom';
+  paddingBottom.style.height = '64px';
+  inner.append(forwarded);
+  scrollable.append(paddingTop, inner, paddingBottom);
+  viewport.append(scrollable);
+
+  const composer = document.createElement('div');
+  composer.className = 'chat-input-main';
+  composer.dataset.testid = 'forwarded-media-composer';
+  const composerPlate = document.createElement('div');
+  composerPlate.className = 'chat-input-wrapper';
+  composerPlate.textContent = 'Write a message…';
+  composer.append(composerPlate);
+  root.append(viewport, composer);
+  document.body.append(root);
+
+  const refresh = () => {
+    const screen = getMessageGeometryScreen(window.innerWidth);
+    const geometry = calculateMessageGeometry({
+      paneWidth: root.getBoundingClientRect().width,
+      screen,
+      messageTextSize: 16
+    });
+    Object.entries(getMessageGeometryCssVariables(geometry)).forEach(([name, value]) => root.style.setProperty(name, value));
+  };
+  refresh();
+
+  const ready = new Promise((resolve) => requestAnimationFrame(() => {
+    scrollable.scrollTop = scrollable.scrollHeight;
+    requestAnimationFrame(resolve);
+  }));
+
+  window.__forwardedMediaGeometryE2E = {
+    ready,
+    destroy() {
+      root.remove();
+      delete window.__forwardedMediaGeometryE2E;
+    }
+  };
+
+  return window.__forwardedMediaGeometryE2E;
 }

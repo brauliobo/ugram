@@ -201,7 +201,13 @@
       --max-width: 85%;
 
       &.photo,
-      &.video,
+      &.video {
+        // tdesktop constrains media-bearing bubbles to msgMaxWidth. Keeping the
+        // row at 100% lets a long caption widen past its media and creates the
+        // large empty strip visible beside forwarded videos.
+        --max-width: var(--message-bubble-max-width);
+      }
+
       &.has-webpage,
       &.audio-message,
       &.voice-message,
@@ -935,6 +941,18 @@
     &.no-brb {
       --border-end-start-radius: 0;
       --border-end-end-radius: 0;
+    }
+  }
+
+  // Inline dimensions come from the media renderer. When the message lane is
+  // narrower than that preferred size, preserve the same intrinsic ratio while
+  // CSS reduces the inline size instead of retaining a stale fixed height.
+  &.photo:not(.story):not(.is-album),
+  &.video:not(.round):not(.is-album) {
+    .attachment {
+      aspect-ratio: var(--message-attachment-aspect-ratio);
+      height: auto !important;
+      min-height: 0;
     }
   }
 

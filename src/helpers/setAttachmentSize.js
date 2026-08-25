@@ -82,6 +82,7 @@ export default function setAttachmentSize({ photo, element, boxWidth, boxHeight,
     // } else {
     element.style.width = boxSize.width + 'px';
     element.style.height = boxSize.height + 'px';
+    element.style.setProperty('--message-attachment-aspect-ratio', `${boxSize.width} / ${boxSize.height}`);
     // }
     return { photoSize, size, isFit };
 }

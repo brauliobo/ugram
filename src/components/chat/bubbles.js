@@ -5244,11 +5244,11 @@ export default class ChatBubbles {
             if (!middleware()) {
                 return;
             }
-            const { width, height } = attachmentDiv.style;
+            const { width, height } = attachmentDiv.getBoundingClientRect();
             const container = yield wrapMediaSpoiler({
                 media,
-                width: parseInt(width),
-                height: parseInt(height),
+                width: Math.round(width),
+                height: Math.round(height),
                 middleware,
                 sensitive,
                 animationGroup: this.chat.animationGroup

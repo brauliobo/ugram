@@ -13,7 +13,7 @@ async function mount(page, width, height = 900) {
 async function rect(page, testId, child = '.bubble-content-wrapper') {
   return page.getByTestId(testId).locator(child).evaluate((node) => {
     const bounds = node.getBoundingClientRect();
-    return {left: bounds.left, right: bounds.right, width: bounds.width};
+    return {height: bounds.height, left: bounds.left, right: bounds.right, width: bounds.width};
   });
 }
 
@@ -37,7 +37,7 @@ for(const [width, screen] of [[1440, 'desktop'], [768, 'tablet'], [390, 'mobile'
   test(`lays out native message geometry at ${width}px`, async({page, runtimeErrors}) => {
     await mount(page, width);
     const policy = await geometry(page);
-    const [incoming, outgoing, bare, captioned, forwarded, replied, video, audio, documentMessage, webpage, botCard, service, attachment] = await Promise.all([
+    const [incoming, outgoing, bare, captioned, forwarded, replied, video, videoAttachment, audio, documentMessage, webpage, botCard, service, attachment] = await Promise.all([
       rect(page, 'incoming-long'),
       rect(page, 'outgoing-long'),
       rect(page, 'portrait-bare'),
@@ -45,6 +45,7 @@ for(const [width, screen] of [[1440, 'desktop'], [768, 'tablet'], [390, 'mobile'
       rect(page, 'forwarded-media'),
       rect(page, 'replied-media'),
       rect(page, 'landscape-video'),
+      rect(page, 'landscape-video', '[data-testid="message-attachment"]'),
       rect(page, 'audio-message'),
       rect(page, 'document-message'),
       rect(page, 'web-preview'),
@@ -64,9 +65,11 @@ for(const [width, screen] of [[1440, 'desktop'], [768, 'tablet'], [390, 'mobile'
     expect(captioned.width).toBeGreaterThan(bare.width);
     expect(captioned.width).toBeGreaterThanOrEqual(Math.min(policy.captionMin, policy.lane.width) - 1);
     expect(forwarded.width).toBeGreaterThan(bare.width);
+    expect(forwarded.width).toBeLessThanOrEqual(policy.bubbleMax + 1);
     expect(replied.width).toBeGreaterThan(bare.width);
     expect(attachment.width).toBeCloseTo(180, 0);
     expect(video.width).toBeCloseTo(Math.min(420, policy.mediaMax), 0);
+    expect(videoAttachment.width / videoAttachment.height).toBeCloseTo(420 / 236, 2);
     const broadContentMin = policy.screen === 'mobile' ? policy.bubbleMax * 0.8 : 320;
     for(const value of [audio, documentMessage, webpage]) {
       expect(value.width).toBeGreaterThanOrEqual(Math.min(broadContentMin, policy.lane.width) - 1);
