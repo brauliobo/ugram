@@ -12,6 +12,7 @@ describe('native Web App prepared-message popup boundary', () => {
     expect(controller).toContain('showPickUser2Popup');
     expect(controller).toContain('sendInlineResult');
     expect(controller).toContain('USER_DECLINED');
+    expect(controller).toContain('this.popup.hide()');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
     expect(component).toContain('<script setup vapor>');
     expect(component).toContain('<template lang="pug">');

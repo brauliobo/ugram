@@ -69,6 +69,7 @@ export default class PopupWebAppPreparedMessage {
     if(this.finished) return;
     this.finished = true;
     this.popup.dispatchEvent('finish', 'USER_DECLINED');
+    this.popup.hide();
   }
 
   show() {
