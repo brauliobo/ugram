@@ -1,146 +1,217 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { describe, expect, it } from 'vitest';
-import { createGroupPermissionsController } from '@components/vueTabs/groupPermissionsModel';
-function createChannel() {
-    return {
-        _: 'channel',
-        id: 10,
-        access_hash: 1,
-        title: 'Preview channel',
-        photo: { _: 'chatPhotoEmpty' },
-        date: 1,
-        version: 1,
-        participants_count: 10,
-        pFlags: { creator: true, megagroup: true },
-        default_banned_rights: { _: 'chatBannedRights', until_date: 0, pFlags: { send_plain: true } },
-        send_paid_messages_stars: 0
-    };
+import {describe, expect, it} from 'vitest';
+import '@helpers/peerIdPolyfill';
+import {createGroupPermissionsController} from '@components/vueTabs/groupPermissionsModel';
+
+function createChannel(id = 10) {
+  return {
+    _: 'channel',
+    id,
+    access_hash: 1,
+    title: 'Preview group',
+    photo: {_: 'chatPhotoEmpty'},
+    date: 1,
+    version: 1,
+    participants_count: 10,
+    pFlags: {creator: true, megagroup: true},
+    default_banned_rights: {
+      _: 'chatBannedRights',
+      until_date: 0,
+      pFlags: {send_plain: true}
+    },
+    send_paid_messages_stars: 0
+  };
 }
-function createFull() {
-    return {
-        _: 'channelFull',
-        id: 10,
-        about: '',
-        slowmode_seconds: 0,
-        boosts_unrestrict: 1,
-        participants_count: 10,
-        pFlags: {}
-    };
+
+function createFull(id = 10) {
+  return {
+    _: 'channelFull',
+    id,
+    about: '',
+    slowmode_seconds: 0,
+    boosts_unrestrict: 1,
+    participants_count: 10,
+    pFlags: {}
+  };
 }
-function createHarness() {
-    const calls = {
-        rights: [],
-        paid: [],
-        slowMode: [],
-        boosters: [],
-        close: 0
-    };
-    let permissionChanged = () => { };
-    const rights = { _: 'chatBannedRights', until_date: 0, pFlags: { send_plain: true } };
-    const permissions = {
-        fields: [{ flags: ['send_plain'], exceptionText: 'UserRestrictionsNoSend' }],
-        takeOut: () => rights,
-        dispose: () => undefined
-    };
-    const makeRange = (initialValue, onValue) => {
-        let enabled = initialValue !== undefined;
-        const value = initialValue;
+
+function createParticipant(userId = 21, kickedBy = 7) {
+  return {
+    _: 'channelParticipantBanned',
+    peer: {_: 'peerUser', user_id: userId},
+    kicked_by: kickedBy,
+    date: 1,
+    banned_rights: {
+      _: 'chatBannedRights',
+      until_date: 0,
+      pFlags: {send_photos: true}
+    },
+    pFlags: {}
+  };
+}
+
+function createHarness(overrides = {}) {
+  const calls = {
+    rights: [],
+    paid: [],
+    slowMode: [],
+    boosters: [],
+    participantLoads: [],
+    opened: [],
+    close: 0
+  };
+  let onMigration;
+  let onParticipant;
+  const participant = createParticipant();
+  const managers = {
+    appChatsManager: {
+      getChat: async(id) => createChannel(id),
+      editChatDefaultBannedRights: async(...args) => calls.rights.push(args),
+      updateChannelPaidMessagesPrice: async(_chatId, stars) => calls.paid.push(stars),
+      toggleSlowMode: async(_chatId, seconds) => calls.slowMode.push(seconds),
+      setBoostsToUnblockRestrictions: async(_chatId, boosts) => calls.boosters.push(boosts)
+    },
+    appProfileManager: {
+      getChatFull: async(id) => createFull(id),
+      getParticipant: async() => participant,
+      getChannelParticipants: async(options) => {
+        calls.participantLoads.push(options);
         return {
-            getValue: () => enabled ? value : undefined,
-            setEnabled: (next) => {
-                enabled = next;
-                onValue(enabled ? value : undefined);
-            },
-            dispose: () => { }
+          _: 'channels.channelParticipants',
+          participants: [participant],
+          count: 1,
+          chats: [],
+          users: [
+            {_: 'user', id: 21, first_name: 'Ada', pFlags: {}},
+            {_: 'user', id: 7, first_name: 'Grace', pFlags: {}}
+          ]
         };
-    };
-    const bridges = {
-        createPermissions: (options) => {
-            permissionChanged = options.onChange;
-            return permissions;
-        },
-        createRange: (options) => makeRange(options.initialValue, options.onValue),
-        createExceptions: (options) => {
-            options.onCountChange(2);
-            return { setChatId: () => { }, dispose: () => undefined };
-        },
-        subscribeToMigration: () => () => { },
-        handleChannelsTooMuch: (callback) => callback(),
-        convertToGigagroup: () => { }
-    };
-    const managers = {
-        appChatsManager: {
-            getChat: () => __awaiter(this, void 0, void 0, function* () { return createChannel(); }),
-            isChannel: () => __awaiter(this, void 0, void 0, function* () { return true; }),
-            editChatDefaultBannedRights: (...args) => __awaiter(this, void 0, void 0, function* () { return calls.rights.push(args); }),
-            updateChannelPaidMessagesPrice: (_chatId, stars) => __awaiter(this, void 0, void 0, function* () { return calls.paid.push(stars); }),
-            toggleSlowMode: (_chatId, seconds) => __awaiter(this, void 0, void 0, function* () { return calls.slowMode.push(seconds); }),
-            setBoostsToUnblockRestrictions: (_chatId, boosts) => __awaiter(this, void 0, void 0, function* () { return calls.boosters.push(boosts); })
-        },
-        appProfileManager: {
-            getChatFull: () => __awaiter(this, void 0, void 0, function* () { return createFull(); }),
-            getParticipant: () => __awaiter(this, void 0, void 0, function* () { return ({}); }),
-            getChannelParticipants: () => __awaiter(this, void 0, void 0, function* () { return ({ participants: [], count: 0 }); })
-        },
-        getAppConfig: () => __awaiter(this, void 0, void 0, function* () { return ({ megagroup_size_max: 1000 }); })
-    };
-    const tab = {
-        middleware: () => true,
-        slider: {},
-        managers: {}
-    };
-    const controller = createGroupPermissionsController({
-        tab,
-        payload: { chatId: 10 },
-        managers,
-        bridges,
-        openPermissions: () => { },
-        close: () => {
-            calls.close++;
-            return true;
-        }
-    });
-    return { controller, calls, permissionChanged };
+      }
+    },
+    appUsersManager: {
+      getUser: async(id) => ({_: 'user', id, first_name: `User ${id}`, pFlags: {}})
+    },
+    getConfig: async() => ({megagroup_size_max: 1000}),
+    getAppConfig: async() => ({stars_paid_message_commission_permille: 850})
+  };
+  Object.assign(managers, overrides.managers);
+  const controller = createGroupPermissionsController({
+    chatId: 10,
+    managers,
+    actions: {
+      limit: (callback) => callback(),
+      openPermissions: (...args) => calls.opened.push(args)
+    },
+    events: {
+      subscribeToMigration: (listener) => {
+        onMigration = listener;
+      },
+      subscribeToParticipant: (listener) => {
+        onParticipant = listener;
+      }
+    },
+    close: () => calls.close++
+  });
+  return {
+    calls,
+    controller,
+    participant,
+    migrate: (...args) => onMigration(...args),
+    participantUpdate: (event) => onParticipant(event)
+  };
 }
+
 describe('groupPermissionsModel', () => {
-    it('loads the bounded state and saves manager-backed changes in order', () => __awaiter(void 0, void 0, void 0, function* () {
-        const harness = createHarness();
-        const snapshots = [];
-        harness.controller.subscribe((snapshot) => snapshots.push(snapshot.isReady));
-        yield harness.controller.start({
-            permissions: document.createElement('div'),
-            slowMode: document.createElement('div'),
-            boosters: document.createElement('div'),
-            exceptionsAdd: document.createElement('div'),
-            exceptionsList: document.createElement('div')
-        });
-        expect(snapshots).toContain(true);
-        harness.controller.setPaidMessageStars(5);
-        expect(harness.controller.getSnapshot().hasChanges).toBe(true);
-        yield harness.controller.save();
-        expect(harness.calls.paid).toEqual([5]);
-        expect(harness.calls.close).toBe(1);
-        expect(harness.controller.getSnapshot().hasChanges).toBe(false);
-    }));
-    it('keeps booster exceptions disabled until explicitly enabled', () => __awaiter(void 0, void 0, void 0, function* () {
-        const harness = createHarness();
-        yield harness.controller.start({
-            permissions: document.createElement('div'),
-            slowMode: document.createElement('div'),
-            boosters: document.createElement('div'),
-            exceptionsAdd: document.createElement('div'),
-            exceptionsList: document.createElement('div')
-        });
-        expect(harness.controller.getSnapshot().exceptionCount).toBe(2);
-        harness.controller.setBoostersEnabled(false);
-        expect(harness.controller.getSnapshot().boostersUnrestrict).toBeUndefined();
-    }));
+  it('loads native permission and exception state and saves manager-backed changes', async() => {
+    const harness = createHarness();
+    await harness.controller.start();
+    const loaded = harness.controller.getSnapshot();
+    expect(loaded.isReady).toBe(true);
+    expect(loaded.showConversion).toBe(true);
+    expect(loaded.exceptionsError).toBeUndefined();
+    expect(loaded.exceptions).toEqual([expect.objectContaining({
+      peerId: 21,
+      title: 'Ada',
+      restrictedByTitle: 'Grace',
+      restrictionKeys: ['UserRestrictionsNoSendPhotos']
+    })]);
+
+    harness.controller.setField('send_plain', true);
+    harness.controller.setPaidMessageStars(5);
+    harness.controller.setSlowModeSeconds(5);
+    harness.controller.setBoostersUnrestrict(2);
+    expect(harness.controller.getSnapshot().hasChanges).toBe(true);
+
+    await harness.controller.save();
+    expect(harness.calls.rights).toHaveLength(1);
+    expect(harness.calls.rights[0][0]).toBe(10);
+    expect(harness.calls.paid).toEqual([5]);
+    expect(harness.calls.slowMode).toEqual([5]);
+    expect(harness.calls.boosters).toEqual([2]);
+    expect(harness.calls.close).toBe(1);
+  });
+
+  it('preserves permission dependencies and disables boosters with slow mode', async() => {
+    const harness = createHarness();
+    await harness.controller.start();
+    harness.controller.setField('send_media', false);
+    expect(harness.controller.getSnapshot().fields
+    .filter((field) => field.parentKey === 'send_media')
+    .every((field) => !field.checked)).toBe(true);
+
+    harness.controller.setField('embed_links', true);
+    expect(harness.controller.getSnapshot().fields.find((field) => field.key === 'send_plain').checked).toBe(true);
+    harness.controller.setSlowModeSeconds(5);
+    harness.controller.setBoostersEnabled(true);
+    harness.controller.setSlowModeSeconds(0);
+    expect(harness.controller.getSnapshot().boostersUnrestrict).toBeUndefined();
+  });
+
+  it('switches exception loading to the migrated channel and filters unrelated updates', async() => {
+    const harness = createHarness({
+      managers: {
+        appChatsManager: {
+          getChat: async() => ({
+            _: 'chat',
+            id: 10,
+            title: 'Basic group',
+            photo: {_: 'chatPhotoEmpty'},
+            participants_count: 3,
+            date: 1,
+            version: 1,
+            pFlags: {},
+            default_banned_rights: {_: 'chatBannedRights', until_date: 0, pFlags: {}}
+          }),
+          editChatDefaultBannedRights: async() => {},
+          updateChannelPaidMessagesPrice: async() => {},
+          toggleSlowMode: async() => {},
+          setBoostsToUnblockRestrictions: async() => {}
+        }
+      }
+    });
+    await harness.controller.start();
+    expect(harness.calls.participantLoads).toHaveLength(0);
+
+    harness.migrate(10, 11);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(harness.controller.getSnapshot().chatId).toBe(11);
+    expect(harness.calls.participantLoads[0].id).toBe(11);
+
+    const before = harness.controller.getSnapshot().exceptionCount;
+    harness.participantUpdate({
+      channel_id: 99,
+      user_id: 31,
+      prev_participant: undefined,
+      new_participant: createParticipant(31)
+    });
+    await Promise.resolve();
+    expect(harness.controller.getSnapshot().exceptionCount).toBe(before);
+  });
+
+  it('opens loaded exception permissions without another participant request', async() => {
+    const harness = createHarness();
+    await harness.controller.start();
+    await harness.controller.openException(21);
+    expect(harness.calls.opened).toEqual([[10, harness.participant]]);
+  });
 });

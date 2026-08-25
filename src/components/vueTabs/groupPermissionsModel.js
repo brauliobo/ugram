@@ -1,213 +1,390 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+import getPeerId from '@appManagers/utils/peers/getPeerId';
 import deepEqual from '@helpers/object/deepEqual';
-const EMPTY_SNAPSHOT = (chatId) => ({
-    chatId,
-    isChannel: false,
-    isReady: false,
-    isSaving: false,
-    hasChanges: false,
-    slowModeSeconds: 0,
-    paidMessageStars: 0,
-    exceptionCount: 0,
-    showBoosters: false,
-    showConversion: false
+import {
+  createRestrictionPermissionFields,
+  takeOutBannedRights
+} from '@components/vueTabs/userPermissionsModel';
+
+const SLOW_MODE_VALUES = [0, 5, 10, 30, 60, 300, 900, 3600];
+const BOOSTER_VALUES = [1, 2, 3, 4, 5];
+const EXCEPTIONS_PAGE_SIZE = 50;
+
+const EXCEPTION_TEXTS = {
+  send_plain: 'UserRestrictionsNoSend',
+  send_media: 'UserRestrictionsNoSendMedia',
+  send_photos: 'UserRestrictionsNoSendPhotos',
+  send_videos: 'UserRestrictionsNoSendVideos',
+  send_stickers: 'UserRestrictionsNoSendStickers',
+  send_audios: 'UserRestrictionsNoSendMusic',
+  send_docs: 'UserRestrictionsNoSendDocs',
+  send_voices: 'UserRestrictionsNoSendVoice',
+  send_roundvideos: 'UserRestrictionsNoSendRound',
+  embed_links: 'UserRestrictionsNoEmbedLinks',
+  send_polls: 'UserRestrictionsNoSendPolls',
+  invite_users: 'UserRestrictionsNoInviteUsers',
+  pin_messages: 'UserRestrictionsNoPinMessages',
+  manage_topics: 'UserRestrictionsNoChangeInfo',
+  change_info: 'UserRestrictionsNoChangeInfo'
+};
+
+const emptySnapshot = (chatId) => ({
+  chatId,
+  isChannel: false,
+  isLoading: true,
+  isReady: false,
+  isSaving: false,
+  hasChanges: false,
+  fields: [],
+  slowModeSeconds: 0,
+  paidMessageStars: 0,
+  boostersUnrestrict: undefined,
+  exceptions: [],
+  exceptionCount: 0,
+  exceptionsLoading: false,
+  exceptionsComplete: true,
+  showBoosters: false,
+  showConversion: false,
+  appConfig: {},
+  error: undefined,
+  exceptionsError: undefined
 });
+
+function cloneSnapshot(snapshot) {
+  return {
+    ...snapshot,
+    fields: snapshot.fields.map((field) => ({...field})),
+    exceptions: snapshot.exceptions.map((exception) => ({
+      ...exception,
+      restrictionKeys: [...exception.restrictionKeys]
+    }))
+  };
+}
+
+function getUserTitle(user, fallback) {
+  if(!user) return fallback;
+  return [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || fallback;
+}
+
+function isExceptionParticipant(participant) {
+  return participant?._ === 'channelParticipantBanned' && !participant.banned_rights.pFlags.view_messages;
+}
+
+function setPermissionField(fields, key, checked) {
+  const field = fields.find((item) => item.key === key);
+  if(!field || field.disabled) return false;
+
+  if(field.isParent) {
+    fields.forEach((item) => {
+      if(item.parentKey === key && !item.disabled) item.checked = checked;
+    });
+  } else {
+    field.checked = checked;
+  }
+
+  const parentKey = field.isParent ? field.key : field.parentKey;
+  if(parentKey) {
+    const parent = fields.find((item) => item.key === parentKey);
+    if(parent) {
+      parent.checked = fields
+      .filter((item) => item.parentKey === parentKey)
+      .every((item) => item.checked);
+    }
+  }
+
+  if(key === 'send_plain' && !checked) {
+    const embedLinks = fields.find((item) => item.key === 'embed_links');
+    if(embedLinks && !embedLinks.disabled) embedLinks.checked = false;
+  } else if(key === 'embed_links' && checked) {
+    const sendPlain = fields.find((item) => item.key === 'send_plain');
+    if(sendPlain && !sendPlain.disabled) sendPlain.checked = true;
+  }
+
+  return true;
+}
+
+function createFields(chat) {
+  return createRestrictionPermissionFields({
+    chat,
+    rights: chat.default_banned_rights,
+    forChat: true
+  }).map((field) => ({
+    ...field,
+    exceptionText: EXCEPTION_TEXTS[field.key]
+  }));
+}
+
+function mergeExceptions(current, rows) {
+  const exceptions = [...current];
+  rows.forEach((row) => {
+    const index = exceptions.findIndex((item) => item.peerId === row.peerId);
+    if(index === -1) exceptions.push(row);
+    else exceptions[index] = row;
+  });
+  return exceptions;
+}
+
+export {BOOSTER_VALUES, SLOW_MODE_VALUES};
+
 export function createGroupPermissionsController(options) {
-    const listeners = new Set();
-    let snapshot = EMPTY_SNAPSHOT(options.payload.chatId);
-    let initial = { slowModeSeconds: 0, paidMessageStars: 0 };
-    let currentChatId = options.payload.chatId;
-    let permissions;
-    let slowMode;
-    let boosters;
-    let exceptions;
-    let migrationUnsubscribe;
-    let disposed = false;
-    let started = false;
-    const emit = () => {
-        listeners.forEach((listener) => listener(snapshot));
-    };
-    const setSnapshot = (next) => {
-        snapshot = Object.assign(Object.assign({}, snapshot), next);
-        emit();
-    };
-    const getCurrent = () => ({
-        rights: permissions === null || permissions === void 0 ? void 0 : permissions.takeOut(),
-        slowModeSeconds: (slowMode === null || slowMode === void 0 ? void 0 : slowMode.getValue()) || 0,
-        paidMessageStars: snapshot.paidMessageStars,
-        boostersUnrestrict: boosters === null || boosters === void 0 ? void 0 : boosters.getValue()
+  const listeners = new Set();
+  const participants = new Map();
+  let snapshot = emptySnapshot(options.chatId);
+  let initial;
+  let originalRights;
+  let currentChatId = options.chatId;
+  let exceptionsOffset = 0;
+  let disposed = false;
+  let started = false;
+  let loadingPromise;
+
+  const isAlive = () => !disposed && (!options.isAlive || options.isAlive());
+  const emit = () => {
+    const next = cloneSnapshot(snapshot);
+    listeners.forEach((listener) => listener(next));
+  };
+  const update = (next) => {
+    snapshot = {...snapshot, ...next};
+    emit();
+  };
+  const currentDraft = () => ({
+    rights: takeOutBannedRights(
+      snapshot.fields,
+      originalRights?.until_date || 0,
+      originalRights
+    ),
+    slowModeSeconds: snapshot.slowModeSeconds,
+    paidMessageStars: snapshot.paidMessageStars,
+    boostersUnrestrict: snapshot.boostersUnrestrict
+  });
+  const updateChanges = () => {
+    const current = currentDraft();
+    update({
+      hasChanges: !deepEqual(current.rights, initial.rights) ||
+        current.slowModeSeconds !== initial.slowModeSeconds ||
+        current.paidMessageStars !== initial.paidMessageStars ||
+        current.boostersUnrestrict !== initial.boostersUnrestrict,
+      showBoosters: snapshot.isChannel && !!current.slowModeSeconds,
+      error: undefined
     });
-    const updateChanges = () => {
-        const current = getCurrent();
-        setSnapshot({
-            hasChanges: !deepEqual(current.rights, initial.rights) ||
-                current.slowModeSeconds !== initial.slowModeSeconds ||
-                current.paidMessageStars !== initial.paidMessageStars ||
-                current.boostersUnrestrict !== initial.boostersUnrestrict,
-            showBoosters: snapshot.isChannel && !!current.slowModeSeconds
-        });
-    };
-    const isAlive = () => !disposed && options.tab.middleware();
-    const start = (hosts) => __awaiter(this, void 0, void 0, function* () {
-        if (started || disposed)
-            return;
-        started = true;
-        try {
-            const [chat, chatFull, config] = yield Promise.all([
-                options.managers.appChatsManager.getChat(currentChatId),
-                options.managers.appProfileManager.getChatFull(currentChatId),
-                options.managers.getAppConfig()
-            ]);
-            if (!isAlive())
-                return;
-            const isChannel = chat._ === 'channel';
-            const full = chatFull;
-            const initialSlowMode = isChannel ? full.slowmode_seconds || 0 : 0;
-            const initialPaidStars = isChannel ? +chat.send_paid_messages_stars || 0 : 0;
-            const initialBoosters = isChannel ? full.boosts_unrestrict : undefined;
-            const channel = chat;
-            const participantsCount = full.participants_count || channel.participants_count || 0;
-            const showConversion = isChannel && !!channel.pFlags.creator && !!channel.pFlags.megagroup &&
-                !channel.pFlags.gigagroup && participantsCount >= (+config.megagroup_size_max || 0) - 1000;
-            permissions = options.bridges.createPermissions({
-                chatId: currentChatId,
-                appendTo: hosts.permissions,
-                onChange: updateChanges
-            });
-            slowMode = options.bridges.createRange({
-                appendTo: hosts.slowMode,
-                initialValue: initialSlowMode,
-                values: [0, 5, 10, 30, 60, 300, 900, 3600],
-                onValue: (value) => {
-                    setSnapshot({ slowModeSeconds: value || 0 });
-                    updateChanges();
-                }
-            });
-            if (isChannel) {
-                boosters = options.bridges.createRange({
-                    appendTo: hosts.boosters,
-                    initialValue: initialBoosters,
-                    values: [1, 2, 3, 4, 5],
-                    allowDisable: true,
-                    onValue: (value) => {
-                        setSnapshot({ boostersUnrestrict: value });
-                        updateChanges();
-                    }
-                });
-            }
-            exceptions = options.bridges.createExceptions({
-                chatId: currentChatId,
-                addTo: hosts.exceptionsAdd,
-                listTo: hosts.exceptionsList,
-                fields: () => permissions.fields,
-                onCountChange: (count) => setSnapshot({ exceptionCount: count }),
-                onOpen: (peerId) => {
-                    void options.managers.appProfileManager.getParticipant(currentChatId, peerId)
-                        .then((participant) => options.openPermissions(currentChatId, participant))
-                        .catch(() => { });
-                }
-            });
-            initial = {
-                rights: permissions.takeOut(),
-                slowModeSeconds: initialSlowMode,
-                paidMessageStars: initialPaidStars,
-                boostersUnrestrict: initialBoosters
-            };
-            setSnapshot({
-                isChannel,
-                isReady: true,
-                slowModeSeconds: initialSlowMode,
-                paidMessageStars: initialPaidStars,
-                boostersUnrestrict: initialBoosters,
-                showBoosters: isChannel && !!initialSlowMode,
-                showConversion
-            });
-            migrationUnsubscribe = options.bridges.subscribeToMigration((from, to) => {
-                if (currentChatId !== from || !isAlive())
-                    return;
-                currentChatId = to;
-                exceptions === null || exceptions === void 0 ? void 0 : exceptions.setChatId(to);
-                setSnapshot({ chatId: to });
-            });
-        }
-        catch (error) {
-            if (!disposed)
-                setSnapshot({ error });
-        }
-    });
-    const save = () => __awaiter(this, void 0, void 0, function* () {
-        if (!snapshot.isReady || snapshot.isSaving || !snapshot.hasChanges)
-            return false;
-        setSnapshot({ isSaving: true });
-        try {
-            const current = getCurrent();
-            if (!deepEqual(current.rights, initial.rights)) {
-                yield options.managers.appChatsManager.editChatDefaultBannedRights(currentChatId, current.rights);
-            }
-            if (current.paidMessageStars !== initial.paidMessageStars) {
-                yield options.managers.appChatsManager.updateChannelPaidMessagesPrice(currentChatId, current.paidMessageStars);
-            }
-            if (current.slowModeSeconds !== initial.slowModeSeconds) {
-                yield options.bridges.handleChannelsTooMuch(() => options.managers.appChatsManager.toggleSlowMode(currentChatId, current.slowModeSeconds));
-            }
-            if (current.boostersUnrestrict !== initial.boostersUnrestrict) {
-                yield options.managers.appChatsManager.setBoostsToUnblockRestrictions(currentChatId, current.boostersUnrestrict);
-            }
-            initial = current;
-            setSnapshot({ isSaving: false, hasChanges: false });
-            options.close();
-            return true;
-        }
-        catch (error) {
-            setSnapshot({ isSaving: false, error });
-            throw error;
-        }
-    });
+  };
+  const restrictionKeys = (participant) => snapshot.fields.flatMap((field) => {
+    const flag = field.flags[0];
+    return flag && field.exceptionText && participant.banned_rights.pFlags[flag] &&
+      !originalRights?.pFlags[flag] ? [field.exceptionText] : [];
+  });
+  const buildException = async(participant, users = new Map()) => {
+    const peerId = getPeerId(participant.peer);
+    const restrictedByPeerId = participant.kicked_by?.toPeerId(false);
+    const userId = peerId.toUserId();
+    const restrictedById = restrictedByPeerId?.toUserId();
+    const [user, restrictedBy] = await Promise.all([
+      users.get(userId) || options.managers.appUsersManager.getUser(userId),
+      restrictedById ? users.get(restrictedById) || options.managers.appUsersManager.getUser(restrictedById) : undefined
+    ]);
     return {
-        start,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(snapshot);
-            return () => {
-                listeners.delete(listener);
-            };
-        },
-        getSnapshot: () => snapshot,
-        setPaidMessageStars(stars) {
-            setSnapshot({ paidMessageStars: Math.max(0, stars) });
-            updateChanges();
-        },
-        setBoostersEnabled(enabled) {
-            boosters === null || boosters === void 0 ? void 0 : boosters.setEnabled(enabled);
-            setSnapshot({ boostersUnrestrict: boosters === null || boosters === void 0 ? void 0 : boosters.getValue() });
-            updateChanges();
-        },
-        save,
-        confirmOnClose() {
-            return __awaiter(this, void 0, void 0, function* () {
-                if (!snapshot.hasChanges || snapshot.isSaving)
-                    return;
-                yield save();
-            });
-        },
-        dispose() {
-            if (disposed)
-                return;
-            disposed = true;
-            migrationUnsubscribe === null || migrationUnsubscribe === void 0 ? void 0 : migrationUnsubscribe();
-            permissions === null || permissions === void 0 ? void 0 : permissions.dispose();
-            slowMode === null || slowMode === void 0 ? void 0 : slowMode.dispose();
-            boosters === null || boosters === void 0 ? void 0 : boosters.dispose();
-            exceptions === null || exceptions === void 0 ? void 0 : exceptions.dispose();
-            listeners.clear();
-        }
+      peerId,
+      title: getUserTitle(user, String(peerId)),
+      restrictedByTitle: getUserTitle(restrictedBy, restrictedByPeerId ? String(restrictedByPeerId) : ''),
+      restrictionKeys: restrictionKeys(participant)
     };
+  };
+  const loadMoreExceptions = () => {
+    if(!snapshot.isChannel || snapshot.exceptionsLoading || snapshot.exceptionsComplete || disposed) {
+      return loadingPromise || Promise.resolve(false);
+    }
+    update({exceptionsLoading: true, exceptionsError: undefined});
+    loadingPromise = Promise.resolve(options.managers.appProfileManager.getChannelParticipants({
+      id: currentChatId,
+      filter: {_: 'channelParticipantsBanned', q: ''},
+      limit: EXCEPTIONS_PAGE_SIZE,
+      offset: exceptionsOffset
+    })).then(async(result) => {
+      if(!isAlive()) return false;
+      const users = new Map(result.users.map((user) => [user.id, user]));
+      const loaded = result.participants.filter(isExceptionParticipant);
+      loaded.forEach((participant) => participants.set(getPeerId(participant.peer), participant));
+      const rows = await Promise.all(loaded.map((participant) => buildException(participant, users)));
+      if(!isAlive()) return false;
+      exceptionsOffset += result.participants.length;
+      update({
+        exceptions: mergeExceptions(snapshot.exceptions, rows),
+        exceptionCount: result.count,
+        exceptionsLoading: false,
+        exceptionsComplete: result.participants.length < EXCEPTIONS_PAGE_SIZE || exceptionsOffset >= result.count
+      });
+      return true;
+    }).catch((error) => {
+      if(isAlive()) update({exceptionsLoading: false, exceptionsError: error});
+      return false;
+    }).finally(() => {
+      loadingPromise = undefined;
+    });
+    return loadingPromise;
+  };
+  const handleMigration = (from, to) => {
+    if(from !== currentChatId || !isAlive()) return;
+    currentChatId = to;
+    participants.clear();
+    exceptionsOffset = 0;
+    update({
+      chatId: to,
+      isChannel: true,
+      exceptions: [],
+      exceptionCount: 0,
+      exceptionsComplete: false,
+      exceptionsError: undefined
+    });
+    void loadMoreExceptions();
+  };
+  const handleParticipant = async(updateEvent) => {
+    if(updateEvent.channel_id !== currentChatId || !isAlive()) return;
+    const previousParticipant = updateEvent.prev_participant;
+    const participant = updateEvent.new_participant;
+    const peerId = updateEvent.user_id.toPeerId(false);
+    const hadException = isExceptionParticipant(previousParticipant);
+    const hasException = isExceptionParticipant(participant);
+    let exceptions = snapshot.exceptions.filter((item) => item.peerId !== peerId);
+    if(hasException) {
+      participants.set(peerId, participant);
+      const exception = await buildException(participant);
+      if(!isAlive()) return;
+      exceptions = [exception, ...exceptions];
+    } else {
+      participants.delete(peerId);
+    }
+    update({
+      exceptions,
+      exceptionCount: Math.max(0, snapshot.exceptionCount + Number(hasException) - Number(hadException))
+    });
+  };
+  const load = async() => {
+    update({isLoading: true, error: undefined});
+    try {
+      const [chat, chatFull, config, appConfig] = await Promise.all([
+        options.managers.appChatsManager.getChat(currentChatId),
+        options.managers.appProfileManager.getChatFull(currentChatId),
+        options.managers.getConfig(),
+        options.managers.getAppConfig()
+      ]);
+      if(!isAlive()) return;
+      const isChannel = chat._ === 'channel';
+      const slowModeSeconds = isChannel ? chatFull.slowmode_seconds || 0 : 0;
+      const paidMessageStars = isChannel ? +chat.send_paid_messages_stars || 0 : 0;
+      const boostersUnrestrict = isChannel ? chatFull.boosts_unrestrict : undefined;
+      const participantsCount = chatFull.participants_count || chat.participants_count || 0;
+      originalRights = chat.default_banned_rights;
+      snapshot = {
+        ...snapshot,
+        isChannel,
+        isLoading: false,
+        isReady: true,
+        fields: createFields(chat),
+        slowModeSeconds,
+        paidMessageStars,
+        boostersUnrestrict,
+        showBoosters: isChannel && !!slowModeSeconds,
+        showConversion: isChannel && !!chat.pFlags.creator && !!chat.pFlags.megagroup &&
+          !chat.pFlags.gigagroup && participantsCount >= (+config.megagroup_size_max || 0) - 1000,
+        appConfig
+      };
+      initial = currentDraft();
+      emit();
+      if(isChannel) {
+        snapshot.exceptionsComplete = false;
+        emit();
+        await loadMoreExceptions();
+      }
+    } catch(error) {
+      if(isAlive()) update({isLoading: false, isReady: false, error});
+    }
+  };
+
+  return {
+    async start() {
+      if(started || disposed) return;
+      started = true;
+      options.events?.subscribeToMigration(handleMigration);
+      options.events?.subscribeToParticipant((event) => void handleParticipant(event));
+      await load();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      listener(cloneSnapshot(snapshot));
+      return () => listeners.delete(listener);
+    },
+    getSnapshot: () => cloneSnapshot(snapshot),
+    retry: load,
+    loadMoreExceptions,
+    setField(key, checked) {
+      if(setPermissionField(snapshot.fields, key, checked)) updateChanges();
+    },
+    setPaidMessageStars(stars) {
+      snapshot.paidMessageStars = Math.max(0, stars);
+      updateChanges();
+    },
+    setSlowModeSeconds(seconds) {
+      snapshot.slowModeSeconds = seconds;
+      if(!seconds) snapshot.boostersUnrestrict = undefined;
+      updateChanges();
+    },
+    setBoostersEnabled(enabled) {
+      snapshot.boostersUnrestrict = enabled ? snapshot.boostersUnrestrict || BOOSTER_VALUES[0] : undefined;
+      updateChanges();
+    },
+    setBoostersUnrestrict(boosts) {
+      snapshot.boostersUnrestrict = boosts;
+      updateChanges();
+    },
+    async openException(peerId) {
+      let participant = participants.get(peerId);
+      if(!participant) {
+        try {
+          participant = await options.managers.appProfileManager.getParticipant(currentChatId, peerId);
+        } catch(_) {
+          return false;
+        }
+      }
+      if(!isAlive()) return false;
+      options.actions.openPermissions(currentChatId, participant);
+      return true;
+    },
+    async save() {
+      if(!snapshot.isReady || snapshot.isSaving || !snapshot.hasChanges) return false;
+      update({isSaving: true, error: undefined});
+      try {
+        const current = currentDraft();
+        if(!deepEqual(current.rights, initial.rights)) {
+          await options.managers.appChatsManager.editChatDefaultBannedRights(currentChatId, current.rights);
+        }
+        if(current.paidMessageStars !== initial.paidMessageStars) {
+          await options.managers.appChatsManager.updateChannelPaidMessagesPrice(currentChatId, current.paidMessageStars);
+        }
+        if(current.slowModeSeconds !== initial.slowModeSeconds) {
+          await options.actions.limit(() => options.managers.appChatsManager.toggleSlowMode(
+            currentChatId,
+            current.slowModeSeconds
+          ));
+        }
+        if(current.boostersUnrestrict !== initial.boostersUnrestrict) {
+          await options.managers.appChatsManager.setBoostsToUnblockRestrictions(
+            currentChatId,
+            current.boostersUnrestrict
+          );
+        }
+        initial = current;
+        update({isSaving: false, hasChanges: false});
+        options.close();
+        return true;
+      } catch(error) {
+        update({isSaving: false, error});
+        throw error;
+      }
+    },
+    dispose() {
+      if(disposed) return;
+      disposed = true;
+      listeners.clear();
+      participants.clear();
+    }
+  };
 }

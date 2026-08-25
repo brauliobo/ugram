@@ -28,7 +28,7 @@ import { createArchivedAdapter } from '@components/vueTabs/archivedAdapter';
 import { mountLegacyAnimation } from '@components/vueTabs/legacyAnimation';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import appDownloadManager from '@lib/appDownloadManager';
-import { AppGroupPermissionsVueTab } from '@components/vueTabs/groupPermissionsRegistration';
+import {createAppGroupPermissionsVueTab} from '@components/vueTabs/groupPermissionsRegistration';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
 import { PRIVACY_NAVIGATION_TARGETS } from '@components/vueTabs/privacyAndSecurityNavigationTargets';
@@ -1302,7 +1302,9 @@ export const AppSharedFolderTab = scaffoldVueTabEventable({
         };
     }
 });
-export const AppGroupPermissionsTab = AppGroupPermissionsVueTab;
+export const AppGroupPermissionsTab = createAppGroupPermissionsVueTab({
+    openPermissions: openUserPermissionsTab
+});
 const getPrivacyAndSecurityInitArgs = (fromTab) => ({
     appConfig: fromTab.managers.apiManager.getAppConfig(),
     globalPrivacy: fromTab.managers.appPrivacyManager.getGlobalPrivacySettings(),
