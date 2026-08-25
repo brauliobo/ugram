@@ -1,13 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var _a, _b, _c, _d, _e, _f;
+<script setup>var _a, _b, _c, _d, _e, _f;
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
@@ -111,72 +102,70 @@ function getUserPeerId() {
         props.payload.participantId :
         props.payload.userId.toPeerId(false);
 }
-function confirm(kind) {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        const peerId = getUserPeerId();
-        const chat = snapshot.value.chat;
-        if(kind === 'community-promote') {
-            yield confirmationPopup({
-                titleLangKey: 'Community.PromoteAdmin',
-                descriptionLangKey: 'Community.PromoteAdminConfirm',
-                descriptionLangArgs: [yield wrapPeerTitle({peerId})],
-                button: {langKey: 'Community.Promote'}
-            });
-        }
-        else if(kind === 'community-dismiss') {
-            yield confirmationPopup({
-                titleLangKey: 'Community.RemoveAdmin',
-                descriptionLangKey: 'Community.RemoveAdminConfirm',
-                button: {langKey: 'Channel.Admin.Dismiss', isDanger: true}
-            });
-        }
-        else if(kind === 'add-bot') {
-            const chatPayload = props.payload;
-            yield confirmationPopup({
-                titleLangKey: 'AddBot',
-                descriptionLangKey: isBroadcast.value ? 'BotAddAsAdminChannelConfirm' : 'BotAddAsAdminGroupConfirm',
-                descriptionLangArgs: [yield wrapPeerTitle({peerId: chatPayload.chatId.toPeerId(true)})],
-                button: {langKey: 'Add'}
-            });
-        }
-        else if(kind === 'guard-replace') {
-            const currentGuardBotId = snapshot.value.guardBotId;
-            yield confirmationPopup({
-                titleLangKey: 'GuardBotReplaceTitle',
-                descriptionLangKey: 'GuardBotReplaceText',
-                descriptionLangArgs: [
-                    yield wrapPeerTitle({peerId: currentGuardBotId.toPeerId(false)}),
-                    yield wrapPeerTitle({peerId})
-                ],
-                button: {
-                    langKey: 'GuardBotReplaceUse',
-                    langArgs: [yield wrapPeerTitle({peerId})]
-                },
-                peerId,
-                rejectWithReason: true
-            });
-        }
-        else if(kind === 'guard-enable') {
-            yield confirmationPopup({
-                titleLangKey: isBroadcast.value ? 'ChannelSettingsJoinRequestChannel' : 'ChannelSettingsJoinRequest',
-                descriptionLangKey: isBroadcast.value ? 'GuardBotEnableSubscribersText' : 'GuardBotEnableMembersText',
-                descriptionLangArgs: [yield wrapPeerTitle({peerId})],
-                button: {langKey: 'GuardBotEnable'},
-                peerId,
-                rejectWithReason: true
-            });
-        }
-        else {
-            yield confirmationPopup({
-                peerId: (_a = snapshot.value.chat) === null || _a === void 0 ? void 0 : _a.id.toPeerId(true),
-                descriptionLangKey: 'Permissions.RemoveFromGroup',
-                descriptionLangArgs: [yield wrapPeerTitle({peerId})],
-                titleLangKey: 'ChannelBlockUser',
-                button: {langKey: 'Remove', isDanger: true}
-            });
-        }
-    });
+async function confirm(kind) {
+    var _a;
+    const peerId = getUserPeerId();
+    const chat = snapshot.value.chat;
+    if(kind === 'community-promote') {
+        await confirmationPopup({
+            titleLangKey: 'Community.PromoteAdmin',
+            descriptionLangKey: 'Community.PromoteAdminConfirm',
+            descriptionLangArgs: [await wrapPeerTitle({peerId})],
+            button: {langKey: 'Community.Promote'}
+        });
+    }
+    else if(kind === 'community-dismiss') {
+        await confirmationPopup({
+            titleLangKey: 'Community.RemoveAdmin',
+            descriptionLangKey: 'Community.RemoveAdminConfirm',
+            button: {langKey: 'Channel.Admin.Dismiss', isDanger: true}
+        });
+    }
+    else if(kind === 'add-bot') {
+        const chatPayload = props.payload;
+        await confirmationPopup({
+            titleLangKey: 'AddBot',
+            descriptionLangKey: isBroadcast.value ? 'BotAddAsAdminChannelConfirm' : 'BotAddAsAdminGroupConfirm',
+            descriptionLangArgs: [await wrapPeerTitle({peerId: chatPayload.chatId.toPeerId(true)})],
+            button: {langKey: 'Add'}
+        });
+    }
+    else if(kind === 'guard-replace') {
+        const currentGuardBotId = snapshot.value.guardBotId;
+        await confirmationPopup({
+            titleLangKey: 'GuardBotReplaceTitle',
+            descriptionLangKey: 'GuardBotReplaceText',
+            descriptionLangArgs: [
+                await wrapPeerTitle({peerId: currentGuardBotId.toPeerId(false)}),
+                await wrapPeerTitle({peerId})
+            ],
+            button: {
+                langKey: 'GuardBotReplaceUse',
+                langArgs: [await wrapPeerTitle({peerId})]
+            },
+            peerId,
+            rejectWithReason: true
+        });
+    }
+    else if(kind === 'guard-enable') {
+        await confirmationPopup({
+            titleLangKey: isBroadcast.value ? 'ChannelSettingsJoinRequestChannel' : 'ChannelSettingsJoinRequest',
+            descriptionLangKey: isBroadcast.value ? 'GuardBotEnableSubscribersText' : 'GuardBotEnableMembersText',
+            descriptionLangArgs: [await wrapPeerTitle({peerId})],
+            button: {langKey: 'GuardBotEnable'},
+            peerId,
+            rejectWithReason: true
+        });
+    }
+    else {
+        await confirmationPopup({
+            peerId: (_a = snapshot.value.chat) === null || _a === void 0 ? void 0 : _a.id.toPeerId(true),
+            descriptionLangKey: 'Permissions.RemoveFromGroup',
+            descriptionLangArgs: [await wrapPeerTitle({peerId})],
+            titleLangKey: 'ChannelBlockUser',
+            button: {langKey: 'Remove', isDanger: true}
+        });
+    }
 }
 const actions = Object.assign(Object.assign({}, props.actions), {confirm: ((_b = props.actions) === null || _b === void 0 ? void 0 : _b.confirm) || confirm, limit: ((_c = props.actions) === null || _c === void 0 ? void 0 : _c.limit) || ((callback) => handleChannelsTooMuch(callback)), onPeerOpen: ((_d = props.actions) === null || _d === void 0 ? void 0 : _d.onPeerOpen) || ((peerId) => appImManager.setInnerPeer({peerId})), setInnerPeer: ((_e = props.actions) === null || _e === void 0 ? void 0 : _e.setInnerPeer) || ((peerId) => appImManager.setInnerPeer({peerId})), onError: ((_f = props.actions) === null || _f === void 0 ? void 0 : _f.onError) || ((error) => {
         if(props.onError)
@@ -198,13 +187,11 @@ function updateSaveButton() {
     saveButton.classList.toggle('appear-zoom--active', active);
     saveButton.disabled = !snapshot.value.isReady || snapshot.value.isSaving || !snapshot.value.canEdit;
 }
-function save() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            yield controller.save();
-        }
-        catch(_a) { }
-    });
+async function save() {
+    try {
+        await controller.save();
+    }
+    catch(_a) { }
 }
 function onFieldCheckboxClick() {}
 function onFieldChange(field, event) {
@@ -247,36 +234,32 @@ function onAddAsAdminChange(event) {
 function onGuardBotChange(event) {
     controller.setGuardBotEnabled(event.target.checked);
 }
-function runAction(action) {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            yield action();
-        }
-        catch(_a) { }
-    });
+async function runAction(action) {
+    try {
+        await action();
+    }
+    catch(_a) { }
 }
-function confirmOnClose() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!snapshot.value.hasChanges || snapshot.value.isSaving)
-            return;
-        try {
-            yield confirmationPopup({
-                button: {langKey: 'Save'},
-                buttons: [
-                    {langKey: 'Save'},
-                    {isCancel: true, langKey: 'Discard'}
-                ],
-                titleLangKey: 'UnsavedChanges',
-                descriptionLangKey: 'UnsavedChangesDescription',
-                rejectWithReason: true
-            });
-            yield controller.save();
-        }
-        catch(reason) {
-            if(reason !== 'canceled')
-                throw reason;
-        }
-    });
+async function confirmOnClose() {
+    if(!snapshot.value.hasChanges || snapshot.value.isSaving)
+        return;
+    try {
+        await confirmationPopup({
+            button: {langKey: 'Save'},
+            buttons: [
+                {langKey: 'Save'},
+                {isCancel: true, langKey: 'Discard'}
+            ],
+            titleLangKey: 'UnsavedChanges',
+            descriptionLangKey: 'UnsavedChangesDescription',
+            rejectWithReason: true
+        });
+        await controller.save();
+    }
+    catch(reason) {
+        if(reason !== 'canceled')
+            throw reason;
+    }
 }
 watch(() => [
     snapshot.value.hasChanges,

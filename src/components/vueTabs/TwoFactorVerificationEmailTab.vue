@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {onMounted, ref} from 'vue';
+<script setup vapor>import {onMounted, ref} from 'vue';
 import {canFocus} from '@helpers/dom/canFocus';
 import {toastNew} from '@components/toast';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -50,46 +41,40 @@ function setBusy(value) {
     if(skipButton.value)
         skipButton.value.disabled = value;
 }
-function defaultConfirmSkipEmail() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-        try {
-            yield confirmationPopup({
-                titleLangKey: 'YourEmailSkipWarning',
-                descriptionLangKey: 'YourEmailSkipWarningText',
-                button: {langKey: 'YourEmailSkip', isDanger: true}
-            });
-            return true;
-        }
-        catch(_a) {
-            return false;
-        }
-    });
+async function defaultConfirmSkipEmail() {
+    const {default: confirmationPopup} = await import('@components/confirmationPopup');
+    try {
+        await confirmationPopup({
+            titleLangKey: 'YourEmailSkipWarning',
+            descriptionLangKey: 'YourEmailSkipWarningText',
+            button: {langKey: 'YourEmailSkip', isDanger: true}
+        });
+        return true;
+    }
+    catch(_a) {
+        return false;
+    }
 }
-function submit() {
-    return __awaiter(this, void 0, void 0, function* () {
-        invalid.value = false;
-        const value = email.value.trim();
-        setBusy(true);
-        const result = yield controller.save(value);
-        if(result.status === 'invalid')
-            invalid.value = true;
-        if(result.status === 'error')
-            showToast('Error.AnError');
-        setBusy(false);
-    });
+async function submit() {
+    invalid.value = false;
+    const value = email.value.trim();
+    setBusy(true);
+    const result = await controller.save(value);
+    if(result.status === 'invalid')
+        invalid.value = true;
+    if(result.status === 'error')
+        showToast('Error.AnError');
+    setBusy(false);
 }
-function skip() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const confirmed = yield (props.confirmSkipEmail || defaultConfirmSkipEmail)();
-        if(!confirmed)
-            return;
-        setBusy(true);
-        const result = yield controller.skip();
-        if(result.status === 'error')
-            showToast('Error.AnError');
-        setBusy(false);
-    });
+async function skip() {
+    const confirmed = await (props.confirmSkipEmail || defaultConfirmSkipEmail)();
+    if(!confirmed)
+        return;
+    setBusy(true);
+    const result = await controller.skip();
+    if(result.status === 'error')
+        showToast('Error.AnError');
+    setBusy(false);
 }
 onMounted(() => {
     window.setTimeout(() => {

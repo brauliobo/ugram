@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 const props = defineProps({
     model: {type: Object, required: true},
@@ -37,16 +28,14 @@ function toggleMenu() {
 function toggleTranslation() {
     void props.model.toggleTranslation();
 }
-function selectLanguage() {
-    return __awaiter(this, void 0, void 0, function* () {
-        closeMenu();
-        try {
-            yield props.model.selectLanguage();
-        }
-        catch(_a) {
-            // Closing the existing picker is a normal cancellation.
-        }
-    });
+async function selectLanguage() {
+    closeMenu();
+    try {
+        await props.model.selectLanguage();
+    }
+    catch(_a) {
+        // Closing the existing picker is a normal cancellation.
+    }
 }
 function addDoNotTranslate() {
     closeMenu();

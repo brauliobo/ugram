@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 const props = defineProps({
     modelValue: {type: String, required: true},
     name: {type: String, required: true},
@@ -40,9 +31,9 @@ function select() {
     field === null || field === void 0 ? void 0 : field.select();
 }
 defineExpose({focus, select});
-onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
+onMounted(async() => {
     var _a;
-    const {default: PasswordInputFieldClass} = yield import('@components/passwordInputField');
+    const {default: PasswordInputFieldClass} = await import('@components/passwordInputField');
     field = new PasswordInputFieldClass({
         name: props.name,
         label: props.label,
@@ -53,7 +44,7 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     field.input.value = props.modelValue;
     (_a = host.value) === null || _a === void 0 ? void 0 : _a.append(field.container);
     syncError();
-}));
+});
 watch(() => props.modelValue, (value) => {
     if(field && field.value !== value)
         field.value = value;

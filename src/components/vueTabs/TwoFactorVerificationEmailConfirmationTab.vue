@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onMounted, ref} from 'vue';
 import {canFocus} from '@helpers/dom/canFocus';
 import {toastNew} from '@components/toast';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -43,59 +34,53 @@ function t(key) {
 function showToast(key) {
     (props.onToast || ((nextKey) => toastNew({langPackKey: nextKey})))(key);
 }
-function confirm() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(submitting.value)
-            return;
-        submitting.value = true;
-        error.value = undefined;
-        const result = yield controller.confirm(code.value);
-        switch(result.status) {
-            case 'invalid-input':
-            case 'invalid':
-                error.value = 'TwoStepAuth.RecoveryCodeInvalid';
-                code.value = '';
-                break;
-            case 'expired':
-                error.value = 'TwoStepAuth.RecoveryCodeExpired';
-                code.value = '';
-                break;
-            case 'error':
-                showToast('Error.AnError');
-                break;
-        }
+async function confirm() {
+    if(submitting.value)
+        return;
+    submitting.value = true;
+    error.value = undefined;
+    const result = await controller.confirm(code.value);
+    switch(result.status) {
+        case 'invalid-input':
+        case 'invalid':
+            error.value = 'TwoStepAuth.RecoveryCodeInvalid';
+            code.value = '';
+            break;
+        case 'expired':
+            error.value = 'TwoStepAuth.RecoveryCodeExpired';
+            code.value = '';
+            break;
+        case 'error':
+            showToast('Error.AnError');
+            break;
+    }
+    submitting.value = false;
+}
+async function resend() {
+    if(submitting.value)
+        return;
+    submitting.value = true;
+    try {
+        await controller.resend();
+    }
+    catch(_a) {
+        showToast('Error.AnError');
+    }
+    finally {
         submitting.value = false;
-    });
+    }
 }
-function resend() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(submitting.value)
-            return;
-        submitting.value = true;
-        try {
-            yield controller.resend();
-        }
-        catch(_a) {
-            showToast('Error.AnError');
-        }
-        finally {
-            submitting.value = false;
-        }
-    });
-}
-function changeEmail() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(submitting.value)
-            return;
-        submitting.value = true;
-        try {
-            yield controller.changeEmail();
-        }
-        catch(_a) {
-            showToast('Error.AnError');
-            submitting.value = false;
-        }
-    });
+async function changeEmail() {
+    if(submitting.value)
+        return;
+    submitting.value = true;
+    try {
+        await controller.changeEmail();
+    }
+    catch(_a) {
+        showToast('Error.AnError');
+        submitting.value = false;
+    }
 }
 onMounted(() => {
     window.setTimeout(() => {

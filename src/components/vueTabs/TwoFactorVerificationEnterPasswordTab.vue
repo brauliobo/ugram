@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {canFocus} from '@helpers/dom/canFocus';
 import {createI18nAdapter} from '@/vue/adapters';
 import {createTwoFactorPasswordController, isTwoFactorPasswordNew, validateTwoFactorPassword} from '@components/vueTabs/twoFactorAuthModel';
@@ -44,47 +35,43 @@ function t(key) {
 function clearError() {
     error.value = undefined;
 }
-function refreshState() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            state.value = yield props.managers.passwordManager.getState();
-        }
-        catch(_a) {
-            // The current state remains authoritative until the manager can refresh it.
-        }
-    });
+async function refreshState() {
+    try {
+        state.value = await props.managers.passwordManager.getState();
+    }
+    catch(_a) {
+        // The current state remains authoritative until the manager can refresh it.
+    }
 }
-function submit() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b;
-        if(submitting.value)
-            return;
-        clearError();
-        if(!validateTwoFactorPassword(password.value)) {
-            error.value = 'PleaseEnterFirstPassword';
+async function submit() {
+    var _a, _b;
+    if(submitting.value)
+        return;
+    clearError();
+    if(!validateTwoFactorPassword(password.value)) {
+        error.value = 'PleaseEnterFirstPassword';
+        return;
+    }
+    submitting.value = true;
+    try {
+        if(isNew) {
+            controller.openNewPassword(password.value, props.payload);
             return;
         }
-        submitting.value = true;
-        try {
-            if(isNew) {
-                controller.openNewPassword(password.value, props.payload);
-                return;
-            }
-            const result = yield controller.checkCurrentPassword(password.value, state.value);
-            if(result.status === 'rejected') {
-                error.value = 'PASSWORD_HASH_INVALID';
-                (_a = input.value) === null || _a === void 0 ? void 0 : _a.select();
-            }
-        }
-        catch(_c) {
+        const result = await controller.checkCurrentPassword(password.value, state.value);
+        if(result.status === 'rejected') {
             error.value = 'PASSWORD_HASH_INVALID';
-            (_b = input.value) === null || _b === void 0 ? void 0 : _b.select();
-            void refreshState();
+            (_a = input.value) === null || _a === void 0 ? void 0 : _a.select();
         }
-        finally {
-            submitting.value = false;
-        }
-    });
+    }
+    catch(_c) {
+        error.value = 'PASSWORD_HASH_INVALID';
+        (_b = input.value) === null || _b === void 0 ? void 0 : _b.select();
+        void refreshState();
+    }
+    finally {
+        submitting.value = false;
+    }
 }
 onMounted(() => {
     if(!isNew) {
