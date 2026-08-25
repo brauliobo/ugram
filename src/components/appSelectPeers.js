@@ -1,8 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -10,13 +10,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import appDialogsManager from '@lib/appDialogsManager';
 import rootScope from '@lib/rootScope';
 import Scrollable from '@components/scrollable';
-import { FocusDirection } from '@helpers/fastSmoothScroll';
+import {FocusDirection} from '@helpers/fastSmoothScroll';
 import CheckboxField from '@components/checkboxField';
-import { i18n } from '@lib/langPack';
+import {i18n} from '@lib/langPack';
 import findUpAttribute from '@helpers/dom/findUpAttribute';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import windowSize from '@helpers/windowSize';
-import { attachClickEvent, simulateClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent, simulateClickEvent} from '@helpers/dom/clickEvent';
 import filterUnique from '@helpers/array/filterUnique';
 import safeAssign from '@helpers/object/safeAssign';
 import filterAsync from '@helpers/array/filterAsync';
@@ -28,14 +28,13 @@ import hasRights from '@appManagers/utils/chats/hasRights';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import SettingSection from '@components/settingSection';
 import emptyPlaceholder from '@components/emptyPlaceholder';
-import { getMiddleware } from '@helpers/middleware';
-import { createSignal, createRoot, createEffect } from 'solid-js';
+import {getMiddleware} from '@helpers/middleware';
 import DialogsPlaceholder from '@helpers/dialogsPlaceholder';
 import ListenerSetter from '@helpers/listenerSetter';
 import Icon from '@components/icon';
 import wrapEmojiText from '@richTextProcessor/wrapEmojiText';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { hideToast, toastNew } from '@components/toast';
+import {hideToast, toastNew} from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import SelectorSearch from '@components/selectorSearch';
@@ -43,8 +42,8 @@ import PopupPremium from '@components/popups/premium';
 import formatNumber from '@helpers/number/formatNumber';
 import namedPromises from '@helpers/namedPromises';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import { FOLDER_ID_ALL, REAL_FOLDERS } from '@lib/appManagers/constants';
-import { avatarNew } from '@components/avatarNew';
+import {FOLDER_ID_ALL, REAL_FOLDERS} from '@lib/appManagers/constants';
+import {avatarNew} from '@components/avatarNew';
 // TODO: правильная сортировка для addMembers, т.е. для peerType: 'contacts', потому что там идут сначала контакты - потом неконтакты, а должно всё сортироваться по имени
 class AppSelectPeers {
     constructor(options) {
@@ -77,17 +76,17 @@ class AppSelectPeers {
         this.onInput = () => {
             var _a, _b, _c, _d;
             const value = this.inputSearch.value;
-            if (this.query === value) {
+            if(this.query === value) {
                 return;
             }
-            if (this.peerType.includes('contacts') || this.peerType.includes('dialogs')) {
+            if(this.peerType.includes('contacts') || this.peerType.includes('dialogs')) {
                 this.cachedContacts = undefined;
             }
-            if (this.peerType.includes('dialogs')) {
+            if(this.peerType.includes('dialogs')) {
                 this._setFolderId(value);
                 this.offsetIndex = 0;
             }
-            for (const i in this.tempIds) {
+            for(const i in this.tempIds) {
                 // @ts-ignore
                 ++this.tempIds[i];
             }
@@ -104,25 +103,25 @@ class AppSelectPeers {
             this.needSwitchList = true;
             this.middlewareHelperLoader.clean();
             this.loadedWhat = {};
-            if (this.peerType.includes('dialogs')) {
+            if(this.peerType.includes('dialogs')) {
                 this.loadedWhat.dialogs = false;
                 this.loadedWhat.archived = false;
                 this.loadedWhat.contacts = false;
             }
-            if (this.peerType.includes('contacts')) {
+            if(this.peerType.includes('contacts')) {
                 this.loadedWhat.contacts = false;
             }
-            if (this.peerType.includes('channelParticipants')) {
+            if(this.peerType.includes('channelParticipants')) {
                 this.loadedWhat.channelParticipants = false;
             }
-            if (this.peerType.includes('custom')) {
+            if(this.peerType.includes('custom')) {
                 this.loadedWhat.custom = false;
             }
             // Only force the section open (hiding the empty placeholder) when there's
             // actually previous content to show during the new search. If the previous
             // search was empty, leave the placeholder visible — its query text is
             // updated by processPlaceholderOnResults once the new search resolves.
-            if ((_c = this.oldList) === null || _c === void 0 ? void 0 : _c.childElementCount) {
+            if((_c = this.oldList) === null || _c === void 0 ? void 0 : _c.childElementCount) {
                 (_d = this.emptySearchPlaceholderHideSetter) === null || _d === void 0 ? void 0 : _d.call(this, true);
             }
             this.getMoreResults();
@@ -133,37 +132,41 @@ class AppSelectPeers {
         this.processPlaceholderOnResults = () => {
             var _a, _b, _c, _d;
             const length = this.list.childElementCount;
-            if (!length) {
-                if (!this.emptySearchPlaceholderMiddlewareHelper) {
+            if(!length) {
+                if(!this.emptySearchPlaceholderMiddlewareHelper) {
                     this.emptySearchPlaceholderMiddlewareHelper = getMiddleware();
                     const middleware = this.emptySearchPlaceholderMiddlewareHelper.get();
-                    createRoot((dispose) => {
-                        const [query, setQuery] = createSignal(this.query);
-                        const [description, setDescription] = createSignal();
-                        const [hide, setHide] = createSignal(false);
-                        this.emptySearchPlaceholderQuerySetter = setQuery;
-                        this.emptySearchPlaceholderHideSetter = setHide;
-                        middleware.onClean(dispose);
-                        createEffect(() => {
-                            const query$ = query();
-                            setDescription(query$.trim() ?
-                                i18n('RequestJoin.List.SearchEmpty', [wrapEmojiText(query$)]) :
-                                i18n('Search.EmptyQuery'));
-                        });
-                        createEffect(() => {
-                            this.section.container.classList.toggle('is-visible', hide());
-                        });
-                        emptyPlaceholder({
-                            middleware,
-                            title: () => i18n('SearchEmptyViewTitle'),
-                            description,
-                            hide
-                        }).then((container) => {
-                            if (!middleware()) {
-                                return;
-                            }
-                            this.heightContainer.append(container);
-                        });
+                    const state = {query: this.query, hide: false};
+                    const update = () => {
+                        const description = state.query.trim() ?
+                            i18n('RequestJoin.List.SearchEmpty', [wrapEmojiText(state.query)]) :
+                            i18n('Search.EmptyQuery');
+                        this.emptySearchPlaceholder?.querySelector('.selector-empty-placeholder-description')?.replaceChildren(description);
+                        this.emptySearchPlaceholder?.classList.toggle('hide', state.hide);
+                        this.section.container.classList.toggle('is-visible', state.hide);
+                    };
+                    this.emptySearchPlaceholderQuerySetter = (query) => {
+                        state.query = query;
+                        update();
+                    };
+                    this.emptySearchPlaceholderHideSetter = (hide) => {
+                        state.hide = !!hide;
+                        update();
+                    };
+                    emptyPlaceholder({
+                        middleware,
+                        title: () => i18n('SearchEmptyViewTitle'),
+                        description: () => state.query.trim() ?
+                            i18n('RequestJoin.List.SearchEmpty', [wrapEmojiText(state.query)]) :
+                            i18n('Search.EmptyQuery'),
+                        hide: () => state.hide
+                    }).then((container) => {
+                        if(!middleware()) {
+                            return;
+                        }
+                        this.emptySearchPlaceholder = container;
+                        this.heightContainer.append(container);
+                        update();
                     });
                     return;
                 }
@@ -180,7 +183,7 @@ class AppSelectPeers {
             }
         };
         safeAssign(this, options);
-        if (typeof (options.multiSelect) === 'boolean') {
+        if(typeof (options.multiSelect) === 'boolean') {
             this.multiSelect = options.multiSelect ? 'enabled' : 'disabled';
         }
         (_a = this.listenerSetter) !== null && _a !== void 0 ? _a : (this.listenerSetter = new ListenerSetter());
@@ -191,12 +194,12 @@ class AppSelectPeers {
         // this.noSearch ??= !this.multiSelect;
         (_f = this.excludePeerIds) !== null && _f !== void 0 ? _f : (this.excludePeerIds = new Set());
         (_g = this.showSelectedChips) !== null && _g !== void 0 ? _g : (this.showSelectedChips = true);
-        if (this.exceptSelf)
+        if(this.exceptSelf)
             this.excludePeerIds.add(rootScope.myId);
         this.children = [];
         this.middlewareHelper = options.middleware.create();
         this.middlewareHelperLoader = this.middlewareHelper.get().create();
-        if (!this.noPlaceholder)
+        if(!this.noPlaceholder)
             this.dialogsPlaceholder = new DialogsPlaceholder(options.placeholderSizes || {
                 avatarSize: 42,
                 avatarMarginRight: 18,
@@ -214,37 +217,37 @@ class AppSelectPeers {
         this.renderResultsFunc = (peerIds, append) => __awaiter(this, void 0, void 0, function* () {
             var _a;
             const middleware = this.middlewareHelperLoader.get();
-            if (this.needSwitchList) {
+            if(this.needSwitchList) {
                 this.needSwitchList = false;
             }
             peerIds = peerIds.filter((peerId) => {
                 var _a;
-                if (this.excludePeerIds.has(peerId)) {
+                if(this.excludePeerIds.has(peerId)) {
                     return false;
                 }
-                if (options.excludeMonoforums) {
+                if(options.excludeMonoforums) {
                     const chat = apiManagerProxy.getChat(peerId.toChatId());
-                    if ((chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && ((_a = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum))
+                    if((chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && ((_a = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum))
                         return false;
                 }
-                if (options.excludeBotforums && apiManagerProxy.isBotforum(peerId))
+                if(options.excludeBotforums && apiManagerProxy.isBotforum(peerId))
                     return false;
                 const notRendered = !this.renderedPeerIds.has(peerId);
-                if (notRendered)
+                if(notRendered)
                     this.renderedPeerIds.add(peerId);
                 return notRendered;
             });
-            if (this.filterPeerTypeBy) {
+            if(this.filterPeerTypeBy) {
                 const isFunction = typeof (this.filterPeerTypeBy) === 'function';
                 peerIds = yield filterAsync(peerIds, (peerId) => __awaiter(this, void 0, void 0, function* () {
-                    if (peerId.isPeerId()) {
-                        if (isFunction) {
+                    if(peerId.isPeerId()) {
+                        if(isFunction) {
                             const peer = yield this.managers.appPeersManager.getPeer(peerId);
                             return this.filterPeerTypeBy(peer);
                         }
                         else {
-                            for (const method of this.filterPeerTypeBy) {
-                                if (yield this.managers.appPeersManager[method](peerId)) {
+                            for(const method of this.filterPeerTypeBy) {
+                                if(yield this.managers.appPeersManager[method](peerId)) {
                                     return true;
                                 }
                             }
@@ -253,48 +256,48 @@ class AppSelectPeers {
                     }
                     return true;
                 }));
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
             }
             yield f(peerIds, append);
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
             // Mount the new list only when we're not waiting on a search promise.
             // The search promise's then() handles the in-flight case. This branch
             // covers callers that invoke renderResultsFunc directly (e.g. realtime
             // chat_participant updates) outside of any pending search.
-            if (this.oldList && !this.promise) {
+            if(this.oldList && !this.promise) {
                 this.oldList.replaceWith(this.list);
                 this.oldList = undefined;
             }
-            if (!this.promise) {
+            if(!this.promise) {
                 this.processPlaceholderOnResults();
             }
-            if ((_a = this.chatRightsActions) === null || _a === void 0 ? void 0 : _a.some((action) => action.startsWith('send_'))) {
+            if((_a = this.chatRightsActions) === null || _a === void 0 ? void 0 : _a.some((action) => action.startsWith('send_'))) {
                 Promise.all(peerIds.map((peerId) => __awaiter(this, void 0, void 0, function* () {
                     const userId = peerId.toUserId();
-                    const { requirement, starsAmount, canManageDirectMessages } = yield namedPromises({
+                    const {requirement, starsAmount, canManageDirectMessages} = yield namedPromises({
                         requirement: this.managers.appUsersManager.getRequirementToContact(userId),
                         starsAmount: this.managers.appPeersManager.getStarsAmount(peerId),
                         canManageDirectMessages: peerId.isAnyChat() && this.managers.appChatsManager.canManageDirectMessages(peerId.toChatId())
                     });
-                    return { peerId, userId, requirement, requiredStars: starsAmount, canManageDirectMessages };
+                    return {peerId, userId, requirement, requiredStars: starsAmount, canManageDirectMessages};
                 }))).then((result) => {
                     var _a;
-                    for (const { peerId, requirement, requiredStars, canManageDirectMessages } of result) {
+                    for(const {peerId, requirement, requiredStars, canManageDirectMessages} of result) {
                         this.starsAmountByPeer.set(peerId.toPeerId(false), +requiredStars || 0);
                         const element = this.getElementByKey(peerId.toPeerId(false));
-                        if (!element) {
+                        if(!element) {
                             continue;
                         }
-                        if ((requirement === null || requirement === void 0 ? void 0 : requirement._) === 'requirementToContactPremium') {
+                        if((requirement === null || requirement === void 0 ? void 0 : requirement._) === 'requirementToContactPremium') {
                             const lock = Icon('premium_lock', 'selector-premium-lock');
                             element.append(lock);
                             element.classList.add('is-premium-locked');
                         }
-                        else if (+requiredStars && !canManageDirectMessages) {
+                        else if(+requiredStars && !canManageDirectMessages) {
                             const starsAmount = formatNumber(+requiredStars, 1);
                             const starsBadge = document.createElement('span');
                             starsBadge.classList.add('stars-badge-base', 'dialog-stars-badge');
@@ -315,11 +318,11 @@ class AppSelectPeers {
             caption: this.sectionCaption
         });
         section.container.classList.add('is-visible');
-        if (this.sectionNameLangPackKey) {
+        if(this.sectionNameLangPackKey) {
             section.content = section.generateContentElement();
         }
         // it can't have full height then
-        if (!this.sectionCaption) {
+        if(!this.sectionCaption) {
             section.content.classList.add('selector-list-section-content');
             section.container.classList.add('selector-list-section-container');
         }
@@ -330,16 +333,16 @@ class AppSelectPeers {
         this.scrollable.container.classList.add('selector-scrollable');
         this.container.append(this.scrollable.container);
         this.children.push(this.heightContainer);
-        if (!this.noSearch) {
+        if(!this.noSearch) {
             this.selectorSearch = new SelectorSearch({
                 middlewareHelper: this.middlewareHelper,
                 multiSelect: this.multiSelect !== 'disabled',
                 onInput: () => this.onInput(),
                 onChipClick: (key) => {
-                    if (this.freezed)
+                    if(this.freezed)
                         return;
                     const li = this.getElementByKey(key);
-                    if (!li) {
+                    if(!li) {
                         this.remove(key);
                     }
                     else {
@@ -357,17 +360,17 @@ class AppSelectPeers {
         }
         attachClickEvent(this.container, (e) => __awaiter(this, void 0, void 0, function* () {
             const target = findUpAttribute(e.target, 'data-peer-id');
-            if (!target ||
+            if(!target ||
                 (!target.classList.contains('row') && !target.classList.contains('btn-primary')) // * exception for 'includedChats' buttons
             )
                 return;
             cancelEvent(e);
-            if (this.freezed)
+            if(this.freezed)
                 return;
             let key = target.dataset.peerId;
             key = key.isPeerId() ? key.toPeerId() : key;
-            if (key.isPeerId() && target.classList.contains('is-premium-locked')) {
-                wrapPeerTitle({ peerId: key, onlyFirstName: true }).then((title) => {
+            if(key.isPeerId() && target.classList.contains('is-premium-locked')) {
+                wrapPeerTitle({peerId: key, onlyFirstName: true}).then((title) => {
                     toastNew({
                         langPackKey: 'OnlyPremiumCanMessage',
                         langPackArguments: [
@@ -382,19 +385,19 @@ class AppSelectPeers {
                 return;
             }
             const adding = !this.selected.has(key);
-            if (this.onSelect) {
+            if(this.onSelect) {
                 const result = yield this.onSelect(key, adding, e);
-                if (result === false) {
+                if(result === false) {
                     return;
                 }
             }
-            const result = adding ? this.add({ key }) : this.remove(key);
-            if (!result) {
+            const result = adding ? this.add({key}) : this.remove(key);
+            if(!result) {
                 return;
             }
             this.toggleElementCheckboxByKey(key, adding);
         }));
-        if (this.multiSelect === 'hidden') {
+        if(this.multiSelect === 'hidden') {
             let target;
             let key;
             const contextMenuButtons = [{
@@ -431,47 +434,47 @@ class AppSelectPeers {
         };
         this.appendTo.append(this.container);
         const onChatParticipant = (participant, peerId, needAdd = this.channelParticipantsUpdateFilter(participant)) => {
-            if (needAdd) {
+            if(needAdd) {
                 this.participants.set(peerId, participant);
             }
             else {
                 this.participants.delete(peerId);
             }
-            if (needAdd) {
+            if(needAdd) {
                 this.renderResultsFunc([peerId], false);
             }
             else {
                 this.deletePeerId(peerId);
             }
         };
-        if (this.channelParticipantsUpdateFilter)
+        if(this.channelParticipantsUpdateFilter)
             this.listenerSetter.add(rootScope)('chat_participant', (update) => {
                 var _a;
-                if (update.channel_id.toPeerId(true) !== ((_a = this.channelParticipantsUpdatePeerId) !== null && _a !== void 0 ? _a : this.peerId)) {
+                if(update.channel_id.toPeerId(true) !== ((_a = this.channelParticipantsUpdatePeerId) !== null && _a !== void 0 ? _a : this.peerId)) {
                     return;
                 }
                 onChatParticipant(update.new_participant, update.user_id.toPeerId(false));
             });
-        if (this.channelParticipantsUpdateFilter &&
+        if(this.channelParticipantsUpdateFilter &&
             ((_h = apiManagerProxy.getPeer(this.peerId)) === null || _h === void 0 ? void 0 : _h._) === 'chat') {
             this.listenerSetter.add(rootScope)('chat_full_update', (chatId) => __awaiter(this, void 0, void 0, function* () {
-                if (chatId.toPeerId(true) !== this.peerId) {
+                if(chatId.toPeerId(true) !== this.peerId) {
                     return;
                 }
                 const middleware = this.middlewareHelperLoader.get();
                 const chatFull = yield this.managers.appProfileManager.getChatFull(this.peerId.toChatId());
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 const participants = chatFull.participants;
                 const processedPeerIds = new Set();
-                for (const participant of participants.participants) {
+                for(const participant of participants.participants) {
                     const peerId = participant.user_id.toPeerId(false);
                     processedPeerIds.add(peerId);
                     onChatParticipant(participant, peerId, undefined);
                 }
                 this.participants.forEach((participant, peerId) => {
-                    if (!processedPeerIds.has(peerId)) {
+                    if(!processedPeerIds.has(peerId)) {
                         onChatParticipant(participant, peerId, false);
                     }
                 });
@@ -480,22 +483,22 @@ class AppSelectPeers {
         options.middleware.onDestroy(() => {
             this.destroy();
         });
-        if (!options.noInstantLoad) {
+        if(!options.noInstantLoad) {
             this.loadFirst();
         }
-        if (!hadScrollable) {
+        if(!hadScrollable) {
             this.scrollable.append(...this.children);
         }
     }
     loadFirst() {
-        if (this.loadedFirst) {
+        if(this.loadedFirst) {
             return;
         }
         this.loadedFirst = true;
         // WARNING TIMEOUT
         setTimeout(() => {
             const getResultsPromise = this.getMoreResults();
-            if (this.onFirstRender) {
+            if(this.onFirstRender) {
                 getResultsPromise.then(() => {
                     this.onFirstRender();
                 });
@@ -528,14 +531,14 @@ class AppSelectPeers {
     deletePeerId(peerId) {
         const el = this.list.querySelector(`[data-peer-id="${peerId}"]`);
         const dialogElement = el === null || el === void 0 ? void 0 : el.dialogElement;
-        if (dialogElement) {
+        if(dialogElement) {
             dialogElement.remove();
         }
         else {
             el === null || el === void 0 ? void 0 : el.remove();
         }
         this.renderedPeerIds.delete(peerId);
-        if (!this.promise) {
+        if(!this.promise) {
             this.processPlaceholderOnResults();
         }
     }
@@ -549,7 +552,7 @@ class AppSelectPeers {
     }
     renderSaved() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.exceptSelf &&
+            if(!this.exceptSelf &&
                 !this.offsetIndex &&
                 this.folderId === FOLDER_ID_ALL &&
                 this.peerType.includes('dialogs') &&
@@ -570,12 +573,12 @@ class AppSelectPeers {
     }
     getMoreDialogs() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (this.loadedWhat.dialogs && this.loadedWhat.archived) {
+            if(this.loadedWhat.dialogs && this.loadedWhat.archived) {
                 return;
             }
             // в десктопе - сначала без группы, потом архивные, потом контакты без сообщений
             const pageCount = windowSize.height / 56 * 1.25 | 0;
-            const { middleware } = this.getTempId('dialogs');
+            const {middleware} = this.getTempId('dialogs');
             const promise = this.managers.dialogsStorage.getDialogs({
                 query: this.query,
                 offsetIndex: this.offsetIndex,
@@ -584,40 +587,40 @@ class AppSelectPeers {
                 skipMigrated: true
             });
             promise.catch(() => {
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 this.loadedWhat[this.loadedWhat.dialogs ? 'archived' : 'dialogs'] = true;
             });
             const value = yield promise;
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
             let dialogs = value.dialogs;
-            if (dialogs.length) {
+            if(dialogs.length) {
                 const newOffsetIndex = getDialogIndex(dialogs[dialogs.length - 1]) || 0;
                 dialogs = dialogs.slice();
-                if (this.chatRightsActions) {
+                if(this.chatRightsActions) {
                     dialogs = yield filterAsync(dialogs, (d) => this.filterByRights(d.peerId));
-                    if (!middleware()) {
+                    if(!middleware()) {
                         return;
                     }
                 }
                 yield this.renderSaved();
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 this.offsetIndex = newOffsetIndex;
             }
             yield this.renderResultsFunc(dialogs.map((dialog) => dialog.peerId));
-            if (value.isEnd) {
-                if (!this.loadedWhat.dialogs) {
+            if(value.isEnd) {
+                if(!this.loadedWhat.dialogs) {
                     yield this.renderSaved();
-                    if (!middleware()) {
+                    if(!middleware()) {
                         return;
                     }
                     this.loadedWhat.dialogs = true;
-                    if (this.selectedFolderId !== undefined) {
+                    if(this.selectedFolderId !== undefined) {
                         this.loadedWhat.archived = true;
                     }
                     else {
@@ -629,11 +632,11 @@ class AppSelectPeers {
                 else {
                     this.loadedWhat.archived = true;
                 }
-                if (this.canLoadContacts()) {
+                if(this.canLoadContacts()) {
                     return this.getMoreContacts();
                 }
             }
-            else if (this.renderedPeerIds.size < pageCount) {
+            else if(this.renderedPeerIds.size < pageCount) {
                 return this.getMoreDialogs();
             }
         });
@@ -641,10 +644,10 @@ class AppSelectPeers {
     filterByRights(peerId) {
         return __awaiter(this, void 0, void 0, function* () {
             const peer = apiManagerProxy.getPeer(peerId);
-            if (peerId.isUser()) {
+            if(peerId.isUser()) {
                 return this.chatRightsActions[0] !== 'send_plain' || canSendToUser(peer);
             }
-            else if (this.chatRightsActions.every((action) => hasRights(peer, action))) {
+            else if(this.chatRightsActions.every((action) => hasRights(peer, action))) {
                 return true;
             }
         });
@@ -654,43 +657,43 @@ class AppSelectPeers {
     }
     getMoreContacts() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.canLoadContacts()) {
+            if(!this.canLoadContacts()) {
                 return;
             }
             const isGlobalSearch = this.peerType.includes('contacts');
-            if (!this.cachedContacts) {
+            if(!this.cachedContacts) {
                 /* const promises: Promise<any>[] = [appUsersManager.getContacts(this.query)];
                 if(!this.peerType.includes('dialogs')) {
                   promises.push(appMessagesManager.getConversationsAll());
                 }
-          
+
                 this.promise = Promise.all(promises);
                 this.cachedContacts = (await this.promise)[0].slice(); */
-                const { middleware } = this.getTempId('contacts');
+                const {middleware} = this.getTempId('contacts');
                 const promise = Promise.all([
                     isGlobalSearch ? this.managers.appUsersManager.getContactsPeerIds(this.query) : [],
                     this.query ? this.managers.appUsersManager.searchContacts(this.query) : undefined
                 ]);
                 promise.catch(() => {
-                    if (!middleware()) {
+                    if(!middleware()) {
                         return;
                     }
                     this.loadedWhat.contacts = true;
                 });
                 const [cachedContacts, searchResult] = yield promise;
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
-                if (searchResult) {
+                if(searchResult) {
                     // do not add global result if only dialogs needed
                     let resultPeerIds = isGlobalSearch ? searchResult.my_results.concat(searchResult.results) : searchResult.my_results;
-                    if (this.chatRightsActions) {
+                    if(this.chatRightsActions) {
                         resultPeerIds = yield filterAsync(resultPeerIds, (peerId) => this.filterByRights(peerId));
-                        if (!middleware()) {
+                        if(!middleware()) {
                             return;
                         }
                     }
-                    if (!this.peerType.includes('dialogs')) {
+                    if(!this.peerType.includes('dialogs')) {
                         resultPeerIds = resultPeerIds.filter((peerId) => peerId.isUser());
                     }
                     this.cachedContacts = filterUnique(cachedContacts.concat(resultPeerIds));
@@ -703,7 +706,7 @@ class AppSelectPeers {
             const arr = this.cachedContacts.splice(0, pageCount);
             yield this.renderResultsFunc(arr);
             // }
-            if (!this.cachedContacts.length) {
+            if(!this.cachedContacts.length) {
                 this.loadedWhat.contacts = true;
                 // need to load non-contacts
                 /* if(!this.peerType.includes('dialogs')) {
@@ -715,12 +718,12 @@ class AppSelectPeers {
     getMoreChannelParticipants() {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
-            if (this.loadedWhat.channelParticipants) {
+            if(this.loadedWhat.channelParticipants) {
                 return;
             }
             const pageCount = 50; // same as in group permissions to use cache
             let filter;
-            if (this.channelParticipantsFilter) {
+            if(this.channelParticipantsFilter) {
                 filter = typeof (this.channelParticipantsFilter) === 'function' ?
                     this.channelParticipantsFilter(this.query) :
                     this.channelParticipantsFilter;
@@ -731,7 +734,7 @@ class AppSelectPeers {
                     q: this.query
                 };
             }
-            const { middleware } = this.getTempId('channelParticipants');
+            const {middleware} = this.getTempId('channelParticipants');
             const promise = this.managers.appProfileManager.getParticipants({
                 id: this.peerId.toChatId(),
                 filter,
@@ -739,16 +742,16 @@ class AppSelectPeers {
                 offset: this.list.childElementCount
             });
             promise.catch(() => {
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 this.loadedWhat.channelParticipants = true;
             });
             const chatParticipants = yield promise;
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
-            const { participants } = chatParticipants;
+            const {participants} = chatParticipants;
             const peerIds = participants.map((participant) => {
                 const peerId = getParticipantPeerId(participant);
                 this.participants.set(peerId, participant);
@@ -756,61 +759,61 @@ class AppSelectPeers {
             });
             yield this.renderResultsFunc(peerIds);
             const count = (_a = chatParticipants.count) !== null && _a !== void 0 ? _a : participants.length;
-            if (this.list.childElementCount >= count || participants.length < pageCount) {
+            if(this.list.childElementCount >= count || participants.length < pageCount) {
                 this.loadedWhat.channelParticipants = true;
             }
         });
     }
     _getMoreCustom() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (this.loadedWhat.custom) {
+            if(this.loadedWhat.custom) {
                 return;
             }
-            const { middleware } = this.getTempId('custom');
+            const {middleware} = this.getTempId('custom');
             const promise = this.getMoreCustom(this.query, middleware);
             promise.catch(() => {
-                if (!middleware()) {
+                if(!middleware()) {
                     return;
                 }
                 this.loadedWhat.custom = true;
             });
             const res = yield promise;
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
-            const { result, isEnd } = res;
+            const {result, isEnd} = res;
             yield this.renderResultsFunc(result);
-            if (isEnd) {
+            if(isEnd) {
                 this.loadedWhat.custom = true;
             }
         });
     }
     _getMoreResults() {
         var _a;
-        if (!this.query && !this.prependedPeerIds && ((_a = this.prependPeerIds) === null || _a === void 0 ? void 0 : _a.length)) {
+        if(!this.query && !this.prependedPeerIds && ((_a = this.prependPeerIds) === null || _a === void 0 ? void 0 : _a.length)) {
             this.prependedPeerIds = true;
             return Promise.resolve(this.renderResultsFunc(this.prependPeerIds))
                 .then(() => this._getMoreResults());
         }
-        if ((this.peerType.includes('dialogs') /*  || this.loadedWhat.contacts */) && !this.loadedWhat.archived) { // to load non-contacts
+        if((this.peerType.includes('dialogs') /*  || this.loadedWhat.contacts */) && !this.loadedWhat.archived) { // to load non-contacts
             return this.getMoreSomething('dialogs');
         }
-        if ((this.peerType.includes('contacts') || this.peerType.includes('dialogs')) && !this.loadedWhat.contacts && this.canLoadContacts()) {
+        if((this.peerType.includes('contacts') || this.peerType.includes('dialogs')) && !this.loadedWhat.contacts && this.canLoadContacts()) {
             return this.getMoreSomething('contacts');
         }
-        if (this.peerType.includes('channelParticipants') && !this.loadedWhat.channelParticipants) {
+        if(this.peerType.includes('channelParticipants') && !this.loadedWhat.channelParticipants) {
             return this.getMoreSomething('channelParticipants');
         }
-        if (this.peerType.includes('custom') && !this.loadedWhat.custom) {
+        if(this.peerType.includes('custom') && !this.loadedWhat.custom) {
             return this.getMoreSomething('custom');
         }
     }
     getMoreResults() {
-        if (this.promise) {
+        if(this.promise) {
             return this.promise;
         }
         const loadPromise = this._getMoreResults();
-        if (!loadPromise) {
+        if(!loadPromise) {
             this.processPlaceholderOnResults();
             return Promise.resolve();
         }
@@ -819,23 +822,23 @@ class AppSelectPeers {
             console.error('get more result error', err);
         }).then(() => {
             var _a, _b, _c;
-            if (this.promise === promise) {
+            if(this.promise === promise) {
                 this.promise = undefined;
             }
-            if (middleware()) {
+            if(middleware()) {
                 // Search is done — swap the previous list out for the freshly built one.
-                if (this.oldList) {
+                if(this.oldList) {
                     this.oldList.replaceWith(this.list);
                     this.oldList = undefined;
                 }
                 const loadedWhatValues = Object.values(this.loadedWhat);
                 const loadedAll = loadedWhatValues.every((v) => v);
                 const length = this.list.childElementCount;
-                if (loadedAll && !length) {
+                if(loadedAll && !length) {
                     (_a = this.dialogsPlaceholder) === null || _a === void 0 ? void 0 : _a.detach(length);
                     return this.processPlaceholderOnResults();
                 }
-                else if (length || loadedAll) {
+                else if(length || loadedAll) {
                     (_b = this.dialogsPlaceholder) === null || _b === void 0 ? void 0 : _b.detach(length);
                     (_c = this.emptySearchPlaceholderHideSetter) === null || _c === void 0 ? void 0 : _c.call(this, true);
                 }
@@ -859,25 +862,25 @@ class AppSelectPeers {
         return __awaiter(this, void 0, void 0, function* () {
             // console.log('will renderResults:', peerIds);
             // оставим только неконтакты с диалогов
-            if (!this.peerType.includes('dialogs') && this.loadedWhat.contacts) {
+            if(!this.peerType.includes('dialogs') && this.loadedWhat.contacts) {
                 peerIds = yield filterAsync(peerIds, (peerId) => {
                     return this.managers.appUsersManager.isNonContactUser(peerId);
                 });
             }
             const promises = peerIds.map((key) => __awaiter(this, void 0, void 0, function* () {
                 var _a, _b, _c;
-                const dialogElement = appDialogsManager.addDialogNew(Object.assign({ peerId: (_b = (_a = this.getPeerIdFromKey) === null || _a === void 0 ? void 0 : _a.call(this, key)) !== null && _b !== void 0 ? _b : key, container: this.list, rippleEnabled: this.rippleEnabled, avatarSize: this.avatarSize, meAsSaved: this.meAsSaved, append, wrapOptions: {
+                const dialogElement = appDialogsManager.addDialogNew(Object.assign({peerId: (_b = (_a = this.getPeerIdFromKey) === null || _a === void 0 ? void 0 : _a.call(this, key)) !== null && _b !== void 0 ? _b : key, container: this.list, rippleEnabled: this.rippleEnabled, avatarSize: this.avatarSize, meAsSaved: this.meAsSaved, append, wrapOptions: {
                         middleware: this.middlewareHelperLoader.get()
-                    }, withStories: this.withStories }, (((_c = this.additionalDialogParams) === null || _c === void 0 ? void 0 : _c.call(this, key)) || {})));
-                if (this.getPeerIdFromKey) {
+                    }, withStories: this.withStories}, (((_c = this.additionalDialogParams) === null || _c === void 0 ? void 0 : _c.call(this, key)) || {})));
+                if(this.getPeerIdFromKey) {
                     dialogElement.container.dataset.peerId = key;
                 }
                 dialogElement.container.dialogElement = dialogElement;
-                const { dom } = dialogElement;
-                if (this.multiSelect !== 'disabled') {
+                const {dom} = dialogElement;
+                if(this.multiSelect !== 'disabled') {
                     const selected = this.selected.has(key);
                     const checkbox = this.checkbox(selected);
-                    if (this.checkboxSide === 'right') {
+                    if(this.checkboxSide === 'right') {
                         dom.containerEl.append(checkbox);
                     }
                     else {
@@ -885,14 +888,14 @@ class AppSelectPeers {
                     }
                 }
                 let subtitleEl;
-                if (this.getSubtitleForElement) {
+                if(this.getSubtitleForElement) {
                     subtitleEl = yield this.getSubtitleForElement(key);
                 }
-                if (!subtitleEl) {
+                if(!subtitleEl) {
                     subtitleEl = yield this.wrapSubtitle(key);
                 }
                 dom.lastMessageSpan.append(subtitleEl);
-                if (this.processElementAfter) {
+                if(this.processElementAfter) {
                     yield this.processElementAfter(key, dialogElement);
                 }
             }));
@@ -932,14 +935,14 @@ class AppSelectPeers {
                 });
                 avatar.node.classList.add('selector-recipient-grid-avatar');
                 avatarContainer.append(avatar.node);
-                if (this.multiSelect !== 'disabled') {
+                if(this.multiSelect !== 'disabled') {
                     const checkbox = this.checkbox(this.selected.has(key));
                     checkbox.classList.add('selector-recipient-grid-selection');
                     checkbox.setAttribute('aria-hidden', 'true');
                     avatarContainer.append(checkbox);
                 }
                 card.append(avatarContainer);
-                const title = yield wrapPeerTitle({ peerId, dialog: true });
+                const title = yield wrapPeerTitle({peerId, dialog: true});
                 title.classList.add('selector-recipient-grid-title');
                 card.append(title);
                 card.setAttribute('aria-label', title.textContent);
@@ -950,10 +953,10 @@ class AppSelectPeers {
     wrapSubtitle(peerId) {
         return __awaiter(this, void 0, void 0, function* () {
             let subtitleEl;
-            if (peerId.isAnyChat()) {
+            if(peerId.isAnyChat()) {
                 subtitleEl = yield getChatMembersString(peerId.toChatId());
             }
-            else if (peerId === rootScope.myId) {
+            else if(peerId === rootScope.myId) {
                 subtitleEl = i18n(this.selfPresence);
             }
             else {
@@ -967,31 +970,31 @@ class AppSelectPeers {
             round: this.design === 'round',
             color
         });
-        if (selected) {
+        if(selected) {
             checkboxField.input.checked = selected;
         }
         return checkboxField.label;
     }
-    add({ key, title, scroll = true, fireOnChange = true, fallbackIcon }) {
+    add({key, title, scroll = true, fireOnChange = true, fallbackIcon}) {
         var _a;
-        if (this.limit && this.selected.size >= this.limit) {
+        if(this.limit && this.selected.size >= this.limit) {
             (_a = this.limitCallback) === null || _a === void 0 ? void 0 : _a.call(this);
             return false;
         }
         // console.trace('add');
         const added = !this.selected.has(key);
         this.selected.add(key);
-        if (added) {
-            this.changes.push({ key, add: true });
+        if(added) {
+            this.changes.push({key, add: true});
         }
-        if (this.multiSelect !== 'enabled' || !this.input) {
+        if(this.multiSelect !== 'enabled' || !this.input) {
             fireOnChange && this.dispatchOnChange();
             return this.multiSelect !== 'disabled';
         }
-        if (this.query.trim()) {
+        if(this.query.trim()) {
             this.clearInput();
         }
-        if (!this.showSelectedChips) {
+        if(!this.showSelectedChips) {
             fireOnChange && this.dispatchOnChange();
             return true;
         }
@@ -1007,18 +1010,18 @@ class AppSelectPeers {
         return rendered;
     }
     remove(key, fireOnChange = true) {
-        if (this.multiSelect !== 'enabled') {
+        if(this.multiSelect !== 'enabled') {
             return false;
         }
         const onRemoved = () => {
             const removed = this.selected.delete(key);
-            if (removed) {
-                this.changes.push({ key, add: false });
+            if(removed) {
+                this.changes.push({key, add: false});
             }
             fireOnChange && this.dispatchOnChange();
         };
         onRemoved();
-        if (this.selectorSearch) {
+        if(this.selectorSearch) {
             this.selectorSearch.removeChip(key);
         }
         return true;
@@ -1027,7 +1030,7 @@ class AppSelectPeers {
         return [...this.selected];
     }
     replaceSelection(values) {
-        if (this.multiSelect !== 'enabled') {
+        if(this.multiSelect !== 'enabled') {
             return;
         }
         const selected = new Set(values.map((value) => '' + value));
@@ -1037,10 +1040,10 @@ class AppSelectPeers {
         this.container.querySelectorAll('[data-peer-id]').forEach((element) => {
             const key = element.dataset.peerId;
             const checkbox = element.querySelector('input[type="checkbox"]');
-            if (checkbox) {
+            if(checkbox) {
                 checkbox.checked = selected.has(key);
             }
-            if (element.classList.contains('selector-recipient-grid-card')) {
+            if(element.classList.contains('selector-recipient-grid-card')) {
                 element.setAttribute('aria-pressed', String(selected.has(key)));
             }
         });
@@ -1054,13 +1057,13 @@ class AppSelectPeers {
         checkboxes.forEach((checkbox) => {
             checkbox.checked = value !== null && value !== void 0 ? value : !checkbox.checked;
             const card = checkbox.closest('.selector-recipient-grid-card');
-            if (card) {
+            if(card) {
                 card.setAttribute('aria-pressed', String(checkbox.checked));
             }
         });
     }
     addBatch(values) {
-        if (!values.length) {
+        if(!values.length) {
             return;
         }
         values.forEach((value) => {
@@ -1074,14 +1077,14 @@ class AppSelectPeers {
         this.dispatchOnChange();
     }
     removeBatch(values, fireOnChange = true) {
-        if (!values.length) {
+        if(!values.length) {
             return;
         }
         values.forEach((value) => {
             this.remove(value, false);
             this.toggleElementCheckboxByKey(value, false);
         });
-        if (fireOnChange) {
+        if(fireOnChange) {
             this.dispatchOnChange();
         }
     }
@@ -1092,7 +1095,7 @@ class AppSelectPeers {
         // * important order here
         // * onChange should be fired with old multiselect state
         (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, this.selected.size, changes);
-        if (!this.selected.size && this.multiSelectWasHidden) {
+        if(!this.selected.size && this.multiSelectWasHidden) {
             this.setMultiSelectMode('hidden');
         }
     }
@@ -1106,7 +1109,7 @@ class AppSelectPeers {
         return containers.flatMap((c) => [...c.querySelectorAll(query)]);
     }
     addInitial(values) {
-        if (!(values === null || values === void 0 ? void 0 : values.length)) {
+        if(!(values === null || values === void 0 ? void 0 : values.length)) {
             return;
         }
         this.addBatch(values);
@@ -1120,11 +1123,11 @@ class AppSelectPeers {
     }
     setFolderId(folderId) {
         const willBeFolderId = folderId || undefined;
-        if (this.selectedFolderId === willBeFolderId) {
+        if(this.selectedFolderId === willBeFolderId) {
             return;
         }
         this.selectedFolderId = willBeFolderId;
-        if (!this.loadedFirst) {
+        if(!this.loadedFirst) {
             this._setFolderId('');
             return;
         }

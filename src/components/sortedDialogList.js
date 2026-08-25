@@ -1,19 +1,18 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { batch, onCleanup } from 'solid-js';
 import namedPromises from '@helpers/namedPromises';
 import pickKeys from '@helpers/object/pickKeys';
 import safeAssign from '@helpers/object/safeAssign';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
-import { createDeferredSortedVirtualList } from '@components/deferredSortedVirtualList';
-import { attachCommunityChildBadge } from '@components/communities/communityDialog';
+import {createDeferredSortedVirtualList} from '@components/deferredSortedVirtualList';
+import {attachCommunityChildBadge} from '@components/communities/communityDialog';
 import rootScope from '@lib/rootScope';
 export default class SortedDialogList {
     constructor(options) {
@@ -25,6 +24,7 @@ export default class SortedDialogList {
          * re-initialize the last message
          */
         this.unmountedDialogElements = new WeakMap;
+        this.reinitTimeouts = new Set;
         safeAssign(this, pickKeys(options, [
             'appDialogsManager',
             'managers',
@@ -37,29 +37,28 @@ export default class SortedDialogList {
         this.virtualList = createDeferredSortedVirtualList({
             scrollable: options.scrollable.container,
             getItemElement: (item, key) => {
-                if (item.type === 'custom-pinned-dialog') {
+                if(item.type === 'custom-pinned-dialog') {
                     return item.value.render();
                 }
-                if (item.type === 'custom-sorted-dialog') {
+                if(item.type === 'custom-sorted-dialog') {
                     return item.value.render();
                 }
                 const dialogElement = item.value;
-                if (this.unmountedDialogElements.get(dialogElement)) {
-                    const { options } = this.getDialogOptions(key);
+                if(this.unmountedDialogElements.get(dialogElement)) {
+                    const {options} = this.getDialogOptions(key);
                     /**
                      * Re-initing the dialog is pretty expensive on performance,
                      * so we wait a little bit before it, in case the user scrolls
                      * like crazy up and down
                      */
                     const timeout = self.setTimeout(() => {
+                        this.reinitTimeouts.delete(timeout);
                         this.appDialogsManager.initDialog(dialogElement, options)
                             .then(() => {
                             this.unmountedDialogElements.delete(dialogElement);
                         }, () => { });
                     }, 200);
-                    onCleanup(() => {
-                        self.clearTimeout(timeout);
-                    });
+                    this.reinitTimeouts.add(timeout);
                 }
                 return dialogElement.dom.listEl;
             },
@@ -71,13 +70,13 @@ export default class SortedDialogList {
             // * Only 'dialog' items are ours to destroy: the custom ones are the caller's own objects,
             // * handed in as the key, and may be re-added later.
             onItemDiscard: (item) => {
-                if (item.type === 'dialog') {
+                if(item.type === 'dialog') {
                     this.unmountedDialogElements.delete(item.value);
                     item.value.destroy();
                 }
             },
             onItemUnmount: (item) => {
-                if (item.type === 'dialog') {
+                if(item.type === 'dialog') {
                     this.unmountedDialogElements.set(item.value, true);
                     // the nodes survive the unmount but their custom emoji do not, so the
                     // re-init below must rebuild the subtitle rather than recognize it as
@@ -99,19 +98,19 @@ export default class SortedDialogList {
     getIndexForKey(key) {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
-            if (key instanceof CustomPinnedDialog)
+            if(key instanceof CustomPinnedDialog)
                 return 0;
-            if (key instanceof CustomSortedDialog) {
+            if(key instanceof CustomSortedDialog) {
                 return key.getIndex({
                     managers: this.managers,
                     indexKey: this.indexKey
                 });
             }
-            if (key === this.monoforumParentPeerId)
+            if(key === this.monoforumParentPeerId)
                 return 0;
-            if (key === this.virtualFilterId && key !== rootScope.myId)
+            if(key === this.virtualFilterId && key !== rootScope.myId)
                 return 0;
-            if (this.monoforumParentPeerId) {
+            if(this.monoforumParentPeerId) {
                 const dialog = yield this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, key);
                 return getDialogIndex(dialog);
             }
@@ -120,11 +119,11 @@ export default class SortedDialogList {
     }
     createItemForKey(key) {
         return __awaiter(this, void 0, void 0, function* () {
-            const { index, value } = yield namedPromises({
+            const {index, value} = yield namedPromises({
                 index: this.getIndexForKey(key),
                 value: this.createElementForKey(key)
             });
-            return { id: key, index, value };
+            return {id: key, index, value};
         });
     }
     getDialogOptions(key) {
@@ -142,33 +141,33 @@ export default class SortedDialogList {
             meAsSaved: !this.monoforumParentPeerId,
             wrapOptions: undefined
         };
-        return { options, loadPromises };
+        return {options, loadPromises};
     }
     getAsAllChats(key) {
-        if (key instanceof CustomPinnedDialog ||
+        if(key instanceof CustomPinnedDialog ||
             key instanceof CustomSortedDialog)
             return;
-        if (this.virtualFilterId === rootScope.myId)
+        if(this.virtualFilterId === rootScope.myId)
             return;
         return key === this.monoforumParentPeerId ? 'monoforum' : key === this.virtualFilterId ? 'topics' : undefined;
     }
     createElementForKey(key) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (key instanceof CustomPinnedDialog)
+            if(key instanceof CustomPinnedDialog)
                 return {
                     type: 'custom-pinned-dialog',
                     value: key
                 };
-            if (key instanceof CustomSortedDialog)
+            if(key instanceof CustomSortedDialog)
                 return {
                     type: 'custom-sorted-dialog',
                     value: key
                 };
-            const { options, loadPromises } = this.getDialogOptions(key);
+            const {options, loadPromises} = this.getDialogOptions(key);
             const autoDeletePeriod = yield this.getDialogAutoDeletePeriod(key);
             options.autoDeletePeriod = autoDeletePeriod;
             const dialogElement = this.appDialogsManager.addListDialog(options);
-            if (!this.virtualFilterId &&
+            if(!this.virtualFilterId &&
                 !this.monoforumParentPeerId) {
                 attachCommunityChildBadge(dialogElement, key);
             }
@@ -181,29 +180,27 @@ export default class SortedDialogList {
     }
     getDialogAutoDeletePeriod(key) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (key instanceof CustomPinnedDialog ||
+            if(key instanceof CustomPinnedDialog ||
                 key instanceof CustomSortedDialog ||
                 this.virtualFilterId ||
                 this.monoforumParentPeerId)
                 return;
             const dialog = yield this.managers.dialogsStorage.getDialogOnly(key);
-            if (!dialog)
+            if(!dialog)
                 return;
             return dialog.ttl_period || undefined;
         });
     }
     addDeferredItems(items, totalCount) {
-        batch(() => {
-            this.totalCount = totalCount;
-            this.virtualList.setWasAtLeastOnceFetched(true);
-            this.virtualList.addItems(items);
-            this.updateTotalCount();
-        });
+        this.totalCount = totalCount;
+        this.virtualList.setWasAtLeastOnceFetched(true);
+        this.virtualList.addItems(items);
+        this.updateTotalCount();
     }
     add(key_1) {
         return __awaiter(this, arguments, void 0, function* (key, canFinish = () => true) {
             const item = yield this.createItemForKey(key);
-            if (!canFinish()) {
+            if(!canFinish()) {
                 return;
             }
             this.virtualList.addItems([item]);
@@ -229,20 +226,18 @@ export default class SortedDialogList {
         return this.virtualList.blockAnimation();
     }
     delete(key, adjustTotalCount = true) {
-        batch(() => {
-            // * Pinned entries live in their own collection, but every read API merges both - has(),
-            // * getDialogElement() and getAllDialogElementsMap() all see them - so callers routinely
-            // * discover a pinned key and delete it through here (validateListForFilter walks the merged
-            // * map; updateDialog gates on has()). Removing only from the unpinned side left the row on
-            // * screen, took the total count down for a row that never went away, and never reached
-            // * onItemDiscard, so the DialogElement kept its middlewareHelper - and everything under it -
-            // * until the tab was closed. Both sides, so delete means delete.
-            const removedPinned = this.virtualList.removePinnedItem(key);
-            const removedItem = this.virtualList.removeItem(key);
-            if ((removedPinned || removedItem) && adjustTotalCount) {
-                this.adjustTotalCount(-1);
-            }
-        });
+        // * Pinned entries live in their own collection, but every read API merges both - has(),
+        // * getDialogElement() and getAllDialogElementsMap() all see them - so callers routinely
+        // * discover a pinned key and delete it through here (validateListForFilter walks the merged
+        // * map; updateDialog gates on has()). Removing only from the unpinned side left the row on
+        // * screen, took the total count down for a row that never went away, and never reached
+        // * onItemDiscard, so the DialogElement kept its middlewareHelper - and everything under it -
+        // * until the tab was closed. Both sides, so delete means delete.
+        const removedPinned = this.virtualList.removePinnedItem(key);
+        const removedItem = this.virtualList.removeItem(key);
+        if((removedPinned || removedItem) && adjustTotalCount) {
+            this.adjustTotalCount(-1);
+        }
     }
     adjustTotalCount(delta) {
         this.totalCount = Math.max(0, this.totalCount + delta);
@@ -261,7 +256,7 @@ export default class SortedDialogList {
     }
     getDialogElement(key) {
         const item = this.virtualList.get(key);
-        if ((item === null || item === void 0 ? void 0 : item.type) === 'dialog')
+        if((item === null || item === void 0 ? void 0 : item.type) === 'dialog')
             return item.value;
     }
     getAllDialogElementsMap() {
@@ -277,7 +272,7 @@ export default class SortedDialogList {
     update(key_1) {
         return __awaiter(this, arguments, void 0, function* (key, canFinish = () => true) {
             const index = yield this.getIndexForKey(key);
-            if (!canFinish()) {
+            if(!canFinish()) {
                 return;
             }
             this.virtualList.updateItem(key, index);
@@ -294,12 +289,14 @@ export default class SortedDialogList {
     }
     destroy() {
         var _a;
+        this.reinitTimeouts.forEach((timeout) => self.clearTimeout(timeout));
+        this.reinitTimeouts.clear();
         (_a = this.virtualList) === null || _a === void 0 ? void 0 : _a.dispose();
     }
 }
 ;
 export class CustomPinnedDialog {
-    constructor({ render }) {
+    constructor({render}) {
         this.render = render;
     }
 }
@@ -307,7 +304,7 @@ export class CustomPinnedDialog {
 // Unlike CustomPinnedDialog, this row takes part in the regular sorting, so it
 // has to keep the same element across virtual-list remounts.
 export class CustomSortedDialog {
-    constructor({ render, destroy, getIndex }) {
+    constructor({render, destroy, getIndex}) {
         this.render = () => {
             return this.element || (this.element = this.renderCallback());
         };

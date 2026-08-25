@@ -88,7 +88,8 @@ describe('shared primitive DOM contracts', () => {
       './rippleElement.js', './rippleTsx.js', './staticCheckbox.js', './section.js',
       './space.js', './progressRing.js', './remainingTime.js', './scrollable2.js',
       './tabs.js', './chipTabs.js', './loadingDialogSkeleton.js', './emptyPlaceholder.js',
-      './buttonMenuSelect.js', './verticalVirtualList.js', './deferredSortedVirtualList.js'
+      './buttonMenuSelect.js', './verticalVirtualList.js', './deferredSortedVirtualList.js',
+      './appSelectPeers.js', './sortedDialogList.js'
     ].map(read).join('\n');
     expect(sources).not.toMatch(/solid-js|solid-js\/web|@helpers\/solid|\.jsx/);
   });
