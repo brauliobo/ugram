@@ -60,6 +60,7 @@ describe('native Vue chat bubble shells', () => {
   it('compiles the list and row Pug templates', () => {
     compileVue('../../vue/chat/messages/ChatBubbleList.vue');
     compileVue('../../vue/chat/messages/MessageBubbleShell.vue');
+    compileVue('../../vue/chat/messages/MessageSummaryButton.vue');
   });
 
   it('owns the history-list structure and accessibility contract in Vue', () => {
@@ -107,21 +108,33 @@ describe('native Vue chat bubble shells', () => {
   });
 
   it('keeps the new bubble ownership boundary free of Solid and imperative shell creation', () => {
-    const sources = [
+    const shellSources = [
       '../../vue/chat/messages/ChatBubbleList.vue',
       '../../vue/chat/messages/MessageBubbleShell.vue',
+      '../../vue/chat/messages/MessageSummaryButton.vue',
       './bubbleListVue.js',
-      './messageBubbleShellVue.js'
+      './messageBubbleShellVue.js',
+      './messageSummaryButtonVue.js'
+    ].map(read).join('\n');
+    const sources = shellSources + [
+      './bubbleStateControllers.js',
+      '../translatableMessage.js',
+      '../stories/storyMediaController.js'
     ].map(read).join('\n');
     const bubbles = read('./bubbles.js');
 
     expect(sources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|invokeApi/);
-    expect(sources).not.toContain('__awaiter');
+    expect(shellSources).not.toContain('__awaiter');
     expect(bubbles).toContain('mountChatBubbleList()');
     expect(bubbles).toContain('mountMessageBubbleShell({bubble, middleware})');
     expect(bubbles).not.toContain("from 'solid-js/web'");
     expect(bubbles).not.toContain("container.classList.add('bubbles', 'scrolled-down')");
     expect(bubbles).not.toContain("messageDiv.classList.add('message', 'spoilers-container')");
+    expect(bubbles).not.toContain('@helpers/solid/appSettings');
+    expect(bubbles).not.toContain('@helpers/solid/peers');
+    expect(bubbles).toContain('bindMessageForwardability({');
+    expect(bubbles).toContain('createStoryMediaController({');
+    expect(bubbles).toContain('mountMessageSummaryButton({');
   });
 
   it('keeps the native admin-log render graph transitively free of Solid and JSX', () => {

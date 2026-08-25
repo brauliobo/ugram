@@ -123,7 +123,7 @@ import wrapMediaSpoiler, { onMediaSpoilerClick } from '@components/wrappers/medi
 import { copyTextToClipboard } from '@helpers/clipboard';
 import liteMode from '@helpers/liteMode';
 import { decorateUgramHistoryBadge, decorateUgramShadowHide } from '@components/chat/ugramHistory';
-import { appSettings } from '@helpers/solid/appSettings';
+import { appSettings, setAppSettings } from '@stores/appSettings';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
 import wrapParticipantRank from '@components/wrappers/participantRank';
@@ -132,8 +132,9 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import getSelectedText from '@helpers/dom/getSelectedText';
 import { createStoriesViewerWithPeer } from '@components/stories/viewer';
-import { createRoot, createEffect, createSignal, onCleanup, batch } from 'solid-js';
-import { StoryPreview, wrapStoryMedia } from '@components/stories/preview';
+import { createRoot, createEffect, createSignal, batch } from 'solid-js';
+import { StoryPreview } from '@components/stories/preview';
+import {createStoryMediaController} from '@components/stories/storyMediaController';
 import wrapReply from '@components/wrappers/reply';
 import { modifyAckedPromise } from '@helpers/modifyAckedResult';
 import callbackify from '@helpers/callbackify';
@@ -184,8 +185,6 @@ import wrapPeerColorPattern from '@components/wrappers/peerColorPattern';
 import showTooltip from '@components/tooltip';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import clearfix from '@helpers/dom/clearfix';
-import { usePeer } from '@helpers/solid/peers';
-import { setAppSettings } from '@helpers/solid/appSettings';
 import findAndSplice from '@helpers/array/findAndSplice';
 import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/generatePhotoForExtendedMediaPreview';
 import { wrapRoundVideoBubble } from '@components/chat/bubbleParts/roundVideoBubble';
@@ -239,6 +238,8 @@ import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import mountChatBubbleList from '@components/chat/bubbleListVue';
 import mountMessageBubbleShell from '@components/chat/messageBubbleShellVue';
+import mountMessageSummaryButton from '@components/chat/messageSummaryButtonVue';
+import {bindMessageForwardability, computeMessageForwardability, createBooleanController} from '@components/chat/bubbleStateControllers';
 import { CommunityChangedServiceBubble } from '@components/chat/bubbles/communityChanged';
 export const USER_REACTIONS_INLINE = false;
 export const TEST_BUBBLES_DELETION = false;
@@ -6205,31 +6206,27 @@ export default class ChatBubbles {
                                 deferred.resolve();
                                 return;
                             }
-                            createRoot((dispose) => {
-                                middleware.onClean(() => {
-                                    deferred.resolve();
-                                    dispose();
-                                });
-                                const { container, ready } = wrapStoryMedia({
-                                    peerId: storyPeerId,
-                                    storyItem: storyItem,
-                                    forPreview: true,
-                                    noInfo: true,
-                                    lazyLoadQueue: this.lazyLoadQueue,
-                                    withPreloader: true,
-                                    noAspecter: true
-                                });
-                                createEffect(() => {
-                                    if (ready()) {
-                                        deferred.resolve();
-                                        container.classList.add('bubble-story-mention-preview');
-                                        attachClickEvent(avatarContainer, (e) => {
-                                            cancelEvent(e);
-                                            createStoriesViewerWithPeer({ peerId: storyPeerId, id: storyId, target: () => container });
-                                        }, { listenerSetter: this.listenerSetter });
-                                        avatarContainer.append(container);
-                                    }
-                                });
+                            const storyMedia = createStoryMediaController({
+                                peerId: storyPeerId,
+                                storyItem: storyItem,
+                                forPreview: true,
+                                noInfo: true,
+                                lazyLoadQueue: this.lazyLoadQueue,
+                                withPreloader: true,
+                                noAspecter: true,
+                                middleware
+                            });
+                            middleware.onClean(() => deferred.resolve());
+                            storyMedia.readyPromise.then(container => {
+                                if (!middleware())
+                                    return;
+                                deferred.resolve();
+                                container.classList.add('bubble-story-mention-preview');
+                                attachClickEvent(avatarContainer, (e) => {
+                                    cancelEvent(e);
+                                    createStoriesViewerWithPeer({ peerId: storyPeerId, id: storyId, target: () => container });
+                                }, { listenerSetter: this.listenerSetter });
+                                avatarContainer.append(container);
                             });
                         });
                         avatarContainer.append(avatar.node);
@@ -6385,7 +6382,9 @@ export default class ChatBubbles {
                 passMaskedLinks: !!message.sponsoredMessage
             });
             const canTranslate = !bigEmojis && (!our || (isMessage && message.summary_from_language)) && this.chat.type !== ChatType.Search;
-            const [summarizing, setSummarizing] = createSignal(false);
+            const summaryController = createBooleanController();
+            const summarizing = summaryController.accessor;
+            const setSummarizing = summaryController.set;
             const translatableParams = canTranslate ? {
                 peerId: message.peerId,
                 middleware,
@@ -6419,7 +6418,7 @@ export default class ChatBubbles {
                         // quote
                     });
                     container.classList.add('reply-summary');
-                    onCleanup(attachClickEvent(container, (e) => {
+                    middleware.onClean(attachClickEvent(container, (e) => {
                         cancelEvent(e);
                         setSummarizing(false);
                     }));
@@ -6627,14 +6626,6 @@ export default class ChatBubbles {
                 }
             }
             if (isMessage && message.summary_from_language) {
-                const c = document.createElement('div');
-                c.classList.add('summarize-container');
-                const btn = document.createElement('div');
-                btn.classList.add('bubble-beside-button', 'summarize');
-                if (hasBesideButton)
-                    btn.classList.add('bubble-beside-button--not-last');
-                else
-                    c.classList.add('is-last-button');
                 const size = 38;
                 const sparkles = Sparkles({
                     mode: 'button',
@@ -6647,22 +6638,14 @@ export default class ChatBubbles {
                     fixedScale: true,
                     duration: 3000
                 });
-                let node = document.createTextNode('');
-                btn.append(sparkles, node);
-                createRoot((dispose) => {
-                    middleware.onDestroy(dispose);
-                    createEffect(() => {
-                        const newNode = Icon(summarizing() ? 'expand' : 'collapse');
-                        node.replaceWith(newNode);
-                        node = newNode;
-                    });
-                    const detach = attachClickEvent(btn, () => {
-                        setSummarizing((v) => !v);
-                    });
-                    onCleanup(detach);
+                const summaryButton = mountMessageSummaryButton({
+                    ariaLabel: I18n.format('Summary.Title', true),
+                    controller: summaryController,
+                    hasPreviousButton: hasBesideButton,
+                    middleware
                 });
-                c.append(btn);
-                bubbleContainer.append(c);
+                summaryButton.setSparkles(sparkles);
+                bubbleContainer.append(summaryButton.element);
                 bubble.classList.add('with-beside-button');
             }
             const replyMarkup = isMessage && message.reply_markup;
@@ -8434,11 +8417,13 @@ export default class ChatBubbles {
                 }
             }
             if (isMessage) {
-                createRoot((dispose) => {
-                    middleware.onDestroy(dispose);
-                    createEffect(() => {
-                        bubble.classList.toggle('no-forwards', !this.canForward(message));
-                    });
+                bindMessageForwardability({
+                    bubble,
+                    eventSource: rootScope,
+                    getFullPeer: () => this.chat.fullPeer(),
+                    getPeer: peerId => apiManagerProxy.getPeer(peerId),
+                    message,
+                    middleware
                 });
             }
             if (!isEphemeral && !previewOnly && isMessage && message.effect && (context.isInUnread || context.isOutgoing)) {
@@ -8503,24 +8488,11 @@ export default class ChatBubbles {
         });
     }
     canForward(message) {
-        var _a, _b, _c;
-        if ((message === null || message === void 0 ? void 0 : message._) !== 'message' || message.pFlags.noforwards || isEphemeralMessage(message)) {
-            return false;
-        }
-        if ((_a = message.media) === null || _a === void 0 ? void 0 : _a.ttl_seconds) {
-            return false;
-        }
-        if (message.peerId.isUser()) {
-            const userFull = this.chat.fullPeer();
-            if (((_b = userFull === null || userFull === void 0 ? void 0 : userFull.pFlags) === null || _b === void 0 ? void 0 : _b.noforwards_my_enabled) || ((_c = userFull === null || userFull === void 0 ? void 0 : userFull.pFlags) === null || _c === void 0 ? void 0 : _c.noforwards_peer_enabled)) {
-                return false;
-            }
-            return true;
-        }
-        if (usePeer(message.peerId).pFlags.noforwards) {
-            return false;
-        }
-        return true;
+        return computeMessageForwardability({
+            message,
+            getFullPeer: () => this.chat.fullPeer(),
+            getPeer: peerId => apiManagerProxy.getPeer(peerId)
+        });
     }
     appendReactionsElementToBubble(bubble, message, reactionsMessage, changedResults, loadPromises) {
         if (this.peerId.isUser() && USER_REACTIONS_INLINE /*  || true */) {
