@@ -182,6 +182,18 @@ describe('neutral media editor scene controller', () => {
     const text = mediaState.resizableLayers[0];
     expect(text).toMatchObject({id: 1, type: 'text'});
 
+    const editable = document.createElement('div');
+    const line = document.createElement('div');
+    line.innerText = 'Hello';
+    editable.append(line);
+    document.body.append(editable);
+    Object.defineProperty(editable, 'innerText', {configurable: true, value: 'Hello'});
+    expect(controller.startTextEdit(text.id)).toBe(true);
+    expect(controller.updateText(text.id, editable)).toBe(true);
+    expect(controller.finishText(text.id, editable)).toBe(true);
+    expect(mediaState.history.at(-1).findBy).toEqual({id: text.id});
+    editable.remove();
+
     const target = {releasePointerCapture: vi.fn(), setPointerCapture: vi.fn()};
     controller.startLayerMove(text.id, pointer(target, {clientX: 100, clientY: 100}));
     controller.moveLayer(pointer(target, {clientX: 130, clientY: 120}));
@@ -212,13 +224,20 @@ describe('neutral media editor scene controller', () => {
     controller.endCrop(pointer(target, {clientX: 340, clientY: 280}));
     expect(mediaState.currentImageRatio).not.toBe(2);
     expect(editorState.isMoving).toBe(false);
+    expect(mediaState.history.at(-1).type).toBe('batch');
 
     controller.startRotation();
     expect(controller.rotateWheel(42)).toBe(true);
     expect(mediaState.rotation).toBeCloseTo(-Math.PI / 12);
     expect(controller.endRotation()).toBe(true);
+    expect(mediaState.history.at(-1).type).toBe('batch');
     controller.flipImage();
     expect(mediaState.flip).toEqual([-1, 1]);
+    expect(mediaState.history.at(-1).path).toEqual(['flip']);
+
+    expect(controller.setCropRatio('1x1')).toBe(true);
+    expect(editorState.fixedImageRatioKey).toBe('1x1');
+    expect(mediaState.currentImageRatio).toBe(1);
 
     controller.setViewport({activeTool: 'text', canvasSize: [640, 480], direction: 'rtl', pixelRatio: 1});
     expect(controller.getState()).toMatchObject({activeTool: 'text', direction: 'rtl', pixelRatio: 1});

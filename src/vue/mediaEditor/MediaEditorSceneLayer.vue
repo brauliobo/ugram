@@ -34,7 +34,7 @@ function startResize(handle, event) {
 }
 
 function focusText() {
-  props.controller.selectLayer(props.layer.id);
+  props.controller.startTextEdit(props.layer.id);
 }
 
 function updateText() {

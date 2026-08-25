@@ -55,6 +55,7 @@ export function createMediaEditorController(options) {
   const moveHistory = (historyKey, otherHistoryKey) => {
     if(disposed || !moveMediaStateHistory(options.mediaState, historyKey, otherHistoryKey)) return false;
     options.editorState.selectedResizableLayer = undefined;
+    options.onHistoryMove?.();
     notify();
     return true;
   };

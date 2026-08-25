@@ -120,6 +120,7 @@ function createSceneController() {
     startBrush: vi.fn(),
     startCrop: vi.fn(),
     startRotation: vi.fn(),
+    startTextEdit: vi.fn(),
     subscribe(listener) {
       listener(state);
       return vi.fn();

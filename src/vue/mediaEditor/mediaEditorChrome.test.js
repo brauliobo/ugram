@@ -24,6 +24,31 @@ const labels = {
     label: 'Editing tools',
     stickers: 'Stickers',
     text: 'Text'
+  },
+  tools: {
+    adjustments: {
+      brightness: 'Brightness', contrast: 'Contrast', enhance: 'Enhance', fade: 'Fade', grain: 'Grain',
+      highlights: 'Highlights', quality: 'Quality', saturation: 'Saturation', shadows: 'Shadows',
+      sharpen: 'Sharpen', vignette: 'Vignette', warmth: 'Warmth'
+    },
+    brush: {
+      brushes: {arrow: 'Arrow', blur: 'Blur', brush: 'Marker', eraser: 'Eraser', neon: 'Neon', pen: 'Pen'},
+      color: 'Brush color', size: 'Brush size', tool: 'Tool'
+    },
+    crop: {
+      aspectRatio: 'Aspect ratio', flip: 'Flip image', rotate: 'Rotate image', transform: 'Transform',
+      ratios: {
+        '1x1': 'Square', '2x3': '2:3', '3x2': '3:2', '3x4': '3:4', '4x3': '4:3', '4x5': '4:5',
+        '5x4': '5:4', '5x7': '5:7', '7x5': '7:5', '9x16': '9:16', '16x9': '16:9',
+        free: 'Free', original: 'Original'
+      }
+    },
+    stickers: {add: 'Add sticker', error: 'Could not load', loading: 'Loading stickers', recent: 'Recent', search: 'Search stickers', set: 'Sticker set', sets: 'Sticker sets'},
+    text: {
+      add: 'Add text', alignment: 'Alignment', alignments: {center: 'Center', left: 'Left', right: 'Right'},
+      color: 'Text color', font: 'Font', fonts: {bubbles: 'Bubbles', chewy: 'Chewy', courier: 'Courier', fugaz: 'Fugaz', playwrite: 'Playwrite', roboto: 'Roboto', sedan: 'Sedan', suez: 'Suez'},
+      size: 'Text size', style: 'Style', styles: {background: 'Background', normal: 'Normal', outline: 'Outline'}
+    }
   }
 };
 const mounted = [];
@@ -52,6 +77,48 @@ function createController(options = {}) {
   });
 }
 
+function createToolsController() {
+  const sticker = {id: 1};
+  const stickerCleanup = vi.fn();
+  const stickers = {
+    add: vi.fn(),
+    bindSticker: vi.fn(() => stickerCleanup),
+    bindThumb: vi.fn(() => vi.fn()),
+    dispose: vi.fn(),
+    loadSet: vi.fn(),
+    search: vi.fn(),
+    selectSet: vi.fn(),
+    start: vi.fn()
+  };
+  const state = {
+    adjustments: {brightness: 0, contrast: 0, enhance: 0, fade: 0, grain: 0, highlights: 0, saturation: 0, shadows: 0, sharpen: 0, vignette: 0, warmth: 0},
+    brush: {brush: 'pen', color: '#fe4438', size: 18},
+    brushes: [{brush: 'pen', color: '#fe4438'}, {brush: 'eraser'}],
+    canShowQuality: true,
+    cropRatio: undefined,
+    cropRatios: [{key: undefined}, {key: 'original'}, {key: '1x1'}],
+    fonts: [{font: 'roboto', fontFamily: 'Roboto', fontWeight: 500}],
+    hasBrushColor: true,
+    qualitySteps: [{label: '720p', value: 720}, {label: '1080p', value: 1080}],
+    stickers: {activeSet: 'recent', filtered: undefined, loading: false, recent: [sticker], sections: [], sets: []},
+    swatches: ['#ffffff', '#fe4438'],
+    text: {alignment: 'left', color: '#ffffff', font: 'roboto', size: 40, style: 'outline'},
+    videoQuality: 720
+  };
+  return {
+    addText: vi.fn(), commitAdjustment: vi.fn(), dispose: vi.fn(), finishBrushSize: vi.fn(), flipImage: vi.fn(),
+    getState: () => state, previewAdjustment: vi.fn(), rotateQuarter: vi.fn(), setBrushColor: vi.fn(),
+    setBrushSize: vi.fn(), setBrushType: vi.fn(), setCropRatio: vi.fn(), setTextAlignment: vi.fn(),
+    setTextColor: vi.fn(), setTextFont: vi.fn(), setTextSize: vi.fn(), setTextStyle: vi.fn(),
+    setVideoQuality: vi.fn(), start: vi.fn(), stickers,
+    stickerCleanup,
+    subscribe(listener) {
+      listener(state);
+      return vi.fn();
+    }
+  };
+}
+
 afterEach(() => {
   mounted.splice(0).forEach(({handle, target}) => {
     handle.unmount();
@@ -65,11 +132,22 @@ describe('native Vapor media editor chrome', () => {
   it('compiles every owned component as a pure Vapor Pug SFC', async() => {
     const files = [
       './MediaEditorChrome.vue',
+      './MediaEditorAdjustmentsTab.vue',
+      './MediaEditorBrushIcon.vue',
+      './MediaEditorBrushTab.vue',
+      './MediaEditorColorPicker.vue',
+      './MediaEditorCropRatioIcon.vue',
+      './MediaEditorCropTab.vue',
       './MediaEditorFinishButton.vue',
       './MediaEditorLargeButton.vue',
       './MediaEditorRangeInput.vue',
       './MediaEditorStepInput.vue',
+      './MediaEditorStickerItem.vue',
+      './MediaEditorStickerThumb.vue',
+      './MediaEditorStickersTab.vue',
+      './MediaEditorTabContent.vue',
       './MediaEditorTabs.vue',
+      './MediaEditorTextTab.vue',
       './MediaEditorToolbar.vue',
       './MediaEditorTopbar.vue'
     ];
@@ -88,7 +166,8 @@ describe('native Vapor media editor chrome', () => {
     const onCancel = vi.fn();
     const onDone = vi.fn(async() => {});
     const controller = createController({onCancel, onDone});
-    const target = mount(MediaEditorChrome, {controller, labels});
+    const toolsController = createToolsController();
+    const target = mount(MediaEditorChrome, {controller, labels, toolsController});
     await nextTick();
 
     expect(target.querySelector('.media-editor__chrome').dataset.layout).toBe(window.innerWidth <= 800 ? 'phone' : 'tablet');
@@ -97,6 +176,7 @@ describe('native Vapor media editor chrome', () => {
     expect(target.querySelector('[role="tablist"]').getAttribute('aria-label')).toBe('Editing tools');
     expect(target.querySelectorAll('[role="tab"]')).toHaveLength(5);
     expect(target.querySelector('[aria-label="Adjustments"]').getAttribute('aria-selected')).toBe('true');
+    expect(target.querySelector('[aria-label="Brightness"]')).not.toBeNull();
 
     target.querySelector('[aria-label="Crop"]').click();
     await nextTick();
@@ -106,6 +186,26 @@ describe('native Vapor media editor chrome', () => {
     target.querySelector('[aria-label="Crop"]').dispatchEvent(new KeyboardEvent('keydown', {bubbles: true, key: 'ArrowRight'}));
     await nextTick();
     expect(target.querySelector('[aria-label="Text"]')).toBe(document.activeElement);
+
+    target.querySelector('[aria-label="Crop"]').click();
+    await nextTick();
+    target.querySelector('[aria-label="Square"]').click();
+    expect(toolsController.setCropRatio).toHaveBeenCalledWith('1x1');
+    target.querySelector('[aria-label="Text"]').click();
+    await nextTick();
+    target.querySelector('[aria-label="Add text"]').click();
+    expect(toolsController.addText).toHaveBeenCalledOnce();
+    target.querySelector('[aria-label="Draw"]').click();
+    await nextTick();
+    target.querySelector('[aria-label="Eraser"]').click();
+    expect(toolsController.setBrushType).toHaveBeenCalledWith('eraser');
+    target.querySelector('[aria-label="Stickers"]').click();
+    await nextTick();
+    target.querySelector('[aria-label="Add sticker"]').click();
+    expect(toolsController.stickers.add).toHaveBeenCalledWith(expect.objectContaining({id: 1}));
+    target.querySelector('[aria-label="Adjustments"]').click();
+    await nextTick();
+    expect(toolsController.stickerCleanup).toHaveBeenCalledOnce();
 
     target.querySelector('[aria-label="Cancel"]').click();
     target.querySelector('[aria-label="Done"]').click();
@@ -117,7 +217,7 @@ describe('native Vapor media editor chrome', () => {
   it('reflects RTL and responsive controller states', async() => {
     Object.defineProperty(window, 'innerWidth', {configurable: true, value: 800, writable: true});
     const controller = createController({direction: 'rtl'});
-    const target = mount(MediaEditorChrome, {controller, labels});
+    const target = mount(MediaEditorChrome, {controller, labels, toolsController: createToolsController()});
     await nextTick();
 
     const chrome = target.querySelector('.media-editor__chrome');
@@ -179,7 +279,7 @@ describe('native Vapor media editor chrome', () => {
     const productionRoot = read('../../components/mediaEditor/mediaEditor.jsx');
     const controller = read('../../components/mediaEditor/controller.js');
 
-    expect(productionRoot).toContain("import Toolbar from '@components/mediaEditor/toolbar'");
+    expect(productionRoot).toContain('import Toolbar from \'@components/mediaEditor/toolbar\'');
     expect(productionRoot).not.toMatch(/@\/vue\/mediaEditor|mountVue/);
     expect(controller).not.toMatch(/solid-js|from ['"]vue|window\.|document\.|createApp|createVaporApp|mountVue/);
   });

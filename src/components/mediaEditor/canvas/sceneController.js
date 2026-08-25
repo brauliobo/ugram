@@ -17,7 +17,7 @@ import {
   rotateMediaEditorQuarter,
   rotationFromMediaEditorWheel
 } from '@components/mediaEditor/canvas/sceneGeometry';
-import {HistoryItem} from '@components/mediaEditor/history';
+import {createMediaStateHistoryBatch, HistoryItem} from '@components/mediaEditor/history';
 import {cleanupWebGl, distance, fontInfoMap, getContrastColor, snapToAvailableQuality} from '@components/mediaEditor/utils';
 import {draw} from '@components/mediaEditor/webgl/draw';
 import {initWebGL} from '@components/mediaEditor/webgl/initWebGL';
@@ -26,7 +26,8 @@ import {getMiddleware} from '@helpers/middleware';
 const cloneLayer = layer => ({
   ...layer,
   position: [...layer.position],
-  textInfo: layer.textInfo ? {...layer.textInfo} : undefined
+  textInfo: layer.textInfo ? {...layer.textInfo} : undefined,
+  textRenderingInfo: layer.textRenderingInfo ? structuredClone(layer.textRenderingInfo) : undefined
 });
 
 const hasLayerPlacementChanged = (layer, previous) =>
@@ -38,6 +39,9 @@ const disposePayloadMedia = payload => {
   payload?.media.video?.pause?.();
   payload?.media.video?.removeAttribute?.('src');
 };
+
+const transformHistoryKeys = ['currentImageRatio', 'flip', 'rotation', 'scale', 'translation'];
+const cloneHistoryValue = value => value instanceof Array ? [...value] : value;
 
 export function createTextLayerRenderingInfo(element, alignment) {
   const lines = Array.from(element.children).map(child => {
@@ -75,6 +79,7 @@ export function createMediaEditorSceneController(options) {
   let activeCrop;
   let activeLayer;
   let activeRotation;
+  let activeText;
   let animationFrame;
   let cropRect;
   let cropProgress = options.editorState.currentTab === 'crop' ? 1 : 0;
@@ -137,6 +142,20 @@ export function createMediaEditorSceneController(options) {
     return true;
   };
   const pushHistory = item => options.actions?.pushToHistory?.(item);
+  const getTransformHistoryState = () => Object.fromEntries(
+    transformHistoryKeys.map(key => [key, cloneHistoryValue(options.mediaState[key])])
+  );
+  const pushTransformHistory = previous => {
+    const items = transformHistoryKeys.flatMap(key => {
+      const next = cloneHistoryValue(options.mediaState[key]);
+      return JSON.stringify(previous[key]) === JSON.stringify(next) ? [] : [{
+        newValue: next,
+        oldValue: previous[key],
+        path: [key]
+      }];
+    });
+    if(items.length) pushHistory(items.length === 1 ? items[0] : createMediaStateHistoryBatch(items));
+  };
   const findLayer = id => options.mediaState.resizableLayers.find(layer => layer.id === id);
   const pushLayerHistory = (layer, oldValue) => {
     const index = options.mediaState.resizableLayers.findIndex(value => value.id === layer.id);
@@ -350,6 +369,33 @@ export function createMediaEditorSceneController(options) {
         pushHistory({newValue: layer, oldValue: HistoryItem.RemoveArrayItem, path: ['resizableLayers', options.mediaState.resizableLayers.length - 1]});
       });
     },
+    addSticker(sticker) {
+      if(!sticker || !options.editorState.canvasSize) return false;
+      const transform = getTransform();
+      const layer = {
+        id: options.nextLayerId(),
+        position: normalizeMediaEditorPoint(
+          [options.editorState.canvasSize[0] / 2, options.editorState.canvasSize[1] / 2],
+          options.editorState.canvasSize,
+          options.editorState.pixelRatio,
+          transform
+        ),
+        rotation: -transform.rotation,
+        scale: 1 / (transform.scale / options.editorState.pixelRatio),
+        sticker,
+        type: 'sticker'
+      };
+      return mutate(() => {
+        options.mediaState.resizableLayers.push(layer);
+        options.editorState.selectedResizableLayer = layer.id;
+        pushHistory({
+          findBy: {id: layer.id},
+          newValue: layer,
+          oldValue: HistoryItem.RemoveArrayItem,
+          path: ['resizableLayers', options.mediaState.resizableLayers.length - 1]
+        });
+      });
+    },
     selectLayer(id) {
       return mutate(() => {
         const index = options.mediaState.resizableLayers.findIndex(layer => layer.id === id);
@@ -473,12 +519,28 @@ export function createMediaEditorSceneController(options) {
     updateText(id, element) {
       const layer = findLayer(id);
       if(!layer?.textInfo) return false;
+      if(!activeText || activeText.id !== id) activeText = {id, oldValue: cloneLayer(layer)};
       layer.textRenderingInfo = createTextLayerRenderingInfo(element, layer.textInfo.alignment);
       return true;
     },
+    startTextEdit(id) {
+      const layer = findLayer(id);
+      if(!layer?.textInfo) return false;
+      activeText = {id, oldValue: cloneLayer(layer)};
+      return controller.selectLayer(id);
+    },
     finishText(id, element) {
-      if(element.innerText.trim()) return false;
-      return controller.deleteLayer(id);
+      if(!element.innerText.trim()) {
+        activeText = undefined;
+        return controller.deleteLayer(id);
+      }
+      const layer = findLayer(id);
+      const oldValue = activeText?.id === id ? activeText.oldValue : undefined;
+      activeText = undefined;
+      if(!layer || !oldValue || JSON.stringify(layer.textRenderingInfo) === JSON.stringify(oldValue.textRenderingInfo)) return false;
+      pushLayerHistory(layer, oldValue);
+      notify();
+      return true;
     },
     getTextStyle: getTextLayerStyle,
     bindSticker(id, element) {
@@ -498,6 +560,7 @@ export function createMediaEditorSceneController(options) {
           scale: options.mediaState.scale,
           translation: [...options.mediaState.translation]
         },
+        oldValue: getTransformHistoryState(),
         pointer: [event.clientX, event.clientY],
         pointerId: event.pointerId
       };
@@ -536,10 +599,12 @@ export function createMediaEditorSceneController(options) {
           cropRect = getMediaEditorCropRect(options.editorState.canvasSize, options.mediaState.currentImageRatio);
         }
         options.editorState.isMoving = false;
+        pushTransformHistory(operation.oldValue);
       });
     },
     zoomCrop(delta) {
       if(options.editorState.currentTab !== 'crop' || !options.editorState.mediaSize) return false;
+      const oldValue = getTransformHistoryState();
       return mutate(() => {
         const factor = delta < 0 ? 0.9 : 1.1;
         const previousScale = options.mediaState.scale;
@@ -553,10 +618,38 @@ export function createMediaEditorSceneController(options) {
         })));
         options.mediaState.scale = scale;
         options.mediaState.translation = options.mediaState.translation.map(value => value * scale / previousScale);
+        pushTransformHistory(oldValue);
+      });
+    },
+    setCropRatio(key) {
+      if(!options.editorState.mediaSize || (options.isEditingForAvatar && key !== '1x1')) return false;
+      const fixedRatioParts = key?.includes('x') ? key.split('x').map(Number) : undefined;
+      const quarter = Math.round(options.mediaState.rotation / Math.PI * 2);
+      const reversed = Math.abs(quarter) % 2 === 1;
+      const mediaRatio = reversed ? options.editorState.mediaSize[1] / options.editorState.mediaSize[0] :
+        options.editorState.mediaSize[0] / options.editorState.mediaSize[1];
+      const ratio = fixedRatioParts ? fixedRatioParts[0] / fixedRatioParts[1] : mediaRatio;
+      if(options.editorState.fixedImageRatioKey === key && options.mediaState.currentImageRatio === ratio) return false;
+      const oldValue = getTransformHistoryState();
+      return mutate(() => {
+        options.editorState.fixedImageRatioKey = key;
+        options.mediaState.currentImageRatio = ratio;
+        options.mediaState.rotation = quarter * Math.PI / 2;
+        options.mediaState.translation = [0, 0];
+        options.mediaState.scale = fitMediaEditorTransformToCrop({
+          canvasSize: options.editorState.canvasSize,
+          currentImageRatio: ratio,
+          mediaSize: options.editorState.mediaSize,
+          rotation: options.mediaState.rotation,
+          scale: 1,
+          translation: options.mediaState.translation
+        });
+        pushTransformHistory(oldValue);
       });
     },
     rotateQuarter() {
       if(!options.editorState.mediaSize) return false;
+      const oldValue = getTransformHistoryState();
       return mutate(() => {
         Object.assign(options.mediaState, rotateMediaEditorQuarter({
           canvasSize: options.editorState.canvasSize,
@@ -564,6 +657,7 @@ export function createMediaEditorSceneController(options) {
           mediaSize: options.editorState.mediaSize,
           mediaState: options.mediaState
         }));
+        pushTransformHistory(oldValue);
       });
     },
     startRotation() {
@@ -572,7 +666,8 @@ export function createMediaEditorSceneController(options) {
         delta: 0,
         rotation: options.mediaState.rotation,
         scale: options.mediaState.scale,
-        translation: [...options.mediaState.translation]
+        translation: [...options.mediaState.translation],
+        oldValue: getTransformHistoryState()
       };
       options.editorState.isMoving = true;
       return true;
@@ -603,14 +698,20 @@ export function createMediaEditorSceneController(options) {
     },
     endRotation() {
       if(!activeRotation) return false;
+      const oldValue = activeRotation.oldValue;
       activeRotation = undefined;
       options.editorState.isMoving = false;
       options.mediaState.rotation = normalizeMediaEditorRotation(options.mediaState.rotation);
+      pushTransformHistory(oldValue);
       notify();
       return true;
     },
     flipImage() {
-      return mutate(() => options.mediaState.flip = flipMediaEditorImage(options.mediaState.flip, options.mediaState.rotation));
+      const oldValue = getTransformHistoryState();
+      return mutate(() => {
+        options.mediaState.flip = flipMediaEditorImage(options.mediaState.flip, options.mediaState.rotation);
+        pushTransformHistory(oldValue);
+      });
     },
     handleKeydown(event) {
       if(event.defaultPrevented || event.target?.isContentEditable) return false;
@@ -631,7 +732,7 @@ export function createMediaEditorSceneController(options) {
       if(disposed) return;
       disposed = true;
       cancelAnimationFrame(animationFrame);
-      activeBrush = activeCrop = activeLayer = activeRotation = undefined;
+      activeBrush = activeCrop = activeLayer = activeRotation = activeText = undefined;
       stickerCleanups.forEach((cleanup, id) => {
         cleanup();
         delete options.editorState.stickersLayersInfo[id];

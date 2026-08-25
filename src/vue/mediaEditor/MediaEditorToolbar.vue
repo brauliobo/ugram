@@ -1,11 +1,13 @@
 <script setup vapor>
 import MediaEditorTabs from '@/vue/mediaEditor/MediaEditorTabs.vue';
+import MediaEditorTabContent from '@/vue/mediaEditor/MediaEditorTabContent.vue';
 import MediaEditorTopbar from '@/vue/mediaEditor/MediaEditorTopbar.vue';
 
 defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
-  state: {type: Object, required: true}
+  state: {type: Object, required: true},
+  toolsController: {type: Object, required: true}
 });
 </script>
 
@@ -20,5 +22,5 @@ defineProps({
       :id="'media-editor-panel-' + state.currentTab"
       :aria-labelledby="'media-editor-tab-' + state.currentTab"
     )
-      slot(name="content" :tab="state.currentTab")
+      MediaEditorTabContent(:controller="toolsController" :labels="labels.tools" :tab="state.currentTab")
 </template>

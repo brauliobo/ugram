@@ -6,7 +6,8 @@ import '@components/mediaEditor/mediaEditor.scss';
 
 const props = defineProps({
   controller: {type: Object, required: true},
-  labels: {type: Object, required: true}
+  labels: {type: Object, required: true},
+  toolsController: {type: Object, required: true}
 });
 
 const state = shallowRef(props.controller.getState());
@@ -25,9 +26,7 @@ onBeforeUnmount(() => {
   :data-layout="state.layout.mode"
   :data-toolbar-placement="state.layout.toolbarPlacement"
 )
-  MediaEditorToolbar(:controller="controller" :labels="labels" :state="state")
-    template(#content="{ tab }")
-      slot(name="content" :tab="tab")
+  MediaEditorToolbar(:controller="controller" :labels="labels" :state="state" :tools-controller="toolsController")
   MediaEditorFinishButton(
     v-if="state.layout.finishPlacement === 'floating'"
     :controller="controller"

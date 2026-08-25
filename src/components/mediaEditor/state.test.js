@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {HistoryItem, pushMediaStateHistory, updateMediaStateClone} from './history';
+import {createMediaStateHistoryBatch, HistoryItem, moveMediaStateHistory, pushMediaStateHistory, updateMediaStateClone} from './history';
 import {
   MEDIA_STATE_TRANSIENT_KEYS,
   SetVideoTimeFlags,
@@ -134,5 +134,19 @@ describe('framework-neutral media editor history', () => {
     expect(updateMediaStateClone(mediaStateClone, callback)).toBeUndefined();
     expect(callback).toHaveBeenCalledWith(mediaStateClone);
     expect(mediaStateClone.mediaSize).toEqual([200, 100]);
+  });
+
+  it('undoes and redoes grouped transforms as one atomic action', () => {
+    const mediaState = {history: [], redoHistory: [], rotation: 90, scale: 2, translation: [4, 8]};
+    pushMediaStateHistory(mediaState, createMediaStateHistoryBatch([
+      {path: ['rotation'], oldValue: 0, newValue: 90},
+      {path: ['scale'], oldValue: 1, newValue: 2},
+      {path: ['translation'], oldValue: [0, 0], newValue: [4, 8]}
+    ]));
+
+    expect(moveMediaStateHistory(mediaState, 'history', 'redoHistory')).toBe(true);
+    expect(mediaState).toMatchObject({rotation: 0, scale: 1, translation: [0, 0]});
+    expect(moveMediaStateHistory(mediaState, 'redoHistory', 'history')).toBe(true);
+    expect(mediaState).toMatchObject({rotation: 90, scale: 2, translation: [4, 8]});
   });
 });
