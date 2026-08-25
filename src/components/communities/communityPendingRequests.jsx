@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {createEffect, createMemo, createSignal, For, onCleanup, Show} from 'solid-js';
 import {Portal} from 'solid-js/web';
 import Button from '@components/buttonTsx';
@@ -68,10 +59,10 @@ export default function CommunityPendingRequests() {
             !!((_a = value.default_banned_rights) === null || _a === void 0 ? void 0 : _a.pFlags.manage_linked_peers);
     };
     let loadMoreSentinel;
-    const loadInitial = () => __awaiter(this, void 0, void 0, function* () {
+    const loadInitial = async() => {
         setRetrying(true);
         try {
-            yield tab.managers.appCommunitiesManager
+            await tab.managers.appCommunitiesManager
                 .getPeerLinkRequests({communityId});
             setLoadFailed(false);
         }
@@ -83,7 +74,7 @@ export default function CommunityPendingRequests() {
         finally {
             setRetrying(false);
         }
-    });
+    };
     const initialLoad = loadInitial();
     promiseCollector.collect(initialLoad);
     let hadLoadedState = !!((_a = state()) === null || _a === void 0 ? void 0 : _a.loaded);
@@ -95,13 +86,13 @@ export default function CommunityPendingRequests() {
         }
         hadLoadedState = loaded;
     });
-    const applyAll = (reject) => __awaiter(this, void 0, void 0, function* () {
+    const applyAll = async(reject) => {
         if(bulkWorking()) {
             return;
         }
         const count = totalCount();
         try {
-            yield confirmationPopup({
+            await confirmationPopup({
                 titleLangKey: reject ?
                     'Community.DeclineAllRequests' :
                     'Community.AddAllRequests',
@@ -120,8 +111,8 @@ export default function CommunityPendingRequests() {
         }
         setBulkWorking(true);
         try {
-            yield actions.flush();
-            yield tab.managers.appCommunitiesManager
+            await actions.flush();
+            await tab.managers.appCommunitiesManager
                 .toggleAllPeerLinkRequestApproval(communityId, reject);
             tab.close();
             toastNew({
@@ -132,7 +123,7 @@ export default function CommunityPendingRequests() {
             });
         }
         catch(error) {
-            yield showCommunityRequestError({
+            await showCommunityRequestError({
                 error: error,
                 managers: tab.managers
             });
@@ -140,8 +131,8 @@ export default function CommunityPendingRequests() {
         finally {
             setBulkWorking(false);
         }
-    });
-    const loadMore = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const loadMore = async() => {
         var _a;
         const nextOffset = (_a = state()) === null || _a === void 0 ? void 0 : _a.nextOffset;
         if(!nextOffset || loadingMore()) {
@@ -149,7 +140,7 @@ export default function CommunityPendingRequests() {
         }
         setLoadingMore(true);
         try {
-            yield tab.managers.appCommunitiesManager.getPeerLinkRequests({
+            await tab.managers.appCommunitiesManager.getPeerLinkRequests({
                 communityId,
                 offset: nextOffset
             });
@@ -161,7 +152,7 @@ export default function CommunityPendingRequests() {
         finally {
             setLoadingMore(false);
         }
-    });
+    };
     createEffect(() => {
         var _a;
         const nextOffset = (_a = state()) === null || _a === void 0 ? void 0 : _a.nextOffset;

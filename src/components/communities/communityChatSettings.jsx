@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {createSignal, createUniqueId} from 'solid-js';
 import {i18n} from '@lib/langPack';
 import Button from '@components/buttonTsx';
@@ -40,14 +31,14 @@ export default function CommunityChatSettings() {
         (peerKind === 'channel' ?
             'Community.ChannelAdded' :
             'Community.GroupAdded');
-    const confirmSuggestion = () => __awaiter(this, void 0, void 0, function* () {
+    const confirmSuggestion = async() => {
         if(!communityId ||
-            (yield tab.managers.appCommunitiesManager
+            (await tab.managers.appCommunitiesManager
                 .canManageLinkedPeers(communityId))) {
             return true;
         }
         try {
-            yield confirmationPopup({
+            await confirmationPopup({
                 titleLangKey: 'Community.AddTo',
                 descriptionLangKey: suggestionKey,
                 button: {
@@ -59,31 +50,31 @@ export default function CommunityChatSettings() {
         catch(_a) {
             return false;
         }
-    });
-    const showPeersLimit = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const showPeersLimit = async() => {
         const isBot = peerId.isUser();
-        const limit = yield tab.managers.appCommunitiesManager.getPeersLimit(isBot);
+        const limit = await tab.managers.appCommunitiesManager.getPeersLimit(isBot);
         toastNew({
             langPackKey: isBot ?
                 'Community.BotPeersLimit' :
                 'Community.PeersLimit',
             langPackArguments: [limit]
         });
-    });
-    const save = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const save = async() => {
         if(saving()) {
             return;
         }
         setSaving(true);
         try {
             if(onSave) {
-                yield onSave(visibility());
+                await onSave(visibility());
             }
             else if(communityId) {
-                if(!(yield confirmSuggestion())) {
+                if(!(await confirmSuggestion())) {
                     return;
                 }
-                const result = yield tab.managers.appCommunitiesManager.togglePeerLink({
+                const result = await tab.managers.appCommunitiesManager.togglePeerLink({
                     communityId,
                     peerId,
                     action: visibility()
@@ -99,7 +90,7 @@ export default function CommunityChatSettings() {
                 (returnToEditCommunity ?
                     tab.slider.getTab(AppEditCommunityTab) :
                     undefined);
-            if(returnTab && (yield tab.slider.closeTabsUntilTab(returnTab))) {
+            if(returnTab && (await tab.slider.closeTabsUntilTab(returnTab))) {
                 return;
             }
             tab.close();
@@ -107,7 +98,7 @@ export default function CommunityChatSettings() {
         catch(error) {
             if(error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
                 try {
-                    yield showPeersLimit();
+                    await showPeersLimit();
                 }
                 catch(limitError) {
                     console.error('load community peers limit error', limitError);
@@ -121,7 +112,7 @@ export default function CommunityChatSettings() {
         finally {
             setSaving(false);
         }
-    });
+    };
     return (<div>
       <Section>
         <CommunityPeerDialogList items={[peerId]} middleware={tab.middlewareHelper.get()} getPeerId={(itemPeerId) => itemPeerId}/>

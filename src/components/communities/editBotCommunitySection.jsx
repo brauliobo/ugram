@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {createEffect, createMemo, createResource, on} from 'solid-js';
 import CommunityLinkSection from '@components/communities/communityLinkSection';
 import confirmationPopup from '@components/confirmationPopup';
@@ -50,9 +41,9 @@ export default function EditBotCommunitySection(props) {
                 .catch(() => undefined);
         }
     }));
-    const remove = (communityId) => __awaiter(this, void 0, void 0, function* () {
+    const remove = async(communityId) => {
         try {
-            yield confirmationPopup({
+            await confirmationPopup({
                 titleLangKey: 'Community.RemoveBot',
                 descriptionLangKey: 'Community.RemoveConfirm',
                 descriptionLangArgs: [user().first_name],
@@ -66,7 +57,7 @@ export default function EditBotCommunitySection(props) {
             return;
         }
         try {
-            yield props.tab.managers.appCommunitiesManager.togglePeerLink({
+            await props.tab.managers.appCommunitiesManager.togglePeerLink({
                 communityId,
                 peerId: props.peerId,
                 action: 'deleted'
@@ -77,7 +68,7 @@ export default function EditBotCommunitySection(props) {
             console.error('remove bot from community error', error);
             toastNew({langPackKey: 'Error.AnError'});
         }
-    });
+    };
     return (<CommunityLinkSection linkedCommunityId={linkedCommunityId()} communities={currentCommunities()} middleware={props.tab.middlewareHelper.get()} caption="Community.BotDescription" hideCaptionWhenLinked hideWhenLinkedCommunityMissing addIcon="adduser" addText="Community.AddBot" removeText="Community.RemoveBot" onAdd={() => {
             props.tab.slider.createTab(AppAddGroupToCommunityTab)
                 .open({peerId: props.peerId});

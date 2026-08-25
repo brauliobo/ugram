@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {createMemo, createSignal, createUniqueId, onCleanup, Show} from 'solid-js';
 import {Portal} from 'solid-js/web';
 import {i18n} from '@lib/langPack';
@@ -123,13 +114,13 @@ function EditCommunityForm(props) {
             joiningPeerIds
         });
     };
-    const removePeer = (peerId) => __awaiter(this, void 0, void 0, function* () {
+    const removePeer = async(peerId) => {
         if(removingPeerId() !== undefined) {
             return;
         }
         setRemovingPeerId(peerId);
         try {
-            yield removeChatFromCommunityWithConfirmation({
+            await removeChatFromCommunityWithConfirmation({
                 communityId,
                 peerId,
                 managers: tab.managers
@@ -138,13 +129,13 @@ function EditCommunityForm(props) {
         finally {
             setRemovingPeerId(undefined);
         }
-    });
-    const deleteCommunity = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const deleteCommunity = async() => {
         if(deleting()) {
             return;
         }
         try {
-            yield confirmationPopup({
+            await confirmationPopup({
                 titleLangKey: 'Community.Delete',
                 descriptionLangKey: 'Community.DeleteConfirm',
                 button: {
@@ -158,7 +149,7 @@ function EditCommunityForm(props) {
         }
         setDeleting(true);
         try {
-            yield tab.managers.appChatsManager.delete(communityId);
+            await tab.managers.appChatsManager.delete(communityId);
             toastNew({langPackKey: 'Community.Deleted'});
             tab.close();
         }
@@ -169,8 +160,8 @@ function EditCommunityForm(props) {
         finally {
             setDeleting(false);
         }
-    });
-    const save = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const save = async() => {
         const trimmedTitle = title().trim();
         const editInfo = canEditInfo();
         const manageChats = canManageChats();
@@ -180,16 +171,16 @@ function EditCommunityForm(props) {
         setSaving(true);
         try {
             if(editInfo && trimmedTitle !== savedTitle()) {
-                yield tab.managers.appChatsManager.editTitle(communityId, trimmedTitle);
+                await tab.managers.appChatsManager.editTitle(communityId, trimmedTitle);
                 setSavedTitle(trimmedTitle);
             }
             if(manageChats && mode() !== savedMode()) {
                 const nextMode = mode();
-                yield tab.managers.appCommunitiesManager.editDefaultBannedRightsMode(communityId, nextMode);
+                await tab.managers.appCommunitiesManager.editDefaultBannedRightsMode(communityId, nextMode);
                 setSavedMode(nextMode);
             }
             if(editInfo && hasAvatarPreview() && uploadAvatar) {
-                yield saveCurrentCommunityAvatar({
+                await saveCurrentCommunityAvatar({
                     getPayload: () => uploadAvatar,
                     save: (upload) => {
                         return tab.managers.appChatsManager.editPhoto(communityId, upload);
@@ -211,7 +202,7 @@ function EditCommunityForm(props) {
         finally {
             setSaving(false);
         }
-    });
+    };
     onCleanup(() => {
         avatarEdit.clear();
         uploadAvatar = undefined;

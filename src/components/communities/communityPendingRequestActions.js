@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { createSignal, onCleanup } from 'solid-js';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { i18n } from '@lib/langPack';
@@ -97,12 +88,12 @@ export default function createCommunityPendingRequestActions(options) {
         setStaged(peerId, true);
         toast(createUndoToast(action, () => undo(action)), () => void commit(action), 3000);
     };
-    const flush = () => __awaiter(this, void 0, void 0, function* () {
+    const flush = async() => {
         if (activeAction) {
             void commit(activeAction);
         }
-        yield Promise.all([...commits]);
-    });
+        await Promise.all([...commits]);
+    };
     onCleanup(() => {
         void flush();
         disposed = true;
