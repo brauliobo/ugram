@@ -17,7 +17,12 @@ export const SHELL_GEOMETRY = Object.freeze({
   bottomBarHeight: 50,
   composerHeight: 50,
   touchComposerHeight: 52,
-  controlInset: 10
+  controlInset: 10,
+  controlSize: 44,
+  folderItemGap: 6,
+  folderItemPadding: 12,
+  folderIconSize: 30,
+  folderMenuIconSize: 24
 });
 
 export function getShellScreen(width) {
@@ -36,8 +41,13 @@ export function getShellCssVariables() {
     '--ugram-ux-shell-composer-height': `${SHELL_GEOMETRY.composerHeight}px`,
     '--ugram-ux-shell-conversation-min-width': `${SHELL_GEOMETRY.conversationMinWidth}px`,
     '--ugram-ux-shell-control-inset': `${SHELL_GEOMETRY.controlInset}px`,
+    '--ugram-ux-shell-control-size': `${SHELL_GEOMETRY.controlSize}px`,
     '--ugram-ux-shell-divider-size': `${SHELL_GEOMETRY.paneBorder}px`,
     '--ugram-ux-shell-folder-rail-width': `${SHELL_GEOMETRY.folderRailWidth}px`,
+    '--ugram-ux-shell-folder-item-gap': `${SHELL_GEOMETRY.folderItemGap}px`,
+    '--ugram-ux-shell-folder-item-padding': `${SHELL_GEOMETRY.folderItemPadding}px`,
+    '--ugram-ux-shell-folder-icon-size': `${SHELL_GEOMETRY.folderIconSize}px`,
+    '--ugram-ux-shell-folder-menu-icon-size': `${SHELL_GEOMETRY.folderMenuIconSize}px`,
     '--ugram-ux-shell-list-default-width': `${SHELL_GEOMETRY.listDefaultWidth}px`,
     '--ugram-ux-shell-list-max-width': `${SHELL_GEOMETRY.listMaxWidth}px`,
     '--ugram-ux-shell-list-min-width': `${SHELL_GEOMETRY.listMinWidth}px`,

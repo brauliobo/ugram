@@ -124,7 +124,10 @@ export class AppSidebarLeft extends SidebarSlider {
             this.sidebarEl.classList.toggle('has-open-tabs', isFloating);
             this.sidebarEl.classList.toggle('has-real-tabs', hasRealTabs);
             this.sidebarEl.classList.toggle('has-forum-open', !!appDialogsManager.forumTab);
-            (_a = this.desktopBottomBar) === null || _a === void 0 ? void 0 : _a.classList.toggle('is-settings-selected', settingsOpen);
+            const desktopNavigationId = settingsOpen ? 'settings' :
+                this.hasTab(AppCallsTab) ? 'calls' :
+                    this.hasTab(AppContactsTab) ? 'contacts' : 'chats';
+            this.setDesktopBottomBarSelection(desktopNavigationId);
             document.documentElement.classList.toggle('is-ugram-settings-open', settingsOpen && this.isSwiftDesktopPresentation());
             // A floating forum stays mounted under its own management tabs — take it out
             // of hit-testing so the selected tab gets pointer and keyboard interaction.
@@ -395,6 +398,7 @@ export class AppSidebarLeft extends SidebarSlider {
         this.onResize = () => {
             this.rect = this.tabsContainer.getBoundingClientRect();
             updateColumnWidths();
+            this.updateDesktopNavigationPresentation();
         };
         fastRaf(this.onResize);
         // mediaSizes.resize subscription happens inside installColumnWidthsUpdater().
@@ -554,32 +558,55 @@ export class AppSidebarLeft extends SidebarSlider {
     isSwiftDesktopPresentation() {
         return document.documentElement.classList.contains('is-ugram-ux-swift') && !mediaSizes.isLessThanFloatingLeftSidebar;
     }
+    setDesktopBottomBarSelection(selectedId) {
+        var _a;
+        (_a = this.desktopBottomBarButtons) === null || _a === void 0 ? void 0 : _a.forEach((button, id) => {
+            const selected = id === selectedId;
+            button.classList.toggle('is-selected', selected);
+            if(selected)
+                button.setAttribute('aria-current', 'page');
+            else
+                button.removeAttribute('aria-current');
+        });
+    }
+    updateDesktopNavigationPresentation() {
+        var _a;
+        const desktop = this.isSwiftDesktopPresentation();
+        this.toolsBtn.classList.toggle('sidebar-tools-button', !desktop);
+        (_a = this.desktopBottomBar) === null || _a === void 0 ? void 0 : _a.toggleAttribute('inert', !desktop);
+        if(this.desktopBottomBar)
+            this.desktopBottomBar.setAttribute('aria-hidden', '' + !desktop);
+    }
     createDesktopBottomBar() {
         const bottomBar = this.desktopBottomBar = document.createElement('nav');
+        this.desktopBottomBarButtons = new Map();
         bottomBar.className = 'ugram-sidebar-bottom-bar';
         bottomBar.setAttribute('aria-label', 'Main navigation');
-        const addButton = (icon, label, onClick) => {
+        const addButton = (id, icon, label, onClick) => {
             const button = ButtonIcon(icon, { noRipple: true });
             button.classList.add('ugram-sidebar-bottom-bar__button');
+            button.dataset.navigationId = id;
             button.setAttribute('aria-label', label);
             button.title = label;
             attachClickEvent(button, onClick);
             bottomBar.append(button);
+            this.desktopBottomBarButtons.set(id, button);
         };
-        addButton('user', DESKTOP_BOTTOM_BAR_LABELS[0], () => {
+        addButton('contacts', 'user', DESKTOP_BOTTOM_BAR_LABELS[0], () => {
             this.closeTabsBefore(() => {
                 this.createTab(AppContactsTab).open();
             });
         });
-        addButton('phone', DESKTOP_BOTTOM_BAR_LABELS[1], () => {
+        addButton('calls', 'phone', DESKTOP_BOTTOM_BAR_LABELS[1], () => {
             this.closeTabsBefore(() => {
                 this.createTab(AppCallsTab).open();
             });
         });
-        addButton('message', DESKTOP_BOTTOM_BAR_LABELS[2], () => {
+        addButton('chats', 'message', DESKTOP_BOTTOM_BAR_LABELS[2], () => {
             this.closeEverythingInside();
+            this.setDesktopBottomBarSelection('chats');
         });
-        addButton('settings', DESKTOP_BOTTOM_BAR_LABELS[3], () => {
+        addButton('settings', 'settings', DESKTOP_BOTTOM_BAR_LABELS[3], () => {
             this.closeTabsBefore(() => {
                 this.createTab(AppSettingsTab).open();
             });
@@ -595,10 +622,9 @@ export class AppSidebarLeft extends SidebarSlider {
         // The desktop rail no longer owns the account/tools menu. Keep the
         // existing header trigger for mobile and tablet layouts, but let the
         // bottom-bar menu be the only desktop tools affordance.
-        if (this.isSwiftDesktopPresentation()) {
-            this.toolsBtn.classList.remove('sidebar-tools-button');
-        }
         this.sidebarEl.append(bottomBar);
+        this.setDesktopBottomBarSelection('chats');
+        this.updateDesktopNavigationPresentation();
     }
     initSidebarResize() {
         this.onTabsCountChange = () => {

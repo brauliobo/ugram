@@ -176,7 +176,7 @@ html.is-ugram-electron-custom-shell {
   .ugram-window-controls__control {
     display: grid;
     place-items: center;
-    width: 2.75rem;
+    width: var(--ugram-ux-shell-control-size, 2.75rem);
     height: 100%;
     padding: 0;
     border: 0;
@@ -254,8 +254,8 @@ html.is-ugram-ux-swift {
 
   .ugram-sidebar-bottom-bar {
     .ugram-sidebar-bottom-bar__button {
-      width: 2.75rem;
-      height: 2.75rem;
+      width: var(--ugram-ux-shell-control-size, 2.75rem);
+      height: var(--ugram-ux-shell-control-size, 2.75rem);
       color: inherit;
       border-radius: var(--ugram-shell-control-radius);
 
@@ -265,13 +265,13 @@ html.is-ugram-ux-swift {
         background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
       }
 
-      .ugram-sidebar-bottom-bar.is-settings-selected & {
+      &.is-selected {
         color: var(--primary-color);
         background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
       }
     }
 
-    &:not(.is-settings-selected) .ugram-sidebar-bottom-bar__button:last-child {
+    .ugram-sidebar-bottom-bar__button:last-child {
       background: transparent;
     }
   }

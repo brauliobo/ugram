@@ -38,6 +38,13 @@ describe('central shell geometry', () => {
         expect(getShellCssVariables()['--ugram-ux-shell-pane-radius']).toBe('16px');
         expect(getShellCssVariables()['--ugram-ux-shell-titlebar-height']).toBe('50px');
         expect(getShellCssVariables()['--ugram-ux-shell-titlebar-height']).toBe(getShellCssVariables()['--ugram-ux-shell-toolbar-height']);
+        expect(getShellCssVariables()).toMatchObject({
+            '--ugram-ux-shell-control-size': '44px',
+            '--ugram-ux-shell-folder-item-gap': '6px',
+            '--ugram-ux-shell-folder-item-padding': '12px',
+            '--ugram-ux-shell-folder-icon-size': '30px',
+            '--ugram-ux-shell-folder-menu-icon-size': '24px'
+        });
     });
     test('uses exact responsive boundaries', () => {
         expect([599, 600, 601, 925, 926].map(getShellScreen)).toEqual([

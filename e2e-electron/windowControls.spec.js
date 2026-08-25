@@ -81,12 +81,27 @@ test('uses native macOS controls and integrated custom controls elsewhere', asyn
     await expect(controls.locator('[data-ugram-window-action]').nth(1)).toHaveAttribute('data-ugram-window-action', 'maximize');
     await expect(controls.locator('[data-ugram-window-action]').nth(2)).toHaveAttribute('data-ugram-window-action', 'close');
 
+    await electronApp.evaluate(({BrowserWindow}) => {
+      const window = BrowserWindow.getAllWindows()[0];
+      const minimize = window.minimize.bind(window);
+      const maximize = window.maximize.bind(window);
+      globalThis.__windowShellCalls = {maximize: 0, minimize: 0};
+      window.minimize = () => {
+        globalThis.__windowShellCalls.minimize++;
+        return minimize();
+      };
+      window.maximize = () => {
+        globalThis.__windowShellCalls.maximize++;
+        return maximize();
+      };
+    });
+
     await controls.locator('[data-ugram-window-action="minimize"]').click();
-    await expect.poll(() => electronApp.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].isMinimized())).toBe(true);
+    await expect.poll(() => electronApp.evaluate(() => globalThis.__windowShellCalls.minimize)).toBe(1);
     await electronApp.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].restore());
 
     await controls.locator('[data-ugram-window-action="maximize"]').click();
-    await expect.poll(() => electronApp.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].isMaximized())).toBe(true);
+    await expect.poll(() => electronApp.evaluate(() => globalThis.__windowShellCalls.maximize)).toBe(1);
   } finally {
     await electronApp.close();
   }

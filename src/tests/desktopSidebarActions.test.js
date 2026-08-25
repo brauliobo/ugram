@@ -17,7 +17,12 @@ describe('desktop sidebar action consolidation', () => {
         expect(sidebarSource).toContain('moreButton.append(this.totalNotificationsCount)');
     });
     it('retains the four primary desktop destinations beside the menu affordance', () => {
-        expect(sidebarSource).toMatch(/addButton\('user', DESKTOP_BOTTOM_BAR_LABELS\[0\],[\s\S]*?addButton\('phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?addButton\('message', DESKTOP_BOTTOM_BAR_LABELS\[2\],[\s\S]*?addButton\('settings', DESKTOP_BOTTOM_BAR_LABELS\[3\]/);
-        expect(sidebarSource).toContain('this.toolsBtn.classList.remove(\'sidebar-tools-button\')');
+        expect(sidebarSource).toMatch(/addButton\('contacts', 'user', DESKTOP_BOTTOM_BAR_LABELS\[0\],[\s\S]*?addButton\('calls', 'phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?addButton\('chats', 'message', DESKTOP_BOTTOM_BAR_LABELS\[2\],[\s\S]*?addButton\('settings', 'settings', DESKTOP_BOTTOM_BAR_LABELS\[3\]/);
+        expect(sidebarSource).toContain("button.dataset.navigationId = id");
+        expect(sidebarSource).toContain("button.setAttribute('aria-current', 'page')");
+    });
+    it('moves header-menu ownership across the shared desktop breakpoint', () => {
+        expect(sidebarSource).toContain("this.toolsBtn.classList.toggle('sidebar-tools-button', !desktop)");
+        expect(sidebarSource).toContain('this.updateDesktopNavigationPresentation();');
     });
 });

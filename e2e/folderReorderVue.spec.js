@@ -59,6 +59,23 @@ test.describe('folder reorder desktop rail', () => {
         await openHarness(page);
         await expect(page.getByTestId('folder-reorder-harness').locator('.folders-sidebar')).toHaveCSS('width', '72px');
     });
+
+    test('centers the production folder glyph inside its shared icon box', async({page, runtimeErrors}) => {
+        await openHarness(page);
+        const alignment = await page.getByTestId('folder-item-0').evaluate((item) => {
+            const activation = item.querySelector('.folders-sidebar__folder-activation');
+            const icon = item.querySelector('.folders-sidebar__folder-item-icon');
+            const activationRect = activation.getBoundingClientRect();
+            const iconRect = icon.getBoundingClientRect();
+            return {
+                icon: {height: iconRect.height, width: iconRect.width},
+                x: Math.abs((activationRect.left + activationRect.width / 2) - (iconRect.left + iconRect.width / 2))
+            };
+        });
+        expect(alignment.icon).toEqual({height: 30, width: 30});
+        expect(alignment.x).toBeLessThanOrEqual(.5);
+        expect(runtimeErrors).toEqual([]);
+    });
 });
 
 test.describe('responsive folder order reflection', () => {

@@ -1,4 +1,4 @@
-import { expect, test } from './authenticatedFixtures';
+import {expect, test} from './authenticatedFixtures';
 async function openSettings(page) {
     const toolsButton = page.locator('#column-left .sidebar-tools-button');
     await expect(toolsButton).toBeVisible();
@@ -24,14 +24,15 @@ async function openChild(settingsTab, page, target, testId) {
 async function closeChild(page) {
     await page.locator('#column-left .sidebar-slider-item:visible .sidebar-close-button').click();
 }
-test('opens the Vue Settings overview, reaches a migrated child, and returns', async ({ authenticatedPage: page, runtimeErrors }) => {
+test('opens the Vue Settings overview, reaches a migrated child, and returns', async({authenticatedPage: page, runtimeErrors}) => {
     await expect(page.locator('#page-chats')).toBeVisible();
     const settingsTab = await openSettings(page);
     const usesSwiftDesktopShell = await page.evaluate(() => document.documentElement.classList.contains('is-ugram-ux-swift') && window.innerWidth > 925);
-    if (usesSwiftDesktopShell) {
+    if(usesSwiftDesktopShell) {
         const bottomBar = page.locator('.ugram-sidebar-bottom-bar');
         await expect(bottomBar).toBeVisible();
-        await expect(bottomBar).toHaveClass(/is-settings-selected/);
+        await expect(bottomBar.getByRole('button', {name: 'Settings'})).toHaveAttribute('aria-current', 'page');
+        await expect(bottomBar.locator('.ugram-sidebar-bottom-bar__button.is-selected')).toHaveCount(1);
         const settingsSearch = settingsTab.getByTestId('settings-search');
         await expect(settingsSearch).toBeVisible();
         await settingsSearch.fill('general');
@@ -39,7 +40,7 @@ test('opens the Vue Settings overview, reaches a migrated child, and returns', a
         await expect(settingsTab.getByTestId('settings-row-notifications')).toHaveCount(0);
         await settingsSearch.fill('');
     }
-    for (const target of [
+    for(const target of [
         ['notifications', 'settings-row-notifications'],
         ['data', 'settings-row-data'],
         ['general', 'general-settings'],

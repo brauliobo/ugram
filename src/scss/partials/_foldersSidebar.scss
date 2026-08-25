@@ -71,7 +71,7 @@
   }
 
   &__folder-item {
-    --size: 1.875rem;
+    --size: var(--ugram-ux-shell-folder-icon-size, 1.875rem);
     --ripple-color: var(--folders-sidebar-item-ripple-color) !important;
     position: relative;
     flex-shrink: 0;
@@ -84,9 +84,9 @@
     align-items: center;
 
     flex-direction: column;
-    gap: .375rem;
+    gap: var(--ugram-ux-shell-folder-item-gap, .375rem);
 
-    padding: .75rem 0;
+    padding: var(--ugram-ux-shell-folder-item-padding, var(--spacing-3)) 0;
     min-height: 3.5rem;
 
     font-size: var(--type-caption-size);
@@ -105,7 +105,13 @@
     }
 
     &-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--size);
+      height: var(--size);
       font-size: var(--size);
+      line-height: 1;
     }
 
     &-animated-icon {
@@ -132,7 +138,7 @@
     &-badge {
       position: absolute;
       top: 6px;
-      right: 10px;
+      inset-inline-end: 10px;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-leading) !important;
       transition: none !important;
@@ -176,7 +182,7 @@
     }
 
     .folders-sidebar__folder-item-icon {
-      font-size: 1.5rem;
+      font-size: var(--ugram-ux-shell-folder-menu-icon-size, 1.5rem);
     }
   }
 
@@ -204,7 +210,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: .375rem;
+    gap: var(--ugram-ux-shell-folder-item-gap, .375rem);
 
     width: 4.5rem;
     height: 5.5rem;
@@ -217,7 +223,7 @@
 
     color: var(--folders-sidebar-item-color);
 
-    transition: opacity .2s;
+    transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
 
     cursor: pointer;
 
@@ -239,7 +245,7 @@
     }
 
     &-icon {
-      font-size: 30px;
+      font-size: var(--ugram-ux-shell-folder-icon-size, 30px);
     }
   }
 
@@ -248,7 +254,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: .375rem;
+    gap: var(--ugram-ux-shell-folder-item-gap, .375rem);
     width: 100%;
     min-height: inherit;
     padding: 0;
@@ -269,8 +275,8 @@
     inset-inline-end: 0;
     bottom: 0;
     z-index: 2;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: var(--ugram-ux-shell-control-size, 2.75rem);
+    height: var(--ugram-ux-shell-control-size, 2.75rem);
     padding: 0;
     border: 0;
     background: transparent;
