@@ -1,4 +1,4 @@
-<script setup>import {computed} from 'vue';
+<script setup vapor>import {computed} from 'vue';
 import {getIconContent} from '@components/icon';
 import AdminRecentActionsValue from '@components/vueTabs/AdminRecentActionsValue.vue';
 import AdminRecentActionsPeer from '@components/vueTabs/AdminRecentActionsPeer.vue';

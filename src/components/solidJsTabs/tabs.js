@@ -936,7 +936,7 @@ export const AppDataAndStorageTab = scaffoldVueTab({
 });
 export const AppRemovedUsersTab = scaffoldVueTabEventable({
     title: 'ChannelBlacklist',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/RemovedUsersTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -958,7 +958,7 @@ export const AppRemovedUsersTab = scaffoldVueTabEventable({
 });
 export const AppChatRequestsTab = scaffoldVueTabEventable({
     title: 'MemberRequests',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChatRequestsTab.vue'),
     getComponentProps: function (chatId) {
         return {
@@ -989,7 +989,7 @@ export const AppChatRequestsTab = scaffoldVueTabEventable({
 });
 export const AppChatReactionsTab = scaffoldVueTabEventable({
     title: 'Reactions',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChatReactionsTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1012,7 +1012,7 @@ export const AppChatReactionsTab = scaffoldVueTabEventable({
 });
 export const AppChatMembersTab = scaffoldVueTabEventable({
     title: 'GroupMembers',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChatMembersTab.vue'),
     getComponentProps: function (chatId) {
         return {
@@ -1038,7 +1038,7 @@ export const AppChatMembersTab = scaffoldVueTabEventable({
 });
 export const AppChatAdministratorsTab = scaffoldVueTabEventable({
     title: 'PeerInfo.Administrators',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChatAdministratorsTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1595,7 +1595,7 @@ function createCommunityManagementProps(tab) {
 }
 export const AppAddGroupToCommunityTab = scaffoldVueTab({
     title: 'Community.AddGroup',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/AddGroupToCommunityTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1605,7 +1605,7 @@ export const AppAddGroupToCommunityTab = scaffoldVueTab({
 });
 export const AppCreateCommunityTab = scaffoldVueTab({
     title: 'Community.Create',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/CreateCommunityTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1617,7 +1617,7 @@ export const AppCommunityChatSettingsTab = scaffoldVueTab({
     title: (payload) => payload.mode === 'add' ?
         'Community.AddChat' :
         'Community.ChatSettings',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/CommunityChatSettingsTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1627,7 +1627,7 @@ export const AppCommunityChatSettingsTab = scaffoldVueTab({
 });
 export const AppEditCommunityTab = scaffoldVueTab({
     title: 'Community.Edit',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/EditCommunityTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1637,7 +1637,7 @@ export const AppEditCommunityTab = scaffoldVueTab({
 });
 export const AppAddChatToCommunityTab = scaffoldVueTab({
     title: 'Community.AddChat',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/AddChatToCommunityTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1647,7 +1647,7 @@ export const AppAddChatToCommunityTab = scaffoldVueTab({
 });
 export const AppCommunityPendingRequestsTab = scaffoldVueTab({
     title: 'Community.PendingRequests',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/CommunityPendingRequestsTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1857,7 +1857,7 @@ function getMyStoriesInitArgs() {
 }
 export const AppMyStoriesTab = Object.assign(scaffoldVueTab({
     title: (p) => p.isArchive ? 'MyStories.Archive' : 'MyStories.Title',
-    vapor: false,
+    vapor: true,
     getComponentModule: () => import('../vueTabs/MyStoriesTab.vue'),
     getComponentProps: function (payload) {
         return {

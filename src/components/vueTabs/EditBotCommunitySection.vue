@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';

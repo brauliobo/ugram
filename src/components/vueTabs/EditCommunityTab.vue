@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
 import getPeerId from '@appManagers/utils/peers/getPeerId';

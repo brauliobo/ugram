@@ -18,8 +18,8 @@ export function openParticipantPermissions(owner, channelId, peerId) {
 }
 
 export const AppAdminRecentActionsTab = scaffoldVueTab({
-  title: 'RecentActions',
-  vapor: false,
+    title: 'RecentActions',
+    vapor: true,
   getComponentModule: () => import('../vueTabs/AdminRecentActionsTab.vue'),
   getComponentProps: function(payload) {
     const owner = this;

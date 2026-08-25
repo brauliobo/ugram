@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import avatarStyles from '@components/communities/communityAvatar.module.scss';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';

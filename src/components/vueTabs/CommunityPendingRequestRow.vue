@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed} from 'vue';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatNumber from '@helpers/number/formatNumber';

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import avatarStyles from '@components/communities/communityAvatar.module.scss';
 
 defineProps({

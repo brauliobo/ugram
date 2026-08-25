@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed} from 'vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import CommunityAvatarDecoration from '@components/vueTabs/CommunityAvatarDecoration.vue';
