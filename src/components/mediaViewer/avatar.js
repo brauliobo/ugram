@@ -92,8 +92,11 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
                 return this.managers.appChatsManager.hasRights(this.peerId.toChatId(), 'change_info');
             }
             return false;
-        }
+    }
     async openMedia({ photoId, photo: cachedPhoto, target, fromRight = 0, prevTargets, nextTargets }) {
+            const _super = Object.create(null, {
+                _openMedia: { get: () => super._openMedia }
+            });
             var _b, _c;
             if (this.setMoverPromise)
                 return this.setMoverPromise;

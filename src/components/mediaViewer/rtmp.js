@@ -343,6 +343,9 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             });
         }
     async close(e, end = false) {
+            const _super = Object.create(null, {
+                close: { get: () => super.close }
+            });
             var _a;
             const hadPip = (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.inPip;
             clearTimeout(this.retryTimeout);
