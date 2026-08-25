@@ -1,4 +1,6 @@
-import { calculateDetailChromeWidth, FOLDERS_SIDEBAR_WIDTH } from '@helpers/updateColumnWidths';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {calculateDetailChromeWidth, FOLDERS_SIDEBAR_WIDTH} from '@helpers/updateColumnWidths';
 import {SHELL_GEOMETRY, clampShellListWidth, getShellCssVariables, getShellScreen} from '@/ugram/ux/shellGeometry';
 describe('detail chrome width', () => {
     test('keeps the full pane when the right sidebar floats', () => {
@@ -17,6 +19,11 @@ describe('detail chrome width', () => {
 describe('folders sidebar geometry', () => {
     test('uses the macOS desktop rail width', () => {
         expect(FOLDERS_SIDEBAR_WIDTH).toBe(72);
+    });
+    test('resets the production list column offset inside the docked shell grid', () => {
+        const styles = readFileSync(resolve(process.cwd(), 'src/ugram/scss/ugram.scss'), 'utf8');
+
+        expect(styles).toMatch(/#column-left\.ugram-shell-list-pane\s*\{\s*margin:\s*0;/);
     });
 });
 describe('central shell geometry', () => {
@@ -40,9 +47,13 @@ describe('central shell geometry', () => {
         expect(getShellCssVariables()['--ugram-ux-shell-titlebar-height']).toBe(getShellCssVariables()['--ugram-ux-shell-toolbar-height']);
         expect(getShellCssVariables()).toMatchObject({
             '--ugram-ux-shell-control-size': '44px',
-            '--ugram-ux-shell-folder-item-gap': '6px',
-            '--ugram-ux-shell-folder-item-padding': '12px',
-            '--ugram-ux-shell-folder-icon-size': '30px',
+            '--ugram-ux-shell-folder-item-gap': '8px',
+            '--ugram-ux-shell-folder-item-padding-block-start': '8px',
+            '--ugram-ux-shell-folder-item-padding-block-end': '4px',
+            '--ugram-ux-shell-folder-icon-size': '32px',
+            '--ugram-ux-shell-folder-item-height': '64px',
+            '--ugram-ux-shell-folder-label-size': '10px',
+            '--ugram-ux-shell-folder-label-leading': '12px',
             '--ugram-ux-shell-folder-menu-icon-size': '24px'
         });
     });

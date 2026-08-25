@@ -97,19 +97,20 @@ export function createEmoticonsSearchNavigation(options) {
 
       const promise = (async() => {
         const Route = routes[kind];
-        let tab = options.sidebar.getTab(Route);
+        const sidebar = await options.getSidebar();
+        let tab = sidebar.getTab(Route);
 
         if(tab) {
-          const opened = await options.sidebar.closeTabsUntilTab(tab);
+          const opened = await sidebar.closeTabsUntilTab(tab);
           if(opened === false)
             return false;
         }
         else {
-          tab = options.sidebar.createTab(Route);
+          tab = sidebar.createTab(Route);
           await tab.open();
         }
 
-        await options.sidebar.toggleSidebar(true);
+        await sidebar.toggleSidebar(true);
         tab.focusSearch();
         return tab;
       })().finally(() => pending.delete(kind));

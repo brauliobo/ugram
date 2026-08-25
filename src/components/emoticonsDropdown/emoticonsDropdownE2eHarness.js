@@ -43,7 +43,7 @@ export function mountEmoticonsDropdownE2E() {
     toggleSidebar: async() => {}
   };
   const searchNavigation = createEmoticonsSearchNavigation({
-    sidebar,
+    getSidebar: async() => sidebar,
     routes: {
       [EMOTICONS_SEARCH_ROUTE.gifs]: GifsSearchRoute,
       [EMOTICONS_SEARCH_ROUTE.stickers]: StickersSearchRoute

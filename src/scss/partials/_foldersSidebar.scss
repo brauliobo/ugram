@@ -52,6 +52,7 @@
 
   &__folder-item {
     --size: var(--ugram-ux-shell-folder-icon-size, 1.875rem);
+    box-sizing: border-box;
     position: relative;
     flex-shrink: 0;
     flex-grow: 0;
@@ -65,11 +66,13 @@
     flex-direction: column;
     gap: var(--ugram-ux-shell-folder-item-gap, .375rem);
 
-    padding: var(--ugram-ux-shell-folder-item-padding, var(--spacing-3)) 0;
-    min-height: 3.5rem;
+    padding-block: var(--ugram-ux-shell-folder-item-padding-block-start, .5rem)
+      var(--ugram-ux-shell-folder-item-padding-block-end, .25rem);
+    padding-inline: 0;
+    min-height: var(--ugram-ux-shell-folder-item-height, 4rem);
 
-    font-size: var(--type-caption-size);
-    line-height: var(--type-caption-leading);
+    font-size: var(--ugram-ux-shell-folder-label-size, .625rem);
+    line-height: var(--ugram-ux-shell-folder-label-leading, .75rem);
     font-weight: var(--font-weight-bold);
 
     cursor: pointer;
@@ -115,8 +118,8 @@
       position: absolute;
       top: 6px;
       inset-inline-end: 10px;
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-leading) !important;
+      font-size: var(--ugram-ux-shell-folder-label-size, .625rem);
+      line-height: var(--ugram-ux-shell-folder-label-leading, .75rem) !important;
       transition: none !important;
       pointer-events: none;
       box-shadow: 0 0 0 2px var(--folders-sidebar-surface);
@@ -150,6 +153,9 @@
   }
 
   &__menu-button {
+    min-height: var(--ugram-shell-bottom-bar-height, 3.125rem);
+    padding-block: 0;
+
     &.is-first {
       border-start-start-radius: inherit;
     }
@@ -197,8 +203,8 @@
     border-inline-start: 1px solid var(--folders-sidebar-divider);
     background-color: var(--folders-sidebar-surface);
 
-    font-size: var(--type-caption-size);
-    line-height: var(--type-caption-leading);
+    font-size: var(--ugram-ux-shell-folder-label-size, .625rem);
+    line-height: var(--ugram-ux-shell-folder-label-leading, .75rem);
     font-weight: var(--font-weight-bold);
 
     color: var(--folders-sidebar-item-color);
@@ -236,7 +242,7 @@
     justify-content: center;
     gap: var(--ugram-ux-shell-folder-item-gap, .375rem);
     width: 100%;
-    min-height: inherit;
+    min-height: 0;
     padding: 0;
     border: 0;
     background: transparent;

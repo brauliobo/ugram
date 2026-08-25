@@ -46,8 +46,9 @@ describe('emoticons search routes', () => {
       getTab: (Route) => history.find((tab) => tab === created.get(Route)),
       toggleSidebar: vi.fn(async() => events.push('sidebar'))
     };
+    const getSidebar = vi.fn(async() => sidebar);
     const navigation = createEmoticonsSearchNavigation({
-      sidebar,
+      getSidebar,
       routes: {
         [EMOTICONS_SEARCH_ROUTE.gifs]: GifsRoute,
         [EMOTICONS_SEARCH_ROUTE.stickers]: StickersRoute
@@ -62,6 +63,7 @@ describe('emoticons search routes', () => {
     await navigation.open(EMOTICONS_SEARCH_ROUTE.stickers);
 
     expect(sidebar.createTab).toHaveBeenCalledTimes(2);
+    expect(getSidebar).toHaveBeenCalledTimes(3);
     expect(sidebar.closeTabsUntilTab).toHaveBeenCalledOnce();
     expect(created.get(StickersRoute).focusSearch).toHaveBeenCalledTimes(2);
     expect(events).toEqual([

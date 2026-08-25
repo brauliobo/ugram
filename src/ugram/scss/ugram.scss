@@ -463,7 +463,14 @@ html.is-ugram-ux-swift {
       grid-row: 1;
       width: auto;
       max-width: none;
+      margin: 0;
       transform: none;
+    }
+
+    // The legacy column owner has ID specificity and otherwise adds the
+    // folders offset a second time after the grid already reserved it.
+    #column-left.ugram-shell-list-pane {
+      margin: 0;
     }
 
     .ugram-shell-detail-pane {

@@ -54,7 +54,7 @@ div.folders-sidebar__folder-item(
       :doc-id="item?.iconDocId"
       :emoji="item?.emojiIcon"
       :color="itemState.iconColor"
-      :size="30"
+      :size="32"
       :dont-animate="item?.dontAnimate"
       @fail="iconFailed = true"
     )

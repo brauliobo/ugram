@@ -7,7 +7,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { VueCoexistenceSmoke, mountVue } from '@/vue';
+import {mountVue} from '@/vue/bootstrap';
 let mountHandle;
 let unmountSavedAvatar;
 let unmountShell;
@@ -20,6 +20,7 @@ export function mountVueCoexistenceSmoke() {
         if (!new URLSearchParams(location.search).has('vueSmoke')) {
             return;
         }
+        const {default: VueCoexistenceSmoke} = yield import('@/vue/CoexistenceSmoke.vue');
         const host = document.createElement('div');
         host.id = 'vue-coexistence-smoke-host';
         host.dataset.vueMountOwner = 'vue';

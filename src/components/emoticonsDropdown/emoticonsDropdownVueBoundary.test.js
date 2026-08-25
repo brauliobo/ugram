@@ -89,6 +89,8 @@ describe('emoticons dropdown Vue boundary', () => {
     expect(owner).toContain('mountVue({');
     expect(owner).toContain('EmoticonsDropdownController');
     expect(owner).toContain('createEmoticonsSearchNavigation');
+    expect(owner).toContain('getSidebar: getAppSidebarRight');
+    expect(owner).not.toContain("from '@components/sidebarRight';");
     expect(owner).not.toMatch(/solidJsTabs|AppGifsTab|AppStickersTab/);
     expect(owner).not.toMatch(/renderEmojiDropdownElement|ButtonIcon|createSignal|horizontalMenu|simulateClickEvent|innerHTML\s*=/);
   });

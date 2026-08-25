@@ -3,6 +3,7 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import I18n, { i18n } from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import { createAppSettingsContract } from '@lib/appSettingsContract';
+import {getAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
 const hiddenKey = (isEmoji) => isEmoji ? 'hiddenGroupEmojiSets' : 'hiddenGroupSets';
 const appSettings = createAppSettingsContract();
 /** Whether the user collapsed the set the group currently offers in this chat. */
@@ -27,8 +28,8 @@ export function getGroupSetTitle(set, isEmoji) {
 /** Takes an admin from the panel straight to the screen that configures the group's set. */
 export async function openGroupSetTab(chatId, isEmoji) {
     // imported at click time: the panel lives under the chat input, which the sidebar imports
-    const [{default: appSidebarRight}, {openGroupStickersTab}] = await Promise.all([
-        import('@components/sidebarRight'),
+    const [appSidebarRight, {openGroupStickersTab}] = await Promise.all([
+        getAppSidebarRight(),
         import('@components/vueTabs/groupStickersNavigation')
     ]);
     openGroupStickersTab(appSidebarRight, chatId, isEmoji);

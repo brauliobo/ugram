@@ -139,7 +139,7 @@ test.describe('folder reorder desktop rail', () => {
                 x: Math.abs((activationRect.left + activationRect.width / 2) - (iconRect.left + iconRect.width / 2))
             };
         });
-        expect(alignment.icon).toEqual({height: 30, width: 30});
+        expect(alignment.icon).toEqual({height: 32, width: 32});
         expect(alignment.x).toBeLessThanOrEqual(.5);
         expect(runtimeErrors).toEqual([]);
     });
@@ -156,7 +156,7 @@ test.describe('folder reorder desktop rail', () => {
                 x: Math.abs((activationRect.left + activationRect.width / 2) - (iconRect.left + iconRect.width / 2))
             };
         });
-        expect(alignment.icon).toEqual({height: 30, width: 30});
+        expect(alignment.icon).toEqual({height: 32, width: 32});
         expect(alignment.x).toBeLessThanOrEqual(.5);
         expect(runtimeErrors).toEqual([]);
     });
