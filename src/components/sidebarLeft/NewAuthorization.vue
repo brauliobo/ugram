@@ -1,6 +1,6 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {createI18nAdapter} from '@/vue/adapters';
+import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {formatAuthorizationOrigin} from '@components/sidebarLeft/newAuthorizationController';
 import styles from '@components/sidebarLeft/newAuthorization.module.scss';
 
