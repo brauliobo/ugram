@@ -1,0 +1,163 @@
+.popup {
+  width: min(26.25rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1rem;
+}
+
+.header {
+  display: flex;
+}
+
+.header button {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.progress {
+  position: relative;
+  height: 3rem;
+  margin-top: 1rem;
+  padding: .375rem 1rem;
+  border-radius: 9999px;
+  background: var(--secondary-bg-color);
+}
+
+.progressBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--primary-color);
+}
+
+.progressValue,
+.progressFrom,
+.progressTo {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+}
+
+.progressValue {
+  display: block;
+  padding-top: .25rem;
+  font-family: var(--font-rounded);
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.progressFrom,
+.progressTo {
+  position: absolute;
+  top: 3.25rem;
+  color: var(--secondary-text-color);
+  font-size: .875rem;
+}
+
+.progressFrom {
+  inset-inline-start: .25rem;
+}
+
+.progressTo {
+  inset-inline-end: .25rem;
+}
+
+.progress[data-negative="true"] .progressBar {
+  background: var(--danger-color);
+}
+
+.description {
+  margin-top: 1.5rem;
+  color: var(--secondary-text-color);
+  font-size: .9375rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.description[data-negative="true"] {
+  color: var(--danger-color);
+}
+
+.preview {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+}
+
+.title {
+  margin: 2rem 0 0;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.subtitle {
+  margin: .375rem 0 0;
+  color: var(--secondary-text-color);
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.list {
+  display: grid;
+  gap: .75rem;
+  margin: 1.375rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: .75rem;
+  align-items: center;
+}
+
+.rowIcon {
+  color: var(--primary-color);
+  font-size: 1.75rem;
+  text-align: center;
+}
+
+.row strong,
+.row small {
+  display: block;
+}
+
+.row small {
+  margin-top: .125rem;
+  color: var(--secondary-text-color);
+  font-size: .9375rem;
+  line-height: 1.4;
+}
+
+.badge {
+  display: inline-block;
+  margin-inline-end: .25rem;
+  padding: .125rem .25rem;
+  border-radius: .3125rem;
+  background: var(--secondary-text-color);
+  color: #fff;
+  font-size: .6875rem;
+  text-transform: uppercase;
+}
+
+.badge.active {
+  background: var(--primary-color);
+}
+
+.footer {
+  margin-top: 2rem;
+}
+
+.footer button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3rem;
+}
