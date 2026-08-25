@@ -1,10 +1,46 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
+import {dirname, extname, resolve} from 'node:path';
 import {compileTemplate, parse} from '@vue/compiler-sfc';
 import {mountChatBubbleList} from '@components/chat/bubbleListVue';
 import {mountMessageBubbleShell} from '@components/chat/messageBubbleShellVue';
 import {describe, expect, it, vi} from 'vitest';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const sourceRoot = resolve(dirname(new URL(import.meta.url).pathname), '../..');
+const aliases = {
+  '@appManagers/': 'lib/appManagers/',
+  '@components/': 'components/',
+  '@helpers/': 'helpers/',
+  '@lib/': 'lib/'
+};
+
+function resolveSourceImport(owner, specifier) {
+  let base;
+  if(specifier.startsWith('.')) base = resolve(dirname(owner), specifier);
+  else {
+    const alias = Object.keys(aliases).find(value => specifier.startsWith(value));
+    if(!alias) return;
+    base = resolve(sourceRoot, aliases[alias], specifier.slice(alias.length));
+  }
+  const candidates = extname(base) ? [base] : [base + '.js', base + '.jsx', resolve(base, 'index.js'), resolve(base, 'index.jsx')];
+  return candidates.find(existsSync);
+}
+
+function collectSourceGraph(entry, boundary) {
+  const pending = [entry];
+  const visited = new Map();
+  while(pending.length) {
+    const file = pending.pop();
+    if(visited.has(file)) continue;
+    const source = readFileSync(file, 'utf8');
+    visited.set(file, source);
+    for(const match of source.matchAll(/(?:from\s+|import\s*\()(['"])([^'"]+)\1/g)) {
+      const dependency = resolveSourceImport(file, match[2]);
+      if(dependency?.startsWith(boundary)) pending.push(dependency);
+    }
+  }
+  return visited;
+}
 
 function compileVue(path) {
   const parsed = parse(read(path), {filename: path});
@@ -87,4 +123,24 @@ describe('native Vue chat bubble shells', () => {
     expect(bubbles).not.toContain("container.classList.add('bubbles', 'scrolled-down')");
     expect(bubbles).not.toContain("messageDiv.classList.add('message', 'spoilers-container')");
   });
+
+  it('keeps the native admin-log render graph transitively free of Solid and JSX', () => {
+    const entry = resolve(sourceRoot, 'components/chat/bubbleParts/adminLogsResolver/index.js');
+    const boundary = resolve(sourceRoot, 'components/chat/bubbleParts/adminLogsResolver');
+    const graph = collectSourceGraph(entry, boundary);
+    const violations = [];
+
+    for(const [file, source] of graph) {
+      if(/from ['"]solid-js|@helpers\/solid|@lib\/solidjs/.test(source)) {
+        violations.push(file.slice(sourceRoot.length + 1));
+      }
+    }
+
+    expect(violations).toEqual([]);
+    expect(graph.has(resolve(sourceRoot, 'components/chat/bubbleParts/adminLogsResolver/copyTextHelpers.js'))).toBe(true);
+    expect([...graph.keys()].some(file => file.endsWith('.jsx'))).toBe(false);
+    expect(read('./bubbles.js')).toContain("import('./bubbleParts/adminLogsResolver/index.js')");
+    expect(read('./bubbles.js')).not.toContain('adminLogsResolver/index.jsx');
+  });
+
 });

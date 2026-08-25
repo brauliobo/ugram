@@ -337,14 +337,14 @@ const ensureAdminLogResolver = () => {
     if (resolveAdminLog)
         return;
     return adminLogResolverPromise !== null && adminLogResolverPromise !== void 0 ? adminLogResolverPromise : (adminLogResolverPromise = (() => __awaiter(void 0, void 0, void 0, function* () {
-        const module = yield import('./bubbleParts/adminLogsResolver');
+        const module = yield import('./bubbleParts/adminLogsResolver/index.js');
         resolveAdminLog = module.resolveAdminLog;
     }))());
 };
 let rerenderLogBubblesCallbacks;
 if (import.meta.hot) {
     rerenderLogBubblesCallbacks = [];
-        import.meta.hot.accept('./bubbleParts/adminLogsResolver/index.jsx', (module) => {
+        import.meta.hot.accept('./bubbleParts/adminLogsResolver/index.js', (module) => {
         if (!module)
             return;
         const { resolveAdminLog: newResolveAdminLog } = module;
@@ -5568,11 +5568,11 @@ export default class ChatBubbles {
                 bubbleContainer.append(s);
                 contentWrapper.append(bubbleContainer);
                 bubble.append(contentWrapper);
-                renderComponent({ element: s, Component: () => entry.Content(), middleware, HotReloadGuard: SolidJSHotReloadGuardProvider });
+                entry.renderContent(s);
             }
             else if (entry.type === 'default') {
                 const serviceContent = document.createElement('div');
-                renderComponent({ element: serviceContent, Component: entry.ServiceContent, middleware, HotReloadGuard: SolidJSHotReloadGuardProvider });
+                entry.renderServiceContent(serviceContent);
                 const { message, originalMessage } = yield namedPromises({
                     message: rootScope.managers.appMessagesManager.saveLogsMessage(this.peerId, entry.message),
                     originalMessage: rootScope.managers.appMessagesManager.saveLogsMessage(this.peerId, entry.originalMessage)
@@ -5601,7 +5601,7 @@ export default class ChatBubbles {
             else if (entry.type === 'regular') {
                 const isOut = log.user_id.toPeerId() === rootScope.myId;
                 bubble.classList.add('bubble', isOut ? 'is-out' : 'is-in', ...entry.bubbleClass.split(' '));
-                renderComponent({ element: bubble, Component: entry.Content, middleware, HotReloadGuard: SolidJSHotReloadGuardProvider });
+                entry.renderContent(bubble);
             }
             if (import.meta.hot) {
                 const callback = () => {

@@ -15,10 +15,10 @@ import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId'
 import { isBannedParticipant } from '@appManagers/utils/chats/isBannedParticipant';
 import removeChatBannedRightsFromParticipant from '@appManagers/utils/chats/removeChatBannedRightsFromParticipant';
 import I18n from '@lib/langPack';
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
+import getPeerTitle from '@components/wrappers/getPeerTitle';
 import { resolveAdminRightFlagI18n } from '@components/sidebarRight/tabs/adminRecentActions/adminRightsI18nResolver';
 import { participantRightsMap } from '@components/sidebarRight/tabs/adminRecentActions/participantRightsMap';
-import { diffFlags } from '@components/sidebarRight/tabs/adminRecentActions/utils';
+import { diffFlags } from '@components/sidebarRight/tabs/adminRecentActions/logEntryPrimitives';
 import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
 export function getDateTextForCopy(timestamp) {
     const date = makeDateFromTimestamp(timestamp);
@@ -75,7 +75,6 @@ export function getMessageTextForCopy(message) {
 }
 export function createSimpleServiceCopyText(timestamp, peerId, formatText) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { getPeerTitle } = useHotReloadGuard();
         const dateText = getDateTextForCopy(timestamp);
         const peerTitle = yield getPeerTitle({ peerId, plainText: true });
         const text = formatText(peerTitle);
@@ -84,7 +83,6 @@ export function createSimpleServiceCopyText(timestamp, peerId, formatText) {
 }
 export function createMessageCopyText(timestamp, peerId, message, formatText) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { getPeerTitle } = useHotReloadGuard();
         const dateText = getDateTextForCopy(timestamp);
         const peerTitle = yield getPeerTitle({ peerId, plainText: true });
         const text = formatText(peerTitle);
@@ -97,7 +95,6 @@ export function createMessageCopyText(timestamp, peerId, message, formatText) {
 }
 export function createPreviousValueCopyText(timestamp, peerId, formatMainText, newValue, prevValue, formatPreviousLabel) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { getPeerTitle } = useHotReloadGuard();
         const dateText = getDateTextForCopy(timestamp);
         const peerTitle = yield getPeerTitle({ peerId, plainText: true });
         const mainText = formatMainText(peerTitle);
@@ -109,7 +106,6 @@ export function createPreviousValueCopyText(timestamp, peerId, formatMainText, n
 }
 export function createMultiLineCopyText(timestamp, peerId, buildLines) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { getPeerTitle } = useHotReloadGuard();
         const dateText = getDateTextForCopy(timestamp);
         const peerTitle = yield getPeerTitle({ peerId, plainText: true });
         const lines = buildLines(peerTitle, dateText);
@@ -118,7 +114,6 @@ export function createMultiLineCopyText(timestamp, peerId, buildLines) {
 }
 export function createMessageWithPreviousCopyText(timestamp, peerId, newMessage, prevMessage, formatMainText, formatPreviousLabel) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { getPeerTitle } = useHotReloadGuard();
         const dateText = getDateTextForCopy(timestamp);
         const peerTitle = yield getPeerTitle({ peerId, plainText: true });
         const mainText = formatMainText(peerTitle);
@@ -133,7 +128,6 @@ export function createMessageWithPreviousCopyText(timestamp, peerId, newMessage,
 }
 export function createTwoPeerCopyText(timestamp, peerId, secondPeerId, formatText) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { getPeerTitle } = useHotReloadGuard();
         const dateText = getDateTextForCopy(timestamp);
         const peerTitle = yield getPeerTitle({ peerId, plainText: true });
         const secondPeerTitle = yield getPeerTitle({ peerId: secondPeerId, plainText: true });
