@@ -36,5 +36,9 @@ describe('video playback rate model', () => {
     const calls = listener.mock.calls.length;
     controller.playbackRate = 2;
     expect(listener).toHaveBeenCalledTimes(calls);
+    model.set(1.5);
+    model.change(1);
+    model.dispose();
+    expect(controller.playbackRate).toBe(2);
   });
 });

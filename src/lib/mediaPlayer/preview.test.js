@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {createPreviewModel} from './preview';
+import {createPreviewModel} from './previewModel';
 
 describe('media preview model', () => {
   it('publishes storyboard visibility/time and cleans listeners', () => {
@@ -12,6 +12,9 @@ describe('media preview model', () => {
     expect(model.getState()).toEqual({storyboard, visible: true, time: 42});
     model.dispose();
     model.setTime(50);
+    model.setVisible(false);
+    model.dispose();
     expect(listener).toHaveBeenCalledTimes(3);
+    expect(model.getState()).toEqual({storyboard, visible: true, time: 42});
   });
 });

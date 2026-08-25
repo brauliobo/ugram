@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import {hlsInstancesByVideo} from '@lib/hls/hlsInstancesByVideo';
-import {createQualityLevelsModel} from './qualityLevelsSwitchButton';
+import {createQualityLevelsModel} from './qualityLevelsModel';
 
 describe('quality levels model', () => {
   it('loads auto/fixed options, picks bitrate for bandwidth, and disposes', async() => {
@@ -25,7 +25,29 @@ describe('quality levels model', () => {
     model.select(model.getState().options[0]);
     expect(hls.currentLevel).toBe(-1);
     model.dispose();
+    model.dispose();
     model.select({id: 720, levels: [levels[2]]});
     expect(hls.currentLevel).toBe(-1);
+  });
+
+  it('settles a pending manifest exactly once when disposed', async() => {
+    const video = document.createElement('video');
+    const listeners = new Map();
+    const hls = {
+      levels: [],
+      currentLevel: -1,
+      on: vi.fn((event, listener) => listeners.set(event, listener)),
+      off: vi.fn((event) => listeners.delete(event))
+    };
+    hlsInstancesByVideo.set(video, hls);
+    const model = createQualityLevelsModel(video);
+    const load = model.load();
+
+    await vi.waitFor(() => expect(hls.on).toHaveBeenCalledOnce());
+    model.dispose();
+    model.dispose();
+    await load;
+    expect(hls.off).toHaveBeenCalledOnce();
+    expect(listeners.size).toBe(0);
   });
 });
