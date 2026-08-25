@@ -11,7 +11,7 @@ import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId'
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import Row from '@components/row';
-import avatarNew from '@components/avatarNew';
+import {avatarNew} from '@components/avatarNew';
 import Scrollable from '@components/scrollable2';
 import attachListNavigation from '@helpers/dom/attachListNavigation';
 import appImManager from '@lib/appImManager';
