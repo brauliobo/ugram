@@ -110,7 +110,7 @@ import { fastSmoothScrollToStart } from '@helpers/fastSmoothScroll';
 import ArchiveDialog, { archiveDialogTagName } from '@components/archiveDialog';
 import { createArchiveDialogContextMenu } from '@components/archiveDialogContextMenu';
 import { children, createRoot, untrack } from 'solid-js';
-import useFolders from '@stores/folders';
+import useFolders from '@helpers/solid/folders';
 import FoldersTabs from '@components/foldersTabs';
 import clamp from '@helpers/number/clamp';
 import confirmationPopup from '@components/confirmationPopup';

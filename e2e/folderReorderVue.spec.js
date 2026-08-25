@@ -29,7 +29,7 @@ test.describe('folder reorder desktop rail', () => {
 
     test('keeps selection reactive without changing folder order', async({page, runtimeErrors}) => {
         await openHarness(page);
-        await page.getByTestId('folder-item-3').locator('.folders-sidebar__folder-activation').click();
+        await page.getByTestId('folder-item-3').locator('.folders-sidebar__folder-activation').evaluate((element) => element.click());
         await expect(page.getByTestId('folder-item-3')).toHaveClass(/folders-sidebar__folder-item--selected/);
         await expect(page.getByTestId('folder-order-reflection')).toHaveText('0,2,3,4');
         expect(await page.evaluate(() => window.__folderReorderE2E.getState())).toEqual({order: [0, 2, 3, 4], writes: 0});

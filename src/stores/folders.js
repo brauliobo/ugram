@@ -1,220 +1,252 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { createEffect, createMemo, createRoot, createSignal, untrack } from 'solid-js';
-import { createStore, reconcile } from 'solid-js/store';
-import rootScope from '@lib/rootScope';
-import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS } from '@appManagers/constants';
-import {normalizeKeyedOrder} from '@helpers/array/keyedOrder';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
 import {toastNew} from '@components/toast';
-function getNotificationCountForFilter(filterId, managers) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const { unreadUnmutedCount, unreadCount, unreadMentionsCount } = yield managers.dialogsStorage.getFolderUnreadCount(filterId);
-        return {
-            count: filterId === FOLDER_ID_ALL ? unreadUnmutedCount : unreadCount,
-            muted: !unreadUnmutedCount && !!unreadCount && !unreadMentionsCount
-        };
-    });
+import {normalizeKeyedOrder} from '@helpers/array/keyedOrder';
+import {createObservableSnapshot} from '@helpers/observableSnapshot';
+import deepEqual from '@helpers/object/deepEqual';
+import rootScope from '@lib/rootScope';
+
+async function getNotificationCountForFilter(filterId, managers) {
+  const {unreadUnmutedCount, unreadCount, unreadMentionsCount} = await managers.dialogsStorage.getFolderUnreadCount(filterId);
+  return {
+    count: filterId === FOLDER_ID_ALL ? unreadUnmutedCount : unreadCount,
+    muted: !unreadUnmutedCount && !!unreadCount && !unreadMentionsCount
+  };
 }
-function getFolderItemsInOrder(folderItems, managers) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const filters = new Map();
-        const filtersPromises = folderItems
-            .filter((item) => item.id)
-            .map((item) => managers.filtersStorage.getFilter(item.id));
-        const filtersArr = (yield Promise.all(filtersPromises)).filter(Boolean);
-        for (const filter of filtersArr) {
-            filters.set(filter.id, filter);
-        }
-        return folderItems.sort((a, b) => {
-            var _a, _b;
-            if (!a.id || !b.id)
-                return 0;
-            return ((_a = filters.get(a.id)) === null || _a === void 0 ? void 0 : _a.localId) - ((_b = filters.get(b.id)) === null || _b === void 0 ? void 0 : _b.localId);
-        });
-    });
+
+async function getFolderItemsInOrder(folderItems, managers) {
+  const filters = new Map();
+  const filtersPromises = folderItems
+  .filter((item) => item.id)
+  .map((item) => managers.filtersStorage.getFilter(item.id));
+  const filtersArr = (await Promise.all(filtersPromises)).filter(Boolean);
+  for(const filter of filtersArr) {
+    filters.set(filter.id, filter);
+  }
+
+  return folderItems.slice().sort((a, b) => {
+    if(!a.id || !b.id) {
+      return 0;
+    }
+
+    return filters.get(a.id)?.localId - filters.get(b.id)?.localId;
+  });
 }
-const useFoldersStore = createRoot(() => {
-    const [selectedFolderId, _setSelectedFolderId] = createSignal(FOLDER_ID_ALL);
-    const [folderItems, setFolderItems] = createStore([]);
-    const selectedFolderIndex = createMemo(() => folderItems.findIndex(({ id }) => id === selectedFolderId()));
-    let setSelectedFolderId;
-    const [onClick, setOnClick] = createSignal();
-    createEffect(() => {
-        setSelectedFolderId = onClick();
+
+function haveSameNotifications(a, b) {
+  return a.count === b.count && a.muted === b.muted;
+}
+
+function reuseUnchangedFolderItem(previous, next) {
+  if(!previous) {
+    return next;
+  }
+
+  const filter = deepEqual(previous.filter, next.filter) ? previous.filter : next.filter;
+  if(filter === previous.filter &&
+    previous.chatsCount === next.chatsCount &&
+    haveSameNotifications(previous.notifications, next.notifications)) {
+    return previous;
+  }
+
+  return filter === next.filter ? next : {...next, filter};
+}
+
+export function createFoldersSource(scope = rootScope, showToast = toastNew) {
+  const observable = createObservableSnapshot({
+    folderItems: [],
+    isPremium: scope.getPremium(),
+    onClick: undefined,
+    selectedFolderId: FOLDER_ID_ALL,
+    selectedFolderIndex: -1
+  });
+  let lastHydrationId = 0;
+  let listenersInited = false;
+  let orderRequestRevision = 0;
+
+  const setSnapshot = (next) => observable.setSnapshot((current) => {
+    const updated = typeof next === 'function' ? next(current) : next;
+    const selectedFolderIndex = updated.folderItems.findIndex(({id}) => id === updated.selectedFolderId);
+    if(updated.selectedFolderIndex === selectedFolderIndex) {
+      return updated;
+    }
+
+    return {...updated, selectedFolderIndex};
+  });
+  const setFolderItems = (folderItems) => setSnapshot((snapshot) => ({...snapshot, folderItems}));
+  const setSelectedFolderId = (next) => setSnapshot((snapshot) => ({
+    ...snapshot,
+    selectedFolderId: typeof next === 'function' ? next(snapshot.selectedFolderId) : next
+  }));
+  const setOnClick = (next) => setSnapshot((snapshot) => ({
+    ...snapshot,
+    onClick: typeof next === 'function' ? next(snapshot.onClick) : next
+  }));
+
+  function updateFolderItem(folderId, payload) {
+    const snapshot = observable.getSnapshot();
+    const index = snapshot.folderItems.findIndex((item) => item.id === folderId);
+    if(index === -1) {
+      return;
+    }
+
+    const folderItems = snapshot.folderItems.slice();
+    folderItems[index] = reuseUnchangedFolderItem(folderItems[index], payload);
+    setFolderItems(folderItems);
+  }
+
+  async function updateFolderNotifications(folderId) {
+    const snapshot = observable.getSnapshot();
+    const item = snapshot.folderItems.find(({id}) => id === folderId);
+    if(!item) {
+      return;
+    }
+
+    updateFolderItem(folderId, {
+      ...item,
+      notifications: await getNotificationCountForFilter(folderId, scope.managers)
     });
-    function updateFolderItem(folderId, payload) {
-        const idx = folderItems.findIndex((item) => item.id === folderId);
-        if (idx === -1) {
-            return;
-        }
-        const folderItem = folderItems[idx];
-        setFolderItems(idx, reconcile(Object.assign(Object.assign({}, folderItem), payload)));
+  }
+
+  function updateAllFolderNotifications() {
+    for(const folderItem of observable.getSnapshot().folderItems) {
+      if(folderItem.id) {
+        void updateFolderNotifications(folderItem.id);
+      }
     }
-    function updateFolderNotifications(folderId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            updateFolderItem(folderId, {
-                notifications: yield getNotificationCountForFilter(folderId, rootScope.managers)
-            });
-        });
-    }
-    function updateAllFolderNotifications() {
-        for (const folderItem of folderItems) {
-            if (!folderItem.id)
-                continue;
-            updateFolderNotifications(folderItem.id);
-        }
-    }
-    function makeFolderItemPayload(filter) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const [notifications, folder] = yield Promise.all([
-                getNotificationCountForFilter(filter.id, rootScope.managers),
-                rootScope.managers.dialogsStorage.getFolder(filter.id)
-            ]);
-            return {
-                id: filter.id,
-                notifications: notifications,
-                chatsCount: ((_a = folder === null || folder === void 0 ? void 0 : folder.dialogs) === null || _a === void 0 ? void 0 : _a.length) || 0,
-                filter
-            };
-        });
-    }
-    function updateOrAddFolder(filter) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const items = [...folderItems];
-            const existingItem = items.find((item) => item.id === filter.id);
-            if (existingItem) {
-                updateFolderItem(filter.id, yield makeFolderItemPayload(filter));
-                return;
-            }
-            const [payload, orderedFolderItems] = yield Promise.all([
-                makeFolderItemPayload(filter),
-                getFolderItemsInOrder(items, rootScope.managers)
-            ]);
-            items.push(payload);
-            setFolderItems(orderedFolderItems);
-        });
-    }
-    function deleteFolder(filterId) {
-        const items = [...folderItems];
-        const existingItemIndex = items.findIndex((item) => item.id === filterId);
-        if (existingItemIndex === -1)
-            return;
-        items.splice(existingItemIndex, 1);
-        const length = items.length;
-        setFolderItems(items);
-        const selectedId = untrack(selectedFolderId);
-        if (length >= selectedId || selectedId === filterId) {
-            setSelectedFolderId(0);
-        }
-    }
-    function updateItemsOrder(order) {
-        const currentOrder = folderItems.map(({ id }) => id);
-        order = normalizeKeyedOrder(currentOrder, order, {
-            excludedIds: [FOLDER_ID_ARCHIVE],
-            lockedIds: rootScope.getPremium() ? [] : [FOLDER_ID_ALL]
-        });
-        const items = [...folderItems];
-        const orderById = new Map(order.map((id, index) => [id, index]));
-        items.sort((a, b) => {
-            return orderById.get(a.id) - orderById.get(b.id);
-        });
-        setFolderItems(items);
-    }
-    let orderRequestRevision = 0;
-    function requestFolderOrder(order) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const revision = ++orderRequestRevision;
-            const previousOrder = folderItems.map(({ id }) => id);
-            updateItemsOrder(order);
-            const requestedOrder = folderItems.map(({ id }) => id);
-            try {
-                yield rootScope.managers.filtersStorage.updateDialogFiltersOrder(requestedOrder);
-                return true;
-            }
-            catch(error) {
-                if(revision === orderRequestRevision) {
-                    updateItemsOrder(previousOrder);
-                    toastNew({langPackKey: 'Error.AnError'});
-                }
-                return false;
-            }
-        });
-    }
-    let lastHydrationId = 0;
-    let listenersInited = false;
-    function hydrateFilters(filters) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const hydrationId = ++lastHydrationId;
-            const folderFilters = filters.filter((filter) => filter.id !== FOLDER_ID_ARCHIVE);
-            const items = yield Promise.all(folderFilters.map(makeFolderItemPayload));
-            const orderedItems = yield getFolderItemsInOrder(items, rootScope.managers);
-            if (hydrationId !== lastHydrationId) {
-                return;
-            }
-            setFolderItems(orderedItems);
-            if (!listenersInited) {
-                listenersInited = true;
-                initListeners();
-            }
-        });
-    }
-    function initListeners() {
-        rootScope.addEventListener('dialog_flush', ({ dialog }) => {
-            if (!dialog)
-                return;
-            updateAllFolderNotifications();
-        });
-        rootScope.addEventListener('folder_unread', (filter) => {
-            if (filter.id < 0)
-                return;
-            updateFolderNotifications(filter.id);
-        });
-        const onFilterUpsert = (filter) => {
-            if (REAL_FOLDERS.has(filter.id))
-                return;
-            return updateOrAddFolder(filter);
-        };
-        rootScope.addEventListener('filter_update', onFilterUpsert);
-        rootScope.addEventListener('filter_new', onFilterUpsert);
-        rootScope.addEventListener('filter_delete', (filter) => {
-            deleteFolder(filter.id);
-        });
-        rootScope.addEventListener('filter_order', (order) => {
-            updateItemsOrder(order);
-        });
-        rootScope.addEventListener('filter_joined', (filter) => {
-            setSelectedFolderId(filter.id);
-        });
-        rootScope.addEventListener('premium_toggle', (isPremium) => __awaiter(this, void 0, void 0, function* () {
-            if (isPremium) {
-                return;
-            }
-            const isFolderAvailable = yield rootScope.managers.filtersStorage.isFilterIdAvailable(selectedFolderId());
-            if (!isFolderAvailable) {
-                setSelectedFolderId(FOLDER_ID_ALL);
-            }
-        }));
-    }
+  }
+
+  async function makeFolderItemPayload(filter) {
+    const [notifications, folder] = await Promise.all([
+      getNotificationCountForFilter(filter.id, scope.managers),
+      scope.managers.dialogsStorage.getFolder(filter.id)
+    ]);
     return {
-        selectedFolderId,
-        setSelectedFolderId: _setSelectedFolderId,
-        selectedFolderIndex,
-        folderItems,
-        hydrateFilters,
-        applyFolderOrder: updateItemsOrder,
-        requestFolderOrder,
-        onClick,
-        setOnClick
+      id: filter.id,
+      notifications,
+      chatsCount: folder?.dialogs?.length || 0,
+      filter
     };
-});
-export default function useFolders() {
-    return useFoldersStore;
+  }
+
+  async function updateOrAddFolder(filter) {
+    const payload = await makeFolderItemPayload(filter);
+    const snapshot = observable.getSnapshot();
+    const existingItem = snapshot.folderItems.find((item) => item.id === filter.id);
+    if(existingItem) {
+      updateFolderItem(filter.id, payload);
+      return;
+    }
+
+    setFolderItems(await getFolderItemsInOrder(snapshot.folderItems.concat(payload), scope.managers));
+  }
+
+  function deleteFolder(filterId) {
+    const snapshot = observable.getSnapshot();
+    const folderItems = snapshot.folderItems.filter((item) => item.id !== filterId);
+    if(folderItems.length === snapshot.folderItems.length) {
+      return;
+    }
+
+    setSnapshot({
+      ...snapshot,
+      folderItems,
+      selectedFolderId: snapshot.selectedFolderId === filterId ? FOLDER_ID_ALL : snapshot.selectedFolderId
+    });
+  }
+
+  function updateItemsOrder(order) {
+    const snapshot = observable.getSnapshot();
+    const currentOrder = snapshot.folderItems.map(({id}) => id);
+    const normalizedOrder = normalizeKeyedOrder(currentOrder, order, {
+      excludedIds: [FOLDER_ID_ARCHIVE],
+      lockedIds: scope.getPremium() ? [] : [FOLDER_ID_ALL]
+    });
+    const itemsById = new Map(snapshot.folderItems.map((item) => [item.id, item]));
+    setFolderItems(normalizedOrder.map((id) => itemsById.get(id)));
+  }
+
+  async function requestFolderOrder(order) {
+    const revision = ++orderRequestRevision;
+    const previousOrder = observable.getSnapshot().folderItems.map(({id}) => id);
+    updateItemsOrder(order);
+    const requestedOrder = observable.getSnapshot().folderItems.map(({id}) => id);
+    try {
+      await scope.managers.filtersStorage.updateDialogFiltersOrder(requestedOrder);
+      return true;
+    } catch(error) {
+      if(revision === orderRequestRevision) {
+        updateItemsOrder(previousOrder);
+        showToast({langPackKey: 'Error.AnError'});
+      }
+      return false;
+    }
+  }
+
+  function initListeners() {
+    scope.addEventListener('dialog_flush', ({dialog}) => {
+      if(dialog) {
+        updateAllFolderNotifications();
+      }
+    });
+    scope.addEventListener('folder_unread', (filter) => {
+      if(filter.id >= 0) {
+        void updateFolderNotifications(filter.id);
+      }
+    });
+    const onFilterUpsert = (filter) => {
+      if(!REAL_FOLDERS.has(filter.id)) {
+        return updateOrAddFolder(filter);
+      }
+    };
+    scope.addEventListener('filter_update', onFilterUpsert);
+    scope.addEventListener('filter_new', onFilterUpsert);
+    scope.addEventListener('filter_delete', (filter) => deleteFolder(filter.id));
+    scope.addEventListener('filter_order', (order) => {
+      orderRequestRevision++;
+      updateItemsOrder(order);
+    });
+    scope.addEventListener('filter_joined', (filter) => setSelectedFolderId(filter.id));
+    scope.addEventListener('premium_toggle', async(isPremium) => {
+      setSnapshot((snapshot) => ({...snapshot, isPremium}));
+      if(isPremium) {
+        return;
+      }
+
+      const selectedFolderId = observable.getSnapshot().selectedFolderId;
+      const isFolderAvailable = await scope.managers.filtersStorage.isFilterIdAvailable(selectedFolderId);
+      if(!isFolderAvailable && observable.getSnapshot().selectedFolderId === selectedFolderId) {
+        setSelectedFolderId(FOLDER_ID_ALL);
+      }
+    });
+  }
+
+  async function hydrateFilters(filters) {
+    const hydrationId = ++lastHydrationId;
+    const folderFilters = filters.filter((filter) => filter.id !== FOLDER_ID_ARCHIVE);
+    const items = await Promise.all(folderFilters.map(makeFolderItemPayload));
+    const orderedItems = await getFolderItemsInOrder(items, scope.managers);
+    if(hydrationId !== lastHydrationId) {
+      return;
+    }
+
+    const currentItems = new Map(observable.getSnapshot().folderItems.map((item) => [item.id, item]));
+    setFolderItems(orderedItems.map((item) => reuseUnchangedFolderItem(currentItems.get(item.id), item)));
+    if(!listenersInited) {
+      listenersInited = true;
+      initListeners();
+    }
+  }
+
+  return {
+    applyFolderOrder: updateItemsOrder,
+    getSnapshot: observable.getSnapshot,
+    hydrateFilters,
+    requestFolderOrder,
+    setOnClick,
+    setSelectedFolderId,
+    subscribe: observable.subscribe
+  };
 }
+
+const foldersSource = createFoldersSource();
+export {foldersSource};

@@ -7,7 +7,6 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createRoot } from 'solid-js';
 import { reactive } from 'vue';
 import createFolderContextMenu from '@helpers/dom/createFolderContextMenu';
 import pause from '@helpers/schedulers/pause';
@@ -16,23 +15,14 @@ import rootScope from '@lib/rootScope';
 import appChatBackground from '@components/chat/bubbles/chatBackground';
 import appSidebarLeft from '@components/sidebarLeft';
 import { AppChatFoldersTab, AppEditFolderTab } from '@components/solidJsTabs/tabs';
-import useFolders from '@stores/folders';
-import usePremium from '@stores/premium';
+import {foldersSource} from '@stores/folders';
 import { mountVue } from '@/vue';
 import FoldersSidebar from '@components/sidebarLeft/foldersSidebarContent/FoldersSidebar.vue';
-import { getFolderTitle } from '@components/sidebarLeft/foldersSidebarContent/utils';
 const log = logger('FoldersSidebarContent', LogTypes.Debug);
-function getFolderItemsViewModel(folderItems) {
-    return folderItems.map((folder) => (Object.assign(Object.assign({}, folder), getFolderTitle(folder.filter))));
-}
 export function renderFoldersSidebarContent(parentEl, allNotificationsCount, _HotReloadGuardProvider, middleware) {
-    const { selectedFolderId, onClick, folderItems, applyFolderOrder, requestFolderOrder } = useFolders();
-    const premium = usePremium();
+    const {applyFolderOrder, requestFolderOrder} = foldersSource;
     const state = reactive({
         allNotificationsCount: allNotificationsCount(),
-        selectedFolderId: selectedFolderId(),
-        folderItems: getFolderItemsViewModel(folderItems),
-        isPremium: premium(),
         hasGradient: false,
         isDarkPattern: false
     });
@@ -40,15 +30,6 @@ export function renderFoldersSidebarContent(parentEl, allNotificationsCount, _Ho
     foldersSidebar.id = 'folders-sidebar';
     foldersSidebar.className = 'folders-sidebar sidebar-left-common ugram-shell-pane ugram-shell-folders-pane';
     parentEl.insertBefore(foldersSidebar, parentEl.firstChild);
-    const disposeSignals = createRoot((dispose) => {
-        createEffect(() => {
-            state.allNotificationsCount = allNotificationsCount();
-            state.selectedFolderId = selectedFolderId();
-            state.folderItems = getFolderItemsViewModel(folderItems);
-            state.isPremium = premium();
-        });
-        return dispose;
-    });
     let contextMenu;
     let unsubscribeRenderer;
     let detachMirror;
@@ -84,8 +65,9 @@ export function renderFoldersSidebarContent(parentEl, allNotificationsCount, _Ho
         });
     };
     const onFolderClick = (folderId) => __awaiter(this, void 0, void 0, function* () {
-        const index = folderItems.findIndex(({ filter }) => filter.id === folderId);
-        if (!(yield onClick()(index)))
+        const {folderItems, onClick} = foldersSource.getSnapshot();
+        const index = folderItems.findIndex(({filter}) => filter.id === folderId);
+        if (!(yield onClick(index)))
             return;
         const hasSomethingOpen = appSidebarLeft.hasSomethingOpenInside();
         appSidebarLeft.closeEverythingInside();
@@ -124,7 +106,6 @@ export function renderFoldersSidebarContent(parentEl, allNotificationsCount, _Ho
     middleware.onDestroy(() => {
         teardownMountedSubtree();
         mountHandle.unmount();
-        disposeSignals();
         foldersSidebar.remove();
         log.debug('Unmounted Vue FoldersSidebar');
     });

@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => {
         filters,
         listeners,
         rootScope,
+        toast: vi.fn(),
         emit(event, payload) {
             return __awaiter(this, void 0, void 0, function* () {
                 yield Promise.all((listeners.get(event) || []).map((listener) => listener(payload)));
@@ -48,6 +49,7 @@ const mocks = vi.hoisted(() => {
     };
 });
 vi.mock('@lib/rootScope', () => ({ default: mocks.rootScope }));
+vi.mock('@components/toast', () => ({toastNew: mocks.toast}));
 function makeFilter(id, localId) {
     return {
         _: 'dialogFilter',
@@ -69,6 +71,14 @@ describe('folders store recovery', () => {
         vi.clearAllMocks();
         mocks.filters.clear();
         mocks.listeners.clear();
+        mocks.rootScope.managers.dialogsStorage.getFolder.mockImplementation(() => Promise.resolve({dialogs: []}));
+        mocks.rootScope.managers.dialogsStorage.getFolderUnreadCount.mockImplementation(() => Promise.resolve({
+            unreadUnmutedCount: 0,
+            unreadCount: 0,
+            unreadMentionsCount: 0
+        }));
+        mocks.rootScope.managers.filtersStorage.updateDialogFiltersOrder.mockImplementation(() => Promise.resolve());
+        mocks.rootScope.getPremium.mockImplementation(() => false);
     });
     it('restores filters after state clear without reloading the tab', () => __awaiter(void 0, void 0, void 0, function* () {
         const allChats = makeFilter(0, 0);
@@ -77,7 +87,7 @@ describe('folders store recovery', () => {
         for (const filter of [allChats, firstFolder, secondFolder]) {
             mocks.filters.set(filter.id, filter);
         }
-        const useFolders = (yield import('@stores/folders')).default;
+        const useFolders = (yield import('@helpers/solid/folders')).default;
         const store = useFolders();
         const selectFolder = vi.fn();
         store.setOnClick(() => selectFolder);
@@ -99,7 +109,7 @@ describe('folders store recovery', () => {
     it('optimistically reorders by id, keeps selection attached, and reconciles omitted ids', () => __awaiter(void 0, void 0, void 0, function* () {
         const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3), makeFilter(4, 4)];
         filters.forEach((filter) => mocks.filters.set(filter.id, filter));
-        const store = (yield import('@stores/folders')).default();
+        const store = (yield import('@helpers/solid/folders')).default();
         yield store.hydrateFilters(filters);
         store.setSelectedFolderId(3);
         const promise = store.requestFolderOrder([0, 3, 2]);
@@ -118,7 +128,7 @@ describe('folders store recovery', () => {
             .mockResolvedValueOnce(undefined);
         const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3), makeFilter(4, 4)];
         filters.forEach((filter) => mocks.filters.set(filter.id, filter));
-        const store = (yield import('@stores/folders')).default();
+        const store = (yield import('@helpers/solid/folders')).default();
         yield store.hydrateFilters(filters);
         const older = store.requestFolderOrder([0, 3, 2, 4]);
         const newer = store.requestFolderOrder([0, 4, 3, 2]);
@@ -126,6 +136,62 @@ describe('folders store recovery', () => {
         rejectFirst(new Error('stale'));
         yield older;
         expect(store.folderItems.map(({id}) => id)).toEqual([0, 4, 3, 2]);
+    }));
+    it('locks All Chats for standard accounts and lets Premium reorder it', () => __awaiter(void 0, void 0, void 0, function* () {
+        const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3)];
+        filters.forEach((filter) => mocks.filters.set(filter.id, filter));
+        const {foldersSource} = yield import('@stores/folders');
+        yield foldersSource.hydrateFilters(filters);
+        foldersSource.applyFolderOrder([3, 0, 2]);
+        expect(foldersSource.getSnapshot().folderItems.map(({id}) => id)).toEqual([0, 3, 2]);
+        mocks.rootScope.getPremium.mockReturnValue(true);
+        foldersSource.applyFolderOrder([3, 0, 2]);
+        expect(foldersSource.getSnapshot().folderItems.map(({id}) => id)).toEqual([3, 0, 2]);
+    }));
+    it('preserves unchanged filter and folder item identity across hydration', () => __awaiter(void 0, void 0, void 0, function* () {
+        const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3)];
+        filters.forEach((filter) => mocks.filters.set(filter.id, filter));
+        const {foldersSource} = yield import('@stores/folders');
+        yield foldersSource.hydrateFilters(filters);
+        const firstItems = foldersSource.getSnapshot().folderItems;
+        yield foldersSource.hydrateFilters(filters.map((filter) => structuredClone(filter)));
+        const secondItems = foldersSource.getSnapshot().folderItems;
+        expect(secondItems[1]).toBe(firstItems[1]);
+        expect(secondItems[1].filter).toBe(filters[1]);
+    }));
+    it('ignores stale hydration and initializes event listeners once', () => __awaiter(void 0, void 0, void 0, function* () {
+        const oldFilter = makeFilter(2, 2);
+        const newFilter = makeFilter(3, 3);
+        mocks.filters.set(oldFilter.id, oldFilter);
+        mocks.filters.set(newFilter.id, newFilter);
+        let resolveOldFolder;
+        mocks.rootScope.managers.dialogsStorage.getFolder.mockImplementation((id) => id === oldFilter.id ?
+            new Promise((resolve) => resolveOldFolder = resolve) : Promise.resolve({dialogs: []}));
+        const {foldersSource} = yield import('@stores/folders');
+        const oldHydration = foldersSource.hydrateFilters([oldFilter]);
+        yield foldersSource.hydrateFilters([newFilter]);
+        resolveOldFolder({dialogs: []});
+        yield oldHydration;
+        expect(foldersSource.getSnapshot().folderItems.map(({id}) => id)).toEqual([3]);
+        yield foldersSource.hydrateFilters([newFilter]);
+        expect(mocks.listeners.get('filter_new')).toHaveLength(1);
+    }));
+    it('rolls back the latest failed order and refreshes notifications from events', () => __awaiter(void 0, void 0, void 0, function* () {
+        const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3)];
+        filters.forEach((filter) => mocks.filters.set(filter.id, filter));
+        const {foldersSource} = yield import('@stores/folders');
+        yield foldersSource.hydrateFilters(filters);
+        mocks.rootScope.managers.filtersStorage.updateDialogFiltersOrder.mockRejectedValueOnce(new Error('offline'));
+        expect(yield foldersSource.requestFolderOrder([0, 3, 2])).toBe(false);
+        expect(foldersSource.getSnapshot().folderItems.map(({id}) => id)).toEqual([0, 2, 3]);
+        expect(mocks.toast).toHaveBeenCalledWith({langPackKey: 'Error.AnError'});
+        mocks.rootScope.managers.dialogsStorage.getFolderUnreadCount.mockResolvedValueOnce({
+            unreadUnmutedCount: 4,
+            unreadCount: 4,
+            unreadMentionsCount: 0
+        });
+        yield mocks.emit('folder_unread', filters[1]);
+        expect(foldersSource.getSnapshot().folderItems[1].notifications).toEqual({count: 4, muted: false});
     }));
 });
 export {};

@@ -17,10 +17,13 @@ import Sortable from '@helpers/dom/sortable';
 import {getMiddleware} from '@helpers/middleware';
 import {createFolderReorderController} from '@components/folderReorderController';
 import useFoldersSidebar from '@/vue/composables/useFoldersSidebar';
+import useFolders from '@/vue/composables/useFolders';
 const props = defineProps({
+    foldersAdapter: {type: Object, required: false},
     state: {type: Object, required: true}
 });
 const {foldersSidebarShown} = useFoldersSidebar();
+const {folderItems, isPremium, selectedFolderId} = useFolders(props.foldersAdapter);
 const emit = defineEmits(['folder-click', 'folder-order-preview', 'folder-order-commit', 'add-folders', 'open-folders', 'mounted', 'unmounted']);
 const backgroundCanvas = ref();
 const scrollable = ref();
@@ -29,7 +32,7 @@ const canShowAddFolders = ref(false);
 const addFoldersOffset = ref(0);
 const scrolledStart = ref(true);
 const scrolledEnd = ref(true);
-const orderedItems = shallowRef(props.state.folderItems);
+const orderedItems = shallowRef(folderItems.value);
 const announcement = ref('');
 const activeReorderId = ref();
 const equalizerIcon = 'equalizer';
@@ -57,13 +60,13 @@ function updateScrollEdges() {
 function updateCanShowAddFolders() {
     if(!scrollable.value)
         return;
-    const selectedFolderId = props.state.selectedFolderId;
-    const selectedItem = props.state.folderItems.find(({id}) => id === selectedFolderId);
-    if(!selectedItem || !selectedFolderId || REAL_FOLDERS.has(selectedFolderId) || selectedItem.chatsCount !== 0) {
+    const selectedId = selectedFolderId.value;
+    const selectedItem = folderItems.value.find(({id}) => id === selectedId);
+    if(!selectedItem || !selectedId || REAL_FOLDERS.has(selectedId) || selectedItem.chatsCount !== 0) {
         canShowAddFolders.value = false;
         return;
     }
-    const selectedElement = scrollable.value.querySelector(`[data-filter-id="${selectedFolderId}"]`);
+    const selectedElement = scrollable.value.querySelector(`[data-filter-id="${selectedId}"]`);
     if(!selectedElement) {
         canShowAddFolders.value = false;
         return;
@@ -83,7 +86,7 @@ function handleAddFoldersKeydown(event) {
     if(event.key !== 'Enter' && event.key !== ' ')
         return;
     event.preventDefault();
-    emit('add-folders', props.state.selectedFolderId);
+    emit('add-folders', selectedFolderId.value);
 }
 function getOrder() {
     return orderedItems.value.map(({id}) => id);
@@ -100,8 +103,8 @@ function focusHandle(id) {
 function createReorderController() {
     reorderController = createFolderReorderController({
         getOrder,
-        getLockedIds: () => props.state.isPremium ? [] : [0],
-        isLocked: (id) => !props.state.isPremium && id === 0,
+        getLockedIds: () => isPremium.value ? [] : [0],
+        isLocked: (id) => !isPremium.value && id === 0,
         getName: (id) => {
             const item = orderedItems.value.find((current) => current.id === id);
             return (item === null || item === void 0 ? void 0 : item.name) || (item === null || item === void 0 ? void 0 : item.title.text) || '';
@@ -157,11 +160,11 @@ watch(foldersSidebarShown, () => __awaiter(void 0, void 0, void 0, function* () 
     yield nextTick();
     setupSortable();
 }), {immediate: true});
-watch(() => props.state.folderItems, (items) => {
+watch(folderItems, (items) => {
     if(activeReorderId.value === undefined)
         orderedItems.value = items;
 }, {deep: true});
-watch(() => [props.state.selectedFolderId, props.state.folderItems], () => __awaiter(void 0, void 0, void 0, function* () {
+watch(() => [selectedFolderId.value, folderItems.value], () => __awaiter(void 0, void 0, void 0, function* () {
     yield nextTick();
     updateScrollableState();
 }), {deep: true});
@@ -203,9 +206,9 @@ template(v-if="foldersSidebarShown")
         v-for="item in orderedItems"
         :key="item.id"
         :item="item"
-        :selected-folder-id="state.selectedFolderId"
-        :can-reorder="state.isPremium || item.id !== 0"
-        :reorder-locked="!state.isPremium && item.id === 0"
+        :selected-folder-id="selectedFolderId"
+        :can-reorder="isPremium || item.id !== 0"
+        :reorder-locked="!isPremium && item.id === 0"
         :reorder-active="activeReorderId === item.id"
         @click="emit('folder-click', item.id)"
         @reorder-keydown="reorderController.handleKeydown($event, item.id)"
@@ -221,7 +224,7 @@ template(v-if="foldersSidebarShown")
       :title="addFoldersName"
       role="button"
       tabindex="0"
-      @click="emit('add-folders', state.selectedFolderId)"
+      @click="emit('add-folders', selectedFolderId)"
       @keydown="handleAddFoldersKeydown"
     )
       span.folders-sidebar__add-folders-button-icon.tgico {{ plusIcon }}

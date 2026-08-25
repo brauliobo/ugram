@@ -1,7 +1,8 @@
-import {reactive} from 'vue';
 import {mountVue} from '@/vue';
 import FoldersSidebar from '@components/sidebarLeft/foldersSidebarContent/FoldersSidebar.vue';
+import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import useHasFoldersSidebar from '@stores/foldersSidebar';
+import {createFoldersAdapter} from '@/vue/adapters/folders';
 
 const STORAGE_KEY = 'folder-reorder-e2e-order';
 const DEFAULT_ORDER = [0, 2, 3, 4];
@@ -34,16 +35,25 @@ export function mountFolderReorderE2eHarness() {
     root.append(sidebar, reflected);
     document.body.append(root);
 
-    const state = reactive({
+    const state = {
+        hasGradient: false,
+        isDarkPattern: false
+    };
+    const source = createObservableSnapshot({
         selectedFolderId: 0,
         folderItems: readOrder().map(makeItem),
-        isPremium: false
+        isPremium: false,
+        onClick: undefined,
+        selectedFolderIndex: 0
     });
+    const foldersAdapter = createFoldersAdapter(source);
     let mountHandle;
     let writes = 0;
     const updateOrder = (order) => {
-        const byId = new Map(state.folderItems.map((item) => [item.id, item]));
-        state.folderItems = order.map((id) => byId.get(id) || makeItem(id));
+        source.setSnapshot((snapshot) => {
+            const byId = new Map(snapshot.folderItems.map((item) => [item.id, item]));
+            return {...snapshot, folderItems: order.map((id) => byId.get(id) || makeItem(id))};
+        });
         reflected.value = order.join(',');
         reflected.textContent = order.join(',');
     };
@@ -52,8 +62,9 @@ export function mountFolderReorderE2eHarness() {
             component: FoldersSidebar,
             target: sidebar,
             props: {
+                foldersAdapter,
                 state,
-                onFolderClick: (id) => state.selectedFolderId = id,
+                onFolderClick: (id) => source.setSnapshot((snapshot) => ({...snapshot, selectedFolderId: id})),
                 onFolderOrderPreview: updateOrder,
                 onFolderOrderCommit: (order) => {
                     writes++;
@@ -78,7 +89,7 @@ export function mountFolderReorderE2eHarness() {
             delete window.__folderReorderE2E;
         },
         getState() {
-            return {order: state.folderItems.map(({id}) => id), writes};
+            return {order: source.getSnapshot().folderItems.map(({id}) => id), writes};
         },
         remount() {
             mountHandle.unmount();
