@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {animate} from '@helpers/animation';
 import liteMode from '@helpers/liteMode';
 import {createComputed, createSignal} from 'solid-js';
@@ -25,7 +16,7 @@ export const HeightTransition = (props) => {
             var _a;
             decrease();
             (_a = props.onAfterEnter) === null || _a === void 0 ? void 0 : _a.call(props);
-        }} onBeforeExit={increase} onAfterExit={decrease} onEnter={(_el, done) => __awaiter(void 0, void 0, void 0, function* () {
+        }} onBeforeExit={increase} onAfterExit={decrease} onEnter={async (_el, done) => {
             const el = _el;
             el.style.height = '0px';
             el.style.opacity = '0';
@@ -44,7 +35,7 @@ export const HeightTransition = (props) => {
                     done();
                 });
             });
-        })} onExit={(el, done) => __awaiter(void 0, void 0, void 0, function* () {
+        }} onExit={async (el, done) => {
             animate(() => {
                 el.animate([
                     {height: `${el.scrollHeight}px`, opacity: 1},
@@ -55,7 +46,7 @@ export const HeightTransition = (props) => {
                     easing: 'ease-in-out'
                 }).finished.then(done);
             });
-        })}>
+        }}>
       {props.children}
     </Transition>);
 };
