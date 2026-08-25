@@ -1,13 +1,4 @@
 /* @refresh reload */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 // must run before any other module — under the preview flag the first swaps
 // every DOM timer for worker-driven ones (hidden tabs throttle/freeze timers)
 // and spoofs visibility, the second swaps requestAnimationFrame for a timer so
@@ -108,23 +99,21 @@ function randomlyChooseVersionFromSearch() {
     }
     catch (err) { }
 }
-function checkLastActiveAccountFromTMe() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            if (App.isMainDomain &&
-                document.referrer &&
-                /^(t|telegram)\.me/i.test(new URL(document.referrer).host)) {
-                const [totalAccounts, { accountNumber }] = yield Promise.all([
-                    AccountController.getUnencryptedTotalAccounts(),
-                    sessionStorage.get('xt_instance')
-                ]);
-                if (accountNumber <= totalAccounts && accountNumber !== getCurrentAccount()) {
-                    changeAccount(accountNumber, false, true);
-                }
+async function checkLastActiveAccountFromTMe() {
+    try {
+        if (App.isMainDomain &&
+            document.referrer &&
+            /^(t|telegram)\.me/i.test(new URL(document.referrer).host)) {
+            const [totalAccounts, { accountNumber }] = await Promise.all([
+                AccountController.getUnencryptedTotalAccounts(),
+                sessionStorage.get('xt_instance')
+            ]);
+            if (accountNumber <= totalAccounts && accountNumber !== getCurrentAccount()) {
+                changeAccount(accountNumber, false, true);
             }
         }
-        catch (err) { }
-    });
+    }
+    catch (err) { }
 }
 function setManifest() {
     const manifest = document.getElementById('manifest');
@@ -380,11 +369,11 @@ function setDocumentLangPackProperties(langPack) {
         document.documentElement.dir = 'ltr';
     }
 }
-window['showIconLibrary'] = () => __awaiter(void 0, void 0, void 0, function* () {
-    const { showIconLibrary } = yield import('./components/iconLibrary/trigger');
+window['showIconLibrary'] = async () => {
+    const { showIconLibrary } = await import('./components/iconLibrary/trigger');
     showIconLibrary();
-});
-/* false &&  */ document.addEventListener('DOMContentLoaded', () => __awaiter(void 0, void 0, void 0, function* () {
+};
+/* false &&  */ document.addEventListener('DOMContentLoaded', async () => {
     var _a;
     const perf = performance.now();
     void mountVueCoexistenceSmoke();
@@ -404,48 +393,48 @@ window['showIconLibrary'] = () => __awaiter(void 0, void 0, void 0, function* ()
     if (import.meta.env.DEV) {
         installUgramE2E();
     }
-    yield checkLastActiveAccountFromTMe();
+    await checkLastActiveAccountFromTMe();
     if (IS_INSTALL_PROMPT_SUPPORTED) {
         cacheInstallPrompt();
     }
     // Make sure this is before checking if the app is locked.
     // If this value is cached, and a different tab locks/unlocks, we'll see the wrong state of the app.
-    yield preventCrossTabDynamicImportDeadlock();
-    yield PasscodeLockScreenController.waitForUnlock(() => __awaiter(void 0, void 0, void 0, function* () {
-        const settings = yield commonStateStorage.get('settings');
+    await preventCrossTabDynamicImportDeadlock();
+    await PasscodeLockScreenController.waitForUnlock(async () => {
+        const settings = await commonStateStorage.get('settings');
         settings && setAppSettingsSilent(settings);
         themeController.setThemeListener();
         appChatBackground.attach();
         appChatBackground.setBackground({ transition: 'instant' });
-        const langPack = yield I18n.getCacheLangPackAndApply();
+        const langPack = await I18n.getCacheLangPackAndApply();
         setDocumentLangPackProperties(langPack);
         if (IS_BETA)
             import('./pages/bootstrapIm'); // cache it
         // const settings = await commonStateStorage.get('settings');
         // const timeFormat =
         // I18n.setTimeFormat(settings?.timeFormat || STATE_INIT.settings?.timeFormat);
-    }));
+    });
     console.time(TIME_LABEL);
     // * (1) load states
     // * (2) check app version
     // * (3) send all states if updated
     // * (4) exit if not updated
     // * (1)
-    const allStates = yield apiManagerProxy.loadAllStates();
+    const allStates = await apiManagerProxy.loadAllStates();
     const stateResult = allStates[getCurrentAccount()];
     // console.log(stateResult);
     // await pause(10000000);
     console.timeLog(TIME_LABEL, 'allStates loaded');
     // * (2)
     singleInstance.addEventListener('deactivated', onInstanceDeactivated);
-    yield singleInstance.start();
+    await singleInstance.start();
     console.timeLog(TIME_LABEL, 'singleInstance started');
     const sendAllStatesPromise = singleInstance.deactivatedReason !== 'version' && apiManagerProxy.sendAllStates(allStates);
     if (singleInstance.deactivatedReason) {
         onInstanceDeactivated(singleInstance.deactivatedReason);
     }
     // * (3)
-    yield sendAllStatesPromise;
+    await sendAllStatesPromise;
     console.timeLog(TIME_LABEL, 'sent all states (1)');
     const setUnreadMessagesText = () => {
         const text = I18n.format('UnreadMessages', true);
@@ -455,7 +444,7 @@ window['showIconLibrary'] = () => __awaiter(void 0, void 0, void 0, function* ()
         fillLocalizedDates();
         setUnreadMessagesText();
     };
-    const langPack = yield I18n.getCacheLangPackAndApply();
+    const langPack = await I18n.getCacheLangPackAndApply();
     console.timeLog(TIME_LABEL, 'await I18n.getCacheLangPack()');
     const appSettings = appSettingsSource.get();
     I18n.setTimeFormat(appSettings.timeFormat);
@@ -466,7 +455,7 @@ window['showIconLibrary'] = () => __awaiter(void 0, void 0, void 0, function* ()
         return;
     }
     apiManagerProxy.onLanguageChange(I18n.getLastRequestedLangCode());
-    yield apiManagerProxy.sendAllStates(allStates);
+    await apiManagerProxy.sendAllStates(allStates);
     console.timeLog(TIME_LABEL, 'sent all states (2)');
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
@@ -502,7 +491,7 @@ window['showIconLibrary'] = () => __awaiter(void 0, void 0, void 0, function* ()
         });
     }
     console.log('got state, time:', performance.now() - perf);
-    yield IMAGE_MIME_TYPES_SUPPORTED_PROMISE;
+    await IMAGE_MIME_TYPES_SUPPORTED_PROMISE;
     console.timeLog(TIME_LABEL, 'IMAGE_MIME_TYPES_SUPPORTED_PROMISE');
     appChatBackground.attach();
     appChatBackground.setBackground({ transition: 'instant' });
@@ -537,17 +526,17 @@ window['showIconLibrary'] = () => __awaiter(void 0, void 0, void 0, function* ()
     }
     if (authState._ !== 'authStateSignedIn' /*  || 1 === 1 */) {
         console.log('Will mount auth page:', authState._, Date.now() / 1000);
-        (() => __awaiter(void 0, void 0, void 0, function* () {
-            const totalAccounts = yield AccountController.getTotalAccounts();
-            const hasSomeonePremium = yield apiManagerProxy.hasSomeonePremium();
+        (async () => {
+            const totalAccounts = await AccountController.getTotalAccounts();
+            const hasSomeonePremium = await apiManagerProxy.hasSomeonePremium();
             const maxAccountNumber = hasSomeonePremium ? MAX_ACCOUNTS_PREMIUM : MAX_ACCOUNTS_FREE;
             const currentAccount = getCurrentAccount();
             if (currentAccount > Math.min(maxAccountNumber, totalAccounts + 1)) {
                 changeAccount(1);
             }
-        }))();
+        })();
         try {
-            yield Promise.all([
+            await Promise.all([
                 import('./lib/telegramMeWebManager'),
                 import('./lib/webPushApiManager')
             ]).then(([meModule, pushModule]) => {
@@ -557,32 +546,32 @@ window['showIconLibrary'] = () => __awaiter(void 0, void 0, void 0, function* ()
         }
         catch (err) {
         }
-        const { mountAuthFlow } = yield import('./pages/mountAuthFlow');
+        const { mountAuthFlow } = await import('./pages/mountAuthFlow');
         mountAuthFlow(authState);
     }
     else {
         console.log('Will mount IM page:', Date.now() / 1000);
         const fontsPromise = loadFonts();
         fadeInWhenFontsReady(document.getElementById('main-columns'), fontsPromise);
-        const [{ bootstrapIm }, shouldAnimate] = yield Promise.all([
+        const [{ bootstrapIm }, shouldAnimate] = await Promise.all([
             import('./pages/bootstrapIm'),
             sessionStorage.get('should_animate_main')
         ]);
         const pageChatsEl = document.getElementById('page-chats');
         if (shouldAnimate) {
-            yield sessionStorage.delete('should_animate_main');
+            await sessionStorage.delete('should_animate_main');
             pageChatsEl.classList.add('main-screen-enter');
-            yield bootstrapIm();
+            await bootstrapIm();
             console.timeLog(TIME_LABEL, 'await bootstrapIm()');
-            yield fontsPromise;
+            await fontsPromise;
             console.timeLog(TIME_LABEL, 'await fontsPromise');
-            yield doubleRaf();
+            await doubleRaf();
             pageChatsEl.classList.add('main-screen-entering');
-            yield pause(200);
+            await pause(200);
             pageChatsEl.classList.remove('main-screen-enter', 'main-screen-entering');
         }
         else {
-            yield bootstrapIm();
+            await bootstrapIm();
         }
     }
-}));
+});
