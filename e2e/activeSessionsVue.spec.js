@@ -1,7 +1,8 @@
-import {expect, test} from './fixtures';
+import {expect, initializeE2ELocale, test} from './fixtures';
 
 test('manages device, web, and bot sessions natively in Vue', async({page, runtimeErrors}) => {
   await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
+  await initializeE2ELocale(page);
   await page.evaluate(async(modulePath) => {
     const {mountActiveSessionsE2E} = await import(modulePath);
     mountActiveSessionsE2E();
@@ -56,8 +57,10 @@ test('manages device, web, and bot sessions natively in Vue', async({page, runti
   await page.evaluate(() => window.__activeSessionsVueE2E.setDeferActiveAll(true));
   await page.getByTestId('active-sessions-terminate-all').click();
   const allDialog = page.getByTestId('active-sessions-terminate-all-dialog');
-  await expect(allDialog.locator('input[type="checkbox"]')).toBeVisible();
-  await allDialog.locator('input[type="checkbox"]').check();
+  const terminateBot = allDialog.locator('input[type="checkbox"]');
+  await expect(allDialog.locator('label.active-sessions-dialog-checkbox')).toBeVisible();
+  await allDialog.locator('label.active-sessions-dialog-checkbox').click();
+  await expect(terminateBot).toBeChecked();
   await page.getByTestId('active-sessions-terminate-all-dialog-confirm').click();
   await expect(page.getByTestId('active-sessions-terminate-all-dialog-confirm')).toBeDisabled();
   await expect.poll(() => page.evaluate(() => window.__activeSessionsVueE2E.calls.activeAll)).toBe(1);
