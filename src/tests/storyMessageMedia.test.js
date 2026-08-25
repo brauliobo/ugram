@@ -51,8 +51,8 @@ function createStoryFixture({storySize, withReplies, invertMedia = false, isMess
 
 describe('messageMediaStory production branch', () => {
   test.each([
-    ['desktop', mediaSizes.sizes.desktop.story, false, '304px', '540px'],
-    ['desktop with replies', mediaSizes.sizes.desktop.story, true, '400px', '540px'],
+    ['desktop', mediaSizes.sizes.desktop.story, false, '242px', '430px'],
+    ['desktop with replies', mediaSizes.sizes.desktop.story, true, '320px', '430px'],
     ['handheld', mediaSizes.sizes.handhelds.story, false, '191px', '340px'],
     ['handheld with replies', mediaSizes.sizes.handhelds.story, true, '340px', '340px']
   ])('renders live %s stories through production state', async(_surface, storySize, withReplies, width, height) => {
@@ -113,8 +113,8 @@ describe('messageMediaStory production branch', () => {
       invertMedia: true
     });
 
-    expect(fixture.attachment.style.width).toBe('304px');
-    expect(fixture.attachment.style.height).toBe('540px');
+    expect(fixture.attachment.style.width).toBe('242px');
+    expect(fixture.attachment.style.height).toBe('430px');
     expect(fixture.attachment.classList.contains('no-brt')).toBe(true);
     expect(fixture.messageDiv.classList.contains('mb-shorter')).toBe(true);
   });
