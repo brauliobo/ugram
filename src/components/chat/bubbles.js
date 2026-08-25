@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import rootScope from '@lib/rootScope';
 import BubbleGroups from '@components/chat/bubbleGroups';
@@ -339,10 +330,10 @@ let adminLogResolverPromise;
 const ensureAdminLogResolver = () => {
     if (resolveAdminLog)
         return;
-    return adminLogResolverPromise !== null && adminLogResolverPromise !== void 0 ? adminLogResolverPromise : (adminLogResolverPromise = (() => __awaiter(void 0, void 0, void 0, function* () {
-        const module = yield import('./bubbleParts/adminLogsResolver/index.js');
+    return adminLogResolverPromise !== null && adminLogResolverPromise !== void 0 ? adminLogResolverPromise : (adminLogResolverPromise = (async () => {
+        const module = await import('./bubbleParts/adminLogsResolver/index.js');
         resolveAdminLog = module.resolveAdminLog;
-    }))());
+    })());
 };
 let rerenderLogBubblesCallbacks;
 if (import.meta.hot) {
@@ -633,9 +624,9 @@ export default class ChatBubbles {
         this.messageEffectObserverCallback = (entry) => {
             this._stickerEffectObserverCallback(entry, this.messageEffectObserverCallback, '.time-inner .time-effect');
         };
-        this.updateMessageReply = (options) => __awaiter(this, void 0, void 0, function* () {
+        this.updateMessageReply = async (options) => {
             const middleware = this.getMiddleware();
-            yield getHeavyAnimationPromise();
+            await getHeavyAnimationPromise();
             if (!middleware())
                 return;
             const callbacks = [];
@@ -651,17 +642,17 @@ export default class ChatBubbles {
                         filtered.push(obj);
                     }
                 });
-                const promises = filtered.map((_a) => __awaiter(this, [_a], void 0, function* ({ peerId, mid, replyMid, replyToPeerId, logId }) {
+                const promises = filtered.map(async ({ peerId, mid, replyMid, replyToPeerId, logId }) => {
                     const fullMid = makeFullMid(peerId, mid);
                     const logFullMid = logId ? makeFullMid(peerId, +logId) : undefined;
                     const bubble = this.getBubble(fullMid) || (logId && this.getBubble(logFullMid));
                     if (!bubble)
                         return;
-                    const [message, originalMessage] = yield Promise.all([
+                    const [message, originalMessage] = await Promise.all([
                         this.chat.getMessage(fullMid),
                         replyMid && this.managers.appMessagesManager.getMessageByPeer(replyToPeerId, replyMid)
                     ]);
-                    callbacks.push(() => __awaiter(this, void 0, void 0, function* () {
+                    callbacks.push(async () => {
                         const promise = MessageRender.setReply({
                             chat: this.chat,
                             bubble,
@@ -677,7 +668,7 @@ export default class ChatBubbles {
                         if (!originalMessage) {
                             return promise;
                         }
-                        yield promise;
+                        await promise;
                         let maxMediaTimestamp;
                         const timestamps = bubble.querySelectorAll('.timestamp');
                         if (maxMediaTimestamp = getMediaDurationFromMessage(originalMessage)) {
@@ -691,19 +682,19 @@ export default class ChatBubbles {
                                 }
                             });
                         }
-                    }));
-                }));
+                    });
+                });
                 return Promise.all(promises);
             });
-            yield Promise.all(promises);
+            await Promise.all(promises);
             if (!middleware() || !callbacks.length)
                 return;
             const scrollSaver = this.createScrollSaver(true);
             scrollSaver.save();
-            yield Promise.all(callbacks.map((callback) => callback()));
+            await Promise.all(callbacks.map((callback) => callback()));
             scrollSaver.restore();
-        });
-        this.onBubblesMouseMove = (e) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onBubblesMouseMove = async (e) => {
             var _a;
             const mediaVideoContainer = findUpClassName(e.target, 'media-video-mini');
             (_a = mediaVideoContainer === null || mediaVideoContainer === void 0 ? void 0 : mediaVideoContainer.onMiniVideoMouseMove) === null || _a === void 0 ? void 0 : _a.call(mediaVideoContainer, e);
@@ -749,12 +740,12 @@ export default class ChatBubbles {
                 this.unhoverPrevious();
                 return;
             }
-            message = yield this.managers.appMessagesManager.getGroupsFirstMessage(message);
+            message = await this.managers.appMessagesManager.getGroupsFirstMessage(message);
             Promise.all([
                 this.managers.appReactionsManager.getAvailableReactionsByMessage(message, true),
                 apiManagerProxy.getAvailableReactions(),
                 pause(400)
-            ]).then((_a) => __awaiter(this, [_a], void 0, function* ([{ reactions }, availableReactions]) {
+            ]).then(async ([{ reactions }, availableReactions]) => {
                 var _b;
                 const reaction = reactions.find((reaction) => reaction._ !== 'reactionPaid');
                 if (!reaction) {
@@ -762,7 +753,7 @@ export default class ChatBubbles {
                     return;
                 }
                 const availableReaction = reaction._ === 'reactionEmoji' ? availableReactions.find((r) => r.reaction === reaction.emoticon) : undefined;
-                const doc = (_b = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.select_animation) !== null && _b !== void 0 ? _b : yield this.managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
+                const doc = (_b = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.select_animation) !== null && _b !== void 0 ? _b : await this.managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
                 if (!middleware()) {
                     return;
                 }
@@ -804,8 +795,8 @@ export default class ChatBubbles {
                         this.unhoverPrevious();
                     }, { listenerSetter: this.listenerSetter });
                 }, noop);
-            }));
-        });
+            });
+        };
         this.unhoverPrevious = () => {
             const { hoverBubble, hoverReaction } = this;
             if (hoverBubble) {
@@ -815,7 +806,7 @@ export default class ChatBubbles {
                         undefined;
             }
         };
-        this.onBubblesClick = (e) => __awaiter(this, void 0, void 0, function* () {
+        this.onBubblesClick = async (e) => {
             var _a, _b, _c, _d, _e, _f, _g, _h, _j;
             // Previews are read-only — no media open, no jump-to-reply, no link follow, no
             // context menu. Belt-and-suspenders to the CSS `pointer-events: none` we put on
@@ -887,9 +878,9 @@ export default class ChatBubbles {
                             multiSelectAction: canDeleteDays ? {
                                 langKey: 'Calendar.ClearHistory',
                                 isDanger: true,
-                                callback: (fromTs, toTs) => __awaiter(this, void 0, void 0, function* () {
+                                callback: async (fromTs, toTs) => {
                                     const dayCount = Math.round((toTs - fromTs) / 86400);
-                                    yield confirmationPopup({
+                                    await confirmationPopup({
                                         descriptionLangKey: 'Calendar.ClearHistory.Confirm',
                                         descriptionLangArgs: [
                                             i18n('Calendar.ClearHistory.SelectedDays', [dayCount])
@@ -903,7 +894,7 @@ export default class ChatBubbles {
                                         minDate: fromTs,
                                         maxDate: toTs
                                     });
-                                })
+                                }
                             } : undefined
                         });
                         break;
@@ -924,7 +915,7 @@ export default class ChatBubbles {
             if (bubble &&
                 bubble.dataset.dice &&
                 attachmentDiv) {
-                const canSend = yield this.chat.canSend('send_stickers');
+                const canSend = await this.chat.canSend('send_stickers');
                 const emoticon = bubble.dataset.dice;
                 setTimeout(() => {
                     const { close } = showTooltip({
@@ -986,27 +977,27 @@ export default class ChatBubbles {
                 }
                 const media = message.media;
                 const paidMedia = (media === null || media === void 0 ? void 0 : media._) === 'messageMediaPaidMedia' ? media : undefined;
-                const inputInvoice = yield this.managers.appPaymentsManager.getInputInvoiceByPeerId(message.peerId, message.mid);
-                const popup = yield PopupPayment.create({
+                const inputInvoice = await this.managers.appPaymentsManager.getInputInvoiceByPeerId(message.peerId, message.mid);
+                const popup = await PopupPayment.create({
                     message: message,
                     inputInvoice,
                     isReceipt: buyButton.classList.contains('is-receipt'),
                     paidMedia
                 });
                 if (paidMedia) {
-                    popup.addEventListener('finish', (result) => __awaiter(this, void 0, void 0, function* () {
+                    popup.addEventListener('finish', async (result) => {
                         if (result === 'paid') {
                             showChatToast({
                                 icon: 'cash_circle',
                                 title: i18n('StarsMediaPurchaseCompleted'),
                                 textElement: i18n('StarsMediaPurchaseCompletedInfo', [
                                     paidMedia.stars_amount,
-                                    yield wrapPeerTitle({ peerId: message.fwdFromId || message.peerId })
+                                    await wrapPeerTitle({ peerId: message.fwdFromId || message.peerId })
                                 ]),
                                 duration: 5000
                             });
                         }
-                    }));
+                    });
                 }
                 return;
             }
@@ -1092,7 +1083,7 @@ export default class ChatBubbles {
                 }
                 else {
                     const message1 = this.chat.getMessage(bubbleFullMid);
-                    const message = yield this.managers.appMessagesManager.getMessageWithReplies(message1);
+                    const message = await this.managers.appMessagesManager.getMessageWithReplies(message1);
                     const replies = message.replies;
                     if (replies) {
                         this.managers.appMessagesManager.getDiscussionMessage(this.peerId, message.mid).then((message) => {
@@ -1128,9 +1119,9 @@ export default class ChatBubbles {
                     if (savedFrom) {
                         const { peerId, mid } = splitFullMid(savedFrom);
                         if (target.classList.contains('is-receipt-link')) {
-                            const message = yield this.managers.appMessagesManager.getMessageByPeer(peerId.toPeerId(), +mid);
+                            const message = await this.managers.appMessagesManager.getMessageByPeer(peerId.toPeerId(), +mid);
                             if (message) {
-                                const inputInvoice = yield this.managers.appPaymentsManager.getInputInvoiceByPeerId(message.peerId, message.mid);
+                                const inputInvoice = await this.managers.appPaymentsManager.getInputInvoiceByPeerId(message.peerId, message.mid);
                                 PopupPayment.create({
                                     message: message,
                                     inputInvoice,
@@ -1139,7 +1130,7 @@ export default class ChatBubbles {
                             }
                         }
                         else if (target.classList.contains('is-game-link')) {
-                            const gameMessage = yield this.managers.appMessagesManager.getMessageByPeer(peerId.toPeerId(), +mid);
+                            const gameMessage = await this.managers.appMessagesManager.getMessageByPeer(peerId.toPeerId(), +mid);
                             if ((gameMessage === null || gameMessage === void 0 ? void 0 : gameMessage._) === 'message') {
                                 this.chat.appImManager.playGame(gameMessage);
                             }
@@ -1197,7 +1188,7 @@ export default class ChatBubbles {
                 const message = this.chat.getMessage(bubbleFullMid);
                 const idx = +((_d = pollOptionEl.dataset.pollOptionIdx) !== null && _d !== void 0 ? _d : 0);
                 if (idx !== undefined && (message === null || message === void 0 ? void 0 : message._) === 'message' && ((_e = message.media) === null || _e === void 0 ? void 0 : _e._) === 'messageMediaPoll') {
-                    const { poll } = yield this.managers.appPollsManager.getPoll(message.media.poll.id);
+                    const { poll } = await this.managers.appPollsManager.getPoll(message.media.poll.id);
                     const answer = (_f = poll === null || poll === void 0 ? void 0 : poll.answers) === null || _f === void 0 ? void 0 : _f[idx];
                     if (((_g = answer.media) === null || _g === void 0 ? void 0 : _g._) === 'messageMediaDocument' && ((_h = answer.media.document) === null || _h === void 0 ? void 0 : _h._) === 'document' && ((_j = answer.media.document) === null || _j === void 0 ? void 0 : _j.stickerSetInput)) {
                         showStickersPopup(answer.media.document.stickerSetInput, undefined, this.chat.input);
@@ -1251,7 +1242,7 @@ export default class ChatBubbles {
                 else if (target.classList.contains('forward')) {
                     const message = this.chat.getMessage(bubbleFullMid);
                     showForwardPopup({
-                        [this.peerId]: yield this.managers.appMessagesManager.getMidsByMessage(message)
+                        [this.peerId]: await this.managers.appMessagesManager.getMidsByMessage(message)
                     });
                     // appSidebarRight.forwardTab.open([mid]);
                     return;
@@ -1301,7 +1292,7 @@ export default class ChatBubbles {
                             this.peerId :
                             message.peerId;
                     if (this.chat.type === ChatType.Discussion && !this.chat.isForum) {
-                        const historyResult = yield this.managers.appMessagesManager.getHistory({
+                        const historyResult = await this.managers.appMessagesManager.getHistory({
                             peerId: replyToPeerId,
                             threadId: this.chat.threadId,
                             limit: 1,
@@ -1318,9 +1309,9 @@ export default class ChatBubbles {
                     this.followStack.push(bubbleFullMid);
                     if (this.chat.type === ChatType.Logs) {
                         let existingMessage;
-                        replyToMid = yield this.managers.appMessagesIdsManager.generateMessageId(replyToMid, this.chat.isChannel ? this.peerId.toChatId() : undefined);
+                        replyToMid = await this.managers.appMessagesIdsManager.generateMessageId(replyToMid, this.chat.isChannel ? this.peerId.toChatId() : undefined);
                         try {
-                            existingMessage = yield this.managers.appMessagesManager.reloadMessage(replyToPeerId, replyToMid);
+                            existingMessage = await this.managers.appMessagesManager.reloadMessage(replyToPeerId, replyToMid);
                         }
                         catch (_k) { }
                         if (!existingMessage) {
@@ -1350,7 +1341,7 @@ export default class ChatBubbles {
                     return;
                 }
             }
-        });
+        };
         this.onScroll = (ignoreHeavyAnimation, scrollDimensions, forceDown) => {
             // return;
             var _a, _b, _c, _d, _e;
@@ -1398,17 +1389,17 @@ export default class ChatBubbles {
             // input events, so the scroll handler intentionally does NOT register activity here.
             this.scheduleReadMetricsBatch();
         };
-        this.onVideoLoad = () => __awaiter(this, void 0, void 0, function* () {
+        this.onVideoLoad = async () => {
             if (!USE_VIDEO_OBSERVER) {
                 return;
             }
-            yield getHeavyAnimationPromise();
-            yield doubleRaf();
+            await getHeavyAnimationPromise();
+            await doubleRaf();
             if (this.lastPlayingVideo) {
                 return;
             }
             this.checkIntersectingVideos();
-        });
+        };
         this.updateStickyIntersectorRootMargin = () => {
             if (!this.stickyIntersector)
                 return;
@@ -1421,7 +1412,7 @@ export default class ChatBubbles {
                 !this.container.classList.contains('search-results-active');
             this.chat.container.classList.toggle('is-go-down-visible', visible);
         };
-        this.processBatch = (...args) => __awaiter(this, void 0, void 0, function* () {
+        this.processBatch = async (...args) => {
             var _a, _b;
             let [loadQueue, m, log] = args;
             const filterQueue = (queue) => {
@@ -1460,7 +1451,7 @@ export default class ChatBubbles {
             const promises = loadQueue.reduce((acc, details) => {
                 const perf = performance.now();
                 const promises = details.promises.slice();
-                const timePromises = promises.map((promise) => __awaiter(this, void 0, void 0, function* () { return (yield promise, performance.now() - perf); }));
+                const timePromises = promises.map(async (promise) => { return (await promise, performance.now() - perf); });
                 Promise.all(timePromises).then((times) => {
                     log.groupCollapsed('media message time', performance.now() - perf, details, times);
                     times.forEach((time, idx) => {
@@ -1486,8 +1477,8 @@ export default class ChatBubbles {
             // * например, к рекламе
             promises.push(getHeavyAnimationPromise());
             log('media promises to call', promises, loadQueue, this.isHeavyAnimationInProgress);
-            yield m(Promise.all([...promises, this.setUnreadDelimiter()]).catch(noop)); // не нашёл места лучше
-            yield m(fastRafPromise()); // have to be the last
+            await m(Promise.all([...promises, this.setUnreadDelimiter()]).catch(noop)); // не нашёл места лучше
+            await m(fastRafPromise()); // have to be the last
             log('media promises end');
             loadQueue = filterQueue(loadQueue);
             const { restoreScroll, scrollSaver } = this.prepareToSaveScroll(reverse, firstMid === newFirstMid, lastMid === newLastMid);
@@ -1541,23 +1532,23 @@ export default class ChatBubbles {
                 this.lazyLoadQueue.setAllSeen();
             }).catch(noop);
             // this.setStickyDateManually();
-        });
-        this.modifyBubble = (callback) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.modifyBubble = async (callback) => {
             var _a;
             const setBatch = !this.batchingModifying;
             ((_a = this.batchingModifying) !== null && _a !== void 0 ? _a : (this.batchingModifying = [])).push(callback);
             if (setBatch) {
-                pause(0).then(() => __awaiter(this, void 0, void 0, function* () {
-                    yield getHeavyAnimationPromise();
+                pause(0).then(async () => {
+                    await getHeavyAnimationPromise();
                     const callbacks = this.batchingModifying;
                     const scrollSaver = this.createScrollSaver(false);
                     scrollSaver.save();
                     callbacks.forEach((callback) => callback());
                     scrollSaver.restore();
                     this.batchingModifying = undefined;
-                }));
+                });
             }
-        });
+        };
         this.onDatePick = (timestamp) => {
             const peerId = this.peerId;
             this.managers.appMessagesManager.requestHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), { offsetId: 0, limit: 2, addOffset: -1, offsetDate: timestamp })).then((history) => {
@@ -1630,7 +1621,7 @@ export default class ChatBubbles {
         // this.reactions = new Map();
         // * events
         // will call when sent for update pos
-        this.listenerSetter.add(rootScope)('history_update', (_a) => __awaiter(this, [_a], void 0, function* ({ storageKey, sequential, tempId, message }) {
+        this.listenerSetter.add(rootScope)('history_update', async ({ storageKey, sequential, tempId, message }) => {
             if (this.chat.messagesStorageKey !== storageKey || this.chat.type === ChatType.Scheduled) {
                 return;
             }
@@ -1645,11 +1636,11 @@ export default class ChatBubbles {
                 return;
             if (this.renderNewPromises.size) {
                 log && log.error('will await new messages render');
-                yield Promise.all(Array.from(this.renderNewPromises));
+                await Promise.all(Array.from(this.renderNewPromises));
             }
             if (this.messagesQueuePromise) {
                 log && log.error('messages render in process');
-                yield this.messagesQueuePromise;
+                await this.messagesQueuePromise;
             }
             if (this.getBubble(fullMid) !== bubble)
                 return;
@@ -1719,7 +1710,7 @@ export default class ChatBubbles {
             }
             log && log('end');
             // this.bubbleGroups.findIncorrentPositions();
-        }));
+        });
         this.listenerSetter.add(rootScope)('dialog_flush', ({ peerId }) => {
             if (this.peerId === peerId) {
                 this.deleteMessagesByIds(this.getRenderedHistory('asc'));
@@ -1841,9 +1832,9 @@ export default class ChatBubbles {
                     const documentContainer = bubble.querySelector(`.document-container[data-mid="${tempId}"]`);
                     const div = documentContainer === null || documentContainer === void 0 ? void 0 : documentContainer.querySelector(`.document`);
                     if (div && !((_d = (_c = (_b = tempMessage.media) === null || _b === void 0 ? void 0 : _b.document) === null || _c === void 0 ? void 0 : _c.thumbs) === null || _d === void 0 ? void 0 : _d.length) && ((_e = doc.thumbs) === null || _e === void 0 ? void 0 : _e.length)) {
-                        getHeavyAnimationPromise().then(() => __awaiter(this, void 0, void 0, function* () {
+                        getHeavyAnimationPromise().then(async () => {
                             const timeSpan = div.querySelector('.time');
-                            const newDiv = yield wrapDocument({
+                            const newDiv = await wrapDocument({
                                 message,
                                 middleware: bubble.middlewareHelper.get(),
                                 fontSize: this.chat.appSettings.messagesTextSize
@@ -1852,7 +1843,7 @@ export default class ChatBubbles {
                             if (timeSpan) {
                                 (newDiv.querySelector('.document') || newDiv).append(timeSpan);
                             }
-                        }));
+                        });
                     }
                     if (documentContainer) {
                         documentContainer.dataset.mid = '' + mid;
@@ -1873,12 +1864,12 @@ export default class ChatBubbles {
                 }
                 else if ((webPage === null || webPage === void 0 ? void 0 : webPage._) === 'webPage' && !bubble.querySelector('.web')) {
                     const isLast = this.getLastBubble() === bubble;
-                    onMessageEdit(message, true).then((result) => __awaiter(this, void 0, void 0, function* () {
+                    onMessageEdit(message, true).then(async (result) => {
                         if (isLast && result) {
-                            yield this.messagesQueuePromise;
+                            await this.messagesQueuePromise;
                             this.scrollToBubbleEnd(result.bubble);
                         }
-                    }));
+                    });
                 }
                 // set new mids to album items for mediaViewer
                 if (groupedId) {
@@ -1890,7 +1881,7 @@ export default class ChatBubbles {
                 }
             });
         });
-        const onMessageEdit = (message_1, ...args_1) => __awaiter(this, [message_1, ...args_1], void 0, function* (message, reverse = false) {
+        const onMessageEdit = async (message, reverse = false) => {
             var _a;
             const fullMid = makeFullMid(message);
             const bubble = this.getBubble(fullMid);
@@ -1915,7 +1906,7 @@ export default class ChatBubbles {
                 reverse,
                 bubble
             });
-        });
+        };
         this.listenerSetter.add(rootScope)('message_edit', ({ storageKey, message }) => {
             if (storageKey !== this.chat.messagesStorageKey)
                 return;
@@ -1928,14 +1919,14 @@ export default class ChatBubbles {
             }
             onMessageEdit(message);
         });
-        this.listenerSetter.add(rootScope)('message_error', (_a) => __awaiter(this, [_a], void 0, function* ({ storageKey, tempId, peerId }) {
+        this.listenerSetter.add(rootScope)('message_error', async ({ storageKey, tempId, peerId }) => {
             if (storageKey !== this.chat.messagesStorageKey)
                 return;
             const fullTempMid = makeFullMid(peerId, tempId);
             const bubble = this.getBubble(fullTempMid);
             if (!bubble)
                 return;
-            yield getHeavyAnimationPromise();
+            await getHeavyAnimationPromise();
             if (this.getBubble(fullTempMid) !== bubble)
                 return;
             bubble.classList.remove('is-outgoing');
@@ -1952,7 +1943,7 @@ export default class ChatBubbles {
             i18nElement.update({
                 key: 'PaidMessages.FailedToPayForMessage'
             });
-        }));
+        });
         this.listenerSetter.add(rootScope)('replies_short_update', (message) => {
             if (this.peerId !== message.peerId)
                 return;
@@ -2053,24 +2044,24 @@ export default class ChatBubbles {
         //   }
         // });
         if (!DO_NOT_UPDATE_MESSAGE_REACTIONS /*  && false */) {
-            this.listenerSetter.add(rootScope)('messages_reactions', (arr) => __awaiter(this, void 0, void 0, function* () {
+            this.listenerSetter.add(rootScope)('messages_reactions', async (arr) => {
                 if (this.chat.type === ChatType.Scheduled) {
                     return;
                 }
                 let scrollSaver;
-                const a = arr.map((_a) => __awaiter(this, [_a], void 0, function* ({ message, changedResults }) {
+                const a = arr.map(async ({ message, changedResults }) => {
                     if (this.peerId !== message.peerId && !GLOBAL_MIDS) {
                         return;
                     }
-                    const result = yield this.getMountedBubble(message);
+                    const result = await this.getMountedBubble(message);
                     if (!result) {
                         return;
                     }
                     // can be .document-container
                     return { bubble: findUpClassName(result.bubble, 'bubble'), message, changedResults };
-                }));
+                });
                 const waitPromise = deferredPromise();
-                (yield Promise.all(a)).filter(Boolean).forEach(({ bubble, message, changedResults }) => {
+                (await Promise.all(a)).filter(Boolean).forEach(({ bubble, message, changedResults }) => {
                     if (!scrollSaver) {
                         scrollSaver = this.createScrollSaver(false);
                         scrollSaver.save();
@@ -2116,7 +2107,7 @@ export default class ChatBubbles {
                 });
                 scrollSaver === null || scrollSaver === void 0 ? void 0 : scrollSaver.restore();
                 waitPromise.resolve();
-            }));
+            });
         }
         !DO_NOT_UPDATE_MESSAGE_REPLY && this.listenerSetter.add(rootScope)('messages_downloaded', this.updateMessageReply);
         !DO_NOT_UPDATE_MESSAGE_REPLY && this.listenerSetter.add(rootScope)('stories_downloaded', this.updateMessageReply);
@@ -2253,7 +2244,7 @@ export default class ChatBubbles {
             });
         }
         if (!IS_MOBILE && !TEST_BUBBLES_DELETION) {
-            this.listenerSetter.add(container)('dblclick', (e) => __awaiter(this, void 0, void 0, function* () {
+            this.listenerSetter.add(container)('dblclick', async (e) => {
                 if (this.chat.type === ChatType.Pinned ||
                     this.chat.type === ChatType.Logs ||
                     this.chat.selection.isSelecting ||
@@ -2290,16 +2281,16 @@ export default class ChatBubbles {
                     }
                     this.chat.input.initMessageReply(this.chat.input.getChatInputReplyToFromMessage(message));
                 }
-            }));
+            });
         }
         else if (IS_TOUCH_SUPPORTED) {
             const controller = this.createReplySwipeController(container);
             this.replySwipeHandler = handleHorizontalSwipe({
                 element: container,
-                verifyTouchTarget: (e) => __awaiter(this, void 0, void 0, function* () {
+                verifyTouchTarget: async (e) => {
                     if (this.chat.type === ChatType.Pinned ||
                         this.chat.selection.isSelecting ||
-                        !(yield this.chat.canSend())) {
+                        !(await this.chat.canSend())) {
                         return false;
                     }
                     const bubble = findUpClassName(e.target, 'bubble');
@@ -2311,7 +2302,7 @@ export default class ChatBubbles {
                     }
                     controller.prepare(bubble);
                     return true;
-                }),
+                },
                 onSwipe: (xDiff) => {
                     controller.move(xDiff);
                 },
@@ -2581,7 +2572,7 @@ export default class ChatBubbles {
     }
     constructPeerHelpers() {
         // will call when message is sent (only 1)
-        this.listenerSetter.add(rootScope)('history_append', (_a) => __awaiter(this, [_a], void 0, function* ({ storageKey, message }) {
+        this.listenerSetter.add(rootScope)('history_append', async ({ storageKey, message }) => {
             if (storageKey !== this.chat.messagesStorageKey || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Static || this.chat.type === ChatType.Logs || this.chat.type === ChatType.Pinned)
                 return;
             if (liteMode.isAvailable('chat_background')) {
@@ -2610,7 +2601,7 @@ export default class ChatBubbles {
                 this.renderNewMessage(message, true);
             }
             this.updateHasMessages();
-        }));
+        });
         this.listenerSetter.add(rootScope)('history_multiappend', (message) => {
             if (this.peerId !== message.peerId || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Static || this.chat.type === ChatType.Logs || this.chat.type === ChatType.Pinned)
                 return;
@@ -2694,21 +2685,21 @@ export default class ChatBubbles {
             }
             this.chat.input.setUnreadCount();
         });
-        const refreshInput = () => __awaiter(this, void 0, void 0, function* () {
-            const callbacks = yield Promise.all([
+        const refreshInput = async () => {
+            const callbacks = await Promise.all([
                 this.finishPeerChange(),
                 this.chat.input.finishPeerChange({ peerId: this.peerId, middleware: this.getMiddleware() })
             ]);
             callbacks.forEach((callback) => callback());
-        });
-        this.listenerSetter.add(rootScope)('user_full_update', (userId) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.listenerSetter.add(rootScope)('user_full_update', async (userId) => {
             var _a;
             const peerId = userId.toPeerId(false);
             if (peerId !== this.peerId) {
                 return;
             }
             const middleware = this.getMiddleware();
-            const { isUserBlocked, isPremiumRequired, starsAmount } = yield namedPromises({
+            const { isUserBlocked, isPremiumRequired, starsAmount } = await namedPromises({
                 isUserBlocked: this.managers.appProfileManager.isCachedUserBlocked(userId),
                 isPremiumRequired: this.chat.isPremiumRequiredToContact(),
                 starsAmount: this.managers.appUsersManager.getStarsAmount(userId)
@@ -2739,8 +2730,8 @@ export default class ChatBubbles {
             if (refreshing) {
                 refreshInput();
             }
-        }));
-        this.listenerSetter.add(rootScope)('chat_update', (chatId) => __awaiter(this, void 0, void 0, function* () {
+        });
+        this.listenerSetter.add(rootScope)('chat_update', async (chatId) => {
             const { peerId } = this;
             if (peerId !== chatId.toPeerId(true)) {
                 return;
@@ -2749,7 +2740,7 @@ export default class ChatBubbles {
             const chat = this.chat.peer;
             const hadRights = this.chatInner.classList.contains('has-rights');
             const hadPlainRights = this.chat.input.canSendPlain();
-            const [hasRights, hasPlainRights, canEmbedLinks] = yield Promise.all([
+            const [hasRights, hasPlainRights, canEmbedLinks] = await Promise.all([
                 this.chat.canSend('send_messages'),
                 this.chat.canSend('send_plain'),
                 this.chat.canSend('embed_links')
@@ -2757,7 +2748,7 @@ export default class ChatBubbles {
             if (!middleware())
                 return;
             if (hadRights !== hasRights || hadPlainRights !== hasPlainRights) {
-                yield refreshInput();
+                await refreshInput();
             }
             if (!middleware())
                 return;
@@ -2770,13 +2761,13 @@ export default class ChatBubbles {
                 this.chat.peerId = 0;
                 this.chat.appImManager.setPeer({ peerId });
             }
-        }));
-        this.listenerSetter.add(rootScope)('history_reload', (peerId) => __awaiter(this, void 0, void 0, function* () {
+        });
+        this.listenerSetter.add(rootScope)('history_reload', async (peerId) => {
             if (peerId !== this.peerId) {
                 return;
             }
             this.onHistoryReload();
-        }));
+        });
         this.listenerSetter.add(rootScope)('state_cleared', () => {
             this.onHistoryReload();
         });
@@ -2868,9 +2859,9 @@ export default class ChatBubbles {
         });
         // * pinned part end
         // * scheduled part start
-        const onUpdate = () => __awaiter(this, void 0, void 0, function* () {
-            this.chat.topbar.setTitle((yield this.managers.appMessagesManager.getScheduledMessagesStorage(this.peerId)).size);
-        });
+        const onUpdate = async () => {
+            this.chat.topbar.setTitle((await this.managers.appMessagesManager.getScheduledMessagesStorage(this.peerId)).size);
+        };
         this.listenerSetter.add(rootScope)('scheduled_new', (message) => {
             if (this.chat.type !== ChatType.Scheduled || message.peerId !== this.peerId)
                 return;
@@ -2891,52 +2882,50 @@ export default class ChatBubbles {
     get messagesQueuePromise() {
         return this.batchProcessor.queuePromise;
     }
-    onHistoryReload() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { peerId } = this;
-            const wasLikeGroup = this.chat.isLikeGroup;
-            this.chat.isLikeGroup = yield this.chat._isLikeGroup(peerId);
-            const finishPeerChange = wasLikeGroup !== this.chat.isLikeGroup && (yield this.finishPeerChange());
-            // * filter local and outgoing
-            const fullMids = this.getRenderedHistory('desc', true);
-            const mids = fullMids.map((fullMid) => splitFullMid(fullMid).mid);
-            const middleware = this.getMiddleware();
-            this.managers.appMessagesManager.reloadMessages(peerId, mids).then((messages) => {
-                if (!middleware())
-                    return;
-                const toDelete = [];
-                messages.forEach((message, idx) => {
-                    const fullMid = fullMids[idx];
-                    if (message) {
-                        const bubble = this.getBubble(peerId, message.mid);
-                        if (!bubble)
-                            return;
-                        this.safeRenderMessage({
-                            message,
-                            reverse: true,
-                            bubble
-                        });
-                    }
-                    else {
-                        toDelete.push(fullMid);
-                    }
-                });
-                finishPeerChange === null || finishPeerChange === void 0 ? void 0 : finishPeerChange();
-                if (finishPeerChange) {
-                    this.bubbleGroups.groups.forEach((group) => {
-                        if (!this.chat.isLikeGroup) {
-                            group.destroyAvatar();
-                        }
-                        else if (this.isAvatarNeeded(group.firstItem.message)) {
-                            group.createAvatar(group.firstItem.message);
-                        }
+    async onHistoryReload() {
+        const { peerId } = this;
+        const wasLikeGroup = this.chat.isLikeGroup;
+        this.chat.isLikeGroup = await this.chat._isLikeGroup(peerId);
+        const finishPeerChange = wasLikeGroup !== this.chat.isLikeGroup && (await this.finishPeerChange());
+        // * filter local and outgoing
+        const fullMids = this.getRenderedHistory('desc', true);
+        const mids = fullMids.map((fullMid) => splitFullMid(fullMid).mid);
+        const middleware = this.getMiddleware();
+        this.managers.appMessagesManager.reloadMessages(peerId, mids).then((messages) => {
+            if (!middleware())
+                return;
+            const toDelete = [];
+            messages.forEach((message, idx) => {
+                const fullMid = fullMids[idx];
+                if (message) {
+                    const bubble = this.getBubble(peerId, message.mid);
+                    if (!bubble)
+                        return;
+                    this.safeRenderMessage({
+                        message,
+                        reverse: true,
+                        bubble
                     });
                 }
-                this.deleteMessagesByIds(toDelete);
-                this.setLoaded('top', false);
-                this.setLoaded('bottom', false);
-                this.scrollable.checkForTriggers();
+                else {
+                    toDelete.push(fullMid);
+                }
             });
+            finishPeerChange === null || finishPeerChange === void 0 ? void 0 : finishPeerChange();
+            if (finishPeerChange) {
+                this.bubbleGroups.groups.forEach((group) => {
+                    if (!this.chat.isLikeGroup) {
+                        group.destroyAvatar();
+                    }
+                    else if (this.isAvatarNeeded(group.firstItem.message)) {
+                        group.createAvatar(group.firstItem.message);
+                    }
+                });
+            }
+            this.deleteMessagesByIds(toDelete);
+            this.setLoaded('top', false);
+            this.setLoaded('bottom', false);
+            this.scrollable.checkForTriggers();
         });
     }
     createScrollSaver(reverse = true) {
@@ -3183,7 +3172,7 @@ export default class ChatBubbles {
             return;
         const unreadedSeenKey = type === 'history' ? 'unreadedSeen' : 'unreadedContentSeen';
         const middleware = this.getMiddleware();
-        this[readPromiseKey] = idleController.getFocusPromise().then(() => __awaiter(this, void 0, void 0, function* () {
+        this[readPromiseKey] = idleController.getFocusPromise().then(async () => {
             // like a failed middleware, a stale unreadedChat leaves `this[readPromiseKey]` latched —
             // `cleanup()` is what resets both the promise and the sets
             if (!middleware() || this.isUnreadedChatChanged())
@@ -3239,7 +3228,7 @@ export default class ChatBubbles {
                     this.readUnreaded(type);
                 }
             });
-        }));
+        });
     }
     openEmojiPackByTarget(stickerEmojiEl) {
         this.managers.appEmojiManager.getCustomEmojiDocument(stickerEmojiEl.dataset.docId).then((doc) => {
@@ -3444,104 +3433,98 @@ export default class ChatBubbles {
             return true;
         }
     }
-    onGoDownClick() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.followStack.length) {
-                // this.onScroll(true, undefined, true);
-                this.chat.setMessageId( /* , dialog.top_message */);
-                // const dialog = this.appMessagesManager.getDialogByPeerId(this.peerId)[0];
-                // if(dialog) {
-                //   this.chat.setPeer(this.peerId/* , dialog.top_message */);
-                // } else {
-                //   this.log('will scroll down 3');
-                //   this.scroll.scrollTop = this.scroll.scrollHeight;
-                // }
-                return;
+    async onGoDownClick() {
+        if (!this.followStack.length) {
+            // this.onScroll(true, undefined, true);
+            this.chat.setMessageId( /* , dialog.top_message */);
+            // const dialog = this.appMessagesManager.getDialogByPeerId(this.peerId)[0];
+            // if(dialog) {
+            //   this.chat.setPeer(this.peerId/* , dialog.top_message */);
+            // } else {
+            //   this.log('will scroll down 3');
+            //   this.scroll.scrollTop = this.scroll.scrollHeight;
+            // }
+            return;
+        }
+        const middleware = this.getMiddleware();
+        const slice = this.followStack.slice();
+        const messages = await Promise.all(slice.map((fullMid) => this.chat.getMessage(fullMid)));
+        if (!middleware())
+            return;
+        slice.forEach((fullMid, idx) => {
+            const message = messages[idx];
+            const bubble = this.getBubble(fullMid);
+            let bad = true;
+            if (bubble) {
+                const rect = bubble.getBoundingClientRect();
+                bad = (windowSize.height / 2) > rect.top;
             }
-            const middleware = this.getMiddleware();
-            const slice = this.followStack.slice();
-            const messages = yield Promise.all(slice.map((fullMid) => this.chat.getMessage(fullMid)));
-            if (!middleware())
-                return;
-            slice.forEach((fullMid, idx) => {
-                const message = messages[idx];
-                const bubble = this.getBubble(fullMid);
-                let bad = true;
-                if (bubble) {
-                    const rect = bubble.getBoundingClientRect();
-                    bad = (windowSize.height / 2) > rect.top;
-                }
-                else if (message) {
-                    bad = false;
-                }
-                if (bad) {
-                    this.followStack.splice(this.followStack.indexOf(fullMid), 1);
-                }
-            });
-            // ! WARNING
-            this.followStack.sort((a, b) => splitFullMid(b).mid - splitFullMid(a).mid);
-            const fullMid = this.followStack.pop();
-            const { mid } = splitFullMid(fullMid);
-            this.chat.setMessageId({ lastMsgId: mid });
+            else if (message) {
+                bad = false;
+            }
+            if (bad) {
+                this.followStack.splice(this.followStack.indexOf(fullMid), 1);
+            }
         });
+        // ! WARNING
+        this.followStack.sort((a, b) => splitFullMid(b).mid - splitFullMid(a).mid);
+        const fullMid = this.followStack.pop();
+        const { mid } = splitFullMid(fullMid);
+        this.chat.setMessageId({ lastMsgId: mid });
     }
     getBubbleByPoint(verticalSide) {
         const slice = this.getViewportSlice();
         const item = slice.visible[verticalSide === 'top' ? 0 : slice.visible.length - 1];
         return item === null || item === void 0 ? void 0 : item.element;
     }
-    getGroupedBubble(peerId, groupId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const mids = yield this.managers.appMessagesManager.getMidsByGroupedId(groupId);
-            for (const mid of mids) {
-                const fullMid = makeFullMid(peerId, mid);
-                const bubble = this.getBubble(fullMid);
-                if (bubble && !this.skippedMids.has(fullMid)) {
-                    // const maxId = Math.max(...mids); // * because in scheduled album can be rendered by lowest mid during sending
-                    return {
-                        bubble,
-                        peerId,
-                        mid
-                        // message: await this.chat.getMessage(maxId) as Message.message
-                    };
-                }
+    async getGroupedBubble(peerId, groupId) {
+        const mids = await this.managers.appMessagesManager.getMidsByGroupedId(groupId);
+        for (const mid of mids) {
+            const fullMid = makeFullMid(peerId, mid);
+            const bubble = this.getBubble(fullMid);
+            if (bubble && !this.skippedMids.has(fullMid)) {
+                // const maxId = Math.max(...mids); // * because in scheduled album can be rendered by lowest mid during sending
+                return {
+                    bubble,
+                    peerId,
+                    mid
+                    // message: await this.chat.getMessage(maxId) as Message.message
+                };
             }
-        });
+        }
     }
     getBubbleGroupedItems(bubble) {
         return Array.from(bubble.querySelectorAll('.grouped-item'));
     }
-    getMountedBubble(fullMid) {
-        return __awaiter(this, void 0, void 0, function* () {
-            let message, peerId, mid;
-            if (typeof (fullMid) === 'string') {
-                const d = splitFullMid(fullMid);
-                peerId = d.peerId;
-                mid = d.mid;
-                message = this.chat.getMessageByPeer(peerId, mid);
+    async getMountedBubble(fullMid) {
+        let message, peerId, mid;
+        if (typeof (fullMid) === 'string') {
+            const d = splitFullMid(fullMid);
+            peerId = d.peerId;
+            mid = d.mid;
+            message = this.chat.getMessageByPeer(peerId, mid);
+        }
+        else {
+            message = fullMid;
+            peerId = message.peerId;
+            mid = message.mid;
+            fullMid = makeFullMid(peerId, mid);
+        }
+        if (!message) {
+            return;
+        }
+        const groupedId = message.grouped_id;
+        if (groupedId) {
+            const a = await this.getGroupedBubble(peerId, groupedId);
+            if (a) {
+                a.bubble = a.bubble.querySelector(`.document-container[data-mid="${mid}"]`) || a.bubble;
+                return a;
             }
-            else {
-                message = fullMid;
-                peerId = message.peerId;
-                mid = message.mid;
-                fullMid = makeFullMid(peerId, mid);
-            }
-            if (!message) {
-                return;
-            }
-            const groupedId = message.grouped_id;
-            if (groupedId) {
-                const a = yield this.getGroupedBubble(peerId, groupedId);
-                if (a) {
-                    a.bubble = a.bubble.querySelector(`.document-container[data-mid="${mid}"]`) || a.bubble;
-                    return a;
-                }
-            }
-            const bubble = this.getBubble(fullMid);
-            if (!bubble || this.skippedMids.has(fullMid))
-                return;
-            return { bubble, peerId, mid };
-        });
+        }
+        const bubble = this.getBubble(fullMid);
+        if (!bubble || this.skippedMids.has(fullMid))
+            return;
+        return { bubble, peerId, mid };
     }
     findNextMountedBubbleByMsgId(fullMid, prev) {
         if (this.chat.type === ChatType.Search) {
@@ -3622,16 +3605,16 @@ export default class ChatBubbles {
             return this.ephemeralHistoryPromise;
         }
         const middleware = this.getMiddleware();
-        return this.getEphemeralHistoryMessages().then((messages) => __awaiter(this, void 0, void 0, function* () {
+        return this.getEphemeralHistoryMessages().then(async (messages) => {
             messages = messages.filter((message) => this.isMessageInCurrentThread(message));
             const scrolledDown = this.scrolledDown || this.scrollable.isScrolledToEnd;
-            yield Promise.all(messages.map((message) => (this.renderNewMessage(message, scrolledDown))));
+            await Promise.all(messages.map((message) => (this.renderNewMessage(message, scrolledDown))));
             if (!middleware()) {
                 return;
             }
             this.updateHasMessages();
             this.scrollable.onScroll();
-        }));
+        });
     }
     getRenderedHistory(sort = 'desc', clearLocal, clearOutgoing = clearLocal) {
         let history = flatten(this.bubbleGroups.groups.map((group) => group.items.map((item) => this.makeFullMid(item.message))));
@@ -4042,90 +4025,88 @@ export default class ChatBubbles {
         });
         return promise;
     }
-    _renderNewMessage(message, scrolledDown) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.scrollable.loadedAll.bottom) { // seems search active or sliced
-                // this.log('renderNewMessagesByIds: seems search is active, skipping render:', mids);
-                const setPeerPromise = this.chat.setPeerPromise;
-                if (setPeerPromise) {
-                    const middleware = this.getMiddleware();
-                    setPeerPromise.then(() => {
-                        if (!middleware())
-                            return;
-                        const newMessage = this.chat.getMessageByPeer(message.peerId, message.mid);
-                        this.renderNewMessage(newMessage);
-                    });
-                }
-                return;
-            }
-            if (this.chat.threadId && getMessageThreadId(message, { isForum: this.chat.isForum }) !== this.chat.threadId) {
-                return;
-            }
-            if (this.chat.monoforumThreadId && getMessageThreadId(message) !== this.chat.monoforumThreadId)
-                return;
-            const { savedReaction } = this.chat;
-            if (savedReaction === null || savedReaction === void 0 ? void 0 : savedReaction.length) {
-                const { reactions } = message;
-                const foundReaction = (reactions === null || reactions === void 0 ? void 0 : reactions.results) && savedReaction.every((reaction) => {
-                    return reactions.results.some((reactionCount) => reactionsEqual(reactionCount.reaction, reaction));
-                });
-                if (!foundReaction) {
-                    return;
-                }
-            }
-            const fullMid = makeFullMid(message);
-            if (this.getBubble(fullMid)) {
-                return;
-            }
-            // ! should scroll even without new messages
-            /* if(!mids.length) {
-              return;
-            } */
-            if (!scrolledDown) {
-                scrolledDown = this.scrolledDown && (!this.scrollingToBubble ||
-                    this.scrollingToBubble === this.getLastBubble() ||
-                    this.scrollingToBubble === this.chatInner);
-            }
-            const middleware = this.getMiddleware();
-            if (isEphemeralMessage(message) && this.emptyPlaceholderBubble) {
-                const placeholder = this.emptyPlaceholderBubble;
-                this.emptyPlaceholderBubble = undefined;
-                this.cleanupPlaceholders(placeholder);
-            }
-            const { isPaddingNeeded, unsetPadding } = this.setTopPadding(middleware);
-            if (scrolledDown) {
-                // A forward/reply send collapses the input helper, kicking off
-                // chat.preservePaddingScroll() — a 250ms loop pinning the view to the absolute
-                // bottom every frame. That pin would follow the new bubble down instantly,
-                // leaving the animated scrollToEnd() below with nothing to animate (no reveal,
-                // most visibly when forwarding a tall message). Cancel it before the new bubble
-                // inflates scrollHeight so the reveal animation owns the scroll.
-                this.chat.cancelPreservePaddingScroll();
-            }
-            const promise = this.performHistoryResult({ history: [message] }, false);
-            if (scrolledDown) {
-                promise.then(() => {
+    async _renderNewMessage(message, scrolledDown) {
+        if (!this.scrollable.loadedAll.bottom) { // seems search active or sliced
+            // this.log('renderNewMessagesByIds: seems search is active, skipping render:', mids);
+            const setPeerPromise = this.chat.setPeerPromise;
+            if (setPeerPromise) {
+                const middleware = this.getMiddleware();
+                setPeerPromise.then(() => {
                     if (!middleware())
                         return;
-                    // this.log('renderNewMessagesByIDs: messagesQueuePromise after', this.scrollable.isScrolledDown);
-                    // this.scrollable.scrollTo(this.scrollable.scrollHeight, 'top', true, true, 5000);
-                    let bubble;
-                    if (this.chat.type === ChatType.Scheduled) {
-                        bubble = this.getBubble(fullMid);
-                    }
-                    const promise = bubble ? this.scrollToBubbleEnd(bubble) : this.scrollToEnd();
-                    if (isPaddingNeeded) {
-                        // it will be called only once even if was set multiple times (that won't happen)
-                        promise.then(unsetPadding);
-                    }
-                    // this.scrollable.scrollIntoViewNew(this.chatInner, 'end');
-                    /* setTimeout(() => {
-                      this.log('messagesQueuePromise afterafter:', this.chatInner.childElementCount, this.scrollable.scrollHeight);
-                    }, 10); */
+                    const newMessage = this.chat.getMessageByPeer(message.peerId, message.mid);
+                    this.renderNewMessage(newMessage);
                 });
             }
-            return promise;
-        });
+            return;
+        }
+        if (this.chat.threadId && getMessageThreadId(message, { isForum: this.chat.isForum }) !== this.chat.threadId) {
+            return;
+        }
+        if (this.chat.monoforumThreadId && getMessageThreadId(message) !== this.chat.monoforumThreadId)
+            return;
+        const { savedReaction } = this.chat;
+        if (savedReaction === null || savedReaction === void 0 ? void 0 : savedReaction.length) {
+            const { reactions } = message;
+            const foundReaction = (reactions === null || reactions === void 0 ? void 0 : reactions.results) && savedReaction.every((reaction) => {
+                return reactions.results.some((reactionCount) => reactionsEqual(reactionCount.reaction, reaction));
+            });
+            if (!foundReaction) {
+                return;
+            }
+        }
+        const fullMid = makeFullMid(message);
+        if (this.getBubble(fullMid)) {
+            return;
+        }
+        // ! should scroll even without new messages
+        /* if(!mids.length) {
+          return;
+        } */
+        if (!scrolledDown) {
+            scrolledDown = this.scrolledDown && (!this.scrollingToBubble ||
+                this.scrollingToBubble === this.getLastBubble() ||
+                this.scrollingToBubble === this.chatInner);
+        }
+        const middleware = this.getMiddleware();
+        if (isEphemeralMessage(message) && this.emptyPlaceholderBubble) {
+            const placeholder = this.emptyPlaceholderBubble;
+            this.emptyPlaceholderBubble = undefined;
+            this.cleanupPlaceholders(placeholder);
+        }
+        const { isPaddingNeeded, unsetPadding } = this.setTopPadding(middleware);
+        if (scrolledDown) {
+            // A forward/reply send collapses the input helper, kicking off
+            // chat.preservePaddingScroll() — a 250ms loop pinning the view to the absolute
+            // bottom every frame. That pin would follow the new bubble down instantly,
+            // leaving the animated scrollToEnd() below with nothing to animate (no reveal,
+            // most visibly when forwarding a tall message). Cancel it before the new bubble
+            // inflates scrollHeight so the reveal animation owns the scroll.
+            this.chat.cancelPreservePaddingScroll();
+        }
+        const promise = this.performHistoryResult({ history: [message] }, false);
+        if (scrolledDown) {
+            promise.then(() => {
+                if (!middleware())
+                    return;
+                // this.log('renderNewMessagesByIDs: messagesQueuePromise after', this.scrollable.isScrolledDown);
+                // this.scrollable.scrollTo(this.scrollable.scrollHeight, 'top', true, true, 5000);
+                let bubble;
+                if (this.chat.type === ChatType.Scheduled) {
+                    bubble = this.getBubble(fullMid);
+                }
+                const promise = bubble ? this.scrollToBubbleEnd(bubble) : this.scrollToEnd();
+                if (isPaddingNeeded) {
+                    // it will be called only once even if was set multiple times (that won't happen)
+                    promise.then(unsetPadding);
+                }
+                // this.scrollable.scrollIntoViewNew(this.chatInner, 'end');
+                /* setTimeout(() => {
+                  this.log('messagesQueuePromise afterafter:', this.chatInner.childElementCount, this.scrollable.scrollHeight);
+                }, 10); */
+            });
+        }
+        return promise;
     }
     getLastBubble() {
         var _a;
@@ -4217,20 +4198,18 @@ export default class ChatBubbles {
     scrollToEnd() {
         return this.scrollToBubbleEnd(this.chatInner);
     }
-    scrollToBubbleEnd(bubble) {
-        return __awaiter(this, void 0, void 0, function* () {
-            /* if(DEBUG) {
-              this.log('scrollToNewLastBubble: will scroll into view:', bubble);
-            } */
-            if (bubble) {
-                this.scrollingToBubble = bubble;
-                const middleware = this.getMiddleware();
-                yield this.scrollToBubble(bubble, 'end', undefined, undefined);
-                if (!middleware())
-                    return;
-                this.scrollingToBubble = undefined;
-            }
-        });
+    async scrollToBubbleEnd(bubble) {
+        /* if(DEBUG) {
+          this.log('scrollToNewLastBubble: will scroll into view:', bubble);
+        } */
+        if (bubble) {
+            this.scrollingToBubble = bubble;
+            const middleware = this.getMiddleware();
+            await this.scrollToBubble(bubble, 'end', undefined, undefined);
+            if (!middleware())
+                return;
+            this.scrollingToBubble = undefined;
+        }
     }
     // ! can't get it by chatInner.lastElementChild because placeholder can be the last...
     // private getLastDateGroup() {
@@ -4244,13 +4223,11 @@ export default class ChatBubbles {
     //   }
     //   return lastElem;
     // }
-    scrollToBubbleIfLast(bubble) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.getLastBubble() === bubble) {
-                // return this.scrollToBubbleEnd(bubble);
-                return this.scrollToEnd();
-            }
-        });
+    async scrollToBubbleIfLast(bubble) {
+        if (this.getLastBubble() === bubble) {
+            // return this.scrollToBubbleEnd(bubble);
+            return this.scrollToEnd();
+        }
     }
     highlightBubble(element, textHighlight) {
         const datasetKey = 'highlightTimeout';
@@ -4497,482 +4474,480 @@ export default class ChatBubbles {
             this.chat.input.startBot();
         });
     }
-    setPeer(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const { samePeer, sameSearch, peerId, stack, monoforumThreadId, forceIsFirstLoad, pollOption, highlight } = options;
-            let { lastMsgId, lastMsgPeerId, startParam } = options;
-            const tempId = ++this.setPeerTempId;
-            let lastMsgFullMid, topMessageFullMid;
-            if (!peerId) {
-                this.cleanup(true);
-                this.preloader.detach();
-                return null;
-            }
-            const perf = performance.now();
-            const log = this.log.bindPrefix('setPeer');
-            log.warn('start');
-            const middleware = () => {
-                return this.setPeerTempId === tempId;
-            };
-            const m = middlewarePromise(middleware, PEER_CHANGED_ERROR);
+    async setPeer(options) {
+        var _a;
+        const { samePeer, sameSearch, peerId, stack, monoforumThreadId, forceIsFirstLoad, pollOption, highlight } = options;
+        let { lastMsgId, lastMsgPeerId, startParam } = options;
+        const tempId = ++this.setPeerTempId;
+        let lastMsgFullMid, topMessageFullMid;
+        if (!peerId) {
+            this.cleanup(true);
+            this.preloader.detach();
+            return null;
+        }
+        const perf = performance.now();
+        const log = this.log.bindPrefix('setPeer');
+        log.warn('start');
+        const middleware = () => {
+            return this.setPeerTempId === tempId;
+        };
+        const m = middlewarePromise(middleware, PEER_CHANGED_ERROR);
+        if (!samePeer) {
+            // await pause(2000); // * test some bugs
+            await m(this.chat.onChangePeer(options, m));
+        }
+        /* if(samePeer && this.chat.setPeerPromise) {
+          return {cached: true, promise: this.chat.setPeerPromise};
+        } */
+        const chatType = this.chat.type;
+        if (chatType === ChatType.Scheduled || this.chat.isRestricted) {
+            lastMsgFullMid = EMPTY_FULL_MID;
+        }
+        else if (lastMsgId) {
+            lastMsgFullMid = makeFullMid(lastMsgPeerId !== null && lastMsgPeerId !== void 0 ? lastMsgPeerId : peerId, lastMsgId);
+        }
+        else {
+            lastMsgFullMid = EMPTY_FULL_MID;
+        }
+        const historyStorage = this.chat.getHistoryStorage();
+        if (chatType === ChatType.Pinned) {
+            topMessageFullMid = makeFullMid(peerId, await m(this.managers.appMessagesManager.getPinnedMessagesMaxId(peerId, this.chat.threadId)));
+        }
+        else if (historyStorage.searchHistory) {
+            topMessageFullMid = (_a = historyStorage.searchHistory.first[0]) !== null && _a !== void 0 ? _a : EMPTY_FULL_MID;
+        }
+        else if (chatType !== ChatType.Static && this.chat.type !== ChatType.Logs) {
+            topMessageFullMid = historyStorage.maxId ? makeFullMid(peerId, historyStorage.maxId) : EMPTY_FULL_MID;
+        }
+        else {
+            topMessageFullMid = EMPTY_FULL_MID;
+        }
+        const isTarget = lastMsgFullMid !== EMPTY_FULL_MID;
+        // * this one will fix topMessage for null message in history (e.g. channel comments with only 1 comment and it is a topMessage)
+        /* if(chatType !== 'pinned' && topMessage && !historyStorage.history.slice.includes(topMessage)) {
+          topMessage = 0;
+        } */
+        if (stack) {
+            this.chat.appImManager.clickIfSponsoredMessage(stack.message);
+        }
+        let followingUnread;
+        let readMaxId = 0, savedPosition, overrideAdditionMsgId;
+        if (!isTarget) {
             if (!samePeer) {
-                // await pause(2000); // * test some bugs
-                yield m(this.chat.onChangePeer(options, m));
+                savedPosition = this.chat.appImManager.getChatSavedPosition(this.chat);
             }
-            /* if(samePeer && this.chat.setPeerPromise) {
-              return {cached: true, promise: this.chat.setPeerPromise};
-            } */
-            const chatType = this.chat.type;
-            if (chatType === ChatType.Scheduled || this.chat.isRestricted) {
-                lastMsgFullMid = EMPTY_FULL_MID;
+            // `savedPosition` may carry only a pinned hint (no `mids`/`top`) when
+            // the user left the chat scrolled to the bottom. Treat such entries
+            // as "no scroll restore" — only the topbar plate consumes the hint.
+            if (savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) {
             }
-            else if (lastMsgId) {
-                lastMsgFullMid = makeFullMid(lastMsgPeerId !== null && lastMsgPeerId !== void 0 ? lastMsgPeerId : peerId, lastMsgId);
+            else if (this.chat.type === ChatType.Search) {
+                lastMsgFullMid = topMessageFullMid;
             }
-            else {
-                lastMsgFullMid = EMPTY_FULL_MID;
-            }
-            const historyStorage = this.chat.getHistoryStorage();
-            if (chatType === ChatType.Pinned) {
-                topMessageFullMid = makeFullMid(peerId, yield m(this.managers.appMessagesManager.getPinnedMessagesMaxId(peerId, this.chat.threadId)));
-            }
-            else if (historyStorage.searchHistory) {
-                topMessageFullMid = (_a = historyStorage.searchHistory.first[0]) !== null && _a !== void 0 ? _a : EMPTY_FULL_MID;
-            }
-            else if (chatType !== ChatType.Static && this.chat.type !== ChatType.Logs) {
-                topMessageFullMid = historyStorage.maxId ? makeFullMid(peerId, historyStorage.maxId) : EMPTY_FULL_MID;
-            }
-            else {
-                topMessageFullMid = EMPTY_FULL_MID;
-            }
-            const isTarget = lastMsgFullMid !== EMPTY_FULL_MID;
-            // * this one will fix topMessage for null message in history (e.g. channel comments with only 1 comment and it is a topMessage)
-            /* if(chatType !== 'pinned' && topMessage && !historyStorage.history.slice.includes(topMessage)) {
-              topMessage = 0;
-            } */
-            if (stack) {
-                this.chat.appImManager.clickIfSponsoredMessage(stack.message);
-            }
-            let followingUnread;
-            let readMaxId = 0, savedPosition, overrideAdditionMsgId;
-            if (!isTarget) {
-                if (!samePeer) {
-                    savedPosition = this.chat.appImManager.getChatSavedPosition(this.chat);
+            else if (topMessageFullMid !== EMPTY_FULL_MID) {
+                let dialog;
+                if (!options.savedReaction) {
+                    [readMaxId, dialog] = await m(Promise.all([
+                        this.managers.appMessagesManager.getReadMaxIdIfUnread(peerId, this.chat.threadId),
+                        this.chat.getDialogOrTopic()
+                    ]));
                 }
-                // `savedPosition` may carry only a pinned hint (no `mids`/`top`) when
-                // the user left the chat scrolled to the bottom. Treat such entries
-                // as "no scroll restore" — only the topbar plate consumes the hint.
-                if (savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) {
+                if ( /* dialog.unread_count */readMaxId &&
+                    (!samePeer || (sameSearch && !this.shouldJumpToEndInsteadOfUnread(readMaxId))) &&
+                    (!dialog || (!isSavedDialog(dialog) && dialog.unread_count !== 1))) {
+                    const foundSlice = historyStorage.history.findSliceOffset(readMaxId);
+                    if (foundSlice && foundSlice.slice.isEnd(SliceEnd.Bottom)) {
+                        overrideAdditionMsgId = foundSlice.slice[foundSlice.offset - 25] || foundSlice.slice[0] || readMaxId;
+                    }
+                    followingUnread = !isTarget;
+                    lastMsgFullMid = makeFullMid(peerId, readMaxId);
                 }
-                else if (this.chat.type === ChatType.Search) {
+                else {
                     lastMsgFullMid = topMessageFullMid;
                 }
-                else if (topMessageFullMid !== EMPTY_FULL_MID) {
-                    let dialog;
-                    if (!options.savedReaction) {
-                        [readMaxId, dialog] = yield m(Promise.all([
-                            this.managers.appMessagesManager.getReadMaxIdIfUnread(peerId, this.chat.threadId),
-                            this.chat.getDialogOrTopic()
-                        ]));
+            }
+        }
+        const isGoingToBottomEnd = lastMsgFullMid === topMessageFullMid || (lastMsgFullMid === EMPTY_FULL_MID && !followingUnread);
+        const isJump = lastMsgFullMid !== topMessageFullMid /*  && overrideAdditionMsgId === undefined */;
+        if (isGoingToBottomEnd && lastMsgFullMid !== EMPTY_FULL_MID) {
+            const message = this.chat.getMessage(lastMsgFullMid);
+            if (!message) {
+                this.log('fix going to bottom end without existing message', lastMsgFullMid);
+                lastMsgFullMid = EMPTY_FULL_MID;
+            }
+        }
+        if (startParam === undefined && (await m(this.chat.isStartButtonNeeded()))) {
+            startParam = BOT_START_PARAM;
+        }
+        if (samePeer && sameSearch) {
+            if (stack && lastMsgFullMid !== EMPTY_FULL_MID && stack.peerId === peerId) {
+                this.followStack.push(makeFullMid(stack.peerId, stack.mid));
+            }
+            const mounted = await m(this.getMountedBubble(lastMsgFullMid));
+            let bubble = mounted === null || mounted === void 0 ? void 0 : mounted.bubble;
+            if (!bubble && this.skippedMids.has(lastMsgFullMid)) {
+                bubble = this.findNextMountedBubbleByMsgId(lastMsgFullMid, false) || this.findNextMountedBubbleByMsgId(lastMsgFullMid, true);
+            }
+            // * `lastMsgFullMid` is the read cursor here, but we have to land on the delimiter after it
+            if (followingUnread) {
+                bubble = this.getFirstUnreadBubble(readMaxId) || bubble;
+            }
+            if (bubble) {
+                if (followingUnread) {
+                    this.scrollToBubble(bubble, 'start');
+                    this.chat.dispatchEvent('setPeer', lastMsgId, false);
+                }
+                else if (isTarget) {
+                    // * the highlight waits for the scroll to settle (iOS does the same) — otherwise it
+                    // * plays while the message is still travelling
+                    this.scrollToBubble(bubble, 'center', undefined, undefined, highlight).then(() => {
+                        if (!middleware())
+                            return;
+                        this.highlightBubble(bubble, highlight);
+                        this.highlightBubblePollAnswer(bubble, lastMsgFullMid, pollOption);
+                    });
+                    this.chat.dispatchEvent('setPeer', lastMsgId, false);
+                }
+                else if (topMessageFullMid !== EMPTY_FULL_MID && !isJump) {
+                    // log('will scroll down', this.scroll.scrollTop, this.scroll.scrollHeight);
+                    // scrollable.setScrollTopSilently(scrollable.scrollHeight);
+                    this.scrollToEnd();
+                    this.chat.dispatchEvent('setPeer', lastMsgId, true);
+                }
+                if (startParam !== undefined) {
+                    this.chat.input.setStartParam(startParam);
+                    this.tryToForceStartParam(middleware);
+                }
+                if (options.mediaTimestamp) {
+                    getHeavyAnimationPromise().then(() => {
+                        this.playMediaWithTimestampAndMid({
+                            lastMsgFullMid,
+                            middleware,
+                            mediaTimestamp: options.mediaTimestamp
+                        });
+                    });
+                }
+                // * set draft if already in this peer
+                if (options.text) {
+                    this.managers.appDraftsManager.setDraft(this.peerId, this.chat.threadId, options.text);
+                }
+                return null;
+            }
+        }
+        else {
+            if (this.peerId) { // * set new queue id if new peer (setting not from 0)
+                this.lazyLoadQueue.queueId = ++queueId;
+                this.managers.apiFileManager.setQueueId(this.chat.bubbles.lazyLoadQueue.queueId);
+            }
+            this.followStack.length = 0;
+            this.passEntities = {
+                messageEntityBotCommand: (await m(this.managers.appPeersManager.isAnyGroup(peerId))) || this.chat.isBot
+            };
+        }
+        if (DEBUG) {
+            log('setPeer peerId:', peerId, historyStorage, lastMsgFullMid, topMessageFullMid);
+        }
+        // add last message, bc in getHistory will load < max_id
+        const additionalMid = isJump || [ChatType.Search, ChatType.Scheduled].includes(chatType) || this.chat.isRestricted ? undefined : overrideAdditionMsgId !== null && overrideAdditionMsgId !== void 0 ? overrideAdditionMsgId : splitFullMid(topMessageFullMid).mid;
+        const additionalFullMid = additionalMid ? makeFullMid(peerId, additionalMid) : undefined;
+        let maxBubbleFullMid = EMPTY_FULL_MID;
+        if (samePeer) {
+            const el = this.getBubbleByPoint('bottom'); // ! this may not work if being called when chat is hidden
+            // this.chat.log('[PM]: setCorrectIndex: get last element perf:', performance.now() - perf, el);
+            if (el) {
+                maxBubbleFullMid = getBubbleFullMid(el);
+            }
+            if (!maxBubbleFullMid) {
+                const rendered = this.getRenderedHistory('desc', true);
+                maxBubbleFullMid = rendered[0] || EMPTY_FULL_MID;
+            }
+            if (forceIsFirstLoad)
+                this.isFirstLoad = true;
+        }
+        else {
+            this.isFirstLoad = true;
+            this.destroyResizeObserver();
+        }
+        const oldChatInner = this.chatInner;
+        const oldPlaceholderBubble = this.emptyPlaceholderBubble;
+        this.cleanup();
+        const chatInner = this.chatInner = document.createElement('div');
+        if (samePeer) {
+            chatInner.className = oldChatInner.className;
+            chatInner.classList.remove('disable-hover', 'is-scrolling');
+        }
+        else {
+            chatInner.classList.add('bubbles-inner');
+        }
+        this.lazyLoadQueue.lock();
+        const canScroll = samePeer && sameSearch;
+        // const haveToScrollToBubble = (topMessage && (isJump || samePeer)) || isTarget;
+        const haveToScrollToBubble = canScroll || (topMessageFullMid !== EMPTY_FULL_MID && isJump) || isTarget;
+        const fromUp = maxBubbleFullMid !== EMPTY_FULL_MID && (lastMsgFullMid === EMPTY_FULL_MID /*  || lastMsgId < 0 */ || (await (async () => {
+            const historyStorage = this.chat.getHistoryStorage();
+            const slicedArray = historyStorage.searchHistory || historyStorage.history;
+            if (slicedArray === historyStorage.searchHistory) {
+                const lastIndex = slicedArray.first.indexOf(lastMsgFullMid);
+                const maxIndex = slicedArray.first.indexOf(maxBubbleFullMid);
+                return lastIndex < maxIndex;
+            }
+            else {
+                return splitFullMid(maxBubbleFullMid).mid < splitFullMid(lastMsgFullMid).mid;
+            }
+        })()));
+        const scrollFromDown = !fromUp && canScroll;
+        const scrollFromUp = !scrollFromDown && fromUp && canScroll /*  && (samePeer || forwardingUnread) */;
+        this.willScrollOnLoad = scrollFromDown || scrollFromUp;
+        this.setPeerOptions = {
+            lastMsgFullMid,
+            topMessageFullMid,
+            savedPosition
+        };
+        if (this.chat.isBroadcast && this.chat.type === ChatType.Chat /*  && false */) {
+            this.loadSponsoredMessages();
+        }
+        if (!samePeer) {
+            this.ranks = undefined;
+            this.processRanks = undefined;
+            this.canShowRanks = false;
+            let canShowRanks = this.chat.isMegagroup, chatId = this.peerId.toChatId();
+            if (this.chat.type === ChatType.Saved && !this.chat.threadId.isUser()) {
+                const chat = apiManagerProxy.getChat(chatId = this.chat.threadId.toChatId());
+                canShowRanks = (chat === null || chat === void 0 ? void 0 : chat._) === 'channel';
+            }
+            if (canShowRanks) {
+                this.canShowRanks = true;
+                const processRanks = this.processRanks = new Set();
+                const promise = this.managers.acknowledged.appProfileManager.getParticipants({
+                    id: chatId,
+                    filter: { _: 'channelParticipantsAdmins' },
+                    limit: 100
+                });
+                const ackedResult = await m(promise);
+                const setRanksPromise = ackedResult.result.then((channelParticipants) => {
+                    if (this.processRanks !== processRanks) {
+                        return;
                     }
-                    if ( /* dialog.unread_count */readMaxId &&
-                        (!samePeer || (sameSearch && !this.shouldJumpToEndInsteadOfUnread(readMaxId))) &&
-                        (!dialog || (!isSavedDialog(dialog) && dialog.unread_count !== 1))) {
-                        const foundSlice = historyStorage.history.findSliceOffset(readMaxId);
-                        if (foundSlice && foundSlice.slice.isEnd(SliceEnd.Bottom)) {
-                            overrideAdditionMsgId = foundSlice.slice[foundSlice.offset - 25] || foundSlice.slice[0] || readMaxId;
+                    const participants = channelParticipants.participants;
+                    this.ranks = new Map();
+                    participants.forEach((participant) => {
+                        const rank = getParticipantRank(participant);
+                        this.ranks.set(participant.user_id.toPeerId(), rank);
+                    });
+                    getHeavyAnimationPromise().then(() => {
+                        if (this.processRanks !== processRanks) {
+                            return;
                         }
-                        followingUnread = !isTarget;
-                        lastMsgFullMid = makeFullMid(peerId, readMaxId);
+                        processRanks.forEach((callback) => callback());
+                        this.processRanks = undefined;
+                    });
+                }, (err) => {
+                    if (err.type !== 'CHAT_ADMIN_REQUIRED') {
+                        this.log.error('ranks error', err);
                     }
-                    else {
-                        lastMsgFullMid = topMessageFullMid;
+                    this.ranks = new Map();
+                });
+                if (ackedResult.cached) {
+                    await m(setRanksPromise);
+                }
+            }
+        }
+        let result;
+        if (!(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids)) {
+            result = await m(this.getHistory1(!isJump && !additionalFullMid && lastMsgFullMid === topMessageFullMid ? EMPTY_FULL_MID : lastMsgFullMid, true, isJump, additionalFullMid));
+        }
+        else {
+            result = {
+                promise: getHeavyAnimationPromise().then(() => {
+                    return this.performHistoryResult({ history: savedPosition.mids }, true, true);
+                }),
+                cached: true,
+                waitPromise: Promise.resolve()
+            };
+        }
+        this.setPeerCached = result.cached;
+        log.warn('got history'); // warning
+        const { promise, cached } = result;
+        const finishPeerChangeOptions = {
+            peerId,
+            isTarget,
+            isJump,
+            lastMsgId,
+            startParam,
+            middleware,
+            text: options.text,
+            entities: options.entities
+        };
+        if (!cached && !samePeer) {
+            await m(this.chat.finishPeerChange(finishPeerChangeOptions));
+            // Flip the staging-slot wallpaper that `finishPeerChange` prepared, in the same sync
+            // block as clearing the old bubbles. Otherwise the bg DOM swap (running inside the
+            // Solid effect's `await built.readyPromise`) can paint a frame ahead of the cleared
+            // bubbles, briefly showing the new wallpaper behind the old chat's messages.
+            this.chat.revealPreparedBackground();
+            this.scrollable.replaceChildren(this.paddingTop, this.paddingBottom);
+            this.preloader.attach(this.container);
+        }
+        animationIntersector.lockGroup(this.chat.animationGroup);
+        const setPeerPromise = m(promise).then(async () => {
+            var _a, _b;
+            log.warn('promise fulfilled');
+            const mountedByLastMsgId = haveToScrollToBubble ? await m(lastMsgFullMid !== EMPTY_FULL_MID ? this.getMountedBubble(lastMsgFullMid) : { bubble: this.getLastBubble() }) : undefined;
+            if (cached && !samePeer) {
+                log.warn('finishing peer change');
+                await m(this.chat.finishPeerChange(finishPeerChangeOptions)); // * костыль
+                log.warn('finished peer change');
+            }
+            this.preloader.detach();
+            if (this.resolveLadderAnimation) {
+                this.resolveLadderAnimation();
+                this.resolveLadderAnimation = undefined;
+            }
+            this.setPeerCached = undefined;
+            const scrollable = this.scrollable;
+            scrollable.lastScrollDirection = 0;
+            scrollable.lastScrollPosition = 0;
+            // Flip the staged wallpaper sync with bubbles mount — see the matching call in the
+            // not-cached branch above.
+            this.chat.revealPreparedBackground();
+            scrollable.replaceChildren(this.paddingTop, chatInner, this.paddingBottom);
+            if (oldPlaceholderBubble) {
+                this.cleanupPlaceholders(oldPlaceholderBubble);
+            }
+            (_a = this.attachPlaceholderOnRender) === null || _a === void 0 ? void 0 : _a.call(this);
+            if (!isTarget && this.chat.isPinnedMessagesNeeded()) {
+                (_b = this.chat.topbar.pinnedMessage) === null || _b === void 0 ? void 0 : _b.setCorrectIndex(0);
+            }
+            this.container.classList.toggle('has-groups', !!Object.keys(this.dateMessages).length);
+            log.warn('mounted chat', this.chatInner === chatInner, this.chatInner.parentElement, performance.now() - perf);
+            animationIntersector.unlockGroup(this.chat.animationGroup);
+            animationIntersector.checkAnimations(false, this.chat.animationGroup /* , true */);
+            // fastRaf(() => {
+            this.lazyLoadQueue.unlock();
+            // });
+            const afterSetPromise = Promise.all([
+                setPeerPromise,
+                getHeavyAnimationPromise()
+            ]);
+            // if(dialog && lastMsgID && lastMsgID !== topMessage && (this.bubbles[lastMsgID] || this.firstUnreadBubble)) {
+            if (savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) {
+                scrollable.setScrollPositionSilently(savedPosition.top);
+            }
+            else if (haveToScrollToBubble) {
+                let unsetPadding;
+                if (scrollFromDown) {
+                    scrollable.setScrollPositionSilently(99999);
+                }
+                else if (scrollFromUp) {
+                    const set = this.setTopPadding();
+                    if (set.isPaddingNeeded) {
+                        unsetPadding = set.unsetPadding;
                     }
+                    scrollable.setScrollPositionSilently(0);
                 }
-            }
-            const isGoingToBottomEnd = lastMsgFullMid === topMessageFullMid || (lastMsgFullMid === EMPTY_FULL_MID && !followingUnread);
-            const isJump = lastMsgFullMid !== topMessageFullMid /*  && overrideAdditionMsgId === undefined */;
-            if (isGoingToBottomEnd && lastMsgFullMid !== EMPTY_FULL_MID) {
-                const message = this.chat.getMessage(lastMsgFullMid);
-                if (!message) {
-                    this.log('fix going to bottom end without existing message', lastMsgFullMid);
-                    lastMsgFullMid = EMPTY_FULL_MID;
-                }
-            }
-            if (startParam === undefined && (yield m(this.chat.isStartButtonNeeded()))) {
-                startParam = BOT_START_PARAM;
-            }
-            if (samePeer && sameSearch) {
-                if (stack && lastMsgFullMid !== EMPTY_FULL_MID && stack.peerId === peerId) {
-                    this.followStack.push(makeFullMid(stack.peerId, stack.mid));
-                }
-                const mounted = yield m(this.getMountedBubble(lastMsgFullMid));
-                let bubble = mounted === null || mounted === void 0 ? void 0 : mounted.bubble;
-                if (!bubble && this.skippedMids.has(lastMsgFullMid)) {
+                // const mountedByLastMsgId = lastMsgId ? this.getMountedBubble(lastMsgId) : {bubble: this.getLastBubble()};
+                let bubble = (followingUnread && this.firstUnreadBubble) || (mountedByLastMsgId === null || mountedByLastMsgId === void 0 ? void 0 : mountedByLastMsgId.bubble);
+                const foundTarget = !!(bubble === null || bubble === void 0 ? void 0 : bubble.parentElement);
+                if (!foundTarget) {
                     bubble = this.findNextMountedBubbleByMsgId(lastMsgFullMid, false) || this.findNextMountedBubbleByMsgId(lastMsgFullMid, true);
                 }
-                // * `lastMsgFullMid` is the read cursor here, but we have to land on the delimiter after it
-                if (followingUnread) {
-                    bubble = this.getFirstUnreadBubble(readMaxId) || bubble;
-                }
+                let promise;
+                // ! sometimes there can be no bubble
                 if (bubble) {
-                    if (followingUnread) {
-                        this.scrollToBubble(bubble, 'start');
-                        this.chat.dispatchEvent('setPeer', lastMsgId, false);
+                    const lastBubble = this.getLastBubble();
+                    const position = followingUnread ? 'start' : (!isJump && !isTarget && lastBubble === bubble ? 'end' : 'center');
+                    const willHighlight = !followingUnread && isTarget && foundTarget;
+                    if (position === 'end' && lastBubble === bubble && samePeer) {
+                        promise = this.scrollToEnd();
                     }
-                    else if (isTarget) {
-                        // * the highlight waits for the scroll to settle (iOS does the same) — otherwise it
-                        // * plays while the message is still travelling
-                        this.scrollToBubble(bubble, 'center', undefined, undefined, highlight).then(() => {
+                    else {
+                        promise = this.scrollToBubble(bubble, position, !samePeer ? FocusDirection.Static : undefined, undefined, willHighlight ? highlight : undefined);
+                    }
+                    if (willHighlight) {
+                        // * after the scroll settles, see the same-peer branch above
+                        promise.then(() => {
                             if (!middleware())
                                 return;
                             this.highlightBubble(bubble, highlight);
                             this.highlightBubblePollAnswer(bubble, lastMsgFullMid, pollOption);
                         });
-                        this.chat.dispatchEvent('setPeer', lastMsgId, false);
                     }
-                    else if (topMessageFullMid !== EMPTY_FULL_MID && !isJump) {
-                        // log('will scroll down', this.scroll.scrollTop, this.scroll.scrollHeight);
-                        // scrollable.setScrollTopSilently(scrollable.scrollHeight);
-                        this.scrollToEnd();
-                        this.chat.dispatchEvent('setPeer', lastMsgId, true);
-                    }
-                    if (startParam !== undefined) {
-                        this.chat.input.setStartParam(startParam);
-                        this.tryToForceStartParam(middleware);
-                    }
-                    if (options.mediaTimestamp) {
-                        getHeavyAnimationPromise().then(() => {
-                            this.playMediaWithTimestampAndMid({
-                                lastMsgFullMid,
-                                middleware,
-                                mediaTimestamp: options.mediaTimestamp
-                            });
-                        });
-                    }
-                    // * set draft if already in this peer
-                    if (options.text) {
-                        this.managers.appDraftsManager.setDraft(this.peerId, this.chat.threadId, options.text);
-                    }
-                    return null;
                 }
-            }
-            else {
-                if (this.peerId) { // * set new queue id if new peer (setting not from 0)
-                    this.lazyLoadQueue.queueId = ++queueId;
-                    this.managers.apiFileManager.setQueueId(this.chat.bubbles.lazyLoadQueue.queueId);
-                }
-                this.followStack.length = 0;
-                this.passEntities = {
-                    messageEntityBotCommand: (yield m(this.managers.appPeersManager.isAnyGroup(peerId))) || this.chat.isBot
-                };
-            }
-            if (DEBUG) {
-                log('setPeer peerId:', peerId, historyStorage, lastMsgFullMid, topMessageFullMid);
-            }
-            // add last message, bc in getHistory will load < max_id
-            const additionalMid = isJump || [ChatType.Search, ChatType.Scheduled].includes(chatType) || this.chat.isRestricted ? undefined : overrideAdditionMsgId !== null && overrideAdditionMsgId !== void 0 ? overrideAdditionMsgId : splitFullMid(topMessageFullMid).mid;
-            const additionalFullMid = additionalMid ? makeFullMid(peerId, additionalMid) : undefined;
-            let maxBubbleFullMid = EMPTY_FULL_MID;
-            if (samePeer) {
-                const el = this.getBubbleByPoint('bottom'); // ! this may not work if being called when chat is hidden
-                // this.chat.log('[PM]: setCorrectIndex: get last element perf:', performance.now() - perf, el);
-                if (el) {
-                    maxBubbleFullMid = getBubbleFullMid(el);
-                }
-                if (!maxBubbleFullMid) {
-                    const rendered = this.getRenderedHistory('desc', true);
-                    maxBubbleFullMid = rendered[0] || EMPTY_FULL_MID;
-                }
-                if (forceIsFirstLoad)
-                    this.isFirstLoad = true;
-            }
-            else {
-                this.isFirstLoad = true;
-                this.destroyResizeObserver();
-            }
-            const oldChatInner = this.chatInner;
-            const oldPlaceholderBubble = this.emptyPlaceholderBubble;
-            this.cleanup();
-            const chatInner = this.chatInner = document.createElement('div');
-            if (samePeer) {
-                chatInner.className = oldChatInner.className;
-                chatInner.classList.remove('disable-hover', 'is-scrolling');
-            }
-            else {
-                chatInner.classList.add('bubbles-inner');
-            }
-            this.lazyLoadQueue.lock();
-            const canScroll = samePeer && sameSearch;
-            // const haveToScrollToBubble = (topMessage && (isJump || samePeer)) || isTarget;
-            const haveToScrollToBubble = canScroll || (topMessageFullMid !== EMPTY_FULL_MID && isJump) || isTarget;
-            const fromUp = maxBubbleFullMid !== EMPTY_FULL_MID && (lastMsgFullMid === EMPTY_FULL_MID /*  || lastMsgId < 0 */ || (yield (() => __awaiter(this, void 0, void 0, function* () {
-                const historyStorage = this.chat.getHistoryStorage();
-                const slicedArray = historyStorage.searchHistory || historyStorage.history;
-                if (slicedArray === historyStorage.searchHistory) {
-                    const lastIndex = slicedArray.first.indexOf(lastMsgFullMid);
-                    const maxIndex = slicedArray.first.indexOf(maxBubbleFullMid);
-                    return lastIndex < maxIndex;
-                }
-                else {
-                    return splitFullMid(maxBubbleFullMid).mid < splitFullMid(lastMsgFullMid).mid;
-                }
-            }))()));
-            const scrollFromDown = !fromUp && canScroll;
-            const scrollFromUp = !scrollFromDown && fromUp && canScroll /*  && (samePeer || forwardingUnread) */;
-            this.willScrollOnLoad = scrollFromDown || scrollFromUp;
-            this.setPeerOptions = {
-                lastMsgFullMid,
-                topMessageFullMid,
-                savedPosition
-            };
-            if (this.chat.isBroadcast && this.chat.type === ChatType.Chat /*  && false */) {
-                this.loadSponsoredMessages();
-            }
-            if (!samePeer) {
-                this.ranks = undefined;
-                this.processRanks = undefined;
-                this.canShowRanks = false;
-                let canShowRanks = this.chat.isMegagroup, chatId = this.peerId.toChatId();
-                if (this.chat.type === ChatType.Saved && !this.chat.threadId.isUser()) {
-                    const chat = apiManagerProxy.getChat(chatId = this.chat.threadId.toChatId());
-                    canShowRanks = (chat === null || chat === void 0 ? void 0 : chat._) === 'channel';
-                }
-                if (canShowRanks) {
-                    this.canShowRanks = true;
-                    const processRanks = this.processRanks = new Set();
-                    const promise = this.managers.acknowledged.appProfileManager.getParticipants({
-                        id: chatId,
-                        filter: { _: 'channelParticipantsAdmins' },
-                        limit: 100
+                if (isTarget && !foundTarget) {
+                    afterSetPromise.then(() => {
+                        toastNew({ langPackKey: 'MessageNotFound' });
                     });
-                    const ackedResult = yield m(promise);
-                    const setRanksPromise = ackedResult.result.then((channelParticipants) => {
-                        if (this.processRanks !== processRanks) {
-                            return;
-                        }
-                        const participants = channelParticipants.participants;
-                        this.ranks = new Map();
-                        participants.forEach((participant) => {
-                            const rank = getParticipantRank(participant);
-                            this.ranks.set(participant.user_id.toPeerId(), rank);
-                        });
-                        getHeavyAnimationPromise().then(() => {
-                            if (this.processRanks !== processRanks) {
-                                return;
-                            }
-                            processRanks.forEach((callback) => callback());
-                            this.processRanks = undefined;
-                        });
-                    }, (err) => {
-                        if (err.type !== 'CHAT_ADMIN_REQUIRED') {
-                            this.log.error('ranks error', err);
-                        }
-                        this.ranks = new Map();
-                    });
-                    if (ackedResult.cached) {
-                        yield m(setRanksPromise);
-                    }
                 }
-            }
-            let result;
-            if (!(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids)) {
-                result = yield m(this.getHistory1(!isJump && !additionalFullMid && lastMsgFullMid === topMessageFullMid ? EMPTY_FULL_MID : lastMsgFullMid, true, isJump, additionalFullMid));
+                if (unsetPadding) {
+                    (promise || Promise.resolve()).then(() => {
+                        unsetPadding();
+                    });
+                }
             }
             else {
-                result = {
-                    promise: getHeavyAnimationPromise().then(() => {
-                        return this.performHistoryResult({ history: savedPosition.mids }, true, true);
-                    }),
-                    cached: true,
-                    waitPromise: Promise.resolve()
-                };
+                scrollable.setScrollPositionSilently(99999);
             }
-            this.setPeerCached = result.cached;
-            log.warn('got history'); // warning
-            const { promise, cached } = result;
-            const finishPeerChangeOptions = {
-                peerId,
-                isTarget,
-                isJump,
-                lastMsgId,
-                startParam,
-                middleware,
-                text: options.text,
-                entities: options.entities
-            };
-            if (!cached && !samePeer) {
-                yield m(this.chat.finishPeerChange(finishPeerChangeOptions));
-                // Flip the staging-slot wallpaper that `finishPeerChange` prepared, in the same sync
-                // block as clearing the old bubbles. Otherwise the bg DOM swap (running inside the
-                // Solid effect's `await built.readyPromise`) can paint a frame ahead of the cleared
-                // bubbles, briefly showing the new wallpaper behind the old chat's messages.
-                this.chat.revealPreparedBackground();
-                this.scrollable.replaceChildren(this.paddingTop, this.paddingBottom);
-                this.preloader.attach(this.container);
-            }
-            animationIntersector.lockGroup(this.chat.animationGroup);
-            const setPeerPromise = m(promise).then(() => __awaiter(this, void 0, void 0, function* () {
-                var _a, _b;
-                log.warn('promise fulfilled');
-                const mountedByLastMsgId = haveToScrollToBubble ? yield m(lastMsgFullMid !== EMPTY_FULL_MID ? this.getMountedBubble(lastMsgFullMid) : { bubble: this.getLastBubble() }) : undefined;
-                if (cached && !samePeer) {
-                    log.warn('finishing peer change');
-                    yield m(this.chat.finishPeerChange(finishPeerChangeOptions)); // * костыль
-                    log.warn('finished peer change');
-                }
-                this.preloader.detach();
-                if (this.resolveLadderAnimation) {
-                    this.resolveLadderAnimation();
-                    this.resolveLadderAnimation = undefined;
-                }
-                this.setPeerCached = undefined;
-                const scrollable = this.scrollable;
-                scrollable.lastScrollDirection = 0;
-                scrollable.lastScrollPosition = 0;
-                // Flip the staged wallpaper sync with bubbles mount — see the matching call in the
-                // not-cached branch above.
-                this.chat.revealPreparedBackground();
-                scrollable.replaceChildren(this.paddingTop, chatInner, this.paddingBottom);
-                if (oldPlaceholderBubble) {
-                    this.cleanupPlaceholders(oldPlaceholderBubble);
-                }
-                (_a = this.attachPlaceholderOnRender) === null || _a === void 0 ? void 0 : _a.call(this);
-                if (!isTarget && this.chat.isPinnedMessagesNeeded()) {
-                    (_b = this.chat.topbar.pinnedMessage) === null || _b === void 0 ? void 0 : _b.setCorrectIndex(0);
-                }
-                this.container.classList.toggle('has-groups', !!Object.keys(this.dateMessages).length);
-                log.warn('mounted chat', this.chatInner === chatInner, this.chatInner.parentElement, performance.now() - perf);
-                animationIntersector.unlockGroup(this.chat.animationGroup);
-                animationIntersector.checkAnimations(false, this.chat.animationGroup /* , true */);
-                // fastRaf(() => {
-                this.lazyLoadQueue.unlock();
-                // });
-                const afterSetPromise = Promise.all([
-                    setPeerPromise,
-                    getHeavyAnimationPromise()
-                ]);
-                // if(dialog && lastMsgID && lastMsgID !== topMessage && (this.bubbles[lastMsgID] || this.firstUnreadBubble)) {
-                if (savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) {
-                    scrollable.setScrollPositionSilently(savedPosition.top);
-                }
-                else if (haveToScrollToBubble) {
-                    let unsetPadding;
-                    if (scrollFromDown) {
-                        scrollable.setScrollPositionSilently(99999);
-                    }
-                    else if (scrollFromUp) {
-                        const set = this.setTopPadding();
-                        if (set.isPaddingNeeded) {
-                            unsetPadding = set.unsetPadding;
-                        }
-                        scrollable.setScrollPositionSilently(0);
-                    }
-                    // const mountedByLastMsgId = lastMsgId ? this.getMountedBubble(lastMsgId) : {bubble: this.getLastBubble()};
-                    let bubble = (followingUnread && this.firstUnreadBubble) || (mountedByLastMsgId === null || mountedByLastMsgId === void 0 ? void 0 : mountedByLastMsgId.bubble);
-                    const foundTarget = !!(bubble === null || bubble === void 0 ? void 0 : bubble.parentElement);
-                    if (!foundTarget) {
-                        bubble = this.findNextMountedBubbleByMsgId(lastMsgFullMid, false) || this.findNextMountedBubbleByMsgId(lastMsgFullMid, true);
-                    }
-                    let promise;
-                    // ! sometimes there can be no bubble
-                    if (bubble) {
-                        const lastBubble = this.getLastBubble();
-                        const position = followingUnread ? 'start' : (!isJump && !isTarget && lastBubble === bubble ? 'end' : 'center');
-                        const willHighlight = !followingUnread && isTarget && foundTarget;
-                        if (position === 'end' && lastBubble === bubble && samePeer) {
-                            promise = this.scrollToEnd();
-                        }
-                        else {
-                            promise = this.scrollToBubble(bubble, position, !samePeer ? FocusDirection.Static : undefined, undefined, willHighlight ? highlight : undefined);
-                        }
-                        if (willHighlight) {
-                            // * after the scroll settles, see the same-peer branch above
-                            promise.then(() => {
-                                if (!middleware())
-                                    return;
-                                this.highlightBubble(bubble, highlight);
-                                this.highlightBubblePollAnswer(bubble, lastMsgFullMid, pollOption);
-                            });
-                        }
-                    }
-                    if (isTarget && !foundTarget) {
-                        afterSetPromise.then(() => {
-                            toastNew({ langPackKey: 'MessageNotFound' });
-                        });
-                    }
-                    if (unsetPadding) {
-                        (promise || Promise.resolve()).then(() => {
-                            unsetPadding();
-                        });
-                    }
-                }
-                else {
-                    scrollable.setScrollPositionSilently(99999);
-                }
-                scrollable.updateThumb(scrollable.lastScrollPosition);
-                // if(!cached) {
-                this.onRenderScrollSet();
-                // }
-                this.onScroll();
-                void this.loadEphemeralHistory();
-                afterSetPromise.then(() => {
-                    if (!middleware()) {
-                        return;
-                    }
-                    // scrollable.checkForTriggers();
-                    scrollable.onScroll(); // * have to refresh scroll position, not just check with previous position
-                    if (options.mediaTimestamp !== undefined) {
-                        // ! :(
-                        const p = cached && !samePeer && liteMode.isAvailable('animations') && this.chat.appImManager.chats.length > 1 ?
-                            pause(400) :
-                            Promise.resolve();
-                        p.then(() => {
-                            return this.playMediaWithTimestampAndMid({
-                                lastMsgFullMid,
-                                middleware,
-                                mediaTimestamp: options.mediaTimestamp
-                            });
-                        });
-                    }
-                    this.tryToForceStartParam(middleware);
-                    // if(cached) {
-                    // this.onRenderScrollSet();
-                    // }
-                });
-                this.chat.dispatchEvent('setPeer', lastMsgId, !isJump);
-                Promise.all([
-                    this.setFetchReactionsInterval(afterSetPromise),
-                    this.setFetchHistoryInterval({
-                        afterSetPromise,
-                        samePeer,
-                        savedPosition
-                    })
-                ]).then(() => {
-                    log('scrolledAllDown:', scrollable.loadedAll.bottom);
-                    if (scrollable.loadedAll.bottom && topMessageFullMid !== EMPTY_FULL_MID && !this.unreaded.size) {
-                        this.onScrolledAllDown();
-                    }
-                });
-                if (chatType === ChatType.Chat && !this.chat.isForumTopic) {
-                    const dialog = yield m(monoforumThreadId ?
-                        this.managers.monoforumDialogsStorage.getDialogByParent(peerId, monoforumThreadId) :
-                        this.managers.appMessagesManager.getDialogOnly(peerId));
-                    if (dialog === null || dialog === void 0 ? void 0 : dialog.pFlags.unread_mark) {
-                        this.managers.appMessagesManager.markDialogUnread({ peerId, monoforumThreadId: this.chat.monoforumThreadId, read: true });
-                    }
-                }
-                // this.chatInner.classList.remove('disable-hover', 'is-scrolling'); // warning, performance!
-            })).catch((err) => {
-                log.error('setPeer promise error:', err);
+            scrollable.updateThumb(scrollable.lastScrollPosition);
+            // if(!cached) {
+            this.onRenderScrollSet();
+            // }
+            this.onScroll();
+            void this.loadEphemeralHistory();
+            afterSetPromise.then(() => {
                 if (!middleware()) {
-                    this.preloader.detach();
+                    return;
                 }
-                throw err;
+                // scrollable.checkForTriggers();
+                scrollable.onScroll(); // * have to refresh scroll position, not just check with previous position
+                if (options.mediaTimestamp !== undefined) {
+                    // ! :(
+                    const p = cached && !samePeer && liteMode.isAvailable('animations') && this.chat.appImManager.chats.length > 1 ?
+                        pause(400) :
+                        Promise.resolve();
+                    p.then(() => {
+                        return this.playMediaWithTimestampAndMid({
+                            lastMsgFullMid,
+                            middleware,
+                            mediaTimestamp: options.mediaTimestamp
+                        });
+                    });
+                }
+                this.tryToForceStartParam(middleware);
+                // if(cached) {
+                // this.onRenderScrollSet();
+                // }
             });
-            return { cached, promise: setPeerPromise };
+            this.chat.dispatchEvent('setPeer', lastMsgId, !isJump);
+            Promise.all([
+                this.setFetchReactionsInterval(afterSetPromise),
+                this.setFetchHistoryInterval({
+                    afterSetPromise,
+                    samePeer,
+                    savedPosition
+                })
+            ]).then(() => {
+                log('scrolledAllDown:', scrollable.loadedAll.bottom);
+                if (scrollable.loadedAll.bottom && topMessageFullMid !== EMPTY_FULL_MID && !this.unreaded.size) {
+                    this.onScrolledAllDown();
+                }
+            });
+            if (chatType === ChatType.Chat && !this.chat.isForumTopic) {
+                const dialog = await m(monoforumThreadId ?
+                    this.managers.monoforumDialogsStorage.getDialogByParent(peerId, monoforumThreadId) :
+                    this.managers.appMessagesManager.getDialogOnly(peerId));
+                if (dialog === null || dialog === void 0 ? void 0 : dialog.pFlags.unread_mark) {
+                    this.managers.appMessagesManager.markDialogUnread({ peerId, monoforumThreadId: this.chat.monoforumThreadId, read: true });
+                }
+            }
+            // this.chatInner.classList.remove('disable-hover', 'is-scrolling'); // warning, performance!
+        }).catch((err) => {
+            log.error('setPeer promise error:', err);
+            if (!middleware()) {
+                this.preloader.detach();
+            }
+            throw err;
         });
+        return { cached, promise: setPeerPromise };
     }
     playMediaWithTimestampAndMid({ middleware, lastMsgFullMid, mediaTimestamp }) {
         this.getMountedBubble(lastMsgFullMid).then((mounted) => {
@@ -5015,103 +4990,96 @@ export default class ChatBubbles {
             }
         }
     }
-    setFetchReactionsInterval(afterSetPromise) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const middleware = this.getMiddleware();
-            const needReactionsInterval = this.chat.isChannel;
-            if (needReactionsInterval) {
-                const fetchReactions = () => {
-                    if (!middleware())
-                        return;
-                    const rendered = this.getRenderedHistory(undefined, true);
-                    const map = new Map();
-                    for (const fullMid of rendered) {
-                        let message = this.chat.getMessage(fullMid);
-                        if (!message)
-                            continue;
-                        if (message._ === 'message') {
-                            message = apiManagerProxy.getGroupsFirstMessage(message);
-                        }
-                        const { peerId, mid } = message;
-                        let mids = map.get(peerId);
-                        if (!mids) {
-                            map.set(peerId, mids = new Set());
-                        }
-                        mids.add(mid);
+    async setFetchReactionsInterval(afterSetPromise) {
+        const middleware = this.getMiddleware();
+        const needReactionsInterval = this.chat.isChannel;
+        if (needReactionsInterval) {
+            const fetchReactions = () => {
+                if (!middleware())
+                    return;
+                const rendered = this.getRenderedHistory(undefined, true);
+                const map = new Map();
+                for (const fullMid of rendered) {
+                    let message = this.chat.getMessage(fullMid);
+                    if (!message)
+                        continue;
+                    if (message._ === 'message') {
+                        message = apiManagerProxy.getGroupsFirstMessage(message);
                     }
-                    const promises = [...map.entries()].map(([peerId, mids]) => {
-                        return this.managers.appReactionsManager.getMessagesReactions(peerId, [...mids]);
-                    });
-                    const promise = Promise.all(promises);
-                    promise.then(() => {
-                        setTimeout(fetchReactions, 10e3);
-                    });
-                };
-                Promise.all([afterSetPromise, getHeavyAnimationPromise(), pause(500)]).then(() => {
-                    fetchReactions();
+                    const { peerId, mid } = message;
+                    let mids = map.get(peerId);
+                    if (!mids) {
+                        map.set(peerId, mids = new Set());
+                    }
+                    mids.add(mid);
+                }
+                const promises = [...map.entries()].map(([peerId, mids]) => {
+                    return this.managers.appReactionsManager.getMessagesReactions(peerId, [...mids]);
                 });
-            }
-        });
-    }
-    setFetchHistoryInterval(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ 
-        // lastMsgId,
-        // topMessage,
-        afterSetPromise, savedPosition, samePeer }) {
-            const peerId = this.peerId;
-            if (peerId.isUser()) {
-                return;
-            }
-            const middleware = this.getMiddleware();
-            const needFetchInterval = yield this.managers.appMessagesManager.isFetchIntervalNeeded(peerId);
-            const needFetchNew = !!(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) || needFetchInterval;
-            if (!needFetchNew) {
-                return;
-            }
-            yield afterSetPromise;
-            if (!middleware()) {
-                return;
-            }
-            const chatId = peerId.toChatId();
-            middleware.onClean(() => {
-                this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(chatId);
+                const promise = Promise.all(promises);
+                promise.then(() => {
+                    setTimeout(fetchReactions, 10e3);
+                });
+            };
+            Promise.all([afterSetPromise, getHeavyAnimationPromise(), pause(500)]).then(() => {
+                fetchReactions();
             });
-            this.managers.apiUpdatesManager.subscribeToChannelUpdates(chatId);
-            // return;
-            // this.setLoaded('bottom', false);
-            // this.scrollable.checkForTriggers();
-            // if(!needFetchInterval) {
-            //   return;
-            // }
-            // const f = () => {
-            //   this.fetchNewPromise = new Promise<void>(async(resolve) => {
-            //     if(!middleware() || !(await this.managers.appMessagesManager.isFetchIntervalNeeded(peerId))) {
-            //       resolve();
-            //       return;
-            //     }
-            //     this.managers.appMessagesManager.getNewHistory(peerId, this.chat.threadId).then((result) => {
-            //       if(!middleware() || !result) {
-            //         resolve();
-            //         return;
-            //       }
-            //       const {isBottomEnd} = result;
-            //       if(this.scrollable.loadedAll.bottom && this.scrollable.loadedAll.bottom !== isBottomEnd) {
-            //         this.setLoaded('bottom', isBottomEnd);
-            //         this.onScroll();
-            //       }
-            //       setTimeout(f, 30e3);
-            //       resolve();
-            //     });
-            //   }).finally(() => {
-            //     this.fetchNewPromise = undefined;
-            //   });
-            // };
-            // if(samePeer) {
-            //   setTimeout(f, 30e3);
-            // } else {
-            //   f();
-            // }
+        }
+    }
+    async setFetchHistoryInterval(_a) {
+        const peerId = this.peerId;
+        if (peerId.isUser()) {
+            return;
+        }
+        const middleware = this.getMiddleware();
+        const needFetchInterval = await this.managers.appMessagesManager.isFetchIntervalNeeded(peerId);
+        const needFetchNew = !!(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) || needFetchInterval;
+        if (!needFetchNew) {
+            return;
+        }
+        await afterSetPromise;
+        if (!middleware()) {
+            return;
+        }
+        const chatId = peerId.toChatId();
+        middleware.onClean(() => {
+            this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(chatId);
         });
+        this.managers.apiUpdatesManager.subscribeToChannelUpdates(chatId);
+        // return;
+        // this.setLoaded('bottom', false);
+        // this.scrollable.checkForTriggers();
+        // if(!needFetchInterval) {
+        //   return;
+        // }
+        // const f = () => {
+        //   this.fetchNewPromise = new Promise<void>(async(resolve) => {
+        //     if(!middleware() || !(await this.managers.appMessagesManager.isFetchIntervalNeeded(peerId))) {
+        //       resolve();
+        //       return;
+        //     }
+        //     this.managers.appMessagesManager.getNewHistory(peerId, this.chat.threadId).then((result) => {
+        //       if(!middleware() || !result) {
+        //         resolve();
+        //         return;
+        //       }
+        //       const {isBottomEnd} = result;
+        //       if(this.scrollable.loadedAll.bottom && this.scrollable.loadedAll.bottom !== isBottomEnd) {
+        //         this.setLoaded('bottom', isBottomEnd);
+        //         this.onScroll();
+        //       }
+        //       setTimeout(f, 30e3);
+        //       resolve();
+        //     });
+        //   }).finally(() => {
+        //     this.fetchNewPromise = undefined;
+        //   });
+        // };
+        // if(samePeer) {
+        //   setTimeout(f, 30e3);
+        // } else {
+        //   f();
+        // }
     }
     onScrolledAllDown() {
         if (this.chat.isPreview)
@@ -5128,41 +5096,39 @@ export default class ChatBubbles {
             });
         }
     }
-    finishPeerChange() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { canWrite, hasMessages } = yield namedPromises({
-                canWrite: this.chat.canSend(),
-                hasMessages: this.chat.hasMessages()
-            });
-            const middleware = this.getMiddleware();
-            const { isBroadcast, isLikeGroup, peerId, isTemporaryThread, noInput } = this.chat;
-            return () => {
-                this.chatInner.classList.toggle('has-rights', canWrite);
-                this.container.classList.toggle('is-chat-input-hidden', !canWrite && !this.chat.appConfig.freeze_since_date);
-                const tmpThreadCls = 'is-temporary-thread';
-                if (!isTemporaryThread && this.container.classList.contains(tmpThreadCls)) {
-                    setTimeout(() => {
-                        if (!middleware())
-                            return;
-                        this.container.classList.remove(tmpThreadCls);
-                    }, 200); // leave some time for the message to appear
-                }
-                if (isTemporaryThread) {
-                    this.container.classList.add(tmpThreadCls);
-                }
-                [this.chatInner, this.remover].forEach((element) => {
-                    element.classList.toggle('is-chat', isLikeGroup);
-                    element.classList.toggle('no-messages', !hasMessages);
-                    element.classList.toggle('with-message-avatars', isVerificationBot(peerId));
-                    element.classList.toggle('is-broadcast', isBroadcast);
-                });
-                this.restoreUgramDeletedMessages();
-                this.createResizeObserver();
-                // Baseline the container width now (the chat is laid out) so the very first window resize
-                // already detects the width change and re-pins scroll, instead of just setting the baseline.
-                this.reflowWasWidth = this.scrollable.container.offsetWidth || this.reflowWasWidth;
-            };
+    async finishPeerChange() {
+        const { canWrite, hasMessages } = await namedPromises({
+            canWrite: this.chat.canSend(),
+            hasMessages: this.chat.hasMessages()
         });
+        const middleware = this.getMiddleware();
+        const { isBroadcast, isLikeGroup, peerId, isTemporaryThread, noInput } = this.chat;
+        return () => {
+            this.chatInner.classList.toggle('has-rights', canWrite);
+            this.container.classList.toggle('is-chat-input-hidden', !canWrite && !this.chat.appConfig.freeze_since_date);
+            const tmpThreadCls = 'is-temporary-thread';
+            if (!isTemporaryThread && this.container.classList.contains(tmpThreadCls)) {
+                setTimeout(() => {
+                    if (!middleware())
+                        return;
+                    this.container.classList.remove(tmpThreadCls);
+                }, 200); // leave some time for the message to appear
+            }
+            if (isTemporaryThread) {
+                this.container.classList.add(tmpThreadCls);
+            }
+            [this.chatInner, this.remover].forEach((element) => {
+                element.classList.toggle('is-chat', isLikeGroup);
+                element.classList.toggle('no-messages', !hasMessages);
+                element.classList.toggle('with-message-avatars', isVerificationBot(peerId));
+                element.classList.toggle('is-broadcast', isBroadcast);
+            });
+            this.restoreUgramDeletedMessages();
+            this.createResizeObserver();
+            // Baseline the container width now (the chat is laid out) so the very first window resize
+            // already detects the width change and re-pins scroll, instead of just setting the baseline.
+            this.reflowWasWidth = this.scrollable.container.offsetWidth || this.reflowWasWidth;
+        };
     }
     restoreUgramDeletedMessages() {
         var _a;
@@ -5237,26 +5203,24 @@ export default class ChatBubbles {
     getMiddleware(additionalCallback) {
         return this.middlewareHelper.get(additionalCallback);
     }
-    wrapMediaSpoiler(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ media, promise, middleware, attachmentDiv, sensitive }) {
-            yield promise;
-            if (!middleware()) {
-                return;
-            }
-            const { width, height } = attachmentDiv.getBoundingClientRect();
-            const container = yield wrapMediaSpoiler({
-                media,
-                width: Math.round(width),
-                height: Math.round(height),
-                middleware,
-                sensitive,
-                animationGroup: this.chat.animationGroup
-            });
-            if (!middleware()) {
-                return;
-            }
-            attachmentDiv.append(container);
+    async wrapMediaSpoiler(_a) {
+        await promise;
+        if (!middleware()) {
+            return;
+        }
+        const { width, height } = attachmentDiv.getBoundingClientRect();
+        const container = await wrapMediaSpoiler({
+            media,
+            width: Math.round(width),
+            height: Math.round(height),
+            middleware,
+            sensitive,
+            animationGroup: this.chat.animationGroup
         });
+        if (!middleware()) {
+            return;
+        }
+        attachmentDiv.append(container);
     }
     wrapSticker(context, options) {
         var _a, _b;
@@ -5340,38 +5304,36 @@ export default class ChatBubbles {
      * sticker sets, large/small photos, Instant View, and future additions) stays
      * identical to a webpage in a chat bubble.
      */
-    renderWebPagePreview(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ message, media, middleware }) {
-            const middlewareHelper = getMiddleware();
-            const previewMiddleware = middlewareHelper.get();
-            middleware.onDestroy(() => middlewareHelper.destroy());
-            const bubble = document.createElement('div');
-            bubble.middlewareHelper = middlewareHelper;
-            bubble.dataset.mid = '' + message.mid;
-            bubble.dataset.peerId = '' + message.peerId;
-            bubble.dataset.timestamp = '' + message.date;
-            const url = media.webpage._ === 'webPage' ? media.webpage.url : '';
-            const urlEntity = {
-                _: 'messageEntityUrl',
-                offset: 0,
-                length: url.length
-            };
-            const previewMessage = Object.assign(Object.assign({}, message), { pFlags: {
-                    out: message.pFlags.out,
-                    is_outgoing: message.pFlags.is_outgoing
-                }, message: url, entities: [urlEntity], media, grouped_id: undefined, reply_markup: undefined, reply_to: undefined, replies: undefined, reactions: undefined, fwd_from: undefined, fwdFromId: undefined, via_bot_id: undefined, viaBotId: undefined, post_author: undefined, factcheck: undefined, suggested_post: undefined, rich_message: undefined, sponsoredMessage: undefined, totalEntities: [urlEntity] });
-            yield this.renderMessage({
-                message: previewMessage,
-                bubble,
-                middleware: previewMiddleware,
-                previewOnly: true
-            });
-            if (!middleware() || !previewMiddleware())
-                return;
-            const box = bubble.querySelector('.webpage');
-            box === null || box === void 0 ? void 0 : box.remove();
-            return box;
+    async renderWebPagePreview(_a) {
+        const middlewareHelper = getMiddleware();
+        const previewMiddleware = middlewareHelper.get();
+        middleware.onDestroy(() => middlewareHelper.destroy());
+        const bubble = document.createElement('div');
+        bubble.middlewareHelper = middlewareHelper;
+        bubble.dataset.mid = '' + message.mid;
+        bubble.dataset.peerId = '' + message.peerId;
+        bubble.dataset.timestamp = '' + message.date;
+        const url = media.webpage._ === 'webPage' ? media.webpage.url : '';
+        const urlEntity = {
+            _: 'messageEntityUrl',
+            offset: 0,
+            length: url.length
+        };
+        const previewMessage = Object.assign(Object.assign({}, message), { pFlags: {
+                out: message.pFlags.out,
+                is_outgoing: message.pFlags.is_outgoing
+            }, message: url, entities: [urlEntity], media, grouped_id: undefined, reply_markup: undefined, reply_to: undefined, replies: undefined, reactions: undefined, fwd_from: undefined, fwdFromId: undefined, via_bot_id: undefined, viaBotId: undefined, post_author: undefined, factcheck: undefined, suggested_post: undefined, rich_message: undefined, sponsoredMessage: undefined, totalEntities: [urlEntity] });
+        await this.renderMessage({
+            message: previewMessage,
+            bubble,
+            middleware: previewMiddleware,
+            previewOnly: true
         });
+        if (!middleware() || !previewMiddleware())
+            return;
+        const box = bubble.querySelector('.webpage');
+        box === null || box === void 0 ? void 0 : box.remove();
+        return box;
     }
     /** Dispatch the same webpage action used by the chat's delegated listener. */
     dispatchWebPageClick(webPageContainer, event) {
@@ -5391,85 +5353,83 @@ export default class ChatBubbles {
         webPageCallback === null || webPageCallback === void 0 ? void 0 : webPageCallback(event);
         return true;
     }
-    safeRenderMessage(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ message, reverse, bubble, updatePosition = true, processResult, canAnimateLadder }) {
-            var _b;
-            const fullMid = this.makeFullMid(message);
-            if (!message || this.renderingMessages.has(fullMid) || (this.getBubble(fullMid) && !bubble)) {
-                return;
-            }
-            const middlewareHelper = getMiddleware();
-            const middleware = middlewareHelper.get();
-            const realMiddleware = this.getMiddleware();
-            if (this.chat.isBotforum && this.chat.threadId && (message === null || message === void 0 ? void 0 : message._) === 'messageService' && ((_b = message === null || message === void 0 ? void 0 : message.action) === null || _b === void 0 ? void 0 : _b._) === 'messageActionTopicEdit' && this.placeholderTopicIconContainer)
-                (() => __awaiter(this, void 0, void 0, function* () {
-                    const topic = yield this.managers.dialogsStorage.getForumTopic(this.peerId, this.chat.threadId);
-                    if (!realMiddleware())
-                        return;
-                    this.placeholderTopicIconContainer.replaceChildren(yield wrapTopicIcon({ topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE }));
-                }))();
-            realMiddleware.onClean(() => {
-                (this.chat.destroyPromise || this.chat.setPeerPromise || Promise.resolve()).then(() => {
-                    middlewareHelper.destroy();
-                });
-            });
-            let result;
-            try {
-                this.renderingMessages.add(fullMid);
-                // const groupedId = (message as Message.message).grouped_id;
-                const newBubble = document.createElement('div');
-                newBubble.middlewareHelper = middlewareHelper;
-                newBubble.dataset.mid = '' + (isMessage(message) ? message.mid : message.id);
-                newBubble.dataset.peerId = '' + (isMessage(message) ? message.peerId : this.chat.peerId);
-                newBubble.dataset.timestamp = '' + message.date;
-                // const bubbleNew: Bubble = this.bubblesNew[message.mid] ??= {
-                //   bubble: newBubble,
-                //   mids: new Set(),
-                //   groupedId
-                // };
-                // bubbleNew.mids.add(message.mid);
-                if (bubble) {
-                    bubble.middlewareHelper.destroy();
-                    this.skippedMids.delete(fullMid);
-                    this.bubblesToEject.add(bubble);
-                    this.bubblesToReplace.delete(bubble);
-                    this.bubblesToReplace.set(newBubble, bubble);
-                    this.bubbleGroups.changeBubbleByBubble(bubble, newBubble);
-                }
-                bubble = this.bubbles[fullMid] = newBubble;
-                let originalPromise;
-                if (isMessage(message)) {
-                    originalPromise = this.renderMessage({ message, reverse, bubble, middleware });
-                }
-                else {
-                    originalPromise = this.renderLog({ log: message, bubble, reverse, middleware })
-                        .then(ret => {
-                        ret.message = message;
-                        return ret;
-                    });
-                }
-                if (processResult) {
-                    originalPromise = processResult(originalPromise, bubble);
-                }
-                const promise = originalPromise.then((r) => (r && realMiddleware() ? Object.assign(Object.assign({}, r), { updatePosition, canAnimateLadder }) : undefined));
-                this.renderMessagesQueue(promise.catch(() => undefined));
-                result = yield promise;
-                if (!realMiddleware()) {
+    async safeRenderMessage(_a) {
+        var _b;
+        const fullMid = this.makeFullMid(message);
+        if (!message || this.renderingMessages.has(fullMid) || (this.getBubble(fullMid) && !bubble)) {
+            return;
+        }
+        const middlewareHelper = getMiddleware();
+        const middleware = middlewareHelper.get();
+        const realMiddleware = this.getMiddleware();
+        if (this.chat.isBotforum && this.chat.threadId && (message === null || message === void 0 ? void 0 : message._) === 'messageService' && ((_b = message === null || message === void 0 ? void 0 : message.action) === null || _b === void 0 ? void 0 : _b._) === 'messageActionTopicEdit' && this.placeholderTopicIconContainer)
+            (async () => {
+                const topic = await this.managers.dialogsStorage.getForumTopic(this.peerId, this.chat.threadId);
+                if (!realMiddleware())
                     return;
-                }
-                if (!result) {
-                    this.skippedMids.add(fullMid);
-                }
+                this.placeholderTopicIconContainer.replaceChildren(await wrapTopicIcon({ topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE }));
+            })();
+        realMiddleware.onClean(() => {
+            (this.chat.destroyPromise || this.chat.setPeerPromise || Promise.resolve()).then(() => {
+                middlewareHelper.destroy();
+            });
+        });
+        let result;
+        try {
+            this.renderingMessages.add(fullMid);
+            // const groupedId = (message as Message.message).grouped_id;
+            const newBubble = document.createElement('div');
+            newBubble.middlewareHelper = middlewareHelper;
+            newBubble.dataset.mid = '' + (isMessage(message) ? message.mid : message.id);
+            newBubble.dataset.peerId = '' + (isMessage(message) ? message.peerId : this.chat.peerId);
+            newBubble.dataset.timestamp = '' + message.date;
+            // const bubbleNew: Bubble = this.bubblesNew[message.mid] ??= {
+            //   bubble: newBubble,
+            //   mids: new Set(),
+            //   groupedId
+            // };
+            // bubbleNew.mids.add(message.mid);
+            if (bubble) {
+                bubble.middlewareHelper.destroy();
+                this.skippedMids.delete(fullMid);
+                this.bubblesToEject.add(bubble);
+                this.bubblesToReplace.delete(bubble);
+                this.bubblesToReplace.set(newBubble, bubble);
+                this.bubbleGroups.changeBubbleByBubble(bubble, newBubble);
             }
-            catch (err) {
-                this.log.error('renderMessage error:', err);
+            bubble = this.bubbles[fullMid] = newBubble;
+            let originalPromise;
+            if (isMessage(message)) {
+                originalPromise = this.renderMessage({ message, reverse, bubble, middleware });
             }
+            else {
+                originalPromise = this.renderLog({ log: message, bubble, reverse, middleware })
+                    .then(ret => {
+                    ret.message = message;
+                    return ret;
+                });
+            }
+            if (processResult) {
+                originalPromise = processResult(originalPromise, bubble);
+            }
+            const promise = originalPromise.then((r) => (r && realMiddleware() ? Object.assign(Object.assign({}, r), { updatePosition, canAnimateLadder }) : undefined));
+            this.renderMessagesQueue(promise.catch(() => undefined));
+            result = await promise;
             if (!realMiddleware()) {
                 return;
             }
-            this.renderingMessages.delete(fullMid);
-            return result;
-        });
+            if (!result) {
+                this.skippedMids.add(fullMid);
+            }
+        }
+        catch (err) {
+            this.log.error('renderMessage error:', err);
+        }
+        if (!realMiddleware()) {
+            return;
+        }
+        this.renderingMessages.delete(fullMid);
+        return result;
     }
     setBubbleSendingStatus(bubble, status, first) {
         !first && bubble.classList.remove('is-sending', 'is-error', 'is-sent', 'is-read');
@@ -5549,1233 +5509,2155 @@ export default class ChatBubbles {
             return;
         this.observer.reobserve(bubble);
     }
-    renderLog(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ log, reverse = false, bubble, middleware }) {
-            const promises = [];
-            const entry = yield this.resolveAdminLog({
-                log,
-                middleware,
-                promises
-            });
-            if (!entry)
-                return;
-            this.logsByBubble.set(bubble, log);
-            if (entry.type === 'service') {
-                bubble.className = 'bubble service';
-                const s = document.createElement('div');
-                s.classList.add('service-msg');
-                const contentWrapper = document.createElement('div');
-                contentWrapper.classList.add('bubble-content-wrapper');
-                const bubbleContainer = document.createElement('div');
-                bubbleContainer.classList.add('bubble-content');
-                bubbleContainer.append(s);
-                contentWrapper.append(bubbleContainer);
-                bubble.append(contentWrapper);
-                entry.renderContent(s);
-            }
-            else if (entry.type === 'default') {
-                const serviceContent = document.createElement('div');
-                entry.renderServiceContent(serviceContent);
-                const { message, originalMessage } = yield namedPromises({
-                    message: rootScope.managers.appMessagesManager.saveLogsMessage(this.peerId, entry.message),
-                    originalMessage: rootScope.managers.appMessagesManager.saveLogsMessage(this.peerId, entry.originalMessage)
-                });
-                const existing = this.logsBubbleByMid.get(message.mid);
-                if (existing && existing.priorityDate < log.date || !existing) {
-                    this.logsBubbleByMid.set(message.mid, { element: bubble, priorityDate: Date.now() });
-                    middleware.onDestroy(() => {
-                        if (this.logsBubbleByMid.get(message.mid).element === bubble) {
-                            this.logsBubbleByMid.delete(message.mid);
-                        }
-                    });
-                }
-                return this.renderMessage({
-                    message,
-                    originalMessage,
-                    colorOriginalMessagePeerId: entry.colorPeerId,
-                    fakeServiceContent: serviceContent,
-                    reverse,
-                    bubble,
-                    additionalPromises: promises,
-                    logId: log.id,
-                    middleware
-                });
-            }
-            else if (entry.type === 'regular') {
-                const isOut = log.user_id.toPeerId() === rootScope.myId;
-                bubble.classList.add('bubble', isOut ? 'is-out' : 'is-in', ...entry.bubbleClass.split(' '));
-                entry.renderContent(bubble);
-            }
-            if (import.meta.hot) {
-                const callback = () => {
-                    this.safeRenderMessage({
-                        bubble,
-                        message: log,
-                        reverse
-                    });
-                };
-                rerenderLogBubblesCallbacks.push(callback);
-                middleware.onDestroy(() => {
-                    rerenderLogBubblesCallbacks = rerenderLogBubblesCallbacks.filter(cb => cb !== callback);
-                });
-            }
-            return {
-                bubble,
-                message: log,
-                reverse,
-                promises
-            };
+    async renderLog(_a) {
+        const promises = [];
+        const entry = await this.resolveAdminLog({
+            log,
+            middleware,
+            promises
         });
+        if (!entry)
+            return;
+        this.logsByBubble.set(bubble, log);
+        if (entry.type === 'service') {
+            bubble.className = 'bubble service';
+            const s = document.createElement('div');
+            s.classList.add('service-msg');
+            const contentWrapper = document.createElement('div');
+            contentWrapper.classList.add('bubble-content-wrapper');
+            const bubbleContainer = document.createElement('div');
+            bubbleContainer.classList.add('bubble-content');
+            bubbleContainer.append(s);
+            contentWrapper.append(bubbleContainer);
+            bubble.append(contentWrapper);
+            entry.renderContent(s);
+        }
+        else if (entry.type === 'default') {
+            const serviceContent = document.createElement('div');
+            entry.renderServiceContent(serviceContent);
+            const { message, originalMessage } = await namedPromises({
+                message: rootScope.managers.appMessagesManager.saveLogsMessage(this.peerId, entry.message),
+                originalMessage: rootScope.managers.appMessagesManager.saveLogsMessage(this.peerId, entry.originalMessage)
+            });
+            const existing = this.logsBubbleByMid.get(message.mid);
+            if (existing && existing.priorityDate < log.date || !existing) {
+                this.logsBubbleByMid.set(message.mid, { element: bubble, priorityDate: Date.now() });
+                middleware.onDestroy(() => {
+                    if (this.logsBubbleByMid.get(message.mid).element === bubble) {
+                        this.logsBubbleByMid.delete(message.mid);
+                    }
+                });
+            }
+            return this.renderMessage({
+                message,
+                originalMessage,
+                colorOriginalMessagePeerId: entry.colorPeerId,
+                fakeServiceContent: serviceContent,
+                reverse,
+                bubble,
+                additionalPromises: promises,
+                logId: log.id,
+                middleware
+            });
+        }
+        else if (entry.type === 'regular') {
+            const isOut = log.user_id.toPeerId() === rootScope.myId;
+            bubble.classList.add('bubble', isOut ? 'is-out' : 'is-in', ...entry.bubbleClass.split(' '));
+            entry.renderContent(bubble);
+        }
+        if (import.meta.hot) {
+            const callback = () => {
+                this.safeRenderMessage({
+                    bubble,
+                    message: log,
+                    reverse
+                });
+            };
+            rerenderLogBubblesCallbacks.push(callback);
+            middleware.onDestroy(() => {
+                rerenderLogBubblesCallbacks = rerenderLogBubblesCallbacks.filter(cb => cb !== callback);
+            });
+        }
+        return {
+            bubble,
+            message: log,
+            reverse,
+            promises
+        };
     }
-    renderMessage(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ message, originalMessage, colorOriginalMessagePeerId, fakeServiceContent, additionalPromises = [], reverse = false, logId, bubble, middleware, previewOnly = false }) {
-            // if(DEBUG) {
-            //   this.log('message to render:', message);
-            // }
-            var _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
-            // if(!bubble && this.bubbles[message.mid]) {
-            //   return;
-            // }
-            // await pause(1000);
-            const loadPromises = [...additionalPromises];
-            const isMessage = message._ === 'message';
-            const isEphemeral = isEphemeralMessage(message);
-            const hasReactions = !isEphemeral && (message._ === 'message' ||
-                (message._ === 'messageService' && message.pFlags.reactions_are_possible));
-            const groupedId = isMessage && message.grouped_id;
-            let groupedMids, reactionsMessage;
-            const groupedMessages = groupedId ? apiManagerProxy.getMessagesByGroupedId(groupedId) : undefined;
-            const groupedMustBeRenderedFull = this.chat.type !== ChatType.Pinned;
-            if (groupedId && groupedMustBeRenderedFull) { // will render only first album's message
-                groupedMids = groupedMessages.map((message) => message.mid);
-                const mainMessage = getMainGroupedMessage(groupedMessages);
-                if (message.mid !== mainMessage.mid) {
+    async renderMessage(_a) {
+        // if(DEBUG) {
+        //   this.log('message to render:', message);
+        // }
+        var _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
+        // if(!bubble && this.bubbles[message.mid]) {
+        //   return;
+        // }
+        // await pause(1000);
+        const loadPromises = [...additionalPromises];
+        const isMessage = message._ === 'message';
+        const isEphemeral = isEphemeralMessage(message);
+        const hasReactions = !isEphemeral && (message._ === 'message' ||
+            (message._ === 'messageService' && message.pFlags.reactions_are_possible));
+        const groupedId = isMessage && message.grouped_id;
+        let groupedMids, reactionsMessage;
+        const groupedMessages = groupedId ? apiManagerProxy.getMessagesByGroupedId(groupedId) : undefined;
+        const groupedMustBeRenderedFull = this.chat.type !== ChatType.Pinned;
+        if (groupedId && groupedMustBeRenderedFull) { // will render only first album's message
+            groupedMids = groupedMessages.map((message) => message.mid);
+            const mainMessage = getMainGroupedMessage(groupedMessages);
+            if (message.mid !== mainMessage.mid) {
+                return;
+            }
+        }
+        const maxBubbleMid = groupedMids ? Math.max(...groupedMids) : message.mid;
+        bubble.maxBubbleMid = maxBubbleMid;
+        if (hasReactions) {
+            reactionsMessage = groupedId ? getMainGroupedMessage(groupedMessages) : message;
+        }
+        // * can't use 'message.pFlags.out' here because this check will be used to define side of message (left-right)
+        const our = this.chat.isOurMessage(message);
+        bubble.classList.add('bubble');
+        const bubbleShell = mountMessageBubbleShell({bubble, middleware});
+        const messageDiv = bubbleShell.message;
+        const contentWrapper = bubbleShell.contentWrapper;
+        const bubbleContainer = bubbleShell.bubbleContent;
+        if (isEphemeral) {
+            bubble.classList.add('is-ephemeral');
+        }
+        const context = {
+            bubble,
+            bubbleContainer,
+            bubbles: this,
+            middleware,
+            loadPromises
+        };
+        this.contexts.set(bubble, context);
+        middleware.onDestroy(() => {
+            if (this.contexts.get(bubble) === context) {
+                this.contexts.delete(bubble);
+            }
+        });
+        let tmpPromise;
+        tmpPromise = addPaidServiceMessage({
+            isAnyGroup: this.chat.isAnyGroup,
+            bubble,
+            message,
+            our,
+            peerId: this.peerId,
+            groupedMessages
+        });
+        if (tmpPromise)
+            await tmpPromise;
+        tmpPromise = addSuggestedPostServiceMessage({
+            bubble,
+            message,
+            peerId: this.peerId,
+            canManageDirectMessages: this.chat.canManageDirectMessages,
+            loadPromises
+        });
+        if (tmpPromise)
+            await tmpPromise;
+        context.isInUnread = !isEphemeral && !previewOnly && !our &&
+            !message.pFlags.out &&
+            !!message.pFlags.unread;
+        const unreadMention = isMentionUnread(message);
+        const unreadReactions = getUnreadReactions(message);
+        // A group/channel message loaded without its dialog carries no `unread` flag, so fall
+        // back to the peer's inbox read cursor — only a message ABOVE it is still unread. Our
+        // own messages never are: the inbox cursor tracks incoming ones and stays below them.
+        if (!isEphemeral &&
+            !previewOnly &&
+            !message.pFlags.out &&
+            !context.isInUnread &&
+            this.chat.peerId.isAnyChat()) {
+            const readMaxId = await this.getRenderReadMaxId(this.chat.peerId, this.chat.threadId);
+            if (isUnreadByReadCursor(readMaxId, maxBubbleMid)) {
+                context.isInUnread = true;
+            }
+        }
+        const ret = {
+            bubble,
+            promises: loadPromises,
+            message: message,
+            reverse
+        };
+        const wrapOptions = {
+            lazyLoadQueue: this.lazyLoadQueue,
+            middleware,
+            customEmojiSize: this.chat.appImManager.customEmojiSize,
+            animationGroup: this.chat.animationGroup
+        };
+        const isStoryMention = isMessage && !!((_c = (_b = message.media) === null || _b === void 0 ? void 0 : _b.pFlags) === null || _c === void 0 ? void 0 : _c.via_mention);
+        const isSelfDestructingMedia = isMessage && !!((_d = message.media) === null || _d === void 0 ? void 0 : _d.ttl_seconds);
+        const regularAsService = isStoryMention || (isSelfDestructingMedia && !canSeeMessageMedia(message));
+        let returnService;
+        if (this.chat.isBotforum &&
+            ((_e = message.action) === null || _e === void 0 ? void 0 : _e._) === 'messageActionTopicCreate' &&
+            this.chat.threadId) {
+            return;
+        }
+        if (regularAsService || (!isMessage && (!message.action || !SERVICE_AS_REGULAR.has(message.action._)))) {
+            const action = message.action;
+            if (action) {
+                const _ = action._;
+                const ignoreAction = IGNORE_ACTIONS.get(_);
+                if (ignoreAction && (ignoreAction === true || ignoreAction(message))) {
+                    return;
+                }
+                if (langPack.hasOwnProperty(_) && !langPack[_]) {
                     return;
                 }
             }
-            const maxBubbleMid = groupedMids ? Math.max(...groupedMids) : message.mid;
-            bubble.maxBubbleMid = maxBubbleMid;
-            if (hasReactions) {
-                reactionsMessage = groupedId ? getMainGroupedMessage(groupedMessages) : message;
-            }
-            // * can't use 'message.pFlags.out' here because this check will be used to define side of message (left-right)
-            const our = this.chat.isOurMessage(message);
-            bubble.classList.add('bubble');
-            const bubbleShell = mountMessageBubbleShell({bubble, middleware});
-            const messageDiv = bubbleShell.message;
-            const contentWrapper = bubbleShell.contentWrapper;
-            const bubbleContainer = bubbleShell.bubbleContent;
-            if (isEphemeral) {
-                bubble.classList.add('is-ephemeral');
-            }
-            const context = {
-                bubble,
-                bubbleContainer,
-                bubbles: this,
-                middleware,
-                loadPromises
-            };
-            this.contexts.set(bubble, context);
-            middleware.onDestroy(() => {
-                if (this.contexts.get(bubble) === context) {
-                    this.contexts.delete(bubble);
-                }
-            });
-            let tmpPromise;
-            tmpPromise = addPaidServiceMessage({
-                isAnyGroup: this.chat.isAnyGroup,
-                bubble,
-                message,
-                our,
-                peerId: this.peerId,
-                groupedMessages
-            });
-            if (tmpPromise)
-                yield tmpPromise;
-            tmpPromise = addSuggestedPostServiceMessage({
-                bubble,
-                message,
-                peerId: this.peerId,
-                canManageDirectMessages: this.chat.canManageDirectMessages,
-                loadPromises
-            });
-            if (tmpPromise)
-                yield tmpPromise;
-            context.isInUnread = !isEphemeral && !previewOnly && !our &&
-                !message.pFlags.out &&
-                !!message.pFlags.unread;
-            const unreadMention = isMentionUnread(message);
-            const unreadReactions = getUnreadReactions(message);
-            // A group/channel message loaded without its dialog carries no `unread` flag, so fall
-            // back to the peer's inbox read cursor — only a message ABOVE it is still unread. Our
-            // own messages never are: the inbox cursor tracks incoming ones and stays below them.
-            if (!isEphemeral &&
-                !previewOnly &&
-                !message.pFlags.out &&
-                !context.isInUnread &&
-                this.chat.peerId.isAnyChat()) {
-                const readMaxId = yield this.getRenderReadMaxId(this.chat.peerId, this.chat.threadId);
-                if (isUnreadByReadCursor(readMaxId, maxBubbleMid)) {
-                    context.isInUnread = true;
-                }
-            }
-            const ret = {
-                bubble,
-                promises: loadPromises,
-                message: message,
-                reverse
-            };
-            const wrapOptions = {
-                lazyLoadQueue: this.lazyLoadQueue,
-                middleware,
-                customEmojiSize: this.chat.appImManager.customEmojiSize,
-                animationGroup: this.chat.animationGroup
-            };
-            const isStoryMention = isMessage && !!((_c = (_b = message.media) === null || _b === void 0 ? void 0 : _b.pFlags) === null || _c === void 0 ? void 0 : _c.via_mention);
-            const isSelfDestructingMedia = isMessage && !!((_d = message.media) === null || _d === void 0 ? void 0 : _d.ttl_seconds);
-            const regularAsService = isStoryMention || (isSelfDestructingMedia && !canSeeMessageMedia(message));
-            let returnService;
-            if (this.chat.isBotforum &&
-                ((_e = message.action) === null || _e === void 0 ? void 0 : _e._) === 'messageActionTopicCreate' &&
-                this.chat.threadId) {
-                return;
-            }
-            if (regularAsService || (!isMessage && (!message.action || !SERVICE_AS_REGULAR.has(message.action._)))) {
-                const action = message.action;
-                if (action) {
-                    const _ = action._;
-                    const ignoreAction = IGNORE_ACTIONS.get(_);
-                    if (ignoreAction && (ignoreAction === true || ignoreAction(message))) {
-                        return;
+            bubble.className = 'bubble service';
+            const s = bubbleShell.showService();
+            if (action) {
+                const isGiftCode = action._ === 'messageActionGiftCode';
+                let promise;
+                if (action._ === 'messageActionGiftStars' || action._ === 'messageActionPrizeStars') {
+                    const content = bubbleContainer.cloneNode(false);
+                    content.classList.add('has-service-before');
+                    s.append(await wrapMessageActionTextNew({ message, middleware }));
+                    const isSent = message.fromId === rootScope.myId;
+                    const isPrize = action._ === 'messageActionPrizeStars';
+                    let subtitle;
+                    if (isPrize) {
+                        subtitle = i18n('Action.StarGiveawayPrize', [+action.stars, await wrapPeerTitle({ peerId: getPeerId(action.boost_peer) })]);
                     }
-                    if (langPack.hasOwnProperty(_) && !langPack[_]) {
-                        return;
+                    else {
+                        subtitle = i18n(isSent ? 'ActionGiftStarsSubtitle' : 'ActionGiftStarsSubtitleYou', [await wrapPeerTitle({ peerId: message.peerId })]);
                     }
-                }
-                bubble.className = 'bubble service';
-                const s = bubbleShell.showService();
-                if (action) {
-                    const isGiftCode = action._ === 'messageActionGiftCode';
-                    let promise;
-                    if (action._ === 'messageActionGiftStars' || action._ === 'messageActionPrizeStars') {
-                        const content = bubbleContainer.cloneNode(false);
-                        content.classList.add('has-service-before');
-                        s.append(yield wrapMessageActionTextNew({ message, middleware }));
-                        const isSent = message.fromId === rootScope.myId;
-                        const isPrize = action._ === 'messageActionPrizeStars';
-                        let subtitle;
-                        if (isPrize) {
-                            subtitle = i18n('Action.StarGiveawayPrize', [+action.stars, yield wrapPeerTitle({ peerId: getPeerId(action.boost_peer) })]);
+                    content.append(createPremiumGiftBubble({
+                        middleware,
+                        assetName: 'Gift3',
+                        title: i18n(isPrize ? 'BoostingCongratulations' : 'ActionGiftStarsTitle', [action.stars]),
+                        subtitle,
+                        buttonText: i18n('ActionGiftPremiumView'),
+                        buttonCallback: async () => {
+                            PopupPayment.create({
+                                message: message,
+                                noPaymentForm: true,
+                                transaction: {
+                                    _: 'starsTransaction',
+                                    date: message.date,
+                                    id: action.transaction_id || (isSent ? '' : '1'),
+                                    peer: {
+                                        _: 'starsTransactionPeer',
+                                        peer: isPrize ? action.boost_peer : {
+                                            _: 'peerUser',
+                                            user_id: isSent ? message.peerId : rootScope.myId
+                                        }
+                                    },
+                                    pFlags: {
+                                        gift: isPrize ? undefined : true
+                                    },
+                                    amount: formatStarsAmount(action.stars),
+                                    giveaway_post_id: isPrize ? action.giveaway_msg_id : undefined
+                                }
+                            });
                         }
-                        else {
-                            subtitle = i18n(isSent ? 'ActionGiftStarsSubtitle' : 'ActionGiftStarsSubtitleYou', [yield wrapPeerTitle({ peerId: message.peerId })]);
+                    }));
+                    bubbleContainer.after(content);
+                }
+                else if (isGiftCode && !shouldDisplayGiftCodeAsGift(action)) {
+                    const isUnclaimed = action.pFlags.unclaimed;
+                    const isGiveaway = action.pFlags.via_giveaway;
+                    const title = i18n(isUnclaimed ? 'BoostingUnclaimedPrize' : 'BoostingCongratulations');
+                    const subtitle = document.createElement('span');
+                    subtitle.append(i18n(isUnclaimed ? 'BoostingYouHaveUnclaimedPrize' : (isGiveaway ? 'BoostingReceivedPrizeFrom' : (action.boost_peer ? 'BoostingReceivedGiftFrom' : 'BoostingReceivedGiftNoName')), action.boost_peer ? [await wrapPeerTitle({ peerId: getPeerId(action.boost_peer) })] : undefined), document.createElement('br'), document.createElement('br'), i18n(isUnclaimed ? 'BoostingUnclaimedPrizeDuration' : (isGiveaway ? 'BoostingReceivedPrizeDuration' : 'BoostingReceivedGiftDuration'), [formatDaysDuration(action.days, true)]));
+                    const assetName = getGiftAssetName(action.days);
+                    bubbleContainer.append(createPremiumGiftBubble({
+                        middleware,
+                        assetName,
+                        title,
+                        subtitle,
+                        buttonText: i18n('BoostingReceivedGiftOpenBtn'),
+                        buttonCallback: () => {
+                            PopupElement.createPopup(PopupGiftLink, action.slug);
                         }
-                        content.append(createPremiumGiftBubble({
-                            middleware,
-                            assetName: 'Gift3',
-                            title: i18n(isPrize ? 'BoostingCongratulations' : 'ActionGiftStarsTitle', [action.stars]),
-                            subtitle,
-                            buttonText: i18n('ActionGiftPremiumView'),
-                            buttonCallback: () => __awaiter(this, void 0, void 0, function* () {
-                                PopupPayment.create({
-                                    message: message,
-                                    noPaymentForm: true,
-                                    transaction: {
-                                        _: 'starsTransaction',
-                                        date: message.date,
-                                        id: action.transaction_id || (isSent ? '' : '1'),
-                                        peer: {
-                                            _: 'starsTransactionPeer',
-                                            peer: isPrize ? action.boost_peer : {
-                                                _: 'peerUser',
-                                                user_id: isSent ? message.peerId : rootScope.myId
-                                            }
-                                        },
-                                        pFlags: {
-                                            gift: isPrize ? undefined : true
-                                        },
-                                        amount: formatStarsAmount(action.stars),
-                                        giveaway_post_id: isPrize ? action.giveaway_msg_id : undefined
-                                    }
-                                });
-                            })
-                        }));
-                        bubbleContainer.after(content);
-                    }
-                    else if (isGiftCode && !shouldDisplayGiftCodeAsGift(action)) {
-                        const isUnclaimed = action.pFlags.unclaimed;
-                        const isGiveaway = action.pFlags.via_giveaway;
-                        const title = i18n(isUnclaimed ? 'BoostingUnclaimedPrize' : 'BoostingCongratulations');
-                        const subtitle = document.createElement('span');
-                        subtitle.append(i18n(isUnclaimed ? 'BoostingYouHaveUnclaimedPrize' : (isGiveaway ? 'BoostingReceivedPrizeFrom' : (action.boost_peer ? 'BoostingReceivedGiftFrom' : 'BoostingReceivedGiftNoName')), action.boost_peer ? [yield wrapPeerTitle({ peerId: getPeerId(action.boost_peer) })] : undefined), document.createElement('br'), document.createElement('br'), i18n(isUnclaimed ? 'BoostingUnclaimedPrizeDuration' : (isGiveaway ? 'BoostingReceivedPrizeDuration' : 'BoostingReceivedGiftDuration'), [formatDaysDuration(action.days, true)]));
-                        const assetName = getGiftAssetName(action.days);
-                        bubbleContainer.append(createPremiumGiftBubble({
-                            middleware,
-                            assetName,
-                            title,
-                            subtitle,
-                            buttonText: i18n('BoostingReceivedGiftOpenBtn'),
-                            buttonCallback: () => {
-                                PopupElement.createPopup(PopupGiftLink, action.slug);
-                            }
-                        }));
-                    }
-                    else if (action._ === 'messageActionChannelMigrateFrom') {
+                    }));
+                }
+                else if (action._ === 'messageActionChannelMigrateFrom') {
+                    const peerTitle = new PeerTitle();
+                    promise = peerTitle.update({ peerId: action.chat_id.toPeerId(true), wrapOptions });
+                    s.append(i18n('ChatMigration.From', [peerTitle.element]));
+                }
+                else if (action._ === 'messageActionChatMigrateTo') {
+                    const peerTitle = new PeerTitle();
+                    promise = peerTitle.update({ peerId: action.channel_id.toPeerId(true), wrapOptions });
+                    s.append(i18n('ChatMigration.To', [peerTitle.element]));
+                }
+                else if (action._ === 'messageActionPaidMessagesPrice') {
+                    const result = getPriceChangedActionMessageLangParams(action, this.chat.isBroadcast, () => {
                         const peerTitle = new PeerTitle();
-                        promise = peerTitle.update({ peerId: action.chat_id.toPeerId(true), wrapOptions });
-                        s.append(i18n('ChatMigration.From', [peerTitle.element]));
+                        promise = peerTitle.update({ peerId: message.peerId.toPeerId(true), wrapOptions });
+                        return peerTitle.element;
+                    });
+                    s.append(i18n(result.langPackKey, result.args));
+                }
+                else if (action._ === 'messageActionPaidMessagesRefunded') {
+                    const peerTitle = new PeerTitle();
+                    const savedPeerId = this.chat.canManageDirectMessages && getPeerId(message.saved_peer_id);
+                    promise = peerTitle.update({ peerId: savedPeerId || this.peerId, onlyFirstName: true, wrapOptions });
+                    s.append(i18n(our ? 'PaidMessages.StarsRefundedByYou' : 'PaidMessages.StarsRefundedToYou', [+action.stars, peerTitle.element]));
+                }
+                else if (action._ === 'messageActionSuggestedPostApproval' || action._ === 'messageActionSuggestedPostRefund' || action._ === 'messageActionSuggestedPostSuccess') {
+                    const { default: SuggestedPostActionContent } = await import('./bubbleParts/suggestedPostActionContent');
+                    const content = new SuggestedPostActionContent;
+                    let peerTitle;
+                    if (action._ === 'messageActionSuggestedPostApproval' && checkIfNotMePosted({ peerId: this.peerId, canManageDirectMessages: this.chat.canManageDirectMessages, message })) {
+                        peerTitle = new PeerTitle();
+                        promise = peerTitle.update({ peerId: this.peerId, onlyFirstName: this.chat.canManageDirectMessages, limitSymbols: 20, wrapOptions });
                     }
-                    else if (action._ === 'messageActionChatMigrateTo') {
-                        const peerTitle = new PeerTitle();
-                        promise = peerTitle.update({ peerId: action.channel_id.toPeerId(true), wrapOptions });
-                        s.append(i18n('ChatMigration.To', [peerTitle.element]));
-                    }
-                    else if (action._ === 'messageActionPaidMessagesPrice') {
-                        const result = getPriceChangedActionMessageLangParams(action, this.chat.isBroadcast, () => {
-                            const peerTitle = new PeerTitle();
-                            promise = peerTitle.update({ peerId: message.peerId.toPeerId(true), wrapOptions });
-                            return peerTitle.element;
-                        });
-                        s.append(i18n(result.langPackKey, result.args));
-                    }
-                    else if (action._ === 'messageActionPaidMessagesRefunded') {
-                        const peerTitle = new PeerTitle();
-                        const savedPeerId = this.chat.canManageDirectMessages && getPeerId(message.saved_peer_id);
-                        promise = peerTitle.update({ peerId: savedPeerId || this.peerId, onlyFirstName: true, wrapOptions });
-                        s.append(i18n(our ? 'PaidMessages.StarsRefundedByYou' : 'PaidMessages.StarsRefundedToYou', [+action.stars, peerTitle.element]));
-                    }
-                    else if (action._ === 'messageActionSuggestedPostApproval' || action._ === 'messageActionSuggestedPostRefund' || action._ === 'messageActionSuggestedPostSuccess') {
-                        const { default: SuggestedPostActionContent } = yield import('./bubbleParts/suggestedPostActionContent');
-                        const content = new SuggestedPostActionContent;
-                        let peerTitle;
-                        if (action._ === 'messageActionSuggestedPostApproval' && checkIfNotMePosted({ peerId: this.peerId, canManageDirectMessages: this.chat.canManageDirectMessages, message })) {
-                            peerTitle = new PeerTitle();
-                            promise = peerTitle.update({ peerId: this.peerId, onlyFirstName: this.chat.canManageDirectMessages, limitSymbols: 20, wrapOptions });
-                        }
-                        content.feedProps({
-                            action,
-                            message,
-                            canManageDirectMessages: this.chat.canManageDirectMessages,
-                            fromPeerTitle: peerTitle === null || peerTitle === void 0 ? void 0 : peerTitle.element
-                        });
-                        s.append(content);
-                    }
-                    else if (action._ === 'messageActionSuggestBirthday') {
-                        const title = yield wrapMessageActionTextNew({ message, middleware });
-                        const container = createSuggestBirthdayBubble({
-                            birthday: action.birthday,
-                            outgoing: message.pFlags.out,
-                            title,
-                            middleware
-                        });
-                        s.append(container);
-                    }
-                    else if (action._ === 'messageActionStarGiftPurchaseOffer') {
-                        const [title, gift] = yield Promise.all([
-                            wrapMessageActionTextNew({ message, middleware }),
-                            this.managers.appGiftsManager.wrapGift(action.gift)
-                        ]);
-                        const container = createStarGiftOfferBubble({
+                    content.feedProps({
+                        action,
+                        message,
+                        canManageDirectMessages: this.chat.canManageDirectMessages,
+                        fromPeerTitle: peerTitle === null || peerTitle === void 0 ? void 0 : peerTitle.element
+                    });
+                    s.append(content);
+                }
+                else if (action._ === 'messageActionSuggestBirthday') {
+                    const title = await wrapMessageActionTextNew({ message, middleware });
+                    const container = createSuggestBirthdayBubble({
+                        birthday: action.birthday,
+                        outgoing: message.pFlags.out,
+                        title,
+                        middleware
+                    });
+                    s.append(container);
+                }
+                else if (action._ === 'messageActionStarGiftPurchaseOffer') {
+                    const [title, gift] = await Promise.all([
+                        wrapMessageActionTextNew({ message, middleware }),
+                        this.managers.appGiftsManager.wrapGift(action.gift)
+                    ]);
+                    const container = createStarGiftOfferBubble({
+                        gift,
+                        title,
+                        action,
+                        middleware,
+                        modifyBubble: this.modifyBubble,
+                        onOpen: (gift) => PopupElement.createPopup(PopupStarGiftInfo, { gift })
+                    });
+                    s.append(container);
+                    if (!message.pFlags.out && showStarGiftOfferButtons(action)) {
+                        bubble.classList.add('with-reply-markup');
+                        const buttons = createStarGiftOfferReplyMarkup({
                             gift,
-                            title,
-                            action,
-                            middleware,
-                            modifyBubble: this.modifyBubble,
-                            onOpen: (gift) => PopupElement.createPopup(PopupStarGiftInfo, { gift })
-                        });
-                        s.append(container);
-                        if (!message.pFlags.out && showStarGiftOfferButtons(action)) {
-                            bubble.classList.add('with-reply-markup');
-                            const buttons = createStarGiftOfferReplyMarkup({
-                                gift,
-                                message: message,
-                                middleware
-                            });
-                            contentWrapper.append(buttons);
-                        }
-                    }
-                    else if (action._ === 'messageActionNoForwardsRequest' && !action.pFlags.expired) {
-                        const peerTitle = message.pFlags.out ? undefined : yield wrapPeerTitle({ peerId: message.fromId });
-                        s.append(createNoForwardsRequestContent(peerTitle));
-                        s.style.maxWidth = '20rem';
-                        bubble.classList.add('has-service-description');
-                        const isExpired = tsNow(true) >= message.date + this.chat.appConfig.no_forwards_request_expire_period;
-                        if (!message.pFlags.out && !isExpired) {
-                            bubble.classList.add('with-reply-markup');
-                            const buttons = createNoForwardsRequestReplyMarkup({
-                                message: message,
-                                chat: this.chat,
-                                middleware
-                            });
-                            contentWrapper.append(buttons);
-                        }
-                    }
-                    else if (action._ === 'messageActionChangeCommunity' &&
-                        action.community_id !== undefined &&
-                        action.community_id !== 0 &&
-                        action.community_id !== '0') {
-                        const communityId = action.community_id.toChatId();
-                        const community = yield this.managers.appChatsManager.getChat(communityId);
-                        const text = yield wrapMessageActionTextNew(Object.assign(Object.assign({ message }, wrapOptions), { noLinks: !!(community === null || community === void 0 ? void 0 : community.title) }));
-                        createCommunityChangedServiceBubble({
-                            communityId,
-                            initialCommunity: (community === null || community === void 0 ? void 0 : community._) === 'community' ||
-                                (community === null || community === void 0 ? void 0 : community._) === 'communityForbidden' ? community : undefined,
-                            initialText: text,
                             message: message,
-                            onViewClick: () => {
-                                void import('@lib/appDialogsManager').then(({ default: appDialogsManager }) => {
-                                    return appDialogsManager.toggleForumTabByPeerId(communityId.toPeerId(true), true, false);
-                                });
-                            },
-                            serviceContainer: s,
-                            wrapOptions,
                             middleware
                         });
+                        contentWrapper.append(buttons);
                     }
-                    else if (PHOTO_BUBBLE_ACTIONS[action._] &&
-                        ((_f = action.photo) === null || _f === void 0 ? void 0 : _f._) === 'photo') {
-                        // Suggested profile photo, or a group/channel avatar change — show the
-                        // photo inline (animated avatars play their looping video). Clicking
-                        // opens the media viewer; for an incoming suggestion it opens the editor
-                        // to set it as our own profile photo + toast.
-                        const cfg = PHOTO_BUBBLE_ACTIONS[action._];
-                        const photo = action.photo;
-                        const isOutgoing = !!message.pFlags.out;
-                        const openViewer = () => {
-                            const mediaEl = s.querySelector('.bubble-service-media-avatar-container img, .bubble-service-media-avatar-container canvas, .bubble-service-media-avatar-container video');
-                            new AppMediaViewer()
-                                .setSearchContext({ peerId: message.peerId, inputFilter: { _: cfg.filter }, useSearch: cfg.useSearch })
-                                .openMedia({ message: message, target: mediaEl || undefined });
-                        };
-                        // Receiving side of a suggestion: open it in the editor, set the result
-                        // as our own profile photo + toast. Otherwise just view it.
-                        const acceptSuggestion = () => {
-                            import('@components/avatarEdit').then(({ editAndSetOwnAvatar }) => editAndSetOwnAvatar({
-                                managers: this.managers,
-                                photo,
-                                onUploaded: () => toastNew({ langPackKey: 'UserInfo.SuggestedPhotoApplied' })
-                            }));
-                        };
-                        const onMediaClick = (cfg.suggest && !isOutgoing) ? acceptSuggestion : openViewer;
-                        const button = cfg.suggest ? {
-                            text: isOutgoing ? 'UserInfo.SuggestedPhotoView' : 'UserInfo.SetPhotoTitle',
-                            onClick: onMediaClick
-                        } : undefined;
-                        const caption = yield wrapMessageActionTextNew(Object.assign({ message }, wrapOptions));
-                        const { loadPromise } = wrapServiceMediaBubble({
-                            container: s,
-                            middleware,
-                            lazyLoadQueue: this.lazyLoadQueue,
-                            listenerSetter: this.listenerSetter,
+                }
+                else if (action._ === 'messageActionNoForwardsRequest' && !action.pFlags.expired) {
+                    const peerTitle = message.pFlags.out ? undefined : await wrapPeerTitle({ peerId: message.fromId });
+                    s.append(createNoForwardsRequestContent(peerTitle));
+                    s.style.maxWidth = '20rem';
+                    bubble.classList.add('has-service-description');
+                    const isExpired = tsNow(true) >= message.date + this.chat.appConfig.no_forwards_request_expire_period;
+                    if (!message.pFlags.out && !isExpired) {
+                        bubble.classList.add('with-reply-markup');
+                        const buttons = createNoForwardsRequestReplyMarkup({
+                            message: message,
+                            chat: this.chat,
+                            middleware
+                        });
+                        contentWrapper.append(buttons);
+                    }
+                }
+                else if (action._ === 'messageActionChangeCommunity' &&
+                    action.community_id !== undefined &&
+                    action.community_id !== 0 &&
+                    action.community_id !== '0') {
+                    const communityId = action.community_id.toChatId();
+                    const community = await this.managers.appChatsManager.getChat(communityId);
+                    const text = await wrapMessageActionTextNew(Object.assign(Object.assign({ message }, wrapOptions), { noLinks: !!(community === null || community === void 0 ? void 0 : community.title) }));
+                    createCommunityChangedServiceBubble({
+                        communityId,
+                        initialCommunity: (community === null || community === void 0 ? void 0 : community._) === 'community' ||
+                            (community === null || community === void 0 ? void 0 : community._) === 'communityForbidden' ? community : undefined,
+                        initialText: text,
+                        message: message,
+                        onViewClick: () => {
+                            void import('@lib/appDialogsManager').then(({ default: appDialogsManager }) => {
+                                return appDialogsManager.toggleForumTabByPeerId(communityId.toPeerId(true), true, false);
+                            });
+                        },
+                        serviceContainer: s,
+                        wrapOptions,
+                        middleware
+                    });
+                }
+                else if (PHOTO_BUBBLE_ACTIONS[action._] &&
+                    ((_f = action.photo) === null || _f === void 0 ? void 0 : _f._) === 'photo') {
+                    // Suggested profile photo, or a group/channel avatar change — show the
+                    // photo inline (animated avatars play their looping video). Clicking
+                    // opens the media viewer; for an incoming suggestion it opens the editor
+                    // to set it as our own profile photo + toast.
+                    const cfg = PHOTO_BUBBLE_ACTIONS[action._];
+                    const photo = action.photo;
+                    const isOutgoing = !!message.pFlags.out;
+                    const openViewer = () => {
+                        const mediaEl = s.querySelector('.bubble-service-media-avatar-container img, .bubble-service-media-avatar-container canvas, .bubble-service-media-avatar-container video');
+                        new AppMediaViewer()
+                            .setSearchContext({ peerId: message.peerId, inputFilter: { _: cfg.filter }, useSearch: cfg.useSearch })
+                            .openMedia({ message: message, target: mediaEl || undefined });
+                    };
+                    // Receiving side of a suggestion: open it in the editor, set the result
+                    // as our own profile photo + toast. Otherwise just view it.
+                    const acceptSuggestion = () => {
+                        import('@components/avatarEdit').then(({ editAndSetOwnAvatar }) => editAndSetOwnAvatar({
+                            managers: this.managers,
                             photo,
-                            caption,
-                            onMediaClick,
-                            button
-                        });
-                        loadPromises.push(loadPromise);
-                    }
-                    else {
-                        promise = wrapMessageActionTextNew(Object.assign({ message }, wrapOptions)).then((el) => s.append(el));
-                    }
-                    if (action._ === 'messageActionGiftPremium' || (isGiftCode && shouldDisplayGiftCodeAsGift(action))) {
-                        const content = bubbleContainer.cloneNode(false);
-                        content.classList.add('has-service-before');
-                        const assetName = getGiftAssetName(action.days);
-                        const title = i18n('ActionGiftPremiumTitle2', [formatDaysDuration(action.days, false)]);
-                        const subtitle = action.message ?
-                            wrapRichText(action.message.text, { entities: action.message.entities }) :
-                            i18n('ActionGiftPremiumSubtitle2');
-                        content.append(createPremiumGiftBubble({
-                            middleware,
-                            assetName,
-                            title,
-                            subtitle,
-                            buttonText: i18n(isGiftCode && message.fromId === message.peerId ? 'GiftPremiumUseGiftBtn' : 'ActionGiftPremiumView'),
-                            buttonCallback: () => {
-                                if (isGiftCode) {
-                                    const link = {
-                                        _: INTERNAL_LINK_TYPE.GIFT_CODE,
-                                        slug: action.slug,
-                                        stack: this.chat.appImManager.getStackFromElement(bubble)
-                                    };
-                                    internalLinkProcessor.processGiftCodeLink(link);
-                                    return;
-                                }
-                                PopupPremium.show({
-                                    gift: action,
-                                    peerId: this.peerId,
-                                    isOut: !!message.pFlags.out
-                                });
-                            }
+                            onUploaded: () => toastNew({ langPackKey: 'UserInfo.SuggestedPhotoApplied' })
                         }));
-                        bubbleContainer.after(content);
-                    }
-                    else if (action._ === 'messageActionGiftTon') {
-                        const content = bubbleContainer.cloneNode(false);
-                        content.classList.add('has-service-before');
-                        const stickers = yield this.managers.appStickersManager.getLocalStickerSet('inputStickerSetTonGifts');
-                        let idx;
-                        const amountNum = nanotonToJsNumber(action.amount);
-                        if (amountNum > 50)
-                            idx = 2;
-                        else if (amountNum > 10)
-                            idx = 1;
-                        else
-                            idx = 0;
-                        content.append(createPremiumGiftBubble({
-                            middleware,
-                            sticker: stickers.documents[idx],
-                            title: formatNanoton(action.crypto_amount) + ' ' + action.crypto_currency,
-                            subtitle: i18n('TonGiftSubtitle'),
-                            buttonText: i18n('ActionGiftPremiumView'),
-                            buttonCallback: () => {
-                                PopupElement.createPopup(PopupStars, { ton: true });
-                            }
-                        }));
-                        bubbleContainer.after(content);
-                    }
-                    else if (action._ === 'messageActionChannelJoined') {
-                        bubble.classList.add('is-similar-channels');
-                        const c = document.createElement('div');
-                        c.classList.add('bubble-similar-channels');
-                        let visible = false;
-                        const toggle = (force = !visible, noAnimation) => {
-                            if (force === visible) {
+                    };
+                    const onMediaClick = (cfg.suggest && !isOutgoing) ? acceptSuggestion : openViewer;
+                    const button = cfg.suggest ? {
+                        text: isOutgoing ? 'UserInfo.SuggestedPhotoView' : 'UserInfo.SetPhotoTitle',
+                        onClick: onMediaClick
+                    } : undefined;
+                    const caption = await wrapMessageActionTextNew(Object.assign({ message }, wrapOptions));
+                    const { loadPromise } = wrapServiceMediaBubble({
+                        container: s,
+                        middleware,
+                        lazyLoadQueue: this.lazyLoadQueue,
+                        listenerSetter: this.listenerSetter,
+                        photo,
+                        caption,
+                        onMediaClick,
+                        button
+                    });
+                    loadPromises.push(loadPromise);
+                }
+                else {
+                    promise = wrapMessageActionTextNew(Object.assign({ message }, wrapOptions)).then((el) => s.append(el));
+                }
+                if (action._ === 'messageActionGiftPremium' || (isGiftCode && shouldDisplayGiftCodeAsGift(action))) {
+                    const content = bubbleContainer.cloneNode(false);
+                    content.classList.add('has-service-before');
+                    const assetName = getGiftAssetName(action.days);
+                    const title = i18n('ActionGiftPremiumTitle2', [formatDaysDuration(action.days, false)]);
+                    const subtitle = action.message ?
+                        wrapRichText(action.message.text, { entities: action.message.entities }) :
+                        i18n('ActionGiftPremiumSubtitle2');
+                    content.append(createPremiumGiftBubble({
+                        middleware,
+                        assetName,
+                        title,
+                        subtitle,
+                        buttonText: i18n(isGiftCode && message.fromId === message.peerId ? 'GiftPremiumUseGiftBtn' : 'ActionGiftPremiumView'),
+                        buttonCallback: () => {
+                            if (isGiftCode) {
+                                const link = {
+                                    _: INTERNAL_LINK_TYPE.GIFT_CODE,
+                                    slug: action.slug,
+                                    stack: this.chat.appImManager.getStackFromElement(bubble)
+                                };
+                                internalLinkProcessor.processGiftCodeLink(link);
                                 return;
                             }
-                            visible = force;
-                            if (force && !c.parentElement) {
-                                bubbleContainer.after(c);
+                            PopupPremium.show({
+                                gift: action,
+                                peerId: this.peerId,
+                                isOut: !!message.pFlags.out
+                            });
+                        }
+                    }));
+                    bubbleContainer.after(content);
+                }
+                else if (action._ === 'messageActionGiftTon') {
+                    const content = bubbleContainer.cloneNode(false);
+                    content.classList.add('has-service-before');
+                    const stickers = await this.managers.appStickersManager.getLocalStickerSet('inputStickerSetTonGifts');
+                    let idx;
+                    const amountNum = nanotonToJsNumber(action.amount);
+                    if (amountNum > 50)
+                        idx = 2;
+                    else if (amountNum > 10)
+                        idx = 1;
+                    else
+                        idx = 0;
+                    content.append(createPremiumGiftBubble({
+                        middleware,
+                        sticker: stickers.documents[idx],
+                        title: formatNanoton(action.crypto_amount) + ' ' + action.crypto_currency,
+                        subtitle: i18n('TonGiftSubtitle'),
+                        buttonText: i18n('ActionGiftPremiumView'),
+                        buttonCallback: () => {
+                            PopupElement.createPopup(PopupStars, { ton: true });
+                        }
+                    }));
+                    bubbleContainer.after(content);
+                }
+                else if (action._ === 'messageActionChannelJoined') {
+                    bubble.classList.add('is-similar-channels');
+                    const c = document.createElement('div');
+                    c.classList.add('bubble-similar-channels');
+                    let visible = false;
+                    const toggle = (force = !visible, noAnimation) => {
+                        if (force === visible) {
+                            return;
+                        }
+                        visible = force;
+                        if (force && !c.parentElement) {
+                            bubbleContainer.after(c);
+                        }
+                        if (!liteMode.isAvailable('animations')) {
+                            noAnimation = true;
+                        }
+                        let scrollSaver;
+                        if (bubble.isConnected) {
+                            scrollSaver = this.createScrollSaver(true);
+                            scrollSaver.save();
+                        }
+                        const { duration, easing } = getTransition('standard');
+                        const options = { duration: noAnimation ? 0 : duration, fill: 'forwards', easing };
+                        const keyframes = [{ height: '0' /* , transform: 'scale(0)', opacity: '0' */ }, { height: '9.125rem' /* , transform: 'scale(1)', opacity: '1' */ }];
+                        if (!force)
+                            keyframes.reverse();
+                        const animation = c.animate(keyframes, options);
+                        if (scrollSaver)
+                            this.animateSomethingWithScroll(animation.finished, scrollSaver);
+                        if (!force)
+                            animation.finished.then(() => {
+                                if (visible === force) {
+                                    c.remove();
+                                }
+                            });
+                        updateHidden(!force);
+                    };
+                    const deferred = deferredPromise();
+                    const updateHidden = async (hidden) => {
+                        const array = this.chat.appState.hiddenSimilarChannels.slice();
+                        if (hidden)
+                            array.push(peerId);
+                        else
+                            indexOfAndSplice(array, peerId);
+                        await this.chat.setAppState('hiddenSimilarChannels', array);
+                    };
+                    const peerId = this.chat.peerId;
+                    let cached;
+                    c.append(createSimilarChannels({
+                        chatId: peerId.toChatId(),
+                        middleware,
+                        onClose: () => {
+                            toggle(false);
+                        },
+                        onAcked: (_cached) => {
+                            cached = _cached;
+                            if (!cached) {
+                                deferred.resolve();
                             }
-                            if (!liteMode.isAvailable('animations')) {
-                                noAnimation = true;
+                        },
+                        onReady: async () => {
+                            bubbleContainer.classList.add('is-clickable');
+                            await getHeavyAnimationPromise();
+                            if (!this.chat.appState.hiddenSimilarChannels.includes(peerId)) {
+                                toggle(true, cached);
                             }
-                            let scrollSaver;
-                            if (bubble.isConnected) {
-                                scrollSaver = this.createScrollSaver(true);
-                                scrollSaver.save();
+                            if (cached) {
+                                deferred.resolve();
                             }
-                            const { duration, easing } = getTransition('standard');
-                            const options = { duration: noAnimation ? 0 : duration, fill: 'forwards', easing };
-                            const keyframes = [{ height: '0' /* , transform: 'scale(0)', opacity: '0' */ }, { height: '9.125rem' /* , transform: 'scale(1)', opacity: '1' */ }];
-                            if (!force)
-                                keyframes.reverse();
-                            const animation = c.animate(keyframes, options);
-                            if (scrollSaver)
-                                this.animateSomethingWithScroll(animation.finished, scrollSaver);
-                            if (!force)
-                                animation.finished.then(() => {
-                                    if (visible === force) {
-                                        c.remove();
-                                    }
-                                });
-                            updateHidden(!force);
-                        };
-                        const deferred = deferredPromise();
-                        const updateHidden = (hidden) => __awaiter(this, void 0, void 0, function* () {
-                            const array = this.chat.appState.hiddenSimilarChannels.slice();
-                            if (hidden)
-                                array.push(peerId);
-                            else
-                                indexOfAndSplice(array, peerId);
-                            yield this.chat.setAppState('hiddenSimilarChannels', array);
-                        });
-                        const peerId = this.chat.peerId;
-                        let cached;
-                        c.append(createSimilarChannels({
-                            chatId: peerId.toChatId(),
-                            middleware,
-                            onClose: () => {
+                            attachClickEvent(bubbleContainer, () => {
+                                toggle();
+                            });
+                        },
+                        onEmpty: () => {
+                            if (deferred.isFulfilled) {
                                 toggle(false);
-                            },
-                            onAcked: (_cached) => {
-                                cached = _cached;
-                                if (!cached) {
-                                    deferred.resolve();
-                                }
-                            },
-                            onReady: () => __awaiter(this, void 0, void 0, function* () {
-                                bubbleContainer.classList.add('is-clickable');
-                                yield getHeavyAnimationPromise();
-                                if (!this.chat.appState.hiddenSimilarChannels.includes(peerId)) {
-                                    toggle(true, cached);
-                                }
-                                if (cached) {
-                                    deferred.resolve();
-                                }
-                                attachClickEvent(bubbleContainer, () => {
-                                    toggle();
-                                });
-                            }),
-                            onEmpty: () => {
-                                if (deferred.isFulfilled) {
-                                    toggle(false);
-                                }
-                                deferred.resolve();
                             }
-                        }));
-                        loadPromises.push(deferred);
-                    }
-                    else if (action._ === 'messageActionStarGift' || action._ === 'messageActionStarGiftUnique') {
-                        const container = document.createElement('div');
-                        container.classList.add('bubble-star-gift-container');
-                        bubbleContainer.after(container);
-                        const gift = yield this.managers.appGiftsManager.wrapGiftFromMessage(message);
-                        container.append(createStarGiftBubble({
-                            gift,
-                            fromId: getPeerId(gift.saved.from_id),
-                            asUpgrade: gift.isIncoming &&
-                                !(action._ === 'messageActionStarGift' && action.pFlags.upgraded) &&
-                                (gift.isUpgradedBySender || action.pFlags.prepaid_upgrade),
-                            asPrepaidUpgrade: action._ === 'messageActionStarGift' && action.pFlags.upgrade_separate,
-                            ownerId: gift.isIncoming ? undefined : message.peerId,
-                            wrapStickerOptions: {
-                                middleware,
-                                lazyLoadQueue: this.lazyLoadQueue,
-                                group: this.chat.animationGroup,
-                                scrollable: this.scrollable,
-                                liteModeKey: 'stickers_chat',
-                                play: true,
-                                loop: false
-                            },
-                            onViewClick: () => __awaiter(this, void 0, void 0, function* () {
-                                if (action._ === 'messageActionStarGift' && action.upgrade_msg_id) {
-                                    const upgradeMsg = yield this.managers.appMessagesManager.getMessageById(action.upgrade_msg_id);
-                                    if (!upgradeMsg) {
-                                        toastNew({ langPackKey: 'MessageNotFound' });
-                                        return;
-                                    }
-                                    const upgradedGift = yield this.managers.appGiftsManager.wrapGiftFromMessage(upgradeMsg);
-                                    PopupElement.createPopup(PopupStarGiftInfo, { gift: upgradedGift });
-                                }
-                                else {
-                                    PopupElement.createPopup(PopupStarGiftInfo, { gift });
-                                }
-                            }),
-                            middleware
-                        }));
-                    }
-                    else if (serviceMessageActionsWithReply.includes(action._)) {
-                        bubble.classList.add('is-reply');
-                    }
-                    loadPromises.push(promise);
+                            deferred.resolve();
+                        }
+                    }));
+                    loadPromises.push(deferred);
                 }
-                else if (isStoryMention) {
-                    const messageMedia = message.media;
-                    const storyPeerId = getPeerId(messageMedia.peer);
-                    const storyId = messageMedia.id;
-                    const isMyStory = storyPeerId === rootScope.myId;
-                    const result = yield modifyAckedPromise(this.managers.acknowledged.appStoriesManager.getStoryById(storyPeerId, storyId));
-                    if (!result.cached) {
-                        s.append(i18n('Loading'));
-                        result.result.then(() => {
-                            this.safeRenderMessage({
-                                message,
-                                reverse: true,
-                                bubble
-                            });
-                        });
-                    }
-                    else if (!result.result) {
-                        let elem;
-                        if (isMyStory)
-                            elem = i18n('ExpiredStoryMentionYou', [yield wrapPeerTitle({ peerId: message.peerId })]);
-                        else
-                            elem = i18n('ExpiredStoryMention');
-                        const icon = Icon('bomb', 'expired-story-icon');
-                        s.append(icon, elem);
-                    }
-                    else {
-                        s.classList.add('bubble-story-mention-wrapper');
-                        const avatarContainer = document.createElement('div');
-                        avatarContainer.classList.add('bubble-story-mention-avatar-container');
-                        const avatar = avatarNew({
+                else if (action._ === 'messageActionStarGift' || action._ === 'messageActionStarGiftUnique') {
+                    const container = document.createElement('div');
+                    container.classList.add('bubble-star-gift-container');
+                    bubbleContainer.after(container);
+                    const gift = await this.managers.appGiftsManager.wrapGiftFromMessage(message);
+                    container.append(createStarGiftBubble({
+                        gift,
+                        fromId: getPeerId(gift.saved.from_id),
+                        asUpgrade: gift.isIncoming &&
+                            !(action._ === 'messageActionStarGift' && action.pFlags.upgraded) &&
+                            (gift.isUpgradedBySender || action.pFlags.prepaid_upgrade),
+                        asPrepaidUpgrade: action._ === 'messageActionStarGift' && action.pFlags.upgrade_separate,
+                        ownerId: gift.isIncoming ? undefined : message.peerId,
+                        wrapStickerOptions: {
                             middleware,
-                            size: 100,
-                            peerId: storyPeerId,
                             lazyLoadQueue: this.lazyLoadQueue,
-                            withStories: true,
-                            storyId,
-                            storyColors: {
-                                read: 'rgba(255, 255, 255, .3)'
-                            }
-                        });
-                        avatar.node.dataset.storyId = '' + storyId;
-                        loadPromises.push(avatar.readyThumbPromise);
-                        const deferred = deferredPromise();
-                        loadPromises.push(deferred);
-                        callbackify(result.result, (storyItem) => {
-                            if (!middleware() || !storyItem || storyItem.pFlags.noforwards) {
-                                deferred.resolve();
-                                return;
-                            }
-                            const storyMedia = createStoryMediaController({
-                                peerId: storyPeerId,
-                                storyItem: storyItem,
-                                forPreview: true,
-                                noInfo: true,
-                                lazyLoadQueue: this.lazyLoadQueue,
-                                withPreloader: true,
-                                noAspecter: true,
-                                middleware
-                            });
-                            middleware.onClean(() => deferred.resolve());
-                            storyMedia.readyPromise.then(container => {
-                                if (!middleware())
+                            group: this.chat.animationGroup,
+                            scrollable: this.scrollable,
+                            liteModeKey: 'stickers_chat',
+                            play: true,
+                            loop: false
+                        },
+                        onViewClick: async () => {
+                            if (action._ === 'messageActionStarGift' && action.upgrade_msg_id) {
+                                const upgradeMsg = await this.managers.appMessagesManager.getMessageById(action.upgrade_msg_id);
+                                if (!upgradeMsg) {
+                                    toastNew({ langPackKey: 'MessageNotFound' });
                                     return;
-                                deferred.resolve();
-                                container.classList.add('bubble-story-mention-preview');
-                                attachClickEvent(avatarContainer, (e) => {
-                                    cancelEvent(e);
-                                    createStoriesViewerWithPeer({ peerId: storyPeerId, id: storyId, target: () => container });
-                                }, { listenerSetter: this.listenerSetter });
-                                avatarContainer.append(container);
-                            });
+                                }
+                                const upgradedGift = await this.managers.appGiftsManager.wrapGiftFromMessage(upgradeMsg);
+                                PopupElement.createPopup(PopupStarGiftInfo, { gift: upgradedGift });
+                            }
+                            else {
+                                PopupElement.createPopup(PopupStarGiftInfo, { gift });
+                            }
+                        },
+                        middleware
+                    }));
+                }
+                else if (serviceMessageActionsWithReply.includes(action._)) {
+                    bubble.classList.add('is-reply');
+                }
+                loadPromises.push(promise);
+            }
+            else if (isStoryMention) {
+                const messageMedia = message.media;
+                const storyPeerId = getPeerId(messageMedia.peer);
+                const storyId = messageMedia.id;
+                const isMyStory = storyPeerId === rootScope.myId;
+                const result = await modifyAckedPromise(this.managers.acknowledged.appStoriesManager.getStoryById(storyPeerId, storyId));
+                if (!result.cached) {
+                    s.append(i18n('Loading'));
+                    result.result.then(() => {
+                        this.safeRenderMessage({
+                            message,
+                            reverse: true,
+                            bubble
                         });
-                        avatarContainer.append(avatar.node);
-                        const text = i18n(isMyStory ? 'StoryMentionYou' : 'StoryMention', [yield wrapPeerTitle({ peerId: isMyStory ? message.peerId : storyPeerId })]);
-                        text.classList.add('bubble-story-mention-text');
-                        const button = Button('bubble-service-button bubble-story-mention-button', { noRipple: true, text: 'StoryMentionView' });
-                        attachClickEvent(button, () => {
-                            simulateClickEvent(avatar.node);
-                            // createStoriesViewerWithPeer({peerId: storyPeerId, id: storyId});
-                        }, { listenerSetter: this.listenerSetter });
-                        s.append(avatarContainer, text, button);
-                    }
+                    });
                 }
-                else if (isSelfDestructingMedia) {
-                    const promise = wrapMessageForReply(Object.assign({ message }, wrapOptions)).then((el) => s.append(el));
-                    loadPromises.push(promise);
+                else if (!result.result) {
+                    let elem;
+                    if (isMyStory)
+                        elem = i18n('ExpiredStoryMentionYou', [await wrapPeerTitle({ peerId: message.peerId })]);
+                    else
+                        elem = i18n('ExpiredStoryMention');
+                    const icon = Icon('bomb', 'expired-story-icon');
+                    s.append(icon, elem);
                 }
-                bubbleContainer.append(s);
-                if (message.pFlags.is_single) { // * Ignore 'Discussion started'
-                    bubble.classList.add('is-group-last');
+                else {
+                    s.classList.add('bubble-story-mention-wrapper');
+                    const avatarContainer = document.createElement('div');
+                    avatarContainer.classList.add('bubble-story-mention-avatar-container');
+                    const avatar = avatarNew({
+                        middleware,
+                        size: 100,
+                        peerId: storyPeerId,
+                        lazyLoadQueue: this.lazyLoadQueue,
+                        withStories: true,
+                        storyId,
+                        storyColors: {
+                            read: 'rgba(255, 255, 255, .3)'
+                        }
+                    });
+                    avatar.node.dataset.storyId = '' + storyId;
+                    loadPromises.push(avatar.readyThumbPromise);
+                    const deferred = deferredPromise();
+                    loadPromises.push(deferred);
+                    callbackify(result.result, (storyItem) => {
+                        if (!middleware() || !storyItem || storyItem.pFlags.noforwards) {
+                            deferred.resolve();
+                            return;
+                        }
+                        const storyMedia = createStoryMediaController({
+                            peerId: storyPeerId,
+                            storyItem: storyItem,
+                            forPreview: true,
+                            noInfo: true,
+                            lazyLoadQueue: this.lazyLoadQueue,
+                            withPreloader: true,
+                            noAspecter: true,
+                            middleware
+                        });
+                        middleware.onClean(() => deferred.resolve());
+                        storyMedia.readyPromise.then(container => {
+                            if (!middleware())
+                                return;
+                            deferred.resolve();
+                            container.classList.add('bubble-story-mention-preview');
+                            attachClickEvent(avatarContainer, (e) => {
+                                cancelEvent(e);
+                                createStoriesViewerWithPeer({ peerId: storyPeerId, id: storyId, target: () => container });
+                            }, { listenerSetter: this.listenerSetter });
+                            avatarContainer.append(container);
+                        });
+                    });
+                    avatarContainer.append(avatar.node);
+                    const text = i18n(isMyStory ? 'StoryMentionYou' : 'StoryMention', [await wrapPeerTitle({ peerId: isMyStory ? message.peerId : storyPeerId })]);
+                    text.classList.add('bubble-story-mention-text');
+                    const button = Button('bubble-service-button bubble-story-mention-button', { noRipple: true, text: 'StoryMentionView' });
+                    attachClickEvent(button, () => {
+                        simulateClickEvent(avatar.node);
+                        // createStoriesViewerWithPeer({peerId: storyPeerId, id: storyId});
+                    }, { listenerSetter: this.listenerSetter });
+                    s.append(avatarContainer, text, button);
                 }
-                returnService = true;
             }
-            if (fakeServiceContent) {
-                bubble.classList.add('has-fake-service', 'is-forced-rounded');
-                const fakeServiceMessage = document.createElement('div');
-                fakeServiceMessage.classList.add('service-msg');
-                fakeServiceMessage.append(fakeServiceContent);
-                bubble.prepend(fakeServiceMessage);
+            else if (isSelfDestructingMedia) {
+                const promise = wrapMessageForReply(Object.assign({ message }, wrapOptions)).then((el) => s.append(el));
+                loadPromises.push(promise);
             }
-            const setUnreadObserver = !previewOnly && context.isInUnread && this.observer ? this.setUnreadObserver.bind(this, 'history', bubble, maxBubbleMid) : undefined;
-            const isBroadcast = this.chat.isBroadcast;
-            if (returnService) {
-                setUnreadObserver === null || setUnreadObserver === void 0 ? void 0 : setUnreadObserver();
-                if (!previewOnly && hasReactions && this.chat.type !== ChatType.Logs) {
-                    this.appendReactionsElementToBubble(bubble, message, reactionsMessage, undefined, loadPromises);
-                }
-                if (!previewOnly && this.observer && (unreadMention || unreadReactions)) {
-                    this.setUnreadObserver('content', bubble, reactionsMessage.mid);
-                }
-                return ret;
+            bubbleContainer.append(s);
+            if (message.pFlags.is_single) { // * Ignore 'Discussion started'
+                bubble.classList.add('is-group-last');
             }
-            if (!isBroadcast) {
-                setUnreadObserver === null || setUnreadObserver === void 0 ? void 0 : setUnreadObserver();
+            returnService = true;
+        }
+        if (fakeServiceContent) {
+            bubble.classList.add('has-fake-service', 'is-forced-rounded');
+            const fakeServiceMessage = document.createElement('div');
+            fakeServiceMessage.classList.add('service-msg');
+            fakeServiceMessage.append(fakeServiceContent);
+            bubble.prepend(fakeServiceMessage);
+        }
+        const setUnreadObserver = !previewOnly && context.isInUnread && this.observer ? this.setUnreadObserver.bind(this, 'history', bubble, maxBubbleMid) : undefined;
+        const isBroadcast = this.chat.isBroadcast;
+        if (returnService) {
+            setUnreadObserver === null || setUnreadObserver === void 0 ? void 0 : setUnreadObserver();
+            if (!previewOnly && hasReactions && this.chat.type !== ChatType.Logs) {
+                this.appendReactionsElementToBubble(bubble, message, reactionsMessage, undefined, loadPromises);
             }
             if (!previewOnly && this.observer && (unreadMention || unreadReactions)) {
                 this.setUnreadObserver('content', bubble, reactionsMessage.mid);
             }
-            const isSponsored = message.pFlags.sponsored;
-            const sponsoredMessage = message.sponsoredMessage;
-            const factCheck = /* !!isSponsored === !sponsoredMessage &&  */ isMessage && message.factcheck;
-            const richMessage = isMessage ? message.rich_message : undefined;
-            const richMessagePage = richMessage && richMessageToPage(richMessage);
-            context.messageMedia = isMessage && message.media;
-            let needToSetHTML = true;
-            let totalEntities, messageWithMessage, groupedTextMessage;
-            if (isMessage) {
-                if (groupedId && groupedMustBeRenderedFull) {
-                    const t = groupedTextMessage = getGroupedText(groupedMessages);
-                    context.messageMessage = (t === null || t === void 0 ? void 0 : t.message) || '';
-                    // totalEntities = t.entities;
-                    totalEntities = (t === null || t === void 0 ? void 0 : t.totalEntities) || [];
-                    messageWithMessage = groupedTextMessage;
-                }
-                else {
-                    context.messageMessage = message.message;
-                    // totalEntities = message.entities;
-                    totalEntities = message.totalEntities;
-                    messageWithMessage = message;
-                }
-                const document = (_g = context.messageMedia) === null || _g === void 0 ? void 0 : _g.document;
-                if (document) {
-                    if ((document === null || document === void 0 ? void 0 : document.type) === 'sticker') {
-                        context.messageMessage = totalEntities = undefined;
-                    }
-                    else if (!['video', 'gif'].includes(document.type)) {
-                        needToSetHTML = false;
-                    }
-                }
-                if (((_h = context.messageMedia) === null || _h === void 0 ? void 0 : _h._) === 'messageMediaPoll') {
+            return ret;
+        }
+        if (!isBroadcast) {
+            setUnreadObserver === null || setUnreadObserver === void 0 ? void 0 : setUnreadObserver();
+        }
+        if (!previewOnly && this.observer && (unreadMention || unreadReactions)) {
+            this.setUnreadObserver('content', bubble, reactionsMessage.mid);
+        }
+        const isSponsored = message.pFlags.sponsored;
+        const sponsoredMessage = message.sponsoredMessage;
+        const factCheck = /* !!isSponsored === !sponsoredMessage &&  */ isMessage && message.factcheck;
+        const richMessage = isMessage ? message.rich_message : undefined;
+        const richMessagePage = richMessage && richMessageToPage(richMessage);
+        context.messageMedia = isMessage && message.media;
+        let needToSetHTML = true;
+        let totalEntities, messageWithMessage, groupedTextMessage;
+        if (isMessage) {
+            if (groupedId && groupedMustBeRenderedFull) {
+                const t = groupedTextMessage = getGroupedText(groupedMessages);
+                context.messageMessage = (t === null || t === void 0 ? void 0 : t.message) || '';
+                // totalEntities = t.entities;
+                totalEntities = (t === null || t === void 0 ? void 0 : t.totalEntities) || [];
+                messageWithMessage = groupedTextMessage;
+            }
+            else {
+                context.messageMessage = message.message;
+                // totalEntities = message.entities;
+                totalEntities = message.totalEntities;
+                messageWithMessage = message;
+            }
+            const document = (_g = context.messageMedia) === null || _g === void 0 ? void 0 : _g.document;
+            if (document) {
+                if ((document === null || document === void 0 ? void 0 : document.type) === 'sticker') {
                     context.messageMessage = totalEntities = undefined;
                 }
-            }
-            else {
-                if (message.action._ === 'messageActionPhoneCall') {
-                    context.messageMedia = {
-                        _: 'messageMediaCall',
-                        action: message.action
-                    };
-                }
-            }
-            let bigEmojis = 0, customEmojiSize;
-            if (totalEntities && !context.messageMedia && !factCheck) {
-                const emojiEntities = [];
-                for (let i = 0, length = totalEntities.length; i < length; ++i) {
-                    const entity = totalEntities[i];
-                    if (entity._ === 'messageEntityCustomEmoji') {
-                        ++i;
-                        emojiEntities.push(entity);
-                    }
-                    else if (entity._ === 'messageEntityEmoji') {
-                        emojiEntities.push(entity);
-                    }
-                }
-                const strLength = context.messageMessage.replace(/\s/g, '').length;
-                const emojiStrLength = emojiEntities.reduce((acc, curr) => acc + curr.length, 0);
-                if (emojiStrLength === strLength /* && emojiEntities.length <= 3 */ /*  && totalEntities.length === emojiEntities.length */) {
-                    bigEmojis = Math.min(BIG_EMOJI_SIZES_LENGTH, emojiEntities.length);
-                    customEmojiSize = mediaSizes.active.customEmoji;
-                    const size = BIG_EMOJI_SIZES[bigEmojis];
-                    if (size) {
-                        customEmojiSize = makeMediaSize(size, size);
-                        bubble.style.setProperty('--emoji-size', size + 'px');
-                    }
-                }
-            }
-            customEmojiSize !== null && customEmojiSize !== void 0 ? customEmojiSize : (customEmojiSize = this.chat.appImManager.customEmojiSize);
-            let maxMediaTimestamp = getMediaDurationFromMessage(groupedTextMessage || message);
-            if (groupedTextMessage && needToSetHTML) {
-                bubble.dataset.textMid = '' + groupedTextMessage.mid;
-            }
-            let replyTo = message.reply_to;
-            if ((replyTo === null || replyTo === void 0 ? void 0 : replyTo._) === 'messageReplyHeader') {
-                const replyToPeerId = replyTo.reply_to_peer_id ? getPeerId(replyTo.reply_to_peer_id) : this.peerId;
-                bubble.dataset.replyToPeerId = '' + replyToPeerId;
-                bubble.dataset.replyToMid = '' + message.reply_to_mid;
-                if (maxMediaTimestamp === undefined) {
-                    const originalMessage = apiManagerProxy.getMessageByPeer(replyToPeerId, message.reply_to_mid);
-                    if (originalMessage) {
-                        maxMediaTimestamp = getMediaDurationFromMessage(originalMessage);
-                    }
-                    else {
-                        // this.managers.appMessagesManager.fetchMessageReplyTo(message);
-                        // this.needUpdate.push({replyToPeerId, replyMid: message.reply_to_mid, mid: message.mid});
-                        maxMediaTimestamp = Infinity;
-                    }
-                }
-            }
-            else if (replyTo) {
-                bubble.dataset.replyToPeerId = '' + getPeerId(replyTo.peer);
-                bubble.dataset.replyToStoryId = '' + replyTo.story_id;
-            }
-            const getRichTextOptions = (entities) => ({
-                entities,
-                passEntities: this.passEntities,
-                loadPromises,
-                lazyLoadQueue: this.lazyLoadQueue,
-                customEmojiSize,
-                middleware,
-                animationGroup: this.chat.animationGroup,
-                maxMediaTimestamp,
-                textColor: 'primary-text-color',
-                passMaskedLinks: !!message.sponsoredMessage
-            });
-            const canTranslate = !bigEmojis && (!our || (isMessage && message.summary_from_language)) && this.chat.type !== ChatType.Search;
-            const summaryController = createBooleanController();
-            const summarizing = summaryController.accessor;
-            const setSummarizing = summaryController.set;
-            const translatableParams = canTranslate ? {
-                peerId: message.peerId,
-                middleware,
-                observeElement: bubble,
-                observer: this.observer,
-                onTranslation: (set) => {
-                    this.modifyBubble(() => {
-                        set();
-                        if (summarizing())
-                            queueMicrotask(() => {
-                                this.scrollToBubble(bubble, 'start');
-                            });
-                    });
-                },
-                richTextOptions: getRichTextOptions(),
-                summarizing,
-                onFragment: (fragment) => {
-                    if (!summarizing()) {
-                        return fragment;
-                    }
-                    const title = i18n('Summary.Title');
-                    title.classList.add('text-bold');
-                    const subtitle = i18n(IS_TOUCH_SUPPORTED ? 'Summary.Subtitle' : 'Summary.Subtitle.Click');
-                    const { container } = wrapReply({
-                        title,
-                        subtitle,
-                        // setColorPeerId: props.message.fromId,
-                        // animationGroup: this.chat.animationGroup,
-                        message,
-                        textColor: 'secondary-text-color'
-                        // quote
-                    });
-                    container.classList.add('reply-summary');
-                    middleware.onClean(attachClickEvent(container, (e) => {
-                        cancelEvent(e);
-                        setSummarizing(false);
-                    }));
-                    container.prepend(Sparkles({
-                        count: 30,
-                        mode: 'progress'
-                    }));
-                    fragment.prepend(container);
-                    return fragment;
-                },
-                onError: (error) => {
-                    if (error.type === 'SUMMARY_FLOOD_PREMIUM') {
-                        const { hide } = showChatToast({
-                            icon: 'premium_speed',
-                            title: i18n('Summary.Limited'),
-                            textElement: i18n('Summary.Limited.Text', [
-                                anchorCallback(() => {
-                                    hide();
-                                    PopupPremium.show();
-                                })
-                            ]),
-                            duration: 10000
-                        });
-                    }
-                    setSummarizing(false);
-                }
-            } : undefined;
-            const richText = context.messageMessage ? (!canTranslate ?
-                wrapRichText(context.messageMessage, getRichTextOptions(totalEntities)) :
-                TranslatableMessage(Object.assign({ message: messageWithMessage }, translatableParams))) : undefined;
-            let isMessageEmpty = !context.messageMessage && !isSponsored && !factCheck /*  && (!topicNameButtonContainer || isStandaloneMedia) */;
-            context.mediaRequiresMessageDiv = false;
-            context.canHaveTail = true;
-            let canHavePlainMediaTail = false;
-            context.isStandaloneMedia = false;
-            if (bigEmojis) {
-                if (this.chat.appSettings.emoji.big) {
-                    const sticker = bigEmojis === 1 &&
-                        !totalEntities.find((entity) => entity._ === 'messageEntityCustomEmoji') &&
-                        (yield this.managers.appStickersManager.getAnimatedEmojiSticker(context.messageMessage));
-                    if (bigEmojis === 1 && !context.messageMedia && sticker) {
-                        context.messageMedia = {
-                            _: 'messageMediaDocument',
-                            document: sticker,
-                            pFlags: {}
-                        };
-                    }
-                    else {
-                        context.attachmentDiv = document.createElement('div');
-                        context.attachmentDiv.classList.add('attachment', 'spoilers-container');
-                        setInnerHTML(context.attachmentDiv, richText);
-                        bubbleContainer.append(context.attachmentDiv);
-                    }
-                    isMessageEmpty = true;
-                    bubble.classList.add('emoji-big');
-                    context.isStandaloneMedia = true;
-                    context.canHaveTail = false;
+                else if (!['video', 'gif'].includes(document.type)) {
                     needToSetHTML = false;
                 }
-                bubble.classList.add('can-have-big-emoji');
             }
-            if (needToSetHTML) {
-                setInnerHTML(messageDiv, richText);
-                const canShowPreviousMessage = ((originalMessage) => {
-                    if ((originalMessage === null || originalMessage === void 0 ? void 0 : originalMessage._) !== 'message' || !originalMessage.message)
-                        return false;
-                    if ((message === null || message === void 0 ? void 0 : message._) !== 'message')
-                        return false;
-                    return (message.message !== originalMessage.message ||
-                        !deepEqual(message.entities, originalMessage.entities));
-                });
-                if (canShowPreviousMessage(originalMessage)) {
-                    const container = wrapReply({
-                        setColorPeerId: colorOriginalMessagePeerId,
-                        title: i18n('AdminRecentActions.PreviousMessage'),
-                        quote: {
-                            text: originalMessage.message,
-                            entities: originalMessage.entities
-                        },
-                        middleware
-                    }).container;
-                    container.classList.add('margin-0');
-                    messageDiv.appendChild(container);
+            if (((_h = context.messageMedia) === null || _h === void 0 ? void 0 : _h._) === 'messageMediaPoll') {
+                context.messageMessage = totalEntities = undefined;
+            }
+        }
+        else {
+            if (message.action._ === 'messageActionPhoneCall') {
+                context.messageMedia = {
+                    _: 'messageMediaCall',
+                    action: message.action
+                };
+            }
+        }
+        let bigEmojis = 0, customEmojiSize;
+        if (totalEntities && !context.messageMedia && !factCheck) {
+            const emojiEntities = [];
+            for (let i = 0, length = totalEntities.length; i < length; ++i) {
+                const entity = totalEntities[i];
+                if (entity._ === 'messageEntityCustomEmoji') {
+                    ++i;
+                    emojiEntities.push(entity);
+                }
+                else if (entity._ === 'messageEntityEmoji') {
+                    emojiEntities.push(entity);
                 }
             }
-            if (richMessagePage) {
-                const container = createRichMessageBubble({
-                    animationGroup: this.chat.animationGroup,
-                    lazyLoadQueue: this.lazyLoadQueue,
-                    loadPromises,
-                    managers: this.managers,
-                    message,
-                    middleware,
-                    page: richMessagePage,
-                    richMessage,
-                    scrollToElement: element => this.scrollToBubble(element, 'start')
-                });
-                messageDiv.append(container);
-                isMessageEmpty = false;
-                context.mediaRequiresMessageDiv = true;
-            }
-            const usedId = message.mid;
-            if (isMessage && message.pFlags.currentlyTyping || this.currentlyTypingMessages[usedId]) {
-                const { wrapContinuouslyTypingMessage } = yield import('./bubbleParts/continuouslyTypingMessage');
-                const previous = this.currentlyTypingMessages[usedId];
-                previous === null || previous === void 0 ? void 0 : previous.clean();
-                const current = this.currentlyTypingMessages[usedId] = wrapContinuouslyTypingMessage({
-                    scrollable: this.scrollable.container,
-                    bubble,
-                    root: richText,
-                    prevPosition: previous === null || previous === void 0 ? void 0 : previous.currentPosition,
-                    isEnd: previous === null || previous === void 0 ? void 0 : previous.nextIsEnd
-                });
-                middleware.onDestroy(() => {
-                    current === null || current === void 0 ? void 0 : current.clean();
-                    setTimeout(() => {
-                        if (current === this.currentlyTypingMessages[usedId]) {
-                            this.currentlyTypingMessages[usedId] = undefined;
-                        }
-                    }, 1000); // leave some time in case the message is swapped
-                });
-            }
-            const isOut = context.isOut = this.chat.isOutMessage(message);
-            const haveRTLChar = isRTL(context.messageMessage, true);
-            let timeSpan, _clearfix;
-            if (!isSponsored) {
-                timeSpan = bubble.timeSpan = MessageRender.setTime({
-                    chat: this.chat,
-                    chatType: this.chat.type,
-                    groupedMessagesCount: groupedMessages === null || groupedMessages === void 0 ? void 0 : groupedMessages.length,
-                    message,
-                    reactionsMessage,
-                    isOut,
-                    middleware,
-                    loadPromises
-                });
-                decorateUgramHistoryBadge({
-                    managers: this.managers,
-                    bubble,
-                    message,
-                    timeSpan,
-                    middleware
-                });
-                decorateUgramShadowHide(bubble, message);
-                let _clearfix;
-                appendBubbleTime(bubble, messageDiv, () => {
-                    messageDiv.append(timeSpan, _clearfix !== null && _clearfix !== void 0 ? _clearfix : (_clearfix = clearfix()));
-                });
-                if (I18n.getIsRTL() ? !endsWithRTL(context.messageMessage) : haveRTLChar) {
-                    timeSpan.classList.add('is-block');
-                }
-                if (isBroadcast) {
-                    setUnreadObserver === null || setUnreadObserver === void 0 ? void 0 : setUnreadObserver(timeSpan);
+            const strLength = context.messageMessage.replace(/\s/g, '').length;
+            const emojiStrLength = emojiEntities.reduce((acc, curr) => acc + curr.length, 0);
+            if (emojiStrLength === strLength /* && emojiEntities.length <= 3 */ /*  && totalEntities.length === emojiEntities.length */) {
+                bigEmojis = Math.min(BIG_EMOJI_SIZES_LENGTH, emojiEntities.length);
+                customEmojiSize = mediaSizes.active.customEmoji;
+                const size = BIG_EMOJI_SIZES[bigEmojis];
+                if (size) {
+                    customEmojiSize = makeMediaSize(size, size);
+                    bubble.style.setProperty('--emoji-size', size + 'px');
                 }
             }
-            else {
-                bubble.classList.add('is-sponsored');
+        }
+        customEmojiSize !== null && customEmojiSize !== void 0 ? customEmojiSize : (customEmojiSize = this.chat.appImManager.customEmojiSize);
+        let maxMediaTimestamp = getMediaDurationFromMessage(groupedTextMessage || message);
+        if (groupedTextMessage && needToSetHTML) {
+            bubble.dataset.textMid = '' + groupedTextMessage.mid;
+        }
+        let replyTo = message.reply_to;
+        if ((replyTo === null || replyTo === void 0 ? void 0 : replyTo._) === 'messageReplyHeader') {
+            const replyToPeerId = replyTo.reply_to_peer_id ? getPeerId(replyTo.reply_to_peer_id) : this.peerId;
+            bubble.dataset.replyToPeerId = '' + replyToPeerId;
+            bubble.dataset.replyToMid = '' + message.reply_to_mid;
+            if (maxMediaTimestamp === undefined) {
+                const originalMessage = apiManagerProxy.getMessageByPeer(replyToPeerId, message.reply_to_mid);
+                if (originalMessage) {
+                    maxMediaTimestamp = getMediaDurationFromMessage(originalMessage);
+                }
+                else {
+                    // this.managers.appMessagesManager.fetchMessageReplyTo(message);
+                    // this.needUpdate.push({replyToPeerId, replyMid: message.reply_to_mid, mid: message.mid});
+                    maxMediaTimestamp = Infinity;
+                }
             }
-            bubbleContainer.prepend(messageDiv);
-            let topicNameButtonContainer;
-            if (isMessage && (this.chat.isAllMessagesForum || (this.chat.hashtagType === 'my' && isOut))) {
-                const result = yield wrapTopicNameButton({
-                    peerId: message.peerId,
-                    threadId: getMessageThreadId(message, { isForum: this.chat.isForum }),
-                    lastMsgId: message.mid,
-                    wrapOptions: {
-                        middleware
+        }
+        else if (replyTo) {
+            bubble.dataset.replyToPeerId = '' + getPeerId(replyTo.peer);
+            bubble.dataset.replyToStoryId = '' + replyTo.story_id;
+        }
+        const getRichTextOptions = (entities) => ({
+            entities,
+            passEntities: this.passEntities,
+            loadPromises,
+            lazyLoadQueue: this.lazyLoadQueue,
+            customEmojiSize,
+            middleware,
+            animationGroup: this.chat.animationGroup,
+            maxMediaTimestamp,
+            textColor: 'primary-text-color',
+            passMaskedLinks: !!message.sponsoredMessage
+        });
+        const canTranslate = !bigEmojis && (!our || (isMessage && message.summary_from_language)) && this.chat.type !== ChatType.Search;
+        const summaryController = createBooleanController();
+        const summarizing = summaryController.accessor;
+        const setSummarizing = summaryController.set;
+        const translatableParams = canTranslate ? {
+            peerId: message.peerId,
+            middleware,
+            observeElement: bubble,
+            observer: this.observer,
+            onTranslation: (set) => {
+                this.modifyBubble(() => {
+                    set();
+                    if (summarizing())
+                        queueMicrotask(() => {
+                            this.scrollToBubble(bubble, 'start');
+                        });
+                });
+            },
+            richTextOptions: getRichTextOptions(),
+            summarizing,
+            onFragment: (fragment) => {
+                if (!summarizing()) {
+                    return fragment;
+                }
+                const title = i18n('Summary.Title');
+                title.classList.add('text-bold');
+                const subtitle = i18n(IS_TOUCH_SUPPORTED ? 'Summary.Subtitle' : 'Summary.Subtitle.Click');
+                const { container } = wrapReply({
+                    title,
+                    subtitle,
+                    // setColorPeerId: props.message.fromId,
+                    // animationGroup: this.chat.animationGroup,
+                    message,
+                    textColor: 'secondary-text-color'
+                    // quote
+                });
+                container.classList.add('reply-summary');
+                middleware.onClean(attachClickEvent(container, (e) => {
+                    cancelEvent(e);
+                    setSummarizing(false);
+                }));
+                container.prepend(Sparkles({
+                    count: 30,
+                    mode: 'progress'
+                }));
+                fragment.prepend(container);
+                return fragment;
+            },
+            onError: (error) => {
+                if (error.type === 'SUMMARY_FLOOD_PREMIUM') {
+                    const { hide } = showChatToast({
+                        icon: 'premium_speed',
+                        title: i18n('Summary.Limited'),
+                        textElement: i18n('Summary.Limited.Text', [
+                            anchorCallback(() => {
+                                hide();
+                                PopupPremium.show();
+                            })
+                        ]),
+                        duration: 10000
+                    });
+                }
+                setSummarizing(false);
+            }
+        } : undefined;
+        const richText = context.messageMessage ? (!canTranslate ?
+            wrapRichText(context.messageMessage, getRichTextOptions(totalEntities)) :
+            TranslatableMessage(Object.assign({ message: messageWithMessage }, translatableParams))) : undefined;
+        let isMessageEmpty = !context.messageMessage && !isSponsored && !factCheck /*  && (!topicNameButtonContainer || isStandaloneMedia) */;
+        context.mediaRequiresMessageDiv = false;
+        context.canHaveTail = true;
+        let canHavePlainMediaTail = false;
+        context.isStandaloneMedia = false;
+        if (bigEmojis) {
+            if (this.chat.appSettings.emoji.big) {
+                const sticker = bigEmojis === 1 &&
+                    !totalEntities.find((entity) => entity._ === 'messageEntityCustomEmoji') &&
+                    (await this.managers.appStickersManager.getAnimatedEmojiSticker(context.messageMessage));
+                if (bigEmojis === 1 && !context.messageMedia && sticker) {
+                    context.messageMedia = {
+                        _: 'messageMediaDocument',
+                        document: sticker,
+                        pFlags: {}
+                    };
+                }
+                else {
+                    context.attachmentDiv = document.createElement('div');
+                    context.attachmentDiv.classList.add('attachment', 'spoilers-container');
+                    setInnerHTML(context.attachmentDiv, richText);
+                    bubbleContainer.append(context.attachmentDiv);
+                }
+                isMessageEmpty = true;
+                bubble.classList.add('emoji-big');
+                context.isStandaloneMedia = true;
+                context.canHaveTail = false;
+                needToSetHTML = false;
+            }
+            bubble.classList.add('can-have-big-emoji');
+        }
+        if (needToSetHTML) {
+            setInnerHTML(messageDiv, richText);
+            const canShowPreviousMessage = ((originalMessage) => {
+                if ((originalMessage === null || originalMessage === void 0 ? void 0 : originalMessage._) !== 'message' || !originalMessage.message)
+                    return false;
+                if ((message === null || message === void 0 ? void 0 : message._) !== 'message')
+                    return false;
+                return (message.message !== originalMessage.message ||
+                    !deepEqual(message.entities, originalMessage.entities));
+            });
+            if (canShowPreviousMessage(originalMessage)) {
+                const container = wrapReply({
+                    setColorPeerId: colorOriginalMessagePeerId,
+                    title: i18n('AdminRecentActions.PreviousMessage'),
+                    quote: {
+                        text: originalMessage.message,
+                        entities: originalMessage.entities
                     },
-                    withIcons: true,
-                    dialog: true,
-                    noLink: this.chat.type === ChatType.Search
-                });
-                const { element } = result;
-                // if(isStandaloneMedia) {
-                //   element.classList.add('floating-part');
-                // }
-                topicNameButtonContainer = document.createElement('div');
-                topicNameButtonContainer.classList.add(
-                /* 'name',  */ 'topic-name-button-container', 'bubble-name-chip-container');
-                topicNameButtonContainer.append(element);
+                    middleware
+                }).container;
+                container.classList.add('margin-0');
+                messageDiv.appendChild(container);
             }
-            let hasBesideButton = false;
-            if (isMessage) {
-                if (message.views) {
-                    bubble.classList.add('channel-post');
-                }
-                if (shouldRenderForwardButton(message, this.chat.type, this.canForward(message))) {
-                    const forward = document.createElement('div');
-                    forward.classList.add('bubble-beside-button', 'with-hover', 'forward');
-                    forward.append(Icon('forward_filled'));
-                    bubbleContainer.append(forward);
-                    bubble.classList.add('with-beside-button');
-                    hasBesideButton = true;
-                }
-                if (message.views) {
-                    if (!previewOnly && !message.pFlags.is_outgoing && this.observer) {
-                        this.observer.observe(bubble, this.viewsObserverCallback);
-                        // Engagement metrics only for the main channel feed (not preview/pinned/search/scheduled views).
-                        if (this.chat.type === ChatType.Chat && !this.chat.isPreview) {
-                            this.observer.observe(bubble, this.readMetricsObserverCallback);
-                        }
+        }
+        if (richMessagePage) {
+            const container = createRichMessageBubble({
+                animationGroup: this.chat.animationGroup,
+                lazyLoadQueue: this.lazyLoadQueue,
+                loadPromises,
+                managers: this.managers,
+                message,
+                middleware,
+                page: richMessagePage,
+                richMessage,
+                scrollToElement: element => this.scrollToBubble(element, 'start')
+            });
+            messageDiv.append(container);
+            isMessageEmpty = false;
+            context.mediaRequiresMessageDiv = true;
+        }
+        const usedId = message.mid;
+        if (isMessage && message.pFlags.currentlyTyping || this.currentlyTypingMessages[usedId]) {
+            const { wrapContinuouslyTypingMessage } = await import('./bubbleParts/continuouslyTypingMessage');
+            const previous = this.currentlyTypingMessages[usedId];
+            previous === null || previous === void 0 ? void 0 : previous.clean();
+            const current = this.currentlyTypingMessages[usedId] = wrapContinuouslyTypingMessage({
+                scrollable: this.scrollable.container,
+                bubble,
+                root: richText,
+                prevPosition: previous === null || previous === void 0 ? void 0 : previous.currentPosition,
+                isEnd: previous === null || previous === void 0 ? void 0 : previous.nextIsEnd
+            });
+            middleware.onDestroy(() => {
+                current === null || current === void 0 ? void 0 : current.clean();
+                setTimeout(() => {
+                    if (current === this.currentlyTypingMessages[usedId]) {
+                        this.currentlyTypingMessages[usedId] = undefined;
+                    }
+                }, 1000); // leave some time in case the message is swapped
+            });
+        }
+        const isOut = context.isOut = this.chat.isOutMessage(message);
+        const haveRTLChar = isRTL(context.messageMessage, true);
+        let timeSpan, _clearfix;
+        if (!isSponsored) {
+            timeSpan = bubble.timeSpan = MessageRender.setTime({
+                chat: this.chat,
+                chatType: this.chat.type,
+                groupedMessagesCount: groupedMessages === null || groupedMessages === void 0 ? void 0 : groupedMessages.length,
+                message,
+                reactionsMessage,
+                isOut,
+                middleware,
+                loadPromises
+            });
+            decorateUgramHistoryBadge({
+                managers: this.managers,
+                bubble,
+                message,
+                timeSpan,
+                middleware
+            });
+            decorateUgramShadowHide(bubble, message);
+            let _clearfix;
+            appendBubbleTime(bubble, messageDiv, () => {
+                messageDiv.append(timeSpan, _clearfix !== null && _clearfix !== void 0 ? _clearfix : (_clearfix = clearfix()));
+            });
+            if (I18n.getIsRTL() ? !endsWithRTL(context.messageMessage) : haveRTLChar) {
+                timeSpan.classList.add('is-block');
+            }
+            if (isBroadcast) {
+                setUnreadObserver === null || setUnreadObserver === void 0 ? void 0 : setUnreadObserver(timeSpan);
+            }
+        }
+        else {
+            bubble.classList.add('is-sponsored');
+        }
+        bubbleContainer.prepend(messageDiv);
+        let topicNameButtonContainer;
+        if (isMessage && (this.chat.isAllMessagesForum || (this.chat.hashtagType === 'my' && isOut))) {
+            const result = await wrapTopicNameButton({
+                peerId: message.peerId,
+                threadId: getMessageThreadId(message, { isForum: this.chat.isForum }),
+                lastMsgId: message.mid,
+                wrapOptions: {
+                    middleware
+                },
+                withIcons: true,
+                dialog: true,
+                noLink: this.chat.type === ChatType.Search
+            });
+            const { element } = result;
+            // if(isStandaloneMedia) {
+            //   element.classList.add('floating-part');
+            // }
+            topicNameButtonContainer = document.createElement('div');
+            topicNameButtonContainer.classList.add(
+            /* 'name',  */ 'topic-name-button-container', 'bubble-name-chip-container');
+            topicNameButtonContainer.append(element);
+        }
+        let hasBesideButton = false;
+        if (isMessage) {
+            if (message.views) {
+                bubble.classList.add('channel-post');
+            }
+            if (shouldRenderForwardButton(message, this.chat.type, this.canForward(message))) {
+                const forward = document.createElement('div');
+                forward.classList.add('bubble-beside-button', 'with-hover', 'forward');
+                forward.append(Icon('forward_filled'));
+                bubbleContainer.append(forward);
+                bubble.classList.add('with-beside-button');
+                hasBesideButton = true;
+            }
+            if (message.views) {
+                if (!previewOnly && !message.pFlags.is_outgoing && this.observer) {
+                    this.observer.observe(bubble, this.viewsObserverCallback);
+                    // Engagement metrics only for the main channel feed (not preview/pinned/search/scheduled views).
+                    if (this.chat.type === ChatType.Chat && !this.chat.isPreview) {
+                        this.observer.observe(bubble, this.readMetricsObserverCallback);
                     }
                 }
             }
-            if (isMessage && message.summary_from_language) {
-                const size = 38;
-                const sparkles = Sparkles({
-                    mode: 'button',
-                    containerSize: { width: size, height: size },
-                    sparkles: [
-                        { x: 22 / size * 100, y: 6 / size * 100, scale: 1.5, delay: 0, translateX: 0, translateY: 0, minOpacity: 0.2 },
-                        { x: 9.5 / size * 100, y: 19 / size * 100, scale: 1.25, delay: 1500, translateX: 0, translateY: 0, minOpacity: 0.2 }
-                    ],
-                    isDiv: true,
-                    fixedScale: true,
-                    duration: 3000
-                });
-                const summaryButton = mountMessageSummaryButton({
-                    ariaLabel: I18n.format('Summary.Title', true),
-                    controller: summaryController,
-                    hasPreviousButton: hasBesideButton,
-                    middleware
-                });
-                summaryButton.setSparkles(sparkles);
-                bubbleContainer.append(summaryButton.element);
-                bubble.classList.add('with-beside-button');
+        }
+        if (isMessage && message.summary_from_language) {
+            const size = 38;
+            const sparkles = Sparkles({
+                mode: 'button',
+                containerSize: { width: size, height: size },
+                sparkles: [
+                    { x: 22 / size * 100, y: 6 / size * 100, scale: 1.5, delay: 0, translateX: 0, translateY: 0, minOpacity: 0.2 },
+                    { x: 9.5 / size * 100, y: 19 / size * 100, scale: 1.25, delay: 1500, translateX: 0, translateY: 0, minOpacity: 0.2 }
+                ],
+                isDiv: true,
+                fixedScale: true,
+                duration: 3000
+            });
+            const summaryButton = mountMessageSummaryButton({
+                ariaLabel: I18n.format('Summary.Title', true),
+                controller: summaryController,
+                hasPreviousButton: hasBesideButton,
+                middleware
+            });
+            summaryButton.setSparkles(sparkles);
+            bubbleContainer.append(summaryButton.element);
+            bubble.classList.add('with-beside-button');
+        }
+        const replyMarkup = isMessage && message.reply_markup;
+        if ((replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup._) === 'replyInlineMarkup') {
+            const containerDiv = createInlineReplyMarkup({
+                rows: replyMarkup.rows,
+                chat: this.chat,
+                message: message,
+                wrapOptions
+            });
+            if (containerDiv.childElementCount) {
+                bubble.classList.add('with-reply-markup');
+                contentWrapper.append(containerDiv);
             }
-            const replyMarkup = isMessage && message.reply_markup;
-            if ((replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup._) === 'replyInlineMarkup') {
-                const containerDiv = createInlineReplyMarkup({
-                    rows: replyMarkup.rows,
-                    chat: this.chat,
-                    message: message,
-                    wrapOptions
-                });
-                if (containerDiv.childElementCount) {
-                    bubble.classList.add('with-reply-markup');
-                    contentWrapper.append(containerDiv);
-                }
+        }
+        if (!isOut && isMessage) {
+            tmpPromise = addSuggestedPostReplyMarkup({ message, bubble, contentWrapper, chat: this.chat });
+            if (tmpPromise)
+                await tmpPromise;
+        }
+        if (isMessage) {
+            addContinueLastTopicReplyMarkup({ message, bubble, contentWrapper, chat: this.chat });
+        }
+        context.isOutgoing = !previewOnly && message.pFlags.is_outgoing /*  && this.peerId !== rootScope.myId */;
+        const sensitive = this.chat.isSensitive || isMessageSensitive(message);
+        if (context.isOutgoing && !message.error) {
+            bubble.classList.add('is-outgoing');
+            if (message.reactions) {
+                bubble.dataset.ignoreReactions = '1';
             }
-            if (!isOut && isMessage) {
-                tmpPromise = addSuggestedPostReplyMarkup({ message, bubble, contentWrapper, chat: this.chat });
-                if (tmpPromise)
-                    yield tmpPromise;
+        }
+        const canHaveCommentReplies = isMessage && (message.peerId === REPLIES_PEER_ID ||
+            !!message.replies ||
+            !!message.grouped_id);
+        const messageWithReplies = canHaveCommentReplies && (await this.managers.appMessagesManager.getMessageWithCommentReplies(message));
+        const withReplies = !!messageWithReplies && message.mid > 0;
+        if (withReplies) {
+            bubble.classList.add('with-replies');
+        }
+        const fwdFrom = isMessage && message.fwd_from;
+        const fwdFromId = isMessage && message.fwdFromId;
+        const _isForwardOfForward = this.chat.isForwardOfForward(message);
+        let nameContainer = bubbleContainer;
+        const hasPostAuthor = isMessage && message.post_author && !this.chat.isLikeGroup;
+        const canHideNameIfMedia = !isEphemeral &&
+            !message.viaBotId &&
+            (message.fromId === rootScope.myId || !message.pFlags.out) &&
+            (!hasPostAuthor || !fwdFrom) &&
+            !_isForwardOfForward /*  &&
+        !fwdFromId */;
+        // (!getFwdFromName(fwdFrom) || !fwdFromId);
+        const invertMedia = isMessage && message.pFlags.invert_media;
+        if (invertMedia) {
+            bubble.classList.add('invert-media');
+        }
+        let factCheckBox;
+        if (factCheck) {
+            const country = I18n.countriesList.find(value => value.iso2 === factCheck.country);
+            const countryName = country.name || country.default_name;
+            const textController = createValueController(factCheck.text);
+            if (!factCheck.text) {
+                this.managers.appMessagesManager.getFactCheck(message.peerId, message.mid)
+                    .then(result => {
+                        this.modifyBubble(() => textController.set(result.text));
+                    });
             }
-            if (isMessage) {
-                addContinueLastTopicReplyMarkup({ message, bubble, contentWrapper, chat: this.chat });
-            }
-            context.isOutgoing = !previewOnly && message.pFlags.is_outgoing /*  && this.peerId !== rootScope.myId */;
-            const sensitive = this.chat.isSensitive || isMessageSensitive(message);
-            if (context.isOutgoing && !message.error) {
-                bubble.classList.add('is-outgoing');
-                if (message.reactions) {
-                    bubble.dataset.ignoreReactions = '1';
-                }
-            }
-            const canHaveCommentReplies = isMessage && (message.peerId === REPLIES_PEER_ID ||
-                !!message.replies ||
-                !!message.grouped_id);
-            const messageWithReplies = canHaveCommentReplies && (yield this.managers.appMessagesManager.getMessageWithCommentReplies(message));
-            const withReplies = !!messageWithReplies && message.mid > 0;
-            if (withReplies) {
-                bubble.classList.add('with-replies');
-            }
-            const fwdFrom = isMessage && message.fwd_from;
-            const fwdFromId = isMessage && message.fwdFromId;
-            const _isForwardOfForward = this.chat.isForwardOfForward(message);
-            let nameContainer = bubbleContainer;
-            const hasPostAuthor = isMessage && message.post_author && !this.chat.isLikeGroup;
-            const canHideNameIfMedia = !isEphemeral &&
-                !message.viaBotId &&
-                (message.fromId === rootScope.myId || !message.pFlags.out) &&
-                (!hasPostAuthor || !fwdFrom) &&
-                !_isForwardOfForward /*  &&
-            !fwdFromId */;
-            // (!getFwdFromName(fwdFrom) || !fwdFromId);
-            const invertMedia = isMessage && message.pFlags.invert_media;
-            if (invertMedia) {
-                bubble.classList.add('invert-media');
-            }
-            let factCheckBox;
-            if (factCheck) {
-                const country = I18n.countriesList.find(value => value.iso2 === factCheck.country);
-                const countryName = country.name || country.default_name;
-                const textController = createValueController(factCheck.text);
-                if (!factCheck.text) {
-                    this.managers.appMessagesManager.getFactCheck(message.peerId, message.mid)
-                        .then(result => {
-                            this.modifyBubble(() => textController.set(result.text));
+            WebPageBox({
+                footer: {
+                    content: i18n('FactCheckFooter', [countryName]),
+                    text: true
+                },
+                name: {
+                    content: i18n('FactCheck'),
+                    tip: {
+                        content: i18n('FactCheckWhat'),
+                        onClick: (e) => {
+                            showTooltip({
+                                element: e.target,
+                                container: this.container,
+                                vertical: 'top',
+                                textElement: i18n('FactCheckToast', [countryName])
+                            });
+                        }
+                    }
+                },
+                textController: textController.accessor,
+                renderText: textWithEntities => {
+                    if (!textWithEntities) {
+                        return i18n('Loading');
+                    }
+                    const { text, entities } = wrapTextWithEntities(textWithEntities);
+                    return wrapRichText(text, { entities });
+                },
+                middleware,
+                ref: (box) => {
+                    factCheckBox = box;
+                    if (timeSpan) {
+                        timeSpan.before(box);
+                    }
+                    else {
+                        messageDiv.append(box);
+                    }
+                },
+                minContent: true
+            });
+            const box = document.createElement('div');
+            box.classList.add('bubble-fact-check', 'quote-like', 'quote-like-hoverable');
+        }
+        const canPossiblyHavePlainMediaTail = isMessageEmpty || invertMedia;
+        let storyFromPeerId, noAttachmentDivNeeded = false, attachmentInserted = false, attachmentLayoutWidthSet = false, processedWebPage = false, isRound = false, searchContext;
+        const globalMediaDeferred = deferredPromise();
+        // media
+        if (context.messageMedia) {
+            context.attachmentDiv = document.createElement('div');
+            context.attachmentDiv.classList.add('attachment');
+            switch (context.messageMedia._) {
+                case 'messageMediaPhotoExternal':
+                case 'messageMediaPhoto': {
+                    const photo = context.messageMedia.photo;
+                    canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
+                    if (canHideNameIfMedia) {
+                        bubble.classList.add('hide-name');
+                    }
+                    bubble.classList.add('photo');
+                    if (groupedMustBeRenderedFull && groupedId && groupedMids.length !== 1) {
+                        bubble.classList.add('is-album', 'is-grouped');
+                        wrapAlbum({
+                            messages: groupedMessages,
+                            attachmentDiv: context.attachmentDiv,
+                            middleware: this.getMiddleware(),
+                            isOut: our,
+                            lazyLoadQueue: this.lazyLoadQueue,
+                            chat: this.chat,
+                            loadPromises,
+                            autoDownload: this.chat.autoDownload,
+                            sensitive
                         });
+                        break;
+                    }
+                    const withTail = !IS_ANDROID && context.canHaveTail && !withReplies && USE_MEDIA_TAILS;
+                    if (withTail)
+                        bubble.classList.add('with-media-tail');
+                    const p = wrapPhoto({
+                        photo: photo,
+                        message,
+                        container: context.attachmentDiv,
+                        withTail,
+                        isOut,
+                        lazyLoadQueue: this.lazyLoadQueue,
+                        middleware: this.getMiddleware(),
+                        loadPromises,
+                        autoDownloadSize: this.chat.autoDownload.photo
+                    });
+                    if (((_j = context.messageMedia.pFlags) === null || _j === void 0 ? void 0 : _j.spoiler) || sensitive) {
+                        loadPromises.push(this.wrapMediaSpoiler({
+                            media: photo,
+                            promise: p,
+                            middleware,
+                            attachmentDiv: context.attachmentDiv,
+                            sensitive
+                        }));
+                    }
+                    break;
                 }
-                WebPageBox({
-                    footer: {
-                        content: i18n('FactCheckFooter', [countryName]),
-                        text: true
-                    },
-                    name: {
-                        content: i18n('FactCheck'),
-                        tip: {
-                            content: i18n('FactCheckWhat'),
-                            onClick: (e) => {
-                                showTooltip({
-                                    element: e.target,
-                                    container: this.container,
-                                    vertical: 'top',
-                                    textElement: i18n('FactCheckToast', [countryName])
-                                });
+                case 'messageMediaWebPage': {
+                    noAttachmentDivNeeded = true;
+                    context.attachmentDiv = undefined;
+                    const webPage = context.messageMedia.webpage;
+                    if (webPage._ !== 'webPage') {
+                        break;
+                    }
+                    processedWebPage = true;
+                    const storyAttribute = (_k = webPage.attributes) === null || _k === void 0 ? void 0 : _k.find((attribute) => attribute._ === 'webPageAttributeStory');
+                    const storyPeerId = storyAttribute && getPeerId(storyAttribute.peer);
+                    const storyId = storyAttribute === null || storyAttribute === void 0 ? void 0 : storyAttribute.id;
+                    if (storyAttribute) {
+                        const replyContainer = await this.getStoryReplyIfExpired(storyPeerId, storyId, true);
+                        if (replyContainer === null) {
+                            // bubble.classList.add('is-expired-story');
+                            // timeSpan.before(replyContainer);
+                            // messageDiv.classList.add('expired-story-message');
+                            break;
+                        }
+                    }
+                    let wrapped = wrapUrl(webPage.url);
+                    // * find entity with anchor
+                    const urlEntities = totalEntities ? totalEntities.map((entity) => {
+                        try {
+                            let entityUrl = entity.url;
+                            if (!entityUrl && entity._ === 'messageEntityUrl') {
+                                entityUrl = context.messageMessage.slice(entity.offset, entity.offset + entity.length);
                             }
+                            if (!entityUrl) {
+                                return;
+                            }
+                            const w = wrapUrl(entityUrl);
+                            const u = new URL(w.url);
+                            u.hash = '';
+                            return u.toString() === wrapped.url ? w : undefined;
                         }
-                    },
-                    textController: textController.accessor,
-                    renderText: textWithEntities => {
-                        if (!textWithEntities) {
-                            return i18n('Loading');
-                        }
-                        const { text, entities } = wrapTextWithEntities(textWithEntities);
-                        return wrapRichText(text, { entities });
-                    },
-                    middleware,
-                    ref: (box) => {
-                        factCheckBox = box;
-                        if (timeSpan) {
-                            timeSpan.before(box);
+                        catch (err) { }
+                    }).filter(Boolean) : [];
+                    if (urlEntities.length === 1) {
+                        wrapped = urlEntities[0];
+                    }
+                    const starGiftAttribute = (_l = webPage.attributes) === null || _l === void 0 ? void 0 : _l.find((attr) => attr._ === 'webPageAttributeUniqueStarGift');
+                    const starGiftCollectionAttribute = (_m = webPage.attributes) === null || _m === void 0 ? void 0 : _m.find((attr) => attr._ === 'webPageAttributeStarGiftCollection');
+                    const stickerSetAttribute = (_o = webPage.attributes) === null || _o === void 0 ? void 0 : _o.find((attr) => attr._ === 'webPageAttributeStickerSet');
+                    const props = {};
+                    const boxRefs = [];
+                    const hasSafeUrl = (wrapped.onclick && !UNSAFE_ANCHOR_LINK_TYPES.has(wrapped.onclick)) || isSponsored;
+                    if (webPage.cached_page) {
+                        const span = document.createElement('span');
+                        span.append(Icon('boost', 'inline-icon', 'inline-icon-left'), i18n('WebPage.InstantView'));
+                        props.footer = {
+                            content: span
+                        };
+                        boxRefs.push((box) => {
+                            this.webPageClickCallbacks.set(box, (e) => {
+                                if (e.metaKey || e.ctrlKey) {
+                                    return;
+                                }
+                                cancelClickOrNextIfNotClick(e);
+                                openInstantViewInAppBrowser({
+                                    webPageId: webPage.id,
+                                    cachedPage: webPage.cached_page,
+                                    anchor: new URL(wrapped.url).hash
+                                });
+                            });
+                        });
+                    }
+                    else if (hasSafeUrl) {
+                        boxRefs.push((box) => {
+                            box.setAttribute('safe', '1');
+                        });
+                        if (isSponsored) {
+                            messageDiv.classList.add('margin-bigger');
+                            const wrapped = wrapUrl(sponsoredMessage.url);
+                            props.footer = {
+                                content: wrapEmojiText(sponsoredMessage.button_text),
+                                link: !wrapped.onclick,
+                                ref: (viewButton) => this.observer.observe(viewButton, this.viewsObserverCallback)
+                            };
+                            boxRefs.push((box) => {
+                                // if(!wrapped.onclick) {
+                                //   box.href = wrapped.url;
+                                //   setBlankToAnchor(box);
+                                // }
+                                this.webPageClickCallbacks.set(box, () => {
+                                    this.chat.appImManager.onSponsoredBoxClick(message);
+                                });
+                            });
                         }
                         else {
-                            messageDiv.append(box);
+                            // a custom-emoji set (webPageAttributeStickerSet.pFlags.emojis) says "VIEW EMOJI", a sticker set "VIEW STICKERS"
+                            const langPackKey = (stickerSetAttribute === null || stickerSetAttribute === void 0 ? void 0 : stickerSetAttribute.pFlags.emojis) ? 'OpenEmojiSet' : (webPageTypes[webPage.type] || 'OpenMessage');
+                            props.footer = {
+                                content: i18n(langPackKey)
+                            };
+                            boxRefs.push((box) => {
+                                box.dataset.callback = wrapped.onclick;
+                            });
                         }
-                    },
-                    minContent: true
-                });
-                const box = document.createElement('div');
-                box.classList.add('bubble-fact-check', 'quote-like', 'quote-like-hoverable');
-            }
-            const canPossiblyHavePlainMediaTail = isMessageEmpty || invertMedia;
-            let storyFromPeerId, noAttachmentDivNeeded = false, attachmentInserted = false, attachmentLayoutWidthSet = false, processedWebPage = false, isRound = false, searchContext;
-            const globalMediaDeferred = deferredPromise();
-            // media
-            if (context.messageMedia) {
-                context.attachmentDiv = document.createElement('div');
-                context.attachmentDiv.classList.add('attachment');
-                switch (context.messageMedia._) {
-                    case 'messageMediaPhotoExternal':
-                    case 'messageMediaPhoto': {
-                        const photo = context.messageMedia.photo;
-                        canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
+                    }
+                    else {
+                        const isUnsafe = !context.messageMedia.pFlags.safe;
+                        boxRefs.push((box) => {
+                            setBlankToAnchor(box);
+                            if (isUnsafe) {
+                                box.dataset.callback = 'showMaskedAlert';
+                            }
+                        });
+                    }
+                    if ((wrapped === null || wrapped === void 0 ? void 0 : wrapped.url) && !isSponsored) {
+                        boxRefs.push((box) => {
+                            box.href = wrapped.url;
+                        });
+                    }
+                    bubble.classList.add('has-webpage', 'single-media');
+                    const sponsoredMedia = sponsoredMessage === null || sponsoredMessage === void 0 ? void 0 : sponsoredMessage.media;
+                    let preview;
+                    const doc = webPage.document;
+                    const hasLargeMedia = !!webPage.pFlags.has_large_media;
+                    const hasSmallMedia = !!(hasLargeMedia && context.messageMedia.pFlags.force_small_media);
+                    const sponsoredPhoto = sponsoredMessage && getSponsoredPhoto(sponsoredMessage);
+                    const photo = (sponsoredPhoto || webPage.photo);
+                    // const willHaveSponsoredAvatar = sponsoredMessage && (getPeerId(sponsoredMessage.from_id) !== NULL_PEER_ID || sponsoredPhoto);
+                    // const willHaveSponsoredPhoto = sponsoredMessage && sponsoredMessage.pFlags.show_peer_photo && willHaveSponsoredAvatar;
+                    const willHaveSponsoredPhoto = !!sponsoredPhoto;
+                    const willHaveMedia = !!(photo || doc || storyAttribute || willHaveSponsoredPhoto || starGiftAttribute || starGiftCollectionAttribute || (stickerSetAttribute && stickerSetAttribute.stickers.length));
+                    if (willHaveMedia) {
+                        preview = document.createElement('div');
+                        props.media = {
+                            content: preview,
+                            position: 'top'
+                        };
+                    }
+                    const lazyLoadQueue = sponsoredMedia ? undefined : this.lazyLoadQueue;
+                    if (doc) {
+                        if (doc.type === 'gif' || doc.type === 'video' || doc.type === 'round') {
+                            const mediaSize = doc.type === 'round' ? mediaSizes.active.round : mediaSizes.active.webpage;
+                            if (doc.type === 'round') {
+                                bubble.classList.add('round');
+                                preview.classList.add('is-round');
+                            }
+                            else {
+                                bubble.classList.add('video');
+                            }
+                            wrapVideo({
+                                doc,
+                                container: preview,
+                                message: message,
+                                boxWidth: mediaSize.width,
+                                boxHeight: mediaSize.height,
+                                lazyLoadQueue,
+                                middleware,
+                                isOut,
+                                group: this.chat.animationGroup,
+                                loadPromises,
+                                autoDownload: this.chat.autoDownload,
+                                noInfo: message.mid < 0 && !sponsoredMedia,
+                                observer: this.observer,
+                                onLoad: this.onVideoLoad,
+                                setShowControlsOn: bubble
+                            });
+                        }
+                        else {
+                            const docDiv = await wrapDocument({
+                                message: message,
+                                middleware: bubble.middlewareHelper.get(),
+                                autoDownloadSize: this.chat.autoDownload.file,
+                                lazyLoadQueue,
+                                loadPromises,
+                                sizeType: 'documentName',
+                                searchContext: {
+                                    useSearch: false,
+                                    peerId: this.peerId,
+                                    inputFilter: {
+                                        _: 'inputMessagesFilterEmpty'
+                                    }
+                                },
+                                fontSize: this.chat.appSettings.messagesTextSize,
+                                canTranscribeVoice: true
+                            });
+                            preview.append(docDiv);
+                            props.media.hasDocument = true;
+                        }
+                    }
+                    if (webPage.site_name || sponsoredMessage) {
+                        let smth;
+                        if (sponsoredMessage) {
+                            smth = i18n(sponsoredMessage.pFlags.recommended ? 'SponsoredMessageRecommended' : 'SponsoredMessage');
+                            smth.classList.add('text-capitalize');
+                        }
+                        else if (webPageTypesSiteNames[webPage.type]) {
+                            smth = i18n(webPageTypesSiteNames[webPage.type]);
+                        }
+                        else {
+                            smth = wrapEmojiText(webPage.site_name);
+                        }
+                        if (!sponsoredMessage) {
+                            const html = wrapRichText(webPage.url);
+                            const a = htmlToDocumentFragment(html).firstElementChild;
+                            a.replaceChildren(smth);
+                            smth = a;
+                        }
+                        props.name = {
+                            content: smth,
+                            tip: sponsoredMessage && sponsoredMessage.pFlags.can_report && {
+                                content: i18n('SponsoredMessageAdWhatIsThis'),
+                                onClick: (e) => {
+                                    cancelEvent(e);
+                                    showAboutAdPopup();
+                                }
+                            }
+                        };
+                    }
+                    const title = wrapWebPageTitle(webPage);
+                    if (title.textContent || sponsoredMessage) {
+                        props.title = sponsoredMessage ? wrapEmojiText(sponsoredMessage.title) : title;
+                    }
+                    const description = wrapWebPageDescription(webPage, getRichTextOptions(webPage.entities), isSponsored);
+                    if (description.textContent) {
+                        props.text = description;
+                    }
+                    let isSquare = false;
+                    if (willHaveSponsoredPhoto || (photo && !doc && !starGiftAttribute)) {
+                        bubble.classList.add('photo');
+                        const squareBoxSize = 48;
+                        const size = (!sponsoredMessage || sponsoredMedia) && photo.sizes[photo.sizes.length - 1];
+                        if ((!size || (size.w === size.h && !hasLargeMedia) || hasSmallMedia) && (props.name || props.title || props.text)) {
+                            bubble.classList.add('is-square-photo');
+                            props.media.photoSize = 'square';
+                            isSquare = true;
+                            preview.style.width = preview.style.height = `${squareBoxSize}px`;
+                            // setAttachmentSize({
+                            //   photo,
+                            //   element: preview,
+                            //   boxWidth: squareBoxSize,
+                            //   boxHeight: squareBoxSize,
+                            //   noZoom: false
+                            // });
+                        }
+                        else if (size.h > size.w && !hasLargeMedia) {
+                            bubble.classList.add('is-vertical-photo');
+                            props.media.photoSize = 'vertical';
+                        }
+                        /* const p = sponsoredPhoto?._ === 'photo' ? sponsoredPhoto : photo;
+            
+                        if(!p) {
+                          const photoIsPeer = sponsoredPhoto && sponsoredPhoto._ !== 'photo';
+                          const {node, readyThumbPromise} = avatarNew({
+                            middleware,
+                            size: squareBoxSize,
+                            lazyLoadQueue: this.lazyLoadQueue,
+                            peerId: photoIsPeer ? sponsoredPhoto.id.toPeerId(true) : (!sponsoredPhoto ? getPeerId(sponsoredMessage.from_id) : undefined),
+                            peer: photoIsPeer ? sponsoredPhoto : undefined
+                          });
+                          node.classList.add('avatar-full');
+                          preview.append(node);
+                          readyThumbPromise && loadPromises.push(readyThumbPromise);
+                        } else  */ wrapPhoto({
+                            photo /* : p */,
+                            message,
+                            container: preview,
+                            boxWidth: isSquare ? 0 : mediaSizes.active.webpage.width,
+                            boxHeight: isSquare ? 0 : mediaSizes.active.webpage.height,
+                            isOut,
+                            lazyLoadQueue,
+                            middleware,
+                            loadPromises,
+                            withoutPreloader: isSquare,
+                            // Web-page photos are preview media, not the user's original photo attachment.
+                            // Fetch the selected thumbnail even when chat photo auto-download is disabled;
+                            // otherwise a web page that has no stripped thumb renders only its text.
+                            autoDownloadSize: undefined
+                        });
+                    }
+                    if (storyAttribute) {
+                        bubble.classList.add('photo', 'story');
+                        const size = mediaSizes.active.webpage;
+                        // set container dimensions before the story is loaded
+                        setAttachmentSize({
+                            photo: {
+                                _: 'photo',
+                                id: 0,
+                                sizes: [{
+                                        _: 'photoSize',
+                                        w: 180,
+                                        h: 320,
+                                        type: 'q',
+                                        size: 0
+                                    }],
+                                pFlags: {},
+                                access_hash: 0,
+                                file_reference: [],
+                                date: 0,
+                                dc_id: 0
+                            },
+                            element: preview,
+                            boxWidth: size.width,
+                            boxHeight: size.height,
+                            message: message
+                        });
+                        this.wrapStory({
+                            message: message,
+                            bubble,
+                            storyPeerId,
+                            storyId,
+                            container: preview,
+                            middleware,
+                            loadPromises,
+                            boxWidth: size.width,
+                            boxHeight: size.height
+                        });
+                    }
+                    if (starGiftAttribute) {
+                        bubble.classList.add('gift');
+                        const gift = await this.managers.appGiftsManager.wrapGiftFromWebPage(starGiftAttribute);
+                        preview.style.width = '240px';
+                        preview.style.height = '240px';
+                        preview.append(createUniqueStarGiftWebPageBox({
+                            gift,
+                            wrapStickerOptions: {
+                                play: true,
+                                loop: false,
+                                managers: this.managers,
+                                middleware,
+                                lazyLoadQueue,
+                                group: this.chat.animationGroup
+                            },
+                            middleware
+                        }));
+                        props.text = undefined;
+                    }
+                    else if (starGiftCollectionAttribute) {
+                        await wrapSticker({
+                            doc: starGiftCollectionAttribute.icons[0],
+                            div: preview,
+                            middleware,
+                            lazyLoadQueue,
+                            play: true,
+                            loop: false,
+                            group: this.chat.animationGroup
+                        });
+                        preview.style.width = '48px';
+                        preview.style.height = '48px';
+                        props.media.photoSize = 'square';
+                        isSquare = true;
+                    }
+                    else if (stickerSetAttribute === null || stickerSetAttribute === void 0 ? void 0 : stickerSetAttribute.stickers.length) {
+                        const stickers = stickerSetAttribute.stickers;
+                        const { side, cellSize, boxSize } = computeStickerSetPreviewGrid(stickers.length, STICKER_SET_PREVIEW_BOX_SIZE);
+                        preview.style.width = preview.style.height = `${boxSize}px`;
+                        preview.classList.add('webpage-stickerset-grid');
+                        preview.style.setProperty('--sticker-grid-side', '' + side);
+                        props.media.photoSize = 'square';
+                        isSquare = true;
+                        const isEmoji = !!stickerSetAttribute.pFlags.emojis;
+                        // custom-emoji sets flagged `text_color` are tinted with the message text color
+                        const textColor = isEmoji && stickerSetAttribute.pFlags.text_color ? STICKER_SET_EMOJI_TEXT_COLOR : undefined;
+                        for (let i = 0; i < side * side && i < stickers.length; ++i) {
+                            const cell = document.createElement('div');
+                            cell.classList.add('webpage-stickerset-cell');
+                            preview.append(cell);
+                            wrapSticker({
+                                doc: stickers[i],
+                                div: cell,
+                                middleware,
+                                lazyLoadQueue,
+                                group: this.chat.animationGroup,
+                                width: cellSize,
+                                height: cellSize,
+                                play: true,
+                                loop: true,
+                                loadPromises,
+                                isCustomEmoji: isEmoji,
+                                textColor
+                            });
+                        }
+                    }
+                    if (preview) {
+                        props.media.position = invertMedia || isSquare ? 'top' : 'bottom';
+                    }
+                    WebPageBox(Object.assign(Object.assign({}, props), {
+                        middleware,
+                        ref: (box) => {
+                            boxRefs.forEach((ref) => ref(box));
+                            if (factCheckBox && !invertMedia) {
+                                factCheckBox.before(box);
+                            }
+                            else if (timeSpan) {
+                                if (invertMedia) {
+                                    timeSpan.parentElement.prepend(box);
+                                    box.parentElement.classList.add('mt-bigger');
+                                }
+                                else
+                                    timeSpan.before(box);
+                            }
+                            else {
+                                messageDiv.append(box);
+                            }
+                            // * peer-color background-emoji pattern behind the box (like replies/quotes).
+                            // out-messages render with the out palette (no index pattern); sponsored carry their
+                            // own color override that isn't on the cached peer, so skip them.
+                            if (!isOut && !isSponsored) {
+                                wrapPeerColorPattern({
+                                    peerId: message.fwdFromId || message.fromId,
+                                    container: box,
+                                    middleware,
+                                    canvasClassName: 'webpage-background-canvas'
+                                });
+                            }
+                        },
+                        clickable: true
+                    }));
+                    break;
+                }
+                case 'messageMediaGame': {
+                    noAttachmentDivNeeded = true;
+                    context.attachmentDiv = undefined;
+                    const game = context.messageMedia.game;
+                    if (!game || game._ !== 'game') {
+                        break;
+                    }
+                    processedWebPage = true;
+                    context.mediaRequiresMessageDiv = true;
+                    bubble.classList.add('has-webpage', 'game');
+                    const photo = ((_p = game.photo) === null || _p === void 0 ? void 0 : _p._) === 'photo' ? game.photo : undefined;
+                    const doc = game.document;
+                    const props = {};
+                    let preview;
+                    if (photo || doc) {
+                        preview = document.createElement('div');
+                        props.media = {
+                            content: preview,
+                            position: 'top'
+                        };
+                    }
+                    if (doc) {
+                        if (doc.type === 'gif' || doc.type === 'video') {
+                            bubble.classList.add('video');
+                            wrapVideo({
+                                doc,
+                                container: preview,
+                                message: message,
+                                boxWidth: mediaSizes.active.webpage.width,
+                                boxHeight: mediaSizes.active.webpage.height,
+                                lazyLoadQueue: this.lazyLoadQueue,
+                                middleware,
+                                isOut,
+                                group: this.chat.animationGroup,
+                                loadPromises,
+                                autoDownload: this.chat.autoDownload,
+                                noInfo: true,
+                                observer: this.observer,
+                                onLoad: this.onVideoLoad,
+                                setShowControlsOn: bubble
+                            });
+                        }
+                        else {
+                            const docDiv = await wrapDocument({
+                                message: message,
+                                middleware: bubble.middlewareHelper.get(),
+                                autoDownloadSize: this.chat.autoDownload.file,
+                                lazyLoadQueue: this.lazyLoadQueue,
+                                loadPromises,
+                                sizeType: 'documentName',
+                                searchContext: {
+                                    useSearch: false,
+                                    peerId: this.peerId,
+                                    inputFilter: { _: 'inputMessagesFilterEmpty' }
+                                },
+                                fontSize: this.chat.appSettings.messagesTextSize
+                            });
+                            preview.append(docDiv);
+                            props.media.hasDocument = true;
+                        }
+                    }
+                    else if (photo) {
+                        bubble.classList.add('photo');
+                        wrapPhoto({
+                            photo,
+                            message,
+                            container: preview,
+                            boxWidth: mediaSizes.active.webpage.width,
+                            boxHeight: mediaSizes.active.webpage.height,
+                            isOut,
+                            lazyLoadQueue: this.lazyLoadQueue,
+                            middleware,
+                            loadPromises,
+                            autoDownloadSize: this.chat.autoDownload.photo
+                        });
+                    }
+                    props.name = {
+                        content: i18n('AttachGame')
+                    };
+                    if (game.title) {
+                        props.title = wrapRichText(game.title, { noLinks: true, noLinebreaks: true });
+                    }
+                    if (game.description) {
+                        props.text = wrapRichText(game.description, { noLinks: true });
+                    }
+                    props.footer = {
+                        content: i18n('Bot.Game.Play')
+                    };
+                    WebPageBox(Object.assign(Object.assign({}, props), {
+                        middleware,
+                        ref: (box) => {
+                            this.webPageClickCallbacks.set(box, (e) => {
+                                cancelEvent(e);
+                                // After an inline send confirms, the bubble's data-mid is
+                                // patched in place but the closure's `message` still has the
+                                // temp mid — re-read from the DOM so we hit the server mid.
+                                const currentMid = +bubble.dataset.mid;
+                                const captured = message;
+                                const target = (currentMid && currentMid !== captured.mid ?
+                                    this.chat.getMessageByPeer(captured.peerId, currentMid) :
+                                    undefined) || captured;
+                                this.chat.appImManager.playGame(target);
+                            });
+                            if (timeSpan) {
+                                timeSpan.before(box);
+                            }
+                            else {
+                                messageDiv.append(box);
+                            }
+                        },
+                        clickable: true
+                    }));
+                    break;
+                }
+                case 'messageMediaDocument': {
+                    const doc = context.messageMedia.document;
+                    if (doc.sticker /*  && doc.size <= 1e6 */) {
+                        this.wrapSticker(context, { doc, container: context.attachmentDiv });
+                    }
+                    else if (doc.type === 'video' || doc.type === 'gif' || doc.type === 'round' /*  && doc.size <= 20e6 */) {
+                        // this.log('never get free 2', doc);
+                        isRound = doc.type === 'round';
+                        if (isRound) {
+                            context.isStandaloneMedia = true;
+                        }
+                        if (isRound /*  || isMessageEmpty */) {
+                            // canHaveTail = false;
+                        }
+                        else {
+                            canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
+                        }
                         if (canHideNameIfMedia) {
                             bubble.classList.add('hide-name');
                         }
-                        bubble.classList.add('photo');
+                        bubble.classList.add(isRound ? 'round' : 'video');
                         if (groupedMustBeRenderedFull && groupedId && groupedMids.length !== 1) {
                             bubble.classList.add('is-album', 'is-grouped');
                             wrapAlbum({
                                 messages: groupedMessages,
+                                attachmentDiv: context.attachmentDiv,
+                                middleware,
+                                isOut: our,
+                                lazyLoadQueue: this.lazyLoadQueue,
+                                chat: this.chat,
+                                loadPromises,
+                                autoDownload: this.chat.autoDownload,
+                                spoilered: sensitive
+                            });
+                        }
+                        else {
+                            const withTail = !IS_ANDROID && !IS_APPLE && !isRound && context.canHaveTail && !withReplies && USE_MEDIA_TAILS;
+                            if (withTail)
+                                bubble.classList.add('with-media-tail');
+                            const p = wrapVideo({
+                                doc,
+                                container: context.attachmentDiv,
+                                message: message,
+                                boxWidth: mediaSizes.active.regular.width,
+                                boxHeight: mediaSizes.active.regular.height,
+                                withTail,
+                                isOut,
+                                lazyLoadQueue: this.lazyLoadQueue,
+                                middleware,
+                                group: this.chat.animationGroup,
+                                loadPromises,
+                                autoDownload: this.chat.autoDownload,
+                                searchContext: isRound ? searchContext = {
+                                    peerId: this.peerId,
+                                    inputFilter: { _: 'inputMessagesFilterRoundVoice' },
+                                    threadId: this.chat.threadId,
+                                    useSearch: !message.pFlags.is_scheduled,
+                                    isScheduled: message.pFlags.is_scheduled
+                                } : undefined,
+                                noInfo: message.mid <= 0,
+                                noAutoplayAttribute: !!context.messageMedia.pFlags.spoiler,
+                                observer: this.observer,
+                                onLoad: this.onVideoLoad,
+                                setShowControlsOn: bubble,
+                                onGlobalMedia: (media) => {
+                                    globalMediaDeferred.resolve(media);
+                                }
+                            });
+                            if (context.messageMedia.pFlags.spoiler) {
+                                loadPromises.push(this.wrapMediaSpoiler({
+                                    media: doc,
+                                    promise: p,
+                                    middleware,
+                                    attachmentDiv: context.attachmentDiv
+                                }));
+                            }
+                        }
+                    }
+                    else {
+                        const newNameContainer = await wrapGroupedDocuments({
+                            albumMustBeRenderedFull: groupedMustBeRenderedFull,
+                            middleware,
+                            message,
+                            bubble,
+                            messageDiv,
+                            chat: this.chat,
+                            loadPromises,
+                            autoDownloadSize: this.chat.autoDownload.file,
+                            lazyLoadQueue: this.lazyLoadQueue,
+                            searchContext: doc.type === 'voice' || doc.type === 'audio' ? {
+                                peerId: this.peerId,
+                                inputFilter: { _: doc.type === 'voice' ? 'inputMessagesFilterRoundVoice' : 'inputMessagesFilterMusic' },
+                                threadId: this.chat.threadId,
+                                useSearch: !message.pFlags.is_scheduled,
+                                isScheduled: message.pFlags.is_scheduled
+                            } : undefined,
+                            sizeType: 'documentName',
+                            fontSize: this.chat.appSettings.messagesTextSize,
+                            richTextFragment: richText,
+                            richTextOptions: getRichTextOptions(),
+                            canTranscribeVoice: true,
+                            translatableParams,
+                            factCheckBox,
+                            isOut
+                        });
+                        const bubbleBackground = document.createElement('div');
+                        bubbleBackground.classList.add('bubble-content-background');
+                        bubbleContainer.prepend(bubbleBackground);
+                        if (newNameContainer) {
+                            nameContainer = newNameContainer;
+                        }
+                        const lastContainer = messageDiv.lastElementChild.querySelector('.document-message') || messageDiv.lastElementChild.querySelector('.document, .audio');
+                        if (lastContainer) {
+                            appendBubbleTime(bubble, lastContainer, () => lastContainer.append(timeSpan, _clearfix !== null && _clearfix !== void 0 ? _clearfix : (_clearfix = clearfix())));
+                        }
+                        context.mediaRequiresMessageDiv = true;
+                        const addClassName = (!['photo', 'pdf'].includes(doc.type) ? doc.type || 'document' : 'document') + '-message';
+                        bubble.classList.add(addClassName);
+                        if (addClassName !== 'document-message') {
+                            bubble.classList.add('min-content');
+                        }
+                        if (!bubble.classList.contains('is-multiple-documents')) {
+                            bubble.classList.add('is-single-document');
+                        }
+                        noAttachmentDivNeeded = true;
+                    }
+                    break;
+                }
+                case 'messageMediaCall': {
+                    const action = context.messageMedia.action;
+                    const div = document.createElement('div');
+                    div.classList.add('bubble-call');
+                    div.append(Icon(action.pFlags.video ? 'videocamera' : 'phone', 'bubble-call-icon'));
+                    const type = action.pFlags.video ? 'video' : 'voice';
+                    div.dataset.type = type;
+                    const title = document.createElement('div');
+                    title.classList.add('bubble-call-title');
+                    _i18n(title, isOut ?
+                        (action.pFlags.video ? 'CallMessageVideoOutgoing' : 'CallMessageOutgoing') :
+                        (action.pFlags.video ? 'CallMessageVideoIncoming' : 'CallMessageIncoming'));
+                    const subtitle = document.createElement('div');
+                    subtitle.classList.add('bubble-call-subtitle');
+                    if (action.duration !== undefined) {
+                        subtitle.append(wrapCallDuration(action.duration));
+                    }
+                    else {
+                        let langPackKey;
+                        switch (action.reason._) {
+                            case 'phoneCallDiscardReasonBusy':
+                                langPackKey = 'Call.StatusBusy';
+                                break;
+                            case 'phoneCallDiscardReasonMissed':
+                                langPackKey = 'Chat.Service.Call.Missed';
+                                break;
+                            // case 'phoneCallDiscardReasonHangup':
+                            default:
+                                langPackKey = 'Chat.Service.Call.Cancelled';
+                                break;
+                        }
+                        subtitle.classList.add('is-reason');
+                        _i18n(subtitle, langPackKey);
+                    }
+                    subtitle.prepend(Icon('arrow_next', 'bubble-call-arrow', 'bubble-call-arrow-' + (action.duration !== undefined ? 'green' : 'red')));
+                    appendBubbleTime(bubble, subtitle, () => subtitle.append(timeSpan));
+                    div.append(title, subtitle);
+                    noAttachmentDivNeeded = true;
+                    context.mediaRequiresMessageDiv = true;
+                    bubble.classList.add('call-message');
+                    messageDiv.append(div);
+                    break;
+                }
+                case 'messageMediaContact': {
+                    const contact = context.messageMedia;
+                    const contactDiv = document.createElement('div');
+                    contactDiv.classList.add('contact');
+                    contactDiv.dataset.peerId = '' + contact.user_id;
+                    noAttachmentDivNeeded = true;
+                    const contactDetails = document.createElement('div');
+                    contactDetails.className = 'contact-details';
+                    const contactNameDiv = document.createElement('div');
+                    contactNameDiv.className = 'contact-name';
+                    const fullName = [
+                        contact.first_name,
+                        contact.last_name
+                    ].filter(Boolean).join(' ');
+                    contactNameDiv.append(fullName.trim() ? wrapEmojiText(fullName) : i18n('AttachContact'));
+                    const contactNumberDiv = document.createElement('div');
+                    contactNumberDiv.className = 'contact-number';
+                    let contactNumberText = 'Unknown phone number';
+                    if (contact.phone_number) {
+                        // group the number under the viewer's country when it carries no explicit
+                        // country code, prefixing '+' only when a country code is actually present
+                        const { formatted, code } = formatPhoneNumber(contact.phone_number, { defaultCountryCode: this.myCountryCode });
+                        contactNumberText = (code ? '+' : '') + formatted;
+                    }
+                    contactNumberDiv.textContent = contactNumberText;
+                    contactDiv.append(contactDetails);
+                    contactDetails.append(contactNameDiv, contactNumberDiv);
+                    const avatarElem = avatarNew({
+                        middleware,
+                        size: 54,
+                        lazyLoadQueue: this.lazyLoadQueue,
+                        peerId: contact.user_id.toPeerId(),
+                        peerTitle: contact.user_id ? undefined : (fullName.trim() ? fullName : I18n.format('AttachContact', true)[0])
+                    });
+                    contactDiv.prepend(avatarElem.node);
+                    context.mediaRequiresMessageDiv = true;
+                    bubble.classList.add('contact-message');
+                    messageDiv.append(contactDiv);
+                    break;
+                }
+                case 'messageMediaPoll': {
+                    if (message._ === 'message') {
+                        context.mediaRequiresMessageDiv = true;
+                        context.messageMessage = totalEntities = undefined;
+                        const container = document.createElement('div');
+                        container.classList.add('poll-message-content');
+                        const pollController = createPollMessageContent({
+                            element: container,
+                            isOutgoing: isOut,
+                            isRegularSurface: ![ChatType.Logs, ChatType.Static, ChatType.Scheduled].includes(this.chat.type),
+                            message,
+                            peerId: this.peerId,
+                            poll: context.messageMedia.poll,
+                            results: context.messageMedia.results,
+                            media: context.messageMedia,
+                            autoDownload: this.chat.autoDownload,
+                            lazyLoadQueue: this.lazyLoadQueue,
+                            animationGroup: this.chat.animationGroup,
+                            canSend: (rights) => this.chat.canSend(rights),
+                            loadPromises,
+                            middleware,
+                            controls: context.pollMessageContentControls = {},
+                            uploadingFileNames: await this.managers.appPollsManager.getUploadingFileNamesForPoll(context.messageMedia.poll.id)
+                        });
+                        this.updateLocalOnEdit.set(bubble, msg => pollController.update(msg));
+                        middleware.onDestroy(() => {
+                            this.updateLocalOnEdit.delete(bubble);
+                        });
+                        messageDiv.prepend(container);
+                        bubble.classList.add('poll-message');
+                        break;
+                    }
+                }
+                case 'messageMediaToDo': {
+                    context.mediaRequiresMessageDiv = true;
+                    const content = document.createElement('div');
+                    content.classList.add('checklist-content');
+                    const messageController = createValueController(message);
+                    this.updateLocalOnEdit.set(bubble, msg => messageController.set(msg));
+                    middleware.onClean(() => {
+                        this.updateLocalOnEdit.delete(bubble);
+                    });
+                    mountChecklistBubble({
+                        actions: {
+                            isPremium: () => rootScope.premium,
+                            showPremium: () => PopupPremium.show(),
+                            toast: toastNew,
+                            updateTodo: options => this.managers.appMessagesManager.updateTodo(options),
+                            wrapPeerTitle
+                        },
+                        messageController,
+                        middleware,
+                        out: our,
+                        peerId: this.chat.peerId,
+                        target: content
+                    });
+                    messageDiv.prepend(content);
+                    break;
+                }
+                case 'messageMediaPaidMedia':
+                case 'messageMediaInvoice': {
+                    const pFlags = context.messageMedia.pFlags || {};
+                    const isTest = pFlags.test;
+                    const isInvoice = context.messageMedia._ === 'messageMediaInvoice';
+                    const extendedMedia = (Array.isArray(context.messageMedia.extended_media) ? context.messageMedia.extended_media : [context.messageMedia.extended_media]).filter(Boolean);
+                    const isAlreadyPaid = ((_q = extendedMedia[0]) === null || _q === void 0 ? void 0 : _q._) === 'messageExtendedMedia';
+                    const isNotPaid = ((_r = extendedMedia[0]) === null || _r === void 0 ? void 0 : _r._) === 'messageExtendedMediaPreview';
+                    if (!isInvoice) {
+                        bubble.classList.add('single-media');
+                        if (canHideNameIfMedia) {
+                            bubble.classList.add('hide-name');
+                        }
+                        canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
+                    }
+                    let innerMedia, videoTimes;
+                    if (isInvoice) {
+                        innerMedia = context.messageMedia.photo;
+                    }
+                    else if (isAlreadyPaid) {
+                        innerMedia = extendedMedia.map((media) => {
+                            return getMediaFromMessage(media);
+                        });
+                    }
+                    const wrappedPrice = isInvoice ?
+                        paymentsWrapCurrencyAmount(context.messageMedia.total_amount, context.messageMedia.currency) :
+                        paymentsWrapCurrencyAmount(context.messageMedia.stars_amount, STARS_CURRENCY);
+                    let priceEl;
+                    if (!extendedMedia.length || (!isInvoice && isAlreadyPaid)) {
+                        priceEl = document.createElement(innerMedia ? 'span' : 'div');
+                        const f = document.createDocumentFragment();
+                        const l = i18n(context.messageMedia.receipt_msg_id ? 'PaymentReceipt' : (isTest ? 'PaymentTestInvoice' : 'PaymentInvoice'));
+                        l.classList.add('text-uppercase');
+                        const joiner = ' ' + NBSP;
+                        const p = document.createElement('span');
+                        p.classList.add('text-bold');
+                        p.append(wrappedPrice);
+                        f.append(p);
+                        if (isInvoice) {
+                            p.append(joiner);
+                            f.append(l);
+                        }
+                        else {
+                            priceEl.classList.add('other-side');
+                        }
+                        if (isTest && context.messageMedia.receipt_msg_id) {
+                            const a = document.createElement('span');
+                            a.classList.add('text-uppercase', 'pre-wrap');
+                            a.append(joiner + '(Test)');
+                            f.append(a);
+                        }
+                        setInnerHTML(priceEl, f);
+                    }
+                    else if (isNotPaid) {
+                        context.attachmentDiv.classList.add('is-buy');
+                        priceEl = document.createElement('span');
+                        priceEl.classList.add('extended-media-buy');
+                        if (isInvoice) {
+                            priceEl.append(Icon('premium_lock', 'extended-media-buy-icon'), i18n('Checkout.PayPrice', [wrappedPrice]));
+                        }
+                        else {
+                            priceEl.append(i18n('PaidMedia.Unlock', [wrappedPrice]));
+                        }
+                        videoTimes = extendedMedia.map((extendedMedia) => {
+                            const videoDuration = extendedMedia.video_duration;
+                            if (videoDuration === undefined) {
+                                return;
+                            }
+                            const videoTime = document.createElement('span');
+                            videoTime.classList.add('video-time');
+                            videoTime.textContent = toHHMMSS(videoDuration, false);
+                            return videoTime;
+                        });
+                        if (videoTimes.length === 1 && videoTimes[0]) {
+                            context.attachmentDiv.append(videoTimes[0]);
+                        }
+                    }
+                    if (isNotPaid) {
+                        innerMedia = extendedMedia.map((extendedMedia) => {
+                            return generatePhotoForExtendedMediaPreview(extendedMedia);
+                        });
+                    }
+                    if (Array.isArray(innerMedia) && innerMedia.length === 1) {
+                        innerMedia = innerMedia[0];
+                    }
+                    if (innerMedia) {
+                        const mediaSize = extendedMedia.length ? mediaSizes.active.extendedInvoice : mediaSizes.active.invoice;
+                        if (Array.isArray(innerMedia)) {
+                            bubble.classList.add('is-album', 'photo');
+                            wrapAlbum({
+                                media: innerMedia,
                                 attachmentDiv: context.attachmentDiv,
                                 middleware: this.getMiddleware(),
                                 isOut: our,
@@ -6783,1691 +7665,763 @@ export default class ChatBubbles {
                                 chat: this.chat,
                                 loadPromises,
                                 autoDownload: this.chat.autoDownload,
-                                sensitive
-                            });
-                            break;
-                        }
-                        const withTail = !IS_ANDROID && context.canHaveTail && !withReplies && USE_MEDIA_TAILS;
-                        if (withTail)
-                            bubble.classList.add('with-media-tail');
-                        const p = wrapPhoto({
-                            photo: photo,
-                            message,
-                            container: context.attachmentDiv,
-                            withTail,
-                            isOut,
-                            lazyLoadQueue: this.lazyLoadQueue,
-                            middleware: this.getMiddleware(),
-                            loadPromises,
-                            autoDownloadSize: this.chat.autoDownload.photo
-                        });
-                        if (((_j = context.messageMedia.pFlags) === null || _j === void 0 ? void 0 : _j.spoiler) || sensitive) {
-                            loadPromises.push(this.wrapMediaSpoiler({
-                                media: photo,
-                                promise: p,
-                                middleware,
-                                attachmentDiv: context.attachmentDiv,
-                                sensitive
-                            }));
-                        }
-                        break;
-                    }
-                    case 'messageMediaWebPage': {
-                        noAttachmentDivNeeded = true;
-                        context.attachmentDiv = undefined;
-                        const webPage = context.messageMedia.webpage;
-                        if (webPage._ !== 'webPage') {
-                            break;
-                        }
-                        processedWebPage = true;
-                        const storyAttribute = (_k = webPage.attributes) === null || _k === void 0 ? void 0 : _k.find((attribute) => attribute._ === 'webPageAttributeStory');
-                        const storyPeerId = storyAttribute && getPeerId(storyAttribute.peer);
-                        const storyId = storyAttribute === null || storyAttribute === void 0 ? void 0 : storyAttribute.id;
-                        if (storyAttribute) {
-                            const replyContainer = yield this.getStoryReplyIfExpired(storyPeerId, storyId, true);
-                            if (replyContainer === null) {
-                                // bubble.classList.add('is-expired-story');
-                                // timeSpan.before(replyContainer);
-                                // messageDiv.classList.add('expired-story-message');
-                                break;
-                            }
-                        }
-                        let wrapped = wrapUrl(webPage.url);
-                        // * find entity with anchor
-                        const urlEntities = totalEntities ? totalEntities.map((entity) => {
-                            try {
-                                let entityUrl = entity.url;
-                                if (!entityUrl && entity._ === 'messageEntityUrl') {
-                                    entityUrl = context.messageMessage.slice(entity.offset, entity.offset + entity.length);
-                                }
-                                if (!entityUrl) {
-                                    return;
-                                }
-                                const w = wrapUrl(entityUrl);
-                                const u = new URL(w.url);
-                                u.hash = '';
-                                return u.toString() === wrapped.url ? w : undefined;
-                            }
-                            catch (err) { }
-                        }).filter(Boolean) : [];
-                        if (urlEntities.length === 1) {
-                            wrapped = urlEntities[0];
-                        }
-                        const starGiftAttribute = (_l = webPage.attributes) === null || _l === void 0 ? void 0 : _l.find((attr) => attr._ === 'webPageAttributeUniqueStarGift');
-                        const starGiftCollectionAttribute = (_m = webPage.attributes) === null || _m === void 0 ? void 0 : _m.find((attr) => attr._ === 'webPageAttributeStarGiftCollection');
-                        const stickerSetAttribute = (_o = webPage.attributes) === null || _o === void 0 ? void 0 : _o.find((attr) => attr._ === 'webPageAttributeStickerSet');
-                        const props = {};
-                        const boxRefs = [];
-                        const hasSafeUrl = (wrapped.onclick && !UNSAFE_ANCHOR_LINK_TYPES.has(wrapped.onclick)) || isSponsored;
-                        if (webPage.cached_page) {
-                            const span = document.createElement('span');
-                            span.append(Icon('boost', 'inline-icon', 'inline-icon-left'), i18n('WebPage.InstantView'));
-                            props.footer = {
-                                content: span
-                            };
-                            boxRefs.push((box) => {
-                                this.webPageClickCallbacks.set(box, (e) => {
-                                    if (e.metaKey || e.ctrlKey) {
-                                        return;
-                                    }
-                                    cancelClickOrNextIfNotClick(e);
-                                    openInstantViewInAppBrowser({
-                                        webPageId: webPage.id,
-                                        cachedPage: webPage.cached_page,
-                                        anchor: new URL(wrapped.url).hash
-                                    });
-                                });
+                                spoilered: !isAlreadyPaid || sensitive,
+                                videoTimes,
+                                uploadingFileName: message.uploadingFileName
                             });
                         }
-                        else if (hasSafeUrl) {
-                            boxRefs.push((box) => {
-                                box.setAttribute('safe', '1');
-                            });
-                            if (isSponsored) {
-                                messageDiv.classList.add('margin-bigger');
-                                const wrapped = wrapUrl(sponsoredMessage.url);
-                                props.footer = {
-                                    content: wrapEmojiText(sponsoredMessage.button_text),
-                                    link: !wrapped.onclick,
-                                    ref: (viewButton) => this.observer.observe(viewButton, this.viewsObserverCallback)
-                                };
-                                boxRefs.push((box) => {
-                                    // if(!wrapped.onclick) {
-                                    //   box.href = wrapped.url;
-                                    //   setBlankToAnchor(box);
-                                    // }
-                                    this.webPageClickCallbacks.set(box, () => {
-                                        this.chat.appImManager.onSponsoredBoxClick(message);
-                                    });
-                                });
-                            }
-                            else {
-                                // a custom-emoji set (webPageAttributeStickerSet.pFlags.emojis) says "VIEW EMOJI", a sticker set "VIEW STICKERS"
-                                const langPackKey = (stickerSetAttribute === null || stickerSetAttribute === void 0 ? void 0 : stickerSetAttribute.pFlags.emojis) ? 'OpenEmojiSet' : (webPageTypes[webPage.type] || 'OpenMessage');
-                                props.footer = {
-                                    content: i18n(langPackKey)
-                                };
-                                boxRefs.push((box) => {
-                                    box.dataset.callback = wrapped.onclick;
-                                });
-                            }
-                        }
-                        else {
-                            const isUnsafe = !context.messageMedia.pFlags.safe;
-                            boxRefs.push((box) => {
-                                setBlankToAnchor(box);
-                                if (isUnsafe) {
-                                    box.dataset.callback = 'showMaskedAlert';
-                                }
-                            });
-                        }
-                        if ((wrapped === null || wrapped === void 0 ? void 0 : wrapped.url) && !isSponsored) {
-                            boxRefs.push((box) => {
-                                box.href = wrapped.url;
-                            });
-                        }
-                        bubble.classList.add('has-webpage', 'single-media');
-                        const sponsoredMedia = sponsoredMessage === null || sponsoredMessage === void 0 ? void 0 : sponsoredMessage.media;
-                        let preview;
-                        const doc = webPage.document;
-                        const hasLargeMedia = !!webPage.pFlags.has_large_media;
-                        const hasSmallMedia = !!(hasLargeMedia && context.messageMedia.pFlags.force_small_media);
-                        const sponsoredPhoto = sponsoredMessage && getSponsoredPhoto(sponsoredMessage);
-                        const photo = (sponsoredPhoto || webPage.photo);
-                        // const willHaveSponsoredAvatar = sponsoredMessage && (getPeerId(sponsoredMessage.from_id) !== NULL_PEER_ID || sponsoredPhoto);
-                        // const willHaveSponsoredPhoto = sponsoredMessage && sponsoredMessage.pFlags.show_peer_photo && willHaveSponsoredAvatar;
-                        const willHaveSponsoredPhoto = !!sponsoredPhoto;
-                        const willHaveMedia = !!(photo || doc || storyAttribute || willHaveSponsoredPhoto || starGiftAttribute || starGiftCollectionAttribute || (stickerSetAttribute && stickerSetAttribute.stickers.length));
-                        if (willHaveMedia) {
-                            preview = document.createElement('div');
-                            props.media = {
-                                content: preview,
-                                position: 'top'
-                            };
-                        }
-                        const lazyLoadQueue = sponsoredMedia ? undefined : this.lazyLoadQueue;
-                        if (doc) {
-                            if (doc.type === 'gif' || doc.type === 'video' || doc.type === 'round') {
-                                const mediaSize = doc.type === 'round' ? mediaSizes.active.round : mediaSizes.active.webpage;
-                                if (doc.type === 'round') {
-                                    bubble.classList.add('round');
-                                    preview.classList.add('is-round');
-                                }
-                                else {
-                                    bubble.classList.add('video');
-                                }
-                                wrapVideo({
-                                    doc,
-                                    container: preview,
-                                    message: message,
-                                    boxWidth: mediaSize.width,
-                                    boxHeight: mediaSize.height,
-                                    lazyLoadQueue,
-                                    middleware,
-                                    isOut,
-                                    group: this.chat.animationGroup,
-                                    loadPromises,
-                                    autoDownload: this.chat.autoDownload,
-                                    noInfo: message.mid < 0 && !sponsoredMedia,
-                                    observer: this.observer,
-                                    onLoad: this.onVideoLoad,
-                                    setShowControlsOn: bubble
-                                });
-                            }
-                            else {
-                                const docDiv = yield wrapDocument({
-                                    message: message,
-                                    middleware: bubble.middlewareHelper.get(),
-                                    autoDownloadSize: this.chat.autoDownload.file,
-                                    lazyLoadQueue,
-                                    loadPromises,
-                                    sizeType: 'documentName',
-                                    searchContext: {
-                                        useSearch: false,
-                                        peerId: this.peerId,
-                                        inputFilter: {
-                                            _: 'inputMessagesFilterEmpty'
-                                        }
-                                    },
-                                    fontSize: this.chat.appSettings.messagesTextSize,
-                                    canTranscribeVoice: true
-                                });
-                                preview.append(docDiv);
-                                props.media.hasDocument = true;
-                            }
-                        }
-                        if (webPage.site_name || sponsoredMessage) {
-                            let smth;
-                            if (sponsoredMessage) {
-                                smth = i18n(sponsoredMessage.pFlags.recommended ? 'SponsoredMessageRecommended' : 'SponsoredMessage');
-                                smth.classList.add('text-capitalize');
-                            }
-                            else if (webPageTypesSiteNames[webPage.type]) {
-                                smth = i18n(webPageTypesSiteNames[webPage.type]);
-                            }
-                            else {
-                                smth = wrapEmojiText(webPage.site_name);
-                            }
-                            if (!sponsoredMessage) {
-                                const html = wrapRichText(webPage.url);
-                                const a = htmlToDocumentFragment(html).firstElementChild;
-                                a.replaceChildren(smth);
-                                smth = a;
-                            }
-                            props.name = {
-                                content: smth,
-                                tip: sponsoredMessage && sponsoredMessage.pFlags.can_report && {
-                                    content: i18n('SponsoredMessageAdWhatIsThis'),
-                                    onClick: (e) => {
-                                        cancelEvent(e);
-                                        showAboutAdPopup();
-                                    }
-                                }
-                            };
-                        }
-                        const title = wrapWebPageTitle(webPage);
-                        if (title.textContent || sponsoredMessage) {
-                            props.title = sponsoredMessage ? wrapEmojiText(sponsoredMessage.title) : title;
-                        }
-                        const description = wrapWebPageDescription(webPage, getRichTextOptions(webPage.entities), isSponsored);
-                        if (description.textContent) {
-                            props.text = description;
-                        }
-                        let isSquare = false;
-                        if (willHaveSponsoredPhoto || (photo && !doc && !starGiftAttribute)) {
-                            bubble.classList.add('photo');
-                            const squareBoxSize = 48;
-                            const size = (!sponsoredMessage || sponsoredMedia) && photo.sizes[photo.sizes.length - 1];
-                            if ((!size || (size.w === size.h && !hasLargeMedia) || hasSmallMedia) && (props.name || props.title || props.text)) {
-                                bubble.classList.add('is-square-photo');
-                                props.media.photoSize = 'square';
-                                isSquare = true;
-                                preview.style.width = preview.style.height = `${squareBoxSize}px`;
-                                // setAttachmentSize({
-                                //   photo,
-                                //   element: preview,
-                                //   boxWidth: squareBoxSize,
-                                //   boxHeight: squareBoxSize,
-                                //   noZoom: false
-                                // });
-                            }
-                            else if (size.h > size.w && !hasLargeMedia) {
-                                bubble.classList.add('is-vertical-photo');
-                                props.media.photoSize = 'vertical';
-                            }
-                            /* const p = sponsoredPhoto?._ === 'photo' ? sponsoredPhoto : photo;
-                
-                            if(!p) {
-                              const photoIsPeer = sponsoredPhoto && sponsoredPhoto._ !== 'photo';
-                              const {node, readyThumbPromise} = avatarNew({
-                                middleware,
-                                size: squareBoxSize,
-                                lazyLoadQueue: this.lazyLoadQueue,
-                                peerId: photoIsPeer ? sponsoredPhoto.id.toPeerId(true) : (!sponsoredPhoto ? getPeerId(sponsoredMessage.from_id) : undefined),
-                                peer: photoIsPeer ? sponsoredPhoto : undefined
-                              });
-                              node.classList.add('avatar-full');
-                              preview.append(node);
-                              readyThumbPromise && loadPromises.push(readyThumbPromise);
-                            } else  */ wrapPhoto({
-                                photo /* : p */,
-                                message,
-                                container: preview,
-                                boxWidth: isSquare ? 0 : mediaSizes.active.webpage.width,
-                                boxHeight: isSquare ? 0 : mediaSizes.active.webpage.height,
+                        else if (innerMedia._ === 'document') {
+                            wrapVideo({
+                                doc: innerMedia,
+                                container: context.attachmentDiv,
+                                withTail: false,
                                 isOut,
-                                lazyLoadQueue,
+                                lazyLoadQueue: this.lazyLoadQueue,
                                 middleware,
                                 loadPromises,
-                                withoutPreloader: isSquare,
-                                // Web-page photos are preview media, not the user's original photo attachment.
-                                // Fetch the selected thumbnail even when chat photo auto-download is disabled;
-                                // otherwise a web page that has no stripped thumb renders only its text.
-                                autoDownloadSize: undefined
-                            });
-                        }
-                        if (storyAttribute) {
-                            bubble.classList.add('photo', 'story');
-                            const size = mediaSizes.active.webpage;
-                            // set container dimensions before the story is loaded
-                            setAttachmentSize({
-                                photo: {
-                                    _: 'photo',
-                                    id: 0,
-                                    sizes: [{
-                                            _: 'photoSize',
-                                            w: 180,
-                                            h: 320,
-                                            type: 'q',
-                                            size: 0
-                                        }],
-                                    pFlags: {},
-                                    access_hash: 0,
-                                    file_reference: [],
-                                    date: 0,
-                                    dc_id: 0
-                                },
-                                element: preview,
-                                boxWidth: size.width,
-                                boxHeight: size.height,
-                                message: message
-                            });
-                            this.wrapStory({
+                                boxWidth: mediaSize.width,
+                                boxHeight: mediaSize.height,
+                                group: this.chat.animationGroup,
                                 message: message,
-                                bubble,
-                                storyPeerId,
-                                storyId,
-                                container: preview,
-                                middleware,
-                                loadPromises,
-                                boxWidth: size.width,
-                                boxHeight: size.height
+                                observer: this.observer,
+                                onLoad: this.onVideoLoad,
+                                setShowControlsOn: bubble,
+                                uploadingFileName: (_s = message.uploadingFileName) === null || _s === void 0 ? void 0 : _s[0]
                             });
+                            bubble.classList.add('video');
                         }
-                        if (starGiftAttribute) {
-                            bubble.classList.add('gift');
-                            const gift = yield this.managers.appGiftsManager.wrapGiftFromWebPage(starGiftAttribute);
-                            preview.style.width = '240px';
-                            preview.style.height = '240px';
-                            preview.append(createUniqueStarGiftWebPageBox({
-                                gift,
-                                wrapStickerOptions: {
-                                    play: true,
-                                    loop: false,
-                                    managers: this.managers,
-                                    middleware,
-                                    lazyLoadQueue,
-                                    group: this.chat.animationGroup
-                                },
-                                middleware
-                            }));
-                            props.text = undefined;
-                        }
-                        else if (starGiftCollectionAttribute) {
-                            yield wrapSticker({
-                                doc: starGiftCollectionAttribute.icons[0],
-                                div: preview,
-                                middleware,
-                                lazyLoadQueue,
-                                play: true,
-                                loop: false,
-                                group: this.chat.animationGroup
-                            });
-                            preview.style.width = '48px';
-                            preview.style.height = '48px';
-                            props.media.photoSize = 'square';
-                            isSquare = true;
-                        }
-                        else if (stickerSetAttribute === null || stickerSetAttribute === void 0 ? void 0 : stickerSetAttribute.stickers.length) {
-                            const stickers = stickerSetAttribute.stickers;
-                            const { side, cellSize, boxSize } = computeStickerSetPreviewGrid(stickers.length, STICKER_SET_PREVIEW_BOX_SIZE);
-                            preview.style.width = preview.style.height = `${boxSize}px`;
-                            preview.classList.add('webpage-stickerset-grid');
-                            preview.style.setProperty('--sticker-grid-side', '' + side);
-                            props.media.photoSize = 'square';
-                            isSquare = true;
-                            const isEmoji = !!stickerSetAttribute.pFlags.emojis;
-                            // custom-emoji sets flagged `text_color` are tinted with the message text color
-                            const textColor = isEmoji && stickerSetAttribute.pFlags.text_color ? STICKER_SET_EMOJI_TEXT_COLOR : undefined;
-                            for (let i = 0; i < side * side && i < stickers.length; ++i) {
-                                const cell = document.createElement('div');
-                                cell.classList.add('webpage-stickerset-cell');
-                                preview.append(cell);
-                                wrapSticker({
-                                    doc: stickers[i],
-                                    div: cell,
-                                    middleware,
-                                    lazyLoadQueue,
-                                    group: this.chat.animationGroup,
-                                    width: cellSize,
-                                    height: cellSize,
-                                    play: true,
-                                    loop: true,
-                                    loadPromises,
-                                    isCustomEmoji: isEmoji,
-                                    textColor
-                                });
-                            }
-                        }
-                        if (preview) {
-                            props.media.position = invertMedia || isSquare ? 'top' : 'bottom';
-                        }
-                        WebPageBox(Object.assign(Object.assign({}, props), {
-                            middleware,
-                            ref: (box) => {
-                                boxRefs.forEach((ref) => ref(box));
-                                if (factCheckBox && !invertMedia) {
-                                    factCheckBox.before(box);
-                                }
-                                else if (timeSpan) {
-                                    if (invertMedia) {
-                                        timeSpan.parentElement.prepend(box);
-                                        box.parentElement.classList.add('mt-bigger');
-                                    }
-                                    else
-                                        timeSpan.before(box);
-                                }
-                                else {
-                                    messageDiv.append(box);
-                                }
-                                // * peer-color background-emoji pattern behind the box (like replies/quotes).
-                                // out-messages render with the out palette (no index pattern); sponsored carry their
-                                // own color override that isn't on the cached peer, so skip them.
-                                if (!isOut && !isSponsored) {
-                                    wrapPeerColorPattern({
-                                        peerId: message.fwdFromId || message.fromId,
-                                        container: box,
-                                        middleware,
-                                        canvasClassName: 'webpage-background-canvas'
-                                    });
-                                }
-                            },
-                            clickable: true
-                        }));
-                        break;
-                    }
-                    case 'messageMediaGame': {
-                        noAttachmentDivNeeded = true;
-                        context.attachmentDiv = undefined;
-                        const game = context.messageMedia.game;
-                        if (!game || game._ !== 'game') {
-                            break;
-                        }
-                        processedWebPage = true;
-                        context.mediaRequiresMessageDiv = true;
-                        bubble.classList.add('has-webpage', 'game');
-                        const photo = ((_p = game.photo) === null || _p === void 0 ? void 0 : _p._) === 'photo' ? game.photo : undefined;
-                        const doc = game.document;
-                        const props = {};
-                        let preview;
-                        if (photo || doc) {
-                            preview = document.createElement('div');
-                            props.media = {
-                                content: preview,
-                                position: 'top'
-                            };
-                        }
-                        if (doc) {
-                            if (doc.type === 'gif' || doc.type === 'video') {
-                                bubble.classList.add('video');
-                                wrapVideo({
-                                    doc,
-                                    container: preview,
-                                    message: message,
-                                    boxWidth: mediaSizes.active.webpage.width,
-                                    boxHeight: mediaSizes.active.webpage.height,
-                                    lazyLoadQueue: this.lazyLoadQueue,
-                                    middleware,
-                                    isOut,
-                                    group: this.chat.animationGroup,
-                                    loadPromises,
-                                    autoDownload: this.chat.autoDownload,
-                                    noInfo: true,
-                                    observer: this.observer,
-                                    onLoad: this.onVideoLoad,
-                                    setShowControlsOn: bubble
-                                });
-                            }
-                            else {
-                                const docDiv = yield wrapDocument({
-                                    message: message,
-                                    middleware: bubble.middlewareHelper.get(),
-                                    autoDownloadSize: this.chat.autoDownload.file,
-                                    lazyLoadQueue: this.lazyLoadQueue,
-                                    loadPromises,
-                                    sizeType: 'documentName',
-                                    searchContext: {
-                                        useSearch: false,
-                                        peerId: this.peerId,
-                                        inputFilter: { _: 'inputMessagesFilterEmpty' }
-                                    },
-                                    fontSize: this.chat.appSettings.messagesTextSize
-                                });
-                                preview.append(docDiv);
-                                props.media.hasDocument = true;
-                            }
-                        }
-                        else if (photo) {
-                            bubble.classList.add('photo');
+                        else {
                             wrapPhoto({
-                                photo,
-                                message,
-                                container: preview,
-                                boxWidth: mediaSizes.active.webpage.width,
-                                boxHeight: mediaSizes.active.webpage.height,
+                                photo: innerMedia,
+                                container: context.attachmentDiv,
+                                withTail: false,
                                 isOut,
                                 lazyLoadQueue: this.lazyLoadQueue,
                                 middleware,
                                 loadPromises,
-                                autoDownloadSize: this.chat.autoDownload.photo
+                                boxWidth: mediaSize.width,
+                                boxHeight: mediaSize.height,
+                                message: isAlreadyPaid ? message : undefined
                             });
+                            bubble.classList.add('photo');
                         }
-                        props.name = {
-                            content: i18n('AttachGame')
-                        };
-                        if (game.title) {
-                            props.title = wrapRichText(game.title, { noLinks: true, noLinebreaks: true });
+                        if (priceEl) {
+                            if (!extendedMedia.length || (!isInvoice && isAlreadyPaid)) {
+                                priceEl.classList.add('video-time');
+                            }
+                            context.attachmentDiv.append(priceEl);
                         }
-                        if (game.description) {
-                            props.text = wrapRichText(game.description, { noLinks: true });
-                        }
-                        props.footer = {
-                            content: i18n('Bot.Game.Play')
-                        };
-                        WebPageBox(Object.assign(Object.assign({}, props), {
-                            middleware,
-                            ref: (box) => {
-                                this.webPageClickCallbacks.set(box, (e) => {
-                                    cancelEvent(e);
-                                    // After an inline send confirms, the bubble's data-mid is
-                                    // patched in place but the closure's `message` still has the
-                                    // temp mid — re-read from the DOM so we hit the server mid.
-                                    const currentMid = +bubble.dataset.mid;
-                                    const captured = message;
-                                    const target = (currentMid && currentMid !== captured.mid ?
-                                        this.chat.getMessageByPeer(captured.peerId, currentMid) :
-                                        undefined) || captured;
-                                    this.chat.appImManager.playGame(target);
-                                });
-                                if (timeSpan) {
-                                    timeSpan.before(box);
-                                }
-                                else {
-                                    messageDiv.append(box);
-                                }
-                            },
-                            clickable: true
-                        }));
-                        break;
                     }
-                    case 'messageMediaDocument': {
-                        const doc = context.messageMedia.document;
-                        if (doc.sticker /*  && doc.size <= 1e6 */) {
-                            this.wrapSticker(context, { doc, container: context.attachmentDiv });
-                        }
-                        else if (doc.type === 'video' || doc.type === 'gif' || doc.type === 'round' /*  && doc.size <= 20e6 */) {
-                            // this.log('never get free 2', doc);
-                            isRound = doc.type === 'round';
-                            if (isRound) {
-                                context.isStandaloneMedia = true;
-                            }
-                            if (isRound /*  || isMessageEmpty */) {
-                                // canHaveTail = false;
-                            }
-                            else {
-                                canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
-                            }
-                            if (canHideNameIfMedia) {
-                                bubble.classList.add('hide-name');
-                            }
-                            bubble.classList.add(isRound ? 'round' : 'video');
-                            if (groupedMustBeRenderedFull && groupedId && groupedMids.length !== 1) {
-                                bubble.classList.add('is-album', 'is-grouped');
-                                wrapAlbum({
-                                    messages: groupedMessages,
-                                    attachmentDiv: context.attachmentDiv,
-                                    middleware,
-                                    isOut: our,
-                                    lazyLoadQueue: this.lazyLoadQueue,
-                                    chat: this.chat,
-                                    loadPromises,
-                                    autoDownload: this.chat.autoDownload,
-                                    spoilered: sensitive
-                                });
-                            }
-                            else {
-                                const withTail = !IS_ANDROID && !IS_APPLE && !isRound && context.canHaveTail && !withReplies && USE_MEDIA_TAILS;
-                                if (withTail)
-                                    bubble.classList.add('with-media-tail');
-                                const p = wrapVideo({
-                                    doc,
-                                    container: context.attachmentDiv,
-                                    message: message,
-                                    boxWidth: mediaSizes.active.regular.width,
-                                    boxHeight: mediaSizes.active.regular.height,
-                                    withTail,
-                                    isOut,
-                                    lazyLoadQueue: this.lazyLoadQueue,
-                                    middleware,
-                                    group: this.chat.animationGroup,
-                                    loadPromises,
-                                    autoDownload: this.chat.autoDownload,
-                                    searchContext: isRound ? searchContext = {
-                                        peerId: this.peerId,
-                                        inputFilter: { _: 'inputMessagesFilterRoundVoice' },
-                                        threadId: this.chat.threadId,
-                                        useSearch: !message.pFlags.is_scheduled,
-                                        isScheduled: message.pFlags.is_scheduled
-                                    } : undefined,
-                                    noInfo: message.mid <= 0,
-                                    noAutoplayAttribute: !!context.messageMedia.pFlags.spoiler,
-                                    observer: this.observer,
-                                    onLoad: this.onVideoLoad,
-                                    setShowControlsOn: bubble,
-                                    onGlobalMedia: (media) => {
-                                        globalMediaDeferred.resolve(media);
-                                    }
-                                });
-                                if (context.messageMedia.pFlags.spoiler) {
-                                    loadPromises.push(this.wrapMediaSpoiler({
-                                        media: doc,
-                                        promise: p,
-                                        middleware,
-                                        attachmentDiv: context.attachmentDiv
-                                    }));
-                                }
-                            }
-                        }
-                        else {
-                            const newNameContainer = yield wrapGroupedDocuments({
-                                albumMustBeRenderedFull: groupedMustBeRenderedFull,
-                                middleware,
-                                message,
-                                bubble,
-                                messageDiv,
-                                chat: this.chat,
-                                loadPromises,
-                                autoDownloadSize: this.chat.autoDownload.file,
-                                lazyLoadQueue: this.lazyLoadQueue,
-                                searchContext: doc.type === 'voice' || doc.type === 'audio' ? {
-                                    peerId: this.peerId,
-                                    inputFilter: { _: doc.type === 'voice' ? 'inputMessagesFilterRoundVoice' : 'inputMessagesFilterMusic' },
-                                    threadId: this.chat.threadId,
-                                    useSearch: !message.pFlags.is_scheduled,
-                                    isScheduled: message.pFlags.is_scheduled
-                                } : undefined,
-                                sizeType: 'documentName',
-                                fontSize: this.chat.appSettings.messagesTextSize,
-                                richTextFragment: richText,
-                                richTextOptions: getRichTextOptions(),
-                                canTranscribeVoice: true,
-                                translatableParams,
-                                factCheckBox,
-                                isOut
-                            });
-                            const bubbleBackground = document.createElement('div');
-                            bubbleBackground.classList.add('bubble-content-background');
-                            bubbleContainer.prepend(bubbleBackground);
-                            if (newNameContainer) {
-                                nameContainer = newNameContainer;
-                            }
-                            const lastContainer = messageDiv.lastElementChild.querySelector('.document-message') || messageDiv.lastElementChild.querySelector('.document, .audio');
-                            if (lastContainer) {
-                                appendBubbleTime(bubble, lastContainer, () => lastContainer.append(timeSpan, _clearfix !== null && _clearfix !== void 0 ? _clearfix : (_clearfix = clearfix())));
-                            }
-                            context.mediaRequiresMessageDiv = true;
-                            const addClassName = (!['photo', 'pdf'].includes(doc.type) ? doc.type || 'document' : 'document') + '-message';
-                            bubble.classList.add(addClassName);
-                            if (addClassName !== 'document-message') {
-                                bubble.classList.add('min-content');
-                            }
-                            if (!bubble.classList.contains('is-multiple-documents')) {
-                                bubble.classList.add('is-single-document');
-                            }
-                            noAttachmentDivNeeded = true;
-                        }
-                        break;
+                    else {
+                        context.attachmentDiv = undefined;
                     }
-                    case 'messageMediaCall': {
-                        const action = context.messageMedia.action;
-                        const div = document.createElement('div');
-                        div.classList.add('bubble-call');
-                        div.append(Icon(action.pFlags.video ? 'videocamera' : 'phone', 'bubble-call-icon'));
-                        const type = action.pFlags.video ? 'video' : 'voice';
-                        div.dataset.type = type;
-                        const title = document.createElement('div');
-                        title.classList.add('bubble-call-title');
-                        _i18n(title, isOut ?
-                            (action.pFlags.video ? 'CallMessageVideoOutgoing' : 'CallMessageOutgoing') :
-                            (action.pFlags.video ? 'CallMessageVideoIncoming' : 'CallMessageIncoming'));
-                        const subtitle = document.createElement('div');
-                        subtitle.classList.add('bubble-call-subtitle');
-                        if (action.duration !== undefined) {
-                            subtitle.append(wrapCallDuration(action.duration));
-                        }
-                        else {
-                            let langPackKey;
-                            switch (action.reason._) {
-                                case 'phoneCallDiscardReasonBusy':
-                                    langPackKey = 'Call.StatusBusy';
-                                    break;
-                                case 'phoneCallDiscardReasonMissed':
-                                    langPackKey = 'Chat.Service.Call.Missed';
-                                    break;
-                                // case 'phoneCallDiscardReasonHangup':
-                                default:
-                                    langPackKey = 'Chat.Service.Call.Cancelled';
-                                    break;
-                            }
-                            subtitle.classList.add('is-reason');
-                            _i18n(subtitle, langPackKey);
-                        }
-                        subtitle.prepend(Icon('arrow_next', 'bubble-call-arrow', 'bubble-call-arrow-' + (action.duration !== undefined ? 'green' : 'red')));
-                        appendBubbleTime(bubble, subtitle, () => subtitle.append(timeSpan));
-                        div.append(title, subtitle);
-                        noAttachmentDivNeeded = true;
-                        context.mediaRequiresMessageDiv = true;
-                        bubble.classList.add('call-message');
-                        messageDiv.append(div);
-                        break;
-                    }
-                    case 'messageMediaContact': {
-                        const contact = context.messageMedia;
-                        const contactDiv = document.createElement('div');
-                        contactDiv.classList.add('contact');
-                        contactDiv.dataset.peerId = '' + contact.user_id;
-                        noAttachmentDivNeeded = true;
-                        const contactDetails = document.createElement('div');
-                        contactDetails.className = 'contact-details';
-                        const contactNameDiv = document.createElement('div');
-                        contactNameDiv.className = 'contact-name';
-                        const fullName = [
-                            contact.first_name,
-                            contact.last_name
-                        ].filter(Boolean).join(' ');
-                        contactNameDiv.append(fullName.trim() ? wrapEmojiText(fullName) : i18n('AttachContact'));
-                        const contactNumberDiv = document.createElement('div');
-                        contactNumberDiv.className = 'contact-number';
-                        let contactNumberText = 'Unknown phone number';
-                        if (contact.phone_number) {
-                            // group the number under the viewer's country when it carries no explicit
-                            // country code, prefixing '+' only when a country code is actually present
-                            const { formatted, code } = formatPhoneNumber(contact.phone_number, { defaultCountryCode: this.myCountryCode });
-                            contactNumberText = (code ? '+' : '') + formatted;
-                        }
-                        contactNumberDiv.textContent = contactNumberText;
-                        contactDiv.append(contactDetails);
-                        contactDetails.append(contactNameDiv, contactNumberDiv);
-                        const avatarElem = avatarNew({
-                            middleware,
-                            size: 54,
-                            lazyLoadQueue: this.lazyLoadQueue,
-                            peerId: contact.user_id.toPeerId(),
-                            peerTitle: contact.user_id ? undefined : (fullName.trim() ? fullName : I18n.format('AttachContact', true)[0])
+                    if (isNotPaid) {
+                        const { mid } = message;
+                        this.extendedMediaMessages.add(mid);
+                        middleware.onClean(() => {
+                            this.extendedMediaMessages.delete(mid);
                         });
-                        contactDiv.prepend(avatarElem.node);
-                        context.mediaRequiresMessageDiv = true;
-                        bubble.classList.add('contact-message');
-                        messageDiv.append(contactDiv);
-                        break;
-                    }
-                    case 'messageMediaPoll': {
-                        if (message._ === 'message') {
-                            context.mediaRequiresMessageDiv = true;
-                            context.messageMessage = totalEntities = undefined;
-                            const container = document.createElement('div');
-                            container.classList.add('poll-message-content');
-                            const pollController = createPollMessageContent({
-                                element: container,
-                                isOutgoing: isOut,
-                                isRegularSurface: ![ChatType.Logs, ChatType.Static, ChatType.Scheduled].includes(this.chat.type),
-                                message,
-                                peerId: this.peerId,
-                                poll: context.messageMedia.poll,
-                                results: context.messageMedia.results,
-                                media: context.messageMedia,
-                                autoDownload: this.chat.autoDownload,
-                                lazyLoadQueue: this.lazyLoadQueue,
-                                animationGroup: this.chat.animationGroup,
-                                canSend: (rights) => this.chat.canSend(rights),
-                                loadPromises,
+                        this.setExtendedMediaMessagesPollInterval();
+                        if (extendedMedia.length === 1) {
+                            const { width, height } = context.attachmentDiv.style;
+                            const { canvas, readyResult } = DotRenderer.create({
+                                width: parseInt(width),
+                                height: parseInt(height),
                                 middleware,
-                                controls: context.pollMessageContentControls = {},
-                                uploadingFileNames: yield this.managers.appPollsManager.getUploadingFileNamesForPoll(context.messageMedia.poll.id)
+                                animationGroup: this.chat.animationGroup
                             });
-                            this.updateLocalOnEdit.set(bubble, msg => pollController.update(msg));
-                            middleware.onDestroy(() => {
-                                this.updateLocalOnEdit.delete(bubble);
-                            });
-                            messageDiv.prepend(container);
-                            bubble.classList.add('poll-message');
-                            break;
+                            loadPromises === null || loadPromises === void 0 ? void 0 : loadPromises.push(readyResult);
+                            context.attachmentDiv.append(canvas);
                         }
                     }
-                    case 'messageMediaToDo': {
+                    let titleDiv;
+                    if (isInvoice) {
+                        titleDiv = document.createElement('div');
+                        titleDiv.classList.add('bubble-primary-color');
+                        setInnerHTML(titleDiv, wrapEmojiText(context.messageMedia.title));
+                    }
+                    let richText;
+                    if (isInvoice) {
+                        richText = isAlreadyPaid ? undefined : wrapEmojiText(context.messageMedia.description);
+                    }
+                    messageDiv.prepend(...[titleDiv, richText].filter(Boolean));
+                    context.attachmentDiv.append(...[(!innerMedia || !isInvoice) && priceEl].filter(Boolean));
+                    if (!isInvoice) { }
+                    else if (!richText)
+                        context.canHaveTail = false;
+                    else
                         context.mediaRequiresMessageDiv = true;
-                        const content = document.createElement('div');
-                        content.classList.add('checklist-content');
-                        const messageController = createValueController(message);
-                        this.updateLocalOnEdit.set(bubble, msg => messageController.set(msg));
+                    bubble.classList.add('is-invoice');
+                    break;
+                }
+                case 'messageMediaGeoLive':
+                case 'messageMediaVenue':
+                case 'messageMediaGeo': {
+                    bubble.classList.add('photo');
+                    const geoMessage = message;
+                    const result = wrapGeo({
+                        attachmentDiv: context.attachmentDiv,
+                        loadPromises,
+                        messageMedia: context.messageMedia,
+                        middleware,
+                        wrapOptions,
+                        peerId: geoMessage.fromId,
+                        date: geoMessage.date,
+                        editDate: geoMessage.edit_date,
+                        onLiveExpire: (footer) => {
+                            bubble.classList.add('is-message-empty');
+                            timeSpan.classList.remove('hide');
+                            footer.replaceWith(timeSpan);
+                            this.updateLocalOnEdit.delete(bubble);
+                        }
+                    });
+                    if (result.footer) {
+                        bubble.classList.remove('is-message-empty');
+                        messageDiv.append(result.footer);
+                    }
+                    if (result.isLive && !result.isLiveExpired) {
+                        timeSpan.classList.add('hide');
+                    }
+                    if (result.address) {
+                        result.address.append(timeSpan);
+                    }
+                    if (result.update) {
+                        const updateGeo = result.update;
+                        this.updateLocalOnEdit.set(bubble, (newMessage) => {
+                            updateGeo({
+                                messageMedia: newMessage.media,
+                                date: newMessage.date,
+                                editDate: newMessage.edit_date
+                            });
+                        });
                         middleware.onClean(() => {
                             this.updateLocalOnEdit.delete(bubble);
                         });
-                        mountChecklistBubble({
-                            actions: {
-                                isPremium: () => rootScope.premium,
-                                showPremium: () => PopupPremium.show(),
-                                toast: toastNew,
-                                updateTodo: options => this.managers.appMessagesManager.updateTodo(options),
-                                wrapPeerTitle
-                            },
-                            messageController,
-                            middleware,
-                            out: our,
-                            peerId: this.chat.peerId,
-                            target: content
-                        });
-                        messageDiv.prepend(content);
-                        break;
                     }
-                    case 'messageMediaPaidMedia':
-                    case 'messageMediaInvoice': {
-                        const pFlags = context.messageMedia.pFlags || {};
-                        const isTest = pFlags.test;
-                        const isInvoice = context.messageMedia._ === 'messageMediaInvoice';
-                        const extendedMedia = (Array.isArray(context.messageMedia.extended_media) ? context.messageMedia.extended_media : [context.messageMedia.extended_media]).filter(Boolean);
-                        const isAlreadyPaid = ((_q = extendedMedia[0]) === null || _q === void 0 ? void 0 : _q._) === 'messageExtendedMedia';
-                        const isNotPaid = ((_r = extendedMedia[0]) === null || _r === void 0 ? void 0 : _r._) === 'messageExtendedMediaPreview';
-                        if (!isInvoice) {
-                            bubble.classList.add('single-media');
-                            if (canHideNameIfMedia) {
-                                bubble.classList.add('hide-name');
-                            }
-                            canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
+                    context.canHaveTail = (_t = result.canHaveTail) !== null && _t !== void 0 ? _t : context.canHaveTail;
+                    context.mediaRequiresMessageDiv = (_u = result.mediaRequiresMessageDiv) !== null && _u !== void 0 ? _u : context.mediaRequiresMessageDiv;
+                    break;
+                }
+                case 'messageMediaStory': {
+                    const storyRender = await renderMessageMediaStoryBranch({
+                        messageMedia: context.messageMedia,
+                        attachment: context.attachmentDiv,
+                        bubble,
+                        bubbleContainer,
+                        messageDiv,
+                        storySize: mediaSizes.active.story,
+                        withReplies,
+                        isMessageEmpty,
+                        invertMedia,
+                        getStoryReplyIfExpired: (...args) => this.getStoryReplyIfExpired(...args),
+                        renderPreview: ({ attachment, storyId, storyPeerId }) => this.wrapStory({
+                            message: message,
+                            bubble,
+                            storyPeerId,
+                            storyId,
+                            container: attachment,
+                            middleware,
+                            loadPromises
+                        })
+                    });
+                    storyFromPeerId = storyRender.storyPeerId;
+                    if (storyRender.canHaveTail !== undefined) {
+                        context.canHaveTail = storyRender.canHaveTail;
+                    }
+                    context.mediaRequiresMessageDiv = storyRender.mediaRequiresMessageDiv;
+                    attachmentInserted = storyRender.attachmentInserted;
+                    attachmentLayoutWidthSet = storyRender.attachmentLayoutWidthSet;
+                    break;
+                }
+                case 'messageMediaGiveawayResults':
+                case 'messageMediaGiveaway': {
+                    const giveaway = context.messageMedia;
+                    if (giveaway._ === 'messageMediaGiveawayResults') {
+                        replyTo = undefined;
+                    }
+                    context.mediaRequiresMessageDiv = true;
+                    bubble.classList.add('is-giveaway');
+                    noAttachmentDivNeeded = true;
+                    const button = this.makeViewButton({ text: 'BoostingHowItWork' });
+                    const container = document.createElement('div');
+                    messageDiv.before(container, button);
+                    attachClickEvent(button, () => {
+                        onGiveawayClick(message);
+                    });
+                    container.append(createGiveaway({
+                        giveaway,
+                        loadPromises,
+                        middleware
+                    }));
+                    break;
+                }
+                case 'messageMediaDice': {
+                    wrapDice(context);
+                    const outcome = context.messageMedia.game_outcome;
+                    if (outcome) {
+                        bubble.classList.add('has-fake-service', 'is-forced-rounded');
+                        const fakeServiceMessage = document.createElement('div');
+                        fakeServiceMessage.classList.add('service-msg');
+                        const won = +outcome.ton_amount > 0;
+                        const s = document.createElement('span');
+                        s.append(Icon('ton', 'inline-icon', 'text-text-bottom'), formatNanoton(won ? outcome.ton_amount : outcome.stake_ton_amount));
+                        let content;
+                        let fromPeerId, fromName;
+                        const fwdFrom = message.fwd_from;
+                        if (fwdFrom) {
+                            if (fwdFrom.post_author)
+                                fromName = fwdFrom.post_author;
+                            else if (fwdFrom.from_id)
+                                fromPeerId = getPeerId(fwdFrom.from_id);
+                            else if (fwdFrom.from_name)
+                                fromName = fwdFrom.from_name;
                         }
-                        let innerMedia, videoTimes;
-                        if (isInvoice) {
-                            innerMedia = context.messageMedia.photo;
-                        }
-                        else if (isAlreadyPaid) {
-                            innerMedia = extendedMedia.map((media) => {
-                                return getMediaFromMessage(media);
-                            });
-                        }
-                        const wrappedPrice = isInvoice ?
-                            paymentsWrapCurrencyAmount(context.messageMedia.total_amount, context.messageMedia.currency) :
-                            paymentsWrapCurrencyAmount(context.messageMedia.stars_amount, STARS_CURRENCY);
-                        let priceEl;
-                        if (!extendedMedia.length || (!isInvoice && isAlreadyPaid)) {
-                            priceEl = document.createElement(innerMedia ? 'span' : 'div');
-                            const f = document.createDocumentFragment();
-                            const l = i18n(context.messageMedia.receipt_msg_id ? 'PaymentReceipt' : (isTest ? 'PaymentTestInvoice' : 'PaymentInvoice'));
-                            l.classList.add('text-uppercase');
-                            const joiner = ' ' + NBSP;
-                            const p = document.createElement('span');
-                            p.classList.add('text-bold');
-                            p.append(wrappedPrice);
-                            f.append(p);
-                            if (isInvoice) {
-                                p.append(joiner);
-                                f.append(l);
-                            }
-                            else {
-                                priceEl.classList.add('other-side');
-                            }
-                            if (isTest && context.messageMedia.receipt_msg_id) {
-                                const a = document.createElement('span');
-                                a.classList.add('text-uppercase', 'pre-wrap');
-                                a.append(joiner + '(Test)');
-                                f.append(a);
-                            }
-                            setInnerHTML(priceEl, f);
-                        }
-                        else if (isNotPaid) {
-                            context.attachmentDiv.classList.add('is-buy');
-                            priceEl = document.createElement('span');
-                            priceEl.classList.add('extended-media-buy');
-                            if (isInvoice) {
-                                priceEl.append(Icon('premium_lock', 'extended-media-buy-icon'), i18n('Checkout.PayPrice', [wrappedPrice]));
-                            }
-                            else {
-                                priceEl.append(i18n('PaidMedia.Unlock', [wrappedPrice]));
-                            }
-                            videoTimes = extendedMedia.map((extendedMedia) => {
-                                const videoDuration = extendedMedia.video_duration;
-                                if (videoDuration === undefined) {
-                                    return;
-                                }
-                                const videoTime = document.createElement('span');
-                                videoTime.classList.add('video-time');
-                                videoTime.textContent = toHHMMSS(videoDuration, false);
-                                return videoTime;
-                            });
-                            if (videoTimes.length === 1 && videoTimes[0]) {
-                                context.attachmentDiv.append(videoTimes[0]);
-                            }
-                        }
-                        if (isNotPaid) {
-                            innerMedia = extendedMedia.map((extendedMedia) => {
-                                return generatePhotoForExtendedMediaPreview(extendedMedia);
-                            });
-                        }
-                        if (Array.isArray(innerMedia) && innerMedia.length === 1) {
-                            innerMedia = innerMedia[0];
-                        }
-                        if (innerMedia) {
-                            const mediaSize = extendedMedia.length ? mediaSizes.active.extendedInvoice : mediaSizes.active.invoice;
-                            if (Array.isArray(innerMedia)) {
-                                bubble.classList.add('is-album', 'photo');
-                                wrapAlbum({
-                                    media: innerMedia,
-                                    attachmentDiv: context.attachmentDiv,
-                                    middleware: this.getMiddleware(),
-                                    isOut: our,
-                                    lazyLoadQueue: this.lazyLoadQueue,
-                                    chat: this.chat,
-                                    loadPromises,
-                                    autoDownload: this.chat.autoDownload,
-                                    spoilered: !isAlreadyPaid || sensitive,
-                                    videoTimes,
-                                    uploadingFileName: message.uploadingFileName
-                                });
-                            }
-                            else if (innerMedia._ === 'document') {
-                                wrapVideo({
-                                    doc: innerMedia,
-                                    container: context.attachmentDiv,
-                                    withTail: false,
-                                    isOut,
-                                    lazyLoadQueue: this.lazyLoadQueue,
-                                    middleware,
-                                    loadPromises,
-                                    boxWidth: mediaSize.width,
-                                    boxHeight: mediaSize.height,
-                                    group: this.chat.animationGroup,
-                                    message: message,
-                                    observer: this.observer,
-                                    onLoad: this.onVideoLoad,
-                                    setShowControlsOn: bubble,
-                                    uploadingFileName: (_s = message.uploadingFileName) === null || _s === void 0 ? void 0 : _s[0]
-                                });
-                                bubble.classList.add('video');
-                            }
-                            else {
-                                wrapPhoto({
-                                    photo: innerMedia,
-                                    container: context.attachmentDiv,
-                                    withTail: false,
-                                    isOut,
-                                    lazyLoadQueue: this.lazyLoadQueue,
-                                    middleware,
-                                    loadPromises,
-                                    boxWidth: mediaSize.width,
-                                    boxHeight: mediaSize.height,
-                                    message: isAlreadyPaid ? message : undefined
-                                });
-                                bubble.classList.add('photo');
-                            }
-                            if (priceEl) {
-                                if (!extendedMedia.length || (!isInvoice && isAlreadyPaid)) {
-                                    priceEl.classList.add('video-time');
-                                }
-                                context.attachmentDiv.append(priceEl);
-                            }
+                        else if (message.post_author) {
+                            fromName = message.post_author;
+                            fromPeerId = message.fromId;
                         }
                         else {
-                            context.attachmentDiv = undefined;
+                            fromPeerId = message.fromId;
                         }
-                        if (isNotPaid) {
-                            const { mid } = message;
-                            this.extendedMediaMessages.add(mid);
-                            middleware.onClean(() => {
-                                this.extendedMediaMessages.delete(mid);
-                            });
-                            this.setExtendedMediaMessagesPollInterval();
-                            if (extendedMedia.length === 1) {
-                                const { width, height } = context.attachmentDiv.style;
-                                const { canvas, readyResult } = DotRenderer.create({
-                                    width: parseInt(width),
-                                    height: parseInt(height),
-                                    middleware,
-                                    animationGroup: this.chat.animationGroup
-                                });
-                                loadPromises === null || loadPromises === void 0 ? void 0 : loadPromises.push(readyResult);
-                                context.attachmentDiv.append(canvas);
-                            }
+                        if (fromPeerId === rootScope.myId) {
+                            content = i18n(won ? 'Dice.WonYou' : 'Dice.LostYou', [s]);
                         }
-                        let titleDiv;
-                        if (isInvoice) {
-                            titleDiv = document.createElement('div');
-                            titleDiv.classList.add('bubble-primary-color');
-                            setInnerHTML(titleDiv, wrapEmojiText(context.messageMedia.title));
+                        else {
+                            content = i18n(won ? 'Dice.Won' : 'Dice.Lost', [
+                                await wrapPeerTitle({
+                                    peerId: fromPeerId,
+                                    fromName
+                                }),
+                                s
+                            ]);
                         }
-                        let richText;
-                        if (isInvoice) {
-                            richText = isAlreadyPaid ? undefined : wrapEmojiText(context.messageMedia.description);
-                        }
-                        messageDiv.prepend(...[titleDiv, richText].filter(Boolean));
-                        context.attachmentDiv.append(...[(!innerMedia || !isInvoice) && priceEl].filter(Boolean));
-                        if (!isInvoice) { }
-                        else if (!richText)
-                            context.canHaveTail = false;
-                        else
-                            context.mediaRequiresMessageDiv = true;
-                        bubble.classList.add('is-invoice');
-                        break;
+                        fakeServiceMessage.append(content);
+                        bubble.append(fakeServiceMessage);
                     }
-                    case 'messageMediaGeoLive':
-                    case 'messageMediaVenue':
-                    case 'messageMediaGeo': {
-                        bubble.classList.add('photo');
-                        const geoMessage = message;
-                        const result = wrapGeo({
-                            attachmentDiv: context.attachmentDiv,
-                            loadPromises,
-                            messageMedia: context.messageMedia,
-                            middleware,
-                            wrapOptions,
-                            peerId: geoMessage.fromId,
-                            date: geoMessage.date,
-                            editDate: geoMessage.edit_date,
-                            onLiveExpire: (footer) => {
-                                bubble.classList.add('is-message-empty');
-                                timeSpan.classList.remove('hide');
-                                footer.replaceWith(timeSpan);
-                                this.updateLocalOnEdit.delete(bubble);
-                            }
-                        });
-                        if (result.footer) {
-                            bubble.classList.remove('is-message-empty');
-                            messageDiv.append(result.footer);
-                        }
-                        if (result.isLive && !result.isLiveExpired) {
-                            timeSpan.classList.add('hide');
-                        }
-                        if (result.address) {
-                            result.address.append(timeSpan);
-                        }
-                        if (result.update) {
-                            const updateGeo = result.update;
-                            this.updateLocalOnEdit.set(bubble, (newMessage) => {
-                                updateGeo({
-                                    messageMedia: newMessage.media,
-                                    date: newMessage.date,
-                                    editDate: newMessage.edit_date
-                                });
-                            });
-                            middleware.onClean(() => {
-                                this.updateLocalOnEdit.delete(bubble);
-                            });
-                        }
-                        context.canHaveTail = (_t = result.canHaveTail) !== null && _t !== void 0 ? _t : context.canHaveTail;
-                        context.mediaRequiresMessageDiv = (_u = result.mediaRequiresMessageDiv) !== null && _u !== void 0 ? _u : context.mediaRequiresMessageDiv;
-                        break;
-                    }
-                    case 'messageMediaStory': {
-                        const storyRender = yield renderMessageMediaStoryBranch({
-                            messageMedia: context.messageMedia,
-                            attachment: context.attachmentDiv,
-                            bubble,
-                            bubbleContainer,
-                            messageDiv,
-                            storySize: mediaSizes.active.story,
-                            withReplies,
-                            isMessageEmpty,
-                            invertMedia,
-                            getStoryReplyIfExpired: (...args) => this.getStoryReplyIfExpired(...args),
-                            renderPreview: ({ attachment, storyId, storyPeerId }) => this.wrapStory({
-                                message: message,
-                                bubble,
-                                storyPeerId,
-                                storyId,
-                                container: attachment,
-                                middleware,
-                                loadPromises
-                            })
-                        });
-                        storyFromPeerId = storyRender.storyPeerId;
-                        if (storyRender.canHaveTail !== undefined) {
-                            context.canHaveTail = storyRender.canHaveTail;
-                        }
-                        context.mediaRequiresMessageDiv = storyRender.mediaRequiresMessageDiv;
-                        attachmentInserted = storyRender.attachmentInserted;
-                        attachmentLayoutWidthSet = storyRender.attachmentLayoutWidthSet;
-                        break;
-                    }
-                    case 'messageMediaGiveawayResults':
-                    case 'messageMediaGiveaway': {
-                        const giveaway = context.messageMedia;
-                        if (giveaway._ === 'messageMediaGiveawayResults') {
-                            replyTo = undefined;
-                        }
-                        context.mediaRequiresMessageDiv = true;
-                        bubble.classList.add('is-giveaway');
-                        noAttachmentDivNeeded = true;
-                        const button = this.makeViewButton({ text: 'BoostingHowItWork' });
-                        const container = document.createElement('div');
-                        messageDiv.before(container, button);
-                        attachClickEvent(button, () => {
-                            onGiveawayClick(message);
-                        });
-                        container.append(createGiveaway({
-                            giveaway,
-                            loadPromises,
-                            middleware
-                        }));
-                        break;
-                    }
-                    case 'messageMediaDice': {
-                        wrapDice(context);
-                        const outcome = context.messageMedia.game_outcome;
-                        if (outcome) {
-                            bubble.classList.add('has-fake-service', 'is-forced-rounded');
-                            const fakeServiceMessage = document.createElement('div');
-                            fakeServiceMessage.classList.add('service-msg');
-                            const won = +outcome.ton_amount > 0;
-                            const s = document.createElement('span');
-                            s.append(Icon('ton', 'inline-icon', 'text-text-bottom'), formatNanoton(won ? outcome.ton_amount : outcome.stake_ton_amount));
-                            let content;
-                            let fromPeerId, fromName;
-                            const fwdFrom = message.fwd_from;
-                            if (fwdFrom) {
-                                if (fwdFrom.post_author)
-                                    fromName = fwdFrom.post_author;
-                                else if (fwdFrom.from_id)
-                                    fromPeerId = getPeerId(fwdFrom.from_id);
-                                else if (fwdFrom.from_name)
-                                    fromName = fwdFrom.from_name;
-                            }
-                            else if (message.post_author) {
-                                fromName = message.post_author;
-                                fromPeerId = message.fromId;
-                            }
-                            else {
-                                fromPeerId = message.fromId;
-                            }
-                            if (fromPeerId === rootScope.myId) {
-                                content = i18n(won ? 'Dice.WonYou' : 'Dice.LostYou', [s]);
-                            }
-                            else {
-                                content = i18n(won ? 'Dice.Won' : 'Dice.Lost', [
-                                    yield wrapPeerTitle({
-                                        peerId: fromPeerId,
-                                        fromName
-                                    }),
-                                    s
-                                ]);
-                            }
-                            fakeServiceMessage.append(content);
-                            bubble.append(fakeServiceMessage);
-                        }
-                        break;
-                    }
-                    default:
-                        if (richMessagePage) {
-                            context.attachmentDiv = undefined;
-                            context.mediaRequiresMessageDiv = true;
-                            noAttachmentDivNeeded = true;
-                            this.log.warn('unrecognized media type with rich_message:', context.messageMedia._, message);
-                            break;
-                        }
+                    break;
+                }
+                default:
+                    if (richMessagePage) {
                         context.attachmentDiv = undefined;
                         context.mediaRequiresMessageDiv = true;
                         noAttachmentDivNeeded = true;
-                        messageDiv.replaceChildren(i18n(UNSUPPORTED_LANG_PACK_KEY));
-                        bubble.timeAppenders[0].callback();
-                        this.log.warn('unrecognized media type:', context.messageMedia._, message);
+                        this.log.warn('unrecognized media type with rich_message:', context.messageMedia._, message);
                         break;
-                }
-                if (noAttachmentDivNeeded) {
+                    }
                     context.attachmentDiv = undefined;
-                }
-                else {
-                    if (!attachmentInserted) {
-                        placeMessageAttachment({ messageDiv, attachment: context.attachmentDiv, invertMedia });
-                    }
-                    if (!attachmentLayoutWidthSet) {
-                        setAttachmentLayoutWidth(bubbleContainer, context.attachmentDiv);
-                    }
-                }
-                if (canHavePlainMediaTail && !withReplies) {
-                    bubble.classList.add('has-plain-media-tail');
-                }
+                    context.mediaRequiresMessageDiv = true;
+                    noAttachmentDivNeeded = true;
+                    messageDiv.replaceChildren(i18n(UNSUPPORTED_LANG_PACK_KEY));
+                    bubble.timeAppenders[0].callback();
+                    this.log.warn('unrecognized media type:', context.messageMedia._, message);
+                    break;
             }
-            const isFloatingTime = timeSpan && ((isMessageEmpty && !context.mediaRequiresMessageDiv) || (invertMedia && !processedWebPage));
-            if (isMessageEmpty && !context.mediaRequiresMessageDiv) {
-                messageDiv.remove();
-                bubble.classList.add('is-message-empty');
+            if (noAttachmentDivNeeded) {
+                context.attachmentDiv = undefined;
             }
             else {
-                if (context.attachmentDiv) {
-                    finalizeMessageAttachment({ messageDiv, attachment: context.attachmentDiv, invertMedia });
+                if (!attachmentInserted) {
+                    placeMessageAttachment({ messageDiv, attachment: context.attachmentDiv, invertMedia });
+                }
+                if (!attachmentLayoutWidthSet) {
+                    setAttachmentLayoutWidth(bubbleContainer, context.attachmentDiv);
                 }
             }
-            if (isFloatingTime) {
-                timeSpan.classList.add('is-floating');
-                bubble.classList.add('has-floating-time');
-                // bubble.timeAppenders = [];
-                appendBubbleTime(bubble, bubbleContainer, () => bubbleContainer.append(timeSpan));
+            if (canHavePlainMediaTail && !withReplies) {
+                bubble.classList.add('has-plain-media-tail');
             }
-            if (context.isStandaloneMedia) {
-                bubble.classList.add('just-media');
+        }
+        const isFloatingTime = timeSpan && ((isMessageEmpty && !context.mediaRequiresMessageDiv) || (invertMedia && !processedWebPage));
+        if (isMessageEmpty && !context.mediaRequiresMessageDiv) {
+            messageDiv.remove();
+            bubble.classList.add('is-message-empty');
+        }
+        else {
+            if (context.attachmentDiv) {
+                finalizeMessageAttachment({ messageDiv, attachment: context.attachmentDiv, invertMedia });
             }
-            if (sponsoredMessage) {
-                const canReport = sponsoredMessage.pFlags.can_report;
-                const buttons = document.createElement('div');
-                buttons.classList.add('bubble-beside-button', 'bubble-beside-button-top');
-                let hideButton;
-                if (canReport) {
-                    buttons.classList.add('bubble-sponsored-buttons');
-                    hideButton = ButtonIcon('close bubble-sponsored-buttons-button', { noRipple: true });
-                    const hr = document.createElement('div');
-                    hr.classList.add('bubble-sponsored-buttons-delimiter');
-                    const menu = ButtonIcon('more bubble-sponsored-buttons-button', { noRipple: true });
-                    buttons.append(hideButton, hr, menu);
-                    attachClickEvent(menu, (e) => {
-                        this.chat.contextMenu.onContextMenu(e);
-                    });
-                }
-                else {
-                    hideButton = buttons;
-                    hideButton.append(Icon('close'));
-                    buttons.classList.add('bubble-sponsored-hide');
-                }
-                bubbleContainer.prepend(buttons);
-                bubble.classList.add('with-beside-button');
-                attachClickEvent(hideButton, () => {
-                    PopupPremium.show({ feature: 'no_ads' });
+        }
+        if (isFloatingTime) {
+            timeSpan.classList.add('is-floating');
+            bubble.classList.add('has-floating-time');
+            // bubble.timeAppenders = [];
+            appendBubbleTime(bubble, bubbleContainer, () => bubbleContainer.append(timeSpan));
+        }
+        if (context.isStandaloneMedia) {
+            bubble.classList.add('just-media');
+        }
+        if (sponsoredMessage) {
+            const canReport = sponsoredMessage.pFlags.can_report;
+            const buttons = document.createElement('div');
+            buttons.classList.add('bubble-beside-button', 'bubble-beside-button-top');
+            let hideButton;
+            if (canReport) {
+                buttons.classList.add('bubble-sponsored-buttons');
+                hideButton = ButtonIcon('close bubble-sponsored-buttons-button', { noRipple: true });
+                const hr = document.createElement('div');
+                hr.classList.add('bubble-sponsored-buttons-delimiter');
+                const menu = ButtonIcon('more bubble-sponsored-buttons-button', { noRipple: true });
+                buttons.append(hideButton, hr, menu);
+                attachClickEvent(menu, (e) => {
+                    this.chat.contextMenu.onContextMenu(e);
                 });
-            }
-            let savedFrom = '';
-            if (context.isStandaloneMedia || !isOut || message.fwdFromId) {
-                setPeerColorToElement({
-                    peerId: message.fwdFromId || message.fromId,
-                    element: bubble,
-                    messageHighlighting: context.isStandaloneMedia,
-                    colorAsOut: isOut,
-                    color: sponsoredMessage === null || sponsoredMessage === void 0 ? void 0 : sponsoredMessage.color
-                });
-            }
-            const showNameForVerificationCodes = isMessageForVerificationBot(message) && !message.pFlags.local;
-            // const needName = ((peerId.isAnyChat() && (peerId !== message.fromId || our)) && message.fromId !== rootScope.myId) || message.viaBotId;
-            const iPostedAsSomeoneElse = message.fromId !== rootScope.myId && !this.chat.isMonoforum;
-            // * a guest-chat message shows "<bot> for <visitor>" and the bot's avatar, even in a 1-on-1
-            const guestChatViaFromId = getGuestChatViaFromId(message);
-            const needName = ((iPostedAsSomeoneElse || !isOut) && this.chat.isLikeGroup) ||
-                message.viaBotId ||
-                storyFromPeerId ||
-                guestChatViaFromId ||
-                (showNameForVerificationCodes && !replyTo);
-            let nameDiv;
-            if (needName || fwdFrom || replyTo || topicNameButtonContainer) { // chat
-                let title;
-                let titleVia;
-                let noColor;
-                const peerIdForColor = message.fromId;
-                const isForwardFromChannel = ((_v = message.from_id) === null || _v === void 0 ? void 0 : _v._) === 'peerChannel' && message.fromId === fwdFromId;
-                const fwdFromName = getFwdFromName(fwdFrom);
-                const hasTwoTitles = _isForwardOfForward && !isOut && fwdFrom.from_name && fwdFrom.saved_from_name;
-                let mustHaveName = shouldKeepSenderNameAcrossGroup(isEphemeral, isOut) ||
-                    !!(message.viaBotId /*  || topicNameButtonContainer */) ||
-                    storyFromPeerId;
-                const isHidden = !!(fwdFrom && (!fwdFrom.from_id || fwdFromName));
-                if (message.viaBotId) {
-                    titleVia = document.createElement('span');
-                    titleVia.innerText = '@' + (yield this.managers.appPeersManager.getPeerUsername(message.viaBotId));
-                    titleVia.classList.add('peer-title');
-                }
-                let isForward = !!(storyFromPeerId || fwdFromId || fwdFrom) && !showNameForVerificationCodes;
-                if (isForward && this.chat.type === ChatType.Saved && fwdFromId === rootScope.myId) {
-                    isForward = false;
-                }
-                if (isHidden && !fwdFromId) {
-                    title = document.createElement('span');
-                    title.classList.add('peer-title');
-                    setInnerHTML(title, wrapEmojiText(fwdFrom.from_name || fwdFromName));
-                    bubble.classList.add('hidden-profile');
-                }
-                else {
-                    const titlePeerId = storyFromPeerId || fwdFromId || message.fromId;
-                    title = this.createTitle(titlePeerId, wrapOptions, isForward).element;
-                }
-                let replyContainer;
-                if (isMessage &&
-                    ((replyTo === null || replyTo === void 0 ? void 0 : replyTo._) === 'messageReplyStoryHeader' || (message.reply_to_mid &&
-                        message.reply_to_mid !== this.chat.threadId &&
-                        message.reply_to_mid !== (replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_to_top_id)) || (replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_from)) &&
-                    (!this.chat.isAllMessagesForum && !this.chat.isBotforum || this.chat.type === ChatType.Logs || replyTo.reply_to_top_id)) {
-                    replyContainer = yield MessageRender.setReply({
-                        chat: this.chat,
-                        bubble,
-                        bubbleContainer,
-                        logId,
-                        message,
-                        appendCallback: (container) => {
-                            nameContainer.prepend(container);
-                            if (!isMessageEmpty && (!context.attachmentDiv || invertMedia)) {
-                                container.classList.add('mb-shorter');
-                            }
-                            if (context.attachmentDiv) {
-                                context.attachmentDiv.classList.add('no-brt');
-                            }
-                        },
-                        middleware,
-                        lazyLoadQueue: this.lazyLoadQueue,
-                        needUpdate: this.needUpdate,
-                        isStandaloneMedia: context.isStandaloneMedia,
-                        isOut
-                    });
-                }
-                // this.log(title);
-                if (isForward) {
-                    const isRegularSaved = this.peerId === rootScope.myId && (!this.chat.threadId || !isForwardOfForward(message) /* !isOut || this.chat.threadId === fwdFromId */);
-                    if (!isRegularSaved && !isForwardFromChannel) {
-                        bubble.classList.add('forwarded');
-                    }
-                    if (message.savedFrom) {
-                        savedFrom = message.savedFrom;
-                        title.dataset.savedFrom = savedFrom;
-                    }
-                    nameDiv = document.createElement('div');
-                    nameDiv.classList.add('forwarded-header');
-                    const titlePeerId = storyFromPeerId || fwdFromId;
-                    title.dataset.peerId = '' + titlePeerId;
-                    if ((isRegularSaved || this.peerId === REPLIES_PEER_ID || isForwardFromChannel) &&
-                        !context.isStandaloneMedia &&
-                        !hasTwoTitles &&
-                        !_isForwardOfForward &&
-                        !storyFromPeerId) {
-                        nameDiv.classList.add('colored-name');
-                        nameDiv.append(title);
-                    }
-                    else {
-                        mustHaveName || (mustHaveName = true);
-                        bubble.classList.remove('hide-name');
-                        const firstArgs = [title];
-                        if (titlePeerId) {
-                            const avatar = avatarNew({
-                                middleware,
-                                size: 20,
-                                lazyLoadQueue: this.lazyLoadQueue,
-                                peerId: titlePeerId,
-                                isDialog: false
-                            });
-                            avatar.node.classList.add('bubble-name-forwarded-avatar');
-                            // loadPromises.push(avatar.readyThumbPromise);
-                            firstArgs.unshift(avatar.node);
-                        }
-                        else {
-                            title.classList.add('text-normal');
-                        }
-                        if (context.isStandaloneMedia) {
-                            const br = document.createElement('br');
-                            br.classList.add('hide-ol');
-                            firstArgs.unshift(br);
-                        }
-                        let nameKey;
-                        const nameArgs = [firstArgs];
-                        if (fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.post_author) {
-                            nameKey = storyFromPeerId ? 'ForwardedStoryFromAuthor1' : 'ForwardedFromAuthor';
-                            const s = document.createElement('span');
-                            s.append(wrapEmojiText(fwdFrom.post_author));
-                            nameArgs.push(s);
-                        }
-                        else {
-                            nameKey = storyFromPeerId ? 'ForwardedStoryFrom1' : 'ForwardedFrom';
-                        }
-                        const span = i18n(nameKey, nameArgs);
-                        span.classList.add('bubble-name-forwarded');
-                        nameDiv.append(span);
-                        if (hasTwoTitles) {
-                            let title;
-                            if (fwdFromName) {
-                                title = document.createElement('span');
-                                title.classList.add('peer-title');
-                                title.style.color = 'var(--message-primary-color)';
-                                title.dataset.peerId = '' + NULL_PEER_ID;
-                                title.append(wrapEmojiText(fwdFromName));
-                            }
-                            else {
-                                const peerId = getPeerId(fwdFrom.saved_from_id);
-                                const { element, textColorProperty } = this.createTitle(peerId, wrapOptions, false);
-                                element.style.color = `rgb(var(--${textColorProperty}))`;
-                                title = element;
-                            }
-                            const line = document.createElement('div');
-                            line.classList.add('name-first-line');
-                            line.append(title);
-                            nameDiv.prepend(line);
-                        }
-                    }
-                }
-                else if (!message.viaBotId) {
-                    if (shouldRenderSenderNameWithEphemeralBadge(!!needName, context.isStandaloneMedia, isEphemeral)) {
-                        nameDiv = document.createElement('div');
-                        nameDiv.append(title);
-                        if (!noColor) {
-                            const peer = apiManagerProxy.getPeer(peerIdForColor);
-                            const pFlags = peer === null || peer === void 0 ? void 0 : peer.pFlags;
-                            if (pFlags && (pFlags.scam || pFlags.fake)) {
-                                nameDiv.append(generateFakeIcon(pFlags.scam));
-                            }
-                            if (!our) {
-                                nameDiv.classList.add('colored-name');
-                            }
-                            nameDiv.dataset.peerId = '' + peerIdForColor;
-                        }
-                    }
-                    else /* if(!message.reply_to_mid) */ {
-                        bubble.classList.add('hide-name');
-                    }
-                }
-                if (message.viaBotId) {
-                    if (!nameDiv) {
-                        nameDiv = document.createElement('div');
-                    }
-                    else {
-                        nameDiv.append(' ');
-                    }
-                    const span = document.createElement('span');
-                    span.append(i18n('ViaBot'), ' ', titleVia);
-                    span.classList.add('is-via');
-                    nameDiv.append(span);
-                }
-                // * append "for <visitor>" after the guest bot's name; the visitor title opens its profile on click.
-                // * plain first name, no premium/status icons — those add `.peer-title.with-icons` (display: flex,
-                // * i.e. block), which would drop the visitor onto its own line
-                if (guestChatViaFromId) {
-                    if (!nameDiv) {
-                        nameDiv = document.createElement('div');
-                    }
-                    else {
-                        nameDiv.append(' ');
-                    }
-                    const visitorTitle = new PeerTitle({ peerId: guestChatViaFromId, onlyFirstName: true, wrapOptions }).element;
-                    const span = document.createElement('span');
-                    span.classList.add('is-guest-chat-for');
-                    span.append(i18n('GuestChatFor'), ' ', visitorTitle);
-                    nameDiv.append(span);
-                    bubble.classList.remove('hide-name');
-                }
-                if (topicNameButtonContainer) {
-                    if (context.isStandaloneMedia) {
-                        topicNameButtonContainer.classList.add('floating-part');
-                    }
-                    else {
-                        if (!nameDiv) {
-                            nameDiv = document.createElement('div');
-                        }
-                        nameDiv.append(topicNameButtonContainer);
-                        bubble.classList.remove('hide-name');
-                    }
-                }
-                if (nameDiv && !bubble.classList.contains('hide-name')) {
-                    nameDiv.classList.add('name');
-                    setDirection(nameDiv);
-                    const updateMessageDiv = (insertedElement) => {
-                        if (messageDiv && insertedElement.nextElementSibling === messageDiv) {
-                            insertedElement.classList.add('next-is-message');
-                        }
-                    };
-                    if (context.isStandaloneMedia) {
-                        const newNameContainer = document.createElement('div');
-                        newNameContainer.classList.add('name-with-reply', 'floating-part');
-                        nameContainer.prepend(newNameContainer);
-                        updateMessageDiv(newNameContainer);
-                        nameContainer = newNameContainer;
-                    }
-                    else {
-                        nameDiv.classList.add('floating-part');
-                    }
-                    nameContainer.prepend(nameDiv);
-                    if (!context.isStandaloneMedia) {
-                        updateMessageDiv(nameDiv);
-                    }
-                    if (context.isStandaloneMedia && replyContainer) {
-                        nameDiv.after(replyContainer);
-                    }
-                }
-                else if (context.isStandaloneMedia && replyContainer) {
-                    replyContainer.classList.add('floating-part');
-                }
-                const firstElement = (nameDiv === null || nameDiv === void 0 ? void 0 : nameDiv.firstElementChild) || title;
-                if (this.canShowRanks &&
-                    title &&
-                    !isHidden &&
-                    !fwdFromId
-                // (!fwdFromId || (message.post_author && !this.chat.getPostAuthor(message)))
-                ) {
-                    const processRank = () => {
-                        const rank = this.ranks.get(message.fromId);
-                        if (!rank && !message.from_boosts_applied) {
-                            return;
-                        }
-                        this.wrapTitleAndRank(firstElement, message, rank);
-                    };
-                    const postAuthor = hasPostAuthor && message.post_author /*  || fwdFrom?.post_author */;
-                    if (postAuthor) {
-                        this.wrapTitleAndRank(firstElement, message, postAuthor);
-                    }
-                    else if (this.ranks) {
-                        processRank();
-                    }
-                    else {
-                        const processRanks = this.processRanks;
-                        processRanks.add(processRank);
-                        middleware.onDestroy(() => {
-                            processRanks.delete(processRank);
-                        });
-                    }
-                }
-                else if (this.chat.isMegagroup && !message.fromId.isUser() && message.views) {
-                    this.wrapTitleAndRank(firstElement, message, 0);
-                } /*  else if((message as Message.message).from_boosts_applied) {
-                  this.wrapTitleAndRank(firstElement, message as Message.message);
-                } */
-                if (topicNameButtonContainer && context.isStandaloneMedia) {
-                    if (!context.attachmentDiv) {
-                        this.log.error('no attachment div?', bubble, message);
-                        debugger;
-                    }
-                    else {
-                        context.attachmentDiv.after(topicNameButtonContainer);
-                    }
-                }
-                if (mustHaveName) {
-                    bubble.classList.add('must-have-name');
-                }
             }
             else {
-                bubble.classList.add('hide-name');
+                hideButton = buttons;
+                hideButton.append(Icon('close'));
+                buttons.classList.add('bubble-sponsored-hide');
             }
-            if (this.chat.type === ChatType.Pinned) {
-                savedFrom = makeFullMid(this.chat.peerId, message.mid);
+            bubbleContainer.prepend(buttons);
+            bubble.classList.add('with-beside-button');
+            attachClickEvent(hideButton, () => {
+                PopupPremium.show({ feature: 'no_ads' });
+            });
+        }
+        let savedFrom = '';
+        if (context.isStandaloneMedia || !isOut || message.fwdFromId) {
+            setPeerColorToElement({
+                peerId: message.fwdFromId || message.fromId,
+                element: bubble,
+                messageHighlighting: context.isStandaloneMedia,
+                colorAsOut: isOut,
+                color: sponsoredMessage === null || sponsoredMessage === void 0 ? void 0 : sponsoredMessage.color
+            });
+        }
+        const showNameForVerificationCodes = isMessageForVerificationBot(message) && !message.pFlags.local;
+        // const needName = ((peerId.isAnyChat() && (peerId !== message.fromId || our)) && message.fromId !== rootScope.myId) || message.viaBotId;
+        const iPostedAsSomeoneElse = message.fromId !== rootScope.myId && !this.chat.isMonoforum;
+        // * a guest-chat message shows "<bot> for <visitor>" and the bot's avatar, even in a 1-on-1
+        const guestChatViaFromId = getGuestChatViaFromId(message);
+        const needName = ((iPostedAsSomeoneElse || !isOut) && this.chat.isLikeGroup) ||
+            message.viaBotId ||
+            storyFromPeerId ||
+            guestChatViaFromId ||
+            (showNameForVerificationCodes && !replyTo);
+        let nameDiv;
+        if (needName || fwdFrom || replyTo || topicNameButtonContainer) { // chat
+            let title;
+            let titleVia;
+            let noColor;
+            const peerIdForColor = message.fromId;
+            const isForwardFromChannel = ((_v = message.from_id) === null || _v === void 0 ? void 0 : _v._) === 'peerChannel' && message.fromId === fwdFromId;
+            const fwdFromName = getFwdFromName(fwdFrom);
+            const hasTwoTitles = _isForwardOfForward && !isOut && fwdFrom.from_name && fwdFrom.saved_from_name;
+            let mustHaveName = shouldKeepSenderNameAcrossGroup(isEphemeral, isOut) ||
+                !!(message.viaBotId /*  || topicNameButtonContainer */) ||
+                storyFromPeerId;
+            const isHidden = !!(fwdFrom && (!fwdFrom.from_id || fwdFromName));
+            if (message.viaBotId) {
+                titleVia = document.createElement('span');
+                titleVia.innerText = '@' + (await this.managers.appPeersManager.getPeerUsername(message.viaBotId));
+                titleVia.classList.add('peer-title');
             }
-            const isThreadStarter = messageWithReplies && messageWithReplies.mid === this.chat.threadId;
-            if (isThreadStarter) {
-                bubble.classList.add('is-thread-starter', 'is-group-last');
+            let isForward = !!(storyFromPeerId || fwdFromId || fwdFrom) && !showNameForVerificationCodes;
+            if (isForward && this.chat.type === ChatType.Saved && fwdFromId === rootScope.myId) {
+                isForward = false;
             }
-            if (savedFrom && (this.chat.type === ChatType.Pinned || fwdFrom.saved_from_msg_id) && this.peerId !== REPLIES_PEER_ID) {
-                const goto = document.createElement('div');
-                goto.classList.add('bubble-beside-button', 'with-hover', 'goto-original');
-                goto.append(Icon('arrow_next'));
-                bubbleContainer.append(goto);
-                bubble.dataset.savedFrom = savedFrom;
-                bubble.classList.add('with-beside-button');
+            if (isHidden && !fwdFromId) {
+                title = document.createElement('span');
+                title.classList.add('peer-title');
+                setInnerHTML(title, wrapEmojiText(fwdFrom.from_name || fwdFromName));
+                bubble.classList.add('hidden-profile');
             }
-            if (isEphemeral) {
-                const badge = this.createEphemeralBadge(message, wrapOptions);
-                placeEphemeralBadge(bubbleContainer, nameDiv, badge, context.isStandaloneMedia);
+            else {
+                const titlePeerId = storyFromPeerId || fwdFromId || message.fromId;
+                title = this.createTitle(titlePeerId, wrapOptions, isForward).element;
             }
-            bubble.classList.add(isOut ? 'is-out' : 'is-in');
-            // * reserve room for the forced guest-bot avatar in 1-on-1 chats (group chats already indent)
-            if (guestChatViaFromId) {
-                bubble.classList.add('is-guest-chat');
-                // * explain what a guest bot is when its first message scrolls into view — up to twice, like iOS.
-                // * iOS shows this in any chat type (not just 1-on-1), so there's no peer-type gate here
-                if (this.observer && !this.guestChatHintShown && (this.chat.appSettings.seenTooltips.guestBotPrivacy || 0) < 2) {
-                    this.observer.observe(bubble, this.guestChatHintObserverCallback);
-                }
-            }
-            if (withReplies) {
-                const isFooter = MessageRender.renderReplies({
+            let replyContainer;
+            if (isMessage &&
+                ((replyTo === null || replyTo === void 0 ? void 0 : replyTo._) === 'messageReplyStoryHeader' || (message.reply_to_mid &&
+                    message.reply_to_mid !== this.chat.threadId &&
+                    message.reply_to_mid !== (replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_to_top_id)) || (replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_from)) &&
+                (!this.chat.isAllMessagesForum && !this.chat.isBotforum || this.chat.type === ChatType.Logs || replyTo.reply_to_top_id)) {
+                replyContainer = await MessageRender.setReply({
+                    chat: this.chat,
                     bubble,
                     bubbleContainer,
-                    message: messageWithReplies,
-                    messageDiv,
-                    loadPromises,
+                    logId,
+                    message,
+                    appendCallback: (container) => {
+                        nameContainer.prepend(container);
+                        if (!isMessageEmpty && (!context.attachmentDiv || invertMedia)) {
+                            container.classList.add('mb-shorter');
+                        }
+                        if (context.attachmentDiv) {
+                            context.attachmentDiv.classList.add('no-brt');
+                        }
+                    },
+                    middleware,
                     lazyLoadQueue: this.lazyLoadQueue,
-                    middleware
+                    needUpdate: this.needUpdate,
+                    isStandaloneMedia: context.isStandaloneMedia,
+                    isOut
                 });
-                if (isFooter) {
-                    context.canHaveTail = true;
+            }
+            // this.log(title);
+            if (isForward) {
+                const isRegularSaved = this.peerId === rootScope.myId && (!this.chat.threadId || !isForwardOfForward(message) /* !isOut || this.chat.threadId === fwdFromId */);
+                if (!isRegularSaved && !isForwardFromChannel) {
+                    bubble.classList.add('forwarded');
+                }
+                if (message.savedFrom) {
+                    savedFrom = message.savedFrom;
+                    title.dataset.savedFrom = savedFrom;
+                }
+                nameDiv = document.createElement('div');
+                nameDiv.classList.add('forwarded-header');
+                const titlePeerId = storyFromPeerId || fwdFromId;
+                title.dataset.peerId = '' + titlePeerId;
+                if ((isRegularSaved || this.peerId === REPLIES_PEER_ID || isForwardFromChannel) &&
+                    !context.isStandaloneMedia &&
+                    !hasTwoTitles &&
+                    !_isForwardOfForward &&
+                    !storyFromPeerId) {
+                    nameDiv.classList.add('colored-name');
+                    nameDiv.append(title);
                 }
                 else {
-                    bubble.classList.add('with-beside-replies');
+                    mustHaveName || (mustHaveName = true);
+                    bubble.classList.remove('hide-name');
+                    const firstArgs = [title];
+                    if (titlePeerId) {
+                        const avatar = avatarNew({
+                            middleware,
+                            size: 20,
+                            lazyLoadQueue: this.lazyLoadQueue,
+                            peerId: titlePeerId,
+                            isDialog: false
+                        });
+                        avatar.node.classList.add('bubble-name-forwarded-avatar');
+                        // loadPromises.push(avatar.readyThumbPromise);
+                        firstArgs.unshift(avatar.node);
+                    }
+                    else {
+                        title.classList.add('text-normal');
+                    }
+                    if (context.isStandaloneMedia) {
+                        const br = document.createElement('br');
+                        br.classList.add('hide-ol');
+                        firstArgs.unshift(br);
+                    }
+                    let nameKey;
+                    const nameArgs = [firstArgs];
+                    if (fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.post_author) {
+                        nameKey = storyFromPeerId ? 'ForwardedStoryFromAuthor1' : 'ForwardedFromAuthor';
+                        const s = document.createElement('span');
+                        s.append(wrapEmojiText(fwdFrom.post_author));
+                        nameArgs.push(s);
+                    }
+                    else {
+                        nameKey = storyFromPeerId ? 'ForwardedStoryFrom1' : 'ForwardedFrom';
+                    }
+                    const span = i18n(nameKey, nameArgs);
+                    span.classList.add('bubble-name-forwarded');
+                    nameDiv.append(span);
+                    if (hasTwoTitles) {
+                        let title;
+                        if (fwdFromName) {
+                            title = document.createElement('span');
+                            title.classList.add('peer-title');
+                            title.style.color = 'var(--message-primary-color)';
+                            title.dataset.peerId = '' + NULL_PEER_ID;
+                            title.append(wrapEmojiText(fwdFromName));
+                        }
+                        else {
+                            const peerId = getPeerId(fwdFrom.saved_from_id);
+                            const { element, textColorProperty } = this.createTitle(peerId, wrapOptions, false);
+                            element.style.color = `rgb(var(--${textColorProperty}))`;
+                            title = element;
+                        }
+                        const line = document.createElement('div');
+                        line.classList.add('name-first-line');
+                        line.append(title);
+                        nameDiv.prepend(line);
+                    }
                 }
             }
-            else if (isMessage && message.replies && this.chat.isAnyGroup) {
-                const replies = message.replies;
-                this.setBubbleRepliesCount(bubble, replies.replies);
-            }
-            if (!previewOnly && hasReactions && this.chat.type !== ChatType.Logs) {
-                this.appendReactionsElementToBubble(bubble, message, reactionsMessage, undefined, loadPromises);
-            }
-            if (context.canHaveTail && !isRound) {
-                bubble.classList.add('can-have-tail');
-            }
-            if (context.canHaveTail || isRound) {
-                bubbleContainer.append(generateTail());
-            }
-            if (!previewOnly && our && (this.peerId !== rootScope.myId || isOut)) {
-                if (!isEphemeral && (message.pFlags.unread || context.isOutgoing))
-                    this.unreadOut.add(message.mid);
-                let status;
-                if (message.error)
-                    status = 'error';
-                else if (context.isOutgoing)
-                    status = 'sending';
-                else if (isEphemeral)
-                    status = 'sent';
-                else
-                    status = message.pFlags.unread || message.pFlags.is_scheduled ? 'sent' : 'read';
-                if (isOut || (status !== 'sent' && status !== 'read')) {
-                    this.setBubbleSendingStatus(bubble, status, true);
+            else if (!message.viaBotId) {
+                if (shouldRenderSenderNameWithEphemeralBadge(!!needName, context.isStandaloneMedia, isEphemeral)) {
+                    nameDiv = document.createElement('div');
+                    nameDiv.append(title);
+                    if (!noColor) {
+                        const peer = apiManagerProxy.getPeer(peerIdForColor);
+                        const pFlags = peer === null || peer === void 0 ? void 0 : peer.pFlags;
+                        if (pFlags && (pFlags.scam || pFlags.fake)) {
+                            nameDiv.append(generateFakeIcon(pFlags.scam));
+                        }
+                        if (!our) {
+                            nameDiv.classList.add('colored-name');
+                        }
+                        nameDiv.dataset.peerId = '' + peerIdForColor;
+                    }
+                }
+                else /* if(!message.reply_to_mid) */ {
+                    bubble.classList.add('hide-name');
                 }
             }
-            if (isMessage) {
-                bindMessageForwardability({
-                    bubble,
-                    eventSource: rootScope,
-                    getFullPeer: () => this.chat.fullPeer(),
-                    getPeer: peerId => apiManagerProxy.getPeer(peerId),
-                    message,
-                    middleware
-                });
+            if (message.viaBotId) {
+                if (!nameDiv) {
+                    nameDiv = document.createElement('div');
+                }
+                else {
+                    nameDiv.append(' ');
+                }
+                const span = document.createElement('span');
+                span.append(i18n('ViaBot'), ' ', titleVia);
+                span.classList.add('is-via');
+                nameDiv.append(span);
             }
-            if (!isEphemeral && !previewOnly && isMessage && message.effect && (context.isInUnread || context.isOutgoing)) {
-                this.observer.observe(bubble, this.messageEffectObserverCallback);
+            // * append "for <visitor>" after the guest bot's name; the visitor title opens its profile on click.
+            // * plain first name, no premium/status icons — those add `.peer-title.with-icons` (display: flex,
+            // * i.e. block), which would drop the visitor onto its own line
+            if (guestChatViaFromId) {
+                if (!nameDiv) {
+                    nameDiv = document.createElement('div');
+                }
+                else {
+                    nameDiv.append(' ');
+                }
+                const visitorTitle = new PeerTitle({ peerId: guestChatViaFromId, onlyFirstName: true, wrapOptions }).element;
+                const span = document.createElement('span');
+                span.classList.add('is-guest-chat-for');
+                span.append(i18n('GuestChatFor'), ' ', visitorTitle);
+                nameDiv.append(span);
+                bubble.classList.remove('hide-name');
             }
-            if (isRound) {
-                wrapRoundVideoBubble({
-                    bubble,
-                    message: message,
-                    globalMediaDeferred,
-                    searchContext
-                });
+            if (topicNameButtonContainer) {
+                if (context.isStandaloneMedia) {
+                    topicNameButtonContainer.classList.add('floating-part');
+                }
+                else {
+                    if (!nameDiv) {
+                        nameDiv = document.createElement('div');
+                    }
+                    nameDiv.append(topicNameButtonContainer);
+                    bubble.classList.remove('hide-name');
+                }
             }
-            if (!previewOnly && this.sponsoredAfterMids.size > 0) {
-                const sponsoredMessageAfterMid = groupedMids ? groupedMids.find(it => this.sponsoredAfterMids.has(it)) : message.mid;
-                const sponsoredMessage = this.sponsoredAfterMids.get(sponsoredMessageAfterMid);
-                if (sponsoredMessage) {
-                    const sponsoredBubblePromise = this.safeRenderMessage({
-                        message: sponsoredMessage,
-                        reverse: false,
-                        updatePosition: false,
-                        processResult: (res) => __awaiter(this, void 0, void 0, function* () {
-                            const bubble = (yield res).bubble;
-                            bubble.message = sponsoredMessage;
-                            ret.bubble.appendChild(bubble);
-                            return res;
-                        }),
-                        canAnimateLadder: true
+            if (nameDiv && !bubble.classList.contains('hide-name')) {
+                nameDiv.classList.add('name');
+                setDirection(nameDiv);
+                const updateMessageDiv = (insertedElement) => {
+                    if (messageDiv && insertedElement.nextElementSibling === messageDiv) {
+                        insertedElement.classList.add('next-is-message');
+                    }
+                };
+                if (context.isStandaloneMedia) {
+                    const newNameContainer = document.createElement('div');
+                    newNameContainer.classList.add('name-with-reply', 'floating-part');
+                    nameContainer.prepend(newNameContainer);
+                    updateMessageDiv(newNameContainer);
+                    nameContainer = newNameContainer;
+                }
+                else {
+                    nameDiv.classList.add('floating-part');
+                }
+                nameContainer.prepend(nameDiv);
+                if (!context.isStandaloneMedia) {
+                    updateMessageDiv(nameDiv);
+                }
+                if (context.isStandaloneMedia && replyContainer) {
+                    nameDiv.after(replyContainer);
+                }
+            }
+            else if (context.isStandaloneMedia && replyContainer) {
+                replyContainer.classList.add('floating-part');
+            }
+            const firstElement = (nameDiv === null || nameDiv === void 0 ? void 0 : nameDiv.firstElementChild) || title;
+            if (this.canShowRanks &&
+                title &&
+                !isHidden &&
+                !fwdFromId
+            // (!fwdFromId || (message.post_author && !this.chat.getPostAuthor(message)))
+            ) {
+                const processRank = () => {
+                    const rank = this.ranks.get(message.fromId);
+                    if (!rank && !message.from_boosts_applied) {
+                        return;
+                    }
+                    this.wrapTitleAndRank(firstElement, message, rank);
+                };
+                const postAuthor = hasPostAuthor && message.post_author /*  || fwdFrom?.post_author */;
+                if (postAuthor) {
+                    this.wrapTitleAndRank(firstElement, message, postAuthor);
+                }
+                else if (this.ranks) {
+                    processRank();
+                }
+                else {
+                    const processRanks = this.processRanks;
+                    processRanks.add(processRank);
+                    middleware.onDestroy(() => {
+                        processRanks.delete(processRank);
                     });
-                    ret.promises.push(sponsoredBubblePromise);
                 }
             }
-            this.addMessageSpoilerOverlay({
-                mid: message.mid,
+            else if (this.chat.isMegagroup && !message.fromId.isUser() && message.views) {
+                this.wrapTitleAndRank(firstElement, message, 0);
+            } /*  else if((message as Message.message).from_boosts_applied) {
+              this.wrapTitleAndRank(firstElement, message as Message.message);
+            } */
+            if (topicNameButtonContainer && context.isStandaloneMedia) {
+                if (!context.attachmentDiv) {
+                    this.log.error('no attachment div?', bubble, message);
+                    debugger;
+                }
+                else {
+                    context.attachmentDiv.after(topicNameButtonContainer);
+                }
+            }
+            if (mustHaveName) {
+                bubble.classList.add('must-have-name');
+            }
+        }
+        else {
+            bubble.classList.add('hide-name');
+        }
+        if (this.chat.type === ChatType.Pinned) {
+            savedFrom = makeFullMid(this.chat.peerId, message.mid);
+        }
+        const isThreadStarter = messageWithReplies && messageWithReplies.mid === this.chat.threadId;
+        if (isThreadStarter) {
+            bubble.classList.add('is-thread-starter', 'is-group-last');
+        }
+        if (savedFrom && (this.chat.type === ChatType.Pinned || fwdFrom.saved_from_msg_id) && this.peerId !== REPLIES_PEER_ID) {
+            const goto = document.createElement('div');
+            goto.classList.add('bubble-beside-button', 'with-hover', 'goto-original');
+            goto.append(Icon('arrow_next'));
+            bubbleContainer.append(goto);
+            bubble.dataset.savedFrom = savedFrom;
+            bubble.classList.add('with-beside-button');
+        }
+        if (isEphemeral) {
+            const badge = this.createEphemeralBadge(message, wrapOptions);
+            placeEphemeralBadge(bubbleContainer, nameDiv, badge, context.isStandaloneMedia);
+        }
+        bubble.classList.add(isOut ? 'is-out' : 'is-in');
+        // * reserve room for the forced guest-bot avatar in 1-on-1 chats (group chats already indent)
+        if (guestChatViaFromId) {
+            bubble.classList.add('is-guest-chat');
+            // * explain what a guest bot is when its first message scrolls into view — up to twice, like iOS.
+            // * iOS shows this in any chat type (not just 1-on-1), so there's no peer-type gate here
+            if (this.observer && !this.guestChatHintShown && (this.chat.appSettings.seenTooltips.guestBotPrivacy || 0) < 2) {
+                this.observer.observe(bubble, this.guestChatHintObserverCallback);
+            }
+        }
+        if (withReplies) {
+            const isFooter = MessageRender.renderReplies({
+                bubble,
+                bubbleContainer,
+                message: messageWithReplies,
                 messageDiv,
-                middleware,
                 loadPromises,
-                canTranslate
-            });
-            return ret;
-        });
-    }
-    addMessageSpoilerOverlay(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ mid, messageDiv, middleware, loadPromises, canTranslate }) {
-            if (IS_FIREFOX)
-                return; // Firefox has very poor performance when drawing on canvas
-            if (canTranslate && loadPromises)
-                yield Promise.all(loadPromises); // TranslatableMessage delays the moment when content appears in the DOM
-            if (!messageDiv.querySelector('.spoiler-text'))
-                return;
-            const spoilerOverlay = createNativeMessageSpoilerOverlay({
-                mid: mid,
-                messageElement: messageDiv,
-                animationGroup: this.chat.animationGroup,
+                lazyLoadQueue: this.lazyLoadQueue,
                 middleware
             });
-            messageDiv.append(spoilerOverlay.element);
-            middleware.onDestroy(() => {
-                spoilerOverlay.dispose();
+            if (isFooter) {
+                context.canHaveTail = true;
+            }
+            else {
+                bubble.classList.add('with-beside-replies');
+            }
+        }
+        else if (isMessage && message.replies && this.chat.isAnyGroup) {
+            const replies = message.replies;
+            this.setBubbleRepliesCount(bubble, replies.replies);
+        }
+        if (!previewOnly && hasReactions && this.chat.type !== ChatType.Logs) {
+            this.appendReactionsElementToBubble(bubble, message, reactionsMessage, undefined, loadPromises);
+        }
+        if (context.canHaveTail && !isRound) {
+            bubble.classList.add('can-have-tail');
+        }
+        if (context.canHaveTail || isRound) {
+            bubbleContainer.append(generateTail());
+        }
+        if (!previewOnly && our && (this.peerId !== rootScope.myId || isOut)) {
+            if (!isEphemeral && (message.pFlags.unread || context.isOutgoing))
+                this.unreadOut.add(message.mid);
+            let status;
+            if (message.error)
+                status = 'error';
+            else if (context.isOutgoing)
+                status = 'sending';
+            else if (isEphemeral)
+                status = 'sent';
+            else
+                status = message.pFlags.unread || message.pFlags.is_scheduled ? 'sent' : 'read';
+            if (isOut || (status !== 'sent' && status !== 'read')) {
+                this.setBubbleSendingStatus(bubble, status, true);
+            }
+        }
+        if (isMessage) {
+            bindMessageForwardability({
+                bubble,
+                eventSource: rootScope,
+                getFullPeer: () => this.chat.fullPeer(),
+                getPeer: peerId => apiManagerProxy.getPeer(peerId),
+                message,
+                middleware
             });
-            yield Promise.all(loadPromises);
-            spoilerOverlay.controls.update(); // For chats that have custom theme differing from the one from settings
+        }
+        if (!isEphemeral && !previewOnly && isMessage && message.effect && (context.isInUnread || context.isOutgoing)) {
+            this.observer.observe(bubble, this.messageEffectObserverCallback);
+        }
+        if (isRound) {
+            wrapRoundVideoBubble({
+                bubble,
+                message: message,
+                globalMediaDeferred,
+                searchContext
+            });
+        }
+        if (!previewOnly && this.sponsoredAfterMids.size > 0) {
+            const sponsoredMessageAfterMid = groupedMids ? groupedMids.find(it => this.sponsoredAfterMids.has(it)) : message.mid;
+            const sponsoredMessage = this.sponsoredAfterMids.get(sponsoredMessageAfterMid);
+            if (sponsoredMessage) {
+                const sponsoredBubblePromise = this.safeRenderMessage({
+                    message: sponsoredMessage,
+                    reverse: false,
+                    updatePosition: false,
+                    processResult: async (res) => {
+                        const bubble = (await res).bubble;
+                        bubble.message = sponsoredMessage;
+                        ret.bubble.appendChild(bubble);
+                        return res;
+                    },
+                    canAnimateLadder: true
+                });
+                ret.promises.push(sponsoredBubblePromise);
+            }
+        }
+        this.addMessageSpoilerOverlay({
+            mid: message.mid,
+            messageDiv,
+            middleware,
+            loadPromises,
+            canTranslate
         });
+        return ret;
+    }
+    async addMessageSpoilerOverlay(_a) {
+        if (IS_FIREFOX)
+            return; // Firefox has very poor performance when drawing on canvas
+        if (canTranslate && loadPromises)
+            await Promise.all(loadPromises); // TranslatableMessage delays the moment when content appears in the DOM
+        if (!messageDiv.querySelector('.spoiler-text'))
+            return;
+        const spoilerOverlay = createNativeMessageSpoilerOverlay({
+            mid: mid,
+            messageElement: messageDiv,
+            animationGroup: this.chat.animationGroup,
+            middleware
+        });
+        messageDiv.append(spoilerOverlay.element);
+        middleware.onDestroy(() => {
+            spoilerOverlay.dispose();
+        });
+        await Promise.all(loadPromises);
+        spoilerOverlay.controls.update(); // For chats that have custom theme differing from the one from settings
     }
     canForward(message) {
         return computeMessageForwardability({
@@ -8515,24 +8469,22 @@ export default class ChatBubbles {
             }
         }
     }
-    getStoryReplyIfExpired(storyPeerId, storyId, isWebPage, noBorder) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const result = yield this.managers.acknowledged.appStoriesManager.getStoryById(storyPeerId, storyId);
-            if (result.cached && !(yield result.result)) {
-                if (isWebPage) {
-                    return null;
-                }
-                const peerTitle = yield wrapPeerTitle({ peerId: storyPeerId });
-                const { container, fillPromise } = wrapReply({
-                    title: isWebPage ? peerTitle : undefined,
-                    subtitle: isWebPage ? undefined : i18n('ExpiredStorySubtitle', [peerTitle]),
-                    isStoryExpired: true,
-                    isChatSensitive: this.chat.isSensitive,
-                    noBorder
-                });
-                return container;
+    async getStoryReplyIfExpired(storyPeerId, storyId, isWebPage, noBorder) {
+        const result = await this.managers.acknowledged.appStoriesManager.getStoryById(storyPeerId, storyId);
+        if (result.cached && !(await result.result)) {
+            if (isWebPage) {
+                return null;
             }
-        });
+            const peerTitle = await wrapPeerTitle({ peerId: storyPeerId });
+            const { container, fillPromise } = wrapReply({
+                title: isWebPage ? peerTitle : undefined,
+                subtitle: isWebPage ? undefined : i18n('ExpiredStorySubtitle', [peerTitle]),
+                isStoryExpired: true,
+                isChatSensitive: this.chat.isSensitive,
+                noBorder
+            });
+            return container;
+        }
     }
     wrapStory({ message, bubble, storyPeerId: peerId, storyId, container, middleware, loadPromises, boxWidth, boxHeight }) {
         container.dataset.storyPeerId = '' + peerId;
@@ -8541,15 +8493,15 @@ export default class ChatBubbles {
         if (loadPromise)
             loadPromises.push(loadPromise);
         middleware.onClean(() => loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve());
-        rootScope.managers.acknowledged.appStoriesManager.getStoryById(peerId, storyId).then(result => __awaiter(this, void 0, void 0, function* () {
+        rootScope.managers.acknowledged.appStoriesManager.getStoryById(peerId, storyId).then(async (result) => {
             if (!result.cached)
                 loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve();
-            const storyItem = yield result.result;
+            const storyItem = await result.result;
             if (!middleware())
                 return;
             if (!storyItem) {
                 loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve();
-                yield getHeavyAnimationPromise(); // wait for scroll to end
+                await getHeavyAnimationPromise(); // wait for scroll to end
                 message = this.chat.getMessageByPeer(message.peerId, message.mid);
                 this.safeRenderMessage({
                     message,
@@ -8578,7 +8530,7 @@ export default class ChatBubbles {
                 container.append(element);
                 loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve();
             });
-        }));
+        });
     }
     wrapTitleAndRank(title, message, rank) {
         const wrappedRank = rank !== undefined && this.createBubbleNameRank(rank);
@@ -8676,145 +8628,143 @@ export default class ChatBubbles {
             scrollSaver
         };
     }
-    performHistoryResult(historyResult_1, reverse_1) {
-        return __awaiter(this, arguments, void 0, function* (historyResult, reverse, includeEphemeralHistory = false) {
-            var _a;
-            const log = false || true ? this.log.bindPrefix('perform-' + (Math.random() * 1000 | 0)) : undefined;
-            log === null || log === void 0 ? void 0 : log('start', this.chatInner.parentElement, historyResult);
-            let history = historyResult.messages || historyResult.history;
-            history = history.slice(); // need
-            if (this.needReflowScroll) {
-                reflowScrollableElement(this.scrollable.container);
-                this.needReflowScroll = false;
+    async performHistoryResult(historyResult_1, reverse_1) {
+        var _a;
+        const log = false || true ? this.log.bindPrefix('perform-' + (Math.random() * 1000 | 0)) : undefined;
+        log === null || log === void 0 ? void 0 : log('start', this.chatInner.parentElement, historyResult);
+        let history = historyResult.messages || historyResult.history;
+        history = history.slice(); // need
+        if (this.needReflowScroll) {
+            reflowScrollableElement(this.scrollable.container);
+            this.needReflowScroll = false;
+        }
+        const cb = (message) => {
+            if (!message) {
+                return;
             }
-            const cb = (message) => {
-                if (!message) {
-                    return;
-                }
-                else if (isMessage(message) && message.pFlags.local) {
-                    return this.processLocalMessageRender(message);
-                }
-                else {
-                    return this.safeRenderMessage({
-                        message,
-                        reverse,
-                        canAnimateLadder: true
-                    });
-                }
-            };
-            let isEnd;
-            if (!this.scrollable.loadedAll['bottom'] || !this.scrollable.loadedAll['top']) {
-                isEnd = historyResult.isEnd;
-                if (!isEnd) {
-                    const historyStorage = this.chat.getHistoryStorage();
-                    const firstSlice = historyStorage.history.first;
-                    const lastSlice = historyStorage.history.last;
-                    isEnd = { top: false, bottom: false, both: false };
-                    if (firstSlice.isEnd(SliceEnd.Bottom) && (!firstSlice.length || history.includes(firstSlice[0]))) {
-                        isEnd.bottom = true;
-                    }
-                    if (lastSlice.isEnd(SliceEnd.Top) && (!lastSlice.length || history.includes(lastSlice[lastSlice.length - 1]))) {
-                        isEnd.top = true;
-                    }
-                }
-                if (!isEnd.bottom && this.setPeerOptions) {
-                    const { lastMsgFullMid, topMessageFullMid, savedPosition } = this.setPeerOptions;
-                    this.setPeerOptions = undefined;
-                    // ! warning
-                    if ((lastMsgFullMid === EMPTY_FULL_MID && !(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids)) || (topMessageFullMid !== EMPTY_FULL_MID && this.getBubble(topMessageFullMid)) || lastMsgFullMid === topMessageFullMid) {
-                        isEnd.bottom = true;
-                    }
-                }
-            }
-            const ephemeralMessages = yield mergeEphemeralHistoryForRender(history, includeEphemeralHistory &&
-                !this.ephemeralHistoryLoaded &&
-                (this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion) &&
-                (this.scrollable.loadedAll.bottom || !!(isEnd === null || isEnd === void 0 ? void 0 : isEnd.bottom)), () => this.getEphemeralHistoryMessages());
-            if (ephemeralMessages.length) {
-                ++this.pendingEphemeralHistory;
-            }
-            const messages = /* await Promise.all */ (history.map((mid) => {
-                return typeof (mid) === 'number' ? this.chat.getMessage(mid) : mid;
-            }));
-            const setLoadedPromises = [];
-            if (isEnd === null || isEnd === void 0 ? void 0 : isEnd.top) {
-                setLoadedPromises.push(this.setLoaded('top', true));
-            }
-            if (isEnd === null || isEnd === void 0 ? void 0 : isEnd.bottom) {
-                setLoadedPromises.push(this.setLoaded('bottom', true));
-            }
-            if (setLoadedPromises.length) {
-                yield Promise.all(setLoadedPromises);
-            }
-            if (this.sponsoredMessageEvery && this.sponsoredMessagesAvailable.length) {
-                const [readMaxId, chatMaxId] = yield Promise.all([
-                    this.managers.appMessagesManager.getReadMaxIdIfUnread(this.chat.peerId, this.chat.threadId),
-                    this.chat.getHistoryMaxId()
-                ]);
-                let prevGroupedId;
-                for (const mid_ of history) {
-                    if (typeof mid_ === 'object' && (mid_ === null || mid_ === void 0 ? void 0 : mid_._) === 'channelAdminLogEvent')
-                        continue;
-                    const mid = typeof (mid_) === 'number' ? mid_ : mid_.mid;
-                    if (mid <= readMaxId)
-                        continue;
-                    const msg = typeof mid_ === 'number' ? this.chat.getMessage(mid) : mid_;
-                    const groupedId = msg._ === 'message' ? msg.grouped_id : undefined;
-                    if (groupedId && prevGroupedId === groupedId)
-                        continue;
-                    prevGroupedId = groupedId;
-                    let add = 1;
-                    if (!groupedId && (msg._ === 'messageService' ||
-                        (msg._ === 'message' && !msg.media && msg.message.length < 100))) {
-                        add = 0.2;
-                    }
-                    this.messagesSinceLastSponsored += add;
-                    const addOffset = (reverse ? 1 : 0); // because we display *after* and reverse is before
-                    if (this.messagesSinceLastSponsored >= (this.sponsoredMessageEvery + addOffset)) {
-                        this.messagesSinceLastSponsored = 0;
-                        this.log('will render sponsored message after mid', mid);
-                        this.sponsoredAfterMids.set(mid, this.sponsoredMessagesAvailable.shift());
-                        if (!this.sponsoredMessagesAvailable.length)
-                            break;
-                    }
-                }
-            }
-            let promises = [];
-            if (this.chat.type === ChatType.Search && false) {
-                const length = history.length;
-                if (reverse)
-                    for (let i = 0; i < length; ++i)
-                        promises.push(cb(messages[i]));
-                else
-                    for (let i = length - 1; i >= 0; --i)
-                        promises.push(cb(messages[i]));
+            else if (isMessage(message) && message.pFlags.local) {
+                return this.processLocalMessageRender(message);
             }
             else {
-                promises = messages.map(cb);
+                return this.safeRenderMessage({
+                    message,
+                    reverse,
+                    canAnimateLadder: true
+                });
             }
-            try {
-                // cannot combine them into one promise
-                promises.length && (yield Promise.all(promises));
-                yield this.messagesQueuePromise;
-            }
-            finally {
-                if (ephemeralMessages.length) {
-                    this.pendingEphemeralHistory = Math.max(0, this.pendingEphemeralHistory - 1);
+        };
+        let isEnd;
+        if (!this.scrollable.loadedAll['bottom'] || !this.scrollable.loadedAll['top']) {
+            isEnd = historyResult.isEnd;
+            if (!isEnd) {
+                const historyStorage = this.chat.getHistoryStorage();
+                const firstSlice = historyStorage.history.first;
+                const lastSlice = historyStorage.history.last;
+                isEnd = { top: false, bottom: false, both: false };
+                if (firstSlice.isEnd(SliceEnd.Bottom) && (!firstSlice.length || history.includes(firstSlice[0]))) {
+                    isEnd.bottom = true;
+                }
+                if (lastSlice.isEnd(SliceEnd.Top) && (!lastSlice.length || history.includes(lastSlice[lastSlice.length - 1]))) {
+                    isEnd.top = true;
                 }
             }
+            if (!isEnd.bottom && this.setPeerOptions) {
+                const { lastMsgFullMid, topMessageFullMid, savedPosition } = this.setPeerOptions;
+                this.setPeerOptions = undefined;
+                // ! warning
+                if ((lastMsgFullMid === EMPTY_FULL_MID && !(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids)) || (topMessageFullMid !== EMPTY_FULL_MID && this.getBubble(topMessageFullMid)) || lastMsgFullMid === topMessageFullMid) {
+                    isEnd.bottom = true;
+                }
+            }
+        }
+        const ephemeralMessages = await mergeEphemeralHistoryForRender(history, includeEphemeralHistory &&
+            !this.ephemeralHistoryLoaded &&
+            (this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion) &&
+            (this.scrollable.loadedAll.bottom || !!(isEnd === null || isEnd === void 0 ? void 0 : isEnd.bottom)), () => this.getEphemeralHistoryMessages());
+        if (ephemeralMessages.length) {
+            ++this.pendingEphemeralHistory;
+        }
+        const messages = /* await Promise.all */ (history.map((mid) => {
+            return typeof (mid) === 'number' ? this.chat.getMessage(mid) : mid;
+        }));
+        const setLoadedPromises = [];
+        if (isEnd === null || isEnd === void 0 ? void 0 : isEnd.top) {
+            setLoadedPromises.push(this.setLoaded('top', true));
+        }
+        if (isEnd === null || isEnd === void 0 ? void 0 : isEnd.bottom) {
+            setLoadedPromises.push(this.setLoaded('bottom', true));
+        }
+        if (setLoadedPromises.length) {
+            await Promise.all(setLoadedPromises);
+        }
+        if (this.sponsoredMessageEvery && this.sponsoredMessagesAvailable.length) {
+            const [readMaxId, chatMaxId] = await Promise.all([
+                this.managers.appMessagesManager.getReadMaxIdIfUnread(this.chat.peerId, this.chat.threadId),
+                this.chat.getHistoryMaxId()
+            ]);
+            let prevGroupedId;
+            for (const mid_ of history) {
+                if (typeof mid_ === 'object' && (mid_ === null || mid_ === void 0 ? void 0 : mid_._) === 'channelAdminLogEvent')
+                    continue;
+                const mid = typeof (mid_) === 'number' ? mid_ : mid_.mid;
+                if (mid <= readMaxId)
+                    continue;
+                const msg = typeof mid_ === 'number' ? this.chat.getMessage(mid) : mid_;
+                const groupedId = msg._ === 'message' ? msg.grouped_id : undefined;
+                if (groupedId && prevGroupedId === groupedId)
+                    continue;
+                prevGroupedId = groupedId;
+                let add = 1;
+                if (!groupedId && (msg._ === 'messageService' ||
+                    (msg._ === 'message' && !msg.media && msg.message.length < 100))) {
+                    add = 0.2;
+                }
+                this.messagesSinceLastSponsored += add;
+                const addOffset = (reverse ? 1 : 0); // because we display *after* and reverse is before
+                if (this.messagesSinceLastSponsored >= (this.sponsoredMessageEvery + addOffset)) {
+                    this.messagesSinceLastSponsored = 0;
+                    this.log('will render sponsored message after mid', mid);
+                    this.sponsoredAfterMids.set(mid, this.sponsoredMessagesAvailable.shift());
+                    if (!this.sponsoredMessagesAvailable.length)
+                        break;
+                }
+            }
+        }
+        let promises = [];
+        if (this.chat.type === ChatType.Search && false) {
+            const length = history.length;
+            if (reverse)
+                for (let i = 0; i < length; ++i)
+                    promises.push(cb(messages[i]));
+            else
+                for (let i = length - 1; i >= 0; --i)
+                    promises.push(cb(messages[i]));
+        }
+        else {
+            promises = messages.map(cb);
+        }
+        try {
+            // cannot combine them into one promise
+            promises.length && (await Promise.all(promises));
+            await this.messagesQueuePromise;
+        }
+        finally {
             if (ephemeralMessages.length) {
-                this.updateHasMessages();
+                this.pendingEphemeralHistory = Math.max(0, this.pendingEphemeralHistory - 1);
             }
-            // * have to check again, because it can be skipped above
-            const placeholderPromise = this.checkIfEmptyPlaceholderNeeded();
-            placeholderPromise && (yield placeholderPromise);
-            this.messagesQueuePromise && (yield this.messagesQueuePromise);
-            if (this.scrollable.loadedAll.top && this.messagesQueueOnRenderAdditional) {
-                this.messagesQueueOnRenderAdditional();
-                (_a = this.messagesQueueOnRenderAdditional) === null || _a === void 0 ? void 0 : _a.call(this); // * can set it second time
-            }
-            log === null || log === void 0 ? void 0 : log('performHistoryResult end');
-        });
+        }
+        if (ephemeralMessages.length) {
+            this.updateHasMessages();
+        }
+        // * have to check again, because it can be skipped above
+        const placeholderPromise = this.checkIfEmptyPlaceholderNeeded();
+        placeholderPromise && (await placeholderPromise);
+        this.messagesQueuePromise && (await this.messagesQueuePromise);
+        if (this.scrollable.loadedAll.top && this.messagesQueueOnRenderAdditional) {
+            this.messagesQueueOnRenderAdditional();
+            (_a = this.messagesQueueOnRenderAdditional) === null || _a === void 0 ? void 0 : _a.call(this); // * can set it second time
+        }
+        log === null || log === void 0 ? void 0 : log('performHistoryResult end');
     }
     onRenderScrollSet(state) {
         const className = 'has-sticky-dates';
@@ -8858,10 +8808,10 @@ export default class ChatBubbles {
         if (this.chat.type === ChatType.Logs) {
             return Promise.resolve({
                 cached: false,
-                result: (() => __awaiter(this, void 0, void 0, function* () {
+                result: (async () => {
                     var _a, _b;
                     const { peerId } = this.chat;
-                    const { items: logs, isStart, isEnd } = yield this.managers.appChatsManager.getAdminLogs({
+                    const { items: logs, isStart, isEnd } = await this.managers.appChatsManager.getAdminLogs({
                         channelId: peerId.toChatId(),
                         search: this.inChatQuery,
                         admins: (_a = this.committedLogsFilters) === null || _a === void 0 ? void 0 : _a.admins,
@@ -8880,7 +8830,7 @@ export default class ChatBubbles {
                             top: isEnd
                         }
                     };
-                }))()
+                })()
             });
         }
         else if (this.chat.type === ChatType.Static) {
@@ -8933,531 +8883,525 @@ export default class ChatBubbles {
             });
         }
     }
-    animateAsLadder(additionalFullMid, additionalFullMids, isAdditionalRender, backLimit, maxId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            /* const middleware = this.getMiddleware();
-            await this.ladderDeferred; */
-            const log = this.log.bindPrefix('ladder');
-            if (this.chat.setPeerPromise && !this.resolveLadderAnimation) {
-                log.warn('will be delayed');
-                // @ts-ignore
-                this.resolveLadderAnimation = this.animateAsLadder.bind(this, additionalFullMid, additionalFullMids, isAdditionalRender, backLimit, maxId);
-                return;
+    async animateAsLadder(additionalFullMid, additionalFullMids, isAdditionalRender, backLimit, maxId) {
+        /* const middleware = this.getMiddleware();
+        await this.ladderDeferred; */
+        const log = this.log.bindPrefix('ladder');
+        if (this.chat.setPeerPromise && !this.resolveLadderAnimation) {
+            log.warn('will be delayed');
+            // @ts-ignore
+            this.resolveLadderAnimation = this.animateAsLadder.bind(this, additionalFullMid, additionalFullMids, isAdditionalRender, backLimit, maxId);
+            return;
+        }
+        /* if(!middleware()) {
+          return;
+        } */
+        const fullMids = this.getRenderedHistory('desc');
+        if (!fullMids.length) {
+            log.warn('no bubbles');
+            return;
+        }
+        let sortedFullMids = fullMids.slice();
+        if (isAdditionalRender && additionalFullMids.length) {
+            sortedFullMids = sortedFullMids.filter((fullMid) => !additionalFullMids.includes(fullMid));
+        }
+        let targetMid;
+        if (backLimit) {
+            targetMid = maxId || sortedFullMids[0]; // * on discussion enter
+        }
+        else {
+            if (additionalFullMid) {
+                targetMid = additionalFullMid;
             }
-            /* if(!middleware()) {
-              return;
-            } */
-            const fullMids = this.getRenderedHistory('desc');
-            if (!fullMids.length) {
-                log.warn('no bubbles');
-                return;
+            else { // * if maxId === 0
+                targetMid = sortedFullMids[0];
             }
-            let sortedFullMids = fullMids.slice();
-            if (isAdditionalRender && additionalFullMids.length) {
-                sortedFullMids = sortedFullMids.filter((fullMid) => !additionalFullMids.includes(fullMid));
-            }
-            let targetMid;
-            if (backLimit) {
-                targetMid = maxId || sortedFullMids[0]; // * on discussion enter
-            }
-            else {
-                if (additionalFullMid) {
-                    targetMid = additionalFullMid;
+        }
+        const topIds = sortedFullMids.slice(sortedFullMids.findIndex((mid) => targetMid > mid));
+        const middleIds = isAdditionalRender ? [] : [targetMid];
+        const bottomIds = isAdditionalRender ? [] : sortedFullMids.slice(0, sortedFullMids.findIndex((mid) => targetMid >= mid)).reverse();
+        if (DEBUG) {
+            log('targeting mid:', targetMid, maxId, additionalFullMid, topIds, bottomIds);
+        }
+        const setBubbles = [];
+        this.chatInner.classList.add('zoom-fading');
+        const delay = isAdditionalRender ? 10 : 40;
+        const offsetIndex = isAdditionalRender ? 0 : 1;
+        const animateAsLadder = (fullMids, offsetIndex = 0) => {
+            const animationPromise = deferredPromise();
+            let lastMsDelay = 0;
+            fullMids.forEach((fullMid, idx) => {
+                const bubble = this.getBubble(fullMid);
+                if (!bubble || this.skippedMids.has(fullMid)) {
+                    log.warn('no bubble by mid:', fullMid);
+                    return;
                 }
-                else { // * if maxId === 0
-                    targetMid = sortedFullMids[0];
+                lastMsDelay = ((idx + offsetIndex) || 0.1) * delay;
+                // lastMsDelay = (idx + offsetIndex) * delay;
+                // lastMsDelay = (idx || 0.1) * 1000;
+                const contentWrapper = bubble.lastElementChild;
+                if (!contentWrapper) {
+                    log.warn('bubble not ready yet', fullMid, this.batchProcessor);
+                    return;
                 }
-            }
-            const topIds = sortedFullMids.slice(sortedFullMids.findIndex((mid) => targetMid > mid));
-            const middleIds = isAdditionalRender ? [] : [targetMid];
-            const bottomIds = isAdditionalRender ? [] : sortedFullMids.slice(0, sortedFullMids.findIndex((mid) => targetMid >= mid)).reverse();
-            if (DEBUG) {
-                log('targeting mid:', targetMid, maxId, additionalFullMid, topIds, bottomIds);
-            }
-            const setBubbles = [];
-            this.chatInner.classList.add('zoom-fading');
-            const delay = isAdditionalRender ? 10 : 40;
-            const offsetIndex = isAdditionalRender ? 0 : 1;
-            const animateAsLadder = (fullMids, offsetIndex = 0) => {
-                const animationPromise = deferredPromise();
-                let lastMsDelay = 0;
-                fullMids.forEach((fullMid, idx) => {
-                    const bubble = this.getBubble(fullMid);
-                    if (!bubble || this.skippedMids.has(fullMid)) {
-                        log.warn('no bubble by mid:', fullMid);
-                        return;
-                    }
-                    lastMsDelay = ((idx + offsetIndex) || 0.1) * delay;
-                    // lastMsDelay = (idx + offsetIndex) * delay;
-                    // lastMsDelay = (idx || 0.1) * 1000;
-                    const contentWrapper = bubble.lastElementChild;
-                    if (!contentWrapper) {
-                        log.warn('bubble not ready yet', fullMid, this.batchProcessor);
-                        return;
-                    }
-                    const elementsToAnimate = [contentWrapper];
-                    const item = this.bubbleGroups.getItemByBubble(bubble);
-                    if (item && item.group.avatar && item.group.lastItem === item) {
-                        elementsToAnimate.push(item.group.avatar.node);
-                    }
-                    elementsToAnimate.forEach((element) => {
-                        element.classList.add('zoom-fade', 'can-zoom-fade');
-                        element.style.setProperty('transition-delay', lastMsDelay + 'ms', 'important');
-                    });
-                    if (idx === (fullMids.length - 1)) {
-                        const onTransitionEnd = (e) => {
-                            if (e.target !== contentWrapper) {
-                                return;
-                            }
-                            animationPromise.resolve();
-                            contentWrapper.removeEventListener('transitionend', onTransitionEnd);
-                        };
-                        contentWrapper.addEventListener('transitionend', onTransitionEnd);
-                    }
-                    setBubbles.push(...elementsToAnimate);
+                const elementsToAnimate = [contentWrapper];
+                const item = this.bubbleGroups.getItemByBubble(bubble);
+                if (item && item.group.avatar && item.group.lastItem === item) {
+                    elementsToAnimate.push(item.group.avatar.node);
+                }
+                elementsToAnimate.forEach((element) => {
+                    element.classList.add('zoom-fade', 'can-zoom-fade');
+                    element.style.setProperty('transition-delay', lastMsDelay + 'ms', 'important');
                 });
-                if (!fullMids.length) {
-                    animationPromise.resolve();
+                if (idx === (fullMids.length - 1)) {
+                    const onTransitionEnd = (e) => {
+                        if (e.target !== contentWrapper) {
+                            return;
+                        }
+                        animationPromise.resolve();
+                        contentWrapper.removeEventListener('transitionend', onTransitionEnd);
+                    };
+                    contentWrapper.addEventListener('transitionend', onTransitionEnd);
                 }
-                return { lastMsDelay, animationPromise };
-            };
-            const topRes = animateAsLadder(topIds, offsetIndex);
-            const middleRes = animateAsLadder(middleIds);
-            const bottomRes = animateAsLadder(bottomIds, offsetIndex);
-            const promises = [topRes.animationPromise, middleRes.animationPromise, bottomRes.animationPromise];
-            const delays = [topRes.lastMsDelay, middleRes.lastMsDelay, bottomRes.lastMsDelay];
-            if (this.onAnimateLadder) {
-                yield this.onAnimateLadder();
-            }
-            fastRaf(() => {
-                this.setStickyDateManually(); // ! maybe it's not efficient
-                setBubbles.forEach((element) => {
-                    element.classList.remove('zoom-fade');
-                });
+                setBubbles.push(...elementsToAnimate);
             });
-            let promise;
-            if (topIds.length || middleIds.length || bottomIds.length) {
-                promise = Promise.all(promises);
-                const TRANSITION_TIME = 300;
-                const timeout = Math.max(...delays) + TRANSITION_TIME;
-                dispatchHeavyAnimationEvent(promise, timeout)
-                    .then(() => {
-                    fastRaf(() => {
-                        setBubbles.forEach((element) => {
-                            element.style.transitionDelay = '';
-                            element.classList.remove('can-zoom-fade');
-                        });
-                        this.chatInner.classList.remove('zoom-fading');
-                    });
-                    // ! в хроме, каким-то образом из-за zoom-fade класса начинает прыгать скролл при подгрузке сообщений вверх,
-                    // ! т.е. скролл не ставится, так же, как в сафари при translateZ на блок выше scrollable
-                    // if(!IS_SAFARI) {
-                    //   this.needReflowScroll = true;
-                    // }
-                });
+            if (!fullMids.length) {
+                animationPromise.resolve();
             }
-            return promise;
+            return { lastMsDelay, animationPromise };
+        };
+        const topRes = animateAsLadder(topIds, offsetIndex);
+        const middleRes = animateAsLadder(middleIds);
+        const bottomRes = animateAsLadder(bottomIds, offsetIndex);
+        const promises = [topRes.animationPromise, middleRes.animationPromise, bottomRes.animationPromise];
+        const delays = [topRes.lastMsDelay, middleRes.lastMsDelay, bottomRes.lastMsDelay];
+        if (this.onAnimateLadder) {
+            await this.onAnimateLadder();
+        }
+        fastRaf(() => {
+            this.setStickyDateManually(); // ! maybe it's not efficient
+            setBubbles.forEach((element) => {
+                element.classList.remove('zoom-fade');
+            });
         });
+        let promise;
+        if (topIds.length || middleIds.length || bottomIds.length) {
+            promise = Promise.all(promises);
+            const TRANSITION_TIME = 300;
+            const timeout = Math.max(...delays) + TRANSITION_TIME;
+            dispatchHeavyAnimationEvent(promise, timeout)
+                .then(() => {
+                fastRaf(() => {
+                    setBubbles.forEach((element) => {
+                        element.style.transitionDelay = '';
+                        element.classList.remove('can-zoom-fade');
+                    });
+                    this.chatInner.classList.remove('zoom-fading');
+                });
+                // ! в хроме, каким-то образом из-за zoom-fade класса начинает прыгать скролл при подгрузке сообщений вверх,
+                // ! т.е. скролл не ставится, так же, как в сафари при translateZ на блок выше scrollable
+                // if(!IS_SAFARI) {
+                //   this.needReflowScroll = true;
+                // }
+            });
+        }
+        return promise;
     }
-    renderEmptyPlaceholder(type, bubble, message, elements) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const BASE_CLASS = 'empty-bubble-placeholder';
-            bubble.classList.add(BASE_CLASS, BASE_CLASS + '-' + type);
-            let title, topic;
-            if (type === 'group')
-                title = i18n('GroupEmptyTitle1');
-            else if (type === 'saved')
-                title = i18n('ChatYourSelfTitle');
-            else if (type === 'noMessages' || type === 'greeting')
-                title = i18n('NoMessages');
-            else if (type === 'noScheduledMessages')
-                title = i18n('NoScheduledMessages');
-            else if (type === 'restricted') {
-                title = document.createElement('span');
-                const reason = getRestrictionReason(yield this.managers.appPeersManager.getPeerRestrictions(this.peerId));
-                if (reason) {
-                    if (!reason.text && reason.reason === 'sensitive') {
-                        title.replaceChildren(i18n('SensitiveChannel'));
-                    }
-                    else {
-                        title.innerText = reason.text;
-                    }
+    async renderEmptyPlaceholder(type, bubble, message, elements) {
+        const BASE_CLASS = 'empty-bubble-placeholder';
+        bubble.classList.add(BASE_CLASS, BASE_CLASS + '-' + type);
+        let title, topic;
+        if (type === 'group')
+            title = i18n('GroupEmptyTitle1');
+        else if (type === 'saved')
+            title = i18n('ChatYourSelfTitle');
+        else if (type === 'noMessages' || type === 'greeting')
+            title = i18n('NoMessages');
+        else if (type === 'noScheduledMessages')
+            title = i18n('NoScheduledMessages');
+        else if (type === 'restricted') {
+            title = document.createElement('span');
+            const reason = getRestrictionReason(await this.managers.appPeersManager.getPeerRestrictions(this.peerId));
+            if (reason) {
+                if (!reason.text && reason.reason === 'sensitive') {
+                    title.replaceChildren(i18n('SensitiveChannel'));
                 }
                 else {
-                    title.replaceChildren(i18n(this.peerId.isUser() ? 'RestrictedUser' : 'RestrictedChat'));
+                    title.innerText = reason.text;
                 }
             }
-            if (title) {
-                title.classList.add('center', BASE_CLASS + '-title');
-                elements.push(title);
+            else {
+                title.replaceChildren(i18n(this.peerId.isUser() ? 'RestrictedUser' : 'RestrictedChat'));
             }
-            let listElements;
-            if (type === 'group') {
-                elements.push(i18n('GroupEmptyTitle2'));
-                listElements = [
-                    i18n('GroupDescription1'),
-                    i18n('GroupDescription2'),
-                    i18n('GroupDescription3'),
-                    i18n('GroupDescription4')
-                ];
-            }
-            else if (type === 'saved') {
-                listElements = [
-                    i18n('ChatYourSelfDescription1'),
-                    i18n('ChatYourSelfDescription2'),
-                    i18n('ChatYourSelfDescription3'),
-                    i18n('ChatYourSelfDescription4')
-                ];
-            }
-            else if (type === 'greeting') {
-                let subtitle = i18n('NoMessagesGreetingsDescription');
-                // findAndSplice(this.messagesQueue, q => q.bubble === bubble);
-                const stickerDiv = document.createElement('div');
-                stickerDiv.classList.add(BASE_CLASS + '-sticker');
-                const middleware = this.getMiddleware();
-                const promises = Promise.all([
-                    this.managers.appStickersManager.getGreetingSticker(),
-                    this.managers.appProfileManager.getProfile(message.peerId.toUserId())
-                ]);
-                yield promises.then((_a) => __awaiter(this, [_a], void 0, function* ([doc, userFull]) {
-                    if (!middleware())
-                        return;
-                    const intro = userFull.business_intro;
-                    if (intro) {
-                        if (intro.title) {
-                            const _title = document.createElement('span');
-                            _title.append(wrapEmojiText(intro.title));
-                            _title.className = title.className;
-                            elements[elements.indexOf(title)] = _title;
-                        }
-                        if (intro.description) {
-                            subtitle = document.createElement('span');
-                            subtitle.append(wrapEmojiText(intro.description));
-                        }
-                        if (intro.sticker) {
-                            doc = intro.sticker;
-                        }
-                        const bubbleContainer = bubble.querySelector('.bubble-content');
-                        const content = bubbleContainer.cloneNode(false);
-                        const service = bubbleContainer.querySelector('.service-msg').cloneNode(false);
-                        service.append(i18n(intro.title || intro.description ? 'ChatEmpty.BusinessIntro.How' : 'ChatEmpty.BusinessIntro.Sticker.How', [
-                            yield wrapPeerTitle({ peerId: message.peerId, onlyFirstName: true }),
-                            anchorCallback(() => {
-                                PopupPremium.show();
-                            })
-                        ]));
-                        content.classList.add('has-service-before');
-                        content.append(service);
-                        bubbleContainer.after(content);
-                        bubble.classList.add('wider');
+        }
+        if (title) {
+            title.classList.add('center', BASE_CLASS + '-title');
+            elements.push(title);
+        }
+        let listElements;
+        if (type === 'group') {
+            elements.push(i18n('GroupEmptyTitle2'));
+            listElements = [
+                i18n('GroupDescription1'),
+                i18n('GroupDescription2'),
+                i18n('GroupDescription3'),
+                i18n('GroupDescription4')
+            ];
+        }
+        else if (type === 'saved') {
+            listElements = [
+                i18n('ChatYourSelfDescription1'),
+                i18n('ChatYourSelfDescription2'),
+                i18n('ChatYourSelfDescription3'),
+                i18n('ChatYourSelfDescription4')
+            ];
+        }
+        else if (type === 'greeting') {
+            let subtitle = i18n('NoMessagesGreetingsDescription');
+            // findAndSplice(this.messagesQueue, q => q.bubble === bubble);
+            const stickerDiv = document.createElement('div');
+            stickerDiv.classList.add(BASE_CLASS + '-sticker');
+            const middleware = this.getMiddleware();
+            const promises = Promise.all([
+                this.managers.appStickersManager.getGreetingSticker(),
+                this.managers.appProfileManager.getProfile(message.peerId.toUserId())
+            ]);
+            await promises.then(async ([doc, userFull]) => {
+                if (!middleware())
+                    return;
+                const intro = userFull.business_intro;
+                if (intro) {
+                    if (intro.title) {
+                        const _title = document.createElement('span');
+                        _title.append(wrapEmojiText(intro.title));
+                        _title.className = title.className;
+                        elements[elements.indexOf(title)] = _title;
                     }
-                    const loadPromises = [];
-                    yield wrapSticker({
-                        doc,
-                        // doc: appDocsManager.getDoc("5431607541660389336"), // cubigator mockup
-                        div: stickerDiv,
-                        middleware,
-                        lazyLoadQueue: this.lazyLoadQueue,
-                        group: this.chat.animationGroup,
-                        // play: !!message.pending || !multipleRender,
-                        play: true,
-                        loop: true,
-                        withThumb: true,
-                        loadPromises,
-                        liteModeKey: 'stickers_chat'
-                    });
-                    attachClickEvent(stickerDiv, (e) => {
-                        cancelEvent(e);
-                        this.chat.input.emoticonsDropdown.onMediaClick({ target: e.target }, undefined, undefined, true);
-                    });
-                    return Promise.all(loadPromises);
-                }));
-                // this.renderMessagesQueue({
-                //   message,
-                //   bubble,
-                //   reverse: false,
-                //   promises: [loadPromise]
-                // });
-                subtitle.classList.add('center', BASE_CLASS + '-subtitle');
-                elements.push(subtitle, stickerDiv);
-            }
-            else if (type === 'premiumRequired') {
-                const stickerDiv = document.createElement('div');
-                stickerDiv.classList.add(BASE_CLASS + '-sticker');
-                stickerDiv.append(Icon('premium_restrict'));
-                const subtitle = i18n('Chat.PremiumRequired', [yield wrapPeerTitle({ peerId: this.peerId, onlyFirstName: true })]);
-                subtitle.classList.add('center', BASE_CLASS + '-subtitle');
-                const button = Button('bubble-service-button', { noRipple: true, text: 'Chat.PremiumRequiredButton' });
-                attachClickEvent(button, () => {
-                    PopupPremium.show();
+                    if (intro.description) {
+                        subtitle = document.createElement('span');
+                        subtitle.append(wrapEmojiText(intro.description));
+                    }
+                    if (intro.sticker) {
+                        doc = intro.sticker;
+                    }
+                    const bubbleContainer = bubble.querySelector('.bubble-content');
+                    const content = bubbleContainer.cloneNode(false);
+                    const service = bubbleContainer.querySelector('.service-msg').cloneNode(false);
+                    service.append(i18n(intro.title || intro.description ? 'ChatEmpty.BusinessIntro.How' : 'ChatEmpty.BusinessIntro.Sticker.How', [
+                        await wrapPeerTitle({ peerId: message.peerId, onlyFirstName: true }),
+                        anchorCallback(() => {
+                            PopupPremium.show();
+                        })
+                    ]));
+                    content.classList.add('has-service-before');
+                    content.append(service);
+                    bubbleContainer.after(content);
+                    bubble.classList.add('wider');
+                }
+                const loadPromises = [];
+                await wrapSticker({
+                    doc,
+                    // doc: appDocsManager.getDoc("5431607541660389336"), // cubigator mockup
+                    div: stickerDiv,
+                    middleware,
+                    lazyLoadQueue: this.lazyLoadQueue,
+                    group: this.chat.animationGroup,
+                    // play: !!message.pending || !multipleRender,
+                    play: true,
+                    loop: true,
+                    withThumb: true,
+                    loadPromises,
+                    liteModeKey: 'stickers_chat'
                 });
-                elements.push(stickerDiv, subtitle, button);
-            }
-            else if (type === 'paidMessages') {
-                const stickerDiv = document.createElement('div');
-                stickerDiv.classList.add(BASE_CLASS + '-sticker');
-                stickerDiv.append(Icon('premium_restrict'));
-                const starsAmount = yield this.managers.appPeersManager.getStarsAmount(this.peerId); // should be cached probably here
-                const starsElement = document.createElement('span');
+                attachClickEvent(stickerDiv, (e) => {
+                    cancelEvent(e);
+                    this.chat.input.emoticonsDropdown.onMediaClick({ target: e.target }, undefined, undefined, true);
+                });
+                return Promise.all(loadPromises);
+            });
+            // this.renderMessagesQueue({
+            //   message,
+            //   bubble,
+            //   reverse: false,
+            //   promises: [loadPromise]
+            // });
+            subtitle.classList.add('center', BASE_CLASS + '-subtitle');
+            elements.push(subtitle, stickerDiv);
+        }
+        else if (type === 'premiumRequired') {
+            const stickerDiv = document.createElement('div');
+            stickerDiv.classList.add(BASE_CLASS + '-sticker');
+            stickerDiv.append(Icon('premium_restrict'));
+            const subtitle = i18n('Chat.PremiumRequired', [await wrapPeerTitle({ peerId: this.peerId, onlyFirstName: true })]);
+            subtitle.classList.add('center', BASE_CLASS + '-subtitle');
+            const button = Button('bubble-service-button', { noRipple: true, text: 'Chat.PremiumRequiredButton' });
+            attachClickEvent(button, () => {
+                PopupPremium.show();
+            });
+            elements.push(stickerDiv, subtitle, button);
+        }
+        else if (type === 'paidMessages') {
+            const stickerDiv = document.createElement('div');
+            stickerDiv.classList.add(BASE_CLASS + '-sticker');
+            stickerDiv.append(Icon('premium_restrict'));
+            const starsAmount = await this.managers.appPeersManager.getStarsAmount(this.peerId); // should be cached probably here
+            const starsElement = document.createElement('span');
+            starsElement.classList.add(BASE_CLASS + '-stars');
+            starsElement.append(Icon('star', BASE_CLASS + '-star-icon'), numberThousandSplitterForStars(starsAmount));
+            const subtitle = i18n('PaidMessages.NewChatDescription', [
+                await wrapPeerTitle({ peerId: this.peerId, onlyFirstName: true }),
+                starsElement
+            ]);
+            subtitle.classList.add('center', BASE_CLASS + '-subtitle');
+            const button = Button('bubble-service-button overflow-hidden', { noRipple: true, text: 'BuyStars' });
+            button.append(Sparkles({ isDiv: true, mode: 'button' }));
+            attachClickEvent(button, () => {
+                PopupElement.createPopup(PopupStars, { spendPurposePeerId: this.peerId });
+            });
+            elements.push(stickerDiv, subtitle, button);
+        }
+        else if (type === 'directChannelMessages') {
+            const stickerDiv = document.createElement('div');
+            stickerDiv.classList.add(BASE_CLASS + '-sticker');
+            stickerDiv.append(Icon('round_chats_filled'));
+            const starsAmount = await this.managers.appPeersManager.getStarsAmount(this.peerId);
+            let starsElement;
+            if (starsAmount) {
+                starsElement = document.createElement('span');
                 starsElement.classList.add(BASE_CLASS + '-stars');
                 starsElement.append(Icon('star', BASE_CLASS + '-star-icon'), numberThousandSplitterForStars(starsAmount));
-                const subtitle = i18n('PaidMessages.NewChatDescription', [
-                    yield wrapPeerTitle({ peerId: this.peerId, onlyFirstName: true }),
-                    starsElement
-                ]);
-                subtitle.classList.add('center', BASE_CLASS + '-subtitle');
-                const button = Button('bubble-service-button overflow-hidden', { noRipple: true, text: 'BuyStars' });
+            }
+            const subtitle = i18n(starsAmount ? 'ChannelDirectMessages.WelcomePaid' : 'ChannelDirectMessages.Welcome', [await wrapPeerTitle({ peerId: this.peerId }), starsElement]);
+            subtitle.classList.add('center', BASE_CLASS + '-subtitle');
+            let button;
+            if (starsAmount) {
+                button = Button('bubble-service-button overflow-hidden', { noRipple: true, text: 'BuyStars' });
                 button.append(Sparkles({ isDiv: true, mode: 'button' }));
                 attachClickEvent(button, () => {
                     PopupElement.createPopup(PopupStars, { spendPurposePeerId: this.peerId });
                 });
-                elements.push(stickerDiv, subtitle, button);
             }
-            else if (type === 'directChannelMessages') {
-                const stickerDiv = document.createElement('div');
-                stickerDiv.classList.add(BASE_CLASS + '-sticker');
-                stickerDiv.append(Icon('round_chats_filled'));
-                const starsAmount = yield this.managers.appPeersManager.getStarsAmount(this.peerId);
-                let starsElement;
-                if (starsAmount) {
-                    starsElement = document.createElement('span');
-                    starsElement.classList.add(BASE_CLASS + '-stars');
-                    starsElement.append(Icon('star', BASE_CLASS + '-star-icon'), numberThousandSplitterForStars(starsAmount));
-                }
-                const subtitle = i18n(starsAmount ? 'ChannelDirectMessages.WelcomePaid' : 'ChannelDirectMessages.Welcome', [yield wrapPeerTitle({ peerId: this.peerId }), starsElement]);
-                subtitle.classList.add('center', BASE_CLASS + '-subtitle');
-                let button;
-                if (starsAmount) {
-                    button = Button('bubble-service-button overflow-hidden', { noRipple: true, text: 'BuyStars' });
-                    button.append(Sparkles({ isDiv: true, mode: 'button' }));
-                    attachClickEvent(button, () => {
-                        PopupElement.createPopup(PopupStars, { spendPurposePeerId: this.peerId });
-                    });
-                }
-                elements.push(...[stickerDiv, subtitle, button].filter(Boolean));
-            }
-            else if (type === 'topic' && (topic = yield this.managers.dialogsStorage.getForumTopic(this.peerId, this.chat.threadId))) {
-                const stickerDiv = document.createElement('div');
-                stickerDiv.classList.add(BASE_CLASS + '-sticker');
-                stickerDiv.append(yield wrapTopicIcon({ topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE }));
-                this.placeholderTopicIconContainer = stickerDiv;
-                this.getMiddleware().onDestroy(() => {
-                    this.placeholderTopicIconContainer = undefined;
+            elements.push(...[stickerDiv, subtitle, button].filter(Boolean));
+        }
+        else if (type === 'topic' && (topic = await this.managers.dialogsStorage.getForumTopic(this.peerId, this.chat.threadId))) {
+            const stickerDiv = document.createElement('div');
+            stickerDiv.classList.add(BASE_CLASS + '-sticker');
+            stickerDiv.append(await wrapTopicIcon({ topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE }));
+            this.placeholderTopicIconContainer = stickerDiv;
+            this.getMiddleware().onDestroy(() => {
+                this.placeholderTopicIconContainer = undefined;
+            });
+            const title = i18n('TopicEmptyTitle');
+            title.classList.add('center', BASE_CLASS + '-topic-title');
+            const subtitle = i18n('TopicEmptyDescription');
+            subtitle.classList.add('center', BASE_CLASS + '-topic-subtitle');
+            elements.push(stickerDiv, title, subtitle);
+        }
+        else if (type === 'logs') {
+            const stickerDiv = document.createElement('div');
+            stickerDiv.classList.add(BASE_CLASS + '-sticker');
+            stickerDiv.append(Icon('clipboard'));
+            const hasFilters = this.inChatQuery || this.committedLogsFilters;
+            const title = i18n(!hasFilters ? 'AdminRecentActionsPlaceholder.Title' : 'AdminRecentActionsPlaceholder.WithFilterTitle');
+            title.classList.add('center', BASE_CLASS + '-title');
+            const subtitle = i18n(!hasFilters ? 'AdminRecentActionsPlaceholder.Description' : 'AdminRecentActionsPlaceholder.WithFilterDescription');
+            subtitle.classList.add('center', BASE_CLASS + '-logs-subtitle');
+            elements.push(stickerDiv, title, subtitle);
+        }
+        if (listElements) {
+            elements.push(...listElements.map((elem) => {
+                const span = document.createElement('span');
+                span.classList.add(BASE_CLASS + '-list-item');
+                span.append(elem);
+                return span;
+            }));
+            if (type === 'group') {
+                listElements.forEach((elem) => {
+                    const i = Icon('check', BASE_CLASS + '-list-check');
+                    elem.prepend(i);
                 });
-                const title = i18n('TopicEmptyTitle');
-                title.classList.add('center', BASE_CLASS + '-topic-title');
-                const subtitle = i18n('TopicEmptyDescription');
-                subtitle.classList.add('center', BASE_CLASS + '-topic-subtitle');
-                elements.push(stickerDiv, title, subtitle);
             }
-            else if (type === 'logs') {
-                const stickerDiv = document.createElement('div');
-                stickerDiv.classList.add(BASE_CLASS + '-sticker');
-                stickerDiv.append(Icon('clipboard'));
-                const hasFilters = this.inChatQuery || this.committedLogsFilters;
-                const title = i18n(!hasFilters ? 'AdminRecentActionsPlaceholder.Title' : 'AdminRecentActionsPlaceholder.WithFilterTitle');
-                title.classList.add('center', BASE_CLASS + '-title');
-                const subtitle = i18n(!hasFilters ? 'AdminRecentActionsPlaceholder.Description' : 'AdminRecentActionsPlaceholder.WithFilterDescription');
-                subtitle.classList.add('center', BASE_CLASS + '-logs-subtitle');
-                elements.push(stickerDiv, title, subtitle);
+            else if (type === 'saved') {
+                listElements.forEach((elem) => {
+                    const i = document.createElement('span');
+                    i.classList.add(BASE_CLASS + '-list-bullet');
+                    i.innerText = '•';
+                    elem.prepend(i);
+                });
             }
-            if (listElements) {
-                elements.push(...listElements.map((elem) => {
-                    const span = document.createElement('span');
-                    span.classList.add(BASE_CLASS + '-list-item');
-                    span.append(elem);
-                    return span;
-                }));
-                if (type === 'group') {
-                    listElements.forEach((elem) => {
-                        const i = Icon('check', BASE_CLASS + '-list-check');
-                        elem.prepend(i);
-                    });
-                }
-                else if (type === 'saved') {
-                    listElements.forEach((elem) => {
-                        const i = document.createElement('span');
-                        i.classList.add(BASE_CLASS + '-list-bullet');
-                        i.innerText = '•';
-                        elem.prepend(i);
-                    });
-                }
-            }
-            if (elements.length > 1) {
-                bubble.classList.add('has-service-description');
-            }
-            elements.forEach((element) => element.classList.add(BASE_CLASS + '-line'));
-        });
+        }
+        if (elements.length > 1) {
+            bubble.classList.add('has-service-description');
+        }
+        elements.forEach((element) => element.classList.add(BASE_CLASS + '-line'));
     }
-    processLocalMessageRender(message, animate) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const isSponsored = !!message.pFlags.sponsored;
-            const onClearedBefore = () => {
-                this.log.warn('local message was cleared before render', message);
-            };
-            const p = (result) => __awaiter(this, void 0, void 0, function* () {
-                const { bubble } = yield result;
-                if (!bubble) {
-                    onClearedBefore();
-                    return result;
-                }
-                const fullMid = makeFullMid(message);
-                const middleware = bubble.middlewareHelper.get();
-                const m = middlewarePromise(middleware);
-                bubble.message = message;
-                bubble.classList.add('is-group-last', 'is-group-first');
-                const updatePosition = () => {
-                    if (this.updatePlaceholderPosition === updatePosition) {
-                        this.updatePlaceholderPosition = undefined;
-                    }
-                    if (!middleware() || this.getBubble(fullMid) !== bubble) {
-                        onClearedBefore();
-                        return;
-                    }
-                    appendTo[method](appendWhat);
-                };
-                if (!isSponsored) {
-                    if (!this.shouldShowBotforumNewTopic())
-                        bubble.classList.add('bubble-first');
-                    bubble.classList.remove('can-have-tail', 'is-in');
-                }
-                if (this.shouldShowBotforumNewTopic())
-                    bubble.classList.add('bubble-last', 'botforum-new-topic-bubble');
-                const elements = [];
-                const isBot = this.chat.isBot;
-                const appendWhat = bubble;
-                let renderPromise, appendTo = this.container, method = 'append', elementsMethod = 'prepend';
-                if (this.chat.isRestricted) {
-                    renderPromise = this.renderEmptyPlaceholder('restricted', bubble, message, elements);
-                }
-                else if (isSponsored) {
-                    bubble.classList.add('avoid-selection');
-                    appendTo = this.chatInner;
-                    method = 'append';
-                    animate = false;
-                }
-                else if (this.shouldShowBotforumNewTopic()) {
-                    animate = false;
-                    appendTo = this.chatInner;
-                    method = 'append';
-                    elementsMethod = 'replaceChildren';
-                    elements.push(new BotforumNewTopic);
-                }
-                else if (isBot && message._ === 'message') {
-                    if (isMessageForVerificationBot(message)) {
-                        const langPackString = I18n.strings.get('VerificationCodesBotDescription');
-                        assumeType(langPackString);
-                        const messageText = langPackString.value;
-                        elements.push(messageText);
-                        elementsMethod = 'replaceChildren';
-                        bubble.classList.add('placeholder-when-no-messages');
-                    }
-                    else {
-                        const b = document.createElement('b');
-                        b.append(i18n('BotInfoTitle'));
-                        elements.push(b, '\n\n');
-                    }
-                    method = 'prepend';
-                    appendTo = this.chatInner;
-                }
-                else if (this.chat.isMonoforum && !this.chat.canManageDirectMessages) {
-                    renderPromise = this.renderEmptyPlaceholder('directChannelMessages', bubble, message, elements);
-                }
-                else if (this.chat.isAnyGroup && this.chat.peer.pFlags.creator) {
-                    renderPromise = this.renderEmptyPlaceholder('group', bubble, message, elements);
-                }
-                else if (this.chat.type === ChatType.Scheduled) {
-                    renderPromise = this.renderEmptyPlaceholder('noScheduledMessages', bubble, message, elements);
-                }
-                else if (rootScope.myId === this.peerId) {
-                    renderPromise = this.renderEmptyPlaceholder('saved', bubble, message, elements);
-                }
-                else if (this.peerId.isUser() && !isBot && (yield m(this.chat.canSend())) && this.chat.type === ChatType.Chat) {
-                    const requirement = yield this.managers.appUsersManager.getRequirementToContact(this.peerId.toUserId());
-                    if (requirement._ === 'requirementToContactPremium') {
-                        renderPromise = this.renderEmptyPlaceholder('premiumRequired', bubble, message, elements);
-                    }
-                    else if (requirement._ === 'requirementToContactPaidMessages' &&
-                        !((yield this.managers.appProfileManager.hasBussinesIntro(this.peerId.toUserId())) && this.chat.starsAmount <= +this.chat.stars())) {
-                        renderPromise = this.renderEmptyPlaceholder('paidMessages', bubble, message, elements);
-                    }
-                    else {
-                        renderPromise = this.renderEmptyPlaceholder('greeting', bubble, message, elements);
-                    }
-                }
-                else if ((this.chat.isBotforum || this.chat.isForum) && this.chat.threadId) {
-                    renderPromise = this.renderEmptyPlaceholder('topic', bubble, message, elements);
-                }
-                else if (this.chat.type === ChatType.Logs) {
-                    renderPromise = this.renderEmptyPlaceholder('logs', bubble, message, elements);
-                }
-                else {
-                    renderPromise = this.renderEmptyPlaceholder('noMessages', bubble, message, elements);
-                }
-                if (renderPromise) {
-                    yield renderPromise;
-                }
-                if (elements.length) {
-                    const messageDiv = bubble.querySelector('.message, .service-msg');
-                    messageDiv[elementsMethod](...elements);
-                }
-                const isWaitingForAnimation = !!this.messagesQueueOnRenderAdditional;
-                const noTransition = this.setPeerCached && !isWaitingForAnimation;
-                if (noTransition) {
-                    const setOn = bubble.firstElementChild;
-                    setOn.classList.add('no-transition');
-                    if (this.chat.setPeerPromise) {
-                        this.chat.setPeerPromise.catch(noop).finally(() => {
-                            setOn.classList.remove('no-transition');
-                        });
-                    }
-                }
-                if (animate === undefined && !noTransition) {
-                    animate = true;
-                }
-                if (isWaitingForAnimation || animate) {
-                    this.updatePlaceholderPosition = updatePosition;
-                    this.onAnimateLadder = () => {
-                        // appendTo[method](bubble);
-                        this.onAnimateLadder = undefined;
-                        // need raf here because animation won't fire if this message is single
-                        if (!this.messagesQueuePromise) {
-                            return fastRafPromise();
-                        }
-                    };
-                }
-                else if (this.chat.setPeerPromise) {
-                    this.attachPlaceholderOnRender = () => {
-                        this.attachPlaceholderOnRender = undefined;
-                        updatePosition();
-                        // appendTo[method](bubble);
-                    };
-                }
-                else {
-                    this.updatePlaceholderPosition = updatePosition;
-                    // appendTo[method](bubble);
-                }
-                if (!isWaitingForAnimation && animate) {
-                    yield m(getHeavyAnimationPromise());
-                    const additionalFullMids = this.getRenderedHistory('asc');
-                    indexOfAndSplice(additionalFullMids, fullMid);
-                    this.animateAsLadder(fullMid, additionalFullMids, false, 0, EMPTY_FULL_MID);
-                }
-                bubble.middlewareHelper.onDestroy(() => {
-                    if (this.emptyPlaceholderBubble === bubble) {
-                        this.emptyPlaceholderBubble = undefined;
-                    }
-                });
-                this.emptyPlaceholderBubble = bubble;
+    async processLocalMessageRender(message, animate) {
+        const isSponsored = !!message.pFlags.sponsored;
+        const onClearedBefore = () => {
+            this.log.warn('local message was cleared before render', message);
+        };
+        const p = async (result) => {
+            const { bubble } = await result;
+            if (!bubble) {
+                onClearedBefore();
                 return result;
+            }
+            const fullMid = makeFullMid(message);
+            const middleware = bubble.middlewareHelper.get();
+            const m = middlewarePromise(middleware);
+            bubble.message = message;
+            bubble.classList.add('is-group-last', 'is-group-first');
+            const updatePosition = () => {
+                if (this.updatePlaceholderPosition === updatePosition) {
+                    this.updatePlaceholderPosition = undefined;
+                }
+                if (!middleware() || this.getBubble(fullMid) !== bubble) {
+                    onClearedBefore();
+                    return;
+                }
+                appendTo[method](appendWhat);
+            };
+            if (!isSponsored) {
+                if (!this.shouldShowBotforumNewTopic())
+                    bubble.classList.add('bubble-first');
+                bubble.classList.remove('can-have-tail', 'is-in');
+            }
+            if (this.shouldShowBotforumNewTopic())
+                bubble.classList.add('bubble-last', 'botforum-new-topic-bubble');
+            const elements = [];
+            const isBot = this.chat.isBot;
+            const appendWhat = bubble;
+            let renderPromise, appendTo = this.container, method = 'append', elementsMethod = 'prepend';
+            if (this.chat.isRestricted) {
+                renderPromise = this.renderEmptyPlaceholder('restricted', bubble, message, elements);
+            }
+            else if (isSponsored) {
+                bubble.classList.add('avoid-selection');
+                appendTo = this.chatInner;
+                method = 'append';
+                animate = false;
+            }
+            else if (this.shouldShowBotforumNewTopic()) {
+                animate = false;
+                appendTo = this.chatInner;
+                method = 'append';
+                elementsMethod = 'replaceChildren';
+                elements.push(new BotforumNewTopic);
+            }
+            else if (isBot && message._ === 'message') {
+                if (isMessageForVerificationBot(message)) {
+                    const langPackString = I18n.strings.get('VerificationCodesBotDescription');
+                    assumeType(langPackString);
+                    const messageText = langPackString.value;
+                    elements.push(messageText);
+                    elementsMethod = 'replaceChildren';
+                    bubble.classList.add('placeholder-when-no-messages');
+                }
+                else {
+                    const b = document.createElement('b');
+                    b.append(i18n('BotInfoTitle'));
+                    elements.push(b, '\n\n');
+                }
+                method = 'prepend';
+                appendTo = this.chatInner;
+            }
+            else if (this.chat.isMonoforum && !this.chat.canManageDirectMessages) {
+                renderPromise = this.renderEmptyPlaceholder('directChannelMessages', bubble, message, elements);
+            }
+            else if (this.chat.isAnyGroup && this.chat.peer.pFlags.creator) {
+                renderPromise = this.renderEmptyPlaceholder('group', bubble, message, elements);
+            }
+            else if (this.chat.type === ChatType.Scheduled) {
+                renderPromise = this.renderEmptyPlaceholder('noScheduledMessages', bubble, message, elements);
+            }
+            else if (rootScope.myId === this.peerId) {
+                renderPromise = this.renderEmptyPlaceholder('saved', bubble, message, elements);
+            }
+            else if (this.peerId.isUser() && !isBot && (await m(this.chat.canSend())) && this.chat.type === ChatType.Chat) {
+                const requirement = await this.managers.appUsersManager.getRequirementToContact(this.peerId.toUserId());
+                if (requirement._ === 'requirementToContactPremium') {
+                    renderPromise = this.renderEmptyPlaceholder('premiumRequired', bubble, message, elements);
+                }
+                else if (requirement._ === 'requirementToContactPaidMessages' &&
+                    !((await this.managers.appProfileManager.hasBussinesIntro(this.peerId.toUserId())) && this.chat.starsAmount <= +this.chat.stars())) {
+                    renderPromise = this.renderEmptyPlaceholder('paidMessages', bubble, message, elements);
+                }
+                else {
+                    renderPromise = this.renderEmptyPlaceholder('greeting', bubble, message, elements);
+                }
+            }
+            else if ((this.chat.isBotforum || this.chat.isForum) && this.chat.threadId) {
+                renderPromise = this.renderEmptyPlaceholder('topic', bubble, message, elements);
+            }
+            else if (this.chat.type === ChatType.Logs) {
+                renderPromise = this.renderEmptyPlaceholder('logs', bubble, message, elements);
+            }
+            else {
+                renderPromise = this.renderEmptyPlaceholder('noMessages', bubble, message, elements);
+            }
+            if (renderPromise) {
+                await renderPromise;
+            }
+            if (elements.length) {
+                const messageDiv = bubble.querySelector('.message, .service-msg');
+                messageDiv[elementsMethod](...elements);
+            }
+            const isWaitingForAnimation = !!this.messagesQueueOnRenderAdditional;
+            const noTransition = this.setPeerCached && !isWaitingForAnimation;
+            if (noTransition) {
+                const setOn = bubble.firstElementChild;
+                setOn.classList.add('no-transition');
+                if (this.chat.setPeerPromise) {
+                    this.chat.setPeerPromise.catch(noop).finally(() => {
+                        setOn.classList.remove('no-transition');
+                    });
+                }
+            }
+            if (animate === undefined && !noTransition) {
+                animate = true;
+            }
+            if (isWaitingForAnimation || animate) {
+                this.updatePlaceholderPosition = updatePosition;
+                this.onAnimateLadder = () => {
+                    // appendTo[method](bubble);
+                    this.onAnimateLadder = undefined;
+                    // need raf here because animation won't fire if this message is single
+                    if (!this.messagesQueuePromise) {
+                        return fastRafPromise();
+                    }
+                };
+            }
+            else if (this.chat.setPeerPromise) {
+                this.attachPlaceholderOnRender = () => {
+                    this.attachPlaceholderOnRender = undefined;
+                    updatePosition();
+                    // appendTo[method](bubble);
+                };
+            }
+            else {
+                this.updatePlaceholderPosition = updatePosition;
+                // appendTo[method](bubble);
+            }
+            if (!isWaitingForAnimation && animate) {
+                await m(getHeavyAnimationPromise());
+                const additionalFullMids = this.getRenderedHistory('asc');
+                indexOfAndSplice(additionalFullMids, fullMid);
+                this.animateAsLadder(fullMid, additionalFullMids, false, 0, EMPTY_FULL_MID);
+            }
+            bubble.middlewareHelper.onDestroy(() => {
+                if (this.emptyPlaceholderBubble === bubble) {
+                    this.emptyPlaceholderBubble = undefined;
+                }
             });
-            return this.safeRenderMessage({
-                message,
-                reverse: !isSponsored,
-                updatePosition: false,
-                processResult: p,
-                canAnimateLadder: true
-            });
+            this.emptyPlaceholderBubble = bubble;
+            return result;
+        };
+        return this.safeRenderMessage({
+            message,
+            reverse: !isSponsored,
+            updatePosition: false,
+            processResult: p,
+            canAnimateLadder: true
         });
     }
     makeViewButton(options) {
@@ -9478,31 +9422,29 @@ export default class ChatBubbles {
         const mid = id;
         return { id, mid };
     }
-    generateLocalFirstMessage(service_1, fill_1) {
-        return __awaiter(this, arguments, void 0, function* (service, fill, addOffset = 0) {
-            const { id, mid } = this.generateLocalMessageId(addOffset);
-            let message = {
-                _: service ? 'messageService' : 'message',
-                date: 0,
-                id,
-                mid,
-                peer_id: yield this.managers.appPeersManager.getOutputPeer(this.peerId),
-                pFlags: {
-                    local: true
-                }
-            };
-            if (!service) {
-                message.message = '';
-            } /*  else {
-              (message as Message.messageService).action = {} as any;
-            } */
-            assumeType(message);
-            fill === null || fill === void 0 ? void 0 : fill(message);
-            const savedMessages = yield this.managers.appMessagesManager.saveMessages([message], { storage: new Map() });
-            message = savedMessages[0];
-            message.mid = mid;
-            return message;
-        });
+    async generateLocalFirstMessage(service_1, fill_1) {
+        const { id, mid } = this.generateLocalMessageId(addOffset);
+        let message = {
+            _: service ? 'messageService' : 'message',
+            date: 0,
+            id,
+            mid,
+            peer_id: await this.managers.appPeersManager.getOutputPeer(this.peerId),
+            pFlags: {
+                local: true
+            }
+        };
+        if (!service) {
+            message.message = '';
+        } /*  else {
+          (message as Message.messageService).action = {} as any;
+        } */
+        assumeType(message);
+        fill === null || fill === void 0 ? void 0 : fill(message);
+        const savedMessages = await this.managers.appMessagesManager.saveMessages([message], { storage: new Map() });
+        message = savedMessages[0];
+        message.mid = mid;
+        return message;
     }
     getViewportSlice(useExtra) {
         // this.log.trace('viewport slice');
@@ -9567,242 +9509,228 @@ export default class ChatBubbles {
         this.deleteViewportSlice(slice);
         // scrollSaver.restore();
     }
-    setLoaded(side_1, value_1) {
-        return __awaiter(this, arguments, void 0, function* (side, value, checkPlaceholders = true) {
-            const willChange = this.scrollable.loadedAll[side] !== value;
-            if (!willChange) {
-                return;
+    async setLoaded(side_1, value_1) {
+        const willChange = this.scrollable.loadedAll[side] !== value;
+        if (!willChange) {
+            return;
+        }
+        const log = this.log.bindPrefix('setLoaded');
+        log('change', side, value);
+        this.scrollable.loadedAll[side] = value;
+        this.scrollable.onScroll(); // ! WARNING
+        // return;
+        if (value) {
+            void this.loadEphemeralHistory();
+        }
+        if (this.scrollable.loadedAll.bottom && this.scrollable.loadedAll.top) {
+            setPeerLanguageLoaded(this.peerId);
+        }
+        if (!checkPlaceholders) {
+            return;
+        }
+        if (this.pendingEphemeralHistory) {
+            return;
+        }
+        if (!this.chat.isRestricted) {
+            if (side === 'bottom' && this.sponsoredMessagesAvailable.length > 0) {
+                Promise.all([this.getHistoryTopPromise, this.messagesQueuePromise]).then(() => {
+                    this.performHistoryResult({ history: [this.sponsoredMessagesAvailable.shift()] }, false);
+                });
             }
-            const log = this.log.bindPrefix('setLoaded');
-            log('change', side, value);
-            this.scrollable.loadedAll[side] = value;
-            this.scrollable.onScroll(); // ! WARNING
-            // return;
-            if (value) {
-                void this.loadEphemeralHistory();
+            if (side === 'bottom' && value && this.shouldShowBotforumNewTopic()) {
+                return this.renderBotforumPlaceholder();
             }
-            if (this.scrollable.loadedAll.bottom && this.scrollable.loadedAll.top) {
-                setPeerLanguageLoaded(this.peerId);
+            if (side === 'top' && value && this.chat.isBot && !this.chat.threadId) {
+                return this.renderBotPlaceholder();
             }
-            if (!checkPlaceholders) {
-                return;
+            if (side === 'top' && value && shouldShowUnknownUserPlaceholder(this.peerSettings)) {
+                return this.renderUnknownUserPlaceholder();
             }
-            if (this.pendingEphemeralHistory) {
-                return;
-            }
-            if (!this.chat.isRestricted) {
-                if (side === 'bottom' && this.sponsoredMessagesAvailable.length > 0) {
-                    Promise.all([this.getHistoryTopPromise, this.messagesQueuePromise]).then(() => {
-                        this.performHistoryResult({ history: [this.sponsoredMessagesAvailable.shift()] }, false);
-                    });
-                }
-                if (side === 'bottom' && value && this.shouldShowBotforumNewTopic()) {
-                    return this.renderBotforumPlaceholder();
-                }
-                if (side === 'top' && value && this.chat.isBot && !this.chat.threadId) {
-                    return this.renderBotPlaceholder();
-                }
-                if (side === 'top' && value && shouldShowUnknownUserPlaceholder(this.peerSettings)) {
-                    return this.renderUnknownUserPlaceholder();
-                }
-            }
-            return this.checkIfEmptyPlaceholderNeeded();
-        });
+        }
+        return this.checkIfEmptyPlaceholderNeeded();
     }
-    generateSponsoredMessage(sponsoredMessage, idx) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const offset = SPONSORED_MESSAGE_ID_OFFSET + idx;
-            const msg = yield this.generateLocalFirstMessage(false, (message) => {
-                message.message = '';
-                message.from_id = { _: 'peerUser', user_id: NULL_PEER_ID };
-                message.pFlags.sponsored = true;
-                message.pFlags.invert_media = true;
-                message.sponsoredMessage = sponsoredMessage;
-                const sponsoredMedia = sponsoredMessage.media;
-                const localWebPage = {
-                    _: 'webPage',
-                    id: message.mid,
-                    pFlags: {
-                        has_large_media: !!sponsoredMedia || undefined
-                    },
-                    url: '',
-                    display_url: '',
-                    hash: 0,
-                    description: sponsoredMessage.message,
-                    entities: sponsoredMessage.entities,
-                    document: sponsoredMedia === null || sponsoredMedia === void 0 ? void 0 : sponsoredMedia.document,
-                    photo: sponsoredMedia === null || sponsoredMedia === void 0 ? void 0 : sponsoredMedia.photo
-                };
-                message.media = {
-                    _: 'messageMediaWebPage',
-                    pFlags: {
-                        force_large_media: !!sponsoredMedia || undefined
-                    },
-                    webpage: localWebPage
-                };
-            }, offset);
-            this.sponsoredMessagesMids.push(makeFullMid(this.peerId, msg.mid));
-            return msg;
-        });
+    async generateSponsoredMessage(sponsoredMessage, idx) {
+        const offset = SPONSORED_MESSAGE_ID_OFFSET + idx;
+        const msg = await this.generateLocalFirstMessage(false, (message) => {
+            message.message = '';
+            message.from_id = { _: 'peerUser', user_id: NULL_PEER_ID };
+            message.pFlags.sponsored = true;
+            message.pFlags.invert_media = true;
+            message.sponsoredMessage = sponsoredMessage;
+            const sponsoredMedia = sponsoredMessage.media;
+            const localWebPage = {
+                _: 'webPage',
+                id: message.mid,
+                pFlags: {
+                    has_large_media: !!sponsoredMedia || undefined
+                },
+                url: '',
+                display_url: '',
+                hash: 0,
+                description: sponsoredMessage.message,
+                entities: sponsoredMessage.entities,
+                document: sponsoredMedia === null || sponsoredMedia === void 0 ? void 0 : sponsoredMedia.document,
+                photo: sponsoredMedia === null || sponsoredMedia === void 0 ? void 0 : sponsoredMedia.photo
+            };
+            message.media = {
+                _: 'messageMediaWebPage',
+                pFlags: {
+                    force_large_media: !!sponsoredMedia || undefined
+                },
+                webpage: localWebPage
+            };
+        }, offset);
+        this.sponsoredMessagesMids.push(makeFullMid(this.peerId, msg.mid));
+        return msg;
     }
-    loadSponsoredMessages() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.sponsoredMessagesLoaded)
+    async loadSponsoredMessages() {
+        if (this.sponsoredMessagesLoaded)
+            return;
+        const log = this.log.bindPrefix('sponsored-' + (Math.random() * 1000 | 0));
+        const middleware = this.getMiddleware(() => this.getSponsoredMessagePromise === promise);
+        const promise = this.getSponsoredMessagePromise = this.managers.appMessagesManager.getSponsoredMessage(this.peerId)
+            .then((sponsoredMessages) => {
+            if (!middleware() || sponsoredMessages._ === 'messages.sponsoredMessagesEmpty') {
                 return;
-            const log = this.log.bindPrefix('sponsored-' + (Math.random() * 1000 | 0));
-            const middleware = this.getMiddleware(() => this.getSponsoredMessagePromise === promise);
-            const promise = this.getSponsoredMessagePromise = this.managers.appMessagesManager.getSponsoredMessage(this.peerId)
-                .then((sponsoredMessages) => {
-                if (!middleware() || sponsoredMessages._ === 'messages.sponsoredMessagesEmpty') {
-                    return;
-                }
-                log('sponsored messages:', sponsoredMessages);
-                if (sponsoredMessages.posts_between) {
-                    this.sponsoredMessageEvery = sponsoredMessages.posts_between;
-                    Promise.all(sponsoredMessages.messages.map((it, idx) => this.generateSponsoredMessage(it, idx))).then((msgs) => {
-                        this.messagesSinceLastSponsored = 0;
-                        this.sponsoredMessages = this.sponsoredMessagesAvailable = msgs;
-                        if (this.scrollable.loadedAll.bottom) {
-                            this.performHistoryResult({ history: [msgs.shift()] }, false);
-                        }
-                    });
-                    return;
-                }
-                const sponsoredMessage = sponsoredMessages.messages[0];
-                if (!sponsoredMessage) {
-                    log('no message');
-                    return;
-                }
-                const messagePromise = this.generateSponsoredMessage(sponsoredMessage, 0);
-                return Promise.all([
-                    messagePromise,
-                    this.getHistoryTopPromise, // wait for top load and execute rendering after or with it
-                    this.messagesQueuePromise
-                ]).then(([message]) => {
-                    if (!middleware())
-                        return;
+            }
+            log('sponsored messages:', sponsoredMessages);
+            if (sponsoredMessages.posts_between) {
+                this.sponsoredMessageEvery = sponsoredMessages.posts_between;
+                Promise.all(sponsoredMessages.messages.map((it, idx) => this.generateSponsoredMessage(it, idx))).then((msgs) => {
+                    this.messagesSinceLastSponsored = 0;
+                    this.sponsoredMessages = this.sponsoredMessagesAvailable = msgs;
                     if (this.scrollable.loadedAll.bottom) {
-                        this.performHistoryResult({ history: [message] }, false);
-                    }
-                    else {
-                        this.sponsoredMessagesAvailable = [message];
+                        this.performHistoryResult({ history: [msgs.shift()] }, false);
                     }
                 });
-            }).finally(() => {
-                if (this.getSponsoredMessagePromise === promise) {
-                    this.getSponsoredMessagePromise = undefined;
-                    this.sponsoredMessagesLoaded = true;
+                return;
+            }
+            const sponsoredMessage = sponsoredMessages.messages[0];
+            if (!sponsoredMessage) {
+                log('no message');
+                return;
+            }
+            const messagePromise = this.generateSponsoredMessage(sponsoredMessage, 0);
+            return Promise.all([
+                messagePromise,
+                this.getHistoryTopPromise, // wait for top load and execute rendering after or with it
+                this.messagesQueuePromise
+            ]).then(([message]) => {
+                if (!middleware())
+                    return;
+                if (this.scrollable.loadedAll.bottom) {
+                    this.performHistoryResult({ history: [message] }, false);
+                }
+                else {
+                    this.sponsoredMessagesAvailable = [message];
                 }
             });
+        }).finally(() => {
+            if (this.getSponsoredMessagePromise === promise) {
+                this.getSponsoredMessagePromise = undefined;
+                this.sponsoredMessagesLoaded = true;
+            }
         });
     }
-    renderBotPlaceholder() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const _log = this.log.bindPrefix('bot placeholder');
-            const middleware = this.getMiddleware();
-            const result = yield this.managers.acknowledged.appProfileManager.getProfile(this.peerId.toUserId());
-            _log('getting profile, cached:', result.cached);
-            const processPromise = result.result.then((userFull) => __awaiter(this, void 0, void 0, function* () {
-                var _a;
-                if (!middleware()) {
-                    return;
-                }
-                if (!((_a = userFull.bot_info) === null || _a === void 0 ? void 0 : _a.description)) {
-                    _log.warn('no description');
-                    return this.checkIfEmptyPlaceholderNeeded();
-                }
-                const message = yield this.generateLocalFirstMessage(false, (message) => {
-                    const botInfo = userFull.bot_info;
-                    message.message = botInfo.description;
-                    if (botInfo.description_document)
-                        message.media = { _: 'messageMediaDocument', document: botInfo.description_document, pFlags: {} };
-                    if (botInfo.description_photo)
-                        message.media = { _: 'messageMediaPhoto', photo: botInfo.description_photo, pFlags: {} };
-                });
-                if (!middleware()) {
-                    return;
-                }
-                _log('rendering');
-                const renderPromise = this.processLocalMessageRender(message, !result.cached).then(() => {
-                    _log('done');
-                });
-                return { renderPromise };
-            }));
-            if (!result.cached) {
+    async renderBotPlaceholder() {
+        const _log = this.log.bindPrefix('bot placeholder');
+        const middleware = this.getMiddleware();
+        const result = await this.managers.acknowledged.appProfileManager.getProfile(this.peerId.toUserId());
+        _log('getting profile, cached:', result.cached);
+        const processPromise = result.result.then(async (userFull) => {
+            var _a;
+            if (!middleware()) {
                 return;
             }
-            return processPromise;
-        });
-    }
-    renderBotforumPlaceholder() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const middleware = this.getMiddleware();
-            const message = yield this.generateLocalFirstMessage(false, (message) => {
-                message.message = '-'; // will get replaced anyway
-                message.date = Date.now() * 1000;
+            if (!((_a = userFull.bot_info) === null || _a === void 0 ? void 0 : _a.description)) {
+                _log.warn('no description');
+                return this.checkIfEmptyPlaceholderNeeded();
+            }
+            const message = await this.generateLocalFirstMessage(false, (message) => {
+                const botInfo = userFull.bot_info;
+                message.message = botInfo.description;
+                if (botInfo.description_document)
+                    message.media = { _: 'messageMediaDocument', document: botInfo.description_document, pFlags: {} };
+                if (botInfo.description_photo)
+                    message.media = { _: 'messageMediaPhoto', photo: botInfo.description_photo, pFlags: {} };
             });
             if (!middleware()) {
                 return;
             }
-            return {
-                renderPromise: this.processLocalMessageRender(message, false)
-            };
-        });
-    }
-    renderUnknownUserPlaceholder() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const middleware = this.getMiddleware();
-            const [user, userFull] = yield Promise.all([
-                this.managers.appUsersManager.getUser(this.peerId.toUserId()),
-                this.managers.appProfileManager.getProfile(this.peerId.toUserId())
-            ]);
-            if (!middleware())
-                return;
-            const message = yield this.generateLocalFirstMessage(true);
-            return this.safeRenderMessage({
-                message,
-                reverse: true,
-                updatePosition: false,
-                processResult: (result) => __awaiter(this, void 0, void 0, function* () {
-                    const { bubble } = yield result;
-                    bubble.classList.add('unknown-user-bubble');
-                    const content = bubble.querySelector('.bubble-content');
-                    content.replaceChildren();
-                    content.append(createUnknownUserBubble({
-                        middleware,
-                        peerId: this.peerId,
-                        peerSettings: this.peerSettings,
-                        user,
-                        userFull
-                    }));
-                    this.chatInner.prepend(bubble);
-                    this.emptyPlaceholderBubble = bubble;
-                    return result;
-                }),
-                canAnimateLadder: true
+            _log('rendering');
+            const renderPromise = this.processLocalMessageRender(message, !result.cached).then(() => {
+                _log('done');
             });
+            return { renderPromise };
+        });
+        if (!result.cached) {
+            return;
+        }
+        return processPromise;
+    }
+    async renderBotforumPlaceholder() {
+        const middleware = this.getMiddleware();
+        const message = await this.generateLocalFirstMessage(false, (message) => {
+            message.message = '-'; // will get replaced anyway
+            message.date = Date.now() * 1000;
+        });
+        if (!middleware()) {
+            return;
+        }
+        return {
+            renderPromise: this.processLocalMessageRender(message, false)
+        };
+    }
+    async renderUnknownUserPlaceholder() {
+        const middleware = this.getMiddleware();
+        const [user, userFull] = await Promise.all([
+            this.managers.appUsersManager.getUser(this.peerId.toUserId()),
+            this.managers.appProfileManager.getProfile(this.peerId.toUserId())
+        ]);
+        if (!middleware())
+            return;
+        const message = await this.generateLocalFirstMessage(true);
+        return this.safeRenderMessage({
+            message,
+            reverse: true,
+            updatePosition: false,
+            processResult: async (result) => {
+                const { bubble } = await result;
+                bubble.classList.add('unknown-user-bubble');
+                const content = bubble.querySelector('.bubble-content');
+                content.replaceChildren();
+                content.append(createUnknownUserBubble({
+                    middleware,
+                    peerId: this.peerId,
+                    peerSettings: this.peerSettings,
+                    user,
+                    userFull
+                }));
+                this.chatInner.prepend(bubble);
+                this.emptyPlaceholderBubble = bubble;
+                return result;
+            },
+            canAnimateLadder: true
         });
     }
-    checkIfEmptyPlaceholderNeeded() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.scrollable.loadedAll.top &&
-                this.scrollable.loadedAll.bottom &&
-                !this.pendingEphemeralHistory &&
-                !this.hasRenderedEphemeralMessages() &&
-                this.emptyPlaceholderBubble === undefined &&
-                !shouldShowUnknownUserPlaceholder(this.peerSettings) &&
-                (!this.chat.isBotforum || this.chat.canManageBotforumTopics) &&
-                (this.chat.isRestricted ||
-                    this.chat.type === ChatType.Logs ||
-                    (Object.keys(this.bubbles).length &&
-                        !this.getRenderedLength()) ||
-                    (this.chat.type === ChatType.Scheduled && !this.getRenderedLength()) ||
-                    !this.chat.getHistoryStorage().count)) {
-                this.log('inject empty peer placeholder');
-                const message = yield this.generateLocalFirstMessage(true);
-                return { renderPromise: this.processLocalMessageRender(message) };
-            }
-        });
+    async checkIfEmptyPlaceholderNeeded() {
+        if (this.scrollable.loadedAll.top &&
+            this.scrollable.loadedAll.bottom &&
+            !this.pendingEphemeralHistory &&
+            !this.hasRenderedEphemeralMessages() &&
+            this.emptyPlaceholderBubble === undefined &&
+            !shouldShowUnknownUserPlaceholder(this.peerSettings) &&
+            (!this.chat.isBotforum || this.chat.canManageBotforumTopics) &&
+            (this.chat.isRestricted ||
+                this.chat.type === ChatType.Logs ||
+                (Object.keys(this.bubbles).length &&
+                    !this.getRenderedLength()) ||
+                (this.chat.type === ChatType.Scheduled && !this.getRenderedLength()) ||
+                !this.chat.getHistoryStorage().count)) {
+            this.log('inject empty peer placeholder');
+            const message = await this.generateLocalFirstMessage(true);
+            return { renderPromise: this.processLocalMessageRender(message) };
+        }
     }
     getHistory1(maxId, reverse, isBackLimit, additionalFullMid, justLoad) {
         const middleware = this.getMiddleware(justLoad ? undefined : () => {
@@ -9851,165 +9779,163 @@ export default class ChatBubbles {
      * @param additionalFullMid for the last message
      * @param justLoad do not render
      */
-    getHistory() {
-        return __awaiter(this, arguments, void 0, function* (maxId = EMPTY_FULL_MID, reverse = false, isBackLimit = false, additionalFullMid, justLoad = false, middleware) {
-            const peerId = this.peerId;
-            const isBroadcast = this.chat.isBroadcast;
-            // console.time('appImManager call getHistory');
-            const pageCount = Math.min(40, windowSize.height / 40 /*  * 1.25 */ | 0);
-            // const loadCount = Object.keys(this.bubbles).length > 0 ? 50 : pageCount;
-            const realLoadCount = isBroadcast ? 20 : (this.getRenderedHistory(undefined, true).length > 0 ? Math.max(35, pageCount) : pageCount);
-            // const realLoadCount = pageCount;//const realLoadCount = 50;
-            let loadCount = realLoadCount;
-            /* if(TEST_SCROLL) {
-              //loadCount = 1;
-              if(Object.keys(this.bubbles).length > 0)
-              return {cached: false, promise: Promise.resolve(true)};
-            } */
-            // if(TEST_SCROLL !== undefined) {
-            //   if(TEST_SCROLL) {
-            //     if(Object.keys(this.bubbles).length > 0) {
-            //       --TEST_SCROLL;
-            //     }
-            //   } else {
-            //     return {cached: false, promise: Promise.resolve(), waitPromise: Promise.resolve()};
-            //   }
+    async getHistory() {
+        const peerId = this.peerId;
+        const isBroadcast = this.chat.isBroadcast;
+        // console.time('appImManager call getHistory');
+        const pageCount = Math.min(40, windowSize.height / 40 /*  * 1.25 */ | 0);
+        // const loadCount = Object.keys(this.bubbles).length > 0 ? 50 : pageCount;
+        const realLoadCount = isBroadcast ? 20 : (this.getRenderedHistory(undefined, true).length > 0 ? Math.max(35, pageCount) : pageCount);
+        // const realLoadCount = pageCount;//const realLoadCount = 50;
+        let loadCount = realLoadCount;
+        /* if(TEST_SCROLL) {
+          //loadCount = 1;
+          if(Object.keys(this.bubbles).length > 0)
+          return {cached: false, promise: Promise.resolve(true)};
+        } */
+        // if(TEST_SCROLL !== undefined) {
+        //   if(TEST_SCROLL) {
+        //     if(Object.keys(this.bubbles).length > 0) {
+        //       --TEST_SCROLL;
+        //     }
+        //   } else {
+        //     return {cached: false, promise: Promise.resolve(), waitPromise: Promise.resolve()};
+        //   }
+        // }
+        // //console.time('render history total');
+        let backLimit = 0;
+        if (isBackLimit) {
+            backLimit = loadCount;
+            if (!reverse) { // if not jump
+                loadCount = 0;
+                // maxId = this.appMessagesManager.incrementMessageId(maxId, 1);
+            }
+        }
+        let additionalFullMids;
+        if (additionalFullMid && !isBackLimit) {
+            if (this.chat.type === ChatType.Pinned) {
+                additionalFullMids = [additionalFullMid];
+            }
+            else {
+                const historyStorage = this.chat.getHistoryStorage();
+                const slicedArray = historyStorage.history;
+                const slice = slicedArray.slice;
+                if (slice.isEnd(SliceEnd.Bottom) && !slice.isEnd(SliceEnd.Both)) {
+                    const { mid, peerId } = splitFullMid(additionalFullMid);
+                    const sliced = slicedArray.sliceMe(mid, 0, loadCount);
+                    if (sliced) {
+                        additionalFullMids = [additionalFullMid, ...sliced.slice.map((mid) => makeFullMid(peerId, mid))];
+                    }
+                    else {
+                        additionalFullMids = slice.slice(0, loadCount).map((mid) => makeFullMid(peerId, mid));
+                    }
+                    // * filter last album, because we don't know is it the last item
+                    for (let i = additionalFullMids.length - 1; i >= 0; --i) {
+                        const message = this.chat.getMessage(additionalFullMids[i]);
+                        if (message === null || message === void 0 ? void 0 : message.grouped_id)
+                            additionalFullMids.splice(i, 1);
+                        else
+                            break;
+                    }
+                    loadCount = Math.max(0, loadCount - additionalFullMids.length);
+                    maxId = additionalFullMids[additionalFullMids.length - 1] || maxId;
+                }
+            }
+        }
+        /* const result = additionMsgID ?
+          {history: [additionMsgID]} :
+          appMessagesManager.getHistory(this.peerId, maxId, loadCount, backLimit); */
+        let result = await this.requestHistory(maxId, loadCount, backLimit);
+        let resultPromise;
+        this.log('i vin brehnya', result, maxId, loadCount, backLimit);
+        // const isFirstMessageRender = !!additionMsgID && result.cached && !appMessagesManager.getMessage(additionMsgID).grouped_id;
+        // const isAdditionRender = additionMsgIds?.length && !result.cached;
+        const isAdditionRender = !!(additionalFullMids === null || additionalFullMids === void 0 ? void 0 : additionalFullMids.length);
+        // const isFirstMessageRender = (this.isFirstLoad && backLimit && !result.cached) || (isAdditionRender && loadCount > 0);
+        const isFirstMessageRender = this.isFirstLoad && !result.cached && (isAdditionRender || loadCount > 0);
+        if (isAdditionRender) {
+            resultPromise = result.result;
+            result = {
+                cached: true,
+                result: Promise.resolve({ history: additionalFullMids.map((fullMid) => splitFullMid(fullMid).mid) })
+            };
+            // additionMsgID = 0;
+        }
+        this.isFirstLoad = false;
+        const processResult = async (historyResult) => {
+            // if((historyResult as HistoryResult).isEnd?.top) {
+            //   // * synchronize bot placeholder & user premium appearance
+            //   await this.managers.appProfileManager.getProfileByPeerId(peerId);
+            //   // await this.setLoaded('top', true);
             // }
-            // //console.time('render history total');
-            let backLimit = 0;
-            if (isBackLimit) {
-                backLimit = loadCount;
-                if (!reverse) { // if not jump
-                    loadCount = 0;
-                    // maxId = this.appMessagesManager.incrementMessageId(maxId, 1);
+        };
+        const sup = (historyResult) => {
+            return getHeavyAnimationPromise().then(() => {
+                return processResult(historyResult);
+            }).then(() => {
+                if (!isAdditionRender && additionalFullMid) {
+                    historyResult.history.unshift(splitFullMid(additionalFullMid).mid);
                 }
-            }
-            let additionalFullMids;
-            if (additionalFullMid && !isBackLimit) {
-                if (this.chat.type === ChatType.Pinned) {
-                    additionalFullMids = [additionalFullMid];
-                }
-                else {
-                    const historyStorage = this.chat.getHistoryStorage();
-                    const slicedArray = historyStorage.history;
-                    const slice = slicedArray.slice;
-                    if (slice.isEnd(SliceEnd.Bottom) && !slice.isEnd(SliceEnd.Both)) {
-                        const { mid, peerId } = splitFullMid(additionalFullMid);
-                        const sliced = slicedArray.sliceMe(mid, 0, loadCount);
-                        if (sliced) {
-                            additionalFullMids = [additionalFullMid, ...sliced.slice.map((mid) => makeFullMid(peerId, mid))];
-                        }
-                        else {
-                            additionalFullMids = slice.slice(0, loadCount).map((mid) => makeFullMid(peerId, mid));
-                        }
-                        // * filter last album, because we don't know is it the last item
-                        for (let i = additionalFullMids.length - 1; i >= 0; --i) {
-                            const message = this.chat.getMessage(additionalFullMids[i]);
-                            if (message === null || message === void 0 ? void 0 : message.grouped_id)
-                                additionalFullMids.splice(i, 1);
-                            else
-                                break;
-                        }
-                        loadCount = Math.max(0, loadCount - additionalFullMids.length);
-                        maxId = additionalFullMids[additionalFullMids.length - 1] || maxId;
-                    }
-                }
-            }
-            /* const result = additionMsgID ?
-              {history: [additionMsgID]} :
-              appMessagesManager.getHistory(this.peerId, maxId, loadCount, backLimit); */
-            let result = yield this.requestHistory(maxId, loadCount, backLimit);
-            let resultPromise;
-            this.log('i vin brehnya', result, maxId, loadCount, backLimit);
-            // const isFirstMessageRender = !!additionMsgID && result.cached && !appMessagesManager.getMessage(additionMsgID).grouped_id;
-            // const isAdditionRender = additionMsgIds?.length && !result.cached;
-            const isAdditionRender = !!(additionalFullMids === null || additionalFullMids === void 0 ? void 0 : additionalFullMids.length);
-            // const isFirstMessageRender = (this.isFirstLoad && backLimit && !result.cached) || (isAdditionRender && loadCount > 0);
-            const isFirstMessageRender = this.isFirstLoad && !result.cached && (isAdditionRender || loadCount > 0);
-            if (isAdditionRender) {
-                resultPromise = result.result;
-                result = {
-                    cached: true,
-                    result: Promise.resolve({ history: additionalFullMids.map((fullMid) => splitFullMid(fullMid).mid) })
-                };
-                // additionMsgID = 0;
-            }
-            this.isFirstLoad = false;
-            const processResult = (historyResult) => __awaiter(this, void 0, void 0, function* () {
-                // if((historyResult as HistoryResult).isEnd?.top) {
-                //   // * synchronize bot placeholder & user premium appearance
-                //   await this.managers.appProfileManager.getProfileByPeerId(peerId);
-                //   // await this.setLoaded('top', true);
-                // }
+                return this.performHistoryResult(historyResult, reverse, true);
             });
-            const sup = (historyResult) => {
-                return getHeavyAnimationPromise().then(() => {
-                    return processResult(historyResult);
-                }).then(() => {
-                    if (!isAdditionRender && additionalFullMid) {
-                        historyResult.history.unshift(splitFullMid(additionalFullMid).mid);
-                    }
-                    return this.performHistoryResult(historyResult, reverse, true);
-                });
-            };
-            const processPromise = (_promise) => {
-                const promise = Promise.resolve(_promise).then((result) => {
-                    if (middleware && !middleware()) {
-                        throw PEER_CHANGED_ERROR;
-                    }
-                    if (justLoad) {
-                        // нужно делать из-за ранней прогрузки
-                        this.scrollable.onScroll();
-                        // fastRaf(() => {
-                        //   this.scrollable.checkForTriggers();
-                        // });
-                        return;
-                    }
-                    return sup(result);
-                }, (err) => {
-                    this.log.error('getHistory error:', err);
-                    throw err;
-                });
-                return promise;
-            };
-            let promise, cached;
-            if (!result.cached) {
-                cached = false;
-                promise = processPromise(result.result);
-            }
-            else if (justLoad) {
-                // нужно делать из-за ранней прогрузки
-                this.scrollable.onScroll();
-                return null;
-            }
-            else {
-                cached = true;
-                promise = sup(yield result.result);
-            }
-            const waitPromise = isAdditionRender ? processPromise(resultPromise) : promise;
-            if (isFirstMessageRender && liteMode.isAvailable('animations') /*  && false */) {
-                let times = isAdditionRender ? 2 : 1;
-                this.messagesQueueOnRenderAdditional = () => {
-                    this.log('messagesQueueOnRenderAdditional');
-                    if (--times)
-                        return;
-                    this.messagesQueueOnRenderAdditional = undefined;
-                    const promise = this.animateAsLadder(additionalFullMid, additionalFullMids, isAdditionRender, backLimit, maxId);
-                    promise.then(() => {
-                        setTimeout(() => {
-                            this.loadMoreHistory(reverse, true);
-                        }, 0);
-                    });
-                };
-            }
-            else {
+        };
+        const processPromise = (_promise) => {
+            const promise = Promise.resolve(_promise).then((result) => {
+                if (middleware && !middleware()) {
+                    throw PEER_CHANGED_ERROR;
+                }
+                if (justLoad) {
+                    // нужно делать из-за ранней прогрузки
+                    this.scrollable.onScroll();
+                    // fastRaf(() => {
+                    //   this.scrollable.checkForTriggers();
+                    // });
+                    return;
+                }
+                return sup(result);
+            }, (err) => {
+                this.log.error('getHistory error:', err);
+                throw err;
+            });
+            return promise;
+        };
+        let promise, cached;
+        if (!result.cached) {
+            cached = false;
+            promise = processPromise(result.result);
+        }
+        else if (justLoad) {
+            // нужно делать из-за ранней прогрузки
+            this.scrollable.onScroll();
+            return null;
+        }
+        else {
+            cached = true;
+            promise = sup(await result.result);
+        }
+        const waitPromise = isAdditionRender ? processPromise(resultPromise) : promise;
+        if (isFirstMessageRender && liteMode.isAvailable('animations') /*  && false */) {
+            let times = isAdditionRender ? 2 : 1;
+            this.messagesQueueOnRenderAdditional = () => {
+                this.log('messagesQueueOnRenderAdditional');
+                if (--times)
+                    return;
                 this.messagesQueueOnRenderAdditional = undefined;
-            }
-            if (justLoad) {
-                return null;
-            }
-            return { cached, promise, waitPromise };
-        });
+                const promise = this.animateAsLadder(additionalFullMid, additionalFullMids, isAdditionRender, backLimit, maxId);
+                promise.then(() => {
+                    setTimeout(() => {
+                        this.loadMoreHistory(reverse, true);
+                    }, 0);
+                });
+            };
+        }
+        else {
+            this.messagesQueueOnRenderAdditional = undefined;
+        }
+        if (justLoad) {
+            return null;
+        }
+        return { cached, promise, waitPromise };
     }
     /** The first rendered incoming message past the read cursor — where the unread delimiter goes */
     findFirstUnreadFullMid(readMaxId) {
@@ -10040,43 +9966,41 @@ export default class ChatBubbles {
         const bubble = this.getFirstUnreadBubble(readMaxId);
         return !!bubble && bubble.getBoundingClientRect().top <= this.chat.bubblesViewport.getBoundingClientRect().bottom;
     }
-    setUnreadDelimiter() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!(this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion)) {
-                return;
-            }
-            if (this.attachedUnreadBubble) {
-                return;
-            }
-            // * the aggregated monoforum admin view has no single unread cursor to draw a delimiter for
-            if (this.chat.isMonoforum && this.chat.canManageDirectMessages && !this.chat.monoforumThreadId) {
-                return;
-            }
-            const middleware = this.getMiddleware();
-            const { peerId, threadId, monoforumThreadId } = this.chat;
-            const historyMaxId = this.chat.getHistoryMaxId();
-            const readMaxId = yield this.managers.appMessagesManager.getReadMaxIdIfUnread(peerId, threadId || monoforumThreadId);
-            if (!readMaxId || !middleware())
-                return;
-            const firstUnreadFullMid = this.findFirstUnreadFullMid(readMaxId);
-            if (!firstUnreadFullMid) {
-                return;
-            }
-            const firstUnreadMid = splitFullMid(firstUnreadFullMid).mid;
-            const bubble = this.getBubble(peerId, firstUnreadMid);
-            if (!bubble) {
-                return;
-            }
-            if (this.firstUnreadBubble && this.firstUnreadBubble !== bubble) {
-                this.firstUnreadBubble.classList.remove('is-first-unread');
-                this.firstUnreadBubble = null;
-            }
-            if (firstUnreadMid !== historyMaxId) {
-                bubble.classList.add('is-first-unread');
-            }
-            this.firstUnreadBubble = bubble;
-            this.attachedUnreadBubble = true;
-        });
+    async setUnreadDelimiter() {
+        if (!(this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion)) {
+            return;
+        }
+        if (this.attachedUnreadBubble) {
+            return;
+        }
+        // * the aggregated monoforum admin view has no single unread cursor to draw a delimiter for
+        if (this.chat.isMonoforum && this.chat.canManageDirectMessages && !this.chat.monoforumThreadId) {
+            return;
+        }
+        const middleware = this.getMiddleware();
+        const { peerId, threadId, monoforumThreadId } = this.chat;
+        const historyMaxId = this.chat.getHistoryMaxId();
+        const readMaxId = await this.managers.appMessagesManager.getReadMaxIdIfUnread(peerId, threadId || monoforumThreadId);
+        if (!readMaxId || !middleware())
+            return;
+        const firstUnreadFullMid = this.findFirstUnreadFullMid(readMaxId);
+        if (!firstUnreadFullMid) {
+            return;
+        }
+        const firstUnreadMid = splitFullMid(firstUnreadFullMid).mid;
+        const bubble = this.getBubble(peerId, firstUnreadMid);
+        if (!bubble) {
+            return;
+        }
+        if (this.firstUnreadBubble && this.firstUnreadBubble !== bubble) {
+            this.firstUnreadBubble.classList.remove('is-first-unread');
+            this.firstUnreadBubble = null;
+        }
+        if (firstUnreadMid !== historyMaxId) {
+            bubble.classList.add('is-first-unread');
+        }
+        this.firstUnreadBubble = bubble;
+        this.attachedUnreadBubble = true;
     }
     deleteEmptyDateGroups() {
         var _a;
@@ -10104,16 +10028,14 @@ export default class ChatBubbles {
         this.checkIfEmptyPlaceholderNeeded();
         this.setStickyDateManually();
     }
-    setPeerSettings(peerId, peerSettings) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.peerId !== peerId)
-                return;
-            this.peerSettings = peerSettings;
-            if (shouldShowUnknownUserPlaceholder(peerSettings)) {
-                this.cleanupPlaceholders();
-                this.renderUnknownUserPlaceholder();
-            }
-        });
+    async setPeerSettings(peerId, peerSettings) {
+        if (this.peerId !== peerId)
+            return;
+        this.peerSettings = peerSettings;
+        if (shouldShowUnknownUserPlaceholder(peerSettings)) {
+            this.cleanupPlaceholders();
+            this.renderUnknownUserPlaceholder();
+        }
     }
     shouldShowBotforumNewTopic() {
         return this.chat.isBotforum && !this.chat.threadId && this.chat.canManageBotforumTopics;
@@ -10186,13 +10108,11 @@ export default class ChatBubbles {
         this.committedLogsFilters = filters;
         this.reload();
     }
-    resolveAdminLog(args) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const promise = ensureAdminLogResolver();
-            if (promise)
-                yield promise;
-            return this.resolveAdminLogUnsafe(args);
-        });
+    async resolveAdminLog(args) {
+        const promise = ensureAdminLogResolver();
+        if (promise)
+            await promise;
+        return this.resolveAdminLogUnsafe(args);
     }
     /**
      * Doesn't ensure the resolver function was loaded
