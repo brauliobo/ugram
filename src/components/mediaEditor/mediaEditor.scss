@@ -311,6 +311,11 @@
 
   &__tabs-item {
     padding: 4px;
+    pointer-events: none;
+
+    .btn-icon {
+      pointer-events: auto;
+    }
 
     &--active .btn-icon {
       color: var(--primary-color);
@@ -1653,5 +1658,52 @@
     &--opaque {
       background-color: black;
     }
+  }
+
+  &__sticker-media,
+  &__sticker-media-element,
+  &__sticker-media-placeholder {
+    width: 100%;
+    height: 100%;
+  }
+
+  &__sticker-media {
+    display: grid;
+    place-items: center;
+  }
+
+  &__sticker-media-element {
+    display: block;
+    object-fit: contain;
+  }
+
+  &__sticker-media-placeholder {
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .08);
+  }
+
+  &__export-progress,
+  &__export-error {
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 16px;
+    padding: 16px;
+    color: #fff;
+    background: rgba(0, 0, 0, .72);
+  }
+
+  &__export-progress {
+    display: grid;
+    gap: 8px;
+    min-width: 128px;
+    text-align: center;
+  }
+
+  &__video-cover-input {
+    width: 72px;
+    cursor: crosshair;
   }
 }

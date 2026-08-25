@@ -46,6 +46,7 @@ const labels = {
   image: 'Edited image',
   paint: 'Paint layer',
   playback: {
+    cover: 'Cover frame',
     mute: 'Mute',
     pause: 'Pause',
     play: 'Play',
@@ -229,6 +230,8 @@ describe('neutral media editor canvas and playback controllers', () => {
 
     controller.setCrop(0.2, 1, 'end');
     expect(controller.getState()).toMatchObject({cropEnd: 0.7, cropStart: 0.2});
+    controller.setThumbnail(0.6);
+    expect(controller.getState().thumbnailPosition).toBe(0.6);
     controller.seek(0.4);
     expect(video.currentTime).toBe(8);
     await controller.play();
@@ -289,7 +292,7 @@ describe('native Vapor media editor canvas and playback shell', () => {
     const controller = createMediaEditorCanvasController({direction: 'rtl', onResize, pixelRatio: 2});
     const dispose = vi.spyOn(controller, 'dispose');
     const sceneController = createSceneController();
-    const target = mount(MediaEditorCanvasSurface, {controller, labels, sceneController});
+    const target = mount(MediaEditorCanvasSurface, {controller, labels, sceneController, stickerManager: {}});
     const surface = target.querySelector('[role="application"]');
     surface.getBoundingClientRect = () => bounds;
     resizeCallback();

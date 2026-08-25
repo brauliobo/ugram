@@ -80,6 +80,7 @@ onBeforeUnmount(() => {
   .media-editor__video-controls-native-inner(:class="styles.InnerContainer")
     video.media-editor__video-source(ref="video" playsinline preload="auto")
     button.btn-icon(
+      v-if="!state.isVideoAvatarMode"
       :aria-label="state.muted ? labels.unmute : labels.mute"
       :aria-pressed="state.muted"
       :class="[styles.IconButton, styles.MuteButton, {[styles.muted]: state.muted}]"
@@ -136,6 +137,16 @@ onBeforeUnmount(() => {
         @input="controller.seek(inputNumber($event))"
         @pointerdown="controller.startScrub('playhead')"
         @pointerup="controller.endScrub()"
+      )
+      input.media-editor__video-cover-input(
+        v-if="state.isVideoAvatarMode"
+        :aria-label="labels.cover"
+        :max="state.cropEnd"
+        :min="state.cropStart"
+        step="0.001"
+        type="range"
+        :value="state.thumbnailPosition"
+        @input="controller.setThumbnail(inputNumber($event))"
       )
       output.media-editor__video-duration(aria-live="polite") {{ durationLabel }}
     button.btn-icon(

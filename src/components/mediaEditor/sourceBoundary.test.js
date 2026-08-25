@@ -31,18 +31,17 @@ describe('media editor neutral state boundary', () => {
     expect(source).not.toMatch(/createApp|createVaporApp|vaporInteropPlugin|mountVue/);
   });
 
-  it('leaves context as the temporary Solid owner while delegating neutral logic', () => {
-    const context = read('./context.js');
+  it('owns production state through the neutral session and pure Vapor root', () => {
+    const boundary = read('./index.js');
+    const session = read('./productionSession.js');
 
-    expect(context).toContain('from \'@components/mediaEditor/state\'');
-    expect(context).toContain('from \'@components/mediaEditor/history\'');
-    expect(context).toContain('from \'solid-js\'');
-    expect(context).toContain('createEditingMediaState({');
-    expect(context).toContain('createDefaultMediaEditorState({');
-    expect(context).toContain('pushMediaStateHistory(state, item)');
-    expect(context).toContain('hasMediaStateModifications(initialMediaState, mediaState, approximateDeepEqual)');
-    expect(context).toContain('deriveCanFinish(props.canFinishWithoutChanges, hasModifications())');
-    expect(context).not.toMatch(/Object\.fromEntries|structuredClone|redoHistory\.splice|const keysToExcept/);
-    expect(context).not.toMatch(/\bcreateApp|\bcreateVaporApp|vaporInteropPlugin|mountVue/);
+    expect(boundary).toContain("import {mountVueRegion, VueRegionMode} from '@/vue';");
+    expect(boundary).toContain('mode: VueRegionMode.PURE_VAPOR');
+    expect(boundary).toContain('component: MediaEditorRoot');
+    expect(session).toContain('createEditingMediaState({');
+    expect(session).toContain('createDefaultMediaEditorState({');
+    expect(session).toContain('hasMediaStateModifications(');
+    expect(`${boundary}\n${session}`).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|\.jsx['"]/);
+    expect(`${boundary}\n${session}`).not.toMatch(/\bmountVue\b|createApp|createVaporApp|vaporInteropPlugin|renderComponent/);
   });
 });

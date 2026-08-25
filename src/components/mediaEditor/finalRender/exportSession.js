@@ -74,7 +74,7 @@ export function createMediaEditorExportSession({
   });
   const stickerSources = Object.fromEntries(Object.entries(editorState.stickersLayersInfo).map(([id, info]) => [
     id,
-    info.container?.lastElementChild
+    info.source || info.container?.lastElementChild
   ]));
 
   return Object.freeze({

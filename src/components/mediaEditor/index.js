@@ -1,143 +1,149 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var __rest = (this && this.__rest) || function (s, e) {
-    var t = {};
-    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
-        t[p] = s[p];
-    if (s != null && typeof Object.getOwnPropertySymbols === "function")
-        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
-            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
-                t[p[i]] = s[p[i]];
-        }
-    return t;
-};
-import { openMediaEditor } from '@components/mediaEditor/mediaEditor';
-import { snapToViewport } from '@components/mediaEditor/utils';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
-export function openMediaEditorFromMedia(_a) {
-    var { source, rect, animatedCanvasSize: size } = _a, rest = __rest(_a, ["source", "rect", "animatedCanvasSize"]);
-    const spawnedAnimatedImage = spawnAnimatedImage({
-        animatedCanvasSize: size,
-        rect,
-        source
-    });
-    openMediaEditor(Object.assign(Object.assign({}, rest), { onCanvasReady: (canvas) => __awaiter(this, void 0, void 0, function* () {
-            const canvasBcr = canvas.getBoundingClientRect();
-            yield spawnedAnimatedImage.animateToNewCenter(canvasBcr);
-        }), onImageRendered: () => __awaiter(this, void 0, void 0, function* () {
-            yield removeWithFade(spawnedAnimatedImage.imageCanvas);
-        }) }), SolidJSHotReloadGuardProvider);
-}
-export function openMediaEditorFromMediaNoAnimation(_a) {
-    var { source, animatedCanvasSize: size } = _a, rest = __rest(_a, ["source", "animatedCanvasSize"]);
-    let spawnedImageCanvas;
-    openMediaEditor(Object.assign(Object.assign({}, rest), { onCanvasReady: (canvas) => __awaiter(this, void 0, void 0, function* () {
-            const canvasBcr = canvas.getBoundingClientRect();
-            spawnedImageCanvas = spawnImageCanvas({
-                rect: snapToRect(size, canvasBcr),
-                source,
-                animatedCanvasSize: size
-            });
-            yield fadeIn(spawnedImageCanvas.imageCanvas);
-        }), onImageRendered: () => __awaiter(this, void 0, void 0, function* () {
-            if (spawnedImageCanvas) {
-                yield removeWithFade(spawnedImageCanvas.imageCanvas);
-            }
-        }) }), SolidJSHotReloadGuardProvider);
-}
-export function openMediaEditorFromMediaRaw(args) {
-    openMediaEditor(Object.assign(Object.assign({}, args), { onCanvasReady: () => __awaiter(this, void 0, void 0, function* () { }), onImageRendered: () => { } }), SolidJSHotReloadGuardProvider);
-}
-function spawnAnimatedImage({ rect, source, animatedCanvasSize: size }) {
-    const { imageCanvas, centerLeft, centerTop } = spawnImageCanvas({
-        rect,
-        source,
-        animatedCanvasSize: size
-    });
-    const [sourceWidth, sourceHeight] = size;
-    function animateToNewCenter(rect) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const canvasCenterLeft = rect.left + rect.width / 2;
-            const canvasCenterTop = rect.top + rect.height / 2;
-            const leftDiff = canvasCenterLeft - centerLeft;
-            const topDiff = canvasCenterTop - centerTop;
-            const [newWidth, newHeight] = snapToViewport(sourceWidth / sourceHeight, rect.width, rect.height);
-            yield imageCanvas.animate({
-                transform: `translate(calc(-50% + ${leftDiff}px), calc(-50% + ${topDiff}px))`,
-                width: `${newWidth}px`,
-                height: `${newHeight}px`
-            }, {
-                duration: 200,
-                fill: 'forwards',
-                easing: 'ease-in-out'
-            }).finished;
-        });
+import {getOverlayRoot} from '@helpers/appWindow';
+import {mountVueRegion, VueRegionMode} from '@/vue';
+import MediaEditorRoot from '@/vue/mediaEditor/MediaEditorRoot.vue';
+import {createMediaEditorProductionServices} from '@components/mediaEditor/productionServices';
+import {createMediaEditorProductionSession} from '@components/mediaEditor/productionSession';
+import {snapToViewport} from '@components/mediaEditor/utils';
+
+export function openMediaEditorFromMedia({source, rect, animatedCanvasSize, ...props}) {
+  const spawnedAnimatedImage = spawnAnimatedImage({animatedCanvasSize, rect, source});
+  return openMediaEditor({
+    ...props,
+    onCanvasReady: async canvas => {
+      await spawnedAnimatedImage.animateToNewCenter(canvas.getBoundingClientRect());
+    },
+    onImageRendered: async() => {
+      await removeWithFade(spawnedAnimatedImage.imageCanvas);
     }
-    return {
-        imageCanvas,
-        animateToNewCenter
-    };
+  });
 }
-function spawnImageCanvas({ source, rect, animatedCanvasSize: size }) {
-    const imageCanvas = document.createElement('canvas');
-    [imageCanvas.width, imageCanvas.height] = size;
-    const ctx = imageCanvas.getContext('2d');
-    ctx.drawImage(source, 0, 0, imageCanvas.width, imageCanvas.height);
-    imageCanvas.style.position = 'fixed';
-    const centerLeft = rect.left + rect.width / 2, centerTop = rect.top + rect.height / 2, width = rect.width, height = rect.height;
-    imageCanvas.style.left = centerLeft + 'px';
-    imageCanvas.style.top = centerTop + 'px';
-    imageCanvas.style.width = width + 'px';
-    imageCanvas.style.height = height + 'px';
-    imageCanvas.style.transform = 'translate(-50%, -50%)';
-    imageCanvas.style.objectFit = 'cover';
-    imageCanvas.style.zIndex = '1000';
-    document.body.append(imageCanvas);
-    return {
-        centerLeft,
-        centerTop,
-        imageCanvas
-    };
+
+export function openMediaEditorFromMediaNoAnimation({source, animatedCanvasSize, ...props}) {
+  let spawnedImageCanvas;
+  return openMediaEditor({
+    ...props,
+    onCanvasReady: async canvas => {
+      spawnedImageCanvas = spawnImageCanvas({
+        animatedCanvasSize,
+        rect: snapToRect(animatedCanvasSize, canvas.getBoundingClientRect()),
+        source
+      });
+      await fadeIn(spawnedImageCanvas.imageCanvas);
+    },
+    onImageRendered: async() => {
+      if(spawnedImageCanvas) await removeWithFade(spawnedImageCanvas.imageCanvas);
+    }
+  });
 }
-function fadeIn(imageCanvas) {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield imageCanvas.animate({
-            opacity: [0, 1]
-        }, {
-            duration: 200,
-            fill: 'forwards',
-            easing: 'ease-in-out'
-        }).finished;
+
+export function openMediaEditorFromMediaRaw(props) {
+  return openMediaEditor({...props, onCanvasReady: async() => {}, onImageRendered: () => {}});
+}
+
+export function openMediaEditor(props) {
+  const host = document.createElement('div');
+  host.dataset.vueMountOwner = 'media-editor';
+  getOverlayRoot().append(host);
+  const services = createMediaEditorProductionServices(props.managers);
+  let mountHandle;
+  const session = createMediaEditorProductionSession({
+    ...props,
+    onClose(hasGif) {
+      props.onClose(hasGif);
+      mountHandle?.unmount();
+      host.remove();
+    }
+  }, services);
+  try {
+    mountHandle = mountVueRegion({
+      component: MediaEditorRoot,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {session},
+      target: host
     });
+  } catch(error) {
+    session.dispose();
+    host.remove();
+    throw error;
+  }
+  return {
+    close: () => session.chromeController.cancel(),
+    session,
+    unmount() {
+      mountHandle.unmount();
+      host.remove();
+    }
+  };
 }
-function removeWithFade(imageCanvas) {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield imageCanvas.animate({
-            opacity: [1, 0]
-        }, {
-            duration: 400,
-            fill: 'forwards',
-            easing: 'ease-in'
-        }).finished;
-        imageCanvas.remove();
-    });
+
+function spawnAnimatedImage({rect, source, animatedCanvasSize}) {
+  const {imageCanvas, centerLeft, centerTop} = spawnImageCanvas({animatedCanvasSize, rect, source});
+  const [sourceWidth, sourceHeight] = animatedCanvasSize;
+  return {
+    imageCanvas,
+    async animateToNewCenter(rect) {
+      const canvasCenterLeft = rect.left + rect.width / 2;
+      const canvasCenterTop = rect.top + rect.height / 2;
+      const leftDiff = canvasCenterLeft - centerLeft;
+      const topDiff = canvasCenterTop - centerTop;
+      const [newWidth, newHeight] = snapToViewport(sourceWidth / sourceHeight, rect.width, rect.height);
+      await imageCanvas.animate({
+        height: `${newHeight}px`,
+        transform: `translate(calc(-50% + ${leftDiff}px), calc(-50% + ${topDiff}px))`,
+        width: `${newWidth}px`
+      }, {
+        duration: 200,
+        easing: 'ease-in-out',
+        fill: 'forwards'
+      }).finished;
+    }
+  };
 }
+
+function spawnImageCanvas({source, rect, animatedCanvasSize}) {
+  const imageCanvas = document.createElement('canvas');
+  [imageCanvas.width, imageCanvas.height] = animatedCanvasSize;
+  imageCanvas.getContext('2d').drawImage(source, 0, 0, imageCanvas.width, imageCanvas.height);
+  const centerLeft = rect.left + rect.width / 2;
+  const centerTop = rect.top + rect.height / 2;
+  Object.assign(imageCanvas.style, {
+    height: `${rect.height}px`,
+    left: `${centerLeft}px`,
+    objectFit: 'cover',
+    position: 'fixed',
+    top: `${centerTop}px`,
+    transform: 'translate(-50%, -50%)',
+    width: `${rect.width}px`,
+    zIndex: 1000
+  });
+  document.body.append(imageCanvas);
+  return {centerLeft, centerTop, imageCanvas};
+}
+
+async function fadeIn(imageCanvas) {
+  await imageCanvas.animate({opacity: [0, 1]}, {
+    duration: 200,
+    easing: 'ease-in-out',
+    fill: 'forwards'
+  }).finished;
+}
+
+async function removeWithFade(imageCanvas) {
+  await imageCanvas.animate({opacity: [1, 0]}, {
+    duration: 400,
+    easing: 'ease-in',
+    fill: 'forwards'
+  }).finished;
+  imageCanvas.remove();
+}
+
 function snapToRect(size, rect) {
-    const [sourceWidth, sourceHeight] = size;
-    const [snappedWidth, snappedHeight] = snapToViewport(sourceWidth / sourceHeight, rect.width, rect.height);
-    const left = rect.left + rect.width / 2 - snappedWidth / 2;
-    const top = rect.top + rect.height / 2 - snappedHeight / 2;
-    return {
-        left,
-        top,
-        width: snappedWidth,
-        height: snappedHeight
-    };
+  const [sourceWidth, sourceHeight] = size;
+  const [width, height] = snapToViewport(sourceWidth / sourceHeight, rect.width, rect.height);
+  return {
+    height,
+    left: rect.left + rect.width / 2 - width / 2,
+    top: rect.top + rect.height / 2 - height / 2,
+    width
+  };
 }

@@ -9,6 +9,21 @@ import MediaEditorRangeInput from '@/vue/mediaEditor/MediaEditorRangeInput.vue';
 import MediaEditorStepInput from '@/vue/mediaEditor/MediaEditorStepInput.vue';
 
 vi.mock('vue', () => import('vue/dist/vue.runtime-with-vapor.esm-browser.js'));
+vi.mock('@helpers/objectUrl', () => ({
+  ObjectURLScope: class {create() { return 'blob:owned'; } dispose() {}},
+  pinObjectURL: () => () => {}
+}));
+vi.mock('@components/vueTabs/stickerMediaController', () => ({
+  createStickerMediaController: () => ({
+    dispose: vi.fn(),
+    getSnapshot: () => ({status: 'empty'}),
+    loadDocument: vi.fn(),
+    loadSet: vi.fn(),
+    mediaFailed: vi.fn(),
+    mountLottie: vi.fn(),
+    subscribe: () => vi.fn()
+  })
+}));
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const labels = {
@@ -140,9 +155,11 @@ describe('native Vapor media editor chrome', () => {
       './MediaEditorCropTab.vue',
       './MediaEditorFinishButton.vue',
       './MediaEditorLargeButton.vue',
+      './MediaEditorRoot.vue',
       './MediaEditorRangeInput.vue',
       './MediaEditorStepInput.vue',
       './MediaEditorStickerItem.vue',
+      './MediaEditorStickerMedia.vue',
       './MediaEditorStickerThumb.vue',
       './MediaEditorStickersTab.vue',
       './MediaEditorTabContent.vue',
@@ -167,7 +184,7 @@ describe('native Vapor media editor chrome', () => {
     const onDone = vi.fn(async() => {});
     const controller = createController({onCancel, onDone});
     const toolsController = createToolsController();
-    const target = mount(MediaEditorChrome, {controller, labels, toolsController});
+    const target = mount(MediaEditorChrome, {controller, labels, stickerManager: {}, toolsController});
     await nextTick();
 
     expect(target.querySelector('.media-editor__chrome').dataset.layout).toBe(window.innerWidth <= 800 ? 'phone' : 'tablet');
@@ -205,7 +222,7 @@ describe('native Vapor media editor chrome', () => {
     expect(toolsController.stickers.add).toHaveBeenCalledWith(expect.objectContaining({id: 1}));
     target.querySelector('[aria-label="Adjustments"]').click();
     await nextTick();
-    expect(toolsController.stickerCleanup).toHaveBeenCalledOnce();
+    expect(target.querySelector('[aria-label="Brightness"]')).not.toBeNull();
 
     target.querySelector('[aria-label="Cancel"]').click();
     target.querySelector('[aria-label="Done"]').click();
@@ -217,7 +234,12 @@ describe('native Vapor media editor chrome', () => {
   it('reflects RTL and responsive controller states', async() => {
     Object.defineProperty(window, 'innerWidth', {configurable: true, value: 800, writable: true});
     const controller = createController({direction: 'rtl'});
-    const target = mount(MediaEditorChrome, {controller, labels, toolsController: createToolsController()});
+    const target = mount(MediaEditorChrome, {
+      controller,
+      labels,
+      stickerManager: {},
+      toolsController: createToolsController()
+    });
     await nextTick();
 
     const chrome = target.querySelector('.media-editor__chrome');
@@ -275,12 +297,15 @@ describe('native Vapor media editor chrome', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it('keeps production ownership on Solid until native descendants are ready', () => {
-    const productionRoot = read('../../components/mediaEditor/mediaEditor.jsx');
+  it('cuts production ownership over to the pure Vapor root', () => {
+    const boundary = read('../../components/mediaEditor/index.js');
+    const productionRoot = read('./MediaEditorRoot.vue');
     const controller = read('../../components/mediaEditor/controller.js');
 
-    expect(productionRoot).toContain('import Toolbar from \'@components/mediaEditor/toolbar\'');
-    expect(productionRoot).not.toMatch(/@\/vue\/mediaEditor|mountVue/);
+    expect(boundary).toContain('mountVueRegion');
+    expect(boundary).toContain('mode: VueRegionMode.PURE_VAPOR');
+    expect(productionRoot).toContain('<script setup vapor>');
+    expect(`${boundary}\n${productionRoot}`).not.toMatch(/solid-js|@helpers\/solid|\.jsx|\bmountVue\b|createApp|createVaporApp/);
     expect(controller).not.toMatch(/solid-js|from ['"]vue|window\.|document\.|createApp|createVaporApp|mountVue/);
   });
 });

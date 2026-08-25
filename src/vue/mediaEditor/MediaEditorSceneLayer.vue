@@ -1,14 +1,15 @@
 <script setup vapor>
-import {computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
+import {computed, onBeforeUnmount, shallowRef} from 'vue';
+import MediaEditorStickerMedia from '@/vue/mediaEditor/MediaEditorStickerMedia.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
   layer: {type: Object, required: true},
-  selected: {type: Boolean, default: false}
+  selected: {type: Boolean, default: false},
+  stickerManager: {type: Object, required: true}
 });
 
-const content = shallowRef();
 const editable = shallowRef();
 const root = shallowRef();
 const layerStyle = computed(() => ({
@@ -19,10 +20,6 @@ const layerStyle = computed(() => ({
 }));
 const textStyle = computed(() => props.layer.type === 'text' ? props.controller.getTextStyle(props.layer) : undefined);
 const initialLines = computed(() => props.layer.textRenderingInfo?.lines || [{content: ''}]);
-
-function bindSticker() {
-  if(props.layer.type === 'sticker' && content.value) props.controller.bindSticker(props.layer.id, content.value);
-}
 
 function startMove(event) {
   if(event.target.closest('[contenteditable="true"], .media-editor__resizable-container-circle')) return;
@@ -45,8 +42,6 @@ function finishText() {
   props.controller.finishText(props.layer.id, editable.value);
 }
 
-onMounted(bindSticker);
-watch(() => props.layer.sticker, () => nextTick(bindSticker));
 onBeforeUnmount(() => props.layer.type === 'text' && editable.value?.blur());
 </script>
 
@@ -79,7 +74,14 @@ onBeforeUnmount(() => props.layer.type === 'text' && editable.value?.blur());
       @blur="finishText"
     )
       div(v-for="(line, index) in initialLines" :key="index") {{ line.content }}
-  .media-editor__sticker-layer-content(v-else ref="content")
+  .media-editor__sticker-layer-content(v-else)
+    MediaEditorStickerMedia(
+      :autoplay="true"
+      :document="layer.sticker"
+      :manager="stickerManager"
+      :size="500"
+      @source="controller.setStickerSource(layer.id, $event)"
+    )
 
   template(v-if="selected")
     .media-editor__resizable-container-border.media-editor__resizable-container-border--vertical.layer-border-left

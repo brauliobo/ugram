@@ -7,6 +7,7 @@ import '@components/mediaEditor/mediaEditor.scss';
 const props = defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
+  stickerManager: {type: Object, required: true},
   toolsController: {type: Object, required: true}
 });
 
@@ -26,7 +27,13 @@ onBeforeUnmount(() => {
   :data-layout="state.layout.mode"
   :data-toolbar-placement="state.layout.toolbarPlacement"
 )
-  MediaEditorToolbar(:controller="controller" :labels="labels" :state="state" :tools-controller="toolsController")
+  MediaEditorToolbar(
+    :controller="controller"
+    :labels="labels"
+    :state="state"
+    :sticker-manager="stickerManager"
+    :tools-controller="toolsController"
+  )
   MediaEditorFinishButton(
     v-if="state.layout.finishPlacement === 'floating'"
     :controller="controller"

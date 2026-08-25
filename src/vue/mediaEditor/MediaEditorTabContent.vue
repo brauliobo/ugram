@@ -9,6 +9,7 @@ import MediaEditorTextTab from '@/vue/mediaEditor/MediaEditorTextTab.vue';
 const props = defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
+  stickerManager: {type: Object, required: true},
   tab: {type: String, required: true}
 });
 const state = shallowRef(props.controller.getState());
@@ -25,5 +26,11 @@ MediaEditorAdjustmentsTab(v-if="tab === 'adjustments'" :controller="controller" 
 MediaEditorCropTab(v-else-if="tab === 'crop'" :controller="controller" :labels="labels.crop" :state="state")
 MediaEditorTextTab(v-else-if="tab === 'text'" :controller="controller" :labels="labels.text" :state="state")
 MediaEditorBrushTab(v-else-if="tab === 'brush'" :controller="controller" :labels="labels.brush" :state="state")
-MediaEditorStickersTab(v-else :controller="controller" :labels="labels.stickers" :state="state")
+MediaEditorStickersTab(
+  v-else
+  :controller="controller"
+  :labels="labels.stickers"
+  :manager="stickerManager"
+  :state="state"
+)
 </template>

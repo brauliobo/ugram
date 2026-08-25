@@ -22,8 +22,7 @@ import {
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
 import rootScope from '@lib/rootScope';
-import { render } from 'solid-js/web';
-import RenderProgressCircle from './mediaEditor/renderProgressCircle';
+import {mountMediaEditorProgress} from '@components/mediaEditor/renderProgress';
 import { snapToViewport } from './mediaEditor/utils';
 export {mediaEditorResultToAvatarPayload} from '@components/avatarPayload';
 // Shared tail of every "edited avatar → upload" flow: turn the editor result
@@ -304,7 +303,7 @@ function spawnAvatarProgressRing(anchor, creationProgress) {
             `width:${bcr.width}px;height:${bcr.height}px;transform:translate(-50%, -50%);` +
             'z-index:1001;pointer-events:none';
     getOverlayRoot().append(container);
-    const dispose = render(() => RenderProgressCircle({ creationProgress }), container);
+    const dispose = mountMediaEditorProgress(container, creationProgress);
     return () => {
         dispose();
         container.remove();

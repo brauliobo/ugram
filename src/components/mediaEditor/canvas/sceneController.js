@@ -543,6 +543,12 @@ export function createMediaEditorSceneController(options) {
       return true;
     },
     getTextStyle: getTextLayerStyle,
+    setStickerSource(id, source) {
+      if(!findLayer(id)) return false;
+      if(source) options.editorState.stickersLayersInfo[id] = {source};
+      else delete options.editorState.stickersLayersInfo[id];
+      return true;
+    },
     bindSticker(id, element) {
       stickerCleanups.get(id)?.();
       const layer = findLayer(id);

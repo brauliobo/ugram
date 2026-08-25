@@ -39,14 +39,18 @@ export function createMediaEditorPlaybackController(options = {}) {
   let timelineCanvas;
   let unpin = () => {};
   let ownedSource;
+  const initialCropStart = clamp(options.cropStart || 0, 0, 1);
+  const initialCropEnd = clamp(options.cropEnd ?? 1, initialCropStart, 1);
   let state = {
-    cropEnd: 1,
-    cropStart: 0,
-    currentTime: 0,
+    cropEnd: initialCropEnd,
+    cropStart: initialCropStart,
+    currentTime: clamp(options.currentTime || initialCropStart, initialCropStart, initialCropEnd),
     dragging: undefined,
     duration: Math.max(0, options.duration || 0),
     isPlaying: false,
-    muted: !!options.muted
+    isVideoAvatarMode: !!options.isVideoAvatarMode,
+    muted: !!options.muted,
+    thumbnailPosition: clamp(options.thumbnailPosition || initialCropStart, initialCropStart, initialCropEnd)
   };
 
   const snapshot = () => ({...state, cropLength: state.cropEnd - state.cropStart});
@@ -117,7 +121,12 @@ export function createMediaEditorPlaybackController(options = {}) {
       const onDurationChange = () => {
         state = {...state, duration: Math.max(0, video.duration || state.duration)};
         const [cropStart, cropEnd] = clampCrop(state.cropStart, state.cropEnd, 'end');
-        state = {...state, cropEnd, cropStart};
+        state = {
+          ...state,
+          cropEnd,
+          cropStart,
+          thumbnailPosition: clamp(state.thumbnailPosition, cropStart, cropEnd)
+        };
         notify();
       };
       const onSeeked = () => drawFrame();
@@ -190,8 +199,22 @@ export function createMediaEditorPlaybackController(options = {}) {
       if(disposed) return false;
       const next = clampCrop(cropStart, cropEnd, moving);
       const currentTime = clamp(state.currentTime, next[0], next[1]);
-      state = {...state, cropEnd: next[1], cropStart: next[0], currentTime};
+      state = {
+        ...state,
+        cropEnd: next[1],
+        cropStart: next[0],
+        currentTime,
+        thumbnailPosition: clamp(state.thumbnailPosition, next[0], next[1])
+      };
       if(video && Number.isFinite(video.duration)) video.currentTime = currentTime * video.duration;
+      notify();
+      return true;
+    },
+    setThumbnail(position) {
+      if(disposed) return false;
+      const thumbnailPosition = clamp(position, state.cropStart, state.cropEnd);
+      if(thumbnailPosition === state.thumbnailPosition) return false;
+      state = {...state, thumbnailPosition};
       notify();
       return true;
     },

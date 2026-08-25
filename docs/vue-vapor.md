@@ -53,3 +53,9 @@ events, slots, directives, refs, mount, and unmount behavior.
    boundary.
 3. Before expanding the architecture, run the Vapor architecture test,
    representative browser E2E, production build, and bundle integrity check.
+
+The production media editor is a reference pure-Vapor region: callers enter
+through `src/components/mediaEditor/index.js`, a neutral session owns editing
+and export lifecycles, and `src/vue/mediaEditor/MediaEditorRoot.vue` owns the
+complete Pug-rendered surface. Media-editor state and services must not acquire
+a Solid owner or bypass `mountVueRegion`.

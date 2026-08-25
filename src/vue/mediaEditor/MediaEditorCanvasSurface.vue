@@ -11,7 +11,8 @@ const props = defineProps({
   labels: {type: Object, required: true},
   playbackController: {type: Object, default: undefined},
   sceneController: {type: Object, required: true},
-  source: {type: [Blob, String], default: undefined}
+  source: {type: [Blob, String], default: undefined},
+  stickerManager: {type: Object, required: true}
 });
 const emit = defineEmits(['ready', 'timelineReady']);
 
@@ -91,7 +92,13 @@ onBeforeUnmount(() => {
     @pointerup.stop="sceneController.endBrush($event)"
     @pointercancel.stop="sceneController.endBrush($event)"
   )
-  MediaEditorSceneLayers(ref="scene" :controller="sceneController" :labels="labels" :state="sceneState")
+  MediaEditorSceneLayers(
+    ref="scene"
+    :controller="sceneController"
+    :labels="labels"
+    :state="sceneState"
+    :sticker-manager="stickerManager"
+  )
   MediaEditorCropScene(:controller="sceneController" :labels="labels" :state="sceneState")
   .media-editor__preview-brush-size(
     v-if="sceneState.previewBrushSize"

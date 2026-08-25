@@ -72,6 +72,7 @@ export function createMediaEditorController(options) {
     selectTab(key) {
       if(disposed || !mediaEditorTabsOrder.includes(key) || options.editorState.currentTab === key) return false;
       options.editorState.currentTab = key;
+      options.onTabChange?.(key);
       notify();
       return true;
     },

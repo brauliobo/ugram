@@ -62,7 +62,7 @@ import SelectedEffect from '@components/chat/selectedEffect';
 import PopupMakePaid from '@components/popups/makePaid';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import Icon from '@components/icon';
-import RenderProgressCircle from '@components/mediaEditor/renderProgressCircle';
+import {mountMediaEditorProgress} from '@components/mediaEditor/renderProgress';
 import { delay } from '@components/mediaEditor/utils';
 import { IS_MOBILE } from '@environment/userAgent';
 import { PAYMENT_REJECTED } from '@components/chat/paidMessagesInterceptor';
@@ -1003,7 +1003,7 @@ export default class PopupNewMedia extends PopupElement {
     }
     mountItemProgress(itemDiv, creationProgress, promise) {
         const div = document.createElement('div');
-        const dispose = render(() => RenderProgressCircle({ creationProgress }), div);
+        const dispose = mountMediaEditorProgress(div, creationProgress);
         itemDiv.append(div);
         promise.finally(() => {
             div.remove();
