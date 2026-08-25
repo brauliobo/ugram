@@ -20,7 +20,7 @@ describe('inputFieldMessage native Vue AI-button boundary', () => {
     expect(component).toContain('data-testid="input-field-message-ai-editor"');
     expect(component).toContain(':aria-label="getLabel()"');
     expect(component).not.toContain('solid-js');
-    expect(adapter).toContain("import {mountVue} from '@/vue'");
+    expect(adapter).toContain('import {mountVue} from \'@/vue\'');
     expect(controller).not.toMatch(/from ['"](?:solid-js|vue)/);
     expect(controller).not.toContain('import ');
     expect(controller).toContain('options.openComposerAiEditor({');
@@ -28,7 +28,7 @@ describe('inputFieldMessage native Vue AI-button boundary', () => {
   });
 
   it('preserves the shared input field and its exact AI apply contract', () => {
-    const input = read('src/components/inputFieldMessage.jsx');
+    const input = read('src/components/inputFieldMessage.js');
 
     for(const retained of [
       'InputFieldAnimated',
@@ -46,7 +46,7 @@ describe('inputFieldMessage native Vue AI-button boundary', () => {
       expect(input).toContain(retained);
     }
 
-    expect(input).toContain("import mountAiEditorButton from './chat/inputState/aiEditorButtonVue'");
+    expect(input).toContain('import mountAiEditorButton from \'./chat/inputState/aiEditorButtonVue\'');
     expect(input).toContain('wrapDraftText(text.text');
     expect(input).toContain('entities: text.entities');
     expect(input).toContain('wrappingForPeerId: props.chatInput.chat.peerId');
