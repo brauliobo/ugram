@@ -15,4 +15,18 @@ describe('payment popup controller boundary', () => {
     expect(controller).not.toContain('solid-js');
     expect(controller).not.toContain('PopupElement');
   });
+
+  it('keeps the compatibility wrapper and checkout surface provider-neutral', () => {
+    const wrapper = read('paymentLegacy.js');
+    const controller = read('paymentCheckoutController.js');
+    const surface = read('PaymentCheckoutPopup.vue');
+    expect(wrapper).toContain('PaymentCheckoutController');
+    expect(controller).toContain('PURE_VAPOR');
+    expect(surface).toContain('<script setup vapor>');
+    expect(surface).toContain('<template lang="pug">');
+    for(const source of [wrapper, controller, surface]) {
+      expect(source).not.toContain('PopupElement');
+      expect(source).not.toContain('solid-js');
+    }
+  });
 });
