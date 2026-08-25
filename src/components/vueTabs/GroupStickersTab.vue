@@ -1,13 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {getIconContent} from '@components/icon';
@@ -75,96 +66,84 @@ const searchPlaceholder = computed(() => isEmoji ? 'GroupEmojiPack.LinkPlacehold
 const notFoundCaption = computed(() => isEmoji ? 'AddEmojiNotFound' : 'GroupStickers.NotFound');
 const displayedSet = computed(() => state.value.searching || state.value.searchFinished ? state.value.foundSet : state.value.currentSet);
 const requiredLevel = computed(() => { var _a; return (_a = state.value.appConfig.group_emoji_stickers_level_min) !== null && _a !== void 0 ? _a : 0; });
-function openSet(set) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(props.openSetAction) {
-            yield props.openSetAction(set, isEmoji);
-            return;
-        }
-        previewSet.value = set;
+async function openSet(set) {
+    if(props.openSetAction) {
+        await props.openSetAction(set, isEmoji);
+        return;
+    }
+    previewSet.value = set;
+}
+async function openStickersBot() {
+    if(props.openStickersBotAction) {
+        await props.openStickersBotAction();
+        return;
+    }
+    const {default: appImManager} = await import('@lib/appImManager');
+    if(disposed)
+        return;
+    appImManager.openUsername({userName: 'stickers'});
+}
+async function renderCreateInfo() {
+    const [{default: anchorCallback}, {default: I18n}] = await Promise.all([
+        import('@helpers/dom/anchorCallback'),
+        import('@lib/langPack')
+    ]);
+    if(disposed || !createInfoHost.value)
+        return;
+    const anchor = anchorCallback(() => void openStickersBot());
+    createInfoHost.value.replaceChildren(I18n.i18n(isEmoji ? 'GroupEmojiPack.CreateInfo' : 'GroupStickers.CreateInfo', [anchor]));
+}
+async function showLevelToast() {
+    if(props.showLevelToastAction) {
+        await props.showLevelToastAction(requiredLevel.value);
+        return;
+    }
+    const [{default: anchorCallback}, {hideToast, toastNew}, {default: openBoosts}] = await Promise.all([
+        import('@helpers/dom/anchorCallback'),
+        import('@components/toast'),
+        import('@components/openBoosts')
+    ]);
+    if(disposed)
+        return;
+    toastNew({
+        langPackKey: 'GroupEmojiPack.LevelMin',
+        langPackArguments: [
+            requiredLevel.value,
+            anchorCallback(() => {
+                hideToast();
+                openBoosts({
+                    peerId: props.payload.chatId.toPeerId(true),
+                    slider: props.tab.slider,
+                    reason: {
+                        titleLangKey: 'GroupEmojiPack.BoostTitle',
+                        descriptionLangKey: 'GroupEmojiPack.BoostDescription',
+                        descriptionArgs: [requiredLevel.value]
+                    }
+                });
+            })
+        ]
     });
 }
-function openStickersBot() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(props.openStickersBotAction) {
-            yield props.openStickersBotAction();
-            return;
-        }
-        const {default: appImManager} = yield import('@lib/appImManager');
-        if(disposed)
-            return;
-        appImManager.openUsername({userName: 'stickers'});
-    });
+async function showToast(langPackKey) {
+    if(props.showToastAction) {
+        await props.showToastAction(langPackKey);
+        return;
+    }
+    const {toastNew} = await import('@components/toast');
+    if(!disposed)
+        toastNew({langPackKey});
 }
-function renderCreateInfo() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const [{default: anchorCallback}, {default: I18n}] = yield Promise.all([
-            import('@helpers/dom/anchorCallback'),
-            import('@lib/langPack')
-        ]);
-        if(disposed || !createInfoHost.value)
-            return;
-        const anchor = anchorCallback(() => void openStickersBot());
-        createInfoHost.value.replaceChildren(I18n.i18n(isEmoji ? 'GroupEmojiPack.CreateInfo' : 'GroupStickers.CreateInfo', [anchor]));
-    });
-}
-function showLevelToast() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(props.showLevelToastAction) {
-            yield props.showLevelToastAction(requiredLevel.value);
-            return;
-        }
-        const [{default: anchorCallback}, {hideToast, toastNew}, {default: openBoosts}] = yield Promise.all([
-            import('@helpers/dom/anchorCallback'),
-            import('@components/toast'),
-            import('@components/openBoosts')
-        ]);
-        if(disposed)
-            return;
-        toastNew({
-            langPackKey: 'GroupEmojiPack.LevelMin',
-            langPackArguments: [
-                requiredLevel.value,
-                anchorCallback(() => {
-                    hideToast();
-                    openBoosts({
-                        peerId: props.payload.chatId.toPeerId(true),
-                        slider: props.tab.slider,
-                        reason: {
-                            titleLangKey: 'GroupEmojiPack.BoostTitle',
-                            descriptionLangKey: 'GroupEmojiPack.BoostDescription',
-                            descriptionArgs: [requiredLevel.value]
-                        }
-                    });
-                })
-            ]
-        });
-    });
-}
-function showToast(langPackKey) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(props.showToastAction) {
-            yield props.showToastAction(langPackKey);
-            return;
-        }
-        const {toastNew} = yield import('@components/toast');
-        if(!disposed)
-            toastNew({langPackKey});
-    });
-}
-function applySet(set) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const result = yield controller.applySet(set);
-        if(result === 'level-required') {
-            yield showLevelToast();
-        }
-        else if(result === 'failed') {
-            yield showToast('Error.AnError');
-        }
-        else if(result === 'applied') {
-            yield showToast(set ? (isEmoji ? 'GroupEmojiPack.Updated' : 'GroupStickers.Updated') : (isEmoji ? 'GroupEmojiPack.Removed' : 'GroupStickers.Removed'));
-        }
-    });
+async function applySet(set) {
+    const result = await controller.applySet(set);
+    if(result === 'level-required') {
+        await showLevelToast();
+    }
+    else if(result === 'failed') {
+        await showToast('Error.AnError');
+    }
+    else if(result === 'applied') {
+        await showToast(set ? (isEmoji ? 'GroupEmojiPack.Updated' : 'GroupStickers.Updated') : (isEmoji ? 'GroupEmojiPack.Removed' : 'GroupStickers.Removed'));
+    }
 }
 function onQuery(event) {
     controller.setQuery(event.currentTarget.value);

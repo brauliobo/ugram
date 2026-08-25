@@ -3,51 +3,70 @@ import clamp from '@helpers/number/clamp';
 import contextMenuController from '@helpers/contextMenuController';
 import {getOverlayRoot} from '@helpers/appWindow';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
-import {createRoot, For, onCleanup, onMount, Show} from 'solid-js';
-import {Portal} from 'solid-js/web';
-function EmojiTonePickerButton(props) {
-    let button;
-    const emojiElement = props.renderEmoji(props.emoji);
+function createEmojiTonePickerButton(options) {
+    const button = options.document.createElement('button');
+    const emojiElement = options.renderEmoji(options.emoji);
     emojiElement.classList.add('emoji-tone-picker-emoji');
-    onMount(() => {
-        const detachClickEvent = attachClickEvent(button, (event) => {
-            cancelEvent(event);
-            props.onSelect(props.tone);
-            contextMenuController.close();
-        });
-        onCleanup(detachClickEvent);
+    button.className = 'btn-icon emoji-tone-picker-button';
+    button.classList.toggle('active', options.selected);
+    button.type = 'button';
+    button.ariaLabel = options.emoji;
+    button.ariaPressed = String(options.selected);
+    button.append(emojiElement);
+    const detachClickEvent = attachClickEvent(button, (event) => {
+        cancelEvent(event);
+        options.onSelect(options.tone);
+        contextMenuController.close();
     });
-    return (<button ref={button} class="btn-icon emoji-tone-picker-button" classList={{active: props.selected}} type="button" aria-label={props.emoji} aria-pressed={props.selected}>
-      {emojiElement}
-    </button>);
+    return {button, detachClickEvent};
 }
-function EmojiTonePicker(props) {
-    return (<div ref={props.ref} class="markup-tooltip emoji-tone-picker z-depth-1 no-transition">
-      <div class="markup-tooltip-wrapper">
-        <div class="markup-tooltip-tools markup-tooltip-tools-regular">
-          <For each={props.variants}>
-            {(emoji, index) => (<>
-                <Show when={index() === 1}>
-                  <span class="markup-tooltip-delimiter"/>
-                </Show>
-                <EmojiTonePickerButton emoji={emoji} tone={index()} selected={index() === props.selectedTone} renderEmoji={props.renderEmoji} onSelect={props.onSelect}/>
-              </>)}
-          </For>
-        </div>
-      </div>
-    </div>);
+function createEmojiTonePicker(options) {
+    const container = options.document.createElement('div');
+    const wrapper = options.document.createElement('div');
+    const tools = options.document.createElement('div');
+    const detachClickEvents = [];
+    container.className = 'markup-tooltip emoji-tone-picker z-depth-1 no-transition';
+    wrapper.className = 'markup-tooltip-wrapper';
+    tools.className = 'markup-tooltip-tools markup-tooltip-tools-regular';
+    options.variants.forEach((emoji, tone) => {
+        if(tone === 1) {
+            const delimiter = options.document.createElement('span');
+            delimiter.className = 'markup-tooltip-delimiter';
+            tools.append(delimiter);
+        }
+        const {button, detachClickEvent} = createEmojiTonePickerButton({
+            emoji,
+            tone,
+            selected: tone === options.selectedTone,
+            document: options.document,
+            renderEmoji: options.renderEmoji,
+            onSelect: options.onSelect
+        });
+        detachClickEvents.push(detachClickEvent);
+        tools.append(button);
+    });
+    wrapper.append(tools);
+    container.append(wrapper);
+    return {
+        container,
+        dispose() {
+            detachClickEvents.forEach((detachClickEvent) => detachClickEvent());
+            container.remove();
+        }
+    };
 }
 export default function showEmojiTonePicker({event, variants, selectedTone, renderEmoji, onSelect}) {
     cancelEvent(event);
     const overlayRoot = getOverlayRoot();
     const doc = overlayRoot.ownerDocument;
-    let container;
-    const dispose = createRoot((dispose) => {
-        <Portal mount={overlayRoot}>
-      <EmojiTonePicker variants={variants} selectedTone={selectedTone} renderEmoji={renderEmoji} onSelect={onSelect} ref={(element) => container = element}/>
-    </Portal>;
-        return dispose;
+    const {container, dispose} = createEmojiTonePicker({
+        variants,
+        selectedTone,
+        document: doc,
+        renderEmoji,
+        onSelect
     });
+    overlayRoot.append(container);
     let cleanupTimeout;
     return {
         show: (target) => {

@@ -33,6 +33,7 @@ import {createAppSettingsContract} from '@lib/appSettingsContract';
 import {toastNew} from '@components/toast';
 import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
 import {AppAdminRecentActionsTab, AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
+export {AppGroupStickersTab} from '@components/vueTabs/groupStickersNavigation';
 import {
     AppUserPermissionsTab,
     openCommunityUserPermissionsTab,
@@ -983,31 +984,6 @@ export const AppChatMembersTab = scaffoldVueTabEventable({
             chatId,
             selectorManagers: this.managers
         };
-    }
-});
-export const AppGroupStickersTab = scaffoldVueTab({
-    title: ({ isEmoji }) => isEmoji ? 'GroupEmojiPack' : 'GroupStickers',
-    getComponentModule: () => import('../vueTabs/GroupStickersTab.vue'),
-    getComponentProps: function (payload) {
-        const tab = {
-            header: this.header,
-            close: () => this.close(),
-            setConfirmationGuard: (guard) => {
-                this.isConfirmationNeededOnClose = guard;
-            },
-            container: this.container,
-            title: this.title,
-            middleware: this.middlewareHelper.get(),
-            slider: this.slider,
-            managers: this.managers
-        };
-        const managers = {
-            appChatsManager: this.managers.appChatsManager,
-            appProfileManager: this.managers.appProfileManager,
-            appStickersManager: this.managers.appStickersManager,
-            getAppConfig: () => this.managers.apiManager.getAppConfig()
-        };
-        return { tab, payload, managers, eventSource: rootScope };
     }
 });
 export const AppChatAdministratorsTab = scaffoldVueTabEventable({

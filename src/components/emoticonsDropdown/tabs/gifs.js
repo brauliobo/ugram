@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import GifsMasonry from '@components/gifsMasonry';
 import { putPreloader } from '@components/putPreloader';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
@@ -41,7 +32,7 @@ export default class GifsTab extends EmoticonsTabC {
                 value = value.trim();
                 return !!value && !((_a = this.searchCache) === null || _a === void 0 ? void 0 : _a.has(value));
             },
-            processSearchResult: (_a) => __awaiter(this, [_a], void 0, function* ({ data, searching, grouping }) {
+            processSearchResult: async({ data, searching, grouping }) => {
                 if (!searching && !grouping) {
                     return;
                 }
@@ -90,7 +81,7 @@ export default class GifsTab extends EmoticonsTabC {
                     },
                     element: container
                 };
-            }),
+            },
             searchNoLoader: true,
             searchPlaceholder: 'SearchGIFs',
             searchType: 'gifs',

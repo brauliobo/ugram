@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import mediaSizes from '@helpers/mediaSizes';
 import animationIntersector from '@components/animationIntersector';
 import LazyLoadQueueRepeat from '@components/lazyLoadQueueRepeat';
@@ -31,10 +22,10 @@ export default class SuperStickerRenderer {
             });
         };
         this.rendererByElement = new WeakMap();
-        this.processVisible = (element) => __awaiter(this, void 0, void 0, function* () {
+        this.processVisible = async(element) => {
             var _a;
             const docId = element.dataset.docId;
-            const doc = yield this.managers.appDocsManager.getDoc(docId);
+            const doc = await this.managers.appDocsManager.getDoc(docId);
             const size = mediaSizes.active.esgSticker.width;
             (_a = element.middlewareHelper) !== null && _a !== void 0 ? _a : (element.middlewareHelper = getMiddleware());
             element.middlewareHelper.clean();
@@ -53,11 +44,11 @@ export default class SuperStickerRenderer {
               console.error('processVisibleDiv timeout', div, doc);
             }, 1e3); */
             return promise;
-        });
-        this.processInvisible = (element) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.processInvisible = async(element) => {
             var _a;
             const docId = element.dataset.docId;
-            const doc = yield this.managers.appDocsManager.getDoc(docId);
+            const doc = await this.managers.appDocsManager.getDoc(docId);
             // the await above is a real worker round-trip - the cell may be back on
             // screen; demolishing it now would yank a live canvas (visible blink).
             // Bail and leave the old player alive - the visible flip that brought the
@@ -75,7 +66,7 @@ export default class SuperStickerRenderer {
             // preview img (replacePreviousMedia), so a mis-timed demolition can never
             // produce an empty/silhouette frame
             this.renderSticker(doc, element);
-        });
+        };
         (_a = options.withLock) !== null && _a !== void 0 ? _a : (options.withLock = true);
         safeAssign(this, options);
         this.lazyLoadQueue = new LazyLoadQueueRepeat(undefined, ({ target, visible }) => {

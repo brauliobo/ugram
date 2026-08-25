@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { EmoticonsDropdown } from '..';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -182,28 +173,28 @@ export default class EmojiTab extends EmoticonsTabC {
             managers: options.managers,
             noMenu: options.noPacks,
             additionalStickerViewerClass: options.additionalStickerViewerClass,
-            searchFetcher: options.noSearch ? undefined : (value) => __awaiter(instance, void 0, void 0, function* () {
+            searchFetcher: options.noSearch ? undefined : async(value) => {
                 if (!value)
                     return { emojis: [] };
                 if (options.searchFetcher) {
                     return options.searchFetcher(value);
                 }
-                return { emojis: yield instance.managers.appEmojiManager.prepareAndSearchEmojis({ q: value, limit: Infinity, minChars: 1, addCustom: true }) };
-            }),
-            groupFetcher: options.noSearchGroups ? undefined : options.groupFetcher ? options.groupFetcher : (group) => __awaiter(instance, void 0, void 0, function* () {
+                return { emojis: await instance.managers.appEmojiManager.prepareAndSearchEmojis({ q: value, limit: Infinity, minChars: 1, addCustom: true }) };
+            },
+            groupFetcher: options.noSearchGroups ? undefined : options.groupFetcher ? options.groupFetcher : async(group) => {
                 if ((group === null || group === void 0 ? void 0 : group._) !== 'emojiGroup')
                     return { emojis: [] };
                 if (options.groupFetcher) {
                     return options.groupFetcher(group);
                 }
-                const emojiList = yield instance.managers.appEmojiManager.searchCustomEmoji(group.emoticons.join(''));
+                const emojiList = await instance.managers.appEmojiManager.searchCustomEmoji(group.emoticons.join(''));
                 const emojis = [
                     ...emojiList.document_id.map((docId) => ({ docId, emoji: '' })),
                     ...group.emoticons.map((emoji) => ({ emoji }))
                 ];
                 return { emojis };
-            }),
-            processSearchResult: (_a) => __awaiter(instance, [_a], void 0, function* ({ data, searching, grouping }) {
+            },
+            processSearchResult: async({ data, searching, grouping }) => {
                 const { emojis, localStickerSet } = data || {};
                 if (!emojis || (!searching && !grouping)) {
                     return;
@@ -241,7 +232,7 @@ export default class EmojiTab extends EmoticonsTabC {
                     },
                     element: container
                 };
-            }),
+            },
             searchNoLoader: true,
             searchPlaceholder: 'SearchEmoji',
             searchType: 'emoji'

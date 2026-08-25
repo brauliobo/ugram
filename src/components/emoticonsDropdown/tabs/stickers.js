@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import lottieLoader from '@lib/lottie/lottieLoader';
 import { EmoticonsDropdown } from '..';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -36,20 +27,20 @@ class StickersTab extends EmoticonsTabC {
     constructor(managers) {
         super({
             managers,
-            searchFetcher: (value) => __awaiter(this, void 0, void 0, function* () {
+            searchFetcher: async(value) => {
                 if (!value)
                     return [];
                 return this.managers.appStickersManager.searchStickers(value);
-            }),
-            groupFetcher: (group) => __awaiter(this, void 0, void 0, function* () {
+            },
+            groupFetcher: async(group) => {
                 if (!group)
                     return [];
                 if (group._ === 'emojiGroupPremium') {
                     return this.managers.appStickersManager.getPremiumStickers();
                 }
                 return this.managers.appStickersManager.getStickersByEmoticon({ emoticon: group.emoticons, includeServerStickers: true });
-            }),
-            processSearchResult: (_a) => __awaiter(this, [_a], void 0, function* ({ data: stickers, searching, grouping }) {
+            },
+            processSearchResult: async({ data: stickers, searching, grouping }) => {
                 if (!stickers || (!searching && !grouping)) {
                     return;
                 }
@@ -62,7 +53,7 @@ class StickersTab extends EmoticonsTabC {
                 const category = this.createCategory({ styles: EmoticonsTabStyles.Stickers });
                 const promise = StickersTab.categoryAppendStickers(this, this.stickerRenderer, stickers.length, category, stickers);
                 container.append(category.elements.container);
-                yield promise;
+                await promise;
                 StickersTab._onCategoryVisibility(category, true);
                 return {
                     cleanup: () => {
@@ -71,7 +62,7 @@ class StickersTab extends EmoticonsTabC {
                     },
                     element: container
                 };
-            }),
+            },
             // searchNoLoader: true,
             searchPlaceholder: 'SearchStickers',
             searchType: 'stickers'
@@ -471,24 +462,22 @@ class StickersTab extends EmoticonsTabC {
             }
         });
     }
-    static renderStickerSet(tab, stickerRenderer, set, prepend) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const category = tab.createCategory({
-                stickerSet: set,
-                title: wrapEmojiText(set.title),
-                styles: EmoticonsTabStyles.Stickers
-            });
-            const { menuTabPadding } = category.elements;
-            const promise = tab.managers.appStickersManager.getStickerSet(getStickerSetInputById(set));
-            this.categoryAppendStickers(tab, stickerRenderer, set.count, category, promise.then((stickerSet) => stickerSet.documents));
-            if (prepend !== undefined) {
-                tab.positionCategory(category, prepend);
-            }
-            tab.renderStickerSetThumb({
-                set,
-                menuTabPadding,
-                middleware: category.middlewareHelper.get()
-            });
+    static async renderStickerSet(tab, stickerRenderer, set, prepend) {
+        const category = tab.createCategory({
+            stickerSet: set,
+            title: wrapEmojiText(set.title),
+            styles: EmoticonsTabStyles.Stickers
+        });
+        const { menuTabPadding } = category.elements;
+        const promise = tab.managers.appStickersManager.getStickerSet(getStickerSetInputById(set));
+        this.categoryAppendStickers(tab, stickerRenderer, set.count, category, promise.then((stickerSet) => stickerSet.documents));
+        if (prepend !== undefined) {
+            tab.positionCategory(category, prepend);
+        }
+        tab.renderStickerSetThumb({
+            set,
+            menuTabPadding,
+            middleware: category.middlewareHelper.get()
         });
     }
 }

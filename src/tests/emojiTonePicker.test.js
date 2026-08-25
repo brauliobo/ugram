@@ -16,7 +16,7 @@ describe('emoji tone picker', () => {
         document.body.replaceChildren();
         vi.clearAllMocks();
     });
-    test('renders with Solid, selects a tone and disposes its portal', () => {
+    test('renders natively, selects a tone and disposes its overlay', () => {
         const target = document.createElement('button');
         document.body.append(target);
         const variants = getEmojiSkinToneVariants('👍').variants;

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
@@ -69,11 +60,11 @@ export class EmoticonsDropdown extends DropdownHover {
         this.vueMount = vueMount;
         this.lazyLoadQueue = new LazyLoadQueue(1);
         this.tabsToRender = [];
-        this.checkRights = () => __awaiter(this, void 0, void 0, function* () {
+        this.checkRights = async() => {
             var _a;
             (_a = this.managers) !== null && _a !== void 0 ? _a : (this.managers = rootScope.managers);
             const { peerId, threadId } = this.chatInput.chat;
-            yield this.shellController.refreshRights((action) => {
+            await this.shellController.refreshRights((action) => {
                 return this.managers.appMessagesManager.canSendToPeer(peerId, threadId, action);
             }, {reconcile: false});
             if (this.init) {
@@ -82,8 +73,8 @@ export class EmoticonsDropdown extends DropdownHover {
             this.shellController.reconcileRights();
             const emojiTab = this.getTab(EmojiTab);
             emojiTab === null || emojiTab === void 0 ? void 0 : emojiTab.toggleCustomCategory();
-        });
-        this.onMediaClick = (e_1, ...args_1) => __awaiter(this, [e_1, ...args_1], void 0, function* (e, clearDraft = false, silent, ignoreNoPremium) {
+        };
+        this.onMediaClick = async(e, clearDraft = false, silent, ignoreNoPremium) => {
             const target = findUpTag(e.target, 'DIV');
             if (!target)
                 return false;
@@ -91,7 +82,7 @@ export class EmoticonsDropdown extends DropdownHover {
             if (!docId)
                 return false;
             return this.sendDocId({ document: docId, clearDraft, silent, target, ignoreNoPremium });
-        });
+        };
         safeAssign(this, options);
         this.textColor = () => this.shellController.getTextColor();
         this.listenerSetter = new ListenerSetter();
@@ -128,7 +119,7 @@ export class EmoticonsDropdown extends DropdownHover {
             },
             onDelete: (event) => this.deleteBackward(event),
             onDenied: (action) => toastNew({langPackKey: POSTING_NOT_ALLOWED_MAP[action]}),
-            onOpen: () => __awaiter(this, void 0, void 0, function* () {
+            onOpen: async() => {
                 var _a;
                 if (IS_TOUCH_SUPPORTED) {
                     blurActiveElement();
@@ -151,7 +142,7 @@ export class EmoticonsDropdown extends DropdownHover {
                 animationIntersector.lockIntersectionGroup(this.animationGroup);
                 const tab = this.tab;
                 (_a = tab.onOpen) === null || _a === void 0 ? void 0 : _a.call(tab);
-            }),
+            },
             onOpenAfterLayout: () => {
                 if (options.getOpenPosition) {
                     this.element.style.setProperty('--width', this.element.offsetWidth + 'px');
@@ -353,23 +344,21 @@ export class EmoticonsDropdown extends DropdownHover {
     scrollTo(tab, element) {
         tab.scrollable.scrollIntoViewNew(Object.assign({ element: element, axis: 'y', position: 'start', getElementPosition: tab.scrollable.container === element ? () => -element.scrollTop : undefined }, scrollOptions));
     }
-    sendDocId(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (yield this.chatInput.sendMessageWithDocument(options)) {
-                /* dropdown.classList.remove('active');
-                toggleEl.classList.remove('active'); */
-                if (emoticonsDropdown.container) {
-                    emoticonsDropdown.forceClose = true;
-                    // emoticonsDropdown.container.classList.add('disable-hover');
-                    emoticonsDropdown.toggle(false);
-                }
-                return true;
+    async sendDocId(options) {
+        if (await this.chatInput.sendMessageWithDocument(options)) {
+            /* dropdown.classList.remove('active');
+            toggleEl.classList.remove('active'); */
+            if (emoticonsDropdown.container) {
+                emoticonsDropdown.forceClose = true;
+                // emoticonsDropdown.container.classList.add('disable-hover');
+                emoticonsDropdown.toggle(false);
             }
-            else {
-                console.warn('got no doc by id:', document);
-                return false;
-            }
-        });
+            return true;
+        }
+        else {
+            console.warn('got no doc by id:', document);
+            return false;
+        }
     }
     addLazyLoadQueueRepeat(lazyLoadQueue, processInvisibleDiv, middleware) {
         const listenerSetter = new ListenerSetter();

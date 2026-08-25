@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
 const SEARCH_DEBOUNCE = 300;
 export function extractStickerSetShortName(value) {
@@ -50,20 +41,20 @@ export function createGroupStickersController(options) {
         (_a = options.onError) === null || _a === void 0 ? void 0 : _a.call(options, error);
         emit();
     };
-    const updateCurrentSet = () => __awaiter(this, void 0, void 0, function* () {
-        const chatFull = yield options.managers.appProfileManager.getChatFull(options.payload.chatId);
+    const updateCurrentSet = async() => {
+        const chatFull = await options.managers.appProfileManager.getChatFull(options.payload.chatId);
         if (disposed)
             return;
         snapshot = Object.assign(Object.assign({}, snapshot), { currentSet: getGroupStickerSet(chatFull, isEmoji) });
         emit();
-    });
-    const updateChat = () => __awaiter(this, void 0, void 0, function* () {
-        const chat = yield options.managers.appChatsManager.getChat(options.payload.chatId);
+    };
+    const updateChat = async() => {
+        const chat = await options.managers.appChatsManager.getChat(options.payload.chatId);
         if (disposed)
             return;
         snapshot = Object.assign(Object.assign({}, snapshot), { chat });
         emit();
-    });
+    };
     const onChatFullUpdate = (chatId) => {
         if (!loaded || chatId !== options.payload.chatId)
             return;
@@ -76,14 +67,14 @@ export function createGroupStickersController(options) {
     };
     eventSource === null || eventSource === void 0 ? void 0 : eventSource.addEventListener('chat_full_update', onChatFullUpdate);
     eventSource === null || eventSource === void 0 ? void 0 : eventSource.addEventListener('chat_update', onChatUpdate);
-    const load = () => __awaiter(this, void 0, void 0, function* () {
+    const load = async() => {
         var _a;
         if (disposed)
             return false;
         snapshot = Object.assign(Object.assign({}, snapshot), { status: 'loading', isLoading: true, error: undefined });
         emit();
         try {
-            const [chatFull, chat, appConfig, allStickers] = yield Promise.all([
+            const [chatFull, chat, appConfig, allStickers] = await Promise.all([
                 options.managers.appProfileManager.getChatFull(options.payload.chatId),
                 options.managers.appChatsManager.getChat(options.payload.chatId),
                 options.managers.getAppConfig(),
@@ -102,7 +93,7 @@ export function createGroupStickersController(options) {
             reportError(error);
             return false;
         }
-    });
+    };
     const setQuery = (value) => {
         if (disposed)
             return;
@@ -119,10 +110,10 @@ export function createGroupStickersController(options) {
         const requestId = searchRequestId;
         snapshot = Object.assign(Object.assign({}, snapshot), { searching: true });
         emit();
-        searchTimer = setTimeout(() => __awaiter(this, void 0, void 0, function* () {
+        searchTimer = setTimeout(async() => {
             var _a, _b;
             try {
-                const stickerSet = yield options.managers.appStickersManager.getStickerSet(shortName);
+                const stickerSet = await options.managers.appStickersManager.getStickerSet(shortName);
                 if (disposed || requestId !== searchRequestId)
                     return;
                 const set = stickerSet === null || stickerSet === void 0 ? void 0 : stickerSet.set;
@@ -136,9 +127,9 @@ export function createGroupStickersController(options) {
                 (_b = options.onError) === null || _b === void 0 ? void 0 : _b.call(options, error);
                 emit();
             }
-        }), SEARCH_DEBOUNCE);
+        }, SEARCH_DEBOUNCE);
     };
-    const applySet = (set) => __awaiter(this, void 0, void 0, function* () {
+    const applySet = async(set) => {
         var _a, _b;
         if (disposed)
             return 'disposed';
@@ -147,7 +138,7 @@ export function createGroupStickersController(options) {
         if (set && isEmoji && chatLevel < requiredLevel)
             return 'level-required';
         try {
-            yield options.managers.appChatsManager.setGroupStickerSet(options.payload.chatId, set, isEmoji);
+            await options.managers.appChatsManager.setGroupStickerSet(options.payload.chatId, set, isEmoji);
             if (disposed)
                 return 'disposed';
             const nextQuery = (set === null || set === void 0 ? void 0 : set.short_name) || '';
@@ -161,7 +152,7 @@ export function createGroupStickersController(options) {
             (_b = options.onError) === null || _b === void 0 ? void 0 : _b.call(options, error);
             return 'failed';
         }
-    });
+    };
     return {
         getSnapshot: () => snapshot,
         subscribe(listener) {

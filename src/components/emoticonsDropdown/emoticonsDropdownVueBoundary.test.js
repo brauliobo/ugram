@@ -12,12 +12,19 @@ const renderedStackRoots = [
   'src/components/emoticonsDropdown/tabs/stickers.js'
 ];
 const renderedStackLeaves = new Set([
-  '@components/emoticonsDropdown/emojiTonePicker',
-  '@components/emoticonsDropdown/tabs/SuperStickerRenderer',
   '@components/gifsMasonry',
   '@components/stickerViewer',
   '@components/wrappers/sticker',
   '@lib/customEmoji/renderer'
+]);
+const ownedVueModules = new Set([
+  'GroupStickersTab.vue',
+  'StickerMedia.vue',
+  'StickerSetPreview.vue',
+  'groupStickersModel.js',
+  'groupStickersNavigation.js',
+  'stickerMediaController.js',
+  'stickerSetPreviewController.js'
 ]);
 
 function resolveOwnedImport(specifier, importer) {
@@ -25,6 +32,13 @@ function resolveOwnedImport(specifier, importer) {
   let path;
   if(specifier.startsWith('@components/emoticonsDropdown/')) {
     path = resolve(root, 'src/components/emoticonsDropdown', specifier.slice('@components/emoticonsDropdown/'.length));
+  } else if(specifier.startsWith('@components/vueTabs/')) {
+    const relativePath = specifier.slice('@components/vueTabs/'.length);
+    const ownedPath = [...ownedVueModules].find((candidate) =>
+      relativePath === candidate || relativePath + '.js' === candidate
+    );
+    if(!ownedPath) return;
+    path = resolve(root, 'src/components/vueTabs', ownedPath);
   } else if(specifier === '.') {
     path = resolve(dirname(importer), 'index');
   } else if(specifier.startsWith('.')) {
@@ -33,7 +47,7 @@ function resolveOwnedImport(specifier, importer) {
     return;
   }
   if(existsSync(path) && statSync(path).isFile()) return path;
-  return ['.js', '.vue', '/index.js'].map((extension) => path + extension).find(existsSync);
+  return ['.js', '.jsx', '.vue', '/index.js'].map((extension) => path + extension).find(existsSync);
 }
 
 function collectRenderedStack() {
@@ -115,16 +129,24 @@ describe('emoticons dropdown Vue boundary', () => {
       'src/components/emoticonsDropdown/category.js',
       'src/components/emoticonsDropdown/emoticonsSearchController.js',
       'src/components/emoticonsDropdown/groupSet.js',
-      'src/components/emoticonsDropdown/groupSetSection.js'
+      'src/components/emoticonsDropdown/groupSetSection.js',
+      'src/components/emoticonsDropdown/emojiTonePicker.jsx',
+      'src/components/emoticonsDropdown/tabs/SuperStickerRenderer.js',
+      'src/components/vueTabs/GroupStickersTab.vue',
+      'src/components/vueTabs/groupStickersModel.js',
+      'src/components/vueTabs/groupStickersNavigation.js'
     ]));
-    expect(sources).not.toMatch(/(?:from|import\()\s*['"]solid-js(?:\/web)?['"]|@helpers\/solid\//);
-    expect(sources).not.toMatch(/\b(?:createSignal|createEffect|createResource|onCleanup|Portal)\b/);
+    expect(sources).not.toMatch(/solidJs|solid-js|@helpers\/solid\//);
+    expect(sources).not.toMatch(/\b(?:createSignal|createEffect|createMemo|createResource|createRoot|onCleanup|getOwner|runWithOwner|Portal)\b/);
+    expect(sources).not.toMatch(/__awaiter|function\s*\*|\byield\b/);
+    expect(read('./groupSetSection.js')).toContain("import('@components/vueTabs/groupStickersNavigation')");
+    expect(read('./groupSetSection.js')).toContain('export async function openGroupSetTab');
+    expect(read('./groupSetSection.js')).toContain('await Promise.all([');
+    expect(read('./groupSetSection.js')).not.toMatch(/AppGroupStickersTab|__awaiter/);
   });
 
-  it('treats shared media and overlay engines as boundary leaves', () => {
+  it('treats shared downstream media engines as boundary leaves', () => {
     const paths = [...collectRenderedStack()];
-    expect(paths).not.toContain(resolve(root, 'src/components/emoticonsDropdown/tabs/SuperStickerRenderer.js'));
-    expect(paths).not.toContain(resolve(root, 'src/components/emoticonsDropdown/emojiTonePicker.jsx'));
     expect([...renderedStackLeaves]).toEqual(expect.arrayContaining([
       '@components/gifsMasonry',
       '@components/stickerViewer',
