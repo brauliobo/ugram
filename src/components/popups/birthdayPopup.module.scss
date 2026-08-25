@@ -1,0 +1,110 @@
+.popup {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+.header {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.header button {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.illustration {
+  display: grid;
+  place-items: center;
+  min-height: 7.5rem;
+  font-size: 5rem;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.datePicker {
+  display: grid;
+  grid-template-columns: .8fr 1.4fr 1fr;
+  gap: .75rem;
+}
+
+.field {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+}
+
+.field span {
+  color: var(--secondary-text-color);
+  font-size: .875rem;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 3rem;
+  padding: .75rem;
+  border: 1px solid var(--border-color, rgba(127, 127, 127, .35));
+  border-radius: .75rem;
+  background: var(--secondary-bg-color);
+  color: var(--text-color);
+  font: inherit;
+}
+
+.privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  margin: 0;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+
+.privacyLink {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  cursor: pointer;
+  font: inherit;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: .75rem;
+}
+
+.footer button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+}
+
+@media (max-width: 32rem) {
+  .datePicker {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .field:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer {
+    flex-wrap: wrap;
+  }
+}
