@@ -9,6 +9,7 @@ import MessageEntityText from './MessageEntityText.vue';
 import styles from '@components/chat/bubbles/checklist.module.scss';
 
 const props = defineProps({
+  avatarControllerFactory: {type: Function, default: undefined},
   completion: {type: Object, default: undefined},
   group: Boolean,
   item: {type: Object, required: true},
@@ -30,6 +31,7 @@ div(
   :data-checklist-item-id="item.id"
   role="button"
   tabindex="0"
+  :aria-pressed="!!completion"
   @click="activate"
   @keydown.enter="activate"
   @keydown.space="activate"
@@ -45,7 +47,12 @@ div(
         .checkbox-box-background
         svg.checkbox-box-check(viewBox="0 0 24 24")
           use(href="#check" x="-1")
-    SessionAvatar(:peer-id="completedById" :size="22" :middleware="middleware")
+    SessionAvatar(
+      :controller-factory="avatarControllerFactory"
+      :peer-id="completedById"
+      :size="22"
+      :middleware="middleware"
+    )
   div(:class="styles.itemTitle")
     MessageEntityText(:class="styles.itemTitleText" :value="item.title")
     SessionPeerTitle(

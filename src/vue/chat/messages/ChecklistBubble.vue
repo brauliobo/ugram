@@ -9,6 +9,7 @@ import {createChecklistController} from '@components/chat/bubbles/checklistContr
 
 const props = defineProps({
   actions: {type: Object, required: true},
+  avatarControllerFactory: {type: Function, default: undefined},
   messageController: {type: Object, required: true},
   middleware: {type: Function, required: true},
   out: Boolean,
@@ -42,7 +43,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.wrap")
+div(:class="styles.wrap" data-testid="checklist-bubble")
   ConfettiCanvas(ref="confetti" :class="styles.confetti")
   div(:class="styles.title")
     MessageEntityText(:value="snapshot.checklist.todo.title")
@@ -52,11 +53,12 @@ div(:class="styles.wrap")
       v-for="item in snapshot.checklist.todo.list"
       :key="item.id"
       :completion="snapshot.completionsById[item.id]"
+      :avatar-controller-factory="avatarControllerFactory"
       :group="snapshot.isGroupChecklist"
       :item="item"
       :middleware="middleware"
       :readonly="snapshot.isReadonly"
       @toggle="controller.toggleTask"
     )
-  div(:class="styles.completed") {{ t('ChecklistCompleted', [String(snapshot.checklist.completions?.length || 0), String(snapshot.checklist.todo.list.length)]) }}
+  div(:class="styles.completed" data-testid="checklist-completed") {{ t('ChecklistCompleted', [String(snapshot.checklist.completions?.length || 0), String(snapshot.checklist.todo.list.length)]) }}
 </template>
