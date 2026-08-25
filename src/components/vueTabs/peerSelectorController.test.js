@@ -1,0 +1,109 @@
+import '@helpers/peerIdPolyfill';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
+
+function managers(overrides = {}) {
+  return {
+    appPeersManager: {
+      isAnyGroup: vi.fn().mockResolvedValue(true),
+      isUser: vi.fn().mockResolvedValue(true)
+    },
+    appProfileManager: {
+      getParticipants: vi.fn().mockResolvedValue({count: 0, participants: []})
+    },
+    appUsersManager: {
+      getContactsPeerIds: vi.fn().mockResolvedValue([]),
+      searchContacts: vi.fn().mockResolvedValue({my_results: [], results: []})
+    },
+    dialogsStorage: {
+      getDialogs: vi.fn().mockResolvedValue({dialogs: [], isEnd: true})
+    },
+    ...overrides
+  };
+}
+
+describe('peer selector controller', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('paginates contacts deterministically and enforces peer-only limits', async() => {
+    const peerIds = Array.from({length: 55}, (_, index) => index + 1);
+    const source = managers();
+    source.appUsersManager.getContactsPeerIds.mockResolvedValue(peerIds);
+    const onLimitReached = vi.fn();
+    const controller = createPeerSelectorController({
+      initialSelected: ['contacts'],
+      limit: 1,
+      managers: source,
+      onLimitReached,
+      peerTypes: ['contacts']
+    });
+    await controller.loadMore();
+    expect(controller.getSnapshot().rows).toHaveLength(50);
+    expect(controller.getSnapshot().isEnd).toBe(false);
+    await controller.loadMore();
+    expect(controller.getSnapshot().rows).toHaveLength(55);
+    expect(controller.toggle(1)).toBe(true);
+    expect(controller.toggle(2)).toBe(false);
+    expect(onLimitReached).toHaveBeenCalledOnce();
+  });
+
+  it('debounces search for 200ms and ignores stale results', async() => {
+    vi.useFakeTimers();
+    let resolveOld;
+    const source = managers();
+    source.appUsersManager.getContactsPeerIds.mockImplementation((query) => {
+      if(query === 'old') return new Promise((resolve) => resolveOld = resolve);
+      return Promise.resolve([2]);
+    });
+    const controller = createPeerSelectorController({managers: source, peerTypes: ['contacts']});
+    controller.setQuery('old');
+    await vi.advanceTimersByTimeAsync(200);
+    controller.setQuery('new');
+    await vi.advanceTimersByTimeAsync(200);
+    resolveOld([1]);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(controller.getSnapshot().query).toBe('new');
+    expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([2]);
+  });
+
+  it('keeps contacts without dialogs when dialog fallback suppresses global search results', async() => {
+    const source = managers();
+    source.appUsersManager.getContactsPeerIds.mockResolvedValue([1]);
+    source.appUsersManager.searchContacts.mockResolvedValue({my_results: [2], results: [3]});
+    const controller = createPeerSelectorController({
+      contactsDialogFallback: true,
+      managers: source,
+      peerTypes: ['contacts']
+    });
+    controller.setQuery('contact');
+    await controller.refresh();
+    expect(source.appUsersManager.getContactsPeerIds).toHaveBeenCalledWith('contact');
+    expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([1, 2]);
+  });
+
+  it('loads dialog and participant pages through owning managers', async() => {
+    const source = managers();
+    source.dialogsStorage.getDialogs
+      .mockResolvedValueOnce({dialogs: [{index: 10, peerId: -4}], isEnd: true})
+      .mockResolvedValueOnce({dialogs: [{index: 9, peerId: -5}], isEnd: true});
+    source.appProfileManager.getParticipants.mockResolvedValue({
+      count: 1,
+      participants: [{_: 'channelParticipantAdmin', user_id: 7}]
+    });
+    const dialogs = createPeerSelectorController({managers: source, peerTypes: ['dialogs']});
+    await dialogs.loadMore();
+    expect(dialogs.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([-4]);
+    await dialogs.loadMore();
+    expect(dialogs.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([-4, -5]);
+    expect(source.dialogsStorage.getDialogs).toHaveBeenLastCalledWith(expect.objectContaining({filterId: 1}));
+    const participants = createPeerSelectorController({
+      channelPeerId: (-42).toPeerId(),
+      managers: source,
+      peerTypes: ['channelParticipants']
+    });
+    await participants.loadMore();
+    expect(participants.getSnapshot().rows[0]).toMatchObject({peerId: 7});
+    expect(source.appProfileManager.getParticipants).toHaveBeenCalledWith(expect.objectContaining({limit: 50, offset: 0}));
+  });
+});

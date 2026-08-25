@@ -1,0 +1,230 @@
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import rootScope from '@lib/rootScope';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import PeerSelectorRow from '@components/vueTabs/PeerSelectorRow.vue';
+import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
+
+const props = defineProps({
+  actions: {type: Function, required: false},
+  checkboxSide: {type: String, default: 'left'},
+  controllerFactory: {type: Function, required: false},
+  emptyKey: {type: String, default: 'NoContacts'},
+  extraItems: {type: Array, default: () => []},
+  extraSectionKey: {type: String, required: false},
+  middleware: {type: [Function, Object], required: true},
+  multiSelect: {type: Boolean, default: true},
+  options: {type: Object, required: true},
+  peersAdapter: {type: Object, required: false},
+  placeholder: {type: String, default: 'SearchPlaceholder'},
+  subtitle: {type: Function, required: false}
+});
+const emit = defineEmits(['action', 'activate', 'change', 'limit']);
+const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const languageVersion = ref(0);
+const scroller = ref();
+const createController = props.controllerFactory || createPeerSelectorController;
+const controller = createController({...props.options, onLimitReached: () => emit('limit')});
+const snapshot = ref(controller.getSnapshot());
+let unsubscribe;
+const rootListeners = [];
+
+const selected = computed(() => new Set(snapshot.value.selected));
+
+function t(key) {
+  languageVersion.value;
+  return i18n.t(key);
+}
+
+function onScroll() {
+  if(!scroller.value || snapshot.value.loading || snapshot.value.isEnd) return;
+  if(scroller.value.scrollTop + scroller.value.clientHeight >= scroller.value.scrollHeight - 120) void controller.loadMore();
+}
+
+function toggle(key) {
+  if(controller.toggle(key)) emit('change', controller.getSnapshot().selected);
+}
+
+function retry() {
+  void controller.loadMore();
+}
+
+defineExpose({controller, refresh: () => controller.refresh()});
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+onMounted(() => {
+  unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+  const eventSource = props.options.eventSource || rootScope;
+  for(const event of ['chat_participant', 'contacts_update', 'dialogs_multiupdate']) {
+    const listener = () => void controller.refresh();
+    eventSource.addEventListener(event, listener);
+    rootListeners.push([eventSource, event, listener]);
+  }
+  props.middleware.onClean(() => controller.destroy());
+  void controller.loadMore();
+});
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  rootListeners.forEach(([eventSource, event, listener]) => eventSource.removeEventListener(event, listener));
+  rootListeners.length = 0;
+  controller.destroy();
+  lifecycle.dispose();
+});
+</script>
+
+<template lang="pug">
+.peer-selector(data-testid="peer-selector")
+  label.peer-selector-search
+    span.tgico.tgico-search(aria-hidden="true")
+    input(
+      type="search"
+      :aria-label="t(placeholder)"
+      :placeholder="t(placeholder)"
+      :value="snapshot.query"
+      data-testid="peer-selector-search"
+      @input="controller.setQuery($event.currentTarget.value)"
+    )
+  .peer-selector-extras(v-if="extraItems.length")
+    h3.peer-selector-extras-title(v-if="extraSectionKey") {{ t(extraSectionKey) }}
+    button.peer-selector-extra(
+      v-for="item in extraItems"
+      :key="item.key"
+      type="button"
+      role="checkbox"
+      :aria-checked="selected.has(item.key)"
+      :data-testid="`peer-selector-extra-${item.key}`"
+      @click="toggle(item.key)"
+    )
+      span.peer-selector-extra-icon.tgico(:class="`tgico-${item.icon}`") {{ getIconContent(item.icon) }}
+      span.peer-selector-extra-copy
+        span {{ t(item.text) }}
+        small(v-if="item.statusLangKey") {{ t(item.statusLangKey) }}
+      span.peer-selector-extra-check(aria-hidden="true")
+        span.tgico.tgico-check(v-if="selected.has(item.key)") {{ getIconContent('check') }}
+  .peer-selector-scroll(ref="scroller" tabindex="0" @scroll.passive="onScroll")
+    PeerSelectorRow(
+      v-for="row in snapshot.rows"
+      :key="row.peerId"
+      :actions="actions?.(row) || []"
+      :checkbox-side="checkboxSide"
+      :middleware="middleware"
+      :managers="options.managers"
+      :multi-select="multiSelect"
+      :peers-adapter="peersAdapter"
+      :row="row"
+      :selected="selected.has(row.peerId)"
+      :subtitle="subtitle?.(row)"
+      @action="(key, selectedRow) => emit('action', key, selectedRow)"
+      @activate="emit('activate', row)"
+      @toggle="toggle"
+    )
+    .peer-selector-state(v-if="snapshot.loading" role="status" data-testid="peer-selector-loading") {{ t('Loading') }}
+    .peer-selector-state(v-else-if="snapshot.error" role="alert" data-testid="peer-selector-error")
+      span {{ t('Error') }}
+      button(type="button" @click="retry") {{ t('Retry') }}
+    .peer-selector-state(v-else-if="snapshot.isEnd && !snapshot.rows.length" data-testid="peer-selector-empty") {{ t(emptyKey) }}
+</template>
+
+<style scoped>
+.peer-selector {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.peer-selector-search {
+  align-items: center;
+  background: var(--input-background-color);
+  border-radius: 22px;
+  display: flex;
+  margin: 8px 16px;
+  padding-inline: 14px;
+}
+
+.peer-selector-search input {
+  background: transparent;
+  border: 0;
+  color: var(--primary-text-color);
+  min-width: 0;
+  outline: 0;
+  padding: 10px;
+  width: 100%;
+}
+
+.peer-selector-extras {
+  display: grid;
+}
+
+.peer-selector-extras-title {
+  color: var(--secondary-text-color);
+  font-size: 14px;
+  margin: 12px 20px 4px;
+}
+
+.peer-selector-extra {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--primary-text-color);
+  display: flex;
+  min-height: 52px;
+  padding-inline: 20px;
+  text-align: start;
+}
+
+.peer-selector-extra-icon {
+  color: var(--primary-color);
+  font-size: 24px;
+  margin-inline-end: 18px;
+}
+
+.peer-selector-extra-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.peer-selector-extra-copy small {
+  color: var(--secondary-text-color);
+}
+
+.peer-selector-extra-check {
+  border: 2px solid var(--secondary-text-color);
+  border-radius: 50%;
+  display: grid;
+  height: 22px;
+  margin-inline-start: auto;
+  place-items: center;
+  width: 22px;
+}
+
+.peer-selector-extra[aria-checked="true"] .peer-selector-extra-check {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+}
+
+.peer-selector-scroll {
+  flex: 1 1 auto;
+  min-height: 160px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.peer-selector-state {
+  color: var(--secondary-text-color);
+  padding: 28px 20px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .peer-selector-search {
+    margin-inline: 10px;
+  }
+
+  .peer-selector-scroll {
+    min-height: 120px;
+  }
+}
+</style>

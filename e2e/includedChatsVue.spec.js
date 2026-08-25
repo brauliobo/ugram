@@ -6,13 +6,12 @@ test('migrates included and excluded chat selection without secrets', async ({ p
         mountIncludedChatsE2E('included');
     }, '/src/vue/settings/includedChatsE2eHarness.js');
     await expect(page.getByTestId('included-chats-tab')).toHaveAttribute('data-ready', 'true');
-    await expect(page.getByTestId('included-peer-101')).toContainText('Included Alice');
-    await expect(page.getByTestId('included-peer--202')).toContainText('Included Work group');
+    await expect(page.getByTestId('peer-selector-row-101')).toContainText('Included Alice');
+    await expect(page.getByTestId('peer-selector-row--202')).toContainText('Included Work group');
+    await expect(page.getByTestId('peer-selector-row--202')).toHaveAttribute('aria-checked', 'false');
     await page.getByTestId('included-category-groups').click();
-    await page.getByTestId('included-peer--202').locator('input').evaluate((input) => {
-        input.checked = true;
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await page.getByTestId('peer-selector-row--202').click();
+    await expect(page.getByTestId('peer-selector-row--202')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('included-chats-confirm').click();
     await expect.poll(() => page.evaluate(() => {
         var _a, _b;
@@ -38,10 +37,7 @@ test('migrates included and excluded chat selection without secrets', async ({ p
     await expect(page.getByTestId('included-chats-tab')).toHaveAttribute('data-mode', 'excluded');
     await expect(page.getByTestId('included-chats-confirm')).toBeVisible();
     await page.getByTestId('included-category-exclude_read').click();
-    await page.getByTestId('included-peer-101').locator('input').evaluate((input) => {
-        input.checked = true;
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await page.getByTestId('peer-selector-row-101').click();
     await page.getByTestId('included-chats-confirm').click();
     await expect.poll(() => page.evaluate(() => {
         var _a, _b;

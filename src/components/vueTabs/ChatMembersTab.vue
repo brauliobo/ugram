@@ -1,185 +1,250 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
-import {attachClickEvent} from '@helpers/dom/clickEvent';
-import createParticipantContextMenu from '@helpers/dom/createParticipantContextMenu';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import rootScope from '@lib/rootScope';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import addChatUsers from '@components/addChatUsers';
-import ButtonCorner from '@components/buttonCorner';
-import CheckboxField from '@components/checkboxField';
-import Row from '@components/row';
-import SettingSection from '@components/settingSection';
-import {getMiddleware} from '@helpers/middleware';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import {createSelectorForParticipants} from '@components/sidebarRight/tabs/participantsSelector';
-import {createChatMembersController} from '@components/vueTabs/chatMembersModel';
+import PeerSelector from '@components/vueTabs/PeerSelector.vue';
+import {createChatMembersController, getChatMemberActions} from '@components/vueTabs/chatMembersModel';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    chatId: {type: [String, Number], required: true},
-    managers: {type: Object, required: false},
-    selectorManagers: {type: null, required: false},
-    selectorFactory: {type: Function, required: false},
-    contextMenuFactory: {type: Function, required: false},
-    openAddMembers: {type: Function, required: false},
-    handleChannelsTooMuch: {type: Function, required: false}
+  chatId: {type: [String, Number], required: true},
+  getAppConfig: {type: Function, required: false},
+  handleChannelsTooMuch: {type: Function, required: false},
+  managers: {type: Object, required: false},
+  navigation: {type: Object, required: false},
+  openAddMembers: {type: Function, required: false},
+  selectorControllerFactory: {type: Function, required: false},
+  selectorManagers: {type: Object, required: false},
+  tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
-const i18nAdapter = createI18nAdapter();
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
-const managers = props.managers || {
-    appChatsManager: managerAccess.get('appChatsManager'),
-    appProfileManager: managerAccess.get('appProfileManager'),
-    getAppConfig: () => import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig())
-};
-const selectorManagers = props.selectorManagers || props.tab.managers;
-const selectorFactory = props.selectorFactory || createSelectorForParticipants;
-const contextMenuFactory = props.contextMenuFactory || createParticipantContextMenu;
-const controller = createChatMembersController({
-    chatId: props.chatId,
-    managers
-});
-const selectorHost = ref();
+const i18n = createI18nAdapter();
+const selector = ref();
 const isReady = ref(false);
+const isLoading = ref(false);
+const loadError = ref(false);
 const canAddMembers = ref(false);
 const canHideMembers = ref(false);
+const canChangePermissions = ref(false);
+const canManageAdmins = ref(false);
 const participantsHidden = ref(false);
+const initialParticipantsHidden = ref(false);
 const isTogglingHidden = ref(false);
 const languageVersion = ref(0);
-let selector;
-let selectorMiddleware;
-let contextMenu;
-let addButton;
-let hideSection;
-let hideCheckbox;
-let initialParticipantsHidden = false;
+const titleKey = ref();
+const managers = props.managers || props.tab.managers;
+const selectorManagers = props.selectorManagers || props.tab.managers;
+const controller = createChatMembersController({
+  chatId: props.chatId,
+  managers: {
+    appChatsManager: managers.appChatsManager,
+    appProfileManager: managers.appProfileManager,
+    getAppConfig: props.getAppConfig || (() => import('@lib/apiManagerProxy').then(({default: proxy}) => proxy.getAppConfig()))
+  }
+});
+let chat;
+
 function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+  languageVersion.value;
+  return i18n.t(key);
 }
-function setTitle(key) {
-    props.tab.title.replaceChildren(document.createTextNode(t(key)));
+
+const selectorOptions = computed(() => ({
+  channelPeerId: props.chatId.toPeerId(true),
+  managers: selectorManagers,
+  participantFilterResult: (participant) => !!participant,
+  peerTypes: ['channelParticipants']
+}));
+
+function actions(row) {
+  return getChatMemberActions({
+    canChangePermissions: canChangePermissions.value,
+    canManageAdmins: canManageAdmins.value,
+    chat,
+    myId: rootScope.myId,
+    participant: row.participant,
+    peerId: row.peerId
+  });
 }
+
 function openAddMembers() {
-    const peerId = props.chatId.toPeerId(true);
-    if(props.openAddMembers) {
-        void props.openAddMembers(peerId, props.tab.slider);
-        return;
-    }
-    addChatUsers({peerId, slider: props.tab.slider});
+  const peerId = props.chatId.toPeerId(true);
+  if(props.openAddMembers) {
+    void props.openAddMembers(peerId, props.tab.slider);
+    return;
+  }
+  addChatUsers({peerId, slider: props.tab.slider});
 }
-function createAddButton() {
-    if(!canAddMembers.value)
-        return;
-    addButton = ButtonCorner({icon: 'addmember_filled', className: 'is-visible'});
-    addButton.dataset.testid = 'chat-members-add';
-    attachClickEvent(addButton, openAddMembers, {listenerSetter: props.tab.listenerSetter});
-    props.tab.content.append(addButton);
+
+async function openPeer(peerId) {
+  if(props.navigation?.openPeer) return props.navigation.openPeer(peerId);
+  const {default: appImManager} = await import('@lib/appImManager');
+  return appImManager.setInnerPeer({peerId});
 }
-function onHideMembersChange(event) {
-    const checked = event.currentTarget.checked;
-    participantsHidden.value = checked;
-    if(checked === initialParticipantsHidden)
-        return;
-    isTogglingHidden.value = true;
-    hideCheckbox.input.disabled = true;
+
+async function openPermissions(row, isAdmin) {
+  if(props.navigation?.openPermissions) return props.navigation.openPermissions(props.chatId, row.participant, isAdmin);
+  const {openUserPermissionsTab} = await import('@components/solidJsTabs/tabs');
+  return openUserPermissionsTab(props.tab.slider, props.chatId, row.participant, isAdmin);
+}
+
+async function onAction(action, row) {
+  if(action === 'message') return openPeer(row.peerId);
+  if(action === 'promote') return openPermissions(row, true);
+  if(action === 'restrict') return openPermissions(row, false);
+  if(action === 'remove') {
+    await managers.appChatsManager.kickFromChat(props.chatId, row.peerId);
+    selector.value?.controller.removeRow(row.peerId);
+  }
+}
+
+async function onHideMembersChange(event) {
+  const checked = event.currentTarget.checked;
+  participantsHidden.value = checked;
+  if(checked === initialParticipantsHidden.value) return;
+  isTogglingHidden.value = true;
+  try {
     const limitHandler = props.handleChannelsTooMuch || handleChannelsTooMuch;
-    void limitHandler(() => controller.toggleParticipantsHidden(checked))
-        .catch((error) => {
-        console.error('toggleParticipantsHidden error', error);
-        participantsHidden.value = !checked;
-        hideCheckbox.setValueSilently(!checked);
-    })
-        .finally(() => {
-        isTogglingHidden.value = false;
-        hideCheckbox.input.disabled = false;
-    });
+    await limitHandler(() => controller.toggleParticipantsHidden(checked));
+    initialParticipantsHidden.value = checked;
+  } catch(error) {
+    console.error('toggleParticipantsHidden error', error);
+    participantsHidden.value = !checked;
+  } finally {
+    isTogglingHidden.value = false;
+  }
 }
-function createHideMembersSection() {
-    if(!canHideMembers.value || !selector)
-        return;
-    hideSection = new SettingSection({
-        noDelimiter: true,
-        caption: 'ChannelHideMembersInfo'
-    });
-    hideSection.container.dataset.testid = 'chat-members-hide-section';
-    hideCheckbox = new CheckboxField({
-        name: 'hide-members',
-        toggle: true,
-        checked: participantsHidden.value
-    });
-    hideCheckbox.input.dataset.testid = 'chat-members-hide-members';
-    const row = new Row({
-        titleLangKey: 'ChannelHideMembers',
-        icon: 'hide',
-        checkboxField: hideCheckbox
-    });
-    hideCheckbox.input.addEventListener('change', onHideMembersChange);
-    hideSection.content.append(row.container);
-    selector.scrollable.append(hideSection.container, selector.scrollable.container.lastElementChild);
+
+async function initialize() {
+  if(isLoading.value) return;
+  isLoading.value = true;
+  loadError.value = false;
+  try {
+    const state = await controller.load();
+    if(!state || lifecycle.disposed) return;
+    chat = state.chat;
+    canAddMembers.value = state.canAddMembers;
+    canHideMembers.value = state.canHideMembers;
+    canChangePermissions.value = state.canChangePermissions;
+    canManageAdmins.value = state.canManageAdmins;
+    participantsHidden.value = state.participantsHidden;
+    initialParticipantsHidden.value = state.participantsHidden;
+    titleKey.value = state.titleKey;
+    props.tab.title.replaceChildren(document.createTextNode(t(titleKey.value)));
+    isReady.value = true;
+  } catch(error) {
+    if(lifecycle.disposed) return;
+    console.error('chat members error', error);
+    loadError.value = true;
+  } finally {
+    if(!lifecycle.disposed) isLoading.value = false;
+  }
 }
-function initialize() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const state = yield controller.load();
-        if(!state || lifecycle.disposed)
-            return;
-        setTitle(state.titleKey);
-        canAddMembers.value = state.canAddMembers;
-        canHideMembers.value = state.canHideMembers;
-        participantsHidden.value = state.participantsHidden;
-        initialParticipantsHidden = state.participantsHidden;
-        isReady.value = true;
-        createAddButton();
-        yield nextTick();
-        if(lifecycle.disposed || !selectorHost.value || !selectorManagers)
-            return;
-        selectorMiddleware = getMiddleware();
-        const result = selectorFactory({
-            appendTo: selectorHost.value,
-            managers: selectorManagers,
-            middleware: selectorMiddleware.get(),
-            peerId: props.chatId.toPeerId(true),
-            channelParticipantsUpdateFilter: (participant) => !!participant
-        });
-        selector = result.selector;
-        createHideMembersSection();
-        contextMenu = contextMenuFactory({
-            chatId: props.chatId,
-            listenTo: selector.scrollable.container,
-            participants: selector.participants,
-            slider: props.tab.slider,
-            middleware: selectorMiddleware.get()
-        });
-        yield result.loadPromise;
-    });
-}
-i18nAdapter.subscribe(() => {
-    languageVersion.value++;
+
+i18n.subscribe(() => {
+  languageVersion.value++;
+  if(titleKey.value) props.tab.title.replaceChildren(document.createTextNode(t(titleKey.value)));
 }, lifecycle);
 onMounted(() => {
-    props.tab.container.classList.add('edit-peer-container', 'chat-members-container');
-    void initialize().catch((error) => console.error('chat members error', error));
+  props.tab.container.classList.add('edit-peer-container', 'chat-members-container');
+  void initialize();
 });
 onBeforeUnmount(() => {
-    contextMenu === null || contextMenu === void 0 ? void 0 : contextMenu.destroy();
-    selector === null || selector === void 0 ? void 0 : selector.destroy();
-    selectorMiddleware === null || selectorMiddleware === void 0 ? void 0 : selectorMiddleware.destroy();
-    controller.dispose();
-    addButton === null || addButton === void 0 ? void 0 : addButton.remove();
-    hideCheckbox === null || hideCheckbox === void 0 ? void 0 : hideCheckbox.input.removeEventListener('change', onHideMembersChange);
-    hideSection === null || hideSection === void 0 ? void 0 : hideSection.container.remove();
-    props.tab.container.classList.remove('edit-peer-container', 'chat-members-container');
-    lifecycle.dispose();
+  controller.dispose();
+  props.tab.container.classList.remove('edit-peer-container', 'chat-members-container');
+  lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.chat-members-tab(data-testid="chat-members-tab" :data-ready="isReady ? 'true' : 'false'")
-  .chat-members-selector-host(ref="selectorHost")
+.chat-members-tab(data-testid="chat-members-tab" :data-ready="isReady ? 'true' : 'false'")
+  .chat-members-state(v-if="isLoading" role="status" data-testid="chat-members-loading") {{ t('Loading') }}
+  .chat-members-state(v-else-if="loadError" role="alert" data-testid="chat-members-error")
+    span {{ t('Error') }}
+    button(type="button" data-testid="chat-members-retry" @click="initialize") {{ t('Retry') }}
+  PeerSelector(
+    v-else-if="isReady"
+    ref="selector"
+    :actions="actions"
+    :controller-factory="selectorControllerFactory"
+    :middleware="tab.middleware"
+    :multi-select="false"
+    :options="selectorOptions"
+    @action="onAction"
+    @activate="(row) => openPeer(row.peerId)"
+  )
+  section.chat-members-hide-section(v-if="canHideMembers" data-testid="chat-members-hide-section")
+    label.chat-members-hide-row
+      span.tgico.tgico-hide(aria-hidden="true")
+      span.chat-members-hide-copy
+        strong {{ t('ChannelHideMembers') }}
+        small {{ t('ChannelHideMembersInfo') }}
+      input(
+        v-model="participantsHidden"
+        type="checkbox"
+        role="switch"
+        data-testid="chat-members-hide-members"
+        :disabled="isTogglingHidden"
+        @change="onHideMembersChange"
+      )
+  button.chat-members-add.btn-circle.btn-corner.z-depth-1(
+    v-if="canAddMembers"
+    type="button"
+    data-testid="chat-members-add"
+    :aria-label="t('AddMembers')"
+    @click="openAddMembers"
+  )
+    span.tgico.tgico-addmember_filled {{ getIconContent('addmember_filled') }}
 </template>
+
+<style scoped>
+.chat-members-tab {
+  display: flex;
+  flex-direction: column;
+  min-height: min(72vh, 740px);
+}
+
+.chat-members-hide-section {
+  border-block-start: 1px solid var(--border-color);
+  padding: 14px 20px;
+}
+
+.chat-members-state {
+  color: var(--secondary-text-color);
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 32px 20px;
+}
+
+.chat-members-hide-row {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+}
+
+.chat-members-hide-copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+}
+
+.chat-members-hide-copy small {
+  color: var(--secondary-text-color);
+}
+
+.chat-members-add {
+  bottom: 16px;
+  inset-inline-end: 16px;
+  position: fixed;
+  z-index: 3;
+}
+
+@media (max-width: 600px) {
+  .chat-members-tab {
+    min-height: calc(100vh - 56px);
+  }
+}
+</style>

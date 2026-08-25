@@ -1,138 +1,111 @@
-<script setup>import {onBeforeUnmount, onMounted} from 'vue';
-import AppSelectPeers from '@components/appSelectPeers';
-import {setButtonLoader} from '@components/putPreloader';
-import ButtonCorner from '@components/buttonCorner';
-import Button from '@components/button';
-import SettingSection from '@components/settingSection';
-import {i18n} from '@lib/langPack';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import rootScope from '@lib/rootScope';
+import {getIconContent} from '@components/icon';
+import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {collectAddMembersSelection, getAddMembersInitialSelection} from '@components/vueTabs/addMembersModel';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    selectorFactory: {type: Function, required: false}
+  payload: {type: Object, required: true},
+  selectorControllerFactory: {type: Function, required: false},
+  tab: {type: Object, required: true}
 });
-let selector;
-let nextButton;
-let categoriesSection;
+const selected = ref(getAddMembersInitialSelection(props.payload));
+const submitting = ref(false);
+
+const isPrivacy = computed(() => props.payload.type === 'privacy');
+const selectorOptions = computed(() => ({
+  channelPeerId: props.payload.channelParticipantsPeerId,
+  contactsDialogFallback: isPrivacy.value && !props.payload.peerType,
+  customLoader: props.payload.peerLoader,
+  exceptSelf: props.payload.exceptSelf ?? (isPrivacy.value || !!props.payload.channelParticipantsPeerId || !!props.payload.peerLoader),
+  filterPeerTypeBy: props.payload.filterPeerTypeBy ?? (isPrivacy.value ? ['isAnyGroup', 'isUser'] : undefined),
+  initialSelected: selected.value,
+  limit: props.payload.limit,
+  managers: props.tab.managers,
+  participantFilterResult: props.payload.channelParticipantsUpdateFilter,
+  peerTypes: props.payload.peerType || [
+    props.payload.peerLoader ? 'custom' : props.payload.channelParticipantsPeerId ? 'channelParticipants' : isPrivacy.value ? 'dialogs' : 'contacts',
+    ...((isPrivacy.value && !props.payload.peerLoader && !props.payload.channelParticipantsPeerId) ? ['contacts'] : [])
+  ],
+  selfPeerId: rootScope.myId
+}));
+
 function attachToPromise(promise) {
-    const removeLoader = setButtonLoader(nextButton, 'arrow_next');
-    promise.then((result) => {
-        if(result === false) {
-            removeLoader();
-            return;
-        }
-        props.tab.close();
-    }, () => {
-        removeLoader();
-    });
+  submitting.value = true;
+  return Promise.resolve(promise).then((result) => {
+    if(result !== false) props.tab.close();
+    return result;
+  }, () => {
+    return false;
+  }).finally(() => {
+    submitting.value = false;
+  });
 }
+
+function onSelectionChange(values) {
+  selected.value = values;
+}
+
 function onNext() {
-    var _a, _b;
-    const {peerIds, extras} = collectAddMembersSelection(selector.getSelected());
-    const result = (_b = (_a = props.payload).takeOut) === null || _b === void 0 ? void 0 : _b.call(_a, peerIds, extras);
-    if(props.payload.skippable && !(result instanceof Promise)) {
-        props.tab.close();
-    }
-    else if(result instanceof Promise) {
-        attachToPromise(result);
-    }
-    else if(result === undefined) {
-        props.tab.close();
-    }
+  if(submitting.value) return;
+  const {peerIds, extras} = collectAddMembersSelection(selected.value);
+  const result = props.payload.takeOut?.(peerIds, extras);
+  if(result instanceof Promise) {
+    void attachToPromise(result);
+    return;
+  }
+  if(props.payload.skippable || result === undefined) props.tab.close();
 }
-function createCategories() {
-    const categories = props.payload.extraCategories;
-    if(!(categories === null || categories === void 0 ? void 0 : categories.length))
-        return;
-    const categoriesByKey = new Map(categories.map((category) => [category.key, category]));
-    categoriesSection = new SettingSection({
-        noDelimiter: true,
-        name: props.payload.extraCategoriesSectionLangKey
-    });
-    categoriesSection.container.classList.add('folder-categories');
-    const fragment = document.createDocumentFragment();
-    categories.forEach((category) => {
-        const button = Button('btn-primary btn-transparent folder-category-button', {
-            icon: category.icon,
-            text: category.text
-        });
-        button.dataset.peerId = category.key;
-        button.append(selector.checkbox());
-        fragment.append(button);
-    });
-    categoriesSection.content.append(fragment);
-    const add = selector.add.bind(selector);
-    selector.add = (options) => {
-        const category = typeof options.key === 'string' ? categoriesByKey.get(options.key) : undefined;
-        return add(Object.assign(Object.assign({}, options), {title: category ? i18n(category.text) : options.title, fallbackIcon: category ? category.icon : options.fallbackIcon}));
-    };
-    selector.scrollable.append(categoriesSection.container, selector.scrollable.container.lastElementChild);
-}
-function createSelector() {
-    var _a, _b;
-    const isPrivacy = props.payload.type === 'privacy';
-    const selectorFactory = props.selectorFactory || ((options) => new AppSelectPeers(options));
-    selector = selectorFactory({
-        appendTo: props.tab.content,
-        middleware: props.tab.middleware,
-        onChange: props.payload.skippable ? undefined : (length) => {
-            nextButton.classList.toggle('is-visible', !!length);
-        },
-        peerType: props.payload.peerType || [props.payload.peerLoader ?
-                'custom' :
-                (props.payload.channelParticipantsPeerId ?
-                    'channelParticipants' :
-                    (isPrivacy ? 'dialogs' : 'contacts'))],
-        peerId: props.payload.channelParticipantsPeerId,
-        getMoreCustom: props.payload.peerLoader,
-        placeholder: props.payload.placeholder,
-        exceptSelf: (_a = props.payload.exceptSelf) !== null && _a !== void 0 ? _a : (isPrivacy || !!props.payload.channelParticipantsPeerId || !!props.payload.peerLoader),
-        filterPeerTypeBy: (_b = props.payload.filterPeerTypeBy) !== null && _b !== void 0 ? _b : (isPrivacy ? ['isAnyGroup', 'isUser'] : undefined),
-        managers: props.tab.managers,
-        design: isPrivacy ? 'round' : 'square',
-        checkboxSide: isPrivacy ? 'right' : 'left'
-    });
-    if(props.payload.limit) {
-        const add = selector.add.bind(selector);
-        selector.add = (options) => {
-            var _a, _b;
-            const selectedPeersCount = [...selector.selected].filter((key) => typeof key !== 'string').length;
-            if(typeof options.key !== 'string' &&
-                !selector.selected.has(options.key) &&
-                selectedPeersCount >= props.payload.limit) {
-                (_b = (_a = props.payload).limitCallback) === null || _b === void 0 ? void 0 : _b.call(_a);
-                return false;
-            }
-            return add(options);
-        };
-    }
-    createCategories();
-    const initialSelection = getAddMembersInitialSelection(props.payload);
-    if(initialSelection.length)
-        selector.addInitial(initialSelection);
-}
+
 onMounted(() => {
-    var _a;
-    props.tab.container.classList.add('add-members-container');
-    nextButton = ButtonCorner({icon: 'arrow_next'});
-    nextButton.dataset.testid = 'add-members-next';
-    nextButton.addEventListener('click', onNext);
-    props.tab.content.append(nextButton);
-    (_a = props.tab.scrollable.container) === null || _a === void 0 ? void 0 : _a.remove();
-    props.payload.attachToPromise = attachToPromise;
-    createSelector();
-    nextButton.disabled = false;
-    nextButton.classList.toggle('is-visible', props.payload.skippable);
+  props.tab.container.classList.add('add-members-container');
+  props.payload.attachToPromise = attachToPromise;
 });
-onBeforeUnmount(() => {
-    selector === null || selector === void 0 ? void 0 : selector.destroy();
-    categoriesSection === null || categoriesSection === void 0 ? void 0 : categoriesSection.container.remove();
-    nextButton === null || nextButton === void 0 ? void 0 : nextButton.removeEventListener('click', onNext);
-    nextButton === null || nextButton === void 0 ? void 0 : nextButton.remove();
-    props.tab.container.classList.remove('add-members-container');
-});
+onBeforeUnmount(() => props.tab.container.classList.remove('add-members-container'));
 </script>
 
 <template lang="pug">
-div.add-members-tab(data-testid="add-members-tab")
+.add-members-tab(data-testid="add-members-tab")
+  PeerSelector(
+    :checkbox-side="isPrivacy ? 'right' : 'left'"
+    :controller-factory="selectorControllerFactory"
+    :extra-items="payload.extraCategories || []"
+    :extra-section-key="payload.extraCategoriesSectionLangKey"
+    :middleware="tab.middleware"
+    :options="selectorOptions"
+    :placeholder="payload.placeholder || 'SearchPlaceholder'"
+    @change="onSelectionChange"
+    @limit="payload.limitCallback?.()"
+  )
+  button.add-members-next.btn-circle.btn-corner.z-depth-1(
+    v-if="payload.skippable || selected.length"
+    type="button"
+    data-testid="add-members-next"
+    :aria-busy="submitting"
+    :disabled="submitting"
+    @click="onNext"
+  )
+    span.tgico.tgico-arrow_next {{ getIconContent('arrow_next') }}
 </template>
+
+<style scoped>
+.add-members-tab {
+  display: flex;
+  flex-direction: column;
+  min-height: min(70vh, 720px);
+}
+
+.add-members-next {
+  bottom: 16px;
+  inset-inline-end: 16px;
+  position: fixed;
+  z-index: 3;
+}
+
+@media (max-width: 600px) {
+  .add-members-tab {
+    min-height: calc(100vh - 56px);
+  }
+}
+</style>

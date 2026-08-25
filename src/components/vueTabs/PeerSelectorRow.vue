@@ -1,0 +1,180 @@
+<script setup>
+import {computed, onBeforeUnmount, ref} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import usePeers from '@/vue/composables/usePeers';
+import {getIconContent} from '@components/icon';
+import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
+import getUserStatusString from '@components/wrappers/getUserStatusString';
+import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
+
+const props = defineProps({
+  actions: {type: Array, default: () => []},
+  checkboxSide: {type: String, default: 'left'},
+  managers: {type: Object, required: false},
+  middleware: {type: [Function, Object], required: true},
+  multiSelect: {type: Boolean, default: true},
+  peersAdapter: {type: Object, required: false},
+  row: {type: Object, required: true},
+  selected: {type: Boolean, default: false},
+  subtitle: {type: String, required: false}
+});
+const emit = defineEmits(['action', 'activate', 'toggle']);
+const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const languageVersion = ref(0);
+const {peer} = usePeers({adapter: props.peersAdapter});
+const value = peer(() => props.row.peerId);
+const menuOpen = ref(false);
+
+const title = computed(() => {
+  const current = value.value;
+  if(!current) return String(props.row.peerId);
+  if(current._ === 'user') {
+    return [current.first_name, current.last_name].filter(Boolean).join(' ') || current.username || String(props.row.peerId);
+  }
+  return current.title || String(props.row.peerId);
+});
+const role = computed(() => {
+  languageVersion.value;
+  if(props.subtitle) return props.subtitle;
+  const participant = props.row.participant;
+  if(participant?._ === 'channelParticipantCreator' || participant?._ === 'chatParticipantCreator') return i18n.t('Creator');
+  if(participant?._ === 'channelParticipantAdmin' || participant?._ === 'chatParticipantAdmin') return participant.rank || i18n.t('Admin');
+  const current = value.value;
+  if(current?._ === 'user') return getUserStatusString(current).textContent;
+  if(current?._ === 'channel' || current?._ === 'chat' || current?._ === 'chatForbidden') {
+    if(current._ === 'chatForbidden') return i18n.t('YouWereKicked');
+    const count = current.participants_count || current.participants?.participants.length || 1;
+    return i18n.t(current.pFlags?.broadcast ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(count)]);
+  }
+  return '';
+});
+
+function t(key) {
+  languageVersion.value;
+  return i18n.t(key);
+}
+
+function activate() {
+  if(props.multiSelect) emit('toggle', props.row.peerId);
+  else emit('activate', props.row);
+}
+
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+onBeforeUnmount(() => lifecycle.dispose());
+</script>
+
+<template lang="pug">
+div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
+  button.peer-selector-row.row.row-with-padding.hover-effect(
+    type="button"
+    :role="multiSelect ? 'checkbox' : undefined"
+    :aria-checked="multiSelect ? selected : undefined"
+    :data-peer-id="row.peerId"
+    :data-testid="`peer-selector-row-${row.peerId}`"
+    @click.stop="activate"
+  )
+    span.peer-selector-check.peer-selector-check-left(v-if="multiSelect && checkboxSide === 'left'" aria-hidden="true")
+      span.tgico.tgico-check(v-if="selected") {{ getIconContent('check') }}
+    .row-media.row-media-abitbigger
+      SessionAvatar(:peer-id="row.peerId" :size="42" :middleware="middleware")
+    .row-row
+      .row-title {{ title }}
+      .row-subtitle(v-if="role") {{ role }}
+    span.peer-selector-check(v-if="multiSelect && checkboxSide === 'right'" aria-hidden="true")
+      span.tgico.tgico-check(v-if="selected") {{ getIconContent('check') }}
+  button.btn-icon.peer-selector-more(
+    v-if="actions.length"
+    type="button"
+    :aria-expanded="menuOpen"
+    :aria-label="t('More')"
+    @click="menuOpen = !menuOpen"
+  )
+    span.tgico.tgico-more
+  .peer-selector-actions(v-if="menuOpen" role="menu")
+    button.peer-selector-action(
+      v-for="action in actions"
+      :key="action.key"
+      type="button"
+      role="menuitem"
+      :class="{'is-danger': action.danger}"
+      @click="menuOpen = false; emit('action', action.key, row)"
+    ) {{ t(action.label) }}
+</template>
+
+<style scoped>
+.peer-selector-row-wrap {
+  position: relative;
+}
+
+.peer-selector-row {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--primary-text-color);
+  cursor: pointer;
+  display: flex;
+  min-height: 60px;
+  padding-inline-end: 52px;
+  text-align: start;
+  width: 100%;
+}
+
+.peer-selector-check {
+  align-items: center;
+  border: 2px solid var(--secondary-text-color);
+  border-radius: 50%;
+  display: flex;
+  flex: 0 0 22px;
+  height: 22px;
+  justify-content: center;
+  margin-inline-start: 12px;
+  width: 22px;
+}
+
+.peer-selector-check-left {
+  margin-inline: 0 12px;
+}
+
+[aria-checked="true"] .peer-selector-check {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+}
+
+.peer-selector-more {
+  inset-inline-end: 8px;
+  position: absolute;
+  top: 10px;
+}
+
+.peer-selector-actions {
+  background: var(--surface-color);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #0003;
+  display: grid;
+  inset-inline-end: 8px;
+  min-width: 160px;
+  overflow: hidden;
+  position: absolute;
+  top: 48px;
+  z-index: 4;
+}
+
+.peer-selector-action {
+  background: transparent;
+  border: 0;
+  color: var(--primary-text-color);
+  padding: 12px 16px;
+  text-align: start;
+}
+
+.peer-selector-action:hover,
+.peer-selector-action:focus-visible {
+  background: var(--light-filled-secondary-text-color);
+}
+
+.peer-selector-action.is-danger {
+  color: var(--danger-color);
+}
+</style>

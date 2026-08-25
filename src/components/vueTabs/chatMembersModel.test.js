@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import '@helpers/peerIdPolyfill';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createChatMembersController, getChatMembersState } from '@components/vueTabs/chatMembersModel';
+import { createChatMembersController, getChatMemberActions, getChatMembersState } from '@components/vueTabs/chatMembersModel';
 const chat = {
     _: 'chat',
     id: 42,
@@ -20,6 +20,7 @@ const chat = {
 function makeManagers(overrides = {}) {
     return Object.assign({ appChatsManager: {
             getChat: vi.fn().mockResolvedValue(chat),
+            hasRights: vi.fn().mockResolvedValue(true),
             isBroadcast: vi.fn().mockResolvedValue(false),
             toggleParticipantsHidden: vi.fn().mockResolvedValue(undefined)
         }, appProfileManager: {
@@ -32,12 +33,29 @@ describe('chat members model', () => {
     });
     it('derives member controls from chat rights and the app-config threshold', () => {
         const state = getChatMembersState(chat, false, { pFlags: { participants_hidden: true } }, 200);
-        expect(state).toEqual({
+        expect(state).toMatchObject({
             titleKey: 'GroupMembers',
             canAddMembers: true,
             canHideMembers: true,
             participantsHidden: true
         });
+    });
+    it('preserves participant type and admin authorization for restrict and remove actions', () => {
+        const keys = (participant, options = {}) => getChatMemberActions({
+            canChangePermissions: true,
+            canManageAdmins: true,
+            chat: Object.assign({}, chat, { pFlags: { creator: false } }),
+            myId: 10,
+            participant,
+            peerId: options.peerId || 20
+        }).map(({ key }) => key);
+        expect(keys({ _: 'channelParticipant', user_id: 20 })).toEqual(['message', 'promote', 'restrict', 'remove']);
+        expect(keys({ _: 'channelParticipantCreator', user_id: 20 })).toEqual(['message']);
+        expect(keys({ _: 'channelParticipantAdmin', promoted_by: 30, user_id: 20 })).toEqual(['message']);
+        expect(keys({ _: 'channelParticipantAdmin', promoted_by: 10, user_id: 20 })).toEqual(['message', 'promote', 'remove']);
+        expect(keys({ _: 'channelParticipantBanned', pFlags: { left: false }, user_id: 20 })).toEqual(['message', 'promote', 'restrict', 'remove']);
+        expect(keys({ _: 'channelParticipantBanned', pFlags: { left: true }, user_id: 20 })).toEqual(['message', 'promote']);
+        expect(keys({ _: 'chatParticipant', user_id: 10 }, { peerId: 10 })).toEqual(['message', 'promote', 'restrict']);
     });
     it('loads through managers and delegates the hide-members mutation', () => __awaiter(void 0, void 0, void 0, function* () {
         const managers = makeManagers();
@@ -49,6 +67,8 @@ describe('chat members model', () => {
         yield controller.toggleParticipantsHidden(false);
         expect(managers.appChatsManager.getChat).toHaveBeenCalledWith(42);
         expect(managers.appChatsManager.isBroadcast).toHaveBeenCalledWith(42);
+        expect(managers.appChatsManager.hasRights).toHaveBeenCalledWith(42, 'change_permissions');
+        expect(managers.appChatsManager.hasRights).toHaveBeenCalledWith(42, 'add_admins');
         expect(managers.appProfileManager.getChannelFull).toHaveBeenCalledWith(42);
         expect(managers.getAppConfig).toHaveBeenCalledOnce();
         expect(managers.appChatsManager.toggleParticipantsHidden).toHaveBeenCalledWith(42, false);
