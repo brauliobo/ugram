@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import Modes from '@config/modes';
 import deferredPromise from '@helpers/cancellablePromise';
 import { randomLong } from '@helpers/random';
@@ -163,8 +154,8 @@ export class ApiFileManager extends AppManager {
         if (PREPARE_CACHE) {
             const perf = performance.now();
             const storage = this.getFileStorage();
-            storage.timeoutOperation((cache) => __awaiter(this, void 0, void 0, function* () {
-                const [requests, responses] = yield Promise.all([cache.keys(), cache.matchAll()]);
+            storage.timeoutOperation(async(cache) => {
+                const [requests, responses] = await Promise.all([cache.keys(), cache.matchAll()]);
                 for (let i = 0, length = requests.length; i < length; ++i) {
                     const request = requests[i];
                     const response = responses[i];
@@ -176,7 +167,7 @@ export class ApiFileManager extends AppManager {
                     }
                 }
                 console.log('finished cache preparing', performance.now() - perf);
-            }));
+            });
         }
     }
     downloadRequest({ dcId, id, cb, activeDelta, queueId = 0, priority = 0 }) {
@@ -256,7 +247,7 @@ export class ApiFileManager extends AppManager {
         return this.downloadRequest({
             dcId: this.webFileDcId,
             id,
-            cb: () => __awaiter(this, void 0, void 0, function* () {
+            cb: async() => {
                 var _a, _b, _c, _d;
                 checkCancel === null || checkCancel === void 0 ? void 0 : checkCancel();
                 if ('url' in location) {
@@ -280,25 +271,25 @@ export class ApiFileManager extends AppManager {
                     }
                     else if (this.isWebAppExtFile(url)) {
                         const url_ = url.replace('web-app-ext:', '');
-                        const res = yield fetch(url_, {
+                        const res = await fetch(url_, {
                             method: 'GET',
                             headers: {
                                 'Range': `bytes=${offset}-${offset + limit - 1}`
                             }
                         });
-                        const arrayBuffer = yield res.arrayBuffer();
+                        const arrayBuffer = await res.arrayBuffer();
                         const rangesHeader = res.headers.get('content-range');
                         let totalSize = parseInt((_a = rangesHeader === null || rangesHeader === void 0 ? void 0 : rangesHeader.split('/')[1]) !== null && _a !== void 0 ? _a : '0');
                         if (offset == 0) {
                             if (totalSize === 0) {
                                 // try issuing a HEAD request
-                                const resHead = yield fetch(url_, { method: 'HEAD' }).catch(() => null);
+                                const resHead = await fetch(url_, { method: 'HEAD' }).catch(() => null);
                                 if (resHead && resHead.status === 200) {
                                     totalSize = parseInt((_b = resHead.headers.get('content-length')) !== null && _b !== void 0 ? _b : '0');
                                 }
                                 if (totalSize === 0) {
                                     // try issuing a GET request and skip reading the body
-                                    const resGet = yield fetch(url_, { method: 'GET' }).catch(() => null);
+                                    const resGet = await fetch(url_, { method: 'GET' }).catch(() => null);
                                     if (resGet && resGet.status === 200) {
                                         totalSize = parseInt((_c = resGet.headers.get('content-length')) !== null && _c !== void 0 ? _c : '0');
                                     }
@@ -323,7 +314,7 @@ export class ApiFileManager extends AppManager {
                     dcId: this.webFileDcId,
                     fileDownload: true
                 });
-            }),
+            },
             activeDelta: this.getDelta(limit),
             queueId
         });
@@ -394,42 +385,40 @@ export class ApiFileManager extends AppManager {
         return deferred;
     }
     // do not remove async, because checkCancel will throw an error
-    invokeApiWithReference(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ context, callback, checkCancel }) {
-            checkCancel === null || checkCancel === void 0 ? void 0 : checkCancel();
-            const reference = context.file_reference;
-            const invoke = () => __awaiter(this, void 0, void 0, function* () {
-                checkCancel === null || checkCancel === void 0 ? void 0 : checkCancel(); // do not remove async, because checkCancel will throw an error
-                const referenceUsedHex = reference ? bytesToHex(reference) : undefined;
-                let promise = callback();
-                if (reference) {
-                    promise = this.useReference(reference, promise);
+    async invokeApiWithReference({ context, callback, checkCancel }) {
+        checkCancel === null || checkCancel === void 0 ? void 0 : checkCancel();
+        const reference = context.file_reference;
+        const invoke = async() => {
+            checkCancel === null || checkCancel === void 0 ? void 0 : checkCancel(); // do not remove async, because checkCancel will throw an error
+            const referenceUsedHex = reference ? bytesToHex(reference) : undefined;
+            let promise = callback();
+            if (reference) {
+                promise = this.useReference(reference, promise);
+            }
+            return promise.catch(async(err) => {
+                checkCancel === null || checkCancel === void 0 ? void 0 : checkCancel();
+                if (err.type === 'FILE_REFERENCE_EXPIRED' || err.type === 'FILE_REFERENCE_INVALID') {
+                    /**
+                     * this is to test the case when reference is already refreshed by another request
+                     * but this one with old reference is not finished yet,
+                     * so it will try to refresh the reference again,
+                     * and it can cause an error 'NO_NEW_CONTEXT',
+                     * since it will try to refresh already refreshed reference
+                     */
+                    // if(
+                    //   TEST_FILE_REFERENCE_DOC_ID &&
+                    //   (context as InputFileLocation.inputDocumentFileLocation).id === TEST_FILE_REFERENCE_DOC_ID
+                    // ) {
+                    //   assumeType<InputFileLocation.inputDocumentFileLocation>(context);
+                    //   TEST_FILE_REFERENCE_DOC_ID = undefined;
+                    //   await pause(1000);
+                    // }
+                    return this.refreshReference(context, reference, referenceUsedHex).then(invoke);
                 }
-                return promise.catch((err) => __awaiter(this, void 0, void 0, function* () {
-                    checkCancel === null || checkCancel === void 0 ? void 0 : checkCancel();
-                    if (err.type === 'FILE_REFERENCE_EXPIRED' || err.type === 'FILE_REFERENCE_INVALID') {
-                        /**
-                         * this is to test the case when reference is already refreshed by another request
-                         * but this one with old reference is not finished yet,
-                         * so it will try to refresh the reference again,
-                         * and it can cause an error 'NO_NEW_CONTEXT',
-                         * since it will try to refresh already refreshed reference
-                         */
-                        // if(
-                        //   TEST_FILE_REFERENCE_DOC_ID &&
-                        //   (context as InputFileLocation.inputDocumentFileLocation).id === TEST_FILE_REFERENCE_DOC_ID
-                        // ) {
-                        //   assumeType<InputFileLocation.inputDocumentFileLocation>(context);
-                        //   TEST_FILE_REFERENCE_DOC_ID = undefined;
-                        //   await pause(1000);
-                        // }
-                        return this.refreshReference(context, reference, referenceUsedHex).then(invoke);
-                    }
-                    throw err;
-                }));
+                throw err;
             });
-            return invoke();
-        });
+        };
+        return invoke();
     }
     refreshReference(inputFileLocation, reference, usedHex) {
         const hex = bytesToHex(reference);
@@ -600,7 +589,7 @@ export class ApiFileManager extends AppManager {
         if (downloadStorage && process) { // then have to load file again
             getFile = downloadStorage.getFile.bind(downloadStorage);
         }
-        getFile(cacheFileName).then((blob) => __awaiter(this, void 0, void 0, function* () {
+        getFile(cacheFileName).then(async(blob) => {
             checkCancel();
             // if(blob.size < size) {
             //   if(!options.onlyCache) {
@@ -612,16 +601,16 @@ export class ApiFileManager extends AppManager {
             if (downloadPrepared) {
                 const writer = downloadPrepared.writer = downloadPrepared.getWriter();
                 checkCancel();
-                const arr = yield readBlobAsUint8Array(blob);
+                const arr = await readBlobAsUint8Array(blob);
                 checkCancel();
-                yield writer.write(arr);
+                await writer.write(arr);
                 checkCancel();
-                downloadPrepared.deferred.resolve(yield writer.finalize());
+                downloadPrepared.deferred.resolve(await writer.finalize());
             }
             if (cachePrepared) {
                 cachePrepared.deferred.resolve(blob);
             }
-        })).catch((err) => __awaiter(this, void 0, void 0, function* () {
+        }).catch(async(err) => {
             if (options.onlyCache) {
                 errorHandler(null, err);
                 return;
@@ -632,7 +621,7 @@ export class ApiFileManager extends AppManager {
             const maxRequests = Infinity;
             const requestPart = (isWebFile ? this.requestWebFilePart : this.requestFilePart).bind(this);
             if (isWebFile && this.webFileDcId === undefined && !isLocalWebFile && !isWebAppExtFile) {
-                yield this.apiManager.getConfig();
+                await this.apiManager.getConfig();
                 checkCancel();
             }
             const progress = { done: 0, offset: 0, total: size, fileName };
@@ -647,7 +636,7 @@ export class ApiFileManager extends AppManager {
             const throttledDispatchProgress = throttle(dispatchProgress, 50, true);
             let done = 0;
             let _writePromise = Promise.resolve(), _offset = 0;
-            const superpuper = () => __awaiter(this, void 0, void 0, function* () {
+            const superpuper = async() => {
                 if (_offset && _offset > size) {
                     return;
                 }
@@ -659,7 +648,7 @@ export class ApiFileManager extends AppManager {
                 try {
                     checkCancel();
                     const requestPerf = performance.now();
-                    const result = yield requestPart({
+                    const result = await requestPart({
                         dcId,
                         location: location,
                         offset,
@@ -687,11 +676,11 @@ export class ApiFileManager extends AppManager {
                             throttledDispatchProgress();
                         }
                         const writeQueuePerf = performance.now();
-                        yield writePromise;
+                        await writePromise;
                         checkCancel();
                         const writeQueueTime = performance.now() - writeQueuePerf;
                         const perf = performance.now();
-                        yield Promise.all(prepared.map(({ writer }) => writer === null || writer === void 0 ? void 0 : writer.write(bytes, offset)));
+                        await Promise.all(prepared.map(({ writer }) => writer === null || writer === void 0 ? void 0 : writer.write(bytes, offset)));
                         checkCancel();
                         downloadId && log('write time', performance.now() - perf, 'request time', requestTime, 'queue time', writeQueueTime);
                     }
@@ -703,12 +692,12 @@ export class ApiFileManager extends AppManager {
                     if (isFinal && process) {
                         const promises = prepared
                             .filter(({ writer }) => (writer === null || writer === void 0 ? void 0 : writer.getParts) && writer.replaceParts)
-                            .map((_a) => __awaiter(this, [_a], void 0, function* ({ writer }) {
+                            .map(async({ writer }) => {
                             const bytes = writer.getParts();
-                            const processedResult = yield process(bytes, cacheFileName);
+                            const processedResult = await process(bytes, cacheFileName);
                             writer.replaceParts(processedResult);
-                        }));
-                        yield Promise.all(promises);
+                        });
+                        await Promise.all(promises);
                         checkCancel();
                     }
                     writeDeferred.resolve();
@@ -728,11 +717,11 @@ export class ApiFileManager extends AppManager {
                     errorHandler(null, err);
                     writeDeferred.resolve();
                 }
-            });
+            };
             for (let i = 0, length = clamp(size / limitPart, 1, maxRequests); i < length; ++i) {
                 superpuper();
             }
-        })).catch(noop);
+        }).catch(noop);
         const checkCancel = () => {
             if (getErrorsCount() === prepared.length) {
                 throw prepared[0].error;
@@ -827,10 +816,10 @@ export class ApiFileManager extends AppManager {
                 yield self.downloadRequest({
                     dcId: 'upload',
                     id,
-                    cb: () => __awaiter(this, void 0, void 0, function* () {
+                    cb: async() => {
                         checkCancel();
                         const blob = file.slice(offset, offset + partSize);
-                        const buffer = yield readBlobAsArrayBuffer(blob);
+                        const buffer = await readBlobAsArrayBuffer(blob);
                         checkCancel();
                         self.debug && self.log('Upload file part, isBig:', isBigFile, part, buffer.byteLength, new Uint8Array(buffer).length, new Uint8Array(buffer).slice().length);
                         return self.apiManager.invokeApi(method, {
@@ -853,7 +842,7 @@ export class ApiFileManager extends AppManager {
                                 resolved = true;
                             }
                         }, errorHandler);
-                    }),
+                    },
                     activeDelta
                 }).catch(errorHandler);
             }

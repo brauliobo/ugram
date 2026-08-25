@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import sessionStorage from '@lib/sessionStorage';
 import { constructTelegramWebSocketUrl, DcConfigurator } from '@lib/mtproto/dcConfigurator';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -161,39 +152,35 @@ export class ApiManager extends ApiManagerMethods {
             this.changeNetworkerTransport(info.networker, transport);
         });
     }
-    getBaseDcId() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.baseDcId) {
-                return this.baseDcId;
-            }
-            const accountData = yield AccountController.get(this.getAccountNumber());
-            const baseDcId = accountData.dcId;
-            if (!this.baseDcId) {
-                if (!baseDcId) {
-                    this.setBaseDcId(App.baseDcId);
-                }
-                else {
-                    this.baseDcId = baseDcId;
-                }
-            }
+    async getBaseDcId() {
+        if (this.baseDcId) {
             return this.baseDcId;
-        });
+        }
+        const accountData = await AccountController.get(this.getAccountNumber());
+        const baseDcId = accountData.dcId;
+        if (!this.baseDcId) {
+            if (!baseDcId) {
+                this.setBaseDcId(App.baseDcId);
+            }
+            else {
+                this.baseDcId = baseDcId;
+            }
+        }
+        return this.baseDcId;
     }
-    setUserAuth(userAuth) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (typeof (userAuth) === 'string' || typeof (userAuth) === 'number') {
-                userAuth = { dcID: 0, date: tsNow(true), id: userAuth.toPeerId(false) };
-            }
-            this.rootScope.dispatchEvent('user_auth', userAuth);
-            if (!userAuth.dcID) {
-                const baseDcId = yield this.getBaseDcId();
-                userAuth.dcID = baseDcId;
-            }
-            AccountController.update(this.getAccountNumber(), {
-                date: userAuth.date,
-                userId: userAuth.id,
-                dcId: userAuth.dcID
-            });
+    async setUserAuth(userAuth) {
+        if (typeof (userAuth) === 'string' || typeof (userAuth) === 'number') {
+            userAuth = { dcID: 0, date: tsNow(true), id: userAuth.toPeerId(false) };
+        }
+        this.rootScope.dispatchEvent('user_auth', userAuth);
+        if (!userAuth.dcID) {
+            const baseDcId = await this.getBaseDcId();
+            userAuth.dcID = baseDcId;
+        }
+        AccountController.update(this.getAccountNumber(), {
+            date: userAuth.date,
+            userId: userAuth.id,
+            dcId: userAuth.dcID
         });
     }
     setBaseDcId(dcId) {
@@ -211,99 +198,93 @@ export class ApiManager extends ApiManagerMethods {
             dcId: this.baseDcId
         });
     }
-    logOut(migrateAccountTo) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.loggingOut) {
+    async logOut(migrateAccountTo) {
+        if (this.loggingOut) {
+            return;
+        }
+        this.loggingOut = true;
+        const totalAccounts = await AccountController.getTotalAccounts();
+        const accountNumber = this.getAccountNumber();
+        const accountData = await AccountController.get(accountNumber);
+        const logoutPromises = [];
+        for (let dcId = 1; dcId <= 5; dcId++) {
+            const key = `dc${dcId}_auth_key`;
+            if (accountData[key]) {
+                logoutPromises.push(this.invokeApi('auth.logOut', {}, { dcId, ignoreErrors: true }));
+            }
+        }
+        let wasCleared = false; // Prevent double logout 2 accounts in a row
+        const clear = async() => {
+            if (wasCleared)
                 return;
+            wasCleared = true;
+            this.baseDcId = undefined;
+            // * totalAccounts can be 0 somehow
+            if (totalAccounts <= 1 && accountNumber === 1 && !migrateAccountTo) {
+                await Promise.all([
+                    (async() => {
+                        const keys = [
+                            'account1',
+                            'dc',
+                            'server_time_offset',
+                            'xt_instance',
+                            'user_auth',
+                            // 'state_id',
+                            'k_build',
+                            'auth_key_fingerprint'
+                        ];
+                        for (let i = 1; i <= 5; ++i) {
+                            keys.push(`dc${i}_server_salt`);
+                            keys.push(`dc${i}_auth_key`);
+                            keys.push(`dc${i}_hash`); // only for WebA
+                        }
+                        return Promise.all(keys.map((key) => sessionStorage.delete(key)));
+                    })(),
+                    AppStoragesManager.clearAllStoresForAccount(1),
+                    AppStoragesManager.clearSessionStores(),
+                    commonStateStorage.clear(),
+                    EncryptedStorageLayer.getInstance(getCommonDatabaseState(), 'localStorage__encrypted').clear(),
+                    CacheStorageController.deleteAllStorages()
+                ]);
             }
-            this.loggingOut = true;
-            const totalAccounts = yield AccountController.getTotalAccounts();
-            const accountNumber = this.getAccountNumber();
-            const accountData = yield AccountController.get(accountNumber);
-            const logoutPromises = [];
-            for (let dcId = 1; dcId <= 5; dcId++) {
-                const key = `dc${dcId}_auth_key`;
-                if (accountData[key]) {
-                    logoutPromises.push(this.invokeApi('auth.logOut', {}, { dcId, ignoreErrors: true }));
+            else {
+                await AccountController.shiftAccounts(accountNumber);
+                await AppStoragesManager.shiftStorages(accountNumber);
+                if (await DeferredIsUsingPasscode.isUsingPasscode()) {
+                    // Keep the screen unlocked even if the user logs out — tab-scoped, never on disk
+                    await saveEncryptionKeyForHandoff();
                 }
             }
-            let wasCleared = false; // Prevent double logout 2 accounts in a row
-            const clear = () => __awaiter(this, void 0, void 0, function* () {
-                if (wasCleared)
-                    return;
-                wasCleared = true;
-                this.baseDcId = undefined;
-                // * totalAccounts can be 0 somehow
-                if (totalAccounts <= 1 && accountNumber === 1 && !migrateAccountTo) {
-                    yield Promise.all([
-                        (() => __awaiter(this, void 0, void 0, function* () {
-                            const keys = [
-                                'account1',
-                                'dc',
-                                'server_time_offset',
-                                'xt_instance',
-                                'user_auth',
-                                // 'state_id',
-                                'k_build',
-                                'auth_key_fingerprint'
-                            ];
-                            for (let i = 1; i <= 5; ++i) {
-                                keys.push(`dc${i}_server_salt`);
-                                keys.push(`dc${i}_auth_key`);
-                                keys.push(`dc${i}_hash`); // only for WebA
-                            }
-                            return Promise.all(keys.map((key) => sessionStorage.delete(key)));
-                        }))(),
-                        AppStoragesManager.clearAllStoresForAccount(1),
-                        AppStoragesManager.clearSessionStores(),
-                        commonStateStorage.clear(),
-                        EncryptedStorageLayer.getInstance(getCommonDatabaseState(), 'localStorage__encrypted').clear(),
-                        CacheStorageController.deleteAllStorages()
-                    ]);
-                }
-                else {
-                    yield AccountController.shiftAccounts(accountNumber);
-                    yield AppStoragesManager.shiftStorages(accountNumber);
-                    if (yield DeferredIsUsingPasscode.isUsingPasscode()) {
-                        // Keep the screen unlocked even if the user logs out — tab-scoped, never on disk
-                        yield saveEncryptionKeyForHandoff();
-                    }
-                }
-                IDB.closeDatabases();
-                this.rootScope.dispatchEvent('logging_out', { accountNumber, migrateTo: migrateAccountTo });
-            });
-            setTimeout(clear, 1e3);
-            // return;
-            return Promise.all(logoutPromises).catch((error) => {
-                error.handled = true;
-            }).finally(clear) /* .then(() => {
-              location.pathname = '/';
-            }) */;
-        });
-    }
-    static forceLogOutAll() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const clearAllStoresPromises = [1, 2, 3, 4]
-                .map(accountNumber => AppStoragesManager.clearAllStoresForAccount(accountNumber));
-            yield Promise.all([
-                sessionStorage.localStorageProxy('clear'),
-                commonStateStorage.clear(),
-                EncryptedStorageLayer.getInstance(getCommonDatabaseState(), 'localStorage__encrypted').clear(),
-                ...clearAllStoresPromises,
-                CacheStorageController.deleteAllStorages()
-            ]);
             IDB.closeDatabases();
-            globalRootScope.dispatchEvent('logging_out', {});
-        });
+            this.rootScope.dispatchEvent('logging_out', { accountNumber, migrateTo: migrateAccountTo });
+        };
+        setTimeout(clear, 1e3);
+        // return;
+        return Promise.all(logoutPromises).catch((error) => {
+            error.handled = true;
+        }).finally(clear) /* .then(() => {
+          location.pathname = '/';
+        }) */;
+    }
+    static async forceLogOutAll() {
+        const clearAllStoresPromises = [1, 2, 3, 4]
+            .map(accountNumber => AppStoragesManager.clearAllStoresForAccount(accountNumber));
+        await Promise.all([
+            sessionStorage.localStorageProxy('clear'),
+            commonStateStorage.clear(),
+            EncryptedStorageLayer.getInstance(getCommonDatabaseState(), 'localStorage__encrypted').clear(),
+            ...clearAllStoresPromises,
+            CacheStorageController.deleteAllStorages()
+        ]);
+        IDB.closeDatabases();
+        globalRootScope.dispatchEvent('logging_out', {});
     }
     generateNetworkerGetKey(dcId, transportType, connectionType) {
         return [dcId, transportType, connectionType].join('-');
     }
-    getAuthKeyFromHex(authKeyHex) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const authKey = bytesFromHex(authKeyHex);
-            return new MTAuthKey(authKey, (yield CryptoWorker.invokeCrypto('sha1', authKey)).slice(-8));
-        });
+    async getAuthKeyFromHex(authKeyHex) {
+        const authKey = bytesFromHex(authKeyHex);
+        return new MTAuthKey(authKey, (await CryptoWorker.invokeCrypto('sha1', authKey)).slice(-8));
     }
     getNetworker(dcId, options = {}) {
         const connectionType = options.fileDownload ? 'download' : (options.fileUpload ? 'upload' : 'client');
@@ -376,8 +357,8 @@ export class ApiManager extends ApiManagerMethods {
         return this.gettingNetworkers[getKey] = AccountController
             .get(this.getAccountNumber())
             .then((accountData) => [accountData[ak], accountData[ss]])
-            .then((_a) => __awaiter(this, [_a], void 0, function* ([authKeyHex, serverSaltHex]) {
-            yield ApiManager.fillTimeManagerOffsetPromise;
+            .then(async([authKeyHex, serverSaltHex]) => {
+            await ApiManager.fillTimeManagerOffsetPromise;
             let networker, error, onTransport;
             let permanent, temporary;
             if ((authKeyHex === null || authKeyHex === void 0 ? void 0 : authKeyHex.length) === 512) {
@@ -385,14 +366,14 @@ export class ApiManager extends ApiManagerMethods {
                     serverSaltHex = 'AAAAAAAAAAAAAAAA';
                 }
                 permanent = {
-                    authKey: yield this.getAuthKeyFromHex(authKeyHex),
+                    authKey: await this.getAuthKeyFromHex(authKeyHex),
                     serverSalt: bytesFromHex(serverSaltHex)
                 };
-                temporary = yield this.authorizer.auth(dcId, true);
+                temporary = await this.authorizer.auth(dcId, true);
             }
             else {
                 try { // if no saved state
-                    [permanent, temporary] = yield Promise.all([this.authorizer.auth(dcId, false), this.authorizer.auth(dcId, true)]);
+                    [permanent, temporary] = await Promise.all([this.authorizer.auth(dcId, false), this.authorizer.auth(dcId, true)]);
                     authKeyHex = bytesToHex(permanent.authKey.key);
                     serverSaltHex = bytesToHex(permanent.serverSalt);
                     AccountController.update(this.getAccountNumber(), {
@@ -415,11 +396,11 @@ export class ApiManager extends ApiManagerMethods {
                     isFileUpload: connectionType === 'upload'
                 });
                 if (temporary)
-                    onTransport = () => __awaiter(this, void 0, void 0, function* () {
-                        yield networker.wrapBindAuthKeyCall(temporary.authKey.expiresAt);
+                    onTransport = async() => {
+                        await networker.wrapBindAuthKeyCall(temporary.authKey.expiresAt);
                         // await networker.wrapApiCall('help.getConfig', {});
                         // await pause(1000000);
-                    });
+                    };
             }
             // ! cannot get it before this promise because simultaneous changeTransport will change nothing
             const newTransportType = this.getTransportType(connectionType);
@@ -445,7 +426,7 @@ export class ApiManager extends ApiManagerMethods {
             networkers.unshift(networker);
             this.setOnDrainIfNeeded(networker);
             return networker;
-        }));
+        });
     }
     getNetworkerVoid(dcId) {
         return this.getNetworker(dcId).then(noop, noop);
@@ -510,7 +491,7 @@ export class ApiManager extends ApiManagerMethods {
                 clearInterval(interval);
             });
         }
-        const rejectPromise = (error) => __awaiter(this, void 0, void 0, function* () {
+        const rejectPromise = async(error) => {
             if (!error) {
                 error = makeError('ERROR_EMPTY');
             }
@@ -542,7 +523,7 @@ export class ApiManager extends ApiManagerMethods {
                 }, 100);
             }
             throw error;
-        });
+        };
         let dcId;
         let cachedNetworker;
         // const stack = (new Error()).stack || 'empty stack';
