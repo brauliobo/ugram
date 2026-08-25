@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {onBeforeUnmount, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import ConfettiCanvas from './ConfettiCanvas.vue';

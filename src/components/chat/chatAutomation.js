@@ -16,7 +16,7 @@ export default function createChatAutomationPlate(topbar, chat, managers) {
   const mount = mountVueRegion({
     component: ChatAutomationPlate,
     target: host,
-    mode: VueRegionMode.VAPOR_WITH_VDOM,
+    mode: VueRegionMode.PURE_VAPOR,
     props: {
       controller,
       middleware: middlewareHelper.get()

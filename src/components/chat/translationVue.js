@@ -1,12 +1,12 @@
-import { ref } from 'vue';
+import {ref} from 'vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatTranslationPlate from '@/vue/chat/ChatTranslationPlate.vue';
-import { createTranslationModel } from '@components/chat/translationModel';
-import { createChatTranslationAdapter } from '@components/chat/translationAdapter';
+import {createTranslationModel} from '@components/chat/translationModel';
+import {createChatTranslationAdapter} from '@components/chat/translationAdapter';
 export function mountTranslationPlate(model, onVisibilityChange) {
     const hidden = ref(true);
     const setHidden = (nextHidden) => {
-        if (hidden.value === nextHidden) {
+        if(hidden.value === nextHidden) {
             return;
         }
         hidden.value = nextHidden;
@@ -16,7 +16,7 @@ export function mountTranslationPlate(model, onVisibilityChange) {
     const mountHandle = mountVueRegion({
         component: ChatTranslationPlate,
         target: host,
-        mode: VueRegionMode.VAPOR_WITH_VDOM,
+        mode: VueRegionMode.PURE_VAPOR,
         props: {
             model,
             hidden,

@@ -24,7 +24,7 @@ export default function mountChatComposerControls({
     component: ChatComposerControls,
     target: host,
     props: {renderSelectedEffect, showEmoji},
-    mode: VueRegionMode.VAPOR_WITH_VDOM
+    mode: VueRegionMode.PURE_VAPOR
   });
   const elements = mount.instance.getElements();
 

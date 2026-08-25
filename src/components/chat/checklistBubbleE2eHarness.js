@@ -76,7 +76,7 @@ export function mountChecklistBubbleE2E() {
       peerId: 99
     },
     target: host,
-    mode: VueRegionMode.VAPOR_WITH_VDOM
+    mode: VueRegionMode.PURE_VAPOR
   });
   const api = {
     complete() {

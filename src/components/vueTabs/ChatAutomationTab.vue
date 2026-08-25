@@ -96,10 +96,18 @@ function isGroupChecked(group) {
     return controller.isGroupChecked(group);
 }
 function hasChanges() {
+    snapshot.value;
     return controller.hasChanges() && !snapshot.value.saving;
 }
 function recipientSummary(kind) {
+    snapshot.value.userIds;
+    snapshot.value.excludedUserIds;
+    snapshot.value.categories;
     return controller.getRecipientSummary(kind, (key, args) => t(key, args));
+}
+function recipientSectionKinds() {
+    snapshot.value.excludeSelected;
+    return controller.getRecipientSectionKinds();
 }
 function openBot(userId) {
     props.navigation.openPeer(userId.toPeerId(false));
@@ -195,7 +203,7 @@ div.chat-automation-tab(data-testid="chat-automation-tab")
           label.row.row-clickable.hover-effect.row-with-padding
             input(type="radio" name="chat-automation-access" :checked="!snapshot.excludeSelected" @change="controller.setRecipientMode(false)")
             .row-title {{ t('ChatAutomation.OnlySelected') }}
-  template(v-for="kind in controller.getRecipientSectionKinds()" :key="kind")
+  template(v-for="kind in recipientSectionKinds()" :key="kind")
     .sidebar-left-section-container(:data-chat-automation-section="kind + '-chats'" :data-testid="'chat-automation-' + kind + '-chats'")
       .sidebar-left
         .sidebar-left-section

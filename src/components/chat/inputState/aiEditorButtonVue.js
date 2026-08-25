@@ -8,7 +8,7 @@ export default function mountAiEditorButton(options) {
   const mount = mountVueRegion({
     component: AiEditorButton,
     target: options.target,
-    mode: VueRegionMode.VAPOR_WITH_VDOM,
+    mode: VueRegionMode.PURE_VAPOR,
     props: {
       className: options.class,
       controller

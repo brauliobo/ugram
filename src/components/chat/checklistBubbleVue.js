@@ -6,7 +6,7 @@ export default function mountChecklistBubble(options) {
     component: ChecklistBubble,
     props: options,
     target: options.target,
-    mode: VueRegionMode.VAPOR_WITH_VDOM
+    mode: VueRegionMode.PURE_VAPOR
   });
   options.middleware.onDestroy(() => handle.unmount());
   return handle;
