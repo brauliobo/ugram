@@ -55,8 +55,7 @@ describe('Data and Storage pure Vapor ownership', () => {
 
     const registrySources = [
       'src/components/solidJsTabs/tabs.js',
-      'src/components/solidJsTabs/providedTabs.js',
-      'src/components/sidebarLeft/tabs/settings.jsx'
+      'src/components/solidJsTabs/providedTabs.js'
     ].map(read).join('\n');
     expect(registrySources).not.toMatch(/dataAndStorage\/(?:index|storageQuota)/);
   });

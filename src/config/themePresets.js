@@ -162,7 +162,7 @@ function baseColorPreset(name, base) {
 }
 // Per-base picker contents, matching the iOS ThemePickerController layout (lines 184-225).
 // Order: curated combo presets first (when present), then base colors. The "default" / factory-
-// reset choice is a separate UI element rendered in generalSettings.tsx, not part of this list.
+// reset choice is a separate UI element rendered in GeneralSettingsTab.vue, not part of this list.
 const BASE_COLORS_DARK = ['blue', 'cyan', 'green', 'pink', 'orange', 'purple', 'red', 'yellow', 'gray'];
 const BASE_COLORS_NIGHT = ['blue', 'cyan', 'green', 'pink', 'orange', 'purple', 'red', 'yellow']; // gray excluded
 const BASE_COLORS_DAY = ['blue', 'cyan', 'green', 'pink', 'orange', 'purple', 'red', 'yellow', 'gray'];

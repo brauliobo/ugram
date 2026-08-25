@@ -43,11 +43,10 @@ describe('my QR code Vue boundary', () => {
     const consumers = [
       '../../vue/settings/settingsOverviewProfileActions.js',
       '../../lib/solidjs/hotReloadGuardProvider.jsx',
-      '../sidebarLeft/tabs/settings.jsx',
       '../profile/userProfileDialogProduction.js',
-      '../peerProfile.jsx'
+      '../profile/PeerProfile.vue'
     ].map(read).join('\n');
     expect(consumers).not.toContain('@components/popups/myQrCode.jsx');
-    expect(consumers.match(/@components\/popups\/myQrCode/g)).toHaveLength(4);
+    expect(consumers.match(/@components\/popups\/myQrCode/g)).toHaveLength(3);
   });
 });
