@@ -65,9 +65,9 @@ function focusInitial() {
   const autofocus = dialog.value?.querySelector('[autofocus]');
   const defaultButton = snapshot.value.buttons.find((button) => button.isDefault) ||
     snapshot.value.buttons.find((button) => !button.isCancel);
-  const element = autofocus || (defaultButton ?
-    dialog.value?.querySelector(`[data-popup-action="${defaultButton.id}"]`) :
-    focusableElements()[0]);
+  const defaultElement = defaultButton ?
+    dialog.value?.querySelector(`[data-popup-action="${defaultButton.id}"]`) : undefined;
+  const element = autofocus || defaultElement || focusableElements()[0];
   element?.focus();
 }
 
@@ -135,6 +135,8 @@ onBeforeUnmount(() => {
 )
   .popup-container.z-depth-1(
     ref="dialog"
+    v-bind="snapshot.containerAttrs"
+    :class="snapshot.containerClass"
     role="dialog"
     tabindex="-1"
     :aria-busy="snapshot.loading ? 'true' : 'false'"

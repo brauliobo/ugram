@@ -48,6 +48,8 @@ export class VuePopupLifecycle extends EventListenerBase {
       checkedKeys: new Set(options.checkedKeys || []),
       className: options.className || '',
       closable: !!options.closable,
+      containerAttrs: options.containerAttrs || {},
+      containerClass: options.containerClass || '',
       description: options.description,
       descriptionArgs: options.descriptionArgs,
       descriptionLangKey: options.descriptionLangKey,
@@ -103,6 +105,7 @@ export class VuePopupLifecycle extends EventListenerBase {
   attach(element, container) {
     this.element = element;
     this.container = container;
+    this.options.containerRef?.(container);
   }
 
   setBodyProps(bodyProps) {

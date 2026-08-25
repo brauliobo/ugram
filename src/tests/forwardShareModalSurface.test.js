@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-const pickerSource = readFileSync(resolve(process.cwd(), 'src/components/popups/pickUser.jsx'), 'utf8');
+const pickerSource = readFileSync(resolve(process.cwd(), 'src/components/popups/pickUser.js'), 'utf8');
 const selectorSource = readFileSync(resolve(process.cwd(), 'src/components/appSelectPeers.js'), 'utf8');
 const forwardSource = readFileSync(resolve(process.cwd(), 'src/components/popups/forward.jsx'), 'utf8');
 const styleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/popups/_forward.scss'), 'utf8');
 const selectionSource = readFileSync(resolve(process.cwd(), 'src/components/popups/forwardShareSelection.js'), 'utf8');
 describe('tdesktop-style share and forward surface', () => {
     it('composes the tdesktop share surface from a search row, folders, and a recipient grid', () => {
-        expect(pickerSource).toContain('class="popup-forward"');
-        expect(pickerSource).toContain('selector.selectorSearch.section.container.dataset.testid = \'forward-share-search\'');
+        expect(pickerSource).toContain("className: 'popup-forward'");
+        expect(pickerSource).toContain("setAttribute('data-testid', 'forward-share-search')");
         expect(pickerSource).toContain('mount.dataset.testid = \'forward-share-folder-filters\'');
-        expect(pickerSource).toMatch(/else\s+if\s*\(\s*options\.recipientGrid\s*\)/);
+        expect(pickerSource).toMatch(/else\s+if\(options\.recipientGrid\)/);
         expect(pickerSource).toContain('selector.section.container.dataset.testid = \'forward-share-recipient-list\'');
         expect(pickerSource).toContain('recipientGrid: true');
         expect(pickerSource).toContain('showSelectedChips: options.showSelectedChips');
@@ -44,9 +44,9 @@ describe('tdesktop-style share and forward surface', () => {
         expect(selectorSource).toContain("listenerSetter.add(card)('keydown'");
         expect(selectorSource).toContain("event.key !== 'Enter'");
         expect(selectorSource).toContain("event.key !== ' '");
-        expect(pickerSource).toContain("ariaLabel={canGoBack() ? 'Back' : 'Close'}");
+        expect(readFileSync(resolve(process.cwd(), 'src/components/popups/PickUserPopup.vue'), 'utf8')).toContain("popupProps.canGoBack ? 'Back' : 'Close'");
         expect(pickerSource).not.toContain('|| !e.isTrusted');
-        expect(pickerSource).toContain('const isMonoforum = peerId.isAnyChat()');
+        expect(pickerSource).toContain('const nextIsMonoforum = peerId.isAnyChat()');
         expect(pickerSource).toContain("row.container.setAttribute('role', 'button')");
         expect(pickerSource).toContain('row.container.tabIndex = 0');
     });
@@ -55,6 +55,6 @@ describe('tdesktop-style share and forward surface', () => {
         expect(selectionSource).toContain('!!options.useTopics');
         expect(selectionSource).toContain('options.isForum');
         expect(pickerSource).toContain('selector.replaceSelection(selectedParentKeys)');
-        expect(pickerSource).toContain('transition === null || transition === void 0 ? void 0 : transition(fs.container)');
+        expect(pickerSource).toContain('transition?.(fs.container)');
     });
 });
