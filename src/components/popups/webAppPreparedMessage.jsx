@@ -11,7 +11,7 @@ import PopupElement from '.';
 import safeAssign from '@helpers/object/safeAssign';
 import {onCleanup} from 'solid-js';
 import {I18nTsx} from '@helpers/solid/i18n';
-import {BubbleLayout} from '@components/chat/bubbles/bubbleLayout';
+import {createBubbleLayout} from '@components/chat/bubbles/bubbleLayout';
 import {createFakeBubbles} from '@components/chat/bubbles/fakeBubbles';
 import {PeerTitleTsx} from '@components/peerTitleTsx';
 import css from '@components/popups/webAppPreparedMessage.module.scss';
@@ -36,6 +36,11 @@ function PreparedMessageBubbles(props) {
     preview.content.append(props.children);
     onCleanup(() => preview.destroy());
     return preview.element;
+}
+function PreparedBubbleLayout(props) {
+    const layout = createBubbleLayout(props);
+    onCleanup(() => layout.destroy());
+    return layout.element;
 }
 export default class PopupWebAppPreparedMessage extends PopupElement {
     constructor(options) {
@@ -241,7 +246,7 @@ export default class PopupWebAppPreparedMessage extends PopupElement {
         }
         return (<>
         <PreparedMessageBubbles>
-          <BubbleLayout class={classNames(css.bubble, bubbleClass)} justMedia={justMedia} contentStyle={bubbleContainerStyle} text={text} textEntities={entities} out tail={!justMedia} via={this.botId} group="single" attachment={attachmentDiv} content={contentDiv} replyMarkup={(_a = result.send_message) === null || _a === void 0 ? void 0 : _a.reply_markup}/>
+          <PreparedBubbleLayout className={classNames(css.bubble, bubbleClass)} justMedia={justMedia} contentStyle={bubbleContainerStyle} text={text} textEntities={entities} out tail={!justMedia} via={this.botId} group="single" attachment={attachmentDiv} content={contentDiv} replyMarkup={(_a = result.send_message) === null || _a === void 0 ? void 0 : _a.reply_markup}/>
         </PreparedMessageBubbles>
 
         <div class={css.text}>
