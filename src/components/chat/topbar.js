@@ -46,7 +46,7 @@ import setBadgeContent from '@helpers/setBadgeContent';
 import createBadge from '@helpers/createBadge';
 import AppStatisticsTab from '@components/sidebarRight/tabs/statistics';
 import { ChatType } from './chatType';
-import { RtmpStartStreamPopup } from '@components/rtmp/adminPopup';
+import showRtmpStartStreamPopup from '@components/rtmp/adminPopup';
 import assumeType from '@helpers/assumeType';
 import PopupSendGift from '@components/popups/sendGift';
 import {openRemoveFeePopup} from '@components/chat/removeFee.js';
@@ -871,7 +871,7 @@ export default class ChatTopbar {
                     icon: 'link',
                     text: 'Rtmp.Topbar.StreamWith',
                     onClick: () => {
-                        PopupElement.createPopup(RtmpStartStreamPopup, { peerId: this.peerId }).show();
+                        showRtmpStartStreamPopup({peerId: this.peerId, managers: this.managers});
                     },
                     verify: () => IS_LIVE_STREAM_SUPPORTED
                 }],

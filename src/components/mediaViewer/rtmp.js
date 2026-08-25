@@ -17,9 +17,9 @@ import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import { getRtmpShareUrl, getRtmpStreamUrl } from '@lib/rtmp/url';
 import AppMediaViewerBase from '@components/mediaViewer/base';
-import { RtmpStartStreamPopup } from '@components/rtmp/adminPopup';
+import showRtmpStartStreamPopup from '@components/rtmp/adminPopup';
 import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
-import { RtmpRecordPopup } from '@components/rtmp/recordPopup';
+import showRtmpRecordPopup from '@components/rtmp/recordPopup';
 import PopupElement from '@components/popups';
 import SetTransition from '@components/singleTransition';
 import { toastNew } from '@components/toast';
@@ -149,7 +149,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                                 icon: 'radioon',
                                 text: 'Rtmp.MediaViewer.Menu.StartRecording',
                                 verify: () => { var _a; return ((_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin) && !getCall().call.pFlags.record_video_active; },
-                                onClick: () => PopupElement.createPopup(RtmpRecordPopup).show()
+                                onClick: () => showRtmpRecordPopup({managers: this.managers})
                             }, {
                                 icon: 'radiooff',
                                 text: 'Rtmp.MediaViewer.Menu.StopRecording',
@@ -166,11 +166,12 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                                 text: 'Rtmp.MediaViewer.Menu.StreamSettings',
                                 verify: () => { var _a; return (_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin; },
                                 onClick: () => {
-                                    PopupElement.createPopup(RtmpStartStreamPopup, {
+                                    showRtmpStartStreamPopup({
                                         peerId: this.peerId,
                                         active: true,
+                                        managers: this.managers,
                                         onEndStream: () => this.close(undefined, true)
-                                    }).show();
+                                    });
                                 }
                             }, {
                                 icon: 'crossround',

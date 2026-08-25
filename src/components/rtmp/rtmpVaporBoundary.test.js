@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 
 function read(path) {
   return readFileSync(`${process.cwd()}/src/${path}`, 'utf8');
@@ -27,5 +27,25 @@ describe('RTMP admin stream native boundary', () => {
     const base = read('components/mediaViewer/base.js');
     expect(base).toContain('this.adminPanelMount');
     expect(base).not.toContain('disposeSolid');
+  });
+
+  it('keeps every RTMP popup surface on the pure Vapor lifecycle', () => {
+    const files = [
+      'components/rtmp/adminPopup.js',
+      'components/rtmp/RtmpStartStreamPopup.vue',
+      'components/rtmp/recordPopup.js',
+      'components/rtmp/RtmpRecordPopup.vue',
+      'components/rtmp/outputDevicePopup.js',
+      'components/rtmp/OutputDevicePopup.vue'
+    ];
+    const source = files.map(read).join('\n');
+    expect(source).toContain('VueRegionMode.PURE_VAPOR');
+    expect(source).not.toMatch(/solid-js|solid-js\/web|render\(|createSignal|<Show|<For/);
+    expect(source).toContain('createVuePopup');
+    expect(existsSync(`${process.cwd()}/src/components/rtmp/adminPopup.jsx`)).toBe(false);
+    expect(existsSync(`${process.cwd()}/src/components/rtmp/recordPopup.jsx`)).toBe(false);
+    expect(existsSync(`${process.cwd()}/src/components/rtmp/outputDevicePopup.jsx`)).toBe(false);
+    expect(existsSync(`${process.cwd()}/src/components/rtmp/rtmpData.jsx`)).toBe(false);
+    expect(existsSync(`${process.cwd()}/src/components/rtmp/adminStreamPopup.jsx`)).toBe(false);
   });
 });
