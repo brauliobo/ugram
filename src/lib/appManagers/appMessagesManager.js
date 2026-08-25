@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 var __rest = (this && this.__rest) || function (s, e) {
     var t = {};
     for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
@@ -1495,11 +1486,11 @@ export class AppMessagesManager extends AppManager {
                 }).catch(() => { });
             });
         };
-        this.processFactCheckBatch = (batch) => __awaiter(this, void 0, void 0, function* () {
+        this.processFactCheckBatch = async (batch) => {
             for (const [peerId, midsMap] of batch) {
                 const mids = [...midsMap.keys()].slice(0, 100);
                 try {
-                    const result = yield this.apiManager.invokeApi('messages.getFactCheck', {
+                    const result = await this.apiManager.invokeApi('messages.getFactCheck', {
                         peer: this.appPeersManager.getInputPeerById(peerId),
                         msg_id: mids.map((mid) => getServerMessageId(mid))
                     });
@@ -1527,8 +1518,8 @@ export class AppMessagesManager extends AppManager {
                     batch.delete(peerId);
                 }
             }
-        });
-        this.processChecklistBatch = (batch) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.processChecklistBatch = async (batch) => {
             for (const [key, list] of batch) {
                 const [peerId, mid] = key.split(':').map(Number);
                 const completedIds = new Set();
@@ -1553,7 +1544,7 @@ export class AppMessagesManager extends AppManager {
                     continue;
                 }
                 try {
-                    const updates = yield this.apiManager.invokeApi('messages.toggleTodoCompleted', {
+                    const updates = await this.apiManager.invokeApi('messages.toggleTodoCompleted', {
                         completed: Array.from(completedIds),
                         incompleted: Array.from(incompletedIds),
                         peer: this.appPeersManager.getInputPeerById(peerId),
@@ -1594,7 +1585,7 @@ export class AppMessagesManager extends AppManager {
                 }
             }
             batch.clear();
-        });
+        };
         this.name = 'MESSAGES';
         this.logTypes = LogTypes.Error | LogTypes.Debug | LogTypes.Log | LogTypes.Warn;
     }
@@ -2376,112 +2367,110 @@ export class AppMessagesManager extends AppManager {
             throw error;
         });
     }
-    editMessageMedia(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ message, text, sendFileDetails, options = {} }) {
-            let { file } = sendFileDetails;
-            const { peerId } = message;
-            const originalMessage = structuredClone(message);
-            const isDocument = !(file instanceof File) && !(file instanceof Blob);
+    async editMessageMedia({ message, text, sendFileDetails, options = {} }) {
+        let { file } = sendFileDetails;
+        const { peerId } = message;
+        const originalMessage = structuredClone(message);
+        const isDocument = !(file instanceof File) && !(file instanceof Blob);
+        if (isDocument) {
+            file = this.appDocsManager.getDoc(file.id) || file;
+        }
+        let caption = text || '';
+        let entities = options.entities || [];
+        if (caption) {
+            [caption, entities] = parseMarkdown(caption, entities);
+        }
+        const mediaTempId = this.mediaTempId++;
+        const { photo, document, attachType, actionName, fileType, apiFileName, attributes } = this.makeDocumentAndMetaForSendingFile(Object.assign({ file,
+            isDocument,
+            mediaTempId,
+            entities, isMedia: options.isMedia }, pickKeys(sendFileDetails, [
+            'strippedBytes',
+            'width',
+            'height',
+            'objectURL',
+            'objectURLBlob',
+            'duration',
+            'thumb',
+            'isAnimated'
+        ])));
+        const { deferred: sentDeferred, uploadingFileName } = this.makeMediaUploadDeferred({ file });
+        const media = isDocument ? undefined : {
+            _: photo ? 'messageMediaPhoto' : 'messageMediaDocument',
+            pFlags: {},
+            // preloader,
+            photo,
+            document
+        };
+        if (options.invertMedia) {
+            message.pFlags.invert_media = true;
+        }
+        message.entities = entities;
+        message.message = caption;
+        message.media = isDocument ? {
+            _: 'messageMediaDocument',
+            pFlags: {},
+            document: file
+        } : media;
+        message.uploadingFileName = [uploadingFileName];
+        const upload = () => {
             if (isDocument) {
-                file = this.appDocsManager.getDoc(file.id) || file;
+                const inputMedia = {
+                    _: 'inputMediaDocument',
+                    id: getDocumentInput(file),
+                    pFlags: {}
+                };
+                sentDeferred.resolve(inputMedia);
             }
-            let caption = text || '';
-            let entities = options.entities || [];
-            if (caption) {
-                [caption, entities] = parseMarkdown(caption, entities);
-            }
-            const mediaTempId = this.mediaTempId++;
-            const { photo, document, attachType, actionName, fileType, apiFileName, attributes } = this.makeDocumentAndMetaForSendingFile(Object.assign({ file,
-                isDocument,
-                mediaTempId,
-                entities, isMedia: options.isMedia }, pickKeys(sendFileDetails, [
-                'strippedBytes',
-                'width',
-                'height',
-                'objectURL',
-                'objectURLBlob',
-                'duration',
-                'thumb',
-                'isAnimated'
-            ])));
-            const { deferred: sentDeferred, uploadingFileName } = this.makeMediaUploadDeferred({ file });
-            const media = isDocument ? undefined : {
-                _: photo ? 'messageMediaPhoto' : 'messageMediaDocument',
-                pFlags: {},
-                // preloader,
-                photo,
-                document
-            };
-            if (options.invertMedia) {
-                message.pFlags.invert_media = true;
-            }
-            message.entities = entities;
-            message.message = caption;
-            message.media = isDocument ? {
-                _: 'messageMediaDocument',
-                pFlags: {},
-                document: file
-            } : media;
-            message.uploadingFileName = [uploadingFileName];
-            const upload = () => {
-                if (isDocument) {
-                    const inputMedia = {
-                        _: 'inputMediaDocument',
-                        id: getDocumentInput(file),
-                        pFlags: {}
-                    };
-                    sentDeferred.resolve(inputMedia);
+            else if (file instanceof File || file instanceof Blob) {
+                try {
+                    const uploadMediaPromise = this.uploadMediaFile(Object.assign(Object.assign({ peerId }, pickKeys(sendFileDetails, ['thumb', 'spoiler'])), { file,
+                        uploadingFileName,
+                        fileType,
+                        apiFileName,
+                        attachType,
+                        attributes,
+                        actionName, onUploadDeferred: (uploadFileDeferred) => {
+                            this.syncSentAndUploadPromises({ sentDeferred, uploadFileDeferred, file });
+                        } }));
+                    uploadMediaPromise.then((inputMedia) => sentDeferred.resolve(inputMedia), (e) => sentDeferred.reject(e));
                 }
-                else if (file instanceof File || file instanceof Blob) {
-                    try {
-                        const uploadMediaPromise = this.uploadMediaFile(Object.assign(Object.assign({ peerId }, pickKeys(sendFileDetails, ['thumb', 'spoiler'])), { file,
-                            uploadingFileName,
-                            fileType,
-                            apiFileName,
-                            attachType,
-                            attributes,
-                            actionName, onUploadDeferred: (uploadFileDeferred) => {
-                                this.syncSentAndUploadPromises({ sentDeferred, uploadFileDeferred, file });
-                            } }));
-                        uploadMediaPromise.then((inputMedia) => sentDeferred.resolve(inputMedia), (e) => sentDeferred.reject(e));
-                    }
-                    catch (error) {
-                        sentDeferred.reject(error);
-                    }
+                catch (error) {
+                    sentDeferred.reject(error);
                 }
-                return sentDeferred;
-            };
-            upload();
-            this.runTempUpdateForMessageEdit(message);
-            // Needs to be after the updateEditMessage event
-            this.pendingEditingMessages.set(message.mid, {
-                originalMessage,
-                mediaTempId
-            });
-            let inputMedia;
-            try {
-                inputMedia = yield sentDeferred;
             }
-            catch (error) {
-                this.revertMessageEdit(message.mid);
-                throw error;
-            }
-            MTProtoMessagePort.getInstance().invoke('log', { m: 'my-debug', inputMedia });
-            const callInvoke = (message) => this.invokeEditMessageMedia({
-                message,
-                inputMedia,
-                entities,
-                scheduleDate: options.scheduleDate,
-                invertMedia: options.invertMedia
-            });
-            if (!message.pFlags.is_outgoing) {
-                return callInvoke(message);
-            }
-            return this.invokeAfterMessageIsSent(message.mid, 'edit', (message) => {
-                if ((message === null || message === void 0 ? void 0 : message._) !== 'message')
-                    return;
-                return callInvoke(message);
-            });
+            return sentDeferred;
+        };
+        upload();
+        this.runTempUpdateForMessageEdit(message);
+        // Needs to be after the updateEditMessage event
+        this.pendingEditingMessages.set(message.mid, {
+            originalMessage,
+            mediaTempId
+        });
+        let inputMedia;
+        try {
+            inputMedia = await sentDeferred;
+        }
+        catch (error) {
+            this.revertMessageEdit(message.mid);
+            throw error;
+        }
+        MTProtoMessagePort.getInstance().invoke('log', { m: 'my-debug', inputMedia });
+        const callInvoke = (message) => this.invokeEditMessageMedia({
+            message,
+            inputMedia,
+            entities,
+            scheduleDate: options.scheduleDate,
+            invertMedia: options.invertMedia
+        });
+        if (!message.pFlags.is_outgoing) {
+            return callInvoke(message);
+        }
+        return this.invokeAfterMessageIsSent(message.mid, 'edit', (message) => {
+            if ((message === null || message === void 0 ? void 0 : message._) !== 'message')
+                return;
+            return callInvoke(message);
         });
     }
     makeMediaUploadDeferred({ file }) {
@@ -2498,58 +2487,56 @@ export class AppMessagesManager extends AppManager {
         });
         sentDeferred.notifyAll({ done: 0, total: file.size });
     }
-    uploadMediaFile(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ peerId, file, uploadingFileName, fileType, apiFileName, attachType, attributes, thumb, spoiler, actionName, onUploadDeferred, onThumbnailUploadDeferred }) {
-            const uploadPromise = this.apiFileManager.upload({ file, fileName: uploadingFileName });
-            onUploadDeferred === null || onUploadDeferred === void 0 ? void 0 : onUploadDeferred(uploadPromise);
-            let thumbUploadPromise;
-            if (attachType === 'video' && (thumb === null || thumb === void 0 ? void 0 : thumb.blob)) {
-                thumbUploadPromise = this.uploadThumbAndCover({
-                    blob: thumb.blob,
-                    isCover: !!thumb.isCover,
-                    peer: this.appPeersManager.getInputPeerById(peerId),
-                    onUploadPromise: onThumbnailUploadDeferred
-                });
+    async uploadMediaFile({ peerId, file, uploadingFileName, fileType, apiFileName, attachType, attributes, thumb, spoiler, actionName, onUploadDeferred, onThumbnailUploadDeferred }) {
+        const uploadPromise = this.apiFileManager.upload({ file, fileName: uploadingFileName });
+        onUploadDeferred === null || onUploadDeferred === void 0 ? void 0 : onUploadDeferred(uploadPromise);
+        let thumbUploadPromise;
+        if (attachType === 'video' && (thumb === null || thumb === void 0 ? void 0 : thumb.blob)) {
+            thumbUploadPromise = this.uploadThumbAndCover({
+                blob: thumb.blob,
+                isCover: !!thumb.isCover,
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                onUploadPromise: onThumbnailUploadDeferred
+            });
+        }
+        const inputFile = await uploadPromise;
+        inputFile.name = apiFileName;
+        let inputMedia;
+        switch (attachType) {
+            case 'photo':
+                inputMedia = {
+                    _: 'inputMediaUploadedPhoto',
+                    file: inputFile,
+                    pFlags: {
+                        spoiler: spoiler || undefined
+                    }
+                };
+                break;
+            default:
+                inputMedia = {
+                    _: 'inputMediaUploadedDocument',
+                    file: inputFile,
+                    mime_type: fileType,
+                    pFlags: {
+                        force_file: actionName === 'sendMessageUploadDocumentAction' || undefined,
+                        spoiler: spoiler || undefined
+                        // nosound_video: options.noSound ? true : undefined
+                    },
+                    attributes
+                };
+        }
+        if (thumbUploadPromise) {
+            try {
+                const thumbUploadResult = await thumbUploadPromise;
+                assumeType(inputMedia);
+                inputMedia.thumb = thumbUploadResult.file;
+                inputMedia.video_cover = thumbUploadResult.coverPhoto;
             }
-            const inputFile = yield uploadPromise;
-            inputFile.name = apiFileName;
-            let inputMedia;
-            switch (attachType) {
-                case 'photo':
-                    inputMedia = {
-                        _: 'inputMediaUploadedPhoto',
-                        file: inputFile,
-                        pFlags: {
-                            spoiler: spoiler || undefined
-                        }
-                    };
-                    break;
-                default:
-                    inputMedia = {
-                        _: 'inputMediaUploadedDocument',
-                        file: inputFile,
-                        mime_type: fileType,
-                        pFlags: {
-                            force_file: actionName === 'sendMessageUploadDocumentAction' || undefined,
-                            spoiler: spoiler || undefined
-                            // nosound_video: options.noSound ? true : undefined
-                        },
-                        attributes
-                    };
+            catch (err) {
+                this.log.error('sendFile thumb upload error:', err);
             }
-            if (thumbUploadPromise) {
-                try {
-                    const thumbUploadResult = yield thumbUploadPromise;
-                    assumeType(inputMedia);
-                    inputMedia.thumb = thumbUploadResult.file;
-                    inputMedia.video_cover = thumbUploadResult.coverPhoto;
-                }
-                catch (err) {
-                    this.log.error('sendFile thumb upload error:', err);
-                }
-            }
-            return inputMedia;
-        });
+        }
+        return inputMedia;
     }
     runTempUpdateForMessageEdit(message) {
         var _a;
@@ -2608,55 +2595,53 @@ export class AppMessagesManager extends AppManager {
         this.runTempUpdateForMessageEdit(pending.originalMessage);
         this.pendingEditingMessages.delete(mid);
     }
-    transcribeAudio(message, noPending) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.isEphemeralMessage(message)) {
-                throw makeError('MESSAGE_ID_INVALID');
-            }
-            const { id, peerId } = message;
-            const process = (result) => {
-                this.apiUpdatesManager.processLocalUpdate({
-                    _: 'updateTranscribedAudio',
-                    msg_id: message.id,
-                    peer: this.appPeersManager.getOutputPeer(peerId),
-                    pFlags: result.pFlags,
-                    text: result.text,
-                    transcription_id: result.transcription_id
+    async transcribeAudio(message, noPending) {
+        if (this.isEphemeralMessage(message)) {
+            throw makeError('MESSAGE_ID_INVALID');
+        }
+        const { id, peerId } = message;
+        const process = (result) => {
+            this.apiUpdatesManager.processLocalUpdate({
+                _: 'updateTranscribedAudio',
+                msg_id: message.id,
+                peer: this.appPeersManager.getOutputPeer(peerId),
+                pFlags: result.pFlags,
+                text: result.text,
+                transcription_id: result.transcription_id
+            });
+            return result;
+        };
+        const key = `${peerId}_${message.mid}`;
+        let promise;
+        if (noPending) {
+            promise = this.waitingTranscriptions.get(key);
+            if (!promise) {
+                this.waitingTranscriptions.set(key, promise = deferredPromise());
+                promise.finally(() => {
+                    this.waitingTranscriptions.delete(key);
                 });
-                return result;
-            };
-            const key = `${peerId}_${message.mid}`;
-            let promise;
-            if (noPending) {
-                promise = this.waitingTranscriptions.get(key);
-                if (!promise) {
-                    this.waitingTranscriptions.set(key, promise = deferredPromise());
-                    promise.finally(() => {
-                        this.waitingTranscriptions.delete(key);
+            }
+        }
+        const ret = this.apiManager.invokeApiSingleProcess({
+            method: 'messages.transcribeAudio',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                msg_id: id
+            },
+            processResult: process,
+            processError: (error) => {
+                if (error.type === 'TRANSCRIPTION_FAILED' || error.type === 'MSG_VOICE_MISSING') {
+                    process({
+                        _: 'messages.transcribedAudio',
+                        transcription_id: 0,
+                        text: '',
+                        pFlags: {}
                     });
                 }
+                throw error;
             }
-            const ret = this.apiManager.invokeApiSingleProcess({
-                method: 'messages.transcribeAudio',
-                params: {
-                    peer: this.appPeersManager.getInputPeerById(peerId),
-                    msg_id: id
-                },
-                processResult: process,
-                processError: (error) => {
-                    if (error.type === 'TRANSCRIPTION_FAILED' || error.type === 'MSG_VOICE_MISSING') {
-                        process({
-                            _: 'messages.transcribedAudio',
-                            transcription_id: 0,
-                            text: '',
-                            pFlags: {}
-                        });
-                    }
-                    throw error;
-                }
-            });
-            return promise || ret;
         });
+        return promise || ret;
     }
     getCommonThingsForSending() {
         return namedPromises({
@@ -2664,571 +2649,567 @@ export class AppMessagesManager extends AppManager {
             appConfig: this.apiManager.getAppConfig()
         });
     }
-    sendText(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d, _e, _f;
-            let { peerId, text } = options;
-            if (!text.trim() && !((_a = options.suggestedPost) === null || _a === void 0 ? void 0 : _a.changeMid)) {
+    async sendText(options) {
+        var _a, _b, _c, _d, _e, _f;
+        let { peerId, text } = options;
+        if (!text.trim() && !((_a = options.suggestedPost) === null || _a === void 0 ? void 0 : _a.changeMid)) {
+            return;
+        }
+        peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
+        options.peerId = peerId;
+        const ephemeralContext = options.forceOrdinary ?
+            options.ephemeral ? { drop: true } : undefined :
+            this.getEphemeralSendContext(peerId, text, options.replyToMsgId, options.replyTo, options.ephemeral, options.ephemeralReceiverId);
+        (_b = options.entities) !== null && _b !== void 0 ? _b : (options.entities = []);
+        (_c = options.webPageOptions) !== null && _c !== void 0 ? _c : (options.webPageOptions = {});
+        const { config, appConfig } = await this.checkSendOptions(options);
+        if (ephemeralContext) {
+            if (!('receiverId' in ephemeralContext) || options.scheduleDate) {
                 return;
             }
-            peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
-            options.peerId = peerId;
-            const ephemeralContext = options.forceOrdinary ?
-                options.ephemeral ? { drop: true } : undefined :
-                this.getEphemeralSendContext(peerId, text, options.replyToMsgId, options.replyTo, options.ephemeral, options.ephemeralReceiverId);
-            (_b = options.entities) !== null && _b !== void 0 ? _b : (options.entities = []);
-            (_c = options.webPageOptions) !== null && _c !== void 0 ? _c : (options.webPageOptions = {});
-            const { config, appConfig } = yield this.checkSendOptions(options);
-            if (ephemeralContext) {
-                if (!('receiverId' in ephemeralContext) || options.scheduleDate) {
-                    return;
-                }
-                const { receiverId, replyTo: ephemeralReplyTo } = ephemeralContext;
-                let entities = options.entities;
-                if (!options.viaBotId) {
-                    [text, entities] = parseMarkdown(text, entities);
-                }
-                if (options.clearDraft) {
-                    this.appDraftsManager.clearDraft({
-                        peerId,
-                        threadId: options.threadId
-                    });
-                }
-                return this.sendEphemeralMessage({
-                    peerId,
-                    receiverId,
-                    message: text,
-                    entities: this.getInputEntities(entities),
-                    media: this.getInputMediaWebPage(options),
-                    query_id: options.queryId,
-                    reply_markup: options.replyMarkup,
-                    reply_to: ephemeralReplyTo || options.replyTo
-                }).then(noop);
-            }
-            if ((_d = appConfig.emojies_send_dice) === null || _d === void 0 ? void 0 : _d.includes(text.trim())) {
-                return this.sendOther(Object.assign(Object.assign({}, options), { inputMedia: {
-                        _: 'inputMediaDice',
-                        emoticon: text.trim()
-                    } }));
-            }
-            const MAX_LENGTH = config.message_length_max;
-            const splitted = splitStringByLength(text, MAX_LENGTH);
-            text = splitted[0];
-            if (splitted.length > 1) {
-                if (((_e = options.webPage) === null || _e === void 0 ? void 0 : _e._) === 'webPage' && !text.includes(options.webPage.url)) {
-                    delete options.webPage;
-                }
-            }
-            const originalEntities = options.entities;
-            let entities = splitted.length > 1 && (originalEntities === null || originalEntities === void 0 ? void 0 : originalEntities.length) ?
-                sliceMessageEntities(originalEntities, 0, text.length) :
-                originalEntities;
+            const { receiverId, replyTo: ephemeralReplyTo } = ephemeralContext;
+            let entities = options.entities;
             if (!options.viaBotId) {
                 [text, entities] = parseMarkdown(text, entities);
             }
-            const sendEntities = this.getInputEntities(entities);
-            const message = this.generateOutgoingMessage(peerId, options);
-            message.entities = entities;
-            message.message = text;
-            const isChannel = this.appPeersManager.isChannel(peerId);
-            const webPageSend = this.generateOutgoingWebPage(message, options);
-            const toggleError = (error, repayRequest) => {
-                this.onMessagesSendError([message], error, repayRequest);
-                this.rootScope.dispatchEvent('messages_pending');
-            };
-            const paidStars = ((_f = options.confirmedPaymentResult) === null || _f === void 0 ? void 0 : _f.starsAmount) || undefined;
-            message.send = () => {
+            if (options.clearDraft) {
+                this.appDraftsManager.clearDraft({
+                    peerId,
+                    threadId: options.threadId
+                });
+            }
+            return this.sendEphemeralMessage({
+                peerId,
+                receiverId,
+                message: text,
+                entities: this.getInputEntities(entities),
+                media: this.getInputMediaWebPage(options),
+                query_id: options.queryId,
+                reply_markup: options.replyMarkup,
+                reply_to: ephemeralReplyTo || options.replyTo
+            }).then(noop);
+        }
+        if ((_d = appConfig.emojies_send_dice) === null || _d === void 0 ? void 0 : _d.includes(text.trim())) {
+            return this.sendOther(Object.assign(Object.assign({}, options), { inputMedia: {
+                    _: 'inputMediaDice',
+                    emoticon: text.trim()
+                } }));
+        }
+        const MAX_LENGTH = config.message_length_max;
+        const splitted = splitStringByLength(text, MAX_LENGTH);
+        text = splitted[0];
+        if (splitted.length > 1) {
+            if (((_e = options.webPage) === null || _e === void 0 ? void 0 : _e._) === 'webPage' && !text.includes(options.webPage.url)) {
+                delete options.webPage;
+            }
+        }
+        const originalEntities = options.entities;
+        let entities = splitted.length > 1 && (originalEntities === null || originalEntities === void 0 ? void 0 : originalEntities.length) ?
+            sliceMessageEntities(originalEntities, 0, text.length) :
+            originalEntities;
+        if (!options.viaBotId) {
+            [text, entities] = parseMarkdown(text, entities);
+        }
+        const sendEntities = this.getInputEntities(entities);
+        const message = this.generateOutgoingMessage(peerId, options);
+        message.entities = entities;
+        message.message = text;
+        const isChannel = this.appPeersManager.isChannel(peerId);
+        const webPageSend = this.generateOutgoingWebPage(message, options);
+        const toggleError = (error, repayRequest) => {
+            this.onMessagesSendError([message], error, repayRequest);
+            this.rootScope.dispatchEvent('messages_pending');
+        };
+        const paidStars = ((_f = options.confirmedPaymentResult) === null || _f === void 0 ? void 0 : _f.starsAmount) || undefined;
+        message.send = () => {
+            var _a;
+            toggleError();
+            const sentRequestOptions = {};
+            if (this.pendingAfterMsgs[peerId]) {
+                sentRequestOptions.afterMessageId = this.pendingAfterMsgs[peerId].messageId;
+            }
+            const sendAs = options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined;
+            const inputPeer = this.appPeersManager.getInputPeerById(peerId);
+            const replyTo = options.replyTo;
+            let apiPromise;
+            if (options.viaBotId) {
+                apiPromise = this.apiManager.invokeApiAfter('messages.sendInlineBotResult', {
+                    peer: inputPeer,
+                    random_id: message.random_id,
+                    reply_to: replyTo,
+                    query_id: options.queryId,
+                    id: options.resultId,
+                    clear_draft: options.clearDraft,
+                    send_as: sendAs,
+                    allow_paid_stars: paidStars
+                }, sentRequestOptions);
+            }
+            else {
+                let media;
+                if ((_a = options.suggestedPost) === null || _a === void 0 ? void 0 : _a.changeMid) {
+                    const changingMessage = this.getMessageByPeer(peerId, options.suggestedPost.changeMid);
+                    if ((changingMessage === null || changingMessage === void 0 ? void 0 : changingMessage._) === 'message')
+                        media = makeMessageMediaInputForSuggestedPost(changingMessage.media);
+                }
+                const commonOptions = {
+                    peer: inputPeer,
+                    message: text,
+                    random_id: message.random_id,
+                    reply_to: replyTo,
+                    entities: sendEntities,
+                    clear_draft: options.clearDraft,
+                    schedule_date: options.scheduleDate || undefined,
+                    schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
+                    silent: options.silent,
+                    send_as: sendAs,
+                    update_stickersets_order: options.updateStickersetOrder,
+                    invert_media: options.invertMedia,
+                    effect: options.effect,
+                    allow_paid_stars: paidStars,
+                    suggested_post: message.suggested_post,
+                    media
+                };
+                const mergedOptions = Object.assign(Object.assign({}, commonOptions), webPageSend);
+                apiPromise = this.apiManager.invokeApiAfter(options.webPage || media ? 'messages.sendMedia' : 'messages.sendMessage', mergedOptions, sentRequestOptions);
+            }
+            this.pendingAfterMsgs[peerId] = sentRequestOptions;
+            return apiPromise.then((updates) => {
                 var _a;
-                toggleError();
-                const sentRequestOptions = {};
-                if (this.pendingAfterMsgs[peerId]) {
-                    sentRequestOptions.afterMessageId = this.pendingAfterMsgs[peerId].messageId;
-                }
-                const sendAs = options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined;
-                const inputPeer = this.appPeersManager.getInputPeerById(peerId);
-                const replyTo = options.replyTo;
-                let apiPromise;
-                if (options.viaBotId) {
-                    apiPromise = this.apiManager.invokeApiAfter('messages.sendInlineBotResult', {
-                        peer: inputPeer,
-                        random_id: message.random_id,
-                        reply_to: replyTo,
-                        query_id: options.queryId,
-                        id: options.resultId,
-                        clear_draft: options.clearDraft,
-                        send_as: sendAs,
-                        allow_paid_stars: paidStars
-                    }, sentRequestOptions);
-                }
-                else {
-                    let media;
-                    if ((_a = options.suggestedPost) === null || _a === void 0 ? void 0 : _a.changeMid) {
-                        const changingMessage = this.getMessageByPeer(peerId, options.suggestedPost.changeMid);
-                        if ((changingMessage === null || changingMessage === void 0 ? void 0 : changingMessage._) === 'message')
-                            media = makeMessageMediaInputForSuggestedPost(changingMessage.media);
+                if (updates._ === 'updateShortSentMessage') {
+                    // * fix copying object with promise
+                    const promise = message.promise;
+                    delete message.promise;
+                    const newMessage = copy(message);
+                    defineNotNumerableProperties(message, ['promise']);
+                    message.promise = promise;
+                    newMessage.date = updates.date;
+                    newMessage.id = updates.id;
+                    newMessage.media = updates.media;
+                    newMessage.entities = updates.entities;
+                    newMessage.ttl_period = updates.ttl_period;
+                    this.wrapMessageEntities(newMessage);
+                    if (updates.pFlags.out) {
+                        newMessage.pFlags.out = true;
                     }
-                    const commonOptions = {
-                        peer: inputPeer,
-                        message: text,
+                    // * override with new updates
+                    const { pts, pts_count } = updates;
+                    this.apiUpdatesManager.processLocalUpdate({
+                        _: 'updateMessageID',
                         random_id: message.random_id,
-                        reply_to: replyTo,
-                        entities: sendEntities,
-                        clear_draft: options.clearDraft,
-                        schedule_date: options.scheduleDate || undefined,
-                        schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
-                        silent: options.silent,
-                        send_as: sendAs,
-                        update_stickersets_order: options.updateStickersetOrder,
-                        invert_media: options.invertMedia,
-                        effect: options.effect,
-                        allow_paid_stars: paidStars,
-                        suggested_post: message.suggested_post,
-                        media
-                    };
-                    const mergedOptions = Object.assign(Object.assign({}, commonOptions), webPageSend);
-                    apiPromise = this.apiManager.invokeApiAfter(options.webPage || media ? 'messages.sendMedia' : 'messages.sendMessage', mergedOptions, sentRequestOptions);
+                        id: newMessage.id
+                    });
+                    this.apiUpdatesManager.processLocalUpdate({
+                        _: options.scheduleDate ? 'updateNewScheduledMessage' : (isChannel ? 'updateNewChannelMessage' : 'updateNewMessage'),
+                        message: newMessage,
+                        pts,
+                        pts_count
+                    });
+                    updates = undefined;
                 }
-                this.pendingAfterMsgs[peerId] = sentRequestOptions;
-                return apiPromise.then((updates) => {
-                    var _a;
-                    if (updates._ === 'updateShortSentMessage') {
-                        // * fix copying object with promise
-                        const promise = message.promise;
-                        delete message.promise;
-                        const newMessage = copy(message);
-                        defineNotNumerableProperties(message, ['promise']);
-                        message.promise = promise;
-                        newMessage.date = updates.date;
-                        newMessage.id = updates.id;
-                        newMessage.media = updates.media;
-                        newMessage.entities = updates.entities;
-                        newMessage.ttl_period = updates.ttl_period;
-                        this.wrapMessageEntities(newMessage);
-                        if (updates.pFlags.out) {
-                            newMessage.pFlags.out = true;
+                else if (updates.updates) {
+                    updates.updates.forEach((update) => {
+                        if (update._ === 'updateDraftMessage') {
+                            update.local = true;
                         }
-                        // * override with new updates
-                        const { pts, pts_count } = updates;
-                        this.apiUpdatesManager.processLocalUpdate({
-                            _: 'updateMessageID',
-                            random_id: message.random_id,
-                            id: newMessage.id
-                        });
-                        this.apiUpdatesManager.processLocalUpdate({
-                            _: options.scheduleDate ? 'updateNewScheduledMessage' : (isChannel ? 'updateNewChannelMessage' : 'updateNewMessage'),
-                            message: newMessage,
-                            pts,
-                            pts_count
-                        });
-                        updates = undefined;
-                    }
-                    else if (updates.updates) {
-                        updates.updates.forEach((update) => {
-                            if (update._ === 'updateDraftMessage') {
-                                update.local = true;
-                            }
-                        });
-                    }
-                    if (updates) {
-                        this.apiUpdatesManager.processUpdateMessage(updates);
-                        this.apiUpdatesManager.processPaidMessageUpdate({
-                            paidStars,
-                            wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                        });
-                    }
-                    message.promise.resolve();
-                }, (error) => {
-                    var _a;
-                    const repayRequest = this.repayRequestHandler.tryRegisterRequest({
-                        error,
-                        messageCount: 1,
-                        repayCallback: (override) => {
-                            this.cancelPendingMessage(message.random_id);
-                            this.sendText(Object.assign(Object.assign({}, options), override));
-                        },
+                    });
+                }
+                if (updates) {
+                    this.apiUpdatesManager.processUpdateMessage(updates);
+                    this.apiUpdatesManager.processPaidMessageUpdate({
                         paidStars,
                         wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
                     });
-                    toggleError(error, repayRequest);
-                    message.promise.reject(error);
-                    throw error;
-                }).finally(() => {
-                    if (this.pendingAfterMsgs[peerId] === sentRequestOptions) {
-                        delete this.pendingAfterMsgs[peerId];
-                    }
+                }
+                message.promise.resolve();
+            }, (error) => {
+                var _a;
+                const repayRequest = this.repayRequestHandler.tryRegisterRequest({
+                    error,
+                    messageCount: 1,
+                    repayCallback: (override) => {
+                        this.cancelPendingMessage(message.random_id);
+                        this.sendText(Object.assign(Object.assign({}, options), override));
+                    },
+                    paidStars,
+                    wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
                 });
-            };
+                toggleError(error, repayRequest);
+                message.promise.reject(error);
+                throw error;
+            }).finally(() => {
+                if (this.pendingAfterMsgs[peerId] === sentRequestOptions) {
+                    delete this.pendingAfterMsgs[peerId];
+                }
+            });
+        };
+        this.beforeMessageSending(message, {
+            isScheduled: !!options.scheduleDate || undefined,
+            threadId: options.threadId,
+            clearDraft: options.clearDraft,
+            sequential: true,
+            confirmedPaymentResult: options.confirmedPaymentResult
+        });
+        const promises = [message.promise];
+        let partOffset = splitted[0].length;
+        for (let i = 1; i < splitted.length; ++i) {
+            promises.push(this.sendText(Object.assign(Object.assign({}, options), { peerId, text: splitted[i], entities: (originalEntities === null || originalEntities === void 0 ? void 0 : originalEntities.length) ? sliceMessageEntities(originalEntities, partOffset, splitted[i].length) : undefined })));
+            partOffset += splitted[i].length;
+        }
+        return Promise.all(promises).then(noop);
+    }
+    async sendFile(options) {
+        var _a, _b, _c;
+        if (options.stars && options.isAnimated) {
+            // * paid media can only contain photos and plain videos, the server rejects
+            // * animated documents with EXTENDED_MEDIA_TYPE_INVALID — send the GIF as a silent video
+            options = Object.assign(Object.assign({}, options), { isAnimated: false });
+        }
+        let file = options.file;
+        let { peerId } = options;
+        peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
+        options.peerId = peerId;
+        const ephemeralContext = options.forceOrdinary ?
+            options.ephemeral ? { drop: true } : undefined :
+            this.getEphemeralSendContext(peerId, options.caption || '', options.replyToMsgId, options.replyTo, options.ephemeral, options.ephemeralReceiverId);
+        await this.checkSendOptions(options);
+        if (ephemeralContext && (!('receiverId' in ephemeralContext) || options.scheduleDate)) {
+            return;
+        }
+        const activeEphemeralContext = ephemeralContext && 'receiverId' in ephemeralContext ?
+            ephemeralContext :
+            undefined;
+        if (activeEphemeralContext) {
+            options = Object.assign(Object.assign({}, options), { stars: undefined, confirmedPaymentResult: undefined });
+        }
+        const isDocument = !(file instanceof File) && !(file instanceof Blob);
+        if (isDocument) {
+            file = this.appDocsManager.getDoc(file.id) || file;
+        }
+        const hadMessageBefore = !!options.groupedMessage;
+        const message = options.groupedMessage || this.generateOutgoingMessage(peerId, options);
+        let caption = options.caption || '';
+        let entities = options.entities || [];
+        if (caption) {
+            [caption, entities] = parseMarkdown(caption, entities);
+        }
+        const mediaTempId = options.useTempMediaId ? this.mediaTempId++ : message.id;
+        const documentAndMeta = this.makeDocumentAndMetaForSendingFile(Object.assign({ mediaTempId,
+            isDocument,
+            file,
+            entities }, pickKeys(options, [
+            'strippedBytes',
+            'useTempMediaId',
+            'isVoiceMessage',
+            'width',
+            'height',
+            'objectURL',
+            'objectURLBlob',
+            'waveform',
+            'duration',
+            'isMedia',
+            'isRoundMessage',
+            'noSound',
+            'thumb',
+            'isAnimated'
+        ])));
+        const { document, apiFileName, actionName, photo, fileType, mediaUnread, attributes } = documentAndMeta;
+        const { attachType } = documentAndMeta;
+        if (message && mediaUnread) {
+            message.pFlags.media_unread = true;
+        }
+        this.log('sendFile', file, fileType);
+        this.log('sendFile', attachType, apiFileName, file.type, options);
+        const sentDeferred = deferredPromise();
+        const media = {
+            _: photo && !isDocument ? 'messageMediaPhoto' : 'messageMediaDocument',
+            pFlags: Object.assign({}, (options.spoiler ? { spoiler: true } : {})),
+            photo,
+            document: isDocument ? file : document
+        };
+        if (!isDocument) {
+            defineNotNumerableProperties(media, ['promise']);
+            media.promise = sentDeferred;
+        }
+        const sendEntities = this.getInputEntities(entities);
+        const uploadingFileName = !isDocument ? getFileNameForUpload(file) : undefined;
+        if (uploadingFileName) {
+            this.uploadFilePromises[uploadingFileName] = sentDeferred;
+        }
+        if (!hadMessageBefore) {
+            if (options.invertMedia) {
+                message.pFlags.invert_media = true;
+            }
+            message.entities = entities;
+            message.message = caption;
+            message.media = media;
+            message.uploadingFileName = uploadingFileName ? [uploadingFileName] : undefined;
+            if (options.stars && !options.isGroupedItem) {
+                message.media = this.generateOutgoingPaidMedia([message], options.stars);
+            }
+        }
+        const toggleError = (error, repayRequest) => {
+            if (activeEphemeralContext) {
+                if (error) {
+                    this.log.error('ephemeral media send error:', error);
+                }
+                return;
+            }
+            this.onMessagesSendError([message], error, repayRequest);
+            this.rootScope.dispatchEvent('messages_pending');
+        };
+        let uploaded = false, uploadPromise;
+        const upload = () => {
+            if (isDocument) {
+                let inputMedia = {
+                    _: 'inputMediaDocument',
+                    id: getDocumentInput(file),
+                    pFlags: pickKeys(media.pFlags, ['spoiler'])
+                };
+                if (options.stars && !options.isGroupedItem) {
+                    inputMedia = {
+                        _: 'inputMediaPaidMedia',
+                        extended_media: [inputMedia],
+                        stars_amount: '' + options.stars
+                    };
+                }
+                sentDeferred.resolve(inputMedia);
+            }
+            else if (file instanceof File || file instanceof Blob) {
+                const load = () => {
+                    var _a;
+                    if (!uploaded || (message === null || message === void 0 ? void 0 : message.error)) {
+                        uploaded = false;
+                        uploadPromise = this.apiFileManager.upload({ file, fileName: uploadingFileName });
+                        uploadPromise.catch((err) => {
+                            if (uploaded) {
+                                return;
+                            }
+                            this.log('cancelling upload', media);
+                            message && this.cancelPendingMessage(message.random_id);
+                            this.setTyping(peerId, { _: 'sendMessageCancelAction' }, undefined, options.threadId);
+                            sentDeferred.reject(err);
+                        });
+                        uploadPromise.addNotifyListener((progress) => {
+                            /* if(DEBUG) {
+                              this.log('upload progress', progress);
+                            } */
+                            const percents = Math.max(1, Math.floor(100 * progress.done / progress.total));
+                            if (actionName) {
+                                this.setTyping(peerId, { _: actionName, progress: percents | 0 }, undefined, options.threadId);
+                            }
+                            sentDeferred.notifyAll(progress);
+                        });
+                        sentDeferred.notifyAll({ done: 0, total: file.size });
+                    }
+                    let thumbUploadPromise;
+                    if (attachType === 'video' && ((_a = options.thumb) === null || _a === void 0 ? void 0 : _a.blob)) {
+                        thumbUploadPromise = this.uploadThumbAndCover({
+                            blob: options.thumb.blob,
+                            isCover: !!options.thumb.isCover,
+                            peer: this.appPeersManager.getInputPeerById(peerId)
+                        });
+                    }
+                    uploadPromise && uploadPromise.then(async (inputFile) => {
+                        /* if(DEBUG) {
+                          this.log('appMessagesManager: sendFile uploaded:', inputFile);
+                        } */
+                        inputFile.name = apiFileName;
+                        uploaded = true;
+                        let inputMedia;
+                        switch (attachType) {
+                            case 'photo':
+                                inputMedia = {
+                                    _: 'inputMediaUploadedPhoto',
+                                    file: inputFile,
+                                    pFlags: {
+                                        spoiler: options.spoiler || undefined
+                                    }
+                                };
+                                break;
+                            default:
+                                inputMedia = {
+                                    _: 'inputMediaUploadedDocument',
+                                    file: inputFile,
+                                    mime_type: fileType,
+                                    pFlags: {
+                                        force_file: actionName === 'sendMessageUploadDocumentAction' || undefined,
+                                        spoiler: options.spoiler || undefined,
+                                        // * the server rejects a silent paid video without this flag
+                                        // * (it classifies it as a GIF): EXTENDED_MEDIA_TYPE_INVALID
+                                        nosound_video: (options.stars && attachType === 'video') || undefined
+                                        // nosound_video: options.noSound ? true : undefined
+                                    },
+                                    attributes
+                                };
+                        }
+                        if (options.stars && !options.isGroupedItem) {
+                            inputMedia = {
+                                _: 'inputMediaPaidMedia',
+                                extended_media: [inputMedia],
+                                stars_amount: '' + options.stars
+                            };
+                        }
+                        if (thumbUploadPromise) {
+                            try {
+                                const thumbUploadResult = await thumbUploadPromise;
+                                assumeType(inputMedia);
+                                inputMedia.thumb = thumbUploadResult.file;
+                                inputMedia.video_cover = thumbUploadResult.coverPhoto;
+                            }
+                            catch (err) {
+                                this.log.error('sendFile thumb upload error:', err);
+                            }
+                        }
+                        sentDeferred.resolve(inputMedia);
+                    }, (error) => {
+                        if (activeEphemeralContext) {
+                            this.registerEphemeralRetry(peerId, {
+                                type: 'file',
+                                options
+                            });
+                        }
+                        toggleError(error);
+                    });
+                    return sentDeferred;
+                };
+                if (options.isGroupedItem) {
+                    load();
+                }
+                else {
+                    this.sendSmthLazyLoadQueue.push({
+                        load
+                    });
+                }
+            }
+            return sentDeferred;
+        };
+        if (!hadMessageBefore && !((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo)) {
+            message.send = upload;
+        }
+        if (!hadMessageBefore)
             this.beforeMessageSending(message, {
+                isGroupedItem: options.isGroupedItem,
                 isScheduled: !!options.scheduleDate || undefined,
                 threadId: options.threadId,
                 clearDraft: options.clearDraft,
-                sequential: true,
-                confirmedPaymentResult: options.confirmedPaymentResult
+                processAfter: options.processAfter,
+                noOutgoingMessage: !!activeEphemeralContext
             });
-            const promises = [message.promise];
-            let partOffset = splitted[0].length;
-            for (let i = 1; i < splitted.length; ++i) {
-                promises.push(this.sendText(Object.assign(Object.assign({}, options), { peerId, text: splitted[i], entities: (originalEntities === null || originalEntities === void 0 ? void 0 : originalEntities.length) ? sliceMessageEntities(originalEntities, partOffset, splitted[i].length) : undefined })));
-                partOffset += splitted[i].length;
-            }
-            return Promise.all(promises).then(noop);
-        });
-    }
-    sendFile(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
-            if (options.stars && options.isAnimated) {
-                // * paid media can only contain photos and plain videos, the server rejects
-                // * animated documents with EXTENDED_MEDIA_TYPE_INVALID — send the GIF as a silent video
-                options = Object.assign(Object.assign({}, options), { isAnimated: false });
-            }
-            let file = options.file;
-            let { peerId } = options;
-            peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
-            options.peerId = peerId;
-            const ephemeralContext = options.forceOrdinary ?
-                options.ephemeral ? { drop: true } : undefined :
-                this.getEphemeralSendContext(peerId, options.caption || '', options.replyToMsgId, options.replyTo, options.ephemeral, options.ephemeralReceiverId);
-            yield this.checkSendOptions(options);
-            if (ephemeralContext && (!('receiverId' in ephemeralContext) || options.scheduleDate)) {
-                return;
-            }
-            const activeEphemeralContext = ephemeralContext && 'receiverId' in ephemeralContext ?
-                ephemeralContext :
-                undefined;
-            if (activeEphemeralContext) {
-                options = Object.assign(Object.assign({}, options), { stars: undefined, confirmedPaymentResult: undefined });
-            }
-            const isDocument = !(file instanceof File) && !(file instanceof Blob);
-            if (isDocument) {
-                file = this.appDocsManager.getDoc(file.id) || file;
-            }
-            const hadMessageBefore = !!options.groupedMessage;
-            const message = options.groupedMessage || this.generateOutgoingMessage(peerId, options);
-            let caption = options.caption || '';
-            let entities = options.entities || [];
-            if (caption) {
-                [caption, entities] = parseMarkdown(caption, entities);
-            }
-            const mediaTempId = options.useTempMediaId ? this.mediaTempId++ : message.id;
-            const documentAndMeta = this.makeDocumentAndMetaForSendingFile(Object.assign({ mediaTempId,
-                isDocument,
-                file,
-                entities }, pickKeys(options, [
-                'strippedBytes',
-                'useTempMediaId',
-                'isVoiceMessage',
-                'width',
-                'height',
-                'objectURL',
-                'objectURLBlob',
-                'waveform',
-                'duration',
-                'isMedia',
-                'isRoundMessage',
-                'noSound',
-                'thumb',
-                'isAnimated'
-            ])));
-            const { document, apiFileName, actionName, photo, fileType, mediaUnread, attributes } = documentAndMeta;
-            const { attachType } = documentAndMeta;
-            if (message && mediaUnread) {
-                message.pFlags.media_unread = true;
-            }
-            this.log('sendFile', file, fileType);
-            this.log('sendFile', attachType, apiFileName, file.type, options);
-            const sentDeferred = deferredPromise();
-            const media = {
-                _: photo && !isDocument ? 'messageMediaPhoto' : 'messageMediaDocument',
-                pFlags: Object.assign({}, (options.spoiler ? { spoiler: true } : {})),
-                photo,
-                document: isDocument ? file : document
-            };
-            if (!isDocument) {
-                defineNotNumerableProperties(media, ['promise']);
-                media.promise = sentDeferred;
-            }
-            const sendEntities = this.getInputEntities(entities);
-            const uploadingFileName = !isDocument ? getFileNameForUpload(file) : undefined;
-            if (uploadingFileName) {
-                this.uploadFilePromises[uploadingFileName] = sentDeferred;
-            }
-            if (!hadMessageBefore) {
-                if (options.invertMedia) {
-                    message.pFlags.invert_media = true;
-                }
-                message.entities = entities;
-                message.message = caption;
-                message.media = media;
-                message.uploadingFileName = uploadingFileName ? [uploadingFileName] : undefined;
-                if (options.stars && !options.isGroupedItem) {
-                    message.media = this.generateOutgoingPaidMedia([message], options.stars);
-                }
-            }
-            const toggleError = (error, repayRequest) => {
+        if (!options.isGroupedItem) {
+            const paidStars = ((_b = options.confirmedPaymentResult) === null || _b === void 0 ? void 0 : _b.starsAmount) || undefined;
+            const invokeSend = (inputMedia) => {
                 if (activeEphemeralContext) {
-                    if (error) {
-                        this.log.error('ephemeral media send error:', error);
-                    }
-                    return;
+                    return this.sendEphemeralMessage({
+                        peerId,
+                        receiverId: activeEphemeralContext.receiverId,
+                        message: caption,
+                        entities: sendEntities,
+                        media: inputMedia,
+                        reply_to: activeEphemeralContext.replyTo || options.replyTo,
+                        randomId: message.random_id
+                    }).then(noop);
                 }
-                this.onMessagesSendError([message], error, repayRequest);
-                this.rootScope.dispatchEvent('messages_pending');
+                return this.apiManager.invokeApi('messages.sendMedia', {
+                    background: options.background,
+                    peer: this.appPeersManager.getInputPeerById(peerId),
+                    media: inputMedia,
+                    message: caption,
+                    random_id: message.random_id,
+                    reply_to: options.replyTo,
+                    schedule_date: options.scheduleDate,
+                    schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
+                    silent: options.silent,
+                    entities: sendEntities,
+                    clear_draft: options.clearDraft,
+                    send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined,
+                    update_stickersets_order: options.updateStickersetOrder,
+                    invert_media: options.invertMedia,
+                    effect: options.effect,
+                    allow_paid_stars: paidStars,
+                    suggested_post: message.suggested_post
+                }).then((updates) => {
+                    var _a;
+                    this.apiUpdatesManager.processUpdateMessage(updates);
+                    this.apiUpdatesManager.processPaidMessageUpdate({
+                        paidStars,
+                        wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
+                    });
+                });
             };
-            let uploaded = false, uploadPromise;
-            const upload = () => {
-                if (isDocument) {
-                    let inputMedia = {
-                        _: 'inputMediaDocument',
-                        id: getDocumentInput(file),
-                        pFlags: pickKeys(media.pFlags, ['spoiler'])
-                    };
-                    if (options.stars && !options.isGroupedItem) {
-                        inputMedia = {
-                            _: 'inputMediaPaidMedia',
-                            extended_media: [inputMedia],
-                            stars_amount: '' + options.stars
-                        };
-                    }
-                    sentDeferred.resolve(inputMedia);
-                }
-                else if (file instanceof File || file instanceof Blob) {
-                    const load = () => {
-                        var _a;
-                        if (!uploaded || (message === null || message === void 0 ? void 0 : message.error)) {
-                            uploaded = false;
-                            uploadPromise = this.apiFileManager.upload({ file, fileName: uploadingFileName });
-                            uploadPromise.catch((err) => {
-                                if (uploaded) {
-                                    return;
-                                }
-                                this.log('cancelling upload', media);
-                                message && this.cancelPendingMessage(message.random_id);
-                                this.setTyping(peerId, { _: 'sendMessageCancelAction' }, undefined, options.threadId);
-                                sentDeferred.reject(err);
-                            });
-                            uploadPromise.addNotifyListener((progress) => {
-                                /* if(DEBUG) {
-                                  this.log('upload progress', progress);
-                                } */
-                                const percents = Math.max(1, Math.floor(100 * progress.done / progress.total));
-                                if (actionName) {
-                                    this.setTyping(peerId, { _: actionName, progress: percents | 0 }, undefined, options.threadId);
-                                }
-                                sentDeferred.notifyAll(progress);
-                            });
-                            sentDeferred.notifyAll({ done: 0, total: file.size });
-                        }
-                        let thumbUploadPromise;
-                        if (attachType === 'video' && ((_a = options.thumb) === null || _a === void 0 ? void 0 : _a.blob)) {
-                            thumbUploadPromise = this.uploadThumbAndCover({
-                                blob: options.thumb.blob,
-                                isCover: !!options.thumb.isCover,
-                                peer: this.appPeersManager.getInputPeerById(peerId)
-                            });
-                        }
-                        uploadPromise && uploadPromise.then((inputFile) => __awaiter(this, void 0, void 0, function* () {
-                            /* if(DEBUG) {
-                              this.log('appMessagesManager: sendFile uploaded:', inputFile);
-                            } */
-                            inputFile.name = apiFileName;
-                            uploaded = true;
-                            let inputMedia;
-                            switch (attachType) {
-                                case 'photo':
-                                    inputMedia = {
-                                        _: 'inputMediaUploadedPhoto',
-                                        file: inputFile,
-                                        pFlags: {
-                                            spoiler: options.spoiler || undefined
-                                        }
-                                    };
-                                    break;
-                                default:
-                                    inputMedia = {
-                                        _: 'inputMediaUploadedDocument',
-                                        file: inputFile,
-                                        mime_type: fileType,
-                                        pFlags: {
-                                            force_file: actionName === 'sendMessageUploadDocumentAction' || undefined,
-                                            spoiler: options.spoiler || undefined,
-                                            // * the server rejects a silent paid video without this flag
-                                            // * (it classifies it as a GIF): EXTENDED_MEDIA_TYPE_INVALID
-                                            nosound_video: (options.stars && attachType === 'video') || undefined
-                                            // nosound_video: options.noSound ? true : undefined
-                                        },
-                                        attributes
-                                    };
-                            }
-                            if (options.stars && !options.isGroupedItem) {
-                                inputMedia = {
-                                    _: 'inputMediaPaidMedia',
-                                    extended_media: [inputMedia],
-                                    stars_amount: '' + options.stars
-                                };
-                            }
-                            if (thumbUploadPromise) {
-                                try {
-                                    const thumbUploadResult = yield thumbUploadPromise;
-                                    assumeType(inputMedia);
-                                    inputMedia.thumb = thumbUploadResult.file;
-                                    inputMedia.video_cover = thumbUploadResult.coverPhoto;
-                                }
-                                catch (err) {
-                                    this.log.error('sendFile thumb upload error:', err);
-                                }
-                            }
-                            sentDeferred.resolve(inputMedia);
-                        }), (error) => {
-                            if (activeEphemeralContext) {
-                                this.registerEphemeralRetry(peerId, {
-                                    type: 'file',
-                                    options
-                                });
-                            }
-                            toggleError(error);
+            const send = () => {
+                sentDeferred.then((inputMedia) => {
+                    this.setTyping(peerId, { _: 'sendMessageCancelAction' }, undefined, options.threadId);
+                    let promise;
+                    if (inputMedia._ === 'inputMediaDocument') {
+                        promise = this.apiFileManager.invokeApiWithReference({
+                            context: inputMedia.id,
+                            callback: () => invokeSend(inputMedia)
                         });
-                        return sentDeferred;
-                    };
-                    if (options.isGroupedItem) {
-                        load();
                     }
                     else {
-                        this.sendSmthLazyLoadQueue.push({
-                            load
-                        });
+                        promise = invokeSend(inputMedia);
                     }
-                }
-                return sentDeferred;
-            };
-            if (!hadMessageBefore && !((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo)) {
-                message.send = upload;
-            }
-            if (!hadMessageBefore)
-                this.beforeMessageSending(message, {
-                    isGroupedItem: options.isGroupedItem,
-                    isScheduled: !!options.scheduleDate || undefined,
-                    threadId: options.threadId,
-                    clearDraft: options.clearDraft,
-                    processAfter: options.processAfter,
-                    noOutgoingMessage: !!activeEphemeralContext
-                });
-            if (!options.isGroupedItem) {
-                const paidStars = ((_b = options.confirmedPaymentResult) === null || _b === void 0 ? void 0 : _b.starsAmount) || undefined;
-                const invokeSend = (inputMedia) => {
-                    if (activeEphemeralContext) {
-                        return this.sendEphemeralMessage({
-                            peerId,
-                            receiverId: activeEphemeralContext.receiverId,
-                            message: caption,
-                            entities: sendEntities,
-                            media: inputMedia,
-                            reply_to: activeEphemeralContext.replyTo || options.replyTo,
-                            randomId: message.random_id
-                        }).then(noop);
-                    }
-                    return this.apiManager.invokeApi('messages.sendMedia', {
-                        background: options.background,
-                        peer: this.appPeersManager.getInputPeerById(peerId),
-                        media: inputMedia,
-                        message: caption,
-                        random_id: message.random_id,
-                        reply_to: options.replyTo,
-                        schedule_date: options.scheduleDate,
-                        schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
-                        silent: options.silent,
-                        entities: sendEntities,
-                        clear_draft: options.clearDraft,
-                        send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined,
-                        update_stickersets_order: options.updateStickersetOrder,
-                        invert_media: options.invertMedia,
-                        effect: options.effect,
-                        allow_paid_stars: paidStars,
-                        suggested_post: message.suggested_post
-                    }).then((updates) => {
+                    return promise.catch((error) => {
                         var _a;
-                        this.apiUpdatesManager.processUpdateMessage(updates);
-                        this.apiUpdatesManager.processPaidMessageUpdate({
+                        if (activeEphemeralContext) {
+                            toggleError(error);
+                            throw error;
+                        }
+                        if (attachType === 'photo' &&
+                            (error.type === 'PHOTO_INVALID_DIMENSIONS' ||
+                                error.type === 'PHOTO_SAVE_FILE_INVALID')) {
+                            // The server rejected the photo (e.g. oversized after editing). The
+                            // photo->document auto-fallback that used to live here never actually
+                            // re-sent — by this point the upload deferred is already settled and
+                            // send() isn't re-invoked — so the message was left silently stuck
+                            // with no error. Surface the error on the bubble instead.
+                            error.handled = true;
+                            toggleError(error);
+                            throw error;
+                        }
+                        const repayRequest = this.repayRequestHandler.tryRegisterRequest({
+                            error,
+                            messageCount: 1,
                             paidStars,
+                            repayCallback: (override) => {
+                                this.cancelPendingMessage(message.random_id, true);
+                                return this.sendFile(Object.assign(Object.assign({}, options), override)).finally(() => {
+                                    this.releaseTemporaryMediaCache(message.media);
+                                });
+                            },
                             wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
                         });
+                        toggleError(error, repayRequest);
+                        throw error;
                     });
-                };
-                const send = () => {
-                    sentDeferred.then((inputMedia) => {
-                        this.setTyping(peerId, { _: 'sendMessageCancelAction' }, undefined, options.threadId);
-                        let promise;
-                        if (inputMedia._ === 'inputMediaDocument') {
-                            promise = this.apiFileManager.invokeApiWithReference({
-                                context: inputMedia.id,
-                                callback: () => invokeSend(inputMedia)
-                            });
-                        }
-                        else {
-                            promise = invokeSend(inputMedia);
-                        }
-                        return promise.catch((error) => {
-                            var _a;
-                            if (activeEphemeralContext) {
-                                toggleError(error);
-                                throw error;
-                            }
-                            if (attachType === 'photo' &&
-                                (error.type === 'PHOTO_INVALID_DIMENSIONS' ||
-                                    error.type === 'PHOTO_SAVE_FILE_INVALID')) {
-                                // The server rejected the photo (e.g. oversized after editing). The
-                                // photo->document auto-fallback that used to live here never actually
-                                // re-sent — by this point the upload deferred is already settled and
-                                // send() isn't re-invoked — so the message was left silently stuck
-                                // with no error. Surface the error on the bubble instead.
-                                error.handled = true;
-                                toggleError(error);
-                                throw error;
-                            }
-                            const repayRequest = this.repayRequestHandler.tryRegisterRequest({
-                                error,
-                                messageCount: 1,
-                                paidStars,
-                                repayCallback: (override) => {
-                                    this.cancelPendingMessage(message.random_id, true);
-                                    return this.sendFile(Object.assign(Object.assign({}, options), override)).finally(() => {
-                                        this.releaseTemporaryMediaCache(message.media);
-                                    });
-                                },
-                                wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                            });
-                            toggleError(error, repayRequest);
-                            throw error;
-                        });
-                    });
-                    const messagePromise = message.promise;
-                    sentDeferred.then(() => messagePromise.resolve(), (err) => messagePromise.reject(err));
-                };
-                if ((_c = options.confirmedPaymentResult) === null || _c === void 0 ? void 0 : _c.canUndo) {
-                    upload();
-                    this.paidMessagesQueue.add(peerId, {
-                        send,
-                        cancel: () => {
-                            var _a;
-                            this.cancelPendingMessage(message.random_id);
-                            (_a = message.promise) === null || _a === void 0 ? void 0 : _a.reject();
-                        }
-                    });
-                }
-                else {
-                    send();
-                }
-            }
-            const ret = {
-                message,
-                media,
-                uploadingFileName
+                });
+                const messagePromise = message.promise;
+                sentDeferred.then(() => messagePromise.resolve(), (err) => messagePromise.reject(err));
             };
-            defineNotNumerableProperties(ret, ['promise', 'send']);
-            ret.promise = sentDeferred;
-            ret.send = upload;
-            return ret;
-        });
+            if ((_c = options.confirmedPaymentResult) === null || _c === void 0 ? void 0 : _c.canUndo) {
+                upload();
+                this.paidMessagesQueue.add(peerId, {
+                    send,
+                    cancel: () => {
+                        var _a;
+                        this.cancelPendingMessage(message.random_id);
+                        (_a = message.promise) === null || _a === void 0 ? void 0 : _a.reject();
+                    }
+                });
+            }
+            else {
+                send();
+            }
+        }
+        const ret = {
+            message,
+            media,
+            uploadingFileName
+        };
+        defineNotNumerableProperties(ret, ['promise', 'send']);
+        ret.promise = sentDeferred;
+        ret.send = upload;
+        return ret;
     }
     makeDocumentAndMetaForSendingFile(args) {
         const { file, isDocument, mediaTempId } = args;
@@ -3395,278 +3376,272 @@ export class AppMessagesManager extends AppManager {
             attributes
         };
     }
-    uploadThumbAndCover(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ blob, isCover, peer, onUploadPromise }) {
-            const promise = this.apiFileManager.upload({ file: blob });
-            onUploadPromise === null || onUploadPromise === void 0 ? void 0 : onUploadPromise(promise);
-            const file = yield promise;
-            if (!isCover)
-                return { file };
-            try {
-                const coverPhoto = yield this.uploadVideoCover({ file, peer });
-                return { file, coverPhoto };
-            }
-            catch (err) {
-                this.log.error('uploadVideoCover error:', err);
-            }
+    async uploadThumbAndCover({ blob, isCover, peer, onUploadPromise }) {
+        const promise = this.apiFileManager.upload({ file: blob });
+        onUploadPromise === null || onUploadPromise === void 0 ? void 0 : onUploadPromise(promise);
+        const file = await promise;
+        if (!isCover)
             return { file };
-        });
+        try {
+            const coverPhoto = await this.uploadVideoCover({ file, peer });
+            return { file, coverPhoto };
+        }
+        catch (err) {
+            this.log.error('uploadVideoCover error:', err);
+        }
+        return { file };
     }
-    uploadVideoCover(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ file, peer }) {
-            const media = {
-                _: 'inputMediaUploadedPhoto',
-                file,
-                pFlags: {}
-            };
-            const messageMedia = yield this.apiManager.invokeApi('messages.uploadMedia', { peer, media });
-            if (messageMedia._ !== 'messageMediaPhoto')
-                throw new Error('Uploaded video cover is not a photo');
-            const photo = this.appPhotosManager.savePhoto(messageMedia.photo);
-            return getPhotoInput(photo);
-        });
+    async uploadVideoCover({ file, peer }) {
+        const media = {
+            _: 'inputMediaUploadedPhoto',
+            file,
+            pFlags: {}
+        };
+        const messageMedia = await this.apiManager.invokeApi('messages.uploadMedia', { peer, media });
+        if (messageMedia._ !== 'messageMediaPhoto')
+            throw new Error('Uploaded video cover is not a photo');
+        const photo = this.appPhotosManager.savePhoto(messageMedia.photo);
+        return getPhotoInput(photo);
     }
-    sendGrouped(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            let { peerId } = options;
-            peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
-            options.peerId = peerId;
-            const ephemeralContext = options.forceOrdinary ?
-                options.ephemeral ? { drop: true } : undefined :
-                this.getEphemeralSendContext(peerId, options.caption || '', options.replyToMsgId, options.replyTo, options.ephemeral, options.ephemeralReceiverId);
-            yield this.checkSendOptions(options);
-            if (ephemeralContext && (!('receiverId' in ephemeralContext) || options.scheduleDate)) {
+    async sendGrouped(options) {
+        let { peerId } = options;
+        peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
+        options.peerId = peerId;
+        const ephemeralContext = options.forceOrdinary ?
+            options.ephemeral ? { drop: true } : undefined :
+            this.getEphemeralSendContext(peerId, options.caption || '', options.replyToMsgId, options.replyTo, options.ephemeral, options.ephemeralReceiverId);
+        await this.checkSendOptions(options);
+        if (ephemeralContext && (!('receiverId' in ephemeralContext) || options.scheduleDate)) {
+            return;
+        }
+        const activeEphemeralContext = ephemeralContext && 'receiverId' in ephemeralContext ?
+            ephemeralContext :
+            undefined;
+        if (activeEphemeralContext) {
+            options = Object.assign(Object.assign({}, options), { stars: undefined, confirmedPaymentResult: undefined });
+        }
+        if (!options.sendFileDetails.length) {
+            return;
+        }
+        if (activeEphemeralContext) {
+            if (options.sendFileDetails.length > 1 && !activeEphemeralContext.replyTo) {
                 return;
             }
-            const activeEphemeralContext = ephemeralContext && 'receiverId' in ephemeralContext ?
-                ephemeralContext :
-                undefined;
-            if (activeEphemeralContext) {
-                options = Object.assign(Object.assign({}, options), { stars: undefined, confirmedPaymentResult: undefined });
+            return this.sendFile(Object.assign(Object.assign({}, options), options.sendFileDetails[0]));
+        }
+        if (options.sendFileDetails.length === 1) {
+            return this.sendFile(Object.assign(Object.assign({}, options), options.sendFileDetails[0]));
+        }
+        let caption = options.caption || '';
+        let entities = options.entities || [];
+        if (caption) {
+            [caption, entities] = parseMarkdown(caption, entities);
+        }
+        let sendEntities = this.getInputEntities(entities);
+        const log = this.log.bindPrefix('sendGrouped');
+        log(options);
+        const groupId = options.stars ? undefined : '' + ++this.groupedTempId;
+        const callbacks = [];
+        const processAfter = (cb) => {
+            callbacks.push(cb);
+        };
+        let firstMessage;
+        const isSingleMessageForAlbum = !!options.stars;
+        const preserveMediaTempId = this.mediaTempId;
+        const _results = options.sendFileDetails.map(async (details, idx) => {
+            var _a;
+            const o = Object.assign({ peerId, isGroupedItem: true, isMedia: options.isMedia, scheduleDate: options.scheduleDate, silent: options.silent, replyToMsgId: options.replyToMsgId, replyTo: options.replyTo, replyToStoryId: options.replyToStoryId, replyToQuote: options.replyToQuote, threadId: options.threadId, sendAsPeerId: options.sendAsPeerId, useTempMediaId: isSingleMessageForAlbum, groupedMessage: isSingleMessageForAlbum && firstMessage, groupId, stars: options.stars, processAfter }, details);
+            if (idx === 0) {
+                o.caption = caption;
+                o.entities = entities;
+                o.effect = options.effect;
             }
-            if (!options.sendFileDetails.length) {
-                return;
+            const result = await this.sendFile(o);
+            if (idx === 0) {
+                firstMessage = result.message;
+                firstMessage.paid_message_stars = (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount;
             }
-            if (activeEphemeralContext) {
-                if (options.sendFileDetails.length > 1 && !activeEphemeralContext.replyTo) {
-                    return;
-                }
-                return this.sendFile(Object.assign(Object.assign({}, options), options.sendFileDetails[0]));
-            }
-            if (options.sendFileDetails.length === 1) {
-                return this.sendFile(Object.assign(Object.assign({}, options), options.sendFileDetails[0]));
-            }
-            let caption = options.caption || '';
-            let entities = options.entities || [];
-            if (caption) {
-                [caption, entities] = parseMarkdown(caption, entities);
-            }
-            let sendEntities = this.getInputEntities(entities);
-            const log = this.log.bindPrefix('sendGrouped');
-            log(options);
-            const groupId = options.stars ? undefined : '' + ++this.groupedTempId;
-            const callbacks = [];
-            const processAfter = (cb) => {
-                callbacks.push(cb);
-            };
-            let firstMessage;
-            const isSingleMessageForAlbum = !!options.stars;
-            const preserveMediaTempId = this.mediaTempId;
-            const _results = options.sendFileDetails.map((details, idx) => __awaiter(this, void 0, void 0, function* () {
-                var _a;
-                const o = Object.assign({ peerId, isGroupedItem: true, isMedia: options.isMedia, scheduleDate: options.scheduleDate, silent: options.silent, replyToMsgId: options.replyToMsgId, replyTo: options.replyTo, replyToStoryId: options.replyToStoryId, replyToQuote: options.replyToQuote, threadId: options.threadId, sendAsPeerId: options.sendAsPeerId, useTempMediaId: isSingleMessageForAlbum, groupedMessage: isSingleMessageForAlbum && firstMessage, groupId, stars: options.stars, processAfter }, details);
-                if (idx === 0) {
-                    o.caption = caption;
-                    o.entities = entities;
-                    o.effect = options.effect;
-                }
-                const result = yield this.sendFile(o);
-                if (idx === 0) {
-                    firstMessage = result.message;
-                    firstMessage.paid_message_stars = (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount;
-                }
-                return result;
-            }));
-            const results = yield Promise.all(_results);
-            if (options.stars) {
-                const message = results[0].message;
-                message.media = this.generateOutgoingPaidMedia(results, options.stars);
-                this.mediaTempMap[message.id] = preserveMediaTempId;
-                message.uploadingFileName = results.map(({ uploadingFileName }) => uploadingFileName);
-            }
-            if (options.clearDraft) {
-                callbacks.push(() => {
-                    this.appDraftsManager.clearDraft({ peerId, threadId: options.threadId, monoforumThreadId: options.replyToMonoforumPeerId });
-                });
-            }
-            callbacks.forEach((callback) => {
-                callback();
+            return result;
+        });
+        const results = await Promise.all(_results);
+        if (options.stars) {
+            const message = results[0].message;
+            message.media = this.generateOutgoingPaidMedia(results, options.stars);
+            this.mediaTempMap[message.id] = preserveMediaTempId;
+            message.uploadingFileName = results.map(({ uploadingFileName }) => uploadingFileName);
+        }
+        if (options.clearDraft) {
+            callbacks.push(() => {
+                this.appDraftsManager.clearDraft({ peerId, threadId: options.threadId, monoforumThreadId: options.replyToMonoforumPeerId });
             });
-            // * test pending
-            if (DO_NOT_SEND_MESSAGES) {
+        }
+        callbacks.forEach((callback) => {
+            callback();
+        });
+        // * test pending
+        if (DO_NOT_SEND_MESSAGES) {
+            return;
+        }
+        const toggleError = (message, error, repayRequest) => {
+            if (message.error === error) {
                 return;
             }
-            const toggleError = (message, error, repayRequest) => {
-                if (message.error === error) {
-                    return;
+            if (activeEphemeralContext) {
+                if (error) {
+                    log.error('ephemeral media send error:', error);
                 }
-                if (activeEphemeralContext) {
-                    if (error) {
-                        log.error('ephemeral media send error:', error);
-                    }
-                    return;
-                }
-                this.onMessagesSendError([message], error, repayRequest);
-                this.rootScope.dispatchEvent('messages_pending');
-            };
-            const inputPeer = this.appPeersManager.getInputPeerById(peerId);
-            const invoke = (multiMedia) => {
-                this.setTyping(peerId, { _: 'sendMessageCancelAction' }, undefined, options.threadId);
-                const deferred = deferredPromise();
-                this.sendSmthLazyLoadQueue.push({
-                    load: () => {
-                        var _a;
-                        const paidStars = ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) * multiMedia.length || undefined;
-                        if (activeEphemeralContext) {
-                            let promise = Promise.resolve();
-                            for (const input of multiMedia) {
-                                promise = promise.then(() => this.sendEphemeralMessage({
-                                    peerId,
-                                    receiverId: activeEphemeralContext.receiverId,
-                                    message: input.message,
-                                    entities: input.entities,
-                                    media: input.media,
-                                    reply_to: activeEphemeralContext.replyTo || options.replyTo,
-                                    randomId: input.random_id
-                                }).then(noop));
-                            }
-                            return promise.then(() => {
-                                deferred.resolve();
-                            }, (error) => {
-                                results.forEach(({ message }) => toggleError(message, error));
-                                deferred.reject(error);
-                            });
+                return;
+            }
+            this.onMessagesSendError([message], error, repayRequest);
+            this.rootScope.dispatchEvent('messages_pending');
+        };
+        const inputPeer = this.appPeersManager.getInputPeerById(peerId);
+        const invoke = (multiMedia) => {
+            this.setTyping(peerId, { _: 'sendMessageCancelAction' }, undefined, options.threadId);
+            const deferred = deferredPromise();
+            this.sendSmthLazyLoadQueue.push({
+                load: () => {
+                    var _a;
+                    const paidStars = ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) * multiMedia.length || undefined;
+                    if (activeEphemeralContext) {
+                        let promise = Promise.resolve();
+                        for (const input of multiMedia) {
+                            promise = promise.then(() => this.sendEphemeralMessage({
+                                peerId,
+                                receiverId: activeEphemeralContext.receiverId,
+                                message: input.message,
+                                entities: input.entities,
+                                media: input.media,
+                                reply_to: activeEphemeralContext.replyTo || options.replyTo,
+                                randomId: input.random_id
+                            }).then(noop));
                         }
-                        return this.apiManager.invokeApi(options.stars ? 'messages.sendMedia' : 'messages.sendMultiMedia', Object.assign({ peer: inputPeer, reply_to: options.replyTo, schedule_date: options.scheduleDate, schedule_repeat_period: options.scheduleRepeatPeriod || undefined, silent: options.silent, clear_draft: options.clearDraft, send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined, update_stickersets_order: options.updateStickersetOrder, invert_media: options.invertMedia, effect: options.effect, allow_paid_stars: paidStars }, (options.stars ? {
-                            media: multiMedia[0].media,
-                            message: multiMedia[0].message,
-                            entities: multiMedia[0].entities,
-                            random_id: multiMedia[0].random_id
-                        } : {
-                            multi_media: multiMedia
-                        }))).then((updates) => {
-                            var _a;
-                            this.apiUpdatesManager.processUpdateMessage(updates);
-                            this.apiUpdatesManager.processPaidMessageUpdate({
-                                paidStars,
-                                wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                            });
+                        return promise.then(() => {
                             deferred.resolve();
                         }, (error) => {
-                            var _a;
-                            const repayRequest = this.repayRequestHandler.tryRegisterRequest({
-                                error,
-                                paidStars,
-                                messageCount: multiMedia.length,
-                                repayCallback: (override) => {
-                                    results.forEach(({ message }) => this.cancelPendingMessage(message.random_id, true));
-                                    return this.sendGrouped(Object.assign(Object.assign({}, options), override)).finally(() => {
-                                        results.forEach(({ message }) => this.releaseTemporaryMediaCache(message.media));
-                                    });
-                                },
-                                wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                            });
-                            results.forEach(({ message }) => toggleError(message, error, repayRequest));
+                            results.forEach(({ message }) => toggleError(message, error));
                             deferred.reject(error);
                         });
                     }
-                });
-                return deferred;
-            };
-            const promises = results.map((_a) => __awaiter(this, [_a], void 0, function* ({ message, send }) {
-                let inputMedia;
-                try {
-                    inputMedia = (yield send());
-                }
-                catch (err) {
-                    const isUploadCanceled = err.type === 'UPLOAD_CANCELED';
-                    if (isUploadCanceled && !isSingleMessageForAlbum) {
-                        return undefined;
-                    }
-                    if (!isUploadCanceled) {
-                        log.error('upload item error:', err, message);
-                    }
-                    toggleError(message, err);
-                    throw err;
-                }
-                let messageMedia;
-                try {
-                    messageMedia = yield this.apiManager.invokeApi('messages.uploadMedia', {
-                        peer: inputPeer,
-                        media: inputMedia
+                    return this.apiManager.invokeApi(options.stars ? 'messages.sendMedia' : 'messages.sendMultiMedia', Object.assign({ peer: inputPeer, reply_to: options.replyTo, schedule_date: options.scheduleDate, schedule_repeat_period: options.scheduleRepeatPeriod || undefined, silent: options.silent, clear_draft: options.clearDraft, send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined, update_stickersets_order: options.updateStickersetOrder, invert_media: options.invertMedia, effect: options.effect, allow_paid_stars: paidStars }, (options.stars ? {
+                        media: multiMedia[0].media,
+                        message: multiMedia[0].message,
+                        entities: multiMedia[0].entities,
+                        random_id: multiMedia[0].random_id
+                    } : {
+                        multi_media: multiMedia
+                    }))).then((updates) => {
+                        var _a;
+                        this.apiUpdatesManager.processUpdateMessage(updates);
+                        this.apiUpdatesManager.processPaidMessageUpdate({
+                            paidStars,
+                            wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
+                        });
+                        deferred.resolve();
+                    }, (error) => {
+                        var _a;
+                        const repayRequest = this.repayRequestHandler.tryRegisterRequest({
+                            error,
+                            paidStars,
+                            messageCount: multiMedia.length,
+                            repayCallback: (override) => {
+                                results.forEach(({ message }) => this.cancelPendingMessage(message.random_id, true));
+                                return this.sendGrouped(Object.assign(Object.assign({}, options), override)).finally(() => {
+                                    results.forEach(({ message }) => this.releaseTemporaryMediaCache(message.media));
+                                });
+                            },
+                            wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
+                        });
+                        results.forEach(({ message }) => toggleError(message, error, repayRequest));
+                        deferred.reject(error);
                     });
                 }
-                catch (err) {
-                    log.error('uploadMedia error:', err, message);
-                    toggleError(message, err);
-                    throw err;
-                }
-                const originalInputMedia = inputMedia;
-                if (messageMedia._ === 'messageMediaPhoto') {
-                    const photo = this.appPhotosManager.savePhoto(messageMedia.photo);
-                    inputMedia = getPhotoMediaInput(photo);
-                }
-                else if (messageMedia._ === 'messageMediaDocument') {
-                    const doc = this.appDocsManager.saveDoc(messageMedia.document);
-                    inputMedia = getDocumentMediaInput(doc);
-                }
-                // copy original flags
-                const copyProperties = [
-                    'pFlags',
-                    'ttl_seconds'
-                ];
-                copyProperties.forEach((property) => {
-                    var _a;
-                    // @ts-ignore
-                    inputMedia[property] = (_a = originalInputMedia[property]) !== null && _a !== void 0 ? _a : inputMedia[property];
-                });
-                const inputSingleMedia = {
-                    _: 'inputSingleMedia',
-                    media: inputMedia,
-                    random_id: message === null || message === void 0 ? void 0 : message.random_id,
-                    message: caption,
-                    entities: sendEntities
-                };
-                // * only 1 caption for all inputs
-                if (caption) {
-                    caption = '';
-                    sendEntities = undefined;
-                }
-                return inputSingleMedia;
-            }));
-            return Promise.all(promises).then((inputs) => {
-                var _a;
-                inputs = inputs.filter(Boolean);
-                if (options.stars) {
-                    const spliced = inputs.splice(1, Infinity);
-                    inputs[0].media = {
-                        _: 'inputMediaPaidMedia',
-                        extended_media: [
-                            inputs[0].media,
-                            ...spliced.map(({ media }) => media)
-                        ],
-                        stars_amount: '' + options.stars
-                    };
-                }
-                if ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo) {
-                    this.paidMessagesQueue.add(peerId, {
-                        send: () => void invoke(inputs),
-                        cancel: () => results.forEach(({ message }) => this.cancelPendingMessage(message.random_id))
-                    });
-                    return;
-                }
-                return invoke(inputs);
             });
+            return deferred;
+        };
+        const promises = results.map(async ({ message, send }) => {
+            let inputMedia;
+            try {
+                inputMedia = (await send());
+            }
+            catch (err) {
+                const isUploadCanceled = err.type === 'UPLOAD_CANCELED';
+                if (isUploadCanceled && !isSingleMessageForAlbum) {
+                    return undefined;
+                }
+                if (!isUploadCanceled) {
+                    log.error('upload item error:', err, message);
+                }
+                toggleError(message, err);
+                throw err;
+            }
+            let messageMedia;
+            try {
+                messageMedia = await this.apiManager.invokeApi('messages.uploadMedia', {
+                    peer: inputPeer,
+                    media: inputMedia
+                });
+            }
+            catch (err) {
+                log.error('uploadMedia error:', err, message);
+                toggleError(message, err);
+                throw err;
+            }
+            const originalInputMedia = inputMedia;
+            if (messageMedia._ === 'messageMediaPhoto') {
+                const photo = this.appPhotosManager.savePhoto(messageMedia.photo);
+                inputMedia = getPhotoMediaInput(photo);
+            }
+            else if (messageMedia._ === 'messageMediaDocument') {
+                const doc = this.appDocsManager.saveDoc(messageMedia.document);
+                inputMedia = getDocumentMediaInput(doc);
+            }
+            // copy original flags
+            const copyProperties = [
+                'pFlags',
+                'ttl_seconds'
+            ];
+            copyProperties.forEach((property) => {
+                var _a;
+                // @ts-ignore
+                inputMedia[property] = (_a = originalInputMedia[property]) !== null && _a !== void 0 ? _a : inputMedia[property];
+            });
+            const inputSingleMedia = {
+                _: 'inputSingleMedia',
+                media: inputMedia,
+                random_id: message === null || message === void 0 ? void 0 : message.random_id,
+                message: caption,
+                entities: sendEntities
+            };
+            // * only 1 caption for all inputs
+            if (caption) {
+                caption = '';
+                sendEntities = undefined;
+            }
+            return inputSingleMedia;
+        });
+        return Promise.all(promises).then((inputs) => {
+            var _a;
+            inputs = inputs.filter(Boolean);
+            if (options.stars) {
+                const spliced = inputs.splice(1, Infinity);
+                inputs[0].media = {
+                    _: 'inputMediaPaidMedia',
+                    extended_media: [
+                        inputs[0].media,
+                        ...spliced.map(({ media }) => media)
+                    ],
+                    stars_amount: '' + options.stars
+                };
+            }
+            if ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo) {
+                this.paidMessagesQueue.add(peerId, {
+                    send: () => void invoke(inputs),
+                    cancel: () => results.forEach(({ message }) => this.cancelPendingMessage(message.random_id))
+                });
+                return;
+            }
+            return invoke(inputs);
         });
     }
     sendContact({ peerId, contactPeerId, monoforumThreadId, confirmedPaymentResult }) {
@@ -3677,255 +3652,253 @@ export class AppMessagesManager extends AppManager {
             confirmedPaymentResult
         });
     }
-    sendOther(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            let { peerId, inputMedia } = options;
-            peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
-            options.peerId = peerId;
-            const noOutgoingMessage = /* inputMedia?._ === 'inputMediaPhotoExternal' ||  */ (inputMedia === null || inputMedia === void 0 ? void 0 : inputMedia._) === 'inputMediaDocumentExternal';
-            const ephemeralContext = options.forceOrdinary ?
-                options.ephemeral ? { drop: true } : undefined :
-                this.getEphemeralSendContext(peerId, '', options.replyToMsgId, options.replyTo, options.ephemeral, options.ephemeralReceiverId);
-            if ((inputMedia === null || inputMedia === void 0 ? void 0 : inputMedia._) === 'inputMediaTodo') {
-                this.stripEphemeralReply(options);
+    async sendOther(options) {
+        var _a;
+        let { peerId, inputMedia } = options;
+        peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
+        options.peerId = peerId;
+        const noOutgoingMessage = /* inputMedia?._ === 'inputMediaPhotoExternal' ||  */ (inputMedia === null || inputMedia === void 0 ? void 0 : inputMedia._) === 'inputMediaDocumentExternal';
+        const ephemeralContext = options.forceOrdinary ?
+            options.ephemeral ? { drop: true } : undefined :
+            this.getEphemeralSendContext(peerId, '', options.replyToMsgId, options.replyTo, options.ephemeral, options.ephemeralReceiverId);
+        if ((inputMedia === null || inputMedia === void 0 ? void 0 : inputMedia._) === 'inputMediaTodo') {
+            this.stripEphemeralReply(options);
+        }
+        await this.checkSendOptions(options);
+        if (ephemeralContext) {
+            if (!('receiverId' in ephemeralContext) ||
+                options.scheduleDate ||
+                inputMedia._ === 'messageMediaPending' ||
+                inputMedia._ === 'inputMediaTodo' ||
+                inputMedia._ === 'inputMediaPoll') {
+                return;
             }
-            yield this.checkSendOptions(options);
-            if (ephemeralContext) {
-                if (!('receiverId' in ephemeralContext) ||
-                    options.scheduleDate ||
-                    inputMedia._ === 'messageMediaPending' ||
-                    inputMedia._ === 'inputMediaTodo' ||
-                    inputMedia._ === 'inputMediaPoll') {
-                    return;
-                }
-                const { receiverId, replyTo: ephemeralReplyTo } = ephemeralContext;
-                if (options.clearDraft) {
-                    this.appDraftsManager.clearDraft({
-                        peerId,
-                        threadId: options.threadId
-                    });
-                }
-                return this.sendEphemeralMessage({
+            const { receiverId, replyTo: ephemeralReplyTo } = ephemeralContext;
+            if (options.clearDraft) {
+                this.appDraftsManager.clearDraft({
                     peerId,
-                    receiverId,
-                    message: '',
-                    media: inputMedia,
-                    query_id: options.queryId,
-                    reply_markup: options.replyMarkup,
-                    reply_to: ephemeralReplyTo || options.replyTo
-                }).then(noop);
-            }
-            const message = this.generateOutgoingMessage(peerId, options);
-            let media;
-            switch (inputMedia._) {
-                case 'inputMediaPoll': {
-                    // const pollId = '' + message.id;
-                    const pollId = randomLong();
-                    inputMedia.poll.id = pollId;
-                    this.appPollsManager.savePoll(inputMedia.poll, {
-                        _: 'pollResults',
-                        total_voters: 0,
-                        pFlags: {},
-                        recent_voters: []
-                    });
-                    const { poll, results } = this.appPollsManager.getPoll(pollId);
-                    media = {
-                        _: 'messageMediaPoll',
-                        poll,
-                        results
-                    };
-                    break;
-                }
-                case 'inputMediaPhoto': {
-                    media = {
-                        _: 'messageMediaPhoto',
-                        photo: this.appPhotosManager.getPhoto(inputMedia.id.id),
-                        pFlags: pickKeys(inputMedia.pFlags, ['spoiler'])
-                    };
-                    break;
-                }
-                case 'inputMediaDocument': {
-                    const doc = this.appDocsManager.getDoc(inputMedia.id.id);
-                    media = {
-                        _: 'messageMediaDocument',
-                        document: doc,
-                        pFlags: pickKeys(inputMedia.pFlags, ['spoiler'])
-                    };
-                    break;
-                }
-                case 'inputMediaContact': {
-                    media = {
-                        _: 'messageMediaContact',
-                        phone_number: inputMedia.phone_number,
-                        first_name: inputMedia.first_name,
-                        last_name: inputMedia.last_name,
-                        user_id: (_a = inputMedia.user_id) !== null && _a !== void 0 ? _a : '0',
-                        vcard: inputMedia.vcard
-                    };
-                    break;
-                }
-                case 'inputMediaGeoPoint': {
-                    media = {
-                        _: 'messageMediaGeo',
-                        geo: options.geoPoint
-                    };
-                    break;
-                }
-                case 'inputMediaVenue': {
-                    media = {
-                        _: 'messageMediaVenue',
-                        geo: options.geoPoint,
-                        title: inputMedia.title,
-                        address: inputMedia.address,
-                        provider: inputMedia.provider,
-                        venue_id: inputMedia.venue_id,
-                        venue_type: inputMedia.venue_type
-                    };
-                    break;
-                }
-                case 'inputMediaPhotoExternal': {
-                    if (noOutgoingMessage) {
-                        break;
-                    }
-                    media = {
-                        _: 'messageMediaPhotoExternal',
-                        photo: options.webDocument
-                    };
-                    break;
-                }
-                case 'inputMediaDocumentExternal': {
-                    if (noOutgoingMessage) {
-                        break;
-                    }
-                    media = {
-                        _: 'messageMediaDocumentExternal',
-                        document: options.webDocument
-                    };
-                    break;
-                }
-                case 'inputMediaStory': {
-                    media = {
-                        _: 'messageMediaStory',
-                        id: inputMedia.id,
-                        pFlags: {},
-                        peer: this.appPeersManager.getOutputPeer(this.appPeersManager.getPeerId(inputMedia.peer))
-                    };
-                    break;
-                }
-                case 'inputMediaTodo': {
-                    media = {
-                        _: 'messageMediaToDo',
-                        todo: inputMedia.todo
-                    };
-                    break;
-                }
-                case 'inputMediaDice': {
-                    media = {
-                        _: 'messageMediaDice',
-                        emoticon: inputMedia.emoticon,
-                        value: 0
-                    };
-                    break;
-                }
-                case 'messageMediaPending': {
-                    media = inputMedia.messageMedia;
-                    break;
-                }
-            }
-            message.media = media;
-            const toggleError = (error, repayRequest) => {
-                this.onMessagesSendError([message], error, repayRequest);
-                this.rootScope.dispatchEvent('messages_pending');
-            };
-            message.send = () => {
-                var _a;
-                const sentRequestOptions = {};
-                if (this.pendingAfterMsgs[peerId]) {
-                    sentRequestOptions.afterMessageId = this.pendingAfterMsgs[peerId].messageId;
-                }
-                const paidStars = ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) || undefined;
-                const sendAs = options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined;
-                let apiPromise;
-                if (options.viaBotId) {
-                    apiPromise = this.apiManager.invokeApiAfter('messages.sendInlineBotResult', {
-                        peer: this.appPeersManager.getInputPeerById(peerId),
-                        random_id: message.random_id,
-                        reply_to: options.replyTo,
-                        query_id: options.queryId,
-                        id: options.resultId,
-                        clear_draft: options.clearDraft,
-                        schedule_date: options.scheduleDate,
-                        silent: options.silent,
-                        send_as: sendAs,
-                        allow_paid_stars: paidStars
-                    }, sentRequestOptions);
-                }
-                else {
-                    apiPromise = this.apiManager.invokeApiAfter('messages.sendMedia', {
-                        peer: this.appPeersManager.getInputPeerById(peerId),
-                        media: inputMedia,
-                        random_id: message.random_id,
-                        reply_to: options.replyTo,
-                        message: message.message,
-                        entities: undefined,
-                        clear_draft: options.clearDraft,
-                        schedule_date: options.scheduleDate,
-                        schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
-                        silent: options.silent,
-                        send_as: sendAs,
-                        update_stickersets_order: options.updateStickersetOrder,
-                        allow_paid_stars: paidStars
-                    }, sentRequestOptions);
-                }
-                this.pendingAfterMsgs[peerId] = sentRequestOptions;
-                return apiPromise.then((updates) => {
-                    var _a;
-                    if (updates.updates) {
-                        updates.updates.forEach((update) => {
-                            if (update._ === 'updateDraftMessage') {
-                                update.local = true;
-                            }
-                        });
-                    }
-                    this.apiUpdatesManager.processUpdateMessage(updates);
-                    this.apiUpdatesManager.processPaidMessageUpdate({
-                        paidStars,
-                        wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                    });
-                    promise.resolve();
-                }, (error) => {
-                    var _a;
-                    const repayRequest = this.repayRequestHandler.tryRegisterRequest({
-                        error,
-                        paidStars,
-                        messageCount: 1,
-                        repayCallback: (override) => {
-                            this.cancelPendingMessage(message.random_id);
-                            this.sendOther(Object.assign(Object.assign({}, options), override));
-                        },
-                        wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                    });
-                    toggleError(error, repayRequest);
-                    promise.reject(error);
-                    throw error;
-                }).finally(() => {
-                    if (this.pendingAfterMsgs[peerId] === sentRequestOptions) {
-                        delete this.pendingAfterMsgs[peerId];
-                    }
+                    threadId: options.threadId
                 });
-            };
-            this.beforeMessageSending(message, {
-                isScheduled: !!options.scheduleDate || undefined,
-                threadId: options.threadId,
-                clearDraft: options.clearDraft,
-                sequential: true,
-                noOutgoingMessage,
-                confirmedPaymentResult: options.confirmedPaymentResult
+            }
+            return this.sendEphemeralMessage({
+                peerId,
+                receiverId,
+                message: '',
+                media: inputMedia,
+                query_id: options.queryId,
+                reply_markup: options.replyMarkup,
+                reply_to: ephemeralReplyTo || options.replyTo
+            }).then(noop);
+        }
+        const message = this.generateOutgoingMessage(peerId, options);
+        let media;
+        switch (inputMedia._) {
+            case 'inputMediaPoll': {
+                // const pollId = '' + message.id;
+                const pollId = randomLong();
+                inputMedia.poll.id = pollId;
+                this.appPollsManager.savePoll(inputMedia.poll, {
+                    _: 'pollResults',
+                    total_voters: 0,
+                    pFlags: {},
+                    recent_voters: []
+                });
+                const { poll, results } = this.appPollsManager.getPoll(pollId);
+                media = {
+                    _: 'messageMediaPoll',
+                    poll,
+                    results
+                };
+                break;
+            }
+            case 'inputMediaPhoto': {
+                media = {
+                    _: 'messageMediaPhoto',
+                    photo: this.appPhotosManager.getPhoto(inputMedia.id.id),
+                    pFlags: pickKeys(inputMedia.pFlags, ['spoiler'])
+                };
+                break;
+            }
+            case 'inputMediaDocument': {
+                const doc = this.appDocsManager.getDoc(inputMedia.id.id);
+                media = {
+                    _: 'messageMediaDocument',
+                    document: doc,
+                    pFlags: pickKeys(inputMedia.pFlags, ['spoiler'])
+                };
+                break;
+            }
+            case 'inputMediaContact': {
+                media = {
+                    _: 'messageMediaContact',
+                    phone_number: inputMedia.phone_number,
+                    first_name: inputMedia.first_name,
+                    last_name: inputMedia.last_name,
+                    user_id: (_a = inputMedia.user_id) !== null && _a !== void 0 ? _a : '0',
+                    vcard: inputMedia.vcard
+                };
+                break;
+            }
+            case 'inputMediaGeoPoint': {
+                media = {
+                    _: 'messageMediaGeo',
+                    geo: options.geoPoint
+                };
+                break;
+            }
+            case 'inputMediaVenue': {
+                media = {
+                    _: 'messageMediaVenue',
+                    geo: options.geoPoint,
+                    title: inputMedia.title,
+                    address: inputMedia.address,
+                    provider: inputMedia.provider,
+                    venue_id: inputMedia.venue_id,
+                    venue_type: inputMedia.venue_type
+                };
+                break;
+            }
+            case 'inputMediaPhotoExternal': {
+                if (noOutgoingMessage) {
+                    break;
+                }
+                media = {
+                    _: 'messageMediaPhotoExternal',
+                    photo: options.webDocument
+                };
+                break;
+            }
+            case 'inputMediaDocumentExternal': {
+                if (noOutgoingMessage) {
+                    break;
+                }
+                media = {
+                    _: 'messageMediaDocumentExternal',
+                    document: options.webDocument
+                };
+                break;
+            }
+            case 'inputMediaStory': {
+                media = {
+                    _: 'messageMediaStory',
+                    id: inputMedia.id,
+                    pFlags: {},
+                    peer: this.appPeersManager.getOutputPeer(this.appPeersManager.getPeerId(inputMedia.peer))
+                };
+                break;
+            }
+            case 'inputMediaTodo': {
+                media = {
+                    _: 'messageMediaToDo',
+                    todo: inputMedia.todo
+                };
+                break;
+            }
+            case 'inputMediaDice': {
+                media = {
+                    _: 'messageMediaDice',
+                    emoticon: inputMedia.emoticon,
+                    value: 0
+                };
+                break;
+            }
+            case 'messageMediaPending': {
+                media = inputMedia.messageMedia;
+                break;
+            }
+        }
+        message.media = media;
+        const toggleError = (error, repayRequest) => {
+            this.onMessagesSendError([message], error, repayRequest);
+            this.rootScope.dispatchEvent('messages_pending');
+        };
+        message.send = () => {
+            var _a;
+            const sentRequestOptions = {};
+            if (this.pendingAfterMsgs[peerId]) {
+                sentRequestOptions.afterMessageId = this.pendingAfterMsgs[peerId].messageId;
+            }
+            const paidStars = ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) || undefined;
+            const sendAs = options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined;
+            let apiPromise;
+            if (options.viaBotId) {
+                apiPromise = this.apiManager.invokeApiAfter('messages.sendInlineBotResult', {
+                    peer: this.appPeersManager.getInputPeerById(peerId),
+                    random_id: message.random_id,
+                    reply_to: options.replyTo,
+                    query_id: options.queryId,
+                    id: options.resultId,
+                    clear_draft: options.clearDraft,
+                    schedule_date: options.scheduleDate,
+                    silent: options.silent,
+                    send_as: sendAs,
+                    allow_paid_stars: paidStars
+                }, sentRequestOptions);
+            }
+            else {
+                apiPromise = this.apiManager.invokeApiAfter('messages.sendMedia', {
+                    peer: this.appPeersManager.getInputPeerById(peerId),
+                    media: inputMedia,
+                    random_id: message.random_id,
+                    reply_to: options.replyTo,
+                    message: message.message,
+                    entities: undefined,
+                    clear_draft: options.clearDraft,
+                    schedule_date: options.scheduleDate,
+                    schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
+                    silent: options.silent,
+                    send_as: sendAs,
+                    update_stickersets_order: options.updateStickersetOrder,
+                    allow_paid_stars: paidStars
+                }, sentRequestOptions);
+            }
+            this.pendingAfterMsgs[peerId] = sentRequestOptions;
+            return apiPromise.then((updates) => {
+                var _a;
+                if (updates.updates) {
+                    updates.updates.forEach((update) => {
+                        if (update._ === 'updateDraftMessage') {
+                            update.local = true;
+                        }
+                    });
+                }
+                this.apiUpdatesManager.processUpdateMessage(updates);
+                this.apiUpdatesManager.processPaidMessageUpdate({
+                    paidStars,
+                    wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
+                });
+                promise.resolve();
+            }, (error) => {
+                var _a;
+                const repayRequest = this.repayRequestHandler.tryRegisterRequest({
+                    error,
+                    paidStars,
+                    messageCount: 1,
+                    repayCallback: (override) => {
+                        this.cancelPendingMessage(message.random_id);
+                        this.sendOther(Object.assign(Object.assign({}, options), override));
+                    },
+                    wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
+                });
+                toggleError(error, repayRequest);
+                promise.reject(error);
+                throw error;
+            }).finally(() => {
+                if (this.pendingAfterMsgs[peerId] === sentRequestOptions) {
+                    delete this.pendingAfterMsgs[peerId];
+                }
             });
-            const promise = message.promise;
-            return promise;
+        };
+        this.beforeMessageSending(message, {
+            isScheduled: !!options.scheduleDate || undefined,
+            threadId: options.threadId,
+            clearDraft: options.clearDraft,
+            sequential: true,
+            noOutgoingMessage,
+            confirmedPaymentResult: options.confirmedPaymentResult
         });
+        const promise = message.promise;
+        return promise;
     }
     getMediaTempId() {
         return this.mediaTempId++;
@@ -4617,16 +4590,14 @@ export class AppMessagesManager extends AppManager {
             delete this.pendingTopMsgs[peerId];
         }
     }
-    fillConversations() {
-        return __awaiter(this, arguments, void 0, function* (folderId = GLOBAL_FOLDER_ID) {
-            const middleware = this.middleware.get();
-            while (!this.dialogsStorage.isDialogsLoaded(folderId)) {
-                const result = yield this.getTopMessages({ limit: 100, folderId });
-                if (!middleware() || !result || result.isEnd) {
-                    break;
-                }
+    async fillConversations(folderId = GLOBAL_FOLDER_ID) {
+        const middleware = this.middleware.get();
+        while (!this.dialogsStorage.isDialogsLoaded(folderId)) {
+            const result = await this.getTopMessages({ limit: 100, folderId });
+            if (!middleware() || !result || result.isEnd) {
+                break;
             }
-        });
+        }
     }
     /* public async getConversationsAll(query = '', folderId = 0) {
       const limit = 200, outDialogs: Dialog[] = [];
@@ -4916,230 +4887,226 @@ export class AppMessagesManager extends AppManager {
         log('invoke', method, params);
         return promise;
     }
-    forwardMessagesInner(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            let { peerId, fromPeerId, mids } = options;
-            // delete options.replyToMsgId;
-            // delete options.threadId;
-            peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
-            mids = mids.slice().sort((a, b) => a - b);
-            for (let i = 0, length = mids.length; i < length; ++i) {
-                const mid = mids[i];
-                const originalMessage = this.getMessageByPeer(fromPeerId, mid);
-                if (originalMessage.pFlags.is_outgoing) { // this can happen when forwarding a changelog
-                    this.sendText({
-                        peerId,
-                        threadId: options.threadId,
-                        sendAsPeerId: options.sendAsPeerId,
-                        text: originalMessage.message,
-                        entities: originalMessage.entities,
-                        scheduleDate: options.scheduleDate,
-                        silent: options.silent,
-                        confirmedPaymentResult: options.confirmedPaymentResult
-                    });
-                    mids.splice(i--, 1);
-                    --length;
-                }
-            }
-            if (!mids.length) {
-                return Promise.resolve();
-            }
-            const config = yield this.apiManager.getConfig();
-            const overflowMids = mids.splice(config.forwarded_count_max, mids.length - config.forwarded_count_max);
-            if (options.dropCaptions) {
-                options.dropAuthor = true;
-            }
-            const groups = {};
-            const newMids = [];
-            const newMessages = mids.map((mid) => {
-                var _a, _b, _c, _d;
-                var _e;
-                const originalMessage = this.getMessageByPeer(fromPeerId, mid);
-                const message = this.generateOutgoingMessage(peerId, options);
-                newMids.push(message.id);
-                const keys = [
-                    'entities',
-                    'media'
-                    // 'reply_markup'
-                ];
-                const flags = [
-                    'invert_media'
-                ];
-                if (!options.dropAuthor) {
-                    message.fwd_from = this.generateForwardHeader(peerId, originalMessage);
-                    keys.push('views', 'forwards');
-                    if (((_a = message.fwd_from) === null || _a === void 0 ? void 0 : _a.from_name) && peerId === this.appPeersManager.peerId) {
-                        delete message.from_id;
-                    }
-                }
-                if (!options.dropCaptions || !originalMessage.media) {
-                    keys.push('message');
-                }
-                const replyToMid = (_b = originalMessage.reply_to) === null || _b === void 0 ? void 0 : _b.reply_to_msg_id;
-                const replyToMessageIdx = mids.indexOf(replyToMid);
-                if (replyToMid && replyToMessageIdx !== -1) {
-                    const newReplyToMid = newMids[replyToMessageIdx];
-                    message.reply_to = {
-                        _: 'messageReplyHeader',
-                        reply_to_msg_id: newReplyToMid,
-                        pFlags: {}
-                    };
-                    /* this.invokeAfterMessageIsSent(newReplyToMid, 'reply', async(originalMessage) => {
-                      message.reply_to.reply_to_msg_id = originalMessage.mid;
-                    }); */
-                }
-                keys.forEach((key) => {
-                    // @ts-ignore
-                    message[key] = copy(originalMessage[key]);
-                });
-                flags.forEach((key) => {
-                    // @ts-ignore
-                    message.pFlags[key] = originalMessage.pFlags[key];
-                });
-                const document = (_c = message.media) === null || _c === void 0 ? void 0 : _c.document;
-                if (document) {
-                    const types = ['round', 'voice'];
-                    if (types.includes(document.type)) {
-                        message.pFlags.media_unread = true;
-                    }
-                    if (document.sticker && !this.rootScope.premium) {
-                        const effectThumb = getStickerEffectThumb(document);
-                        if (effectThumb) {
-                            message.media.pFlags.nopremium = true;
-                        }
-                    }
-                }
-                if (originalMessage.grouped_id) {
-                    const group = (_d = groups[_e = originalMessage.grouped_id]) !== null && _d !== void 0 ? _d : (groups[_e] = { tempId: '' + ++this.groupedTempId, messages: [] });
-                    group.messages.push(message);
-                }
-                if (originalMessage.restriction_reason) {
-                    message.restriction_reason = originalMessage.restriction_reason;
-                }
-                if (peerId === this.appPeersManager.peerId) {
-                    message.saved_peer_id = this.appPeersManager.getOutputPeer(fromPeerId);
-                }
-                return message;
-            });
-            for (const groupId in groups) {
-                const group = groups[groupId];
-                if (group.messages.length > 1) {
-                    group.messages.forEach((message) => {
-                        message.grouped_id = group.tempId;
-                    });
-                    // * save factcheck to new message
-                    const originalMainMessage = getMainGroupedMessage(this.getMessagesByGroupedId(groupId));
-                    const message = getMainGroupedMessage(group.messages);
-                    if (originalMainMessage.factcheck) {
-                        message.factcheck = originalMainMessage.factcheck;
-                    }
-                }
-            }
-            newMessages.forEach((message) => {
-                this.beforeMessageSending(message, {
-                    isScheduled: !!options.scheduleDate || undefined,
-                    sequential: true,
-                    threadId: message.peerId === this.appPeersManager.peerId ? fromPeerId : undefined,
+    async forwardMessagesInner(options) {
+        var _a, _b;
+        let { peerId, fromPeerId, mids } = options;
+        // delete options.replyToMsgId;
+        // delete options.threadId;
+        peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
+        mids = mids.slice().sort((a, b) => a - b);
+        for (let i = 0, length = mids.length; i < length; ++i) {
+            const mid = mids[i];
+            const originalMessage = this.getMessageByPeer(fromPeerId, mid);
+            if (originalMessage.pFlags.is_outgoing) { // this can happen when forwarding a changelog
+                this.sendText({
+                    peerId,
+                    threadId: options.threadId,
+                    sendAsPeerId: options.sendAsPeerId,
+                    text: originalMessage.message,
+                    entities: originalMessage.entities,
+                    scheduleDate: options.scheduleDate,
+                    silent: options.silent,
                     confirmedPaymentResult: options.confirmedPaymentResult
                 });
-            });
-            const sentRequestOptions = {};
-            if (this.pendingAfterMsgs[peerId]) {
-                sentRequestOptions.afterMessageId = this.pendingAfterMsgs[peerId].messageId;
+                mids.splice(i--, 1);
+                --length;
             }
-            const paidStars = options.confirmedPaymentResult ? ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) * mids.length : undefined;
-            const send = () => this.apiManager.invokeApiAfter('messages.forwardMessages', {
-                from_peer: this.appPeersManager.getInputPeerById(fromPeerId),
-                id: mids.map((mid) => getServerMessageId(mid)),
-                random_id: newMessages.map((message) => message.random_id),
-                to_peer: this.appPeersManager.getInputPeerById(peerId),
-                with_my_score: options.withMyScore,
-                silent: options.silent,
-                schedule_date: options.scheduleDate,
-                schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
-                drop_author: options.dropAuthor,
-                drop_media_captions: options.dropCaptions,
-                send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined,
-                top_msg_id: options.threadId ? this.appMessagesIdsManager.generateMessageId(options.threadId) : undefined,
-                allow_paid_stars: paidStars,
-                reply_to: this.getInputReplyTo({
-                    peerId,
-                    replyToMonoforumPeerId: options.replyToMonoforumPeerId,
-                    replyToMsgId: this.appPeersManager.isBotforum(peerId) ? options.threadId : undefined
-                })
-            }, sentRequestOptions).then((updates) => {
-                var _a;
-                this.log('forwardMessages updates:', updates);
-                this.apiUpdatesManager.processUpdateMessage(updates);
-                this.apiUpdatesManager.processPaidMessageUpdate({
-                    paidStars,
-                    wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                });
-            }, (error) => {
-                var _a;
-                const repayRequest = this.repayRequestHandler.tryRegisterRequest({
-                    error,
-                    messageCount: newMessages.length,
-                    paidStars,
-                    repayCallback: (override) => {
-                        newMessages.forEach(message => {
-                            this.cancelPendingMessage(message.random_id);
-                        });
-                        this.forwardMessagesInner(Object.assign(Object.assign(Object.assign({}, options), { mids }), override));
-                    },
-                    wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                });
-                this.onMessagesSendError(newMessages, error, repayRequest);
-                throw error;
-            }).finally(() => {
-                if (this.pendingAfterMsgs[peerId] === sentRequestOptions) {
-                    delete this.pendingAfterMsgs[peerId];
+        }
+        if (!mids.length) {
+            return Promise.resolve();
+        }
+        const config = await this.apiManager.getConfig();
+        const overflowMids = mids.splice(config.forwarded_count_max, mids.length - config.forwarded_count_max);
+        if (options.dropCaptions) {
+            options.dropAuthor = true;
+        }
+        const groups = {};
+        const newMids = [];
+        const newMessages = mids.map((mid) => {
+            var _a, _b, _c, _d;
+            var _e;
+            const originalMessage = this.getMessageByPeer(fromPeerId, mid);
+            const message = this.generateOutgoingMessage(peerId, options);
+            newMids.push(message.id);
+            const keys = [
+                'entities',
+                'media'
+                // 'reply_markup'
+            ];
+            const flags = [
+                'invert_media'
+            ];
+            if (!options.dropAuthor) {
+                message.fwd_from = this.generateForwardHeader(peerId, originalMessage);
+                keys.push('views', 'forwards');
+                if (((_a = message.fwd_from) === null || _a === void 0 ? void 0 : _a.from_name) && peerId === this.appPeersManager.peerId) {
+                    delete message.from_id;
                 }
+            }
+            if (!options.dropCaptions || !originalMessage.media) {
+                keys.push('message');
+            }
+            const replyToMid = (_b = originalMessage.reply_to) === null || _b === void 0 ? void 0 : _b.reply_to_msg_id;
+            const replyToMessageIdx = mids.indexOf(replyToMid);
+            if (replyToMid && replyToMessageIdx !== -1) {
+                const newReplyToMid = newMids[replyToMessageIdx];
+                message.reply_to = {
+                    _: 'messageReplyHeader',
+                    reply_to_msg_id: newReplyToMid,
+                    pFlags: {}
+                };
+                /* this.invokeAfterMessageIsSent(newReplyToMid, 'reply', async(originalMessage) => {
+                  message.reply_to.reply_to_msg_id = originalMessage.mid;
+                }); */
+            }
+            keys.forEach((key) => {
+                // @ts-ignore
+                message[key] = copy(originalMessage[key]);
             });
-            const cancel = () => {
-                newMessages.forEach(message => this.cancelPendingMessage(message.random_id));
-            };
-            this.pendingAfterMsgs[peerId] = sentRequestOptions;
-            if ((_b = options.confirmedPaymentResult) === null || _b === void 0 ? void 0 : _b.canUndo) {
-                this.paidMessagesQueue.add(peerId, {
-                    send: () => void send(),
-                    cancel
+            flags.forEach((key) => {
+                // @ts-ignore
+                message.pFlags[key] = originalMessage.pFlags[key];
+            });
+            const document = (_c = message.media) === null || _c === void 0 ? void 0 : _c.document;
+            if (document) {
+                const types = ['round', 'voice'];
+                if (types.includes(document.type)) {
+                    message.pFlags.media_unread = true;
+                }
+                if (document.sticker && !this.rootScope.premium) {
+                    const effectThumb = getStickerEffectThumb(document);
+                    if (effectThumb) {
+                        message.media.pFlags.nopremium = true;
+                    }
+                }
+            }
+            if (originalMessage.grouped_id) {
+                const group = (_d = groups[_e = originalMessage.grouped_id]) !== null && _d !== void 0 ? _d : (groups[_e] = { tempId: '' + ++this.groupedTempId, messages: [] });
+                group.messages.push(message);
+            }
+            if (originalMessage.restriction_reason) {
+                message.restriction_reason = originalMessage.restriction_reason;
+            }
+            if (peerId === this.appPeersManager.peerId) {
+                message.saved_peer_id = this.appPeersManager.getOutputPeer(fromPeerId);
+            }
+            return message;
+        });
+        for (const groupId in groups) {
+            const group = groups[groupId];
+            if (group.messages.length > 1) {
+                group.messages.forEach((message) => {
+                    message.grouped_id = group.tempId;
                 });
-                if (overflowMids.length)
-                    this.forwardMessages(Object.assign(Object.assign({}, options), { peerId,
-                        fromPeerId, mids: overflowMids }));
-                return;
+                // * save factcheck to new message
+                const originalMainMessage = getMainGroupedMessage(this.getMessagesByGroupedId(groupId));
+                const message = getMainGroupedMessage(group.messages);
+                if (originalMainMessage.factcheck) {
+                    message.factcheck = originalMainMessage.factcheck;
+                }
             }
-            const promises = [send()];
-            if (overflowMids.length) {
-                promises.push(this.forwardMessages(Object.assign(Object.assign({}, options), { peerId,
-                    fromPeerId, mids: overflowMids })));
-            }
-            return Promise.all(promises).then(noop);
-        });
-    }
-    forwardMessages(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            options = Object.assign(Object.assign({}, options), { mids: options.mids.filter((mid) => (!this.isEphemeralMessageId(mid) &&
-                    !this.isEphemeralMessage(this.getMessageByPeer(options.fromPeerId, mid)))) });
-            if (!options.mids.length) {
-                return;
-            }
-            if (options.replyToMsgId &&
-                (this.isEphemeralMessageId(options.replyToMsgId) ||
-                    this.isEphemeralMessage(this.getMessageByPeer(options.peerId, options.replyToMsgId)))) {
-                return;
-            }
-            yield this.checkSendOptions(options);
-            const { peerId, fromPeerId, mids } = options;
-            const channelId = this.appPeersManager.isChannel(fromPeerId) ? fromPeerId.toChatId() : undefined;
-            const splitted = this.appMessagesIdsManager.splitMessageIdsByChannels(mids, channelId);
-            const promises = splitted.map(([_channelId, { mids }]) => {
-                return this.forwardMessagesInner(Object.assign(Object.assign({}, options), { peerId, fromPeerId: _channelId ? channelId.toPeerId(true) : this.getMessageByPeer(fromPeerId, mids[0]).peerId, mids }));
+        }
+        newMessages.forEach((message) => {
+            this.beforeMessageSending(message, {
+                isScheduled: !!options.scheduleDate || undefined,
+                sequential: true,
+                threadId: message.peerId === this.appPeersManager.peerId ? fromPeerId : undefined,
+                confirmedPaymentResult: options.confirmedPaymentResult
             });
-            return Promise.all(promises).then(noop);
         });
+        const sentRequestOptions = {};
+        if (this.pendingAfterMsgs[peerId]) {
+            sentRequestOptions.afterMessageId = this.pendingAfterMsgs[peerId].messageId;
+        }
+        const paidStars = options.confirmedPaymentResult ? ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) * mids.length : undefined;
+        const send = () => this.apiManager.invokeApiAfter('messages.forwardMessages', {
+            from_peer: this.appPeersManager.getInputPeerById(fromPeerId),
+            id: mids.map((mid) => getServerMessageId(mid)),
+            random_id: newMessages.map((message) => message.random_id),
+            to_peer: this.appPeersManager.getInputPeerById(peerId),
+            with_my_score: options.withMyScore,
+            silent: options.silent,
+            schedule_date: options.scheduleDate,
+            schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
+            drop_author: options.dropAuthor,
+            drop_media_captions: options.dropCaptions,
+            send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined,
+            top_msg_id: options.threadId ? this.appMessagesIdsManager.generateMessageId(options.threadId) : undefined,
+            allow_paid_stars: paidStars,
+            reply_to: this.getInputReplyTo({
+                peerId,
+                replyToMonoforumPeerId: options.replyToMonoforumPeerId,
+                replyToMsgId: this.appPeersManager.isBotforum(peerId) ? options.threadId : undefined
+            })
+        }, sentRequestOptions).then((updates) => {
+            var _a;
+            this.log('forwardMessages updates:', updates);
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            this.apiUpdatesManager.processPaidMessageUpdate({
+                paidStars,
+                wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
+            });
+        }, (error) => {
+            var _a;
+            const repayRequest = this.repayRequestHandler.tryRegisterRequest({
+                error,
+                messageCount: newMessages.length,
+                paidStars,
+                repayCallback: (override) => {
+                    newMessages.forEach(message => {
+                        this.cancelPendingMessage(message.random_id);
+                    });
+                    this.forwardMessagesInner(Object.assign(Object.assign(Object.assign({}, options), { mids }), override));
+                },
+                wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
+            });
+            this.onMessagesSendError(newMessages, error, repayRequest);
+            throw error;
+        }).finally(() => {
+            if (this.pendingAfterMsgs[peerId] === sentRequestOptions) {
+                delete this.pendingAfterMsgs[peerId];
+            }
+        });
+        const cancel = () => {
+            newMessages.forEach(message => this.cancelPendingMessage(message.random_id));
+        };
+        this.pendingAfterMsgs[peerId] = sentRequestOptions;
+        if ((_b = options.confirmedPaymentResult) === null || _b === void 0 ? void 0 : _b.canUndo) {
+            this.paidMessagesQueue.add(peerId, {
+                send: () => void send(),
+                cancel
+            });
+            if (overflowMids.length)
+                this.forwardMessages(Object.assign(Object.assign({}, options), { peerId,
+                    fromPeerId, mids: overflowMids }));
+            return;
+        }
+        const promises = [send()];
+        if (overflowMids.length) {
+            promises.push(this.forwardMessages(Object.assign(Object.assign({}, options), { peerId,
+                fromPeerId, mids: overflowMids })));
+        }
+        return Promise.all(promises).then(noop);
+    }
+    async forwardMessages(options) {
+        options = Object.assign(Object.assign({}, options), { mids: options.mids.filter((mid) => (!this.isEphemeralMessageId(mid) &&
+                !this.isEphemeralMessage(this.getMessageByPeer(options.fromPeerId, mid)))) });
+        if (!options.mids.length) {
+            return;
+        }
+        if (options.replyToMsgId &&
+            (this.isEphemeralMessageId(options.replyToMsgId) ||
+                this.isEphemeralMessage(this.getMessageByPeer(options.peerId, options.replyToMsgId)))) {
+            return;
+        }
+        await this.checkSendOptions(options);
+        const { peerId, fromPeerId, mids } = options;
+        const channelId = this.appPeersManager.isChannel(fromPeerId) ? fromPeerId.toChatId() : undefined;
+        const splitted = this.appMessagesIdsManager.splitMessageIdsByChannels(mids, channelId);
+        const promises = splitted.map(([_channelId, { mids }]) => {
+            return this.forwardMessagesInner(Object.assign(Object.assign({}, options), { peerId, fromPeerId: _channelId ? channelId.toPeerId(true) : this.getMessageByPeer(fromPeerId, mids[0]).peerId, mids }));
+        });
+        return Promise.all(promises).then(noop);
     }
     generateEmptyMessage(mid) {
         return undefined;
@@ -5527,19 +5494,19 @@ export class AppMessagesManager extends AppManager {
                     obj.promise.resolve(undefined);
                 }
             };
-            const invoke = () => __awaiter(this, void 0, void 0, function* () {
+            const invoke = async () => {
                 for (;;) {
-                    const result = yield this.apiManager.invokeApi('messages.getPeerDialogs', { peers: inputDialogPeers }, { floodMaxTimeout: Infinity });
+                    const result = await this.apiManager.invokeApi('messages.getPeerDialogs', { peers: inputDialogPeers }, { floodMaxTimeout: Infinity });
                     const currentState = this.apiUpdatesManager.updatesState;
                     const { state } = result;
                     if (currentState.pts && currentState.pts !== state.pts) {
                         this.log.warn('current pts is different, will try again', currentState.pts, state.pts);
-                        yield pause(500);
+                        await pause(500);
                         continue;
                     }
                     return result;
                 }
-            });
+            };
             return invoke().then((result) => {
                 log('result', result);
                 for (const [peerId, obj] of reloadConversationsPeers) {
@@ -5599,9 +5566,9 @@ export class AppMessagesManager extends AppManager {
         });
         this.conversationPreviewPromises.set(peerId, promise);
         this.conversationPreviewLoadQueue.push({
-            load: () => __awaiter(this, void 0, void 0, function* () {
+            load: async () => {
                 try {
-                    const result = yield this.getHistory({
+                    const result = await this.getHistory({
                         peerId,
                         limit: 1,
                         previewOnly: true
@@ -5619,7 +5586,7 @@ export class AppMessagesManager extends AppManager {
                         dialog: this.getDialogOnly(peerId)
                     });
                 }
-            })
+            }
         });
         void promise.finally(() => {
             if (this.conversationPreviewPromises.get(peerId) === promise) {
@@ -5780,83 +5747,81 @@ export class AppMessagesManager extends AppManager {
         });
         ;
     }
-    flushHistory(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ peerId, justClear, revoke, threadOrSavedId, monoforumThreadId, minDate, maxDate }) {
-            var _b;
-            // Skip the channel-wide-clear shortcut when the caller asked for a date
-            // range — channels.deleteHistory has no min_date/max_date and would
-            // otherwise wipe the entire channel. Date-bounded calls fall through to
-            // doFlushHistory → messages.deleteHistory below; if the server rejects
-            // that for channels, the await will throw and the picker stays open.
-            if (this.appPeersManager.isChannel(peerId) &&
-                !threadOrSavedId &&
-                !monoforumThreadId &&
-                !minDate &&
-                !maxDate) {
-                const promise = this.getHistory({
-                    peerId,
-                    offsetId: 0,
-                    limit: 1
-                });
-                const historyResult = yield promise;
-                const channelId = peerId.toChatId();
-                const maxId = historyResult.history.find((mid) => (!this.isEphemeralMessage(this.getMessageByPeer(peerId, mid)))) || ((_b = this.getDialogOnly(peerId)) === null || _b === void 0 ? void 0 : _b.top_message) || this.getHistoryStorage(peerId).maxId || 0;
-                return this.apiManager.invokeApiSingle('channels.deleteHistory', {
-                    channel: this.appChatsManager.getChannelInput(channelId),
-                    max_id: getServerMessageId(maxId)
-                }).then((bool) => {
-                    var _a;
-                    if (bool) {
-                        this.apiUpdatesManager.processLocalUpdate({
-                            _: 'updateChannelAvailableMessages',
-                            channel_id: channelId,
-                            available_min_id: maxId
-                        });
-                        const ephemeralIds = [...(((_a = this.ephemeralMidsByPeerId.get(peerId)) === null || _a === void 0 ? void 0 : _a.keys()) || [])];
-                        if (ephemeralIds.length) {
-                            this.removeEphemeralMessages(peerId, ephemeralIds);
-                        }
-                    }
-                    return bool;
-                });
-            }
-            const partly = minDate !== undefined || maxDate !== undefined;
-            return this.doFlushHistory({
+    async flushHistory({ peerId, justClear, revoke, threadOrSavedId, monoforumThreadId, minDate, maxDate }) {
+        var _b;
+        // Skip the channel-wide-clear shortcut when the caller asked for a date
+        // range — channels.deleteHistory has no min_date/max_date and would
+        // otherwise wipe the entire channel. Date-bounded calls fall through to
+        // doFlushHistory → messages.deleteHistory below; if the server rejects
+        // that for channels, the await will throw and the picker stays open.
+        if (this.appPeersManager.isChannel(peerId) &&
+            !threadOrSavedId &&
+            !monoforumThreadId &&
+            !minDate &&
+            !maxDate) {
+            const promise = this.getHistory({
                 peerId,
-                justClear,
-                revoke,
-                threadOrSavedId,
-                monoforumThreadId,
-                minDate,
-                maxDate
-            }).then(() => {
-                if (partly) {
-                    return;
-                }
-                if (monoforumThreadId) {
-                    this.monoforumDialogsStorage.dropDeletedDialogs(peerId, [monoforumThreadId]);
-                    return;
-                }
-                if (!threadOrSavedId) {
-                    this.flushStoragesByPeerId(peerId);
-                }
-                if (justClear) {
-                    this.rootScope.dispatchEvent('dialog_flush', { peerId, dialog: this.getDialogOnly(peerId) });
-                }
-                else {
-                    const key = this.getTypingKey(peerId, threadOrSavedId);
-                    delete this.notificationsToHandle[key];
-                    delete this.typings[key];
-                    if (!threadOrSavedId) {
-                        const c = this.reloadConversationsPeers.get(peerId);
-                        if (c) {
-                            this.reloadConversationsPeers.delete(peerId);
-                            c.promise.resolve(undefined);
-                        }
-                    }
-                    this.dialogsStorage.dropDialogOnDeletion(peerId, threadOrSavedId);
-                }
+                offsetId: 0,
+                limit: 1
             });
+            const historyResult = await promise;
+            const channelId = peerId.toChatId();
+            const maxId = historyResult.history.find((mid) => (!this.isEphemeralMessage(this.getMessageByPeer(peerId, mid)))) || ((_b = this.getDialogOnly(peerId)) === null || _b === void 0 ? void 0 : _b.top_message) || this.getHistoryStorage(peerId).maxId || 0;
+            return this.apiManager.invokeApiSingle('channels.deleteHistory', {
+                channel: this.appChatsManager.getChannelInput(channelId),
+                max_id: getServerMessageId(maxId)
+            }).then((bool) => {
+                var _a;
+                if (bool) {
+                    this.apiUpdatesManager.processLocalUpdate({
+                        _: 'updateChannelAvailableMessages',
+                        channel_id: channelId,
+                        available_min_id: maxId
+                    });
+                    const ephemeralIds = [...(((_a = this.ephemeralMidsByPeerId.get(peerId)) === null || _a === void 0 ? void 0 : _a.keys()) || [])];
+                    if (ephemeralIds.length) {
+                        this.removeEphemeralMessages(peerId, ephemeralIds);
+                    }
+                }
+                return bool;
+            });
+        }
+        const partly = minDate !== undefined || maxDate !== undefined;
+        return this.doFlushHistory({
+            peerId,
+            justClear,
+            revoke,
+            threadOrSavedId,
+            monoforumThreadId,
+            minDate,
+            maxDate
+        }).then(() => {
+            if (partly) {
+                return;
+            }
+            if (monoforumThreadId) {
+                this.monoforumDialogsStorage.dropDeletedDialogs(peerId, [monoforumThreadId]);
+                return;
+            }
+            if (!threadOrSavedId) {
+                this.flushStoragesByPeerId(peerId);
+            }
+            if (justClear) {
+                this.rootScope.dispatchEvent('dialog_flush', { peerId, dialog: this.getDialogOnly(peerId) });
+            }
+            else {
+                const key = this.getTypingKey(peerId, threadOrSavedId);
+                delete this.notificationsToHandle[key];
+                delete this.typings[key];
+                if (!threadOrSavedId) {
+                    const c = this.reloadConversationsPeers.get(peerId);
+                    if (c) {
+                        this.reloadConversationsPeers.delete(peerId);
+                        c.promise.resolve(undefined);
+                    }
+                }
+                this.dialogsStorage.dropDialogOnDeletion(peerId, threadOrSavedId);
+            }
         });
     }
     flushStoragesByPeerId(peerId) {
@@ -6477,53 +6442,51 @@ export class AppMessagesManager extends AppManager {
         this.richMessages.set(key, promise);
         return promise;
     }
-    getFirstMessageToEdit(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ peerId, threadId, forReply, mid, up }) {
-            const historyStorage = this.getHistoryStorage(peerId, threadId);
-            const slice = historyStorage.history.slice;
-            if (!slice.isEnd(SliceEnd.Bottom)) {
+    async getFirstMessageToEdit({ peerId, threadId, forReply, mid, up }) {
+        const historyStorage = this.getHistoryStorage(peerId, threadId);
+        const slice = historyStorage.history.slice;
+        if (!slice.isEnd(SliceEnd.Bottom)) {
+            return;
+        }
+        let mids = [...slice.slice()];
+        if (mid) {
+            const index = mids.indexOf(mid);
+            if (index === -1) {
                 return;
             }
-            let mids = [...slice.slice()];
-            if (mid) {
-                const index = mids.indexOf(mid);
-                if (index === -1) {
-                    return;
-                }
-                if (up) {
-                    mids = mids.slice(index + 1);
-                }
-                else {
-                    mids = mids.slice(0, index).reverse();
-                }
-                forEachReverse(mids, (mid, idx) => {
-                    const message = this.getMessageByPeer(peerId, mid);
-                    if (this.getGroupsFirstMessage(message) !== message) {
-                        mids.splice(idx, 1);
-                    }
-                });
+            if (up) {
+                mids = mids.slice(index + 1);
             }
-            if (!mids.length) {
-                return;
+            else {
+                mids = mids.slice(0, index).reverse();
             }
-            let goodMessage;
-            const myPeerId = this.appPeersManager.peerId;
-            for (const mid of mids) {
+            forEachReverse(mids, (mid, idx) => {
                 const message = this.getMessageByPeer(peerId, mid);
-                const good = forReply ?
-                    !message.pFlags.is_outgoing :
-                    (myPeerId === peerId ? message.fromId === myPeerId : message.pFlags.out);
-                if (good) {
-                    if (forReply || (yield this.canEditMessage(message, 'text'))) {
-                        goodMessage = this.getGroupsFirstMessage(message);
-                        break;
-                    }
-                    // * this check will allow editing only last message
-                    // break;
+                if (this.getGroupsFirstMessage(message) !== message) {
+                    mids.splice(idx, 1);
                 }
+            });
+        }
+        if (!mids.length) {
+            return;
+        }
+        let goodMessage;
+        const myPeerId = this.appPeersManager.peerId;
+        for (const mid of mids) {
+            const message = this.getMessageByPeer(peerId, mid);
+            const good = forReply ?
+                !message.pFlags.is_outgoing :
+                (myPeerId === peerId ? message.fromId === myPeerId : message.pFlags.out);
+            if (good) {
+                if (forReply || (await this.canEditMessage(message, 'text'))) {
+                    goodMessage = this.getGroupsFirstMessage(message);
+                    break;
+                }
+                // * this check will allow editing only last message
+                // break;
             }
-            return goodMessage;
-        });
+        }
+        return goodMessage;
     }
     wrapMessageEntities(_message) {
         if ('message' in _message) {
@@ -6566,61 +6529,55 @@ export class AppMessagesManager extends AppManager {
             id: mids.map((mid) => getServerMessageId(mid))
         });
     }
-    unblockBot(botId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (yield this.appProfileManager.isUserBlocked(botId)) {
-                yield this.appUsersManager.toggleBlock(botId.toPeerId(false), false);
+    async unblockBot(botId) {
+        if (await this.appProfileManager.isUserBlocked(botId)) {
+            await this.appUsersManager.toggleBlock(botId.toPeerId(false), false);
+        }
+    }
+    async addBotToChat(botId, chatId, startParam) {
+        if (startParam) {
+            await this.startBot(botId, chatId, startParam);
+            return;
+        }
+        let promise;
+        if (this.appChatsManager.isChannel(chatId)) {
+            promise = this.appChatsManager.inviteToChannel(chatId, [botId]);
+        }
+        else {
+            promise = this.appChatsManager.addChatUser(chatId, botId, 0);
+        }
+        await promise.catch((error) => {
+            if ((error === null || error === void 0 ? void 0 : error.type) === 'USER_ALREADY_PARTICIPANT') {
+                error.handled = true;
+                return;
             }
+            throw error;
         });
     }
-    addBotToChat(botId, chatId, startParam) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (startParam) {
-                yield this.startBot(botId, chatId, startParam);
-                return;
-            }
-            let promise;
-            if (this.appChatsManager.isChannel(chatId)) {
-                promise = this.appChatsManager.inviteToChannel(chatId, [botId]);
-            }
-            else {
-                promise = this.appChatsManager.addChatUser(chatId, botId, 0);
-            }
-            yield promise.catch((error) => {
-                if ((error === null || error === void 0 ? void 0 : error.type) === 'USER_ALREADY_PARTICIPANT') {
-                    error.handled = true;
-                    return;
-                }
-                throw error;
+    async startBot(botId, chatId, startParam) {
+        const peerId = chatId ? chatId.toPeerId(true) : botId.toPeerId();
+        if (!chatId) {
+            await this.unblockBot(botId);
+        }
+        if (startParam) {
+            const randomId = randomLong();
+            await this.apiManager.invokeApi('messages.startBot', {
+                bot: this.appUsersManager.getUserInput(botId),
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                random_id: randomId,
+                start_param: startParam
+            }).then((updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
             });
-        });
-    }
-    startBot(botId, chatId, startParam) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const peerId = chatId ? chatId.toPeerId(true) : botId.toPeerId();
-            if (!chatId) {
-                yield this.unblockBot(botId);
-            }
-            if (startParam) {
-                const randomId = randomLong();
-                yield this.apiManager.invokeApi('messages.startBot', {
-                    bot: this.appUsersManager.getUserInput(botId),
-                    peer: this.appPeersManager.getInputPeerById(peerId),
-                    random_id: randomId,
-                    start_param: startParam
-                }).then((updates) => {
-                    this.apiUpdatesManager.processUpdateMessage(updates);
-                });
-                return;
-            }
-            if (chatId) {
-                yield this.addBotToChat(botId, chatId);
-                return;
-            }
-            yield this.sendText({
-                peerId,
-                text: '/start'
-            });
+            return;
+        }
+        if (chatId) {
+            await this.addBotToChat(botId, chatId);
+            return;
+        }
+        await this.sendText({
+            peerId,
+            text: '/start'
         });
     }
     editPeerFolders(peerIds, folderId) {
@@ -6648,57 +6605,55 @@ export class AppMessagesManager extends AppManager {
     getFilter(filterId) {
         return this.filtersStorage.getFilter(filterId);
     }
-    toggleDialogPin(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            let { peerId, topicOrSavedId, filterId } = options;
-            if (filterId !== undefined && !REAL_FOLDERS.has(filterId)) {
-                return this.filtersStorage.toggleDialogPin(peerId, filterId);
-            }
-            const dialog = this.dialogsStorage.getAnyDialog(peerId, topicOrSavedId);
-            if (!dialog)
-                throw undefined;
-            const isSaved = isSavedDialog(dialog);
-            const isTopic = isForumTopic(dialog);
-            const _isDialog = isDialog(dialog);
-            filterId !== null && filterId !== void 0 ? filterId : (filterId = this.dialogsStorage.getDialogFilterId(dialog));
-            const pinned = ((_a = dialog.pFlags) === null || _a === void 0 ? void 0 : _a.pinned) ? undefined : true;
-            if (pinned) {
-                let limitType;
-                if (isSaved) {
-                    limitType = 'savedPin';
-                }
-                else if (isTopic) {
-                    limitType = 'topicPin';
-                }
-                else {
-                    limitType = filterId === FOLDER_ID_ARCHIVE ? 'folderPin' : 'pin';
-                }
-                const max = yield this.apiManager.getLimit(limitType);
-                if (this.dialogsStorage.getVisiblePinnedCount(filterId) >= max) {
-                    throw makeError(!_isDialog ? 'PINNED_TOO_MUCH' : 'PINNED_DIALOGS_TOO_MUCH');
-                }
-            }
-            if (isTopic) {
-                return this.updatePinnedForumTopic(peerId, topicOrSavedId, pinned);
-            }
+    async toggleDialogPin(options) {
+        var _a;
+        let { peerId, topicOrSavedId, filterId } = options;
+        if (filterId !== undefined && !REAL_FOLDERS.has(filterId)) {
+            return this.filtersStorage.toggleDialogPin(peerId, filterId);
+        }
+        const dialog = this.dialogsStorage.getAnyDialog(peerId, topicOrSavedId);
+        if (!dialog)
+            throw undefined;
+        const isSaved = isSavedDialog(dialog);
+        const isTopic = isForumTopic(dialog);
+        const _isDialog = isDialog(dialog);
+        filterId !== null && filterId !== void 0 ? filterId : (filterId = this.dialogsStorage.getDialogFilterId(dialog));
+        const pinned = ((_a = dialog.pFlags) === null || _a === void 0 ? void 0 : _a.pinned) ? undefined : true;
+        if (pinned) {
+            let limitType;
             if (isSaved) {
-                return this.apiManager.invokeApi('messages.toggleSavedDialogPin', {
-                    peer: this.appPeersManager.getInputDialogPeerById(topicOrSavedId),
-                    pinned
-                }).then(() => {
-                    this.apiUpdatesManager.saveUpdate({
-                        _: 'updateSavedDialogPinned',
-                        peer: this.appPeersManager.getDialogPeer(topicOrSavedId),
-                        pFlags: pinned ? { pinned } : {}
-                    });
-                });
+                limitType = 'savedPin';
             }
-            return this.setDialogPin({
-                peerId,
-                pinned: !!pinned,
-                folderId: filterId
+            else if (isTopic) {
+                limitType = 'topicPin';
+            }
+            else {
+                limitType = filterId === FOLDER_ID_ARCHIVE ? 'folderPin' : 'pin';
+            }
+            const max = await this.apiManager.getLimit(limitType);
+            if (this.dialogsStorage.getVisiblePinnedCount(filterId) >= max) {
+                throw makeError(!_isDialog ? 'PINNED_TOO_MUCH' : 'PINNED_DIALOGS_TOO_MUCH');
+            }
+        }
+        if (isTopic) {
+            return this.updatePinnedForumTopic(peerId, topicOrSavedId, pinned);
+        }
+        if (isSaved) {
+            return this.apiManager.invokeApi('messages.toggleSavedDialogPin', {
+                peer: this.appPeersManager.getInputDialogPeerById(topicOrSavedId),
+                pinned
+            }).then(() => {
+                this.apiUpdatesManager.saveUpdate({
+                    _: 'updateSavedDialogPinned',
+                    peer: this.appPeersManager.getDialogPeer(topicOrSavedId),
+                    pFlags: pinned ? { pinned } : {}
+                });
             });
+        }
+        return this.setDialogPin({
+            peerId,
+            pinned: !!pinned,
+            folderId: filterId
         });
     }
     setDialogPin(options) {
@@ -6721,55 +6676,53 @@ export class AppMessagesManager extends AppManager {
             pFlags: pinned ? { pinned: true } : {}
         });
     }
-    markDialogUnread(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ peerId, read, monoforumThreadId }) {
-            var _b;
-            const dialog = monoforumThreadId ?
-                this.monoforumDialogsStorage.getDialogByParent(peerId, monoforumThreadId) :
-                this.getDialogOnly(peerId);
-            if (!dialog)
-                return Promise.reject();
-            if (this.appPeersManager.isForum(peerId) &&
-                dialog._ === 'dialog' &&
-                !dialog.pFlags.view_forum_as_messages &&
-                (read || (yield this.dialogsStorage.getForumUnreadCount(peerId)))) {
-                const folder = this.dialogsStorage.getFolder(peerId);
-                for (const topicId of folder.unreadPeerIds) {
-                    const forumTopic = this.dialogsStorage.getForumTopic(peerId, topicId);
-                    this.readHistory({ peerId, maxId: forumTopic.top_message, threadId: topicId, force: true });
-                }
-                return;
+    async markDialogUnread({ peerId, read, monoforumThreadId }) {
+        var _b;
+        const dialog = monoforumThreadId ?
+            this.monoforumDialogsStorage.getDialogByParent(peerId, monoforumThreadId) :
+            this.getDialogOnly(peerId);
+        if (!dialog)
+            return Promise.reject();
+        if (this.appPeersManager.isForum(peerId) &&
+            dialog._ === 'dialog' &&
+            !dialog.pFlags.view_forum_as_messages &&
+            (read || (await this.dialogsStorage.getForumUnreadCount(peerId)))) {
+            const folder = this.dialogsStorage.getFolder(peerId);
+            for (const topicId of folder.unreadPeerIds) {
+                const forumTopic = this.dialogsStorage.getForumTopic(peerId, topicId);
+                this.readHistory({ peerId, maxId: forumTopic.top_message, threadId: topicId, force: true });
             }
-            const unread = read || ((_b = dialog.pFlags) === null || _b === void 0 ? void 0 : _b.unread_mark) ? undefined : true;
-            if (!unread && dialog.unread_count) {
-                const promise = this.readHistory({
-                    peerId,
-                    monoforumThreadId,
-                    maxId: dialog.top_message,
-                    force: true
-                });
-                if (!dialog.pFlags.unread_mark) {
-                    return promise;
-                }
+            return;
+        }
+        const unread = read || ((_b = dialog.pFlags) === null || _b === void 0 ? void 0 : _b.unread_mark) ? undefined : true;
+        if (!unread && dialog.unread_count) {
+            const promise = this.readHistory({
+                peerId,
+                monoforumThreadId,
+                maxId: dialog.top_message,
+                force: true
+            });
+            if (!dialog.pFlags.unread_mark) {
+                return promise;
             }
-            return this.apiManager.invokeApi('messages.markDialogUnread', {
-                parent_peer: monoforumThreadId ?
-                    this.appPeersManager.getInputPeerById(peerId) :
+        }
+        return this.apiManager.invokeApi('messages.markDialogUnread', {
+            parent_peer: monoforumThreadId ?
+                this.appPeersManager.getInputPeerById(peerId) :
+                undefined,
+            peer: monoforumThreadId ?
+                this.appPeersManager.getInputDialogPeerById(monoforumThreadId) :
+                this.appPeersManager.getInputDialogPeerById(peerId),
+            unread
+        }).then(() => {
+            const pFlags = unread ? { unread } : {};
+            this.onUpdateDialogUnreadMark({
+                _: 'updateDialogUnreadMark',
+                peer: this.appPeersManager.getDialogPeer(peerId),
+                saved_peer_id: monoforumThreadId ?
+                    this.appPeersManager.getOutputPeer(monoforumThreadId) :
                     undefined,
-                peer: monoforumThreadId ?
-                    this.appPeersManager.getInputDialogPeerById(monoforumThreadId) :
-                    this.appPeersManager.getInputDialogPeerById(peerId),
-                unread
-            }).then(() => {
-                const pFlags = unread ? { unread } : {};
-                this.onUpdateDialogUnreadMark({
-                    _: 'updateDialogUnreadMark',
-                    peer: this.appPeersManager.getDialogPeer(peerId),
-                    saved_peer_id: monoforumThreadId ?
-                        this.appPeersManager.getOutputPeer(monoforumThreadId) :
-                        undefined,
-                    pFlags
-                });
+                pFlags
             });
         });
     }
@@ -6812,33 +6765,31 @@ export class AppMessagesManager extends AppManager {
         }
         return true;
     }
-    canEditMessage(message_1) {
-        return __awaiter(this, arguments, void 0, function* (message, kind = 'text') {
-            var _a, _b;
-            if (this.isEphemeralMessage(message)) {
-                return false;
-            }
-            if (!message || !this.canMessageBeEdited(message, kind)) {
-                return false;
-            }
-            // * second rule for saved messages, because there is no 'out' flag
-            if ( /* message.pFlags.out ||  */this.getMessagePeer(message) === this.appUsersManager.getSelf().id) {
-                return true;
-            }
-            const { peerId } = message;
-            const canEditMessageInPeer = this.appPeersManager.isBroadcast(peerId) ?
-                this.appChatsManager.hasRights(peerId.toChatId(), 'edit_messages') :
-                (peerId.isAnyChat() && kind === 'text' ?
-                    !((_a = this.getMigration(message.peerId)) === null || _a === void 0 ? void 0 : _a.next) && (this.appChatsManager.hasRights(peerId.toChatId(), 'send_plain') || this.appChatsManager.hasRights(peerId.toChatId(), 'send_media')) :
-                    true) && message.pFlags.out;
-            const cannotManageDirectMessages = this.appPeersManager.isMonoforum(message.peerId) && !this.appPeersManager.canManageDirectMessages(message.peerId);
-            if (!canEditMessageInPeer || ((message.peer_id._ !== 'peerChannel' || cannotManageDirectMessages) &&
-                message.date < (tsNow(true) - (yield this.apiManager.getConfig()).edit_time_limit) &&
-                ((_b = message.media) === null || _b === void 0 ? void 0 : _b._) !== 'messageMediaPoll')) {
-                return false;
-            }
+    async canEditMessage(message, kind = 'text') {
+        var _a, _b;
+        if (this.isEphemeralMessage(message)) {
+            return false;
+        }
+        if (!message || !this.canMessageBeEdited(message, kind)) {
+            return false;
+        }
+        // * second rule for saved messages, because there is no 'out' flag
+        if ( /* message.pFlags.out ||  */this.getMessagePeer(message) === this.appUsersManager.getSelf().id) {
             return true;
-        });
+        }
+        const { peerId } = message;
+        const canEditMessageInPeer = this.appPeersManager.isBroadcast(peerId) ?
+            this.appChatsManager.hasRights(peerId.toChatId(), 'edit_messages') :
+            (peerId.isAnyChat() && kind === 'text' ?
+                !((_a = this.getMigration(message.peerId)) === null || _a === void 0 ? void 0 : _a.next) && (this.appChatsManager.hasRights(peerId.toChatId(), 'send_plain') || this.appChatsManager.hasRights(peerId.toChatId(), 'send_media')) :
+                true) && message.pFlags.out;
+        const cannotManageDirectMessages = this.appPeersManager.isMonoforum(message.peerId) && !this.appPeersManager.canManageDirectMessages(message.peerId);
+        if (!canEditMessageInPeer || ((message.peer_id._ !== 'peerChannel' || cannotManageDirectMessages) &&
+            message.date < (tsNow(true) - (await this.apiManager.getConfig()).edit_time_limit) &&
+            ((_b = message.media) === null || _b === void 0 ? void 0 : _b._) !== 'messageMediaPoll')) {
+            return false;
+        }
+        return true;
     }
     canDeleteMessage(message) {
         return this.isEphemeralMessage(message) || message && (message.peerId.isUser() ||
@@ -6980,43 +6931,41 @@ export class AppMessagesManager extends AppManager {
         }
         return searchStorage;
     }
-    getSearchCounters(peerId_1, filters_1) {
-        return __awaiter(this, arguments, void 0, function* (peerId, filters, canCache = true, threadId) {
-            peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
-            if (yield this.appPeersManager.isPeerRestricted(peerId)) {
-                return Promise.resolve(filters.map((filter) => {
-                    return {
-                        _: 'messages.searchCounter',
-                        pFlags: {},
-                        filter: filter,
-                        count: 0
-                    };
-                }));
-            }
-            const historyType = this.getHistoryType(peerId, { threadId });
-            const migration = this.getMigration(peerId);
-            const method = 'messages.getSearchCounters';
-            const func = (canCache ? this.apiManager.invokeApiCacheable : this.apiManager.invokeApi).bind(this.apiManager);
-            const result = func(method, {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                filters,
-                top_msg_id: threadId && historyType !== HistoryType.Saved ? getServerMessageId(threadId) : undefined,
-                saved_peer_id: historyType === HistoryType.Saved ? this.appPeersManager.getInputPeerById(threadId) : undefined
-            }, { cacheSeconds: 60e3 });
-            if (migration) {
-                const legacyResult = func(method, {
-                    peer: this.appPeersManager.getInputPeerById(migration.prev),
-                    filters
+    async getSearchCounters(peerId, filters, canCache = true, threadId) {
+        peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
+        if (await this.appPeersManager.isPeerRestricted(peerId)) {
+            return Promise.resolve(filters.map((filter) => {
+                return {
+                    _: 'messages.searchCounter',
+                    pFlags: {},
+                    filter: filter,
+                    count: 0
+                };
+            }));
+        }
+        const historyType = this.getHistoryType(peerId, { threadId });
+        const migration = this.getMigration(peerId);
+        const method = 'messages.getSearchCounters';
+        const func = (canCache ? this.apiManager.invokeApiCacheable : this.apiManager.invokeApi).bind(this.apiManager);
+        const result = func(method, {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            filters,
+            top_msg_id: threadId && historyType !== HistoryType.Saved ? getServerMessageId(threadId) : undefined,
+            saved_peer_id: historyType === HistoryType.Saved ? this.appPeersManager.getInputPeerById(threadId) : undefined
+        }, { cacheSeconds: 60e3 });
+        if (migration) {
+            const legacyResult = func(method, {
+                peer: this.appPeersManager.getInputPeerById(migration.prev),
+                filters
+            });
+            return Promise.all([result, legacyResult]).then(([searchCounters, legacySearchCounters]) => {
+                const out = searchCounters.map((searchCounter, idx) => {
+                    return Object.assign(Object.assign({}, searchCounter), { count: searchCounter.count + legacySearchCounters[idx].count });
                 });
-                return Promise.all([result, legacyResult]).then(([searchCounters, legacySearchCounters]) => {
-                    const out = searchCounters.map((searchCounter, idx) => {
-                        return Object.assign(Object.assign({}, searchCounter), { count: searchCounter.count + legacySearchCounters[idx].count });
-                    });
-                    return out;
-                });
-            }
-            return result;
-        });
+                return out;
+            });
+        }
+        return result;
     }
     // True if the user can revoke (delete-for-everyone) messages in this peer.
     // - self chat: false (only one side exists)
@@ -7141,71 +7090,69 @@ export class AppMessagesManager extends AppManager {
             this.handleNewDialogs();
         }));
     }
-    deleteMessagesInner(channelId, mids, revoke, isRecursion) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            let promise;
-            if (channelId && !isRecursion) {
-                const channel = this.appChatsManager.getChat(channelId);
-                if (!channel.pFlags.creator && !((_b = (_a = channel.admin_rights) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.delete_messages)) {
-                    mids = mids.filter((mid) => {
-                        const message = this.getMessageByPeer(channelId.toPeerId(true), mid);
-                        return !!message.pFlags.out;
-                    });
-                    if (!mids.length) {
-                        return;
-                    }
+    async deleteMessagesInner(channelId, mids, revoke, isRecursion) {
+        var _a, _b;
+        let promise;
+        if (channelId && !isRecursion) {
+            const channel = this.appChatsManager.getChat(channelId);
+            if (!channel.pFlags.creator && !((_b = (_a = channel.admin_rights) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.delete_messages)) {
+                mids = mids.filter((mid) => {
+                    const message = this.getMessageByPeer(channelId.toPeerId(true), mid);
+                    return !!message.pFlags.out;
+                });
+                if (!mids.length) {
+                    return;
                 }
             }
-            const config = yield this.apiManager.getConfig();
-            const overflowMids = mids.splice(config.forwarded_count_max, mids.length - config.forwarded_count_max);
-            const serverMessageIds = mids.map((mid) => {
-                const messageId = getServerMessageId(mid);
-                // filter outgoing messages
-                return this.appMessagesIdsManager.generateMessageId(messageId, channelId) === mid && messageId;
-            }).filter(Boolean);
-            if (DO_NOT_DELETE_MESSAGES) {
+        }
+        const config = await this.apiManager.getConfig();
+        const overflowMids = mids.splice(config.forwarded_count_max, mids.length - config.forwarded_count_max);
+        const serverMessageIds = mids.map((mid) => {
+            const messageId = getServerMessageId(mid);
+            // filter outgoing messages
+            return this.appMessagesIdsManager.generateMessageId(messageId, channelId) === mid && messageId;
+        }).filter(Boolean);
+        if (DO_NOT_DELETE_MESSAGES) {
+            this.apiUpdatesManager.processLocalUpdate({
+                _: 'updateDeleteMessages',
+                messages: mids,
+                pts: 0,
+                pts_count: 0
+            });
+            return;
+        }
+        if (channelId) {
+            promise = this.apiManager.invokeApi('channels.deleteMessages', {
+                channel: this.appChatsManager.getChannelInput(channelId),
+                id: serverMessageIds
+            }).then((affectedMessages) => {
+                this.apiUpdatesManager.processLocalUpdate({
+                    _: 'updateDeleteChannelMessages',
+                    channel_id: channelId,
+                    messages: mids,
+                    pts: affectedMessages.pts,
+                    pts_count: affectedMessages.pts_count
+                });
+            });
+        }
+        else {
+            promise = this.apiManager.invokeApi('messages.deleteMessages', {
+                revoke,
+                id: serverMessageIds
+            }).then((affectedMessages) => {
                 this.apiUpdatesManager.processLocalUpdate({
                     _: 'updateDeleteMessages',
                     messages: mids,
-                    pts: 0,
-                    pts_count: 0
+                    pts: affectedMessages.pts,
+                    pts_count: affectedMessages.pts_count
                 });
-                return;
-            }
-            if (channelId) {
-                promise = this.apiManager.invokeApi('channels.deleteMessages', {
-                    channel: this.appChatsManager.getChannelInput(channelId),
-                    id: serverMessageIds
-                }).then((affectedMessages) => {
-                    this.apiUpdatesManager.processLocalUpdate({
-                        _: 'updateDeleteChannelMessages',
-                        channel_id: channelId,
-                        messages: mids,
-                        pts: affectedMessages.pts,
-                        pts_count: affectedMessages.pts_count
-                    });
-                });
-            }
-            else {
-                promise = this.apiManager.invokeApi('messages.deleteMessages', {
-                    revoke,
-                    id: serverMessageIds
-                }).then((affectedMessages) => {
-                    this.apiUpdatesManager.processLocalUpdate({
-                        _: 'updateDeleteMessages',
-                        messages: mids,
-                        pts: affectedMessages.pts,
-                        pts_count: affectedMessages.pts_count
-                    });
-                });
-            }
-            const promises = [promise];
-            if (overflowMids.length) {
-                promises.push(this.deleteMessagesInner(channelId, overflowMids, revoke, true));
-            }
-            return Promise.all(promises).then(noop);
-        });
+            });
+        }
+        const promises = [promise];
+        if (overflowMids.length) {
+            promises.push(this.deleteMessagesInner(channelId, overflowMids, revoke, true));
+        }
+        return Promise.all(promises).then(noop);
     }
     deleteMessages(peerId, mids, revoke) {
         const ephemeralMids = [];
@@ -7644,44 +7591,42 @@ export class AppMessagesManager extends AppManager {
         }
         return promise;
     }
-    readMentions(peerId, threadId, isReaction, isPollVote) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (DO_NOT_READ_HISTORY) {
-                return;
-            }
-            if (this.appUgramManager.shouldSuppressReadReceipts()) {
-                return false;
-            }
-            const method = isPollVote ?
-                'messages.readPollVotes' :
-                isReaction ? 'messages.readReactions' : 'messages.readMentions';
-            return this.apiManager.invokeApi(method, {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                top_msg_id: threadId ? getServerMessageId(threadId) : undefined
-            }).then((affectedHistory) => {
-                this.apiUpdatesManager.processLocalUpdate({
-                    _: 'updatePts',
-                    pts: affectedHistory.pts,
-                    pts_count: affectedHistory.pts_count
-                });
-                if (!affectedHistory.offset) {
-                    const dialog = this.dialogsStorage.getAnyDialog(peerId, threadId);
-                    const modifyOptions = {
-                        peerId,
-                        threadId,
-                        mid: undefined
-                    };
-                    if (isPollVote)
-                        modifyOptions.addPollVote = -dialog.unread_poll_votes_count;
-                    else if (isReaction)
-                        modifyOptions.addReaction = -dialog.unread_reactions_count;
-                    else
-                        modifyOptions.addMention = -dialog.unread_mentions_count;
-                    this.modifyCachedMentionsAndSave(modifyOptions);
-                    return true;
-                }
-                return this.readMentions(peerId, threadId, isReaction, isPollVote);
+    async readMentions(peerId, threadId, isReaction, isPollVote) {
+        if (DO_NOT_READ_HISTORY) {
+            return;
+        }
+        if (this.appUgramManager.shouldSuppressReadReceipts()) {
+            return false;
+        }
+        const method = isPollVote ?
+            'messages.readPollVotes' :
+            isReaction ? 'messages.readReactions' : 'messages.readMentions';
+        return this.apiManager.invokeApi(method, {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            top_msg_id: threadId ? getServerMessageId(threadId) : undefined
+        }).then((affectedHistory) => {
+            this.apiUpdatesManager.processLocalUpdate({
+                _: 'updatePts',
+                pts: affectedHistory.pts,
+                pts_count: affectedHistory.pts_count
             });
+            if (!affectedHistory.offset) {
+                const dialog = this.dialogsStorage.getAnyDialog(peerId, threadId);
+                const modifyOptions = {
+                    peerId,
+                    threadId,
+                    mid: undefined
+                };
+                if (isPollVote)
+                    modifyOptions.addPollVote = -dialog.unread_poll_votes_count;
+                else if (isReaction)
+                    modifyOptions.addReaction = -dialog.unread_reactions_count;
+                else
+                    modifyOptions.addMention = -dialog.unread_mentions_count;
+                this.modifyCachedMentionsAndSave(modifyOptions);
+                return true;
+            }
+            return this.readMentions(peerId, threadId, isReaction, isPollVote);
         });
     }
     toggleHistoryKeySubscription(historyKey, subscribe) {
@@ -7984,24 +7929,22 @@ export class AppMessagesManager extends AppManager {
             this.apiUpdatesManager.processUpdateMessage(updates);
         });
     }
-    createForumTopic(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { peerId, title, iconColor, iconEmojiId } = options;
-            const channelId = peerId.isUser() ? undefined : peerId.toChatId();
-            const channelFull = channelId ? undefined : yield this.appProfileManager.getChannelFull(channelId);
-            const sendAsInputPeer = (channelFull === null || channelFull === void 0 ? void 0 : channelFull.default_send_as) && this.appPeersManager.getInputPeerById(this.appPeersManager.getPeerId(channelFull.default_send_as));
-            return this.apiManager.invokeApi('messages.createForumTopic', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                title,
-                icon_color: iconColor,
-                icon_emoji_id: iconEmojiId,
-                random_id: randomLong(),
-                send_as: sendAsInputPeer
-            }).then((updates) => {
-                this.apiUpdatesManager.processUpdateMessage(updates);
-                const update = updates.updates.find((update) => update._ === 'updateNewChannelMessage');
-                return this.appMessagesIdsManager.generateMessageId(update.message.id, channelId);
-            });
+    async createForumTopic(options) {
+        const { peerId, title, iconColor, iconEmojiId } = options;
+        const channelId = peerId.isUser() ? undefined : peerId.toChatId();
+        const channelFull = channelId ? undefined : await this.appProfileManager.getChannelFull(channelId);
+        const sendAsInputPeer = (channelFull === null || channelFull === void 0 ? void 0 : channelFull.default_send_as) && this.appPeersManager.getInputPeerById(this.appPeersManager.getPeerId(channelFull.default_send_as));
+        return this.apiManager.invokeApi('messages.createForumTopic', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            title,
+            icon_color: iconColor,
+            icon_emoji_id: iconEmojiId,
+            random_id: randomLong(),
+            send_as: sendAsInputPeer
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            const update = updates.updates.find((update) => update._ === 'updateNewChannelMessage');
+            return this.appMessagesIdsManager.generateMessageId(update.message.id, channelId);
         });
     }
     getPendingOrCreateBotforumTopic({ peerId, title }) {
@@ -8030,46 +7973,44 @@ export class AppMessagesManager extends AppManager {
         });
         return this.pendingNewBotforumTopics[peerId];
     }
-    createPendingBotforumTopic(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ peerId, title, tempId, randomId, message, iconColor }) {
-            const beforeMessageSendCallbacks = [];
-            const messageSendCallbacks = [];
-            this.pendingNewBotforumTopics[peerId] = {
-                tempId,
-                beforeMessageSendCallbacks,
-                messageSendCallbacks
-            };
-            const temporaryTopic = this.generateTemporaryTopic(message);
-            const dumpTemporaryTopic = this.dialogsStorage.setTemporaryForumTopic(temporaryTopic);
-            this.rootScope.dispatchEvent('botforum_pending_topic_created', { peerId, tempId });
-            const pendingTopic = this.pendingNewBotforumTopics[peerId];
-            this.pendingByRandomId[randomId] = {
-                tempId: pendingTopic.tempId,
-                threadId: pendingTopic.tempId,
-                peerId,
-                storage: this.getHistoryMessagesStorage(peerId)
-            };
-            const updates = yield this.apiManager.invokeApi('messages.createForumTopic', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                title,
-                icon_color: iconColor,
-                random_id: randomId,
-                title_missing: true
-            });
-            if (updates._ === 'updates') {
-                const messageIdUpdate = updates.updates.find((update) => update._ === 'updateMessageID');
-                if (messageIdUpdate) {
-                    pendingTopic.newId = this.appMessagesIdsManager.generateMessageId(messageIdUpdate.id);
-                }
-            }
-            this.apiUpdatesManager.processUpdateMessage(updates);
-            yield this.dialogsStorage.getForumTopicById(peerId, pendingTopic.newId);
-            this.rootScope.dispatchEvent('botforum_pending_topic_created', { peerId, tempId, newId: pendingTopic.newId });
-            dumpTemporaryTopic();
-            delete this.pendingNewBotforumTopics[peerId];
-            beforeMessageSendCallbacks.forEach((callback) => callback());
-            messageSendCallbacks.forEach((callback) => callback());
+    async createPendingBotforumTopic({ peerId, title, tempId, randomId, message, iconColor }) {
+        const beforeMessageSendCallbacks = [];
+        const messageSendCallbacks = [];
+        this.pendingNewBotforumTopics[peerId] = {
+            tempId,
+            beforeMessageSendCallbacks,
+            messageSendCallbacks
+        };
+        const temporaryTopic = this.generateTemporaryTopic(message);
+        const dumpTemporaryTopic = this.dialogsStorage.setTemporaryForumTopic(temporaryTopic);
+        this.rootScope.dispatchEvent('botforum_pending_topic_created', { peerId, tempId });
+        const pendingTopic = this.pendingNewBotforumTopics[peerId];
+        this.pendingByRandomId[randomId] = {
+            tempId: pendingTopic.tempId,
+            threadId: pendingTopic.tempId,
+            peerId,
+            storage: this.getHistoryMessagesStorage(peerId)
+        };
+        const updates = await this.apiManager.invokeApi('messages.createForumTopic', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            title,
+            icon_color: iconColor,
+            random_id: randomId,
+            title_missing: true
         });
+        if (updates._ === 'updates') {
+            const messageIdUpdate = updates.updates.find((update) => update._ === 'updateMessageID');
+            if (messageIdUpdate) {
+                pendingTopic.newId = this.appMessagesIdsManager.generateMessageId(messageIdUpdate.id);
+            }
+        }
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        await this.dialogsStorage.getForumTopicById(peerId, pendingTopic.newId);
+        this.rootScope.dispatchEvent('botforum_pending_topic_created', { peerId, tempId, newId: pendingTopic.newId });
+        dumpTemporaryTopic();
+        delete this.pendingNewBotforumTopics[peerId];
+        beforeMessageSendCallbacks.forEach((callback) => callback());
+        messageSendCallbacks.forEach((callback) => callback());
     }
     generateTemporaryTopic(message) {
         return {
@@ -8267,32 +8208,30 @@ export class AppMessagesManager extends AppManager {
             }
         }
     }
-    canSendToPeer(peerId_1, threadId_1) {
-        return __awaiter(this, arguments, void 0, function* (peerId, threadId, action = 'send_messages') {
-            var _a;
-            if (yield this.appPeersManager.isPeerRestricted(peerId)) {
-                return false;
-            }
-            const appConfig = yield this.apiManager.getAppConfig();
-            if (appConfig.freeze_since_date) {
-                const username = appConfig.freeze_appeal_url.split('/').pop();
-                const peer = yield this.appUsersManager.resolveUsername(username);
-                return peerId === peer.id.toPeerId(peer._ !== 'user');
-            }
-            if (peerId.isAnyChat()) {
-                const chatId = peerId.toChatId();
-                if (threadId) {
-                    const topic = this.dialogsStorage.getForumTopic(peerId, threadId);
-                    if (((_a = topic === null || topic === void 0 ? void 0 : topic.pFlags) === null || _a === void 0 ? void 0 : _a.closed) && !this.dialogsStorage.canManageTopic(topic)) {
-                        return false;
-                    }
+    async canSendToPeer(peerId, threadId, action = 'send_messages') {
+        var _a;
+        if (await this.appPeersManager.isPeerRestricted(peerId)) {
+            return false;
+        }
+        const appConfig = await this.apiManager.getAppConfig();
+        if (appConfig.freeze_since_date) {
+            const username = appConfig.freeze_appeal_url.split('/').pop();
+            const peer = await this.appUsersManager.resolveUsername(username);
+            return peerId === peer.id.toPeerId(peer._ !== 'user');
+        }
+        if (peerId.isAnyChat()) {
+            const chatId = peerId.toChatId();
+            if (threadId) {
+                const topic = this.dialogsStorage.getForumTopic(peerId, threadId);
+                if (((_a = topic === null || topic === void 0 ? void 0 : topic.pFlags) === null || _a === void 0 ? void 0 : _a.closed) && !this.dialogsStorage.canManageTopic(topic)) {
+                    return false;
                 }
-                return this.appChatsManager.hasRights(chatId, action, undefined, !!threadId);
             }
-            else {
-                return this.appUsersManager.canSendToUser(peerId);
-            }
-        });
+            return this.appChatsManager.hasRights(chatId, action, undefined, !!threadId);
+        }
+        else {
+            return this.appUsersManager.canSendToUser(peerId);
+        }
     }
     finalizePendingMessage(randomId, finalMessage) {
         const pendingData = this.pendingByRandomId[randomId];
@@ -8454,52 +8393,50 @@ export class AppMessagesManager extends AppManager {
             max_id: getServerMessageId(maxId)
         });
     }
-    getMessageReactionsListAndReadParticipants(message, limit, reaction, offset, skipReadParticipants, skipReactionsList) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const emptyMessageReactionsList = {
-                reactions: [],
-                count: 0,
-                next_offset: undefined
+    async getMessageReactionsListAndReadParticipants(message, limit, reaction, offset, skipReadParticipants, skipReactionsList) {
+        const emptyMessageReactionsList = {
+            reactions: [],
+            count: 0,
+            next_offset: undefined
+        };
+        if (isEphemeralMessageId(message === null || message === void 0 ? void 0 : message.mid) ||
+            ((message === null || message === void 0 ? void 0 : message._) === 'message' && message.pFlags.ephemeral)) {
+            return {
+                reactions: emptyMessageReactionsList.reactions,
+                reactionsCount: emptyMessageReactionsList.count,
+                readParticipantDates: [],
+                combined: [],
+                nextOffset: emptyMessageReactionsList.next_offset
             };
-            if (isEphemeralMessageId(message === null || message === void 0 ? void 0 : message.mid) ||
-                ((message === null || message === void 0 ? void 0 : message._) === 'message' && message.pFlags.ephemeral)) {
+        }
+        const canViewMessageReadParticipants = await this.canViewMessageReadParticipants(message);
+        limit !== null && limit !== void 0 ? limit : (limit = canViewMessageReadParticipants ? 100 : 50);
+        return Promise.all([
+            canViewMessageReadParticipants && !reaction && !skipReadParticipants ? this.getMessageReadParticipants(message.peerId, message.mid).catch(() => []) : [],
+            !skipReactionsList ? this.appReactionsManager.getMessageReactionsList(message.peerId, message.mid, limit, reaction, offset).catch((err) => emptyMessageReactionsList) : emptyMessageReactionsList
+        ]).then(([readParticipantDates, messageReactionsList]) => {
+            const filteredReadParticipants = readParticipantDates.slice();
+            forEachReverse(filteredReadParticipants, ({ user_id }, idx, arr) => {
+                if (messageReactionsList.reactions.some((reaction) => this.appPeersManager.getPeerId(reaction.peer_id) === user_id.toPeerId())) {
+                    arr.splice(idx, 1);
+                }
+            });
+            let combined = messageReactionsList.reactions.map((reaction) => {
                 return {
-                    reactions: emptyMessageReactionsList.reactions,
-                    reactionsCount: emptyMessageReactionsList.count,
-                    readParticipantDates: [],
-                    combined: [],
-                    nextOffset: emptyMessageReactionsList.next_offset
-                };
-            }
-            const canViewMessageReadParticipants = yield this.canViewMessageReadParticipants(message);
-            limit !== null && limit !== void 0 ? limit : (limit = canViewMessageReadParticipants ? 100 : 50);
-            return Promise.all([
-                canViewMessageReadParticipants && !reaction && !skipReadParticipants ? this.getMessageReadParticipants(message.peerId, message.mid).catch(() => []) : [],
-                !skipReactionsList ? this.appReactionsManager.getMessageReactionsList(message.peerId, message.mid, limit, reaction, offset).catch((err) => emptyMessageReactionsList) : emptyMessageReactionsList
-            ]).then(([readParticipantDates, messageReactionsList]) => {
-                const filteredReadParticipants = readParticipantDates.slice();
-                forEachReverse(filteredReadParticipants, ({ user_id }, idx, arr) => {
-                    if (messageReactionsList.reactions.some((reaction) => this.appPeersManager.getPeerId(reaction.peer_id) === user_id.toPeerId())) {
-                        arr.splice(idx, 1);
-                    }
-                });
-                let combined = messageReactionsList.reactions.map((reaction) => {
-                    return {
-                        peerId: this.appPeersManager.getPeerId(reaction.peer_id),
-                        reaction: reaction.reaction,
-                        date: reaction.date,
-                        isMyReaction: !!reaction.pFlags.my
-                    };
-                });
-                combined = combined.concat(filteredReadParticipants.map(({ user_id, date }) => ({ date, peerId: user_id.toPeerId() })));
-                return {
-                    reactions: messageReactionsList.reactions,
-                    reactionsCount: messageReactionsList.count,
-                    readParticipantDates: readParticipantDates,
-                    combined: combined,
-                    nextOffset: messageReactionsList.next_offset
+                    peerId: this.appPeersManager.getPeerId(reaction.peer_id),
+                    reaction: reaction.reaction,
+                    date: reaction.date,
+                    isMyReaction: !!reaction.pFlags.my
                 };
             });
+            combined = combined.concat(filteredReadParticipants.map(({ user_id, date }) => ({ date, peerId: user_id.toPeerId() })));
+            return {
+                reactions: messageReactionsList.reactions,
+                reactionsCount: messageReactionsList.count,
+                readParticipantDates: readParticipantDates,
+                combined: combined,
+                nextOffset: messageReactionsList.next_offset
+            };
         });
     }
     getMessageReadParticipants(peerId, mid) {
@@ -8525,30 +8462,28 @@ export class AppMessagesManager extends AppManager {
             msg_id: getServerMessageId(mid)
         });
     }
-    canViewMessageReadParticipants(message) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!message ||
-                this.isEphemeralMessage(message) ||
-                message.pFlags.is_outgoing ||
-                !message.pFlags.out ||
-                message.pFlags.unread ||
-                message.peerId === this.appPeersManager.peerId ||
-                this.appPeersManager.isBroadcast(message.peerId) ||
-                this.appPeersManager.isMonoforum(message.peerId) ||
-                this.appPeersManager.isBot(message.peerId) ||
-                message.pFlags.is_scheduled) {
-                return false;
-            }
-            const appConfig = yield this.apiManager.getAppConfig();
-            const diff = tsNow(true) - message.date;
-            if (message.peerId.isUser()) {
-                const userFull = yield this.appProfileManager.getProfile(message.peerId.toUserId());
-                return diff < appConfig.pm_read_date_expire_period && !userFull.pFlags.read_dates_private;
-            }
-            const chat = this.appChatsManager.getChat(message.peerId.toChatId());
-            return chat.participants_count <= appConfig.chat_read_mark_size_threshold &&
-                diff < appConfig.chat_read_mark_expire_period;
-        });
+    async canViewMessageReadParticipants(message) {
+        if (!message ||
+            this.isEphemeralMessage(message) ||
+            message.pFlags.is_outgoing ||
+            !message.pFlags.out ||
+            message.pFlags.unread ||
+            message.peerId === this.appPeersManager.peerId ||
+            this.appPeersManager.isBroadcast(message.peerId) ||
+            this.appPeersManager.isMonoforum(message.peerId) ||
+            this.appPeersManager.isBot(message.peerId) ||
+            message.pFlags.is_scheduled) {
+            return false;
+        }
+        const appConfig = await this.apiManager.getAppConfig();
+        const diff = tsNow(true) - message.date;
+        if (message.peerId.isUser()) {
+            const userFull = await this.appProfileManager.getProfile(message.peerId.toUserId());
+            return diff < appConfig.pm_read_date_expire_period && !userFull.pFlags.read_dates_private;
+        }
+        const chat = this.appChatsManager.getChat(message.peerId.toChatId());
+        return chat.participants_count <= appConfig.chat_read_mark_size_threshold &&
+            diff < appConfig.chat_read_mark_expire_period;
     }
     incrementMessageViews(peerId, mids) {
         mids = mids.filter((mid) => (!this.isEphemeralMessageId(mid) &&
@@ -8575,16 +8510,14 @@ export class AppMessagesManager extends AppManager {
             }
         });
     }
-    notifyAboutMessage(message_1) {
-        return __awaiter(this, arguments, void 0, function* (message, options = {}) {
-            const peerId = this.getMessagePeer(message);
-            if (yield this.appPeersManager.isPeerRestricted(peerId)) {
-                return;
-            }
-            const tab = yield this.appNotificationsManager.getNotificationTab(peerId);
-            const port = MTProtoMessagePort.getInstance();
-            port.invokeVoid('notificationBuild', Object.assign({ message, accountNumber: this.getAccountNumber(), isOtherTabActive: tab ? !!tab.state.idleStartTime : true }, options), tab === null || tab === void 0 ? void 0 : tab.source);
-        });
+    async notifyAboutMessage(message, options = {}) {
+        const peerId = this.getMessagePeer(message);
+        if (await this.appPeersManager.isPeerRestricted(peerId)) {
+            return;
+        }
+        const tab = await this.appNotificationsManager.getNotificationTab(peerId);
+        const port = MTProtoMessagePort.getInstance();
+        port.invokeVoid('notificationBuild', Object.assign({ message, accountNumber: this.getAccountNumber(), isOtherTabActive: tab ? !!tab.state.idleStartTime : true }, options), tab === null || tab === void 0 ? void 0 : tab.source);
     }
     getScheduledMessagesStorage(peerId) {
         var _a;
@@ -8594,29 +8527,27 @@ export class AppMessagesManager extends AppManager {
     getScheduledMessageByPeer(peerId, mid) {
         return this.getMessageFromStorage(this.getScheduledMessagesStorage(peerId), mid);
     }
-    getScheduledMessages(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!(yield this.canSendToPeer(peerId)))
-                return;
-            if (this.appPeersManager.isMonoforum(peerId))
-                return;
-            const storage = this.getScheduledMessagesStorage(peerId);
-            if (storage.size) {
+    async getScheduledMessages(peerId) {
+        if (!(await this.canSendToPeer(peerId)))
+            return;
+        if (this.appPeersManager.isMonoforum(peerId))
+            return;
+        const storage = this.getScheduledMessagesStorage(peerId);
+        if (storage.size) {
+            return [...storage.keys()];
+        }
+        return this.apiManager.invokeApiSingle('messages.getScheduledHistory', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            hash: ''
+        }).then((historyResult) => {
+            if (historyResult._ !== 'messages.messagesNotModified') {
+                this.appUsersManager.saveApiUsers(historyResult.users);
+                this.appChatsManager.saveApiChats(historyResult.chats);
+                const storage = this.getScheduledMessagesStorage(peerId);
+                this.saveMessages(historyResult.messages, { storage, isScheduled: true });
                 return [...storage.keys()];
             }
-            return this.apiManager.invokeApiSingle('messages.getScheduledHistory', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                hash: ''
-            }).then((historyResult) => {
-                if (historyResult._ !== 'messages.messagesNotModified') {
-                    this.appUsersManager.saveApiUsers(historyResult.users);
-                    this.appChatsManager.saveApiChats(historyResult.chats);
-                    const storage = this.getScheduledMessagesStorage(peerId);
-                    this.saveMessages(historyResult.messages, { storage, isScheduled: true });
-                    return [...storage.keys()];
-                }
-                return [];
-            });
+            return [];
         });
     }
     sendScheduledMessages(peerId, mids) {
@@ -8951,194 +8882,192 @@ export class AppMessagesManager extends AppManager {
         }
         return Object.assign({ slice, mids, messages }, isEnd);
     }
-    fillHistoryStorage(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
-            const { offsetId, historyStorage, inputFilter, recursion // save before setting
-             } = options;
-            options.recursion = true;
-            let { peerId } = options;
-            const wasMaxId = historyStorage.maxId;
-            const middleware = this.middleware.get();
-            let migration = this.getMigration(peerId);
-            let requestPeerId = peerId;
-            if (offsetId && (migration === null || migration === void 0 ? void 0 : migration.prev) && getServerMessageId(offsetId) === offsetId) {
-                requestPeerId = migration.prev;
-            }
-            if (peerId) {
-                peerId = options.peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
-            }
-            const isRequestingLegacy = requestPeerId !== peerId;
-            const isRequestingGlobalCacheable = options.searchType === 'cached' && options.isCacheableSearch;
-            if (isRequestingGlobalCacheable && historyStorage.nextRate) {
-                const last = historyStorage.searchHistory.last;
-                const [peerId, mid] = last[last.length - 1].split('_');
-                // * the key already holds the mid, don't look up a message that can be gone by now
-                options.offsetId = +mid;
-                options.offsetPeerId = peerId.toPeerId();
-                options.nextRate = historyStorage.nextRate;
-            }
-            const historyResult = yield this.requestHistory(Object.assign(Object.assign({}, options), { peerId: requestPeerId }));
-            if (!middleware()) {
-                return;
-            }
-            if (isRequestingGlobalCacheable) {
-                historyStorage.nextRate = historyResult.next_rate;
-            }
-            const mergedResult = this.mergeHistoryResult(Object.assign(Object.assign({}, options), { slicedArray: historyStorage.history, historyResult, peerId: requestPeerId }));
-            historyStorage.wasFetched = true;
-            const { count, isBottomEnd, isTopEnd, slice, messages, topWasMeantToLoad, bottomWasMeantToLoad, topLoaded, bottomLoaded } = mergedResult;
-            if (!isRequestingLegacy) {
-                historyStorage.count = count;
-            }
-            if (!inputFilter)
-                for (let i = 0, length = messages.length; i < length; ++i) {
-                    const message = messages[i];
-                    if (this.mergeReplyKeyboard(historyStorage, message)) {
-                        this.rootScope.dispatchEvent('history_reply_markup', { peerId });
-                    }
+    async fillHistoryStorage(options) {
+        var _a, _b, _c;
+        const { offsetId, historyStorage, inputFilter, recursion // save before setting
+         } = options;
+        options.recursion = true;
+        let { peerId } = options;
+        const wasMaxId = historyStorage.maxId;
+        const middleware = this.middleware.get();
+        let migration = this.getMigration(peerId);
+        let requestPeerId = peerId;
+        if (offsetId && (migration === null || migration === void 0 ? void 0 : migration.prev) && getServerMessageId(offsetId) === offsetId) {
+            requestPeerId = migration.prev;
+        }
+        if (peerId) {
+            peerId = options.peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
+        }
+        const isRequestingLegacy = requestPeerId !== peerId;
+        const isRequestingGlobalCacheable = options.searchType === 'cached' && options.isCacheableSearch;
+        if (isRequestingGlobalCacheable && historyStorage.nextRate) {
+            const last = historyStorage.searchHistory.last;
+            const [peerId, mid] = last[last.length - 1].split('_');
+            // * the key already holds the mid, don't look up a message that can be gone by now
+            options.offsetId = +mid;
+            options.offsetPeerId = peerId.toPeerId();
+            options.nextRate = historyStorage.nextRate;
+        }
+        const historyResult = await this.requestHistory(Object.assign(Object.assign({}, options), { peerId: requestPeerId }));
+        if (!middleware()) {
+            return;
+        }
+        if (isRequestingGlobalCacheable) {
+            historyStorage.nextRate = historyResult.next_rate;
+        }
+        const mergedResult = this.mergeHistoryResult(Object.assign(Object.assign({}, options), { slicedArray: historyStorage.history, historyResult, peerId: requestPeerId }));
+        historyStorage.wasFetched = true;
+        const { count, isBottomEnd, isTopEnd, slice, messages, topWasMeantToLoad, bottomWasMeantToLoad, topLoaded, bottomLoaded } = mergedResult;
+        if (!isRequestingLegacy) {
+            historyStorage.count = count;
+        }
+        if (!inputFilter)
+            for (let i = 0, length = messages.length; i < length; ++i) {
+                const message = messages[i];
+                if (this.mergeReplyKeyboard(historyStorage, message)) {
+                    this.rootScope.dispatchEvent('history_reply_markup', { peerId });
                 }
-            if (!inputFilter && isBottomEnd) {
-                const newMaxId = slice[0];
-                if (historyStorage.maxId === wasMaxId) {
-                    const first = historyStorage.history.first;
-                    if (first !== slice) {
-                        historyStorage.history.deleteSlice(first);
-                    }
-                    if (historyStorage.maxId !== newMaxId) {
-                        historyStorage._maxId = slice[0]; // ! WARNING
-                        if (!options.previewOnly) {
-                            // when top_message is deleted but cached
-                            this.reloadConversation(peerId);
-                        }
+            }
+        if (!inputFilter && isBottomEnd) {
+            const newMaxId = slice[0];
+            if (historyStorage.maxId === wasMaxId) {
+                const first = historyStorage.history.first;
+                if (first !== slice) {
+                    historyStorage.history.deleteSlice(first);
+                }
+                if (historyStorage.maxId !== newMaxId) {
+                    historyStorage._maxId = slice[0]; // ! WARNING
+                    if (!options.previewOnly) {
+                        // when top_message is deleted but cached
+                        this.reloadConversation(peerId);
                     }
                 }
             }
-            // * load grouped missing messages (only once per recursion)
-            if (!inputFilter && !recursion) {
-                const firstMessage = messages[0];
-                const lastMessage = messages[messages.length - 1];
-                const fillMissingGroupedMessages = (bottom) => __awaiter(this, void 0, void 0, function* () {
-                    if (!middleware()) {
-                        return;
-                    }
-                    const { isEnd, history, messages = history.map((mid) => this.getMessageByPeer(peerId, mid)) } = yield this.getHistory(Object.assign(Object.assign({}, options), { offsetId: (bottom ? firstMessage : lastMessage).mid, limit: (MESSAGES_ALBUM_MAX_SIZE + 1) * 2, addOffset: -(MESSAGES_ALBUM_MAX_SIZE + 1) }));
-                    if (!middleware()) {
-                        return;
-                    }
-                    // * erase unfilled grouped messages if they're last elements in their history slices
-                    if (!isEnd[bottom ? 'bottom' : 'top']) {
-                        if (!bottom)
-                            messages.reverse();
-                        const messagesSlice = messages.slice(0, MESSAGES_ALBUM_MAX_SIZE);
-                        const groupedIds = messagesSlice.map((message) => message.grouped_id);
-                        const slice = messagesSlice[0] && historyStorage.history.findSlice(messagesSlice[0].mid);
-                        if (groupedIds[0] &&
-                            groupedIds[0] !== groupedIds[MESSAGES_ALBUM_MAX_SIZE - 1] &&
-                            slice &&
-                            slice.index === (bottom ? 0 : slice.slice.length - 1)) {
-                            messagesSlice.forEach((message) => {
-                                if (message.grouped_id === groupedIds[0]) {
-                                    historyStorage.history.delete(message.mid);
-                                }
-                            });
-                        }
-                    }
-                });
-                if (!isBottomEnd && (firstMessage === null || firstMessage === void 0 ? void 0 : firstMessage.grouped_id)) {
-                    yield fillMissingGroupedMessages(true);
-                }
-                if (!isTopEnd && (lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage.grouped_id) && lastMessage.grouped_id !== (firstMessage === null || firstMessage === void 0 ? void 0 : firstMessage.grouped_id)) {
-                    yield fillMissingGroupedMessages(false);
-                }
-            }
-            // * grouped end
-            if (options.threadId) {
-                if (isTopEnd && options.historyType === HistoryType.Thread) {
-                    const last = historyStorage.history.last;
-                    const firstMessage = this.getMessageByPeer(peerId, options.threadId /* last[last.length - 1] */);
-                    const message = this.getMessageWithReplies(firstMessage);
-                    const threadServiceMid = this.generateThreadServiceStartMessage(message);
-                    const mids = this.getMidsByMessage(message);
-                    const addSlice = [
-                        threadServiceMid,
-                        ...mids.sort((a, b) => b - a)
-                    ];
-                    // * shouldn't happen, but just in case
-                    forEachReverse(addSlice, (mid, idx, arr) => {
-                        if (last.includes(mid)) {
-                            arr.splice(idx, 1);
-                        }
-                    });
-                    const lastLength = last.length;
-                    if (last.isEnd(SliceEnd.Top) && lastLength) {
-                        addSlice.unshift(last[lastLength - 1]);
-                    }
-                    historyStorage.history.insertSlice(addSlice);
-                    this.log('inserted thread service start message', peerId, options.threadId, threadServiceMid);
-                }
-                return historyResult;
-            }
-            // * support migrated chats
-            // * if found migrated chat during the load
-            migration !== null && migration !== void 0 ? migration : (migration = this.getMigration(peerId));
-            if ((migration === null || migration === void 0 ? void 0 : migration.prev) && topWasMeantToLoad !== topLoaded && !isTopEnd) {
-                const toLoad = topWasMeantToLoad - topLoaded;
-                const migratedResult = yield this.fillHistoryStorage(Object.assign(Object.assign({}, options), { peerId: migration.prev, offsetId: 0, limit: toLoad, addOffset: 0 }));
-                historyResult.messages.push(...migratedResult.messages);
-                const migratedResultCount = (_a = migratedResult.count) !== null && _a !== void 0 ? _a : migratedResult.messages.length;
-                historyResult.count = (historyResult.count || 0) + migratedResultCount;
-            } /*  else if(migration?.prev && inputFilter) {
-              const migratedResult = await this.requestHistory({
-                ...options,
-                peerId: migration.prev,
-                offsetId: 0,
-                limit: 1
-              });
-        
-              const migratedResultCount = (migratedResult as MessagesMessages.messagesMessagesSlice).count ?? migratedResult.messages.length;
-              (historyResult as MessagesMessages.messagesMessagesSlice).count = ((historyResult as MessagesMessages.messagesMessagesSlice).count || 0) + migratedResultCount;
-        
-              const offsetIdOffset = (historyResult as MessagesMessages.messagesMessagesSlice).offset_id_offset || 0;
-              (historyResult as MessagesMessages.messagesMessagesSlice).offset_id_offset = offsetIdOffset + migratedResultCount;
-            } */
-            else if (((migration === null || migration === void 0 ? void 0 : migration.next) || isRequestingLegacy) && bottomWasMeantToLoad !== bottomLoaded && !isBottomEnd) {
-                const toLoad = bottomWasMeantToLoad - bottomLoaded;
-                const migratedResult = yield this.fillHistoryStorage(Object.assign(Object.assign({}, options), { offsetId: this.appMessagesIdsManager.generateMessageId(1, peerId.toChatId()), limit: toLoad, addOffset: -toLoad }));
-                historyResult.messages.unshift(...migratedResult.messages);
-                const migratedResultCount = (_b = migratedResult.count) !== null && _b !== void 0 ? _b : migratedResult.messages.length;
-                historyResult.count = (historyResult.count || 0) + migratedResultCount;
-                const offsetIdOffset = historyResult.offset_id_offset || 0;
-                historyResult.offset_id_offset = offsetIdOffset + migratedResultCount;
-            }
-            else if (migration && inputFilter && !recursion) {
-                const migratedResult = yield this.requestHistory(Object.assign(Object.assign({}, options), { peerId: isRequestingLegacy ? peerId : migration.prev, offsetId: 0, limit: 1 }));
-                const migratedResultCount = (_c = migratedResult.count) !== null && _c !== void 0 ? _c : migratedResult.messages.length;
-                historyResult.count = (historyResult.count || 0) + migratedResultCount;
-                const offsetIdOffset = historyResult.offset_id_offset || 0;
-                historyResult.offset_id_offset = offsetIdOffset + migratedResultCount;
-            }
-            if (!middleware()) {
-                return;
-            }
-            // * migration end
-            // * fill grouped messages when loading tags history
-            if (inputFilter && options.savedReaction) {
-                const differentGroupedMessages = historyResult.messages.filter((message) => message.grouped_id);
-                yield Promise.all(differentGroupedMessages.map((message) => {
-                    return this.getHistory({
-                        peerId: message.peerId,
-                        offsetId: message.mid,
-                        limit: (MESSAGES_ALBUM_MAX_SIZE + 1) * 2,
-                        addOffset: -(MESSAGES_ALBUM_MAX_SIZE + 1)
-                    });
-                }));
+        }
+        // * load grouped missing messages (only once per recursion)
+        if (!inputFilter && !recursion) {
+            const firstMessage = messages[0];
+            const lastMessage = messages[messages.length - 1];
+            const fillMissingGroupedMessages = async (bottom) => {
                 if (!middleware()) {
                     return;
                 }
+                const { isEnd, history, messages = history.map((mid) => this.getMessageByPeer(peerId, mid)) } = await this.getHistory(Object.assign(Object.assign({}, options), { offsetId: (bottom ? firstMessage : lastMessage).mid, limit: (MESSAGES_ALBUM_MAX_SIZE + 1) * 2, addOffset: -(MESSAGES_ALBUM_MAX_SIZE + 1) }));
+                if (!middleware()) {
+                    return;
+                }
+                // * erase unfilled grouped messages if they're last elements in their history slices
+                if (!isEnd[bottom ? 'bottom' : 'top']) {
+                    if (!bottom)
+                        messages.reverse();
+                    const messagesSlice = messages.slice(0, MESSAGES_ALBUM_MAX_SIZE);
+                    const groupedIds = messagesSlice.map((message) => message.grouped_id);
+                    const slice = messagesSlice[0] && historyStorage.history.findSlice(messagesSlice[0].mid);
+                    if (groupedIds[0] &&
+                        groupedIds[0] !== groupedIds[MESSAGES_ALBUM_MAX_SIZE - 1] &&
+                        slice &&
+                        slice.index === (bottom ? 0 : slice.slice.length - 1)) {
+                        messagesSlice.forEach((message) => {
+                            if (message.grouped_id === groupedIds[0]) {
+                                historyStorage.history.delete(message.mid);
+                            }
+                        });
+                    }
+                }
+            };
+            if (!isBottomEnd && (firstMessage === null || firstMessage === void 0 ? void 0 : firstMessage.grouped_id)) {
+                await fillMissingGroupedMessages(true);
+            }
+            if (!isTopEnd && (lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage.grouped_id) && lastMessage.grouped_id !== (firstMessage === null || firstMessage === void 0 ? void 0 : firstMessage.grouped_id)) {
+                await fillMissingGroupedMessages(false);
+            }
+        }
+        // * grouped end
+        if (options.threadId) {
+            if (isTopEnd && options.historyType === HistoryType.Thread) {
+                const last = historyStorage.history.last;
+                const firstMessage = this.getMessageByPeer(peerId, options.threadId /* last[last.length - 1] */);
+                const message = this.getMessageWithReplies(firstMessage);
+                const threadServiceMid = this.generateThreadServiceStartMessage(message);
+                const mids = this.getMidsByMessage(message);
+                const addSlice = [
+                    threadServiceMid,
+                    ...mids.sort((a, b) => b - a)
+                ];
+                // * shouldn't happen, but just in case
+                forEachReverse(addSlice, (mid, idx, arr) => {
+                    if (last.includes(mid)) {
+                        arr.splice(idx, 1);
+                    }
+                });
+                const lastLength = last.length;
+                if (last.isEnd(SliceEnd.Top) && lastLength) {
+                    addSlice.unshift(last[lastLength - 1]);
+                }
+                historyStorage.history.insertSlice(addSlice);
+                this.log('inserted thread service start message', peerId, options.threadId, threadServiceMid);
             }
             return historyResult;
-        });
+        }
+        // * support migrated chats
+        // * if found migrated chat during the load
+        migration !== null && migration !== void 0 ? migration : (migration = this.getMigration(peerId));
+        if ((migration === null || migration === void 0 ? void 0 : migration.prev) && topWasMeantToLoad !== topLoaded && !isTopEnd) {
+            const toLoad = topWasMeantToLoad - topLoaded;
+            const migratedResult = await this.fillHistoryStorage(Object.assign(Object.assign({}, options), { peerId: migration.prev, offsetId: 0, limit: toLoad, addOffset: 0 }));
+            historyResult.messages.push(...migratedResult.messages);
+            const migratedResultCount = (_a = migratedResult.count) !== null && _a !== void 0 ? _a : migratedResult.messages.length;
+            historyResult.count = (historyResult.count || 0) + migratedResultCount;
+        } /*  else if(migration?.prev && inputFilter) {
+          const migratedResult = await this.requestHistory({
+            ...options,
+            peerId: migration.prev,
+            offsetId: 0,
+            limit: 1
+          });
+    
+          const migratedResultCount = (migratedResult as MessagesMessages.messagesMessagesSlice).count ?? migratedResult.messages.length;
+          (historyResult as MessagesMessages.messagesMessagesSlice).count = ((historyResult as MessagesMessages.messagesMessagesSlice).count || 0) + migratedResultCount;
+    
+          const offsetIdOffset = (historyResult as MessagesMessages.messagesMessagesSlice).offset_id_offset || 0;
+          (historyResult as MessagesMessages.messagesMessagesSlice).offset_id_offset = offsetIdOffset + migratedResultCount;
+        } */
+        else if (((migration === null || migration === void 0 ? void 0 : migration.next) || isRequestingLegacy) && bottomWasMeantToLoad !== bottomLoaded && !isBottomEnd) {
+            const toLoad = bottomWasMeantToLoad - bottomLoaded;
+            const migratedResult = await this.fillHistoryStorage(Object.assign(Object.assign({}, options), { offsetId: this.appMessagesIdsManager.generateMessageId(1, peerId.toChatId()), limit: toLoad, addOffset: -toLoad }));
+            historyResult.messages.unshift(...migratedResult.messages);
+            const migratedResultCount = (_b = migratedResult.count) !== null && _b !== void 0 ? _b : migratedResult.messages.length;
+            historyResult.count = (historyResult.count || 0) + migratedResultCount;
+            const offsetIdOffset = historyResult.offset_id_offset || 0;
+            historyResult.offset_id_offset = offsetIdOffset + migratedResultCount;
+        }
+        else if (migration && inputFilter && !recursion) {
+            const migratedResult = await this.requestHistory(Object.assign(Object.assign({}, options), { peerId: isRequestingLegacy ? peerId : migration.prev, offsetId: 0, limit: 1 }));
+            const migratedResultCount = (_c = migratedResult.count) !== null && _c !== void 0 ? _c : migratedResult.messages.length;
+            historyResult.count = (historyResult.count || 0) + migratedResultCount;
+            const offsetIdOffset = historyResult.offset_id_offset || 0;
+            historyResult.offset_id_offset = offsetIdOffset + migratedResultCount;
+        }
+        if (!middleware()) {
+            return;
+        }
+        // * migration end
+        // * fill grouped messages when loading tags history
+        if (inputFilter && options.savedReaction) {
+            const differentGroupedMessages = historyResult.messages.filter((message) => message.grouped_id);
+            await Promise.all(differentGroupedMessages.map((message) => {
+                return this.getHistory({
+                    peerId: message.peerId,
+                    offsetId: message.mid,
+                    limit: (MESSAGES_ALBUM_MAX_SIZE + 1) * 2,
+                    addOffset: -(MESSAGES_ALBUM_MAX_SIZE + 1)
+                });
+            }));
+            if (!middleware()) {
+                return;
+            }
+        }
+        return historyResult;
     }
     requestHistory({ peerId, offsetId = 0, limit = 50, addOffset = 0, offsetDate = 0, threadId = 0, monoforumThreadId, offsetPeerId, nextRate, folderId, query, inputFilter, minDate, maxDate, historyType = this.getHistoryType(peerId, { threadId }), chatType, communityId, fromPeerId, savedReaction, isPublicHashtag, isPublicPosts, allowStars, previewOnly }) {
         const fetchTargetedMessage = FETCH_TARGETED_MESSAGE && !addOffset;
@@ -9484,42 +9413,40 @@ export class AppMessagesManager extends AppManager {
     getTypingKey(peerId, threadId) {
         return threadId ? `${peerId}_${threadId}` : peerId;
     }
-    setTyping(peerId, action, force, threadId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (threadId && !this.appPeersManager.isForum(peerId) && !this.appPeersManager.isBotforum(peerId)) {
-                threadId = undefined;
+    async setTyping(peerId, action, force, threadId) {
+        var _a;
+        if (threadId && !this.appPeersManager.isForum(peerId) && !this.appPeersManager.isBotforum(peerId)) {
+            threadId = undefined;
+        }
+        if (this.appUgramManager.shouldSuppressTyping(action)) {
+            return false;
+        }
+        const key = this.getTypingKey(peerId, threadId);
+        let typing = this.typings[key];
+        if (!peerId ||
+            !(await this.canSendToPeer(peerId)) ||
+            peerId === this.appPeersManager.peerId ||
+            // (!force && deepEqual(typing?.action, action))
+            (!force && ((_a = typing === null || typing === void 0 ? void 0 : typing.action) === null || _a === void 0 ? void 0 : _a._) === action._) ||
+            this.appPeersManager.isMonoforum(peerId)) {
+            return Promise.resolve(false);
+        }
+        if (typing === null || typing === void 0 ? void 0 : typing.timeout) {
+            clearTimeout(typing.timeout);
+        }
+        typing = this.typings[key] = {
+            action
+        };
+        return this.apiManager.invokeApi('messages.setTyping', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            action,
+            top_msg_id: threadId ? getServerMessageId(threadId) : undefined
+        }).finally(() => {
+            if (typing === this.typings[key]) {
+                typing.timeout = ctx.setTimeout(() => {
+                    delete this.typings[key];
+                }, 6000);
             }
-            if (this.appUgramManager.shouldSuppressTyping(action)) {
-                return false;
-            }
-            const key = this.getTypingKey(peerId, threadId);
-            let typing = this.typings[key];
-            if (!peerId ||
-                !(yield this.canSendToPeer(peerId)) ||
-                peerId === this.appPeersManager.peerId ||
-                // (!force && deepEqual(typing?.action, action))
-                (!force && ((_a = typing === null || typing === void 0 ? void 0 : typing.action) === null || _a === void 0 ? void 0 : _a._) === action._) ||
-                this.appPeersManager.isMonoforum(peerId)) {
-                return Promise.resolve(false);
-            }
-            if (typing === null || typing === void 0 ? void 0 : typing.timeout) {
-                clearTimeout(typing.timeout);
-            }
-            typing = this.typings[key] = {
-                action
-            };
-            return this.apiManager.invokeApi('messages.setTyping', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                action,
-                top_msg_id: threadId ? getServerMessageId(threadId) : undefined
-            }).finally(() => {
-                if (typing === this.typings[key]) {
-                    typing.timeout = ctx.setTimeout(() => {
-                        delete this.typings[key];
-                    }, 6000);
-                }
-            });
         });
     }
     releaseTemporaryMediaCache(media) {
@@ -9873,80 +9800,78 @@ export class AppMessagesManager extends AppManager {
             option
         });
     }
-    getSponsoredMessage(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            // return Promise.resolve({
-            //   '_': 'messages.sponsoredMessages',
-            //   'posts_between': 5,
-            //   'messages': Array.from({length: 5}, () => ({
-            //     '_': 'sponsoredMessage',
-            //     'pFlags': {},
-            //     'flags': 9,
-            //     'random_id': new Uint8Array([80, 5, 249, 174, 44, 73, 173, 14, 246, 81, 187, 182, 223, 5, 4, 128]),
-            //     'from_id': {
-            //       '_': 'peerUser',
-            //       'user_id': 983000232
-            //     },
-            //     'message': 'This is a long sponsored message. In fact, it has the maximum length allowed on the platform – 160 characters 😬😬. It\'s promoting a bot with a start parameter.' + peerId,
-            //     'url': 'https://t.me/QuizBot?start=GreatMinds',
-            //     'title': 'QuizBot',
-            //     'button_text': 'Start'
-            //   })),
-            //   'chats': [],
-            //   'users': [
-            //     {
-            //       '_': 'user',
-            //       'pFlags': {
-            //         'bot': true,
-            //         'verified': true,
-            //         'apply_min_photo': true
-            //       },
-            //       'flags': 34226219,
-            //       'id': 983000232,
-            //       'access_hash': '-294959558742535650',
-            //       'first_name': 'Quiz Bot',
-            //       'username': 'QuizBot',
-            //       'photo': {
-            //         '_': 'userProfilePhoto',
-            //         'pFlags': {},
-            //         'flags': 2,
-            //         'photo_id': '4221953848856651689',
-            //         'stripped_thumb': new Uint8Array([1, 8, 8, 155, 247, 95, 103, 255, 0, 110, 138, 40, 174, 132, 142, 6, 238, 127]),
-            //         'dc_id': 2
-            //       },
-            //       'bot_info_version': 11,
-            //       'bot_inline_placeholder': 'Search a quiz...',
-            //       'sortName': 'quiz bot'
-            //     }
-            //   ]
-            // });
-            // * don't show sponsored messages in own channels
-            if (!peerId.isUser() && (yield this.canSendToPeer(peerId))) {
-                return Promise.resolve({
-                    _: 'messages.sponsoredMessagesEmpty'
-                });
-            }
-            const promise = this.apiManager.invokeApiCacheable('messages.getSponsoredMessages', {
-                peer: this.appPeersManager.getInputPeerById(peerId)
-            }, { cacheSeconds: 300 });
-            return promise.then((sponsoredMessages) => {
-                if (sponsoredMessages._ !== 'messages.sponsoredMessages') {
-                    return sponsoredMessages;
-                }
-                this.appPeersManager.saveApiPeers(sponsoredMessages);
-                const sponsoredMessage = sponsoredMessages.messages.shift();
-                sponsoredMessages.messages.push(sponsoredMessage);
-                sponsoredMessages.messages.forEach((sponsoredMessage) => {
-                    if (sponsoredMessage.photo) {
-                        sponsoredMessage.photo = this.appPhotosManager.savePhoto(sponsoredMessage.photo);
-                    }
-                    if (sponsoredMessage.media) {
-                        this.saveMessageMedia(sponsoredMessage, 'media', undefined);
-                    }
-                    // sponsoredMessage.pFlags.can_report = true;
-                });
-                return sponsoredMessages;
+    async getSponsoredMessage(peerId) {
+        // return Promise.resolve({
+        //   '_': 'messages.sponsoredMessages',
+        //   'posts_between': 5,
+        //   'messages': Array.from({length: 5}, () => ({
+        //     '_': 'sponsoredMessage',
+        //     'pFlags': {},
+        //     'flags': 9,
+        //     'random_id': new Uint8Array([80, 5, 249, 174, 44, 73, 173, 14, 246, 81, 187, 182, 223, 5, 4, 128]),
+        //     'from_id': {
+        //       '_': 'peerUser',
+        //       'user_id': 983000232
+        //     },
+        //     'message': 'This is a long sponsored message. In fact, it has the maximum length allowed on the platform – 160 characters 😬😬. It\'s promoting a bot with a start parameter.' + peerId,
+        //     'url': 'https://t.me/QuizBot?start=GreatMinds',
+        //     'title': 'QuizBot',
+        //     'button_text': 'Start'
+        //   })),
+        //   'chats': [],
+        //   'users': [
+        //     {
+        //       '_': 'user',
+        //       'pFlags': {
+        //         'bot': true,
+        //         'verified': true,
+        //         'apply_min_photo': true
+        //       },
+        //       'flags': 34226219,
+        //       'id': 983000232,
+        //       'access_hash': '-294959558742535650',
+        //       'first_name': 'Quiz Bot',
+        //       'username': 'QuizBot',
+        //       'photo': {
+        //         '_': 'userProfilePhoto',
+        //         'pFlags': {},
+        //         'flags': 2,
+        //         'photo_id': '4221953848856651689',
+        //         'stripped_thumb': new Uint8Array([1, 8, 8, 155, 247, 95, 103, 255, 0, 110, 138, 40, 174, 132, 142, 6, 238, 127]),
+        //         'dc_id': 2
+        //       },
+        //       'bot_info_version': 11,
+        //       'bot_inline_placeholder': 'Search a quiz...',
+        //       'sortName': 'quiz bot'
+        //     }
+        //   ]
+        // });
+        // * don't show sponsored messages in own channels
+        if (!peerId.isUser() && (await this.canSendToPeer(peerId))) {
+            return Promise.resolve({
+                _: 'messages.sponsoredMessagesEmpty'
             });
+        }
+        const promise = this.apiManager.invokeApiCacheable('messages.getSponsoredMessages', {
+            peer: this.appPeersManager.getInputPeerById(peerId)
+        }, { cacheSeconds: 300 });
+        return promise.then((sponsoredMessages) => {
+            if (sponsoredMessages._ !== 'messages.sponsoredMessages') {
+                return sponsoredMessages;
+            }
+            this.appPeersManager.saveApiPeers(sponsoredMessages);
+            const sponsoredMessage = sponsoredMessages.messages.shift();
+            sponsoredMessages.messages.push(sponsoredMessage);
+            sponsoredMessages.messages.forEach((sponsoredMessage) => {
+                if (sponsoredMessage.photo) {
+                    sponsoredMessage.photo = this.appPhotosManager.savePhoto(sponsoredMessage.photo);
+                }
+                if (sponsoredMessage.media) {
+                    this.saveMessageMedia(sponsoredMessage, 'media', undefined);
+                }
+                // sponsoredMessage.pFlags.can_report = true;
+            });
+            return sponsoredMessages;
         });
     }
     viewSponsoredMessage(randomId) {
@@ -9971,79 +9896,75 @@ export class AppMessagesManager extends AppManager {
     cancelRepayRequest(requestId) {
         this.repayRequestHandler.cancelRepayRequest(requestId);
     }
-    updateTodo(params) {
-        return __awaiter(this, void 0, void 0, function* () {
-            // generate message_edit update
-            const storage = this.getHistoryMessagesStorage(params.peerId);
-            const message = this.getMessageFromStorage(storage, params.mid);
-            if (!message || this.isEphemeralMessage(message)) {
-                return;
+    async updateTodo(params) {
+        // generate message_edit update
+        const storage = this.getHistoryMessagesStorage(params.peerId);
+        const message = this.getMessageFromStorage(storage, params.mid);
+        if (!message || this.isEphemeralMessage(message)) {
+            return;
+        }
+        let oldItem;
+        this.modifyMessage(message, (message) => {
+            const checklist = message.media;
+            if (!checklist.completions)
+                checklist.completions = [];
+            const now = Date.now() / 1000;
+            if (params.action === 'complete') {
+                const existing = checklist.completions.findIndex((completion) => completion.id === params.taskId);
+                if (existing !== -1) {
+                    checklist.completions.splice(existing, 1);
+                }
+                checklist.completions.push({
+                    _: 'todoCompletion',
+                    id: params.taskId,
+                    completed_by: this.appPeersManager.getOutputPeer(this.rootScope.myId),
+                    date: now
+                });
             }
-            let oldItem;
-            this.modifyMessage(message, (message) => {
-                const checklist = message.media;
-                if (!checklist.completions)
-                    checklist.completions = [];
-                const now = Date.now() / 1000;
-                if (params.action === 'complete') {
-                    const existing = checklist.completions.findIndex((completion) => completion.id === params.taskId);
-                    if (existing !== -1) {
-                        checklist.completions.splice(existing, 1);
-                    }
-                    checklist.completions.push({
-                        _: 'todoCompletion',
-                        id: params.taskId,
-                        completed_by: this.appPeersManager.getOutputPeer(this.rootScope.myId),
-                        date: now
-                    });
+            else {
+                const existing = checklist.completions.findIndex((completion) => completion.id === params.taskId);
+                if (existing !== -1) {
+                    oldItem = checklist.completions[existing];
+                    checklist.completions.splice(existing, 1);
                 }
-                else {
-                    const existing = checklist.completions.findIndex((completion) => completion.id === params.taskId);
-                    if (existing !== -1) {
-                        oldItem = checklist.completions[existing];
-                        checklist.completions.splice(existing, 1);
-                    }
-                }
-            }, storage);
-            this.rootScope.dispatchEvent('message_edit', {
-                storageKey: storage.key,
-                peerId: params.peerId,
-                mid: params.mid,
-                message
-            });
-            const key = `${params.peerId}:${params.mid}`;
-            this.checklistBatcher.addToBatch(key, { taskId: params.taskId, oldItem, action: params.action });
+            }
+        }, storage);
+        this.rootScope.dispatchEvent('message_edit', {
+            storageKey: storage.key,
+            peerId: params.peerId,
+            mid: params.mid,
+            message
         });
+        const key = `${params.peerId}:${params.mid}`;
+        this.checklistBatcher.addToBatch(key, { taskId: params.taskId, oldItem, action: params.action });
     }
-    appendTodo(params) {
-        return __awaiter(this, void 0, void 0, function* () {
-            // generate message_edit update
-            const storage = this.getHistoryMessagesStorage(params.peerId);
-            const message = this.getMessageFromStorage(storage, params.mid);
-            if (!message || this.isEphemeralMessage(message)) {
-                return;
+    async appendTodo(params) {
+        // generate message_edit update
+        const storage = this.getHistoryMessagesStorage(params.peerId);
+        const message = this.getMessageFromStorage(storage, params.mid);
+        if (!message || this.isEphemeralMessage(message)) {
+            return;
+        }
+        this.modifyMessage(message, (message) => {
+            const checklist = message.media;
+            checklist.todo.list.push(...params.tasks);
+        }, storage);
+        this.rootScope.dispatchEvent('message_edit', {
+            storageKey: storage.key,
+            peerId: params.peerId,
+            mid: params.mid,
+            message
+        });
+        await this.apiManager.invokeApiSingleProcess({
+            method: 'messages.appendTodoList',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(params.peerId),
+                msg_id: getServerMessageId(params.mid),
+                list: params.tasks
+            },
+            processResult: (updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
             }
-            this.modifyMessage(message, (message) => {
-                const checklist = message.media;
-                checklist.todo.list.push(...params.tasks);
-            }, storage);
-            this.rootScope.dispatchEvent('message_edit', {
-                storageKey: storage.key,
-                peerId: params.peerId,
-                mid: params.mid,
-                message
-            });
-            yield this.apiManager.invokeApiSingleProcess({
-                method: 'messages.appendTodoList',
-                params: {
-                    peer: this.appPeersManager.getInputPeerById(params.peerId),
-                    msg_id: getServerMessageId(params.mid),
-                    list: params.tasks
-                },
-                processResult: (updates) => {
-                    this.apiUpdatesManager.processUpdateMessage(updates);
-                }
-            });
         });
     }
     handleTypingBotforumUpdate(update) {
@@ -10123,14 +10044,12 @@ class Batcher {
         this.debounce = (_b = options.debounce) !== null && _b !== void 0 ? _b : false;
         this._processBatch = options.processBatch;
     }
-    processBatch() {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this._processBatch(this.batchMap);
-            this.timeoutId = undefined;
-            if (this.batchMap.size) {
-                this.scheduleBatch();
-            }
-        });
+    async processBatch() {
+        await this._processBatch(this.batchMap);
+        this.timeoutId = undefined;
+        if (this.batchMap.size) {
+            this.scheduleBatch();
+        }
     }
     scheduleBatch() {
         if (this.debounce && this.timeoutId) {
