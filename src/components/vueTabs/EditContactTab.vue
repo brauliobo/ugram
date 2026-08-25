@@ -1,331 +1,285 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import {createEditContactController, isEditContactDirty, loadEditContactData, shouldSharePhone} from '@components/vueTabs/editContactModel';
+import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+import formatUserPhone from '@components/wrappers/formatUserPhone';
+import {createEditContactActions} from '@components/vueTabs/editContactActions';
+import {
+  createContactNote,
+  createEditContactController,
+  isEditContactDirty,
+  loadEditContactData,
+  shouldSharePhone,
+  validateEditContactDraft
+} from '@components/vueTabs/editContactModel';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Number, required: true},
-    managers: {type: Object, required: false},
-    legacyActions: {type: Object, required: false}
+  actions: {type: Object, required: false},
+  avatarControllerFactory: {type: Function, required: false},
+  eventSource: {type: Object, required: false},
+  managers: {type: Object, required: false},
+  payload: {type: Number, required: true},
+  tab: {type: Object, required: true}
 });
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
-    usersManager: managerAccess.get('appUsersManager'),
-    privacyManager: managerAccess.get('appPrivacyManager'),
-    profileManager: managerAccess.get('appProfileManager'),
-    notificationsManager: managerAccess.get('appNotificationsManager'),
-    messagesManager: managerAccess.get('appMessagesManager')
+  usersManager: managerAccess.get('appUsersManager'),
+  privacyManager: managerAccess.get('appPrivacyManager'),
+  profileManager: managerAccess.get('appProfileManager'),
+  notificationsManager: managerAccess.get('appNotificationsManager'),
+  messagesManager: managerAccess.get('appMessagesManager')
 };
+const actions = props.actions || createEditContactActions({managers});
 const lifecycle = createAdapterLifecycle();
-const i18nAdapter = createI18nAdapter();
+const i18n = createI18nAdapter();
 const data = shallowRef();
 const firstName = ref('');
 const lastName = ref('');
+const noteText = ref('');
 const sharePhone = ref(true);
 const formattedPhone = ref('');
 const notificationsEnabled = ref(true);
 const isLoading = ref(true);
 const isSaving = ref(false);
-const noteVersion = ref(0);
+const isPhotoBusy = ref(false);
+const loadError = ref(false);
 const languageVersion = ref(0);
-const avatarHost = ref();
-const noteHost = ref();
+const firstNameInput = ref();
 let controller;
-let noteInput;
-let avatar;
-let avatarMiddleware;
-function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+
+const middleware = props.tab.middleware || props.tab.middlewareHelper.get();
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
 }
+
 function currentDraft() {
-    return {
-        firstName: firstName.value,
-        lastName: lastName.value,
-        note: noteInput === null || noteInput === void 0 ? void 0 : noteInput.richValue,
-        sharePhone: sharePhone.value
-    };
+  return {
+    firstName: firstName.value,
+    lastName: lastName.value,
+    note: createContactNote(noteText.value, data.value?.fullUser?.note),
+    sharePhone: sharePhone.value
+  };
 }
-const isDirty = computed(() => {
-    noteVersion.value;
-    return !!data.value && isEditContactDirty(currentDraft(), data.value);
-});
-const canSave = computed(() => isDirty.value && !isLoading.value && !isSaving.value);
-const isNew = computed(() => { var _a; return !!((_a = data.value) === null || _a === void 0 ? void 0 : _a.isNew); });
-const hasPersonalPhoto = computed(() => { var _a, _b; return !!((_b = (_a = data.value) === null || _a === void 0 ? void 0 : _a.fullUser) === null || _b === void 0 ? void 0 : _b.personal_photo); });
-const profileName = computed(() => {
-    var _a;
-    const user = (_a = data.value) === null || _a === void 0 ? void 0 : _a.user;
-    return [user === null || user === void 0 ? void 0 : user.first_name, user === null || user === void 0 ? void 0 : user.last_name].filter(Boolean).join(' ');
-});
-const phoneTitle = computed(() => { var _a; return ((_a = data.value) === null || _a === void 0 ? void 0 : _a.user.phone) ? formattedPhone.value || data.value.user.phone : t('MobileHidden'); });
-const phoneVisible = computed(() => { var _a; return !!((_a = data.value) === null || _a === void 0 ? void 0 : _a.user.phone); });
+
+const validation = computed(() => validateEditContactDraft(currentDraft()));
+const isDirty = computed(() => !!data.value && isEditContactDirty(currentDraft(), data.value));
+const canSave = computed(() => isDirty.value && validation.value.valid && !isLoading.value && !isSaving.value);
+const isNew = computed(() => !!data.value?.isNew);
+const hasPersonalPhoto = computed(() => !!data.value?.fullUser?.personal_photo);
+const profileName = computed(() => [data.value?.user?.first_name, data.value?.user?.last_name].filter(Boolean).join(' '));
+const phoneTitle = computed(() => data.value?.user.phone ? formattedPhone.value || data.value.user.phone : t('MobileHidden'));
+const phoneVisible = computed(() => !!data.value?.user.phone);
+
 function setTitle() {
-    if(!data.value)
-        return;
+  if(data.value)
     props.tab.title.replaceChildren(document.createTextNode(t(data.value.isNew ? 'AddContactTitle' : 'Edit')));
 }
-function showError(error) {
-    return __awaiter(this, void 0, void 0, function* () {
-        console.error('edit contact error', error);
-        const {toastNew} = yield import('@components/toast');
-        if(!lifecycle.disposed)
-            toastNew({langPackKey: 'Error.AnError'});
-    });
+
+function showError(message, error) {
+  console.error(message, error);
+  actions.notify('Error.AnError');
 }
-function mountAvatar() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b;
-        if((_a = props.legacyActions) === null || _a === void 0 ? void 0 : _a.avatar) {
-            avatar = props.legacyActions.avatar;
-            (_b = avatarHost.value) === null || _b === void 0 ? void 0 : _b.append(avatar.node);
-            return;
-        }
-        const {avatarNew} = yield import('@components/avatarNew');
-        if(lifecycle.disposed || !avatarHost.value)
-            return;
-        avatarMiddleware = props.tab.middlewareHelper.get();
-        avatar = avatarNew({
-            peerId: props.payload,
-            size: 120,
-            middleware: avatarMiddleware
-        });
-        avatarHost.value.append(avatar.node);
-    });
+
+async function refreshProfile() {
+  if(!controller || !data.value)
+    return;
+  const fullUser = await controller.refreshProfile();
+  if(fullUser && !lifecycle.disposed)
+    data.value = {...data.value, fullUser};
 }
-function mountNoteEditor(loaded) {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        const {InputFieldEmoji} = yield import('@components/inputFieldEmoji');
-        if(lifecycle.disposed || !noteHost.value)
-            return;
-        const field = new InputFieldEmoji({
-            label: 'ContactNoteRow',
-            name: 'contact-note',
-            maxLength: 128,
-            withLinebreaks: true
-        });
-        const note = ((_a = loaded.fullUser) === null || _a === void 0 ? void 0 : _a.note) || {
-            _: 'textWithEntities',
-            text: '',
-            entities: []
-        };
-        field.setRichOriginalValue(note);
-        field.input.addEventListener('input', () => noteVersion.value++);
-        noteHost.value.append(field.container);
-        noteInput = field;
-    });
-}
-function refreshProfile() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!controller || !data.value)
-            return;
-        const fullUser = yield controller.refreshProfile();
-        if(fullUser && !lifecycle.disposed) {
-            data.value = Object.assign(Object.assign({}, data.value), {fullUser});
-        }
-    });
-}
+
 function pickPhoto(suggest) {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        if((_a = props.legacyActions) === null || _a === void 0 ? void 0 : _a.pickAvatarAndUpload) {
-            props.legacyActions.pickAvatarAndUpload({
-                suggest,
-                onUploaded: () => void refreshProfile()
-            });
-            return;
-        }
-        const {pickAvatarAndUpload} = yield import('@components/avatarEdit');
-        pickAvatarAndUpload({
-            managers: props.tab.managers,
-            mode: {userId: data.value.userId, suggest},
-            onUploaded: () => void refreshProfile()
-        });
-    });
+  if(!data.value || isPhotoBusy.value)
+    return;
+  actions.pickPhoto({
+    userId: data.value.userId,
+    suggest,
+    onStart: () => isPhotoBusy.value = true,
+    onUploaded: async() => {
+      await refreshProfile();
+      if(!lifecycle.disposed) {
+        actions.notify(suggest ? 'UserInfo.PhotoSuggestedToast' : 'UserInfo.PhotoSetToast', [profileName.value]);
+      }
+    },
+    onError: (error) => showError('edit contact photo error', error),
+    onFinish: () => {
+      if(!lifecycle.disposed)
+        isPhotoBusy.value = false;
+    }
+  });
 }
-function resetPhoto() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        const confirmed = ((_a = props.legacyActions) === null || _a === void 0 ? void 0 : _a.confirmResetPhoto) ?
-            yield props.legacyActions.confirmResetPhoto() :
-            yield (() => __awaiter(this, void 0, void 0, function* () {
-                const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-                try {
-                    yield confirmationPopup({
-                        titleLangKey: 'UserInfo.ResetCustomPhoto',
-                        descriptionLangKey: 'UserInfo.ResetCustomPhotoDescription',
-                        button: {langKey: 'Reset', isDanger: true}
-                    });
-                    return true;
-                }
-                catch(_a) {
-                    return false;
-                }
-            }))();
-        if(!confirmed || !data.value)
-            return;
-        yield managers.profileManager.uploadContactProfilePhoto({userId: data.value.userId, save: true});
-        yield refreshProfile();
-    });
+
+async function resetPhoto() {
+  if(!data.value || !await actions.confirmResetPhoto())
+    return;
+  isPhotoBusy.value = true;
+  try {
+    await managers.profileManager.uploadContactProfilePhoto({userId: data.value.userId, save: true});
+    await refreshProfile();
+    if(!lifecycle.disposed)
+      actions.notify('UserInfo.PhotoResetToast');
+  } catch(error) {
+    showError('reset contact photo error', error);
+  } finally {
+    if(!lifecycle.disposed)
+      isPhotoBusy.value = false;
+  }
 }
-function suggestBirthday() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!data.value)
-            return;
-        const {default: showBirthdayPopup, suggestUserBirthday} = yield import('@components/popups/birthday');
-        yield showBirthdayPopup({
-            suggestForPeer: props.payload,
-            onSave: (birthday) => suggestUserBirthday(data.value.userId, birthday)
-        });
-    });
+
+async function suggestBirthday() {
+  if(!data.value)
+    return;
+  try {
+    await actions.suggestBirthday({peerId: props.payload, userId: data.value.userId});
+  } catch(error) {
+    showError('suggest contact birthday error', error);
+  }
 }
-function deleteContact() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        const confirmed = ((_a = props.legacyActions) === null || _a === void 0 ? void 0 : _a.confirmDelete) ?
-            yield props.legacyActions.confirmDelete() :
-            yield (() => __awaiter(this, void 0, void 0, function* () {
-                const [{default: PopupPeer}, {default: PopupElement, addCancelButton}] = yield Promise.all([
-                    import('@components/popups/peer'),
-                    import('@components/popups')
-                ]);
-                return new Promise((resolve) => {
-                    PopupElement.createPopup(PopupPeer, 'popup-delete-contact', {
-                        peerId: props.payload,
-                        titleLangKey: 'DeleteContact',
-                        descriptionLangKey: 'AreYouSureDeleteContact',
-                        buttons: addCancelButton([{
-                                langKey: 'Delete',
-                                callback: () => resolve(true),
-                                isDanger: true
-                            }])
-                    }).show();
-                });
-            }))();
-        if(!confirmed)
-            return;
-        yield (controller === null || controller === void 0 ? void 0 : controller.deleteContact());
-    });
+
+async function deleteContact() {
+  if(!controller || !await actions.confirmDelete())
+    return;
+  isSaving.value = true;
+  try {
+    await controller.deleteContact();
+  } finally {
+    if(!lifecycle.disposed)
+      isSaving.value = false;
+  }
 }
-function save() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!controller || !data.value || !canSave.value)
-            return;
-        isSaving.value = true;
-        try {
-            yield controller.save(currentDraft(), data.value);
-        }
-        finally {
-            isSaving.value = false;
-        }
-    });
+
+async function save() {
+  if(!controller || !data.value || !canSave.value) {
+    if(!validation.value.valid)
+      firstNameInput.value?.focus();
+    return;
+  }
+  isSaving.value = true;
+  try {
+    await controller.save(currentDraft(), data.value);
+  } finally {
+    if(!lifecycle.disposed)
+      isSaving.value = false;
+  }
 }
-function onNotificationsChange(event) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const checked = event.target.checked;
-        notificationsEnabled.value = checked;
-        try {
-            yield (controller === null || controller === void 0 ? void 0 : controller.toggleNotifications());
-        }
-        catch(error) {
-            notificationsEnabled.value = !checked;
-            yield showError(error);
-        }
-    });
+
+async function onNotificationsChange(event) {
+  const checked = event.target.checked;
+  notificationsEnabled.value = checked;
+  if(!await controller?.toggleNotifications() && !lifecycle.disposed)
+    notificationsEnabled.value = !checked;
 }
-function initialize() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const loaded = yield loadEditContactData(props.payload, managers);
-        if(lifecycle.disposed)
-            return;
-        data.value = loaded;
-        firstName.value = loaded.user.first_name || '';
-        lastName.value = loaded.user.last_name || '';
-        if(loaded.user.phone) {
-            const {default: formatUserPhone} = yield import('@components/wrappers/formatUserPhone');
-            formattedPhone.value = formatUserPhone(loaded.user.phone);
-        }
-        sharePhone.value = true;
-        notificationsEnabled.value = loaded.notificationsEnabled;
-        controller = createEditContactController({
-            managers,
-            data: loaded,
-            close: () => props.tab.close(),
-            onError: (error) => void showError(error)
-        });
-        setTitle();
-        isLoading.value = false;
-        yield nextTick();
-        yield Promise.all([mountAvatar(), mountNoteEditor(loaded)]);
+
+async function initialize() {
+  isLoading.value = true;
+  loadError.value = false;
+  try {
+    const loaded = await loadEditContactData(props.payload, managers);
+    if(lifecycle.disposed)
+      return;
+    data.value = loaded;
+    firstName.value = loaded.user.first_name || '';
+    lastName.value = loaded.user.last_name || '';
+    noteText.value = loaded.fullUser?.note?.text || '';
+    formattedPhone.value = loaded.user.phone ? formatUserPhone(loaded.user.phone) : '';
+    sharePhone.value = true;
+    notificationsEnabled.value = loaded.notificationsEnabled;
+    controller = createEditContactController({
+      managers,
+      data: loaded,
+      close: () => props.tab.close(),
+      onError: (error) => showError('edit contact action error', error)
     });
+    setTitle();
+    await nextTick();
+    firstNameInput.value?.focus();
+  } catch(error) {
+    if(lifecycle.disposed)
+      return;
+    loadError.value = true;
+    showError('load edit contact error', error);
+  } finally {
+    if(!lifecycle.disposed)
+      isLoading.value = false;
+  }
 }
-watch([isDirty, isLoading, isSaving, languageVersion], () => {
-    if(!props.tab.content)
-        return;
-    const button = props.tab.content.querySelector('[data-testid="edit-contact-save"]');
-    if(button)
-        button.disabled = !canSave.value;
-}, {immediate: true});
-i18nAdapter.subscribe(() => {
-    languageVersion.value++;
+
+function onKeydown(event) {
+  if(event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    void save();
+  }
+}
+
+i18n.subscribe(() => {
+  languageVersion.value++;
+  setTitle();
 }, lifecycle);
+watch(isDirty, (dirty) => props.tab.setConfirmationGuard(dirty), {immediate: true});
 onMounted(() => {
-    props.tab.container.classList.add('edit-peer-container', 'edit-contact-container');
-    void initialize().catch((error) => {
-        if(lifecycle.disposed)
-            return;
-        isLoading.value = false;
-        void showError(error);
-    });
+  props.tab.container.classList.add('edit-peer-container', 'edit-contact-container');
+  subscribeToRootScopeEvent('notify_settings', async(update) => {
+    if(!data.value || update.peer?._ !== 'notifyPeer' || getPeerId(update.peer.peer) !== props.payload)
+      return;
+    notificationsEnabled.value = !await managers.notificationsManager.isMuted(update.notify_settings);
+  }, lifecycle, props.eventSource);
+  subscribeToRootScopeEvent('peer_title_edit', async({peerId}) => {
+    if(peerId !== props.payload || !controller)
+      return;
+    const user = await controller.refreshUser();
+    if(user && !lifecycle.disposed)
+      data.value = {...data.value, user};
+  }, lifecycle, props.eventSource);
+  void initialize();
 });
 onBeforeUnmount(() => {
-    var _a;
-    controller === null || controller === void 0 ? void 0 : controller.dispose();
-    (_a = noteInput === null || noteInput === void 0 ? void 0 : noteInput.cleanup) === null || _a === void 0 ? void 0 : _a.call(noteInput);
-    noteInput === null || noteInput === void 0 ? void 0 : noteInput.container.remove();
-    avatar === null || avatar === void 0 ? void 0 : avatar.node.remove();
-    avatarMiddleware = undefined;
-    props.tab.container.classList.remove('edit-peer-container', 'edit-contact-container');
-    lifecycle.dispose();
+  props.tab.setConfirmationGuard(false);
+  controller?.dispose();
+  props.tab.container.classList.remove('edit-peer-container', 'edit-contact-container');
+  lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.edit-contact-tab(data-testid="edit-contact-tab" :data-ready="data ? 'true' : 'false'" :aria-busy="isLoading || isSaving")
+.edit-contact-tab(
+  data-testid="edit-contact-tab"
+  :data-ready="data ? 'true' : 'false'"
+  :aria-busy="isLoading || isSaving"
+  @keydown="onKeydown"
+)
   template(v-if="data")
-    .edit-contact-profile
-      div.avatar-edit-host(ref="avatarHost" data-testid="edit-contact-avatar")
-      .profile-name {{ profileName }}
+    section.edit-contact-profile(aria-labelledby="edit-contact-profile-name")
+      SessionAvatar(
+        :controller-factory="avatarControllerFactory"
+        :peer-id="payload"
+        :size="120"
+        :middleware="middleware"
+      )
+      #edit-contact-profile-name.profile-name {{ profileName }}
       .profile-subtitle {{ t('EditContact.OriginalName') }}
-    .sidebar-left-section-container
+    section.sidebar-left-section-container
       .sidebar-left-section
         .sidebar-left-section-content
           .input-wrapper
-            .input-field
-              input.input-field-input(
-                id="edit-contact-first-name"
+            .input-field(:class="{error: !validation.valid && !firstName}")
+              input#edit-contact-first-name.input-field-input(
+                ref="firstNameInput"
                 type="text"
                 maxlength="70"
                 required
                 autocomplete="off"
                 data-testid="edit-contact-first-name"
+                :aria-invalid="!validation.valid"
                 v-model="firstName"
               )
               .input-field-border
               label(for="edit-contact-first-name") {{ t('FirstName') }}
             .input-field
-              input.input-field-input(
-                id="edit-contact-last-name"
+              input#edit-contact-last-name.input-field-input(
                 type="text"
                 maxlength="70"
                 autocomplete="off"
@@ -334,47 +288,88 @@ div.edit-contact-tab(data-testid="edit-contact-tab" :data-ready="data ? 'true' :
               )
               .input-field-border
               label(for="edit-contact-last-name") {{ t('LastName') }}
-          div(ref="noteHost" data-testid="edit-contact-note")
+            .input-field.edit-contact-note-field
+              textarea#edit-contact-note.input-field-input(
+                rows="3"
+                maxlength="128"
+                autocomplete="off"
+                data-testid="edit-contact-note"
+                v-model="noteText"
+              )
+              .input-field-border
+              label(for="edit-contact-note") {{ t('ContactNoteRow') }}
           label.row.row-clickable.hover-effect.row-with-padding(v-if="!isNew" data-testid="edit-contact-notifications")
             input(type="checkbox" :checked="notificationsEnabled" @change="onNotificationsChange")
             .row-title-row.row-row
               .row-title {{ t('Notifications') }}
-          label.row.row-clickable.hover-effect.row-with-padding(v-if="!isNew && !data.fullUser?.birthday" data-testid="edit-contact-birthday" @click="suggestBirthday")
+          button.row.row-clickable.hover-effect.row-with-padding.edit-contact-row-button(
+            v-if="!isNew && !data.fullUser?.birthday"
+            type="button"
+            data-testid="edit-contact-birthday"
+            @click="suggestBirthday"
+          )
+            span.row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
             .row-title-row.row-row
               .row-title {{ t('SuggestBirthdayRow') }}
           .row.row-with-padding(v-if="isNew" data-testid="edit-contact-phone")
+            span.row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
             .row-title-row.row-row
               .row-title {{ phoneTitle }}
-              .row-subtitle {{ phoneVisible ? t('Phone') : t('MobileHiddenExceptionInfo') }}
+              .row-subtitle {{ phoneVisible ? t('Phone') : t('MobileHiddenExceptionInfo', [profileName]) }}
     template(v-if="!isNew")
-      .sidebar-left-section-container(data-testid="edit-contact-photo-section")
+      section.sidebar-left-section-container(data-testid="edit-contact-photo-section")
         .sidebar-left-section
           .sidebar-left-section-content
             .sidebar-left-section-caption {{ t('UserInfo.CustomPhotoHelp') }}
-            button.btn-primary.btn-transparent(type="button" data-testid="edit-contact-set-photo" @click="pickPhoto(false)")
-              span.button-icon(v-html="getIconContent('cameraadd')")
+            button.btn-primary.btn-transparent(
+              type="button"
+              data-testid="edit-contact-set-photo"
+              :disabled="isPhotoBusy"
+              :aria-busy="isPhotoBusy"
+              @click="pickPhoto(false)"
+            )
+              span.button-icon.tgico(aria-hidden="true") {{ getIconContent('cameraadd') }}
               | {{ t(hasPersonalPhoto ? 'UserInfo.UpdatePhotoFor' : 'UserInfo.SetPhotoFor', [profileName]) }}
-            button.btn-primary.btn-transparent(type="button" data-testid="edit-contact-suggest-photo" @click="pickPhoto(true)")
-              span.button-icon(v-html="getIconContent('edit')")
+            button.btn-primary.btn-transparent(
+              type="button"
+              data-testid="edit-contact-suggest-photo"
+              :disabled="isPhotoBusy"
+              @click="pickPhoto(true)"
+            )
+              span.button-icon.tgico(aria-hidden="true") {{ getIconContent('edit') }}
               | {{ t('UserInfo.SuggestPhotoFor', [profileName]) }}
-            button.btn-primary.btn-transparent.danger(v-if="hasPersonalPhoto" type="button" data-testid="edit-contact-reset-photo" @click="resetPhoto")
-              span.button-icon(v-html="getIconContent('delete')")
+            button.btn-primary.btn-transparent.danger(
+              v-if="hasPersonalPhoto"
+              type="button"
+              data-testid="edit-contact-reset-photo"
+              :disabled="isPhotoBusy"
+              @click="resetPhoto"
+            )
+              span.button-icon.tgico(aria-hidden="true") {{ getIconContent('delete') }}
               | {{ t('UserInfo.RemovePersonalPhoto') }}
-      .sidebar-left-section-container
+      section.sidebar-left-section-container
         .sidebar-left-section
           .sidebar-left-section-content
-            button.btn-primary.btn-transparent.danger(type="button" data-testid="edit-contact-delete" @click="deleteContact")
-              span.button-icon(v-html="getIconContent('delete')")
+            button.btn-primary.btn-transparent.danger(
+              type="button"
+              data-testid="edit-contact-delete"
+              :disabled="isSaving"
+              @click="deleteContact"
+            )
+              span.button-icon.tgico(aria-hidden="true") {{ getIconContent('delete') }}
               | {{ t('PeerInfo.DeleteContact') }}
-    .sidebar-left-section-container(v-if="isNew && shouldSharePhone(data)" data-testid="edit-contact-share-phone-section")
+    section.sidebar-left-section-container(v-if="isNew && shouldSharePhone(data)" data-testid="edit-contact-share-phone-section")
       .sidebar-left-section
         .sidebar-left-section-content
           label.row.row-clickable.hover-effect.row-with-padding(data-testid="edit-contact-share-phone")
             input(type="checkbox" v-model="sharePhone")
             .row-title-row.row-row
               .row-title {{ t('NewContact.Exception.ShareMyPhoneNumber') }}
-  template(v-else)
-    .sidebar-left-section-caption.sidebar-left-section-content {{ t('Loading') }}
+          .sidebar-left-section-caption {{ t('NewContact.Exception.ShareMyPhoneNumber.Desc', [profileName]) }}
+  .edit-contact-loading(v-else-if="isLoading" role="status") {{ t('Loading') }}
+  .edit-contact-error(v-else-if="loadError" role="alert")
+    p {{ t('Error.AnError') }}
+    button.btn-primary(type="button" data-testid="edit-contact-retry" @click="initialize") {{ t('Retry') }}
   Teleport(:to="props.tab.content")
     button.btn-circle.btn-corner.z-depth-1.edit-contact-save.is-visible(
       type="button"
@@ -384,5 +379,46 @@ div.edit-contact-tab(data-testid="edit-contact-tab" :data-ready="data ? 'true' :
       :aria-label="t('Save')"
       @click="save"
     )
-      span.button-icon(v-html="getIconContent('check')")
+      span.button-icon.tgico(aria-hidden="true") {{ getIconContent('check') }}
 </template>
+
+<style scoped>
+.edit-contact-tab {
+  min-height: 100%;
+  padding-block-end: var(--settings-section-gap, 1rem);
+}
+
+.edit-contact-profile {
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  padding: 1.25rem 1rem 1rem;
+}
+
+.edit-contact-note-field textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.edit-contact-row-button {
+  width: 100%;
+  border: 0;
+  color: inherit;
+  text-align: start;
+}
+
+.edit-contact-loading,
+.edit-contact-error {
+  display: grid;
+  min-height: 12rem;
+  padding: 2rem;
+  place-content: center;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .edit-contact-profile {
+    padding-block-start: 1rem;
+  }
+}
+</style>

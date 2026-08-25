@@ -1,124 +1,162 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import '@helpers/peerIdPolyfill';
-import { createEditContactController, isEditContactDirty, loadEditContactData, shouldSharePhone } from '@components/vueTabs/editContactModel';
-function createUser() {
-    return {
-        _: 'user',
-        id: 7,
-        access_hash: 1,
-        first_name: 'Initial',
-        last_name: 'Contact',
-        phone: '15551234567',
-        pFlags: {}
-    };
+import {
+  createContactNote,
+  createEditContactController,
+  isEditContactDirty,
+  loadEditContactData,
+  shouldSharePhone,
+  validateEditContactDraft
+} from '@components/vueTabs/editContactModel';
+
+function createUser(overrides = {}) {
+  return {
+    _: 'user',
+    id: 7,
+    access_hash: 1,
+    first_name: 'Initial',
+    last_name: 'Contact',
+    phone: '15551234567',
+    pFlags: {},
+    ...overrides
+  };
 }
+
 function createFullUser(note) {
-    return {
-        _: 'userFull',
-        id: 7,
-        about: '',
-        settings: { _: 'peerSettings' },
-        pFlags: {},
-        note
-    };
+  return {
+    _: 'userFull',
+    id: 7,
+    about: '',
+    settings: {_: 'peerSettings'},
+    pFlags: {},
+    note
+  };
 }
+
 function createManagers(overrides = {}) {
-    const managers = {
-        usersManager: {
-            isContact: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return true; })),
-            getUser: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return createUser(); })),
-            addContact: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
-            deleteContacts: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))
-        },
-        privacyManager: {
-            getPrivacy: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return []; }))
-        },
-        profileManager: {
-            getProfile: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return createFullUser(); })),
-            refreshFullPeer: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
-            updateUserNote: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
-            uploadContactProfilePhoto: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))
-        },
-        notificationsManager: {
-            isPeerLocalMuted: vi.fn(() => false),
-            isMuted: vi.fn(() => false)
-        },
-        messagesManager: {
-            togglePeerMute: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))
-        }
-    };
-    return Object.assign(Object.assign({}, managers), overrides);
+  return {
+    usersManager: {
+      isContact: vi.fn(async() => true),
+      getUser: vi.fn(async() => createUser()),
+      addContact: vi.fn(async() => undefined),
+      deleteContacts: vi.fn(async() => undefined)
+    },
+    privacyManager: {getPrivacy: vi.fn(async() => [])},
+    profileManager: {
+      getProfile: vi.fn(async() => createFullUser()),
+      refreshFullPeer: vi.fn(async() => undefined),
+      updateUserNote: vi.fn(async() => undefined),
+      uploadContactProfilePhoto: vi.fn(async() => undefined)
+    },
+    notificationsManager: {
+      isPeerLocalMuted: vi.fn(async() => false),
+      isMuted: vi.fn(async() => false)
+    },
+    messagesManager: {togglePeerMute: vi.fn(async() => undefined)},
+    ...overrides
+  };
 }
-function loadData(managers_1) {
-    return __awaiter(this, arguments, void 0, function* (managers, peerId = 7..toPeerId(false)) {
-        return loadEditContactData(peerId, managers);
-    });
-}
+
+const peerId = 7..toPeerId(false);
+
 describe('editContactModel', () => {
-    it('loads contact state and distinguishes a phone-sharing exception', () => __awaiter(void 0, void 0, void 0, function* () {
-        const managers = createManagers({
-            privacyManager: {
-                getPrivacy: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return [{ _: 'privacyValueDisallowAll' }]; }))
-            },
-            usersManager: {
-                isContact: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return false; })),
-                getUser: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return createUser(); })),
-                addContact: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; })),
-                deleteContacts: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; }))
-            }
-        });
-        const data = yield loadData(managers);
-        expect(data).toMatchObject({
-            userId: 7,
-            isNew: true,
-            originalFirstName: '',
-            originalLastName: '',
-            notificationsEnabled: true
-        });
-        expect(shouldSharePhone(data)).toBe(true);
-        expect(managers.privacyManager.getPrivacy).toHaveBeenCalledWith('inputPrivacyKeyPhoneNumber');
-    }));
-    it('saves changed contact fields and note through domain managers', () => __awaiter(void 0, void 0, void 0, function* () {
-        const managers = createManagers();
-        const data = yield loadData(managers);
-        const close = vi.fn();
-        const controller = createEditContactController({ managers, data, close });
-        const note = { _: 'textWithEntities', text: 'private note', entities: [] };
-        expect(isEditContactDirty({ firstName: 'Initial', lastName: 'Contact' }, data)).toBe(false);
-        expect(yield controller.save({ firstName: 'Updated', lastName: 'Contact', note }, data)).toBe(true);
-        expect(managers.usersManager.addContact).toHaveBeenCalledWith(7, 'Updated', 'Contact', '15551234567', undefined);
-        expect(managers.profileManager.updateUserNote).toHaveBeenCalledWith(7, note);
-        expect(close).toHaveBeenCalledOnce();
-    }));
-    it('does not call save managers for an unchanged contact and handles mute/delete actions', () => __awaiter(void 0, void 0, void 0, function* () {
-        const managers = createManagers();
-        const data = yield loadData(managers);
-        const controller = createEditContactController({ managers, data, close: vi.fn() });
-        expect(yield controller.save({ firstName: 'Initial', lastName: 'Contact' }, data)).toBe(false);
-        yield controller.toggleNotifications();
-        expect(yield controller.deleteContact()).toBe(true);
-        expect(managers.usersManager.addContact).not.toHaveBeenCalled();
-        expect(managers.messagesManager.togglePeerMute).toHaveBeenCalledWith({ peerId: data.peerId });
-        expect(managers.usersManager.deleteContacts).toHaveBeenCalledWith([7]);
-    }));
-    it('stops manager work after disposal', () => __awaiter(void 0, void 0, void 0, function* () {
-        const managers = createManagers();
-        const data = yield loadData(managers);
-        const controller = createEditContactController({ managers, data, close: vi.fn() });
-        controller.dispose();
-        expect(yield controller.save({ firstName: 'Updated', lastName: 'Contact' }, data)).toBe(false);
-        expect(yield controller.deleteContact()).toBe(false);
-        yield controller.toggleNotifications();
-        expect(managers.usersManager.addContact).not.toHaveBeenCalled();
-        expect(managers.usersManager.deleteContacts).not.toHaveBeenCalled();
-        expect(managers.messagesManager.togglePeerMute).not.toHaveBeenCalled();
-    }));
+  it('loads contact state and detects the exact phone-sharing exception', async() => {
+    const managers = createManagers({
+      privacyManager: {getPrivacy: vi.fn(async() => [{_: 'privacyValueDisallowAll'}])},
+      usersManager: {
+        isContact: vi.fn(async() => false),
+        getUser: vi.fn(async() => createUser()),
+        addContact: vi.fn(),
+        deleteContacts: vi.fn()
+      }
+    });
+    const data = await loadEditContactData(peerId, managers);
+    expect(data).toMatchObject({
+      userId: 7,
+      isNew: true,
+      originalFirstName: '',
+      originalLastName: '',
+      notificationsEnabled: true
+    });
+    expect(shouldSharePhone(data)).toBe(true);
+    expect(managers.notificationsManager.isPeerLocalMuted).not.toHaveBeenCalled();
+  });
+
+  it('validates the required name and preserves rich entities until note text changes', () => {
+    const original = {
+      _: 'textWithEntities',
+      text: 'hello',
+      entities: [{_: 'messageEntityBold', offset: 0, length: 5}]
+    };
+    expect(createContactNote('hello', original)).toBe(original);
+    expect(createContactNote('hello!', original)).toEqual({_: 'textWithEntities', text: 'hello!', entities: []});
+    expect(validateEditContactDraft({firstName: '  ', lastName: ' Family '})).toMatchObject({valid: false});
+    expect(validateEditContactDraft({firstName: ' Alice ', lastName: ' Family '})).toEqual({
+      firstName: 'Alice',
+      firstNameError: undefined,
+      lastName: 'Family',
+      valid: true
+    });
+  });
+
+  it('saves changed contact fields and notes without leaking a phone exception for existing contacts', async() => {
+    const managers = createManagers();
+    const data = await loadEditContactData(peerId, managers);
+    const close = vi.fn();
+    const controller = createEditContactController({managers, data, close});
+    const note = {_: 'textWithEntities', text: 'private note', entities: []};
+    expect(isEditContactDirty({firstName: 'Initial', lastName: 'Contact'}, data)).toBe(false);
+    expect(await controller.save({firstName: ' Updated ', lastName: ' Contact ', note, sharePhone: true}, data)).toBe(true);
+    expect(managers.usersManager.addContact).toHaveBeenCalledWith(7, 'Updated', 'Contact', '15551234567', undefined);
+    expect(managers.profileManager.updateUserNote).toHaveBeenCalledWith(7, note);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('applies the explicit phone-sharing choice for new contacts', async() => {
+    const managers = createManagers({
+      usersManager: {
+        isContact: vi.fn(async() => false),
+        getUser: vi.fn(async() => createUser()),
+        addContact: vi.fn(async() => undefined),
+        deleteContacts: vi.fn()
+      },
+      privacyManager: {getPrivacy: vi.fn(async() => [{_: 'privacyValueDisallowAll'}])}
+    });
+    const data = await loadEditContactData(peerId, managers);
+    const controller = createEditContactController({managers, data, close: vi.fn()});
+    await controller.save({firstName: 'Initial', lastName: 'Contact', sharePhone: false}, data);
+    expect(managers.usersManager.addContact).toHaveBeenCalledWith(7, 'Initial', 'Contact', '15551234567', false);
+  });
+
+  it('handles mute, refresh, deletion, failure, and disposal without stale work', async() => {
+    const managers = createManagers();
+    const data = await loadEditContactData(peerId, managers);
+    const onError = vi.fn();
+    const close = vi.fn();
+    const controller = createEditContactController({managers, data, close, onError});
+    expect(await controller.toggleNotifications()).toBe(true);
+    await controller.refreshProfile();
+    await controller.refreshUser();
+    expect(await controller.deleteContact()).toBe(true);
+    expect(managers.messagesManager.togglePeerMute).toHaveBeenCalledWith({peerId});
+    expect(managers.profileManager.refreshFullPeer).toHaveBeenCalledWith(peerId);
+    expect(managers.usersManager.deleteContacts).toHaveBeenCalledWith([7]);
+    controller.dispose();
+    expect(await controller.save({firstName: 'Updated', lastName: 'Contact'}, data)).toBe(false);
+    expect(await controller.deleteContact()).toBe(false);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('reports validation and manager failures without closing', async() => {
+    const managers = createManagers();
+    const data = await loadEditContactData(peerId, managers);
+    const close = vi.fn();
+    const onError = vi.fn();
+    const controller = createEditContactController({managers, data, close, onError});
+    expect(await controller.save({firstName: ' ', lastName: 'Changed'}, data)).toBe(false);
+    expect(onError).toHaveBeenCalledWith({type: 'FIRST_NAME_REQUIRED'});
+    managers.usersManager.addContact.mockRejectedValueOnce(new Error('network'));
+    expect(await controller.save({firstName: 'Changed', lastName: 'Contact'}, data)).toBe(false);
+    expect(close).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(2);
+  });
 });

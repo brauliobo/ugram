@@ -1,118 +1,158 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { getMiddleware } from '@helpers/middleware';
-import { mountVue } from '@/vue';
+import '@helpers/peerIdPolyfill';
+import {getMiddleware} from '@helpers/middleware';
+import {mountVue} from '@/vue';
 import EditContactTab from '@components/vueTabs/EditContactTab.vue';
-function createUser() {
-    return {
-        _: 'user',
-        id: 12,
-        access_hash: 1,
-        first_name: 'Initial',
-        last_name: 'Contact',
-        phone: '15551234567',
-        pFlags: { contact: true }
-    };
+
+function createUser(isNew) {
+  return {
+    _: 'user',
+    id: 12,
+    access_hash: 1,
+    first_name: 'Initial',
+    last_name: 'Contact',
+    phone: '15551234567',
+    pFlags: isNew ? {} : {contact: true}
+  };
 }
-export function mountEditContactE2E() {
-    const host = document.createElement('div');
-    host.className = 'edit-contact-e2e-host';
-    document.body.append(host);
-    const target = document.createElement('div');
-    const content = document.createElement('div');
-    const header = document.createElement('div');
-    const title = document.createElement('div');
-    host.append(target, content, header, title);
-    const middlewareHelper = getMiddleware();
-    let mount;
-    const user = createUser();
-    const state = {
-        notes: 0,
-        toggles: 0,
-        deleted: 0,
-        closed: 0,
-        destroy() {
-            mount === null || mount === void 0 ? void 0 : mount.unmount();
-            mount = undefined;
-            middlewareHelper.destroy();
-            host.remove();
-            delete window.__editContactVueE2E;
-        }
-    };
-    const managers = {
-        usersManager: {
-            isContact: () => __awaiter(this, void 0, void 0, function* () { return true; }),
-            getUser: () => __awaiter(this, void 0, void 0, function* () { return user; }),
-            addContact: (userId, firstName, lastName, phone, sharePhone) => __awaiter(this, void 0, void 0, function* () {
-                state.added = { userId, firstName, lastName, phone, sharePhone };
-            }),
-            deleteContacts: () => __awaiter(this, void 0, void 0, function* () {
-                state.deleted++;
-            })
-        },
-        privacyManager: {
-            getPrivacy: () => __awaiter(this, void 0, void 0, function* () { return []; })
-        },
-        profileManager: {
-            getProfile: () => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'userFull',
-                    id: 12,
-                    about: '',
-                    settings: { _: 'peerSettings' },
-                    pFlags: {}
-                });
-            }),
-            refreshFullPeer: () => __awaiter(this, void 0, void 0, function* () { }),
-            updateUserNote: () => __awaiter(this, void 0, void 0, function* () {
-                state.notes++;
-            }),
-            uploadContactProfilePhoto: () => __awaiter(this, void 0, void 0, function* () { })
-        },
-        notificationsManager: {
-            isPeerLocalMuted: () => false,
-            isMuted: () => false
-        },
-        messagesManager: {
-            togglePeerMute: () => __awaiter(this, void 0, void 0, function* () {
-                state.toggles++;
-            })
-        }
-    };
-    const tab = {
-        header,
-        content,
-        title,
-        container: host,
-        listenerSetter: undefined,
-        middlewareHelper,
-        managers: {},
-        slider: {},
-        close: () => {
-            state.closed++;
-            return true;
-        },
-        setConfirmationGuard: () => { }
-    };
-    mount = mountVue({
-        component: EditContactTab,
-        target,
-        props: {
-            tab,
-            payload: 12..toPeerId(false),
-            managers,
-            legacyActions: {
-                avatar: { node: document.createElement('div') }
-            }
-        }
-    });
-    window.__editContactVueE2E = state;
-    return state;
+
+function createAvatarController() {
+  const snapshot = {
+    color: 'blue',
+    error: undefined,
+    forum: false,
+    hasPhoto: false,
+    icon: undefined,
+    imageError: false,
+    imageUrl: undefined,
+    initials: 'IC',
+    label: 'Initial Contact',
+    loading: false,
+    monoforum: false,
+    peerId: 12,
+    size: 120,
+    subscribed: false,
+    videoError: undefined,
+    videoStartTs: 0,
+    videoUrl: undefined
+  };
+  return {
+    dispose() {},
+    getSnapshot: () => snapshot,
+    imageFailed() {},
+    refresh: async() => undefined,
+    subscribe: () => () => {},
+    update: async() => undefined,
+    videoFailed() {}
+  };
+}
+
+export function mountEditContactE2E(options = {}) {
+  const isNew = !!options.isNew;
+  const host = document.createElement('div');
+  host.className = 'edit-contact-e2e-host';
+  const target = document.createElement('div');
+  const content = document.createElement('div');
+  const header = document.createElement('div');
+  const title = document.createElement('div');
+  host.append(target, content, header, title);
+  document.body.append(host);
+  const middlewareHelper = getMiddleware();
+  const user = createUser(isNew);
+  const state = {
+    notifications: 0,
+    deleted: 0,
+    closed: 0,
+    guard: false,
+    notices: [],
+    note: undefined,
+    photos: [],
+    added: undefined,
+    destroy() {
+      mount?.unmount();
+      mount = undefined;
+      middlewareHelper.destroy();
+      host.remove();
+      delete window.__editContactVueE2E;
+    }
+  };
+  const managers = {
+    usersManager: {
+      isContact: async() => !isNew,
+      getUser: async() => user,
+      addContact: async(userId, firstName, lastName, phone, sharePhone) => {
+        state.added = {userId, firstName, lastName, phone, sharePhone: sharePhone ?? null};
+      },
+      deleteContacts: async() => state.deleted++
+    },
+    privacyManager: {
+      getPrivacy: async() => isNew ? [{_: 'privacyValueDisallowAll'}] : []
+    },
+    profileManager: {
+      getProfile: async() => ({
+        _: 'userFull',
+        id: 12,
+        about: '',
+        settings: {_: 'peerSettings'},
+        pFlags: {},
+        note: {_: 'textWithEntities', text: 'Remember this', entities: []}
+      }),
+      refreshFullPeer: async() => undefined,
+      updateUserNote: async(userId, note) => state.note = {userId, note},
+      uploadContactProfilePhoto: async() => undefined
+    },
+    notificationsManager: {
+      isPeerLocalMuted: async() => false,
+      isMuted: async() => false
+    },
+    messagesManager: {
+      togglePeerMute: async() => state.notifications++
+    }
+  };
+  const listeners = new Map();
+  const eventSource = {
+    addEventListener(name, listener) {
+      listeners.set(name, listener);
+    },
+    removeEventListener(name) {
+      listeners.delete(name);
+    }
+  };
+  const actions = {
+    confirmDelete: async() => true,
+    confirmResetPhoto: async() => true,
+    notify: (key) => state.notices.push(key),
+    pickPhoto: ({suggest, onStart, onUploaded, onFinish}) => {
+      state.photos.push(suggest ? 'suggest' : 'set');
+      onStart?.();
+      void Promise.resolve(onUploaded?.()).finally(onFinish);
+    },
+    suggestBirthday: async() => undefined
+  };
+  const tab = {
+    header,
+    content,
+    title,
+    container: host,
+    middlewareHelper,
+    managers: {},
+    close: () => {
+      state.closed++;
+      return true;
+    },
+    setConfirmationGuard: (guard) => state.guard = guard
+  };
+  let mount = mountVue({
+    component: EditContactTab,
+    target,
+    props: {
+      actions,
+      avatarControllerFactory: createAvatarController,
+      eventSource,
+      managers,
+      payload: 12..toPeerId(false),
+      tab
+    }
+  });
+  window.__editContactVueE2E = state;
+  return state;
 }
