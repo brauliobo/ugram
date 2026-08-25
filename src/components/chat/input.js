@@ -14,7 +14,7 @@ import ChatRecording from '@components/chat/recording/chatRecording';
 import { ButtonMenuSync } from '@components/buttonMenu';
 import emoticonsDropdown from '@components/emoticonsDropdown';
 import showForwardPopup from '@components/popups/forward';
-import { appSettings } from '@stores/appSettings';
+import { createAppSettingsContract } from '@lib/appSettingsContract';
 import { getForwardFlags } from '@/ugram/features/messageTools';
 import PopupNewMedia, { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import { toastNew } from '@components/toast';
@@ -153,6 +153,7 @@ import createChatInputState from './inputState';
 import openComposerAiEditor from './composerAiEditor';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import resolveEphemeralCommand from '@appManagers/utils/bots/resolveEphemeralCommand';
+const appSettingsContract = createAppSettingsContract();
 const HOT_CHAT_INPUTS = import.meta.hot ? [] : null;
 if (import.meta.hot) {
     import.meta.hot.accept('./inputState', (newModule) => {
@@ -3799,6 +3800,7 @@ class ChatInput {
                 }
             });
             const { forwardElements } = this;
+            const appSettings = appSettingsContract.getSnapshot();
             const ugramForward = getForwardFlags((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.messageTools.forwardMode);
             if (ugramForward.dropCaptions) {
                 forwardElements.hideCaption.checkboxField.setValueSilently(true);
