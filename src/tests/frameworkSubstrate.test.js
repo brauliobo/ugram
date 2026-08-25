@@ -32,7 +32,9 @@ const neutralSubstrateFiles = [
   'src/lib/appImManager.js',
   'src/lib/appManagers/utils/useLockScreenShortcut.js',
   'src/lib/mainWorker/useAutoLock.js',
+  'src/lib/richTextProcessor/wrapEmojiText.js',
   'src/lib/richTextProcessor/wrapRichText.js',
+  'src/lib/solidjs/hotReloadGuard.js',
   'src/lib/uiNotificationsManager.js'
 ];
 
@@ -75,9 +77,7 @@ describe('framework-neutral substrate', () => {
     expect(source('src/helpers/solid/folders.js')).toMatch(/from 'solid-js'/);
     expect(source('src/helpers/solid/peers.js')).toMatch(/from 'solid-js'/);
     expect(source('src/hooks/useProfileColors.js')).toMatch(/from 'solid-js'/);
-    expect(source('src/lib/richTextProcessor/wrapEmojiText.js')).toMatch(/from 'solid-js'/);
     expect(source('src/lib/solidjs/compatibilityBoundary.js')).toMatch(/from 'solid-js'/);
-    expect(source('src/lib/solidjs/hotReloadGuard.js')).toMatch(/from 'solid-js'/);
     expect(source('src/lib/appDialogsManager.js')).toMatch(/from 'solid-js\/web'/);
     expect(source('src/lib/appDialogsManager.js')).not.toMatch(/from 'solid-js\/store'/);
     expect(source('src/lib/uiNotificationsManager.js')).toMatch(/joinDeepPath\('settings', 'notifications'\)/);
