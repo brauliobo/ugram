@@ -26,7 +26,6 @@ import findIndexFrom from '@helpers/array/findIndexFrom';
 import { observeResize } from '@components/resizeObserver';
 import DotRenderer from '@components/dotRenderer';
 import isSuspiciousUrl from '@helpers/string/isSuspiciousUrl';
-import { createRoot, createSignal, createEffect, onCleanup } from 'solid-js';
 import formatFormattedDate from '@helpers/date/formatFormattedDate';
 import formatRelativeTime from '@helpers/date/formatRelativeTime';
 import tsNow from '@helpers/tsNow';
@@ -627,24 +626,14 @@ export default function wrapRichText(text, options = {}) {
                     };
                     if (entity.pFlags.relative) {
                         if (options.middleware) {
-                            const dispose = createRoot((dispose) => {
-                                const [now, setNow] = createSignal(tsNow(true));
-                                let timerId;
-                                const scheduleUpdate = (ms) => {
-                                    clearTimeout(timerId);
-                                    timerId = setTimeout(() => {
-                                        setNow(tsNow(true));
-                                    }, ms);
-                                };
-                                createEffect(() => {
-                                    const result = formatRelativeTime(entity.date, now());
-                                    updateText(I18n.format(result.key, true, result.args));
-                                    scheduleUpdate(result.updateInterval);
-                                });
-                                onCleanup(() => clearTimeout(timerId));
-                                return dispose;
-                            });
-                            options.middleware.onClean(dispose);
+                            let timerId;
+                            const update = () => {
+                                const result = formatRelativeTime(entity.date, tsNow(true));
+                                updateText(I18n.format(result.key, true, result.args));
+                                timerId = setTimeout(update, result.updateInterval);
+                            };
+                            update();
+                            options.middleware.onClean(() => clearTimeout(timerId));
                         }
                         else {
                             const result = formatRelativeTime(entity.date, tsNow(true));
