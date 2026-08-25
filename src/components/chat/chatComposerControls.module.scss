@@ -4,6 +4,10 @@
   max-width: 100%;
 }
 
+:global(html.is-rtl) .row {
+  flex-direction: row;
+}
+
 .content {
   display: contents;
 }
