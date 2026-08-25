@@ -6,16 +6,14 @@ import {getMiddleware} from '@helpers/middleware';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import PopupElement from '@components/popups';
-import PopupPremium from '@components/popups/premium';
-import PopupSendGift from '@components/popups/sendGift';
-import PopupStars from '@components/popups/stars';
-import showPickUserPopup from '@components/popups/pickUser';
+import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createAppStateAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getActiveSessionsCount, SETTINGS_NAVIGATION_ROWS, shouldShowTonStars} from '@components/vueTabs/settingsModel';
 import SettingsOverviewProfileHeader from '@components/vueTabs/SettingsOverviewProfileHeader.vue';
+import SettingsOverviewActionPopup from '@components/vueTabs/SettingsOverviewActionPopup.vue';
+import {createSettingsOverviewActions} from '@/vue/settings/settingsOverviewActions';
+import {createSettingsOverviewController} from '@/vue/settings/settingsOverviewController';
 import {createSettingsOverviewProfileActions} from '@/vue/settings/settingsOverviewProfileActions';
 import {createSettingsOverviewProfileController} from '@/vue/settings/settingsOverviewProfileController';
 const props = defineProps({
@@ -23,10 +21,23 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
+const appStateAdapter = createAppStateAdapter();
 const managerAccess = createManagerAccess();
 const accountManager = managerAccess.get('appAccountManager');
 const businessManager = managerAccess.get('appBusinessManager');
 const paymentsManager = managerAccess.get('appPaymentsManager');
+const settingsOverviewController = createSettingsOverviewController({
+    managers: {
+        appGiftsManager: managerAccess.get('appGiftsManager'),
+        appMessagesManager: managerAccess.get('appMessagesManager'),
+        appPaymentsManager: paymentsManager,
+        appPeersManager: managerAccess.get('appPeersManager'),
+        appProfileManager: managerAccess.get('appProfileManager'),
+        appUsersManager: managerAccess.get('appUsersManager')
+    },
+    premium: rootScope.getPremium()
+});
+const settingsOverviewActions = createSettingsOverviewActions(settingsOverviewController);
 const languageVersion = ref(0);
 const settingsSearchQuery = ref('');
 const premiumBlocked = ref(false);
@@ -52,6 +63,9 @@ const profileController = createSettingsOverviewProfileController({
     appSettings: createAppSettingsAdapter(),
     peerId: rootScope.myId
 });
+function updatePremiumBlocked(snapshot) {
+    premiumBlocked.value = !!snapshot.appConfig?.premium_purchase_blocked;
+}
 function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
@@ -118,23 +132,14 @@ async function onDevicesClick() {
         }
     });
 }
-function onSendGiftClick() {
-    showPickUserPopup({
-        titleLangKey: 'SendGiftTo',
-        placeholder: 'Chat.Menu.SendGift',
-        selfPresence: 'SendGiftSelfCaption',
-        meAsSaved: false,
-        onSelect: (chosen) => {
-            PopupElement.createPopup(PopupSendGift, {peerId: chosen[0].peerId});
-        },
-        filterPeerTypeBy: ['isRegularUser', 'isBroadcast']
-    });
-}
 i18nAdapter.subscribe(() => {
     languageVersion.value += 1;
 }, lifecycle);
+updatePremiumBlocked(appStateAdapter.getSnapshot());
+appStateAdapter.subscribe(updatePremiumBlocked, lifecycle);
 subscribeToRootScopeEvent('premium_toggle', (value) => {
     premium.value = value;
+    settingsOverviewController.setPremium(value);
 }, lifecycle);
 subscribeToRootScopeEvent('chat_automation_update', (bot) => {
     connectedBot.value = bot;
@@ -151,15 +156,12 @@ onMounted(() => {
     lottieLoader.loadLottieWorkers();
     void updateActiveSessions();
     void loadStars(true);
-    void Promise.resolve(apiManagerProxy.isPremiumPurchaseBlocked()).then((blocked) => {
-        if(!lifecycle.disposed)
-            premiumBlocked.value = blocked;
-    });
 });
 onBeforeUnmount(() => {
     contextMenuController.close();
     props.tab.container.classList.remove('settings-container', 'profile-container');
     lifecycle.dispose();
+    settingsOverviewController.dispose();
     if(ownsProfileMiddleware) profileMiddleware.destroy();
 });
 </script>
@@ -216,22 +218,29 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-premium" role="button" tabindex="0" @click="PopupPremium.show()" @keydown="handleRowKeydown($event, () => PopupPremium.show())")
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-premium" role="button" tabindex="0" @click="settingsOverviewActions.premium" @keydown="handleRowKeydown($event, settingsOverviewActions.premium)")
             .row-title-row.row-row
               .row-title {{ t('Premium.Boarding.Title') }}
+              .row-title.row-title-right.row-title-right-secondary(v-if="premium") {{ t('TelegramPremiumSubscribedTitle') }}
             span.row-icon.tgico.star.row-icon-premium-color
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="starsBalance" data-testid="settings-row-stars" role="button" tabindex="0" @click="PopupElement.createPopup(PopupStars)" @keydown="handleRowKeydown($event, () => PopupElement.createPopup(PopupStars))")
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="starsBalance" data-testid="settings-row-stars" role="button" tabindex="0" @click="settingsOverviewActions.stars" @keydown="handleRowKeydown($event, settingsOverviewActions.stars)")
             .row-title-row.row-row
               .row-title {{ t('MenuTelegramStars') }}
               .row-title.row-title-right.row-title-right-secondary {{ starsBalance }}
             span.row-icon.tgico.star.row-icon-stars-color
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showTonStars" data-testid="settings-row-stars-ton" role="button" tabindex="0" @click="PopupElement.createPopup(PopupStars, {ton: true})" @keydown="handleRowKeydown($event, () => PopupElement.createPopup(PopupStars, {ton: true}))")
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showTonStars" data-testid="settings-row-stars-ton" role="button" tabindex="0" @click="settingsOverviewActions.ton" @keydown="handleRowKeydown($event, settingsOverviewActions.ton)")
             .row-title-row.row-row
               .row-title {{ t('MenuTelegramStarsTon') }}
               .row-title.row-title-right.row-title-right-secondary {{ formatNanoton(tonBalance || '0') }}
             span.row-icon.tgico.ton
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-send-gift" role="button" tabindex="0" @click="onSendGiftClick" @keydown="handleRowKeydown($event, onSendGiftClick)")
+          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-send-gift" role="button" tabindex="0" @click="settingsOverviewActions.sendGift" @keydown="handleRowKeydown($event, settingsOverviewActions.sendGift)")
             .row-title-row.row-row
               .row-title {{ t('Chat.Menu.SendGift') }}
             span.row-icon.tgico.gift
+  SettingsOverviewActionPopup(
+    :controller="settingsOverviewController"
+    :open-external="(url) => appImManager.openUrl(url)"
+    :rtl="isRTL"
+    :t="t"
+  )
 </template>

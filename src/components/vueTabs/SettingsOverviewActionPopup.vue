@@ -1,0 +1,338 @@
+<script setup>
+import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
+import appNavigationController from '@components/appNavigationController';
+import {getIconContent} from '@components/icon';
+import {getOverlayRoot} from '@helpers/appWindow';
+import overlayCounter from '@helpers/overlayCounter';
+import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+
+const props = defineProps({
+  controller: {type: Object, required: true},
+  openExternal: {type: Function, required: true},
+  rtl: {type: Boolean, default: false},
+  t: {type: Function, required: true}
+});
+const state = ref(props.controller.getSnapshot());
+const dialog = ref();
+const overlayRoot = getOverlayRoot();
+let restoreFocus;
+let navigationItem;
+const unsubscribe = props.controller.subscribe((snapshot) => {
+  state.value = snapshot;
+});
+const title = computed(() => ({
+  'gift-confirm': props.t('StarGiftSendGift'),
+  'gift-options': props.t('StarGiftSendGift'),
+  'gift-recipients': props.t('SendGiftTo'),
+  premium: props.t('Premium.Boarding.Title'),
+  wallet: props.t(state.value.ton ? 'MenuTelegramStarsTon' : 'MenuTelegramStars')
+})[state.value.view] || '');
+const canGoBack = computed(() => state.value.view === 'gift-options' || state.value.view === 'gift-confirm');
+
+function close() {
+  if(state.value.busy) return;
+  if(navigationItem) appNavigationController.removeItem(navigationItem);
+  navigationItem = undefined;
+  props.controller.close();
+}
+
+function restorePreviousFocus() {
+  const element = restoreFocus;
+  restoreFocus = undefined;
+  if(element?.isConnected) element.focus();
+}
+
+function onOverlayClick(event) {
+  if(event.target === event.currentTarget) close();
+}
+
+function onKeydown(event) {
+  if(event.key === 'Escape') {
+    event.preventDefault();
+    if(canGoBack.value) props.controller.back();
+    else close();
+    return;
+  }
+  if(event.key !== 'Tab' || !dialog.value) return;
+  const focusable = [...dialog.value.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex="0"]')];
+  if(!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if(event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  }
+  else if(!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function openPlan(plan) {
+  if(plan.botUrl) {
+    props.openExternal(plan.botUrl);
+    close();
+  }
+}
+
+watch(() => state.value.view, async(view, previous) => {
+  if(view && !previous) {
+    restoreFocus = document.activeElement;
+    overlayCounter.isOverlayActive = true;
+    navigationItem = {
+      type: 'popup',
+      onPop: () => {
+        if(state.value.busy) return false;
+        if(canGoBack.value) {
+          props.controller.back();
+          return false;
+        }
+        navigationItem = undefined;
+        return props.controller.close();
+      }
+    };
+    appNavigationController.pushItem(navigationItem);
+  }
+  if(!view) {
+    overlayCounter.isOverlayActive = false;
+    if(navigationItem) appNavigationController.removeItem(navigationItem);
+    navigationItem = undefined;
+    restorePreviousFocus();
+    return;
+  }
+  await nextTick();
+  dialog.value?.querySelector('button, input, [tabindex="0"]')?.focus();
+});
+onBeforeUnmount(() => {
+  unsubscribe();
+  if(state.value.view) overlayCounter.isOverlayActive = false;
+  if(navigationItem) appNavigationController.removeItem(navigationItem);
+  restorePreviousFocus();
+});
+</script>
+
+<template lang="pug">
+Teleport(:to="overlayRoot")
+  .settings-overview-popup.popup.active(
+    v-if="state.view"
+    data-testid="settings-action-popup"
+    :dir="rtl ? 'rtl' : 'ltr'"
+    role="presentation"
+    @click="onOverlayClick"
+    @keydown="onKeydown"
+  )
+    .popup-container.z-depth-1(
+      ref="dialog"
+      role="dialog"
+      aria-modal="true"
+      :aria-busy="state.loading || state.busy ? 'true' : 'false'"
+      :aria-label="title"
+    )
+      .popup-header
+        button.popup-close.settings-overview-popup-back(
+          v-if="canGoBack"
+          type="button"
+          :aria-label="t('Back')"
+          @click="controller.back()"
+        )
+          span.tgico {{ getIconContent('back') }}
+        button.popup-close(
+          v-else=""
+          type="button"
+          :aria-label="t('Close')"
+          @click="close"
+        )
+          span.tgico {{ getIconContent('close') }}
+        .popup-title {{ title }}
+      .popup-body
+        .settings-overview-popup-error(v-if="state.error" role="alert") {{ state.error }}
+        .settings-overview-popup-loading(v-if="state.loading" role="status") {{ t('Loading') }}
+
+        .settings-overview-premium(v-if="state.view === 'premium' && !state.loading")
+          p.settings-overview-popup-copy(v-if="state.premiumActive") {{ t('TelegramPremiumSubscribedSubtitle') }}
+          p.settings-overview-popup-copy(v-else="") {{ t('Premium.Boarding.Info') }}
+          template(v-if="!state.premiumActive")
+            button.settings-overview-option(
+              v-for="plan in state.premiumPlans"
+              :key="plan.months"
+              type="button"
+              :data-testid="`settings-premium-plan-${plan.months}`"
+              @click="openPlan(plan)"
+            )
+              span {{ plan.months }} {{ t('Months') }}
+              strong {{ paymentsWrapCurrencyAmount(plan.amount, plan.currency, false, true, true) }}
+
+        .settings-overview-wallet(v-if="state.view === 'wallet'")
+          .settings-overview-balance(data-testid="settings-wallet-balance")
+            span {{ t('StarsBalance') }}
+            strong {{ state.walletBalance }}
+          .settings-overview-history(v-if="state.history.length" data-testid="settings-wallet-history")
+            .settings-overview-transaction(v-for="transaction in state.history" :key="transaction.id")
+              span {{ transaction.title }}
+              strong(:class="{incoming: transaction.incoming}") {{ transaction.incoming ? '+' : '' }}{{ transaction.amount }}
+          .settings-overview-empty(v-else-if="!state.loading") {{ t('NoResult') }}
+          button.btn-primary.btn-transparent.primary(
+            v-if="state.historyOffset"
+            type="button"
+            data-testid="settings-wallet-load-more"
+            :disabled="state.loading"
+            @click="controller.loadMoreHistory()"
+          ) {{ t('ShowMore') }}
+
+        .settings-overview-recipients(v-if="state.view === 'gift-recipients'")
+          input.input-field-input(
+            type="search"
+            data-testid="settings-gift-recipient-search"
+            :aria-label="t('Search')"
+            :placeholder="t('Search')"
+            @input="controller.searchRecipients($event.target.value)"
+          )
+          button.settings-overview-option(
+            v-for="recipient in state.recipients"
+            :key="recipient.id"
+            type="button"
+            :data-testid="`settings-gift-recipient-${recipient.id}`"
+            @click="controller.selectRecipient(recipient)"
+          )
+            span
+              strong {{ recipient.name }}
+              small(v-if="recipient.username") {{ recipient.username }}
+
+        .settings-overview-gifts(v-if="state.view === 'gift-options' && !state.loading")
+          .settings-overview-empty(v-if="!state.premiumOptions.length && !state.giftOptions.length") {{ t('GiftRecipientDoesNotAccept') }}
+          button.settings-overview-option(
+            v-for="gift in [...state.premiumOptions, ...state.giftOptions]"
+            :key="gift.id"
+            type="button"
+            :data-testid="`settings-gift-option-${gift.id}`"
+            @click="controller.selectGift(gift)"
+          )
+            span
+              strong {{ gift.title }}
+              small(v-if="gift.available !== undefined") {{ gift.available }} {{ t('StarGiftLimitedLeft') }}
+            strong(v-if="gift.stars !== undefined") ★ {{ gift.stars }}
+
+        .settings-overview-gift-confirm(v-if="state.view === 'gift-confirm'")
+          p {{ t('StarGiftSendGift') }} — {{ state.selectedRecipient.name }}
+          .settings-overview-selected-gift {{ state.selectedGift.title }}
+          button.btn-primary.settings-overview-send-gift(
+            type="button"
+            data-testid="settings-gift-send"
+            :disabled="state.busy"
+            @click="controller.sendGift()"
+          ) {{ state.busy ? t('Loading') : t('Send') }}
+</template>
+
+<style lang="scss">
+.settings-overview-popup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .popup-container {
+    display: flex;
+    width: min(420px, calc(100vw - 2rem));
+    max-height: min(680px, calc(100vh - 2rem));
+    flex-direction: column;
+  }
+
+  .popup-body {
+    overflow: auto;
+    padding: 0 1rem 1rem;
+  }
+}
+
+.settings-overview-popup-error {
+  margin-bottom: .75rem;
+  color: var(--danger-color);
+}
+
+.settings-overview-popup-loading,
+.settings-overview-empty,
+.settings-overview-popup-copy {
+  padding: 1rem 0;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+
+.settings-overview-option {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 0;
+  border-radius: .75rem;
+  background: transparent;
+  color: var(--primary-text-color);
+  padding: .75rem;
+  text-align: start;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--light-filled-secondary-text-color);
+  }
+
+  span,
+  small {
+    display: block;
+  }
+
+  small {
+    color: var(--secondary-text-color);
+  }
+}
+
+.settings-overview-balance,
+.settings-overview-transaction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .75rem;
+}
+
+.settings-overview-balance {
+  margin-bottom: .75rem;
+  border-radius: .75rem;
+  background: var(--surface-color);
+  font-size: 1.125rem;
+}
+
+.settings-overview-transaction + .settings-overview-transaction {
+  border-top: 1px solid var(--border-color);
+}
+
+.settings-overview-transaction .incoming {
+  color: var(--success-color);
+}
+
+.settings-overview-recipients .input-field-input {
+  width: 100%;
+  margin-bottom: .5rem;
+}
+
+.settings-overview-selected-gift {
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: .75rem;
+  background: var(--surface-color);
+  text-align: center;
+}
+
+.settings-overview-send-gift {
+  width: 100%;
+}
+
+@media(max-width: 480px) {
+  .settings-overview-popup {
+    align-items: flex-end;
+
+    .popup-container {
+      width: 100%;
+      max-height: calc(100vh - 1rem);
+      border-radius: 1rem 1rem 0 0;
+    }
+  }
+}
+</style>
