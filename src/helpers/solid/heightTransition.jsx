@@ -16,7 +16,7 @@ export const HeightTransition = (props) => {
             var _a;
             decrease();
             (_a = props.onAfterEnter) === null || _a === void 0 ? void 0 : _a.call(props);
-        }} onBeforeExit={increase} onAfterExit={decrease} onEnter={async (_el, done) => {
+        }} onBeforeExit={increase} onAfterExit={decrease} onEnter={async(_el, done) => {
             const el = _el;
             el.style.height = '0px';
             el.style.opacity = '0';
@@ -35,7 +35,7 @@ export const HeightTransition = (props) => {
                     done();
                 });
             });
-        }} onExit={async (el, done) => {
+        }} onExit={async(el, done) => {
             animate(() => {
                 el.animate([
                     {height: `${el.scrollHeight}px`, opacity: 1},
