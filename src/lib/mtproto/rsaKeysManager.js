@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { TLSerialization } from '@lib/mtproto/tl_utils';
 import cryptoWorker from '@lib/crypto/cryptoMessagePort';
 import Modes from '@config/modes';
@@ -104,23 +95,21 @@ export class RSAKeysManager {
             this.preparePromise = null;
         });
     }
-    select(fingerprints) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.prepare();
-            for (let i = 0; i < fingerprints.length; ++i) {
-                let fingerprintHex = bigInt(fingerprints[i]).toString(16).toLowerCase();
-                if (fingerprintHex.length < 16) {
-                    fingerprintHex = new Array(16 - fingerprintHex.length).fill('0').join('') + fingerprintHex;
-                }
-                // console.log(fingerprintHex, this.publicKeysParsed);
-                const foundKey = this.publicKeysParsed[fingerprintHex];
-                if (foundKey) {
-                    return Object.assign({
-                        fingerprint: fingerprints[i]
-                    }, foundKey);
-                }
+    async select(fingerprints) {
+        await this.prepare();
+        for (let i = 0; i < fingerprints.length; ++i) {
+            let fingerprintHex = bigInt(fingerprints[i]).toString(16).toLowerCase();
+            if (fingerprintHex.length < 16) {
+                fingerprintHex = new Array(16 - fingerprintHex.length).fill('0').join('') + fingerprintHex;
             }
-        });
+            // console.log(fingerprintHex, this.publicKeysParsed);
+            const foundKey = this.publicKeysParsed[fingerprintHex];
+            if (foundKey) {
+                return Object.assign({
+                    fingerprint: fingerprints[i]
+                }, foundKey);
+            }
+        }
     }
 }
 export default new RSAKeysManager();

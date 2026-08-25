@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { gzipPacked, TLDeserialization, TLSerialization } from '@lib/mtproto/tl_utils';
 import CryptoWorker from '@lib/crypto/cryptoMessagePort';
 import Schema from '@lib/mtproto/schema';
@@ -379,38 +370,36 @@ export default class MTPNetworker {
         log('call', method, message, params, options);
         return this.pushMessage(message, options);
     }
-    wrapBindAuthKeyCall(expiresAt) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.log('will bind temp auth key', expiresAt);
-            const permAuthKeyIdLong = bigIntFromBytes([...this.permAuthKey.id].reverse()).toString();
-            const nonce = bigIntFromBytes(randomBytes(8)).toString();
-            const msg_id = this.timeManager.generateId();
-            const serializer = new TLSerialization({ mtproto: true });
-            serializer.storeObject({
-                _: 'bind_auth_key_inner',
-                nonce,
-                temp_auth_key_id: bigIntFromBytes([...this.authKey.id].reverse()).toString(),
-                perm_auth_key_id: permAuthKeyIdLong,
-                temp_session_id: bigIntFromBytes([...this.sessionId].reverse()).toString(),
-                expires_at: expiresAt
-            }, 'BindAuthKeyInner');
-            const body = serializer.getBytes(true);
-            const encrypted = yield this.getEncryptedOutput({
-                body,
-                msg_id,
-                seq_no: 0
-            }, true);
-            this.authKey.wrappedBinding = true;
-            delete this.authKey.wrapBindPromise;
-            this.connectionInited = false;
-            this.wrapApiCall('auth.bindTempAuthKey', {
-                perm_auth_key_id: permAuthKeyIdLong,
-                nonce,
-                expires_at: expiresAt,
-                encrypted_message: encrypted
-            }, {
-                msg_id
-            });
+    async wrapBindAuthKeyCall(expiresAt) {
+        this.log('will bind temp auth key', expiresAt);
+        const permAuthKeyIdLong = bigIntFromBytes([...this.permAuthKey.id].reverse()).toString();
+        const nonce = bigIntFromBytes(randomBytes(8)).toString();
+        const msg_id = this.timeManager.generateId();
+        const serializer = new TLSerialization({ mtproto: true });
+        serializer.storeObject({
+            _: 'bind_auth_key_inner',
+            nonce,
+            temp_auth_key_id: bigIntFromBytes([...this.authKey.id].reverse()).toString(),
+            perm_auth_key_id: permAuthKeyIdLong,
+            temp_session_id: bigIntFromBytes([...this.sessionId].reverse()).toString(),
+            expires_at: expiresAt
+        }, 'BindAuthKeyInner');
+        const body = serializer.getBytes(true);
+        const encrypted = await this.getEncryptedOutput({
+            body,
+            msg_id,
+            seq_no: 0
+        }, true);
+        this.authKey.wrappedBinding = true;
+        delete this.authKey.wrapBindPromise;
+        this.connectionInited = false;
+        this.wrapApiCall('auth.bindTempAuthKey', {
+            perm_auth_key_id: permAuthKeyIdLong,
+            nonce,
+            expires_at: expiresAt,
+            encrypted_message: encrypted
+        }, {
+            msg_id
         });
     }
     changeTransport(transport) {
@@ -613,13 +602,13 @@ export default class MTPNetworker {
         // let timeout = setTimeout(() => {
         //   this.log.error('handleSentEncryptedRequestHTTP timeout', promise, message, noResponseMsgs);
         // }, 5e3);
-        promise.then((result) => __awaiter(this, void 0, void 0, function* () {
+        promise.then(async (result) => {
             this.toggleOffline(false);
-            yield this.onTransportData(result);
+            await this.onTransportData(result);
             this.checkLongPoll();
             this.checkConnectionPeriod = Math.max(1.1, Math.sqrt(this.checkConnectionPeriod));
             return true;
-        }), (error) => {
+        }, (error) => {
             this.log.error('encrypted request failed', error, message);
             this.pushResend(message.msg_id);
             this.toggleOffline(true);
@@ -931,162 +920,150 @@ export default class MTPNetworker {
             messageWithBody: Object.assign({ body: container.getBytes(true) }, message)
         };
     }
-    getEncryptedMessage(dataWithPadding, padding, v1) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const msgKey = yield MessageKeyUtils.getMsgKey(this.authKey.key, padding && v1 ? dataWithPadding.subarray(0, -padding) : dataWithPadding, false, v1);
-            const messageKeyData = yield MessageKeyUtils.getAesKeyIv((v1 ? this.permAuthKey : this.authKey).key, msgKey, false, v1);
-            const encryptedBytes = yield CryptoWorker.invokeCrypto('aes-encrypt', dataWithPadding, messageKeyData.aesKey, messageKeyData.aesIv);
-            return {
-                bytes: encryptedBytes,
-                msgKey,
-                messageKeyData
-            };
+    async getEncryptedMessage(dataWithPadding, padding, v1) {
+        const msgKey = await MessageKeyUtils.getMsgKey(this.authKey.key, padding && v1 ? dataWithPadding.subarray(0, -padding) : dataWithPadding, false, v1);
+        const messageKeyData = await MessageKeyUtils.getAesKeyIv((v1 ? this.permAuthKey : this.authKey).key, msgKey, false, v1);
+        const encryptedBytes = await CryptoWorker.invokeCrypto('aes-encrypt', dataWithPadding, messageKeyData.aesKey, messageKeyData.aesIv);
+        return {
+            bytes: encryptedBytes,
+            msgKey,
+            messageKeyData
+        };
+    }
+    async getDecryptedMessage(msgKey, encryptedData) {
+        const messageKeyData = await MessageKeyUtils.getAesKeyIv(this.authKey.key, msgKey, true);
+        return CryptoWorker.invokeCrypto('aes-decrypt', encryptedData, messageKeyData.aesKey, messageKeyData.aesIv);
+    }
+    async getEncryptedOutput(message, v1) {
+        const messageLength = message.body.length;
+        const data = new TLSerialization({
+            startMaxLength: messageLength + 2048
+        });
+        if (v1) {
+            const random = randomBytes(128 / 8);
+            data.storeIntBytes(random, 128, 'random');
+        }
+        else {
+            data.storeIntBytes(this.serverSalt, 64, 'salt');
+            data.storeIntBytes(this.sessionId, 64, 'session_id');
+        }
+        data.storeLong(message.msg_id, 'message_id');
+        data.storeInt(message.seq_no, 'seq_no');
+        data.storeInt(messageLength, 'message_data_length');
+        data.storeRawBytes(message.body, 'message_data');
+        let paddingLength = (16 - (data.getOffset() % 16)) + 16 * (1 + nextRandomUint(8) % 5);
+        if (v1) {
+            paddingLength = (32 + messageLength) % 16;
+            if (paddingLength) {
+                paddingLength = 16 - paddingLength;
+            }
+        }
+        const padding = randomBytes(paddingLength);
+        const dataWithPadding = bufferConcats(data.getBuffer(), padding);
+        const encryptedResult = await this.getEncryptedMessage(dataWithPadding, paddingLength, v1);
+        const request = new TLSerialization({
+            startMaxLength: encryptedResult.bytes.length + 256
+        });
+        request.storeIntBytes((v1 ? this.permAuthKey : this.authKey).id, 64, 'auth_key_id');
+        request.storeIntBytes(encryptedResult.msgKey, 128, 'msg_key');
+        request.storeRawBytes(encryptedResult.bytes, 'encrypted_data');
+        const requestData = request.getBytes(true);
+        return requestData;
+    }
+    async sendEncryptedRequest(message) {
+        const log = this.log.bindPrefix('sendEncryptedRequest');
+        const requestData = await this.getEncryptedOutput(message);
+        if (!this.transport) {
+            log.error('trying to send something when offline', this.transport, this);
+        }
+        log.debug('sending', message, [message.msg_id].concat(message.inner || []), requestData.length);
+        const promise = this.transport ? this.transport.send(requestData) : Promise.reject({});
+        if (!import.meta.env.VITE_MTPROTO_HAS_HTTP) {
+            return promise;
+        }
+        if (import.meta.env.VITE_MTPROTO_HAS_WS && !(this.transport instanceof HTTP)) {
+            return promise;
+        }
+        const baseError = makeError('NETWORK_BAD_RESPONSE');
+        baseError.code = 406;
+        return promise.then((result) => {
+            if (!(result === null || result === void 0 ? void 0 : result.byteLength)) {
+                throw baseError;
+            }
+            // this.debug && this.log.debug('sendEncryptedRequest: got response for:', message, [message.msg_id].concat(message.inner || []));
+            return result;
+        }, (error) => {
+            if (error !== baseError) {
+                const newError = makeError('NETWORK_BAD_REQUEST');
+                newError.originalError = error;
+                error = newError;
+            }
+            throw error;
         });
     }
-    getDecryptedMessage(msgKey, encryptedData) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const messageKeyData = yield MessageKeyUtils.getAesKeyIv(this.authKey.key, msgKey, true);
-            return CryptoWorker.invokeCrypto('aes-decrypt', encryptedData, messageKeyData.aesKey, messageKeyData.aesIv);
-        });
+    async onTransportData(data, packetTime = Date.now()) {
+        const response = await this.parseResponse(data);
+        // this.debug && this.log.debug('server response', response);
+        this.processMessage(response.response, response.messageId, response.sessionId, packetTime);
     }
-    getEncryptedOutput(message, v1) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const messageLength = message.body.length;
-            const data = new TLSerialization({
-                startMaxLength: messageLength + 2048
-            });
-            if (v1) {
-                const random = randomBytes(128 / 8);
-                data.storeIntBytes(random, 128, 'random');
-            }
-            else {
-                data.storeIntBytes(this.serverSalt, 64, 'salt');
-                data.storeIntBytes(this.sessionId, 64, 'session_id');
-            }
-            data.storeLong(message.msg_id, 'message_id');
-            data.storeInt(message.seq_no, 'seq_no');
-            data.storeInt(messageLength, 'message_data_length');
-            data.storeRawBytes(message.body, 'message_data');
-            let paddingLength = (16 - (data.getOffset() % 16)) + 16 * (1 + nextRandomUint(8) % 5);
-            if (v1) {
-                paddingLength = (32 + messageLength) % 16;
-                if (paddingLength) {
-                    paddingLength = 16 - paddingLength;
-                }
-            }
-            const padding = randomBytes(paddingLength);
-            const dataWithPadding = bufferConcats(data.getBuffer(), padding);
-            const encryptedResult = yield this.getEncryptedMessage(dataWithPadding, paddingLength, v1);
-            const request = new TLSerialization({
-                startMaxLength: encryptedResult.bytes.length + 256
-            });
-            request.storeIntBytes((v1 ? this.permAuthKey : this.authKey).id, 64, 'auth_key_id');
-            request.storeIntBytes(encryptedResult.msgKey, 128, 'msg_key');
-            request.storeRawBytes(encryptedResult.bytes, 'encrypted_data');
-            const requestData = request.getBytes(true);
-            return requestData;
-        });
-    }
-    sendEncryptedRequest(message) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const log = this.log.bindPrefix('sendEncryptedRequest');
-            const requestData = yield this.getEncryptedOutput(message);
-            if (!this.transport) {
-                log.error('trying to send something when offline', this.transport, this);
-            }
-            log.debug('sending', message, [message.msg_id].concat(message.inner || []), requestData.length);
-            const promise = this.transport ? this.transport.send(requestData) : Promise.reject({});
-            if (!import.meta.env.VITE_MTPROTO_HAS_HTTP) {
-                return promise;
-            }
-            if (import.meta.env.VITE_MTPROTO_HAS_WS && !(this.transport instanceof HTTP)) {
-                return promise;
-            }
-            const baseError = makeError('NETWORK_BAD_RESPONSE');
-            baseError.code = 406;
-            return promise.then((result) => {
-                if (!(result === null || result === void 0 ? void 0 : result.byteLength)) {
-                    throw baseError;
-                }
-                // this.debug && this.log.debug('sendEncryptedRequest: got response for:', message, [message.msg_id].concat(message.inner || []));
-                return result;
-            }, (error) => {
-                if (error !== baseError) {
-                    const newError = makeError('NETWORK_BAD_REQUEST');
-                    newError.originalError = error;
-                    error = newError;
-                }
-                throw error;
-            });
-        });
-    }
-    onTransportData(data_1) {
-        return __awaiter(this, arguments, void 0, function* (data, packetTime = Date.now()) {
-            const response = yield this.parseResponse(data);
-            // this.debug && this.log.debug('server response', response);
-            this.processMessage(response.response, response.messageId, response.sessionId, packetTime);
-        });
-    }
-    parseResponse(responseBuffer) {
-        return __awaiter(this, void 0, void 0, function* () {
-            // const perf = performance.now();
-            /* if(this.debug) {
-              this.log.debug('Start parsing response', responseBuffer);
-            } */
-            this.lastResponseTime = Date.now();
-            let deserializer = new TLDeserialization(responseBuffer);
-            const authKeyId = deserializer.fetchIntBytes(64, true, 'auth_key_id');
-            if (!bytesCmp(authKeyId, this.authKey.id)) {
-                const hex = bytesToHex(authKeyId.slice().reverse());
-                const possibleNumber = 0xffffffff - parseInt(hex, 16);
-                throw new Error('[MT] Invalid auth_key_id error: ' + possibleNumber + ' ' + hex);
-                // throw new Error('[MT] Invalid server auth_key_id: ' + bytesToHex(authKeyId));
-            }
-            const msgKey = deserializer.fetchIntBytes(128, true, 'msg_key');
-            const encryptedData = deserializer.fetchRawBytes(responseBuffer.byteLength - deserializer.getOffset(), true, 'encrypted_data');
-            const dataWithPadding = yield this.getDecryptedMessage(msgKey, encryptedData);
-            // this.log('after decrypt')
-            const calcMsgKey = yield MessageKeyUtils.getMsgKey(this.authKey.key, dataWithPadding, true);
-            if (!bytesCmpConstTime(msgKey, calcMsgKey)) {
-                this.log.warn('[MT] msg_keys', msgKey, calcMsgKey);
-                this.updateSession(); // fix 28.01.2020
-                throw new Error('[MT] server msgKey mismatch, updating session');
-            }
-            // this.log('after msgKey check')
-            deserializer = new TLDeserialization(dataWithPadding, { mtproto: true });
-            /* const salt =  */ deserializer.fetchIntBytes(64, true, 'salt'); // need
-            const sessionId = deserializer.fetchIntBytes(64, true, 'session_id');
-            const messageId = deserializer.fetchLong('message_id');
-            if (!bytesCmp(sessionId, this.sessionId) &&
-                (!this.prevSessionId || !bytesCmp(sessionId, this.prevSessionId))) {
-                this.log.warn('sessions', sessionId, this.sessionId, this.prevSessionId, dataWithPadding);
-                // this.updateSession();
-                // this.sessionID = sessionID;
-                throw new Error('[MT] Invalid server session_id: ' + bytesToHex(sessionId));
-            }
-            const seqNo = deserializer.fetchInt('seq_no');
-            const totalLength = dataWithPadding.byteLength;
-            const messageBodyLength = deserializer.fetchInt('message_data[length]');
-            let offset = deserializer.getOffset();
-            if ((messageBodyLength % 4) ||
-                messageBodyLength > (totalLength - offset)) {
-                throw new Error('[MT] Invalid body length: ' + messageBodyLength);
-            }
-            const messageBody = deserializer.fetchRawBytes(messageBodyLength, true, 'message_data');
-            offset = deserializer.getOffset();
-            const paddingLength = totalLength - offset;
-            if (paddingLength < 12 || paddingLength > 1024) {
-                throw new Error('[MT] Invalid padding length: ' + paddingLength);
-            }
-            const response = this.parseResponseMessageBody(messageBody);
-            // this.log('parse response time', performance.now() - perf);
-            return {
-                response,
-                messageId,
-                sessionId,
-                seqNo
-            };
-        });
+    async parseResponse(responseBuffer) {
+        // const perf = performance.now();
+        /* if(this.debug) {
+          this.log.debug('Start parsing response', responseBuffer);
+        } */
+        this.lastResponseTime = Date.now();
+        let deserializer = new TLDeserialization(responseBuffer);
+        const authKeyId = deserializer.fetchIntBytes(64, true, 'auth_key_id');
+        if (!bytesCmp(authKeyId, this.authKey.id)) {
+            const hex = bytesToHex(authKeyId.slice().reverse());
+            const possibleNumber = 0xffffffff - parseInt(hex, 16);
+            throw new Error('[MT] Invalid auth_key_id error: ' + possibleNumber + ' ' + hex);
+            // throw new Error('[MT] Invalid server auth_key_id: ' + bytesToHex(authKeyId));
+        }
+        const msgKey = deserializer.fetchIntBytes(128, true, 'msg_key');
+        const encryptedData = deserializer.fetchRawBytes(responseBuffer.byteLength - deserializer.getOffset(), true, 'encrypted_data');
+        const dataWithPadding = await this.getDecryptedMessage(msgKey, encryptedData);
+        // this.log('after decrypt')
+        const calcMsgKey = await MessageKeyUtils.getMsgKey(this.authKey.key, dataWithPadding, true);
+        if (!bytesCmpConstTime(msgKey, calcMsgKey)) {
+            this.log.warn('[MT] msg_keys', msgKey, calcMsgKey);
+            this.updateSession(); // fix 28.01.2020
+            throw new Error('[MT] server msgKey mismatch, updating session');
+        }
+        // this.log('after msgKey check')
+        deserializer = new TLDeserialization(dataWithPadding, { mtproto: true });
+        /* const salt =  */ deserializer.fetchIntBytes(64, true, 'salt'); // need
+        const sessionId = deserializer.fetchIntBytes(64, true, 'session_id');
+        const messageId = deserializer.fetchLong('message_id');
+        if (!bytesCmp(sessionId, this.sessionId) &&
+            (!this.prevSessionId || !bytesCmp(sessionId, this.prevSessionId))) {
+            this.log.warn('sessions', sessionId, this.sessionId, this.prevSessionId, dataWithPadding);
+            // this.updateSession();
+            // this.sessionID = sessionID;
+            throw new Error('[MT] Invalid server session_id: ' + bytesToHex(sessionId));
+        }
+        const seqNo = deserializer.fetchInt('seq_no');
+        const totalLength = dataWithPadding.byteLength;
+        const messageBodyLength = deserializer.fetchInt('message_data[length]');
+        let offset = deserializer.getOffset();
+        if ((messageBodyLength % 4) ||
+            messageBodyLength > (totalLength - offset)) {
+            throw new Error('[MT] Invalid body length: ' + messageBodyLength);
+        }
+        const messageBody = deserializer.fetchRawBytes(messageBodyLength, true, 'message_data');
+        offset = deserializer.getOffset();
+        const paddingLength = totalLength - offset;
+        if (paddingLength < 12 || paddingLength > 1024) {
+            throw new Error('[MT] Invalid padding length: ' + paddingLength);
+        }
+        const response = this.parseResponseMessageBody(messageBody);
+        // this.log('parse response time', performance.now() - perf);
+        return {
+            response,
+            messageId,
+            sessionId,
+            seqNo
+        };
     }
     parseResponseMessageBody(messageBody) {
         const deserializer = new TLDeserialization(messageBody, {

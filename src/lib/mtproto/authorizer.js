@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import transportController from '@lib/mtproto/transports/controller';
 import { TLSerialization, TLDeserialization } from '@lib/mtproto/tl_utils';
 import rsaKeysManager from '@lib/mtproto/rsaKeysManager';
@@ -107,211 +98,205 @@ export class Authorizer {
             throw error;
         });
     }
-    sendReqPQ(auth) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            const request = new TLSerialization({ mtproto: true });
-            request.storeMethod('req_pq_multi', { nonce: auth.nonce });
-            if (DEBUG) {
-                this.log('Send req_pq', bytesToHex(auth.nonce));
-            }
-            let deserializer;
-            try {
-                const promise = this.sendPlainRequest(auth.transport, request.getBytes(true));
-                rsaKeysManager.prepare();
-                deserializer = yield promise;
-            }
-            catch (error) {
-                this.log.error('req_pq error', error.message);
-                throw error;
-            }
-            const response = deserializer.fetchObject('ResPQ');
-            if (response._ !== 'resPQ') {
-                throw new Error('[MT] resPQ response invalid: ' + response._);
-            }
-            if (!bytesCmp(auth.nonce, response.nonce)) {
-                this.log.error(auth.nonce, response.nonce);
-                throw new Error('[MT] resPQ nonce mismatch');
-            }
-            auth.serverNonce = response.server_nonce; // need
-            auth.pq = response.pq;
-            auth.fingerprints = response.server_public_key_fingerprints;
-            // pq is an unauthenticated TL `bytes` field of the plaintext resPQ, and fetchBytes
-            // caps nothing. It goes straight into unbounded Brent-Pollard factorization, so an
-            // oversized or degenerate value wedges the crypto worker — which also carries all
-            // transport obfuscation — for the lifetime of the shared worker. tdlib's
-            // handle_res_pq applies the same 8-byte limit.
-            if (!((_a = auth.pq) === null || _a === void 0 ? void 0 : _a.length) || auth.pq.length > 8) {
-                throw new Error('[MT] resPQ pq has invalid length: ' + ((_b = auth.pq) === null || _b === void 0 ? void 0 : _b.length));
-            }
-            // 0 and 1 have no factorization and spin the rho loop forever
-            if (auth.pq.every((byte, i) => i === auth.pq.length - 1 ? byte <= 1 : byte === 0)) {
-                throw new Error('[MT] resPQ pq is degenerate');
-            }
-            if (DEBUG) {
-                this.log('Got ResPQ', bytesToHex(auth.serverNonce), bytesToHex(auth.pq), auth.fingerprints);
-            }
-            const publicKey = yield rsaKeysManager.select(auth.fingerprints);
-            if (!publicKey) {
-                throw new Error('[MT] No public key found');
-            }
-            auth.publicKey = publicKey;
-            if (DEBUG) {
-                this.log('PQ factorization start', auth.pq);
-            }
-            // let pAndQ: Awaited<ReturnType<typeof CryptoWorker['factorize']>>;
-            try {
-                var pAndQ = yield CryptoWorker.invokeCrypto('factorize', auth.pq);
-            }
-            catch (error) {
-                this.log.error('worker error factorize', error);
-                throw error;
-            }
-            auth.p = pAndQ[0];
-            auth.q = pAndQ[1];
-            if (DEBUG) {
-                this.log('PQ factorization done', pAndQ);
-            }
-            return this.sendReqDhParams(auth);
-        });
+    async sendReqPQ(auth) {
+        var _a, _b;
+        const request = new TLSerialization({ mtproto: true });
+        request.storeMethod('req_pq_multi', { nonce: auth.nonce });
+        if (DEBUG) {
+            this.log('Send req_pq', bytesToHex(auth.nonce));
+        }
+        let deserializer;
+        try {
+            const promise = this.sendPlainRequest(auth.transport, request.getBytes(true));
+            rsaKeysManager.prepare();
+            deserializer = await promise;
+        }
+        catch (error) {
+            this.log.error('req_pq error', error.message);
+            throw error;
+        }
+        const response = deserializer.fetchObject('ResPQ');
+        if (response._ !== 'resPQ') {
+            throw new Error('[MT] resPQ response invalid: ' + response._);
+        }
+        if (!bytesCmp(auth.nonce, response.nonce)) {
+            this.log.error(auth.nonce, response.nonce);
+            throw new Error('[MT] resPQ nonce mismatch');
+        }
+        auth.serverNonce = response.server_nonce; // need
+        auth.pq = response.pq;
+        auth.fingerprints = response.server_public_key_fingerprints;
+        // pq is an unauthenticated TL `bytes` field of the plaintext resPQ, and fetchBytes
+        // caps nothing. It goes straight into unbounded Brent-Pollard factorization, so an
+        // oversized or degenerate value wedges the crypto worker — which also carries all
+        // transport obfuscation — for the lifetime of the shared worker. tdlib's
+        // handle_res_pq applies the same 8-byte limit.
+        if (!((_a = auth.pq) === null || _a === void 0 ? void 0 : _a.length) || auth.pq.length > 8) {
+            throw new Error('[MT] resPQ pq has invalid length: ' + ((_b = auth.pq) === null || _b === void 0 ? void 0 : _b.length));
+        }
+        // 0 and 1 have no factorization and spin the rho loop forever
+        if (auth.pq.every((byte, i) => i === auth.pq.length - 1 ? byte <= 1 : byte === 0)) {
+            throw new Error('[MT] resPQ pq is degenerate');
+        }
+        if (DEBUG) {
+            this.log('Got ResPQ', bytesToHex(auth.serverNonce), bytesToHex(auth.pq), auth.fingerprints);
+        }
+        const publicKey = await rsaKeysManager.select(auth.fingerprints);
+        if (!publicKey) {
+            throw new Error('[MT] No public key found');
+        }
+        auth.publicKey = publicKey;
+        if (DEBUG) {
+            this.log('PQ factorization start', auth.pq);
+        }
+        // let pAndQ: Awaited<ReturnType<typeof CryptoWorker['factorize']>>;
+        try {
+            var pAndQ = await CryptoWorker.invokeCrypto('factorize', auth.pq);
+        }
+        catch (error) {
+            this.log.error('worker error factorize', error);
+            throw error;
+        }
+        auth.p = pAndQ[0];
+        auth.q = pAndQ[1];
+        if (DEBUG) {
+            this.log('PQ factorization done', pAndQ);
+        }
+        return this.sendReqDhParams(auth);
     }
-    sendReqDhParams(auth) {
-        return __awaiter(this, void 0, void 0, function* () {
-            auth.newNonce = randomBytes(32);
-            const p_q_inner_data_dc = {
-                _: 'p_q_inner_data_dc',
-                pq: auth.pq,
-                p: auth.p,
-                q: auth.q,
-                nonce: auth.nonce,
-                server_nonce: auth.serverNonce,
-                new_nonce: auth.newNonce,
-                dc: (auth.dcId + (Modes.test ? 10000 : 0)) * (auth.media ? -1 : 1)
-            };
-            const maxBytesLength = 144 + (auth.temp ? 4 : 0);
-            if (auth.temp) {
-                p_q_inner_data_dc._ = 'p_q_inner_data_temp_dc';
-                p_q_inner_data_dc.expires_in = auth.expiresIn = TEMP_EXPIRATION_TIME;
-                auth.expiresAt = tsNow(true) + auth.expiresIn;
-            }
-            const pQInnerDataSerialization = new TLSerialization({ mtproto: true });
-            pQInnerDataSerialization.storeObject(p_q_inner_data_dc, 'P_Q_inner_data', 'DECRYPTED_DATA');
-            const data = pQInnerDataSerialization.getBytes(true);
-            if (data.length > maxBytesLength) {
-                throw 'DH_params: data is more than 144 bytes!';
-            }
-            const dataWithPadding = addPadding(data, 192, false, true, false);
-            const dataPadReversed = dataWithPadding.slice().reverse();
-            const getKeyAesEncrypted = () => __awaiter(this, void 0, void 0, function* () {
-                for (;;) {
-                    const tempKey = randomBytes(32);
-                    const dataWithHash = dataPadReversed.concat(yield CryptoWorker.invokeCrypto('sha256', tempKey.concat(dataWithPadding)));
-                    if (dataWithHash.length !== 224) {
-                        throw 'DH_params: dataWithHash !== 224 bytes!';
-                    }
-                    const aesEncrypted = yield CryptoWorker.invokeCrypto('aes-encrypt', dataWithHash, tempKey, new Uint8Array([0]));
-                    const tempKeyXor = bytesXor(tempKey, yield CryptoWorker.invokeCrypto('sha256', aesEncrypted));
-                    const keyAesEncrypted = tempKeyXor.concat(aesEncrypted);
-                    const keyAesEncryptedBigInt = bigIntFromBytes(keyAesEncrypted);
-                    const publicKeyModulusBigInt = bigInt(auth.publicKey.modulus, 16);
-                    if (keyAesEncryptedBigInt.compare(publicKeyModulusBigInt) === -1) {
-                        return keyAesEncrypted;
-                    }
+    async sendReqDhParams(auth) {
+        auth.newNonce = randomBytes(32);
+        const p_q_inner_data_dc = {
+            _: 'p_q_inner_data_dc',
+            pq: auth.pq,
+            p: auth.p,
+            q: auth.q,
+            nonce: auth.nonce,
+            server_nonce: auth.serverNonce,
+            new_nonce: auth.newNonce,
+            dc: (auth.dcId + (Modes.test ? 10000 : 0)) * (auth.media ? -1 : 1)
+        };
+        const maxBytesLength = 144 + (auth.temp ? 4 : 0);
+        if (auth.temp) {
+            p_q_inner_data_dc._ = 'p_q_inner_data_temp_dc';
+            p_q_inner_data_dc.expires_in = auth.expiresIn = TEMP_EXPIRATION_TIME;
+            auth.expiresAt = tsNow(true) + auth.expiresIn;
+        }
+        const pQInnerDataSerialization = new TLSerialization({ mtproto: true });
+        pQInnerDataSerialization.storeObject(p_q_inner_data_dc, 'P_Q_inner_data', 'DECRYPTED_DATA');
+        const data = pQInnerDataSerialization.getBytes(true);
+        if (data.length > maxBytesLength) {
+            throw 'DH_params: data is more than 144 bytes!';
+        }
+        const dataWithPadding = addPadding(data, 192, false, true, false);
+        const dataPadReversed = dataWithPadding.slice().reverse();
+        const getKeyAesEncrypted = async () => {
+            for (;;) {
+                const tempKey = randomBytes(32);
+                const dataWithHash = dataPadReversed.concat(await CryptoWorker.invokeCrypto('sha256', tempKey.concat(dataWithPadding)));
+                if (dataWithHash.length !== 224) {
+                    throw 'DH_params: dataWithHash !== 224 bytes!';
                 }
-            });
-            const keyAesEncrypted = yield getKeyAesEncrypted();
-            const encryptedData = addPadding(yield CryptoWorker.invokeCrypto('rsa-encrypt', keyAesEncrypted, auth.publicKey), 256, true, true, true);
-            const req_DH_params = {
-                nonce: auth.nonce,
-                server_nonce: auth.serverNonce,
-                p: auth.p,
-                q: auth.q,
-                public_key_fingerprint: auth.publicKey.fingerprint,
-                encrypted_data: encryptedData
-            };
-            const request = new TLSerialization({ mtproto: true });
-            request.storeMethod('req_DH_params', req_DH_params);
-            const requestBytes = request.getBytes(true);
-            if (DEBUG) {
-                this.log('Send req_DH_params', req_DH_params /* , requestBytes.hex */);
-            }
-            let deserializer;
-            try {
-                deserializer = yield this.sendPlainRequest(auth.transport, requestBytes);
-            }
-            catch (error) {
-                this.log.error('Send req_DH_params FAIL!', error);
-                throw error;
-            }
-            const response = deserializer.fetchObject('Server_DH_Params', 'RESPONSE');
-            if (DEBUG) {
-                this.log('Sent req_DH_params, response:', response);
-            }
-            if (response._ !== 'server_DH_params_fail' && response._ !== 'server_DH_params_ok') {
-                throw new Error('[MT] Server_DH_Params response invalid: ' + response._);
-            }
-            if (!bytesCmp(auth.nonce, response.nonce)) {
-                throw new Error('[MT] Server_DH_Params nonce mismatch');
-            }
-            if (!bytesCmp(auth.serverNonce, response.server_nonce)) {
-                throw new Error('[MT] Server_DH_Params server_nonce mismatch');
-            }
-            if (response._ === 'server_DH_params_fail') {
-                const newNonceHash = (yield CryptoWorker.invokeCrypto('sha1', auth.newNonce)).slice(-16);
-                if (!bytesCmp(newNonceHash, response.new_nonce_hash)) {
-                    throw new Error('[MT] server_DH_params_fail new_nonce_hash mismatch');
+                const aesEncrypted = await CryptoWorker.invokeCrypto('aes-encrypt', dataWithHash, tempKey, new Uint8Array([0]));
+                const tempKeyXor = bytesXor(tempKey, await CryptoWorker.invokeCrypto('sha256', aesEncrypted));
+                const keyAesEncrypted = tempKeyXor.concat(aesEncrypted);
+                const keyAesEncryptedBigInt = bigIntFromBytes(keyAesEncrypted);
+                const publicKeyModulusBigInt = bigInt(auth.publicKey.modulus, 16);
+                if (keyAesEncryptedBigInt.compare(publicKeyModulusBigInt) === -1) {
+                    return keyAesEncrypted;
                 }
-                throw new Error('[MT] server_DH_params_fail');
             }
-            // fill auth object
-            try {
-                yield this.decryptServerDhDataAnswer(auth, response.encrypted_answer);
+        };
+        const keyAesEncrypted = await getKeyAesEncrypted();
+        const encryptedData = addPadding(await CryptoWorker.invokeCrypto('rsa-encrypt', keyAesEncrypted, auth.publicKey), 256, true, true, true);
+        const req_DH_params = {
+            nonce: auth.nonce,
+            server_nonce: auth.serverNonce,
+            p: auth.p,
+            q: auth.q,
+            public_key_fingerprint: auth.publicKey.fingerprint,
+            encrypted_data: encryptedData
+        };
+        const request = new TLSerialization({ mtproto: true });
+        request.storeMethod('req_DH_params', req_DH_params);
+        const requestBytes = request.getBytes(true);
+        if (DEBUG) {
+            this.log('Send req_DH_params', req_DH_params /* , requestBytes.hex */);
+        }
+        let deserializer;
+        try {
+            deserializer = await this.sendPlainRequest(auth.transport, requestBytes);
+        }
+        catch (error) {
+            this.log.error('Send req_DH_params FAIL!', error);
+            throw error;
+        }
+        const response = deserializer.fetchObject('Server_DH_Params', 'RESPONSE');
+        if (DEBUG) {
+            this.log('Sent req_DH_params, response:', response);
+        }
+        if (response._ !== 'server_DH_params_fail' && response._ !== 'server_DH_params_ok') {
+            throw new Error('[MT] Server_DH_Params response invalid: ' + response._);
+        }
+        if (!bytesCmp(auth.nonce, response.nonce)) {
+            throw new Error('[MT] Server_DH_Params nonce mismatch');
+        }
+        if (!bytesCmp(auth.serverNonce, response.server_nonce)) {
+            throw new Error('[MT] Server_DH_Params server_nonce mismatch');
+        }
+        if (response._ === 'server_DH_params_fail') {
+            const newNonceHash = (await CryptoWorker.invokeCrypto('sha1', auth.newNonce)).slice(-16);
+            if (!bytesCmp(newNonceHash, response.new_nonce_hash)) {
+                throw new Error('[MT] server_DH_params_fail new_nonce_hash mismatch');
             }
-            catch (e) {
-                this.log.error('mtpDecryptServerDhDataAnswer FAILED!', e);
-                throw e;
-            }
-            // console.log(dT(), 'mtpSendReqDhParams: executing mtpSendSetClientDhParams...');
-            return this.sendSetClientDhParams(auth);
-        });
+            throw new Error('[MT] server_DH_params_fail');
+        }
+        // fill auth object
+        try {
+            await this.decryptServerDhDataAnswer(auth, response.encrypted_answer);
+        }
+        catch (e) {
+            this.log.error('mtpDecryptServerDhDataAnswer FAILED!', e);
+            throw e;
+        }
+        // console.log(dT(), 'mtpSendReqDhParams: executing mtpSendSetClientDhParams...');
+        return this.sendSetClientDhParams(auth);
     }
-    decryptServerDhDataAnswer(auth, encryptedAnswer) {
-        return __awaiter(this, void 0, void 0, function* () {
-            auth.localTime = Date.now();
-            // ! can't concat Array with Uint8Array!
-            auth.tmpAesKey = (yield CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat(auth.serverNonce)))
-                .concat((yield CryptoWorker.invokeCrypto('sha1', auth.serverNonce.concat(auth.newNonce))).slice(0, 12));
-            auth.tmpAesIv = (yield CryptoWorker.invokeCrypto('sha1', auth.serverNonce.concat(auth.newNonce))).slice(12)
-                .concat(yield CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat(auth.newNonce)), auth.newNonce.slice(0, 4));
-            const answerWithHash = new Uint8Array(yield CryptoWorker.invokeCrypto('aes-decrypt', encryptedAnswer, auth.tmpAesKey, auth.tmpAesIv));
-            const hash = answerWithHash.slice(0, 20);
-            const answerWithPadding = answerWithHash.slice(20);
-            const deserializer = new TLDeserialization(answerWithPadding, { mtproto: true });
-            const response = deserializer.fetchObject('Server_DH_inner_data');
-            if (response._ !== 'server_DH_inner_data') {
-                throw new Error('[MT] server_DH_inner_data response invalid: ' + response);
-            }
-            if (!bytesCmp(auth.nonce, response.nonce)) {
-                throw new Error('[MT] server_DH_inner_data nonce mismatch');
-            }
-            if (!bytesCmp(auth.serverNonce, response.server_nonce)) {
-                throw new Error('[MT] server_DH_inner_data serverNonce mismatch');
-            }
-            if (DEBUG) {
-                this.log('Done decrypting answer');
-            }
-            auth.g = response.g;
-            auth.dhPrime = response.dh_prime;
-            auth.gA = response.g_a;
-            auth.serverTime = response.server_time;
-            auth.retry = 0;
-            this.verifyDhParams(auth.g, auth.dhPrime, auth.gA);
-            const offset = deserializer.getOffset();
-            if (!bytesCmp(hash, yield CryptoWorker.invokeCrypto('sha1', answerWithPadding.slice(0, offset)))) {
-                throw new Error('[MT] server_DH_inner_data SHA1 mismatch');
-            }
-            this.timeManager.applyServerTime(auth.serverTime, auth.localTime);
-        });
+    async decryptServerDhDataAnswer(auth, encryptedAnswer) {
+        auth.localTime = Date.now();
+        // ! can't concat Array with Uint8Array!
+        auth.tmpAesKey = (await CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat(auth.serverNonce)))
+            .concat((await CryptoWorker.invokeCrypto('sha1', auth.serverNonce.concat(auth.newNonce))).slice(0, 12));
+        auth.tmpAesIv = (await CryptoWorker.invokeCrypto('sha1', auth.serverNonce.concat(auth.newNonce))).slice(12)
+            .concat(await CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat(auth.newNonce)), auth.newNonce.slice(0, 4));
+        const answerWithHash = new Uint8Array(await CryptoWorker.invokeCrypto('aes-decrypt', encryptedAnswer, auth.tmpAesKey, auth.tmpAesIv));
+        const hash = answerWithHash.slice(0, 20);
+        const answerWithPadding = answerWithHash.slice(20);
+        const deserializer = new TLDeserialization(answerWithPadding, { mtproto: true });
+        const response = deserializer.fetchObject('Server_DH_inner_data');
+        if (response._ !== 'server_DH_inner_data') {
+            throw new Error('[MT] server_DH_inner_data response invalid: ' + response);
+        }
+        if (!bytesCmp(auth.nonce, response.nonce)) {
+            throw new Error('[MT] server_DH_inner_data nonce mismatch');
+        }
+        if (!bytesCmp(auth.serverNonce, response.server_nonce)) {
+            throw new Error('[MT] server_DH_inner_data serverNonce mismatch');
+        }
+        if (DEBUG) {
+            this.log('Done decrypting answer');
+        }
+        auth.g = response.g;
+        auth.dhPrime = response.dh_prime;
+        auth.gA = response.g_a;
+        auth.serverTime = response.server_time;
+        auth.retry = 0;
+        this.verifyDhParams(auth.g, auth.dhPrime, auth.gA);
+        const offset = deserializer.getOffset();
+        if (!bytesCmp(hash, await CryptoWorker.invokeCrypto('sha1', answerWithPadding.slice(0, offset)))) {
+            throw new Error('[MT] server_DH_inner_data SHA1 mismatch');
+        }
+        this.timeManager.applyServerTime(auth.serverTime, auth.localTime);
     }
     verifyDhParams(g, dhPrime, gA) {
         if (DEBUG) {
@@ -348,126 +333,120 @@ export class Authorizer {
         }
         return true;
     }
-    sendSetClientDhParams(auth) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const gBytes = bytesFromHex(auth.g.toString(16));
-            auth.b = randomBytes(256);
-            // let gB: Awaited<ReturnType<typeof CryptoWorker['modPow']>>;
-            try {
-                var gB = yield CryptoWorker.invokeCrypto('mod-pow', gBytes, auth.b, auth.dhPrime);
-            }
-            catch (error) {
-                throw error;
-            }
-            const data = new TLSerialization({ mtproto: true });
-            data.storeObject({
-                _: 'client_DH_inner_data',
-                nonce: auth.nonce,
-                server_nonce: auth.serverNonce,
-                retry_id: [0, auth.retry++],
-                g_b: gB
-            }, 'Client_DH_Inner_Data');
-            const dataWithHash = (yield CryptoWorker.invokeCrypto('sha1', data.getBuffer())).concat(data.getBytes(true));
-            const encryptedData = yield CryptoWorker.invokeCrypto('aes-encrypt', dataWithHash, auth.tmpAesKey, auth.tmpAesIv);
-            const request = new TLSerialization({ mtproto: true });
-            request.storeMethod('set_client_DH_params', {
-                nonce: auth.nonce,
-                server_nonce: auth.serverNonce,
-                encrypted_data: encryptedData
-            });
-            if (DEBUG) {
-                this.log('Send set_client_DH_params');
-            }
-            let deserializer;
-            try {
-                deserializer = yield this.sendPlainRequest(auth.transport, request.getBytes(true));
-            }
-            catch (err) {
-                throw err;
-            }
-            const response = deserializer.fetchObject('Set_client_DH_params_answer');
-            if (response._ !== 'dh_gen_ok' && response._ !== 'dh_gen_retry' && response._ !== 'dh_gen_fail') {
-                throw new Error('[MT] Set_client_DH_params_answer response invalid: ' + response._);
-            }
-            if (!bytesCmp(auth.nonce, response.nonce)) {
-                throw new Error('[MT] Set_client_DH_params_answer nonce mismatch');
-            }
-            if (!bytesCmp(auth.serverNonce, response.server_nonce)) {
-                throw new Error('[MT] Set_client_DH_params_answer server_nonce mismatch');
-            }
-            // let authKey: Uint8Array;
-            try {
-                var authKey = yield CryptoWorker.invokeCrypto('mod-pow', auth.gA, auth.b, auth.dhPrime);
-            }
-            catch (err) {
-                throw authKey;
-            }
-            const authKeyHash = yield CryptoWorker.invokeCrypto('sha1', authKey), authKeyAux = authKeyHash.slice(0, 8), authKeyId = authKeyHash.slice(-8);
-            if (DEBUG) {
-                this.log('Got Set_client_DH_params_answer', response._, authKey);
-            }
-            switch (response._) {
-                case 'dh_gen_ok': {
-                    const newNonceHash1 = (yield CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat([1], authKeyAux))).slice(-16);
-                    if (!bytesCmp(newNonceHash1, response.new_nonce_hash1)) {
-                        this.log.error('Set_client_DH_params_answer new_nonce_hash1 mismatch', newNonceHash1, response);
-                        throw new Error('new_nonce_hash1 mismatch');
-                    }
-                    const serverSalt = bytesXor(auth.newNonce.slice(0, 8), auth.serverNonce.slice(0, 8));
-                    if (DEBUG) {
-                        this.log('Auth successfull!', authKeyId, authKey, serverSalt);
-                    }
-                    auth.authKey = new MTAuthKey(authKey, authKeyId, auth.expiresAt);
-                    auth.serverSalt = serverSalt;
-                    return auth;
-                }
-                case 'dh_gen_retry': {
-                    const newNonceHash2 = (yield CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat([2], authKeyAux))).slice(-16);
-                    if (!bytesCmp(newNonceHash2, response.new_nonce_hash2)) {
-                        throw new Error('[MT] Set_client_DH_params_answer new_nonce_hash2 mismatch');
-                    }
-                    return this.sendSetClientDhParams(auth);
-                }
-                case 'dh_gen_fail': {
-                    const newNonceHash3 = (yield CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat([3], authKeyAux))).slice(-16);
-                    if (!bytesCmp(newNonceHash3, response.new_nonce_hash3)) {
-                        throw new Error('[MT] Set_client_DH_params_answer new_nonce_hash3 mismatch');
-                    }
-                    throw new Error('[MT] Set_client_DH_params_answer fail');
-                }
-            }
-        });
-    }
-    __auth(dcId, temp) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (Modes.noPfs && temp) {
-                return;
-            }
-            const auth = {
-                dcId,
-                nonce: randomBytes(16),
-                temp,
-                transport: this.dcConfigurator.chooseServer(dcId, 'client', this.transportType, !temp),
-                media: false
-            };
-            return this.sendReqPQ(auth);
-        });
-    }
-    _auth(dcId, temp) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.getTransportType();
-            let error;
-            let retries = 0;
-            while (++retries <= 3) {
-                try {
-                    return yield this.__auth(dcId, temp);
-                }
-                catch (err) {
-                    error = err;
-                }
-            }
+    async sendSetClientDhParams(auth) {
+        const gBytes = bytesFromHex(auth.g.toString(16));
+        auth.b = randomBytes(256);
+        // let gB: Awaited<ReturnType<typeof CryptoWorker['modPow']>>;
+        try {
+            var gB = await CryptoWorker.invokeCrypto('mod-pow', gBytes, auth.b, auth.dhPrime);
+        }
+        catch (error) {
             throw error;
+        }
+        const data = new TLSerialization({ mtproto: true });
+        data.storeObject({
+            _: 'client_DH_inner_data',
+            nonce: auth.nonce,
+            server_nonce: auth.serverNonce,
+            retry_id: [0, auth.retry++],
+            g_b: gB
+        }, 'Client_DH_Inner_Data');
+        const dataWithHash = (await CryptoWorker.invokeCrypto('sha1', data.getBuffer())).concat(data.getBytes(true));
+        const encryptedData = await CryptoWorker.invokeCrypto('aes-encrypt', dataWithHash, auth.tmpAesKey, auth.tmpAesIv);
+        const request = new TLSerialization({ mtproto: true });
+        request.storeMethod('set_client_DH_params', {
+            nonce: auth.nonce,
+            server_nonce: auth.serverNonce,
+            encrypted_data: encryptedData
         });
+        if (DEBUG) {
+            this.log('Send set_client_DH_params');
+        }
+        let deserializer;
+        try {
+            deserializer = await this.sendPlainRequest(auth.transport, request.getBytes(true));
+        }
+        catch (err) {
+            throw err;
+        }
+        const response = deserializer.fetchObject('Set_client_DH_params_answer');
+        if (response._ !== 'dh_gen_ok' && response._ !== 'dh_gen_retry' && response._ !== 'dh_gen_fail') {
+            throw new Error('[MT] Set_client_DH_params_answer response invalid: ' + response._);
+        }
+        if (!bytesCmp(auth.nonce, response.nonce)) {
+            throw new Error('[MT] Set_client_DH_params_answer nonce mismatch');
+        }
+        if (!bytesCmp(auth.serverNonce, response.server_nonce)) {
+            throw new Error('[MT] Set_client_DH_params_answer server_nonce mismatch');
+        }
+        // let authKey: Uint8Array;
+        try {
+            var authKey = await CryptoWorker.invokeCrypto('mod-pow', auth.gA, auth.b, auth.dhPrime);
+        }
+        catch (err) {
+            throw authKey;
+        }
+        const authKeyHash = await CryptoWorker.invokeCrypto('sha1', authKey), authKeyAux = authKeyHash.slice(0, 8), authKeyId = authKeyHash.slice(-8);
+        if (DEBUG) {
+            this.log('Got Set_client_DH_params_answer', response._, authKey);
+        }
+        switch (response._) {
+            case 'dh_gen_ok': {
+                const newNonceHash1 = (await CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat([1], authKeyAux))).slice(-16);
+                if (!bytesCmp(newNonceHash1, response.new_nonce_hash1)) {
+                    this.log.error('Set_client_DH_params_answer new_nonce_hash1 mismatch', newNonceHash1, response);
+                    throw new Error('new_nonce_hash1 mismatch');
+                }
+                const serverSalt = bytesXor(auth.newNonce.slice(0, 8), auth.serverNonce.slice(0, 8));
+                if (DEBUG) {
+                    this.log('Auth successfull!', authKeyId, authKey, serverSalt);
+                }
+                auth.authKey = new MTAuthKey(authKey, authKeyId, auth.expiresAt);
+                auth.serverSalt = serverSalt;
+                return auth;
+            }
+            case 'dh_gen_retry': {
+                const newNonceHash2 = (await CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat([2], authKeyAux))).slice(-16);
+                if (!bytesCmp(newNonceHash2, response.new_nonce_hash2)) {
+                    throw new Error('[MT] Set_client_DH_params_answer new_nonce_hash2 mismatch');
+                }
+                return this.sendSetClientDhParams(auth);
+            }
+            case 'dh_gen_fail': {
+                const newNonceHash3 = (await CryptoWorker.invokeCrypto('sha1', auth.newNonce.concat([3], authKeyAux))).slice(-16);
+                if (!bytesCmp(newNonceHash3, response.new_nonce_hash3)) {
+                    throw new Error('[MT] Set_client_DH_params_answer new_nonce_hash3 mismatch');
+                }
+                throw new Error('[MT] Set_client_DH_params_answer fail');
+            }
+        }
+    }
+    async __auth(dcId, temp) {
+        if (Modes.noPfs && temp) {
+            return;
+        }
+        const auth = {
+            dcId,
+            nonce: randomBytes(16),
+            temp,
+            transport: this.dcConfigurator.chooseServer(dcId, 'client', this.transportType, !temp),
+            media: false
+        };
+        return this.sendReqPQ(auth);
+    }
+    async _auth(dcId, temp) {
+        await this.getTransportType();
+        let error;
+        let retries = 0;
+        while (++retries <= 3) {
+            try {
+                return await this.__auth(dcId, temp);
+            }
+            catch (err) {
+                error = err;
+            }
+        }
+        throw error;
     }
     auth(dcId, temp) {
         var _a;
