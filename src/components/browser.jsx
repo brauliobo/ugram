@@ -40,7 +40,7 @@ import {resolveElements, resolveFirst} from '@solid-primitives/refs';
 import Section from '@components/section';
 import InputSearch from '@components/inputSearch';
 import rootScope from '@lib/rootScope';
-import {SimilarPeer} from '@components/chat/similarChannels';
+import {SimilarPeer} from '@components/chat/similarChannelsNative';
 import SearchIndex from '@lib/searchIndex';
 import {useUser} from '@helpers/solid/peers';
 import TelegramWebView from '@components/telegramWebView';
