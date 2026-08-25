@@ -46,13 +46,18 @@ test('migrated stories tab exposes profile actions without Telegram credentials'
     await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E)).toBeUndefined();
     expect(runtimeErrors).toEqual([]);
 });
-test('migrated archive tab switches filters and cleans up its story bridge', async ({ page, runtimeErrors }) => {
+test('migrated archive tab switches filters and exposes accessible archive actions', async ({ page, runtimeErrors }) => {
     await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
     await mount(page, 'mountArchivedE2E');
     await expect(page.getByTestId('archived-tab')).toHaveAttribute('data-ready', 'true');
-    await expect(page.getByTestId('archived-stories-list')).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.activeFilter)).toBe(1);
     await page.getByTestId('archived-menu').click();
+    await expect(page.getByTestId('archived-menu')).toHaveAttribute('aria-expanded', 'true');
+    await page.getByTestId('archived-mark-read').click();
+    await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.markedRead)).toBe(1);
+    await page.getByTestId('archived-menu').click();
+    await page.getByTestId('archived-open-settings').click();
+    await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.settingsOpened)).toBe(1);
     await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.destroy());
     await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E)).toBeUndefined();
     expect(runtimeErrors).toEqual([]);

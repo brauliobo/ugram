@@ -21,7 +21,7 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 import { deleteFolder as deleteEditFolder, getEditFolderInitArgs } from '@components/sidebarLeft/tabs/editFolderShared';
 import { createPasscodeActionsBridge } from '@components/vueTabs/passcodeActionsBridge';
 import { setQuizHint } from '@components/quizHint';
-import { createArchivedLegacyBridge } from '@components/vueTabs/archivedBridge';
+import { createArchivedAdapter } from '@components/vueTabs/archivedAdapter';
 import { createMyStoriesLegacyBridge } from '@components/vueTabs/myStoriesBridge';
 import { mountLegacyAnimation } from '@components/vueTabs/legacyAnimation';
 import { AppGroupPermissionsVueTab } from '@components/vueTabs/groupPermissionsRegistration';
@@ -1827,7 +1827,9 @@ export const AppArchivedTab = scaffoldVueTab({
         return {
             tab: createArchivedTabBridge(this),
             payload: payload || {},
-            bridge: createArchivedLegacyBridge()
+            adapter: createArchivedAdapter({
+                openSettings: () => this.slider.createTab(AppArchiveSettingsTab).open()
+            })
         };
     }
 });

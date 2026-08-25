@@ -304,10 +304,12 @@ export function mountArchivedE2E() {
         storyDestroyed: 0,
         clearCount: 0,
         archiveDestroyed: 0,
+        markedRead: 0,
+        settingsOpened: 0,
         destroy: () => finish(host, state)
     };
     states.set(host, state);
-    const bridge = {
+    const adapter = {
         getCurrentFilterId: () => FOLDER_ID_ALL,
         createDialogList: () => __awaiter(this, void 0, void 0, function* () {
             return ({
@@ -318,6 +320,10 @@ export function mountArchivedE2E() {
                 clear: () => {
                     state.clearCount++;
                 },
+                subscribe: (listener) => {
+                    listener(2);
+                    return () => { };
+                },
                 destroy: () => {
                     state.archiveDestroyed++;
                 }
@@ -326,25 +332,8 @@ export function mountArchivedE2E() {
         setActiveFilter: (filterId) => __awaiter(this, void 0, void 0, function* () {
             state.activeFilter = filterId;
         }),
-        mountStoriesList: (_a) => __awaiter(this, [_a], void 0, function* ({ container }) {
-            const button = document.createElement('div');
-            button.dataset.testid = 'archived-stories-list';
-            button.textContent = 'Archived stories and chats';
-            container.append(button);
-            return {
-                element: container,
-                destroy: () => {
-                    state.storyDestroyed++;
-                    container.remove();
-                }
-            };
-        }),
-        createMenu: () => __awaiter(this, void 0, void 0, function* () {
-            const element = document.createElement('button');
-            element.dataset.testid = 'archived-menu';
-            element.textContent = 'Archive menu';
-            return { element };
-        })
+        markAllAsRead: () => state.markedRead++,
+        openSettings: () => state.settingsOpened++
     };
     const tab = baseTab(host);
     host.mount = mountVue({
@@ -353,7 +342,7 @@ export function mountArchivedE2E() {
         props: {
             tab,
             payload: { previousFilterId: FOLDER_ID_ALL },
-            bridge
+            adapter
         }
     });
     window.__foldersStoriesArchiveVueE2E = state;

@@ -13,6 +13,9 @@ export function createArchivedController(options) {
     let isReady = false;
     let isRestored = false;
     let dialogList;
+    let unsubscribe;
+    const listeners = new Set();
+    let itemCount = 0;
     const previousFilterId = (_a = options.previousFilterId) !== null && _a !== void 0 ? _a : options.bridge.getCurrentFilterId();
     const restore = () => __awaiter(this, void 0, void 0, function* () {
         if (isRestored)
@@ -24,19 +27,32 @@ export function createArchivedController(options) {
         filterId: options.filterId,
         previousFilterId,
         isReady,
-        isRestored
+        isRestored,
+        itemCount,
+        isEmpty: isReady && itemCount === 0
     });
+    const notify = () => listeners.forEach((listener) => listener(getSnapshot()));
     return {
         getSnapshot,
+        subscribe(listener) {
+            listeners.add(listener);
+            listener(getSnapshot());
+            return () => listeners.delete(listener);
+        },
         open() {
             return __awaiter(this, void 0, void 0, function* () {
                 dialogList = yield options.bridge.createDialogList(options.filterId);
+                unsubscribe = dialogList.subscribe === null || dialogList.subscribe === void 0 ? void 0 : dialogList.subscribe((count) => {
+                    itemCount = count;
+                    notify();
+                });
                 yield options.bridge.setActiveFilter(options.filterId);
                 if (disposed) {
                     dialogList.destroy();
                 }
                 isReady = true;
                 dialogList.clear();
+                notify();
                 return dialogList;
             });
         },
@@ -46,6 +62,8 @@ export function createArchivedController(options) {
                 if (disposed)
                     return;
                 disposed = true;
+                unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
+                listeners.clear();
                 yield restore();
                 dialogList === null || dialogList === void 0 ? void 0 : dialogList.destroy();
             });

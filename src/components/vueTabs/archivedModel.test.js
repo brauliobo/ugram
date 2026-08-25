@@ -20,6 +20,10 @@ describe('archivedModel', () => {
                 return ({
                     scrollable: { container: document.createElement('div'), attachBorderListeners: () => { } },
                     clear: () => cleared++,
+                    subscribe: (listener) => {
+                        listener(2);
+                        return () => { };
+                    },
                     destroy: () => destroyed++
                 });
             }),
@@ -35,6 +39,7 @@ describe('archivedModel', () => {
             bridge
         });
         yield controller.open();
+        expect(controller.getSnapshot()).toMatchObject({isReady: true, itemCount: 2, isEmpty: false});
         expect(active).toEqual([FOLDER_ID_ARCHIVE]);
         expect(cleared).toBe(1);
         yield controller.dispose();
