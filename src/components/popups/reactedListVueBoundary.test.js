@@ -27,15 +27,17 @@ describe('reacted list Vue boundary', () => {
   });
 
   it('preserves every transitive popup consumer and keeps raw MTProto out of the UI boundary', () => {
-    const sources = [
-      './reactedList.js',
-      './ReactedListPopup.vue',
+    const consumers = [
       '../chat/reactionContextMenu.js',
       '../chat/contextMenu.js',
-      '../stories/viewer.jsx'
-    ].map(read).join('\n');
-    expect(sources).toContain("import PopupReactedList from '@components/popups/reactedList'");
-    expect(sources).toContain("import {processDialogElementForReaction} from '@components/popups/reactedList'");
+      './reactedListE2eHarness.js'
+    ];
+    const sources = ['./reactedList.js', './ReactedListPopup.vue', ...consumers].map(read).join('\n');
+    for(const consumer of consumers)
+      expect(read(consumer), consumer).toContain("import PopupReactedList from '@components/popups/reactedList'");
+    expect(read('../chat/reactionContextMenu.js')).toContain('PopupElement.createPopup(PopupReactedList');
+    expect(read('../chat/contextMenu.js')).toContain('PopupElement.createPopup(PopupReactedList');
+    expect(read('./reactedListE2eHarness.js')).toContain('new PopupReactedList(');
     expect(sources).not.toMatch(/apiManager\.invokeApi/);
   });
 });
