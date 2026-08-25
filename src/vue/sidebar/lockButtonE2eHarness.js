@@ -1,7 +1,9 @@
-import { mountVue } from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import PasscodeLockScreen from '@components/passcodeLock/PasscodeLockScreen.vue';
 import LockButton from '@/vue/sidebar/LockButton.vue';
+import {setAppSettingsSilent} from '@stores/appSettings';
 export function mountLockButtonE2E() {
+    setAppSettingsSilent('stickers', {loop: true});
     const listeners = new Set();
     const log = [];
     let enabled = true;
@@ -24,9 +26,10 @@ export function mountLockButtonE2E() {
         overlay = document.createElement('div');
         overlay.className = 'passcode-lock-screen';
         document.body.append(overlay);
-        lockMount = mountVue({
+        lockMount = mountVueRegion({
             component: PasscodeLockScreen,
             target: overlay,
+            mode: VueRegionMode.PURE_VAPOR,
             props: {
                 actions: {
                     isMyPasscode: (value) => Promise.resolve(value === '2468'),
@@ -54,9 +57,10 @@ export function mountLockButtonE2E() {
             }
         });
     };
-    const mount = mountVue({
+    const mount = mountVueRegion({
         component: LockButton,
         target: button,
+        mode: VueRegionMode.PURE_VAPOR,
         props: {
             button,
             initialEnabled: true,

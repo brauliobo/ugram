@@ -7,7 +7,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { mountVue } from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import AutoDeleteMessagesTab from '@components/vueTabs/AutoDeleteMessagesTab.vue';
 function createHost(className) {
     const host = document.createElement('div');
@@ -73,9 +73,10 @@ export function mountAutoDeleteMessagesE2E() {
             onSavedPeriods.push(period);
         }
     };
-    mountHandle.value = mountVue({
+    mountHandle.value = mountVueRegion({
         component: AutoDeleteMessagesTab,
         target: host,
+        mode: VueRegionMode.PURE_VAPOR,
         props: { tab, payload, managers }
     });
     window.__autoDeleteMessagesVueE2E = state;

@@ -69,7 +69,7 @@ describe('route/runtime Vapor bridge', () => {
         expect(readSource('components/solidJsTabs/tabRegistry.js')).toContain('export const tabRegistry = {};');
     });
 
-    it('centralizes remaining sidebar and popup mounts behind the region bridge', () => {
+    it('keeps final sidebar and popup mounts on pure Vapor regions', () => {
         for(const path of [
             'components/vueTabs/autoDeleteMessagesCustomTimePopup.js',
             'components/sidebarLeft/lockButton.js',
@@ -78,7 +78,7 @@ describe('route/runtime Vapor bridge', () => {
             const source = readSource(path);
             expect(source, path).not.toMatch(/\bmountVue\(/);
             expect(source, path).toContain('mountVueRegion');
-            expect(source, path).toContain('mode: VueRegionMode.VAPOR_WITH_VDOM');
+            expect(source, path).toContain('mode: VueRegionMode.PURE_VAPOR');
         }
 
         const e2eHarness = readSource('components/sidebarLeft/tabs/contactsBlockedUsersE2eHarness.js');
