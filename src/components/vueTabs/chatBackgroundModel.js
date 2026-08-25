@@ -9,12 +9,10 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 var _a;
 import { blendWallpaperForTinted } from '@config/themePresets';
-import { render } from 'solid-js/web';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
-import { ChatBackground as ChatBackgroundLayer } from '@components/chat/bubbles/chatBackground';
 import deferredPromise from '@helpers/cancellablePromise';
 import { averageColor, averageColorFromCanvas } from '@helpers/averageColor';
 import highlightingColor from '@helpers/highlightingColor';
@@ -30,16 +28,16 @@ import markGridCornerItem, { GRID_CORNER_CLASSES } from '@helpers/dom/markGridCo
 import ListenerSetter from '@helpers/listenerSetter';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import ProgressivePreloader from '@components/preloader';
-import { createAppSettingsAdapter } from '@/vue/adapters';
+import {createAppSettingsContract} from '@lib/appSettingsContract';
 import themeController from '@helpers/themeController';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import throttle from '@helpers/schedulers/throttle';
 import ColorPicker from '@components/colorPicker';
-import { createColorWallPaper, getWallPaperColorHex, isColorWallPaper, needBlur } from '@components/vueTabs/chatBackgroundStateModel';
+import { createColorWallPaper, getWallPaperColorHex, isColorWallPaper, needBlur, subscribeToChatBackgroundSettings } from '@components/vueTabs/chatBackgroundStateModel';
 export { BACKGROUND_COLORS, createColorWallPaper, getWallPaperColorHex, isColorWallPaper, needBlur } from '@components/vueTabs/chatBackgroundStateModel';
 export const getWallPaperKey = (wallPaper) => '' + wallPaper.id;
-// The thumbnail renderer is intentionally kept behind this static surface. It is shared by the
-// Vue settings grid and the remaining Solid theme picker, but it never owns the tab's root DOM.
+// The thumbnail renderer is intentionally kept behind this static surface. It is shared by both
+// Vue settings surfaces and uses only DOM/media-manager ownership.
 export class AppBackgroundTab {
     static addWallPaper(wallPaper, container = document.createElement('div'), forBaseTheme, size = { width: 72, height: 96 }, lazyLoadQueue) {
         const colors = getColorsFromWallPaper(wallPaper);
@@ -56,29 +54,39 @@ export class AppBackgroundTab {
             (skeletonStops.length > 1 ? `linear-gradient(135deg, ${skeletonStops.join(', ')})` : skeletonStops[0]) :
             '#000';
         container.append(media);
-        const themeName = forBaseTheme === 'baseThemeTinted' ? 'tinted' :
-            forBaseTheme === 'baseThemeNight' ? 'night' :
-                'day';
-        const theme = { name: themeName };
         const deferred = deferredPromise();
-        let disposeRoot;
+        let download;
         let disposed = false;
-        const mount = () => {
+        const mount = async () => {
             if (disposed)
                 return deferred;
-            disposeRoot = render(() => ChatBackgroundLayer({
-                theme,
-                wallPaper,
-                transition: 'instant',
-                width: size.width,
-                height: size.height,
-                onReady: () => deferred.resolve()
-            }), media);
+            if (hasFile && wallPaper.document) {
+                try {
+                    const cacheContext = await rootScope.managers.thumbsStorage.getCacheContext(wallPaper.document);
+                    const url = cacheContext.url || await (download = appDownloadManager.downloadMediaURL({
+                        media: wallPaper.document,
+                        queueId: 0
+                    }));
+                    if (!disposed && url) {
+                        media.style.backgroundImage = `${skeletonStops ? `linear-gradient(135deg, ${skeletonStops.join(', ')}), ` : ''}url(${JSON.stringify(url)})`;
+                        media.style.backgroundBlendMode = isPattern ? 'soft-light' : '';
+                        media.style.backgroundPosition = 'center';
+                        media.style.backgroundSize = 'cover';
+                    }
+                }
+                finally {
+                    deferred.resolve();
+                }
+            }
+            else {
+                deferred.resolve();
+            }
             return deferred;
         };
         const dispose = () => {
             disposed = true;
-            disposeRoot === null || disposeRoot === void 0 ? void 0 : disposeRoot();
+            download?.cancel?.();
+            media.style.backgroundImage = '';
         };
         if (lazyLoadQueue) {
             lazyLoadQueue.push({ div: container, load: () => mount() });
@@ -194,14 +202,13 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
     }));
     return deferred;
 };
-export function createChatBackgroundController({ tab, grid, onStateChange }) {
+export function createChatBackgroundController({tab, grid, onStateChange, settingsAdapter = createAppSettingsContract()}) {
     const wallPapersByElement = new Map();
     const elementsByKey = new Map();
     const clicked = new Set();
-    const solidRoots = [];
+    const previewDisposers = [];
     const lazyLoadQueue = new LazyLoadQueue();
     const listenerSetter = new ListenerSetter();
-    const settingsAdapter = createAppSettingsAdapter();
     let loaded = false;
     let disposed = false;
     let mounted = false;
@@ -216,16 +223,26 @@ export function createChatBackgroundController({ tab, grid, onStateChange }) {
             blurDisabled: !wallPaper || wallPaper._ === 'wallPaperNoFile' || !!((_c = wallPaper.pFlags) === null || _c === void 0 ? void 0 : _c.pattern)
         });
     };
-    const changeWallPaperBlur = (wallPaper, blur) => __awaiter(this, void 0, void 0, function* () {
-        var _b;
-        ((_b = wallPaper.settings) !== null && _b !== void 0 ? _b : (wallPaper.settings = { _: 'wallPaperSettings', pFlags: {} })).pFlags.blur = blur || undefined;
-        yield rootScope.managers.appStateManager.pushToState('settings', settingsAdapter.getSnapshot());
-    });
+    const changeWallPaperBlur = async (wallPaper, blur) => {
+        const activeSettings = getActiveThemeSettings();
+        const nextWallPaper = {
+            ...wallPaper,
+            settings: {
+                ...(wallPaper.settings || {_: 'wallPaperSettings'}),
+                pFlags: {
+                    ...wallPaper.settings?.pFlags,
+                    blur: blur || undefined
+                }
+            }
+        };
+        await themeController.setWallpaperForCurrentTheme(nextWallPaper, activeSettings?.highlightingColor);
+        return nextWallPaper;
+    };
     const setBackgroundDocument = (wallPaper, themeSettings) => __awaiter(this, void 0, void 0, function* () {
         var _b;
         const state = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
         if (state && state._ !== 'wallPaperNoFile') {
-            yield changeWallPaperBlur(wallPaper, needBlur(state, false));
+            wallPaper = yield changeWallPaperBlur(wallPaper, needBlur(state, false));
         }
         return AppBackgroundTab.setBackgroundDocument(wallPaper, themeSettings);
     });
@@ -252,7 +269,7 @@ export function createChatBackgroundController({ tab, grid, onStateChange }) {
         const { container, media, dispose } = result;
         container.classList.add('grid-item');
         media.classList.add('grid-item-media');
-        solidRoots.push(dispose);
+        previewDisposers.push(dispose);
         const key = getWallPaperKey(wallPaper);
         wallPapersByElement.set(container, wallPaper);
         elementsByKey.set(key, container);
@@ -372,7 +389,7 @@ export function createChatBackgroundController({ tab, grid, onStateChange }) {
         const wallPaper = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
         if (!wallPaper || wallPaper._ === 'wallPaperNoFile' || ((_c = wallPaper.pFlags) === null || _c === void 0 ? void 0 : _c.pattern))
             return;
-        yield changeWallPaperBlur(wallPaper, blur);
+        wallPaper = yield changeWallPaperBlur(wallPaper, blur);
         emitState();
         setTimeout(() => {
             if (disposed)
@@ -408,11 +425,20 @@ export function createChatBackgroundController({ tab, grid, onStateChange }) {
             return;
         disposed = true;
         listenerSetter.removeAll();
-        solidRoots.forEach((disposeRoot) => disposeRoot());
+        previewDisposers.forEach((disposePreview) => disposePreview());
         lazyLoadQueue.clear();
         tab.container.classList.remove('background-container', 'background-image-container');
     };
-    return { mount, upload: () => void upload(), reset, setBlur, dispose };
+    const subscribeSettings = (lifecycle) => subscribeToChatBackgroundSettings(settingsAdapter, setActive, lifecycle);
+    return {
+        mount,
+        upload: () => void upload(),
+        reset,
+        setBlur,
+        syncSettings: setActive,
+        subscribeSettings,
+        dispose
+    };
 }
 export function createBackgroundColorController({ tab, colorPickerHost, grid, onActiveColorChange }) {
     const colorPicker = new ColorPicker();

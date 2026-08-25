@@ -37,3 +37,6 @@ export function createColorWallPaper(hex) {
         }
     };
 }
+export function subscribeToChatBackgroundSettings(settingsAdapter, listener, lifecycle) {
+    return settingsAdapter.subscribe(listener, lifecycle);
+}

@@ -1,12 +1,15 @@
 <script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createChatBackgroundController} from '@components/vueTabs/chatBackgroundModel';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
     tab: {type: Object, required: true},
-    openColor: {type: Function, required: true}
+    openColor: {type: Function, required: true},
+    controllerFactory: {type: Function, default: createChatBackgroundController},
+    settingsAdapter: {type: Object, default: undefined}
 });
 const i18nAdapter = createI18nAdapter();
+const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
 const gridHost = ref();
@@ -30,13 +33,15 @@ function onBlurChange(event) {
 onMounted(() => {
     if(!gridHost.value)
         return;
-    controller = createChatBackgroundController({
+    controller = props.controllerFactory({
         tab: props.tab,
         grid: gridHost.value,
+        settingsAdapter,
         onStateChange: (nextState) => {
             state.value = nextState;
         }
     });
+    controller.subscribeSettings(lifecycle);
     controller.mount();
 });
 onBeforeUnmount(() => {
