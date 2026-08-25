@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {describe, expect, it} from 'vitest';
 
@@ -22,6 +22,7 @@ describe('star-gift Vapor ownership', () => {
     expect(source).toContain('<template lang="pug">');
     expect(source).toContain('src="/assets/img/anon_paid_reaction.png"');
     expect(source).not.toContain('src="assets/img/anon_paid_reaction.png"');
+    expect(existsSync(resolve('public/assets/img/anon_paid_reaction.png'))).toBe(true);
   });
 
   it('keeps the profile compatibility boundary DOM-based and delegates gift links to the model', () => {
