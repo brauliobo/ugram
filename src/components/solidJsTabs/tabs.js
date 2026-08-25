@@ -1298,6 +1298,7 @@ function createPrivacyAndSecurityNavigation(tab) {
                 [PRIVACY_NAVIGATION_TARGETS.activeWebSessions]: AppActiveWebSessionsTab,
                 [PRIVACY_NAVIGATION_TARGETS.autoDelete]: AppMessagesAutoDeleteTab,
                 [PRIVACY_NAVIGATION_TARGETS.blockedUsers]: AppBlockedUsersTab,
+                [PRIVACY_NAVIGATION_TARGETS.passkeys]: AppPasskeysTab,
                 [PRIVACY_NAVIGATION_TARGETS.passcodeEnter]: AppPasscodeEnterPasswordTab,
                 [PRIVACY_NAVIGATION_TARGETS.passcodeLock]: AppPasscodeLockTab,
                 [PRIVACY_NAVIGATION_TARGETS.privacyAbout]: AppPrivacyAboutTab,
@@ -1325,12 +1326,9 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
     getComponentModule: () => import('../vueTabs/PrivacyAndSecurityTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
-            const { createPrivacyAndSecurityLegacyBridge } = yield import('@components/vueTabs/privacyAndSecurityBridge');
-            const tab = Object.assign({ header: this.header, close: () => this.close(), setConfirmationGuard: (guard) => {
+            const tab = { header: this.header, close: () => this.close(), setConfirmationGuard: (guard) => {
                     this.isConfirmationNeededOnClose = guard;
-                }, container: this.container, slider: this.slider }, createPrivacyAndSecurityLegacyBridge({
-                tab: this
-            }));
+                }, container: this.container, slider: this.slider };
             const managers = {
                 appUsersManager: this.managers.appUsersManager,
                 appSeamlessLoginManager: this.managers.appSeamlessLoginManager,

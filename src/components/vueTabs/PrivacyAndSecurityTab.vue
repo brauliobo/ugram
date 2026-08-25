@@ -132,13 +132,13 @@ function openTwoFactor() {
 }
 function openPasskeys() {
     if(passkeysSnapshot.value.passkeys.length) {
-        props.tab.openPasskeys(passkeysController);
+        navigationController.openPasskeys(passkeysController);
         return;
     }
     void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => {
         showPasskeyPopup((passkey) => {
             passkeysController.update(passkey);
-            props.tab.openPasskeys(passkeysController);
+            navigationController.openPasskeys(passkeysController);
         });
     });
 }
@@ -389,7 +389,12 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             v-if="passkeysVisible"
             data-testid="privacy-row-passkeys"
             :class="{'is-disabled': !snapshot.loaded}"
+            :aria-disabled="!snapshot.loaded"
+            :tabindex="snapshot.loaded ? 0 : -1"
+            role="button"
             @click="snapshot.loaded && openPasskeys()"
+            @keydown.enter="snapshot.loaded && openPasskeys()"
+            @keydown.space.prevent="snapshot.loaded && openPasskeys()"
           )
             span.row-icon.tgico.tgico-faceid {{ getIconContent('faceid') }}
             .row-title-row.row-row

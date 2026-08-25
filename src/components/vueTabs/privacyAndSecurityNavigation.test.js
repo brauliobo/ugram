@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
 import {
@@ -89,13 +89,26 @@ describe('privacy and security navigation controller', () => {
     expect(tabs).toHaveLength(2);
   });
 
-  it('keeps general navigation out of the passkey-only legacy bridge', () => {
+  it('opens passkeys through the same navigation stack and preserves its payload', () => {
+    const {calls, controller} = createHarness();
+    const passkeysController = {load: vi.fn()};
+    controller.openPasskeys(passkeysController);
+    expect(calls).toEqual([{
+      target : PRIVACY_NAVIGATION_TARGETS.passkeys,
+      payload: passkeysController
+    }]);
+  });
+
+  it('keeps all privacy routes in the direct Vue navigation registry', () => {
     const directory = path.resolve('src/components/vueTabs');
-    const bridge = readFileSync(path.join(directory, 'privacyAndSecurityBridge.js'), 'utf8');
+    const bridge = path.join(directory, 'privacyAndSecurityBridge.js');
     const vue = readFileSync(path.join(directory, 'PrivacyAndSecurityTab.vue'), 'utf8');
-    expect(bridge).toContain('openPasskeys');
-    expect(bridge).not.toMatch(/openBlockedUsers|openTwoFactor|openPasscode|openPrivacy|openAutoDelete/);
+    const tabs = readFileSync(path.join(directory, '../solidJsTabs/tabs.js'), 'utf8');
+    expect(existsSync(bridge)).toBe(false);
     expect(vue).toContain('createPrivacyAndSecurityNavigationController');
+    expect(vue).toContain('navigationController.openPasskeys(passkeysController)');
     expect(vue).toContain('navigationController.dispose()');
+    expect(tabs).toContain('[PRIVACY_NAVIGATION_TARGETS.passkeys]: AppPasskeysTab');
+    expect(tabs).not.toContain('privacyAndSecurityBridge');
   });
 });

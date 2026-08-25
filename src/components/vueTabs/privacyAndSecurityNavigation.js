@@ -94,6 +94,9 @@ export function createPrivacyAndSecurityNavigationController(options) {
     openChangeLoginEmail(isInitialSetup) {
       open(PRIVACY_NAVIGATION_TARGETS.changeLoginEmail, {isInitialSetup});
     },
+    openPasskeys(controller) {
+      open(PRIVACY_NAVIGATION_TARGETS.passkeys, controller);
+    },
     openPrivacy(tabId, globalPrivacy, onSaved) {
       const target = privacyTargets[tabId];
       if(tabId === 'lastSeen' || tabId === 'gifts') {

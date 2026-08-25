@@ -89,7 +89,13 @@ export function mountPrivacyAndSecurityE2E() {
             getPasskeys: () => __awaiter(this, void 0, void 0, function* () {
                 return ({
                     _: 'account.passkeys',
-                    passkeys: []
+                    passkeys: [{
+                            _: 'passkey',
+                            id: 'desktop',
+                            name: 'Desktop key',
+                            date: 1700000000,
+                            last_usage_date: 0
+                        }]
                 });
             }),
             initPasskeyRegistration: () => Promise.resolve({options: {data: '{}'}}),
@@ -137,8 +143,7 @@ export function mountPrivacyAndSecurityE2E() {
         close: () => true,
         setConfirmationGuard: () => { },
         container: host,
-        slider: {},
-        openPasskeys: () => { },
+        slider: {}
     };
     const navigation = {
         createTab(target) {
@@ -162,6 +167,9 @@ export function mountPrivacyAndSecurityE2E() {
                         openedAutoDelete = true;
                         state.openedAutoDelete = true;
                         payload.onSaved(172800);
+                    }
+                    if(target === 'passkeys') {
+                        state.openedPasskeys = true;
                     }
                     if(target.startsWith('privacy')) {
                         openedPrivacyTab = target;

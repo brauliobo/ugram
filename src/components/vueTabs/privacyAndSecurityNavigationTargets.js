@@ -3,6 +3,7 @@ export const PRIVACY_NAVIGATION_TARGETS = Object.freeze({
   autoDelete        : 'autoDelete',
   blockedUsers      : 'blockedUsers',
   changeLoginEmail  : 'changeLoginEmail',
+  passkeys          : 'passkeys',
   passcodeEnter     : 'passcodeEnter',
   passcodeLock      : 'passcodeLock',
   privacyAbout      : 'privacyAbout',

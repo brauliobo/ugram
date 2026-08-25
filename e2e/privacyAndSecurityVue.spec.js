@@ -17,6 +17,9 @@ test('migrates privacy and security settings with manager-backed controls and cl
     await page.getByTestId('privacy-row-passcode').click();
     await page.getByTestId('privacy-row-two-factor').click();
     await page.getByTestId('privacy-row-login-email').click();
+    await page.getByTestId('privacy-row-passkeys').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.__privacyAndSecurityVueE2E.openedPasskeys)).toBe(true);
     await page.getByTestId('privacy-row-calls').click();
     await expect.poll(() => page.evaluate(() => window.__privacyAndSecurityVueE2E.openedPrivacyTab)).toBe('privacyCalls');
     await page.getByTestId('privacy-row-auto-delete').click();
@@ -34,6 +37,7 @@ test('migrates privacy and security settings with manager-backed controls and cl
         'passcodeLock',
         'twoFactorSetup',
         'changeLoginEmail',
+        'passkeys',
         'privacyCalls',
         'autoDelete'
     ]));
