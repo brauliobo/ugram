@@ -43,7 +43,9 @@ describe('Passcode Vue boundary', () => {
     expect(existsSync(new URL('../sidebarLeft/tabs/passcodeLock/mainTab.jsx', import.meta.url))).toBe(false);
     expect(existsSync(new URL('../sidebarLeft/tabs/passcodeLock/enterPasswordTab.jsx', import.meta.url))).toBe(false);
     expect(existsSync(new URL('../sidebarLeft/tabs/passcodeLock/shortcutBuilder.jsx', import.meta.url))).toBe(false);
-    expect(registry).toContain('createPasscodeActions({rootScope, apiManagerProxy, setAppSettings})');
+    expect(registry).toContain("import {createAppSettingsContract} from '@lib/appSettingsContract';");
+    expect(registry).toContain('const appSettingsContract = createAppSettingsContract();');
+    expect(registry).toContain('setAppSettings: appSettingsContract.set');
     expect(registry).toContain('this.slider.sliceTabsUntilTab(AppPasscodeLockTab, this)');
   });
 
