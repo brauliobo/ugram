@@ -1,10 +1,10 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import appNavigationController from '@components/appNavigationController';
 import {getIconContent} from '@components/icon';
-import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getUserProfileDialogMoreActions} from '@components/profile/userProfileDialogController';
 import {ProfileDialogSection} from '@components/profile/userProfileDialogModel';
+import PeerProfileAvatar from './PeerProfileAvatar.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -85,12 +85,15 @@ onBeforeUnmount(() => {
   :aria-busy="snapshot.loading"
 )
   header.user-profile-dialog-header(data-testid="user-profile-dialog-header")
-    .user-profile-dialog-avatar
-      SessionAvatar(
+    button.user-profile-dialog-avatar(
+      type="button"
+      aria-label="Open profile photo"
+      @click="runAction('openAvatar')"
+    )
+      PeerProfileAvatar(
         :middleware="middleware"
         :peer-id="snapshot.peerId"
         :size="120"
-        with-video
       )
     .user-profile-dialog-identity
       h1.profile-name {{ snapshot.name }}
@@ -178,11 +181,68 @@ onBeforeUnmount(() => {
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.about }}
           .user-profile-dialog-subtitle {{ t('About') }}
-      .user-profile-dialog-row(v-if="snapshot.birthday")
+      button.user-profile-dialog-row(
+        v-if="snapshot.birthday"
+        type="button"
+        data-profile-action="birthday"
+        :aria-label="snapshot.birthday.label"
+        @click="runAction('birthday', snapshot.birthday)"
+      )
         span.tgico(aria-hidden="true") {{ getIconContent('gift') }}
         .user-profile-dialog-copy
-          .user-profile-dialog-title {{ t('Birthday') }}
+          .user-profile-dialog-title {{ snapshot.birthday.label }}
           .user-profile-dialog-subtitle {{ t('Birthday') }}
+        span.tgico(aria-hidden="true") {{ getIconContent('calendar') }}
+      .user-profile-dialog-row(v-if="snapshot.contactNote")
+        span.tgico(aria-hidden="true") {{ getIconContent('note') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.contactNote }}
+          .user-profile-dialog-subtitle {{ t('Note') }}
+
+    section.user-profile-dialog-section(v-if="snapshot.link || snapshot.hasSavedMusic || snapshot.personalChannel || snapshot.stories?.length")
+      button.user-profile-dialog-row(v-if="snapshot.link" data-testid="user-profile-dialog-link" type="button" @click="runAction('copy', `https://${snapshot.link}`)")
+        span.tgico(aria-hidden="true") {{ getIconContent('link') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.link }}
+          .user-profile-dialog-subtitle {{ t('SetUrlPlaceholder') }}
+        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      button.user-profile-dialog-row(v-if="snapshot.hasSavedMusic" data-testid="user-profile-dialog-open-saved-music" type="button" @click="runAction('openSavedMusic')")
+        span.tgico(aria-hidden="true") {{ getIconContent('note') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.music?.label || t('SavedMusic') }}
+          .user-profile-dialog-subtitle {{ t('SavedMusic') }}
+        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      button.user-profile-dialog-row(v-if="snapshot.personalChannel" type="button" @click="runAction('openPersonalChannel', snapshot.personalChannel)")
+        span.tgico(aria-hidden="true") {{ getIconContent('channel') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.personalChannel.title }}
+          .user-profile-dialog-subtitle {{ t('AccDescrChannel') }}
+        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      button.user-profile-dialog-row(v-if="snapshot.stories?.length" data-testid="user-profile-dialog-open-stories" type="button" @click="runAction('openStories')")
+        span.tgico(aria-hidden="true") {{ getIconContent('story') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('ProfileStories') }}
+          .user-profile-dialog-subtitle {{ snapshot.postsCount }}
+        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      .user-profile-dialog-story-previews(v-if="snapshot.stories?.length" data-testid="user-profile-dialog-stories")
+        button.user-profile-dialog-story(v-for="story in snapshot.stories" :key="story.id" type="button" :aria-label="`${t('ProfileStories')} ${story.id}`" @click="runAction('openStory', story)")
+          span.tgico(aria-hidden="true") {{ getIconContent('story') }}
+
+    section.user-profile-dialog-section(v-if="snapshot.pinnedGifts?.length" data-testid="user-profile-dialog-pinned-gifts")
+      h2.user-profile-dialog-section-title {{ t('Profile.PinnedGifts') }}
+      .user-profile-dialog-gifts
+        button.user-profile-dialog-gift(v-for="gift in snapshot.pinnedGifts" :key="gift.saved?.msg_id || gift.id" type="button" :aria-label="`${t('Gift')} ${gift.id || ''}`" @click="runAction('openGift', gift)")
+          span.tgico(aria-hidden="true") {{ getIconContent('gift') }}
+
+    section.user-profile-dialog-section(v-if="snapshot.botInfo || snapshot.bot")
+      button.user-profile-dialog-row(v-if="snapshot.botInfo?.privacy_policy_url" type="button" @click="runAction('openBotPrivacy', snapshot.botInfo)")
+        span.tgico(aria-hidden="true") {{ getIconContent('privacypolicy') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('BotPrivacyPolicy') }}
+      button.user-profile-dialog-row(v-if="snapshot.botInfo?.menu_button" type="button" @click="runAction('openBotApp')")
+        span.tgico(aria-hidden="true") {{ getIconContent('bot') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('PeerInfo.AppFooter') }}
 
     section.user-profile-dialog-section(v-if="snapshot.dataCenter")
       .user-profile-dialog-row
@@ -260,13 +320,19 @@ onBeforeUnmount(() => {
 }
 
 .user-profile-dialog-avatar {
+  display: block;
   width: 7.5rem;
   height: 7.5rem;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
 }
 
-.user-profile-dialog-avatar :deep(.session-avatar) {
+.user-profile-dialog-avatar :deep(.session-avatar),
+.user-profile-dialog-avatar :deep(.profile-avatar) {
   width: 100%;
   height: 100%;
 }
@@ -355,6 +421,15 @@ onBeforeUnmount(() => {
   background: var(--surface-color, var(--background-color));
 }
 
+.user-profile-dialog-section-title {
+  margin: .75rem 1.5rem .25rem;
+  color: var(--secondary-text-color);
+  font-size: var(--type-secondary-size);
+  font-weight: 600;
+  line-height: var(--type-secondary-leading);
+  text-transform: uppercase;
+}
+
 .user-profile-dialog-row {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr) auto;
@@ -420,6 +495,36 @@ button.user-profile-dialog-row:focus-visible {
 .user-profile-dialog-trailing-action:focus-visible {
   color: var(--primary-color);
   background: var(--light-secondary-text-color);
+}
+
+.user-profile-dialog-story-previews,
+.user-profile-dialog-gifts {
+  display: flex;
+  gap: .625rem;
+  padding: .625rem 1.5rem .75rem;
+  overflow-x: auto;
+}
+
+.user-profile-dialog-story,
+.user-profile-dialog-gift {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex: 0 0 3rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: var(--primary-color);
+  background: var(--light-secondary-text-color);
+  cursor: pointer;
+}
+
+.user-profile-dialog-story:hover,
+.user-profile-dialog-story:focus-visible,
+.user-profile-dialog-gift:hover,
+.user-profile-dialog-gift:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .user-profile-dialog-loading {

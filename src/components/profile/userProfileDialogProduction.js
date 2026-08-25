@@ -1,24 +1,25 @@
-import {AppEditContactTab} from '@components/solidJsTabs/tabs';
+import {AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
 import confirmationPopup from '@components/confirmationPopup';
-import PeerTitle from '@components/peerTitle';
-import {showPeerReport} from '@components/popups/reportAd';
 import appSidebarRight from '@components/sidebarRight';
 import {toastNew} from '@components/toast';
 import showShareContactPicker from '@components/profile/shareContact';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import getPeerTitle from '@components/wrappers/getPeerTitle';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import ListenerSetter from '@helpers/listenerSetter';
+import {copyTextToClipboard} from '@helpers/clipboard';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import {getProfilePeerName} from './profilePresentation';
+import showPeerBirthdayPopup from './profileBirthdayPopup';
+import showPeerReport from './profileReportPopup';
 import {
   createUserProfileDialogController,
   createUserProfileDialogViewController
 } from './userProfileDialogController';
-import {getUserProfileDialogSnapshot} from './userProfileDialogModel';
+import {getUserProfileDialogSnapshot, ProfileDialogSection} from './userProfileDialogModel';
 
 const MEDIA_COUNTER_FILTERS = [{_: 'inputMessagesFilterPhotoVideo'}, {
   _: 'inputMessagesFilterDocument'
@@ -36,6 +37,10 @@ function openEditContact(peerId) {
   const tab = appSidebarRight.createTab(AppEditContactTab);
   tab.open(peerId);
   appSidebarRight.toggleSidebar(true);
+}
+
+function getProfileName(user) {
+  return getProfilePeerName(user) || getPeerActiveUsernames(user || {})[0] || i18n('HiddenName').textContent;
 }
 
 async function openProfileSection(peerId, section) {
@@ -60,16 +65,28 @@ function createProductionActionController(peerId, close) {
           peerId,
           titleLangKey: 'BlockUser',
           descriptionLangKey: 'AreYouSureBlockContact2',
-          descriptionLangArgs: [new PeerTitle({peerId}).element],
+          descriptionLangArgs: [getProfileName(apiManagerProxy.getUser(peerId.toUserId()))],
           button: {langKey: 'BlockUser', isDanger: true}
         });
         await rootScope.managers.appUsersManager.toggleBlock(peerId, true);
         toastNew({langPackKey: 'UserBlocked'});
       },
       call: () => appImManager.callUser(peerId.toUserId(), 'voice'),
+      copy: (_peerId, value) => copyTextToClipboard(value),
       edit: () => openEditContact(peerId),
+      birthday: (_peerId, birthday) => showPeerBirthdayPopup(birthday),
       message: () => appImManager.setInnerPeer({peerId}),
+      location: (_peerId, value) => copyTextToClipboard(value),
       openSection: (_peerId, section) => openProfileSection(peerId, section),
+      openBotApp: () => appImManager.setInnerPeer({peerId}),
+      openBotPrivacy: (_peerId, botInfo) => window.open(botInfo.privacy_policy_url, '_blank', 'noopener'),
+      openCommunity: (_peerId, community) => appImManager.setInnerPeer({peerId: community.peerId}),
+      openGift: () => undefined,
+      openPersonalChannel: (_peerId, channel) => appImManager.setInnerPeer({peerId: channel.peerId}),
+      openPosts: () => openProfileSection(peerId, ProfileDialogSection.posts),
+      openSavedMusic: () => openProfileSection(peerId, ProfileDialogSection.sharedMedia),
+      openStories: () => openProfileSection(peerId, ProfileDialogSection.posts),
+      openStory: () => openProfileSection(peerId, ProfileDialogSection.posts),
       qr: async() => {
         const {default: showMyQrCodePopup} = await import('@components/popups/myQrCode');
         return showMyQrCodePopup(peerId);
@@ -94,18 +111,19 @@ function createProductionActionController(peerId, close) {
 
 async function loadProductionSnapshot(peerId) {
   const managers = rootScope.managers;
-  const [fullUser, counters, isContact, muted, name] = await Promise.all([
+  const [fullUser, counters, isContact, muted] = await Promise.all([
     managers.appProfileManager.getProfileByPeerId(peerId),
     managers.appMessagesManager.getSearchCounters(peerId, MEDIA_COUNTER_FILTERS),
     managers.appPeersManager.isContact(peerId),
     managers.appNotificationsManager.isPeerLocalMuted({
       peerId,
       respectType: false
-    }),
-    getPeerTitle({peerId, plainText: true})
+    })
   ]);
   const user = apiManagerProxy.getUser(peerId.toUserId());
   const username = getPeerActiveUsernames(user)[0];
+  const personalChannelPeerId = fullUser?.personal_channel_id?.toPeerId?.(true);
+  const personalChannelPeer = personalChannelPeerId && apiManagerProxy.getPeer(personalChannelPeerId);
 
   return getUserProfileDialogSnapshot({
     fullUser,
@@ -113,12 +131,16 @@ async function loadProductionSnapshot(peerId) {
     mediaCount: counters.reduce((total, counter) => total + counter.count, 0),
     muted,
     myId: rootScope.myId,
-    name,
+    name: getProfileName(user),
     peerId,
     phone: user?.phone ? formatUserPhone(user.phone) : undefined,
     status: getUserStatusString(user).textContent,
     user,
-    username
+    username,
+    personalChannel: personalChannelPeerId ? {
+      peerId: personalChannelPeerId,
+      title: getProfileName(personalChannelPeer)
+    } : undefined
   });
 }
 

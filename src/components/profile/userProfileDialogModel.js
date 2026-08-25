@@ -1,3 +1,13 @@
+import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import {
+  asProfileText,
+  getProfileBirthdayDetails,
+  getProfileMusicDetails,
+  getProfilePinnedGifts,
+  getProfileStoryItems,
+  isProfileSelf
+} from './profilePresentation';
+
 export const ProfileDialogSection = Object.freeze({
   posts: 'stories',
   sharedMedia: 'media',
@@ -5,7 +15,7 @@ export const ProfileDialogSection = Object.freeze({
 });
 
 export function getUserProfileDialogCapabilities({peerId, myId, user, fullUser, isContact}) {
-  const isSelf = peerId === myId;
+  const isSelf = isProfileSelf(peerId, myId);
   const isBot = !!user?.pFlags?.bot;
   const isSupport = !!user?.pFlags?.support;
   const blocked = !!fullUser?.pFlags?.blocked;
@@ -55,13 +65,18 @@ export function getUserProfileDialogSnapshot({
   name,
   peerId,
   phone,
+  personalChannel,
   status,
   user,
   username
 }) {
+  const usernames = getPeerActiveUsernames(user || {});
+  const stories = getProfileStoryItems(fullUser?.stories);
+  const music = getProfileMusicDetails(fullUser?.saved_music);
+  const link = usernames[0] ? `t.me/${usernames[0]}` : undefined;
   return {
-    about: fullUser?.about,
-    birthday: fullUser?.birthday,
+    about: asProfileText(fullUser?.about),
+    birthday: getProfileBirthdayDetails(fullUser?.birthday),
     capabilities: getUserProfileDialogCapabilities({
       peerId,
       myId,
@@ -71,12 +86,25 @@ export function getUserProfileDialogSnapshot({
     }),
     dataCenter: getUserProfileDataCenter(user, fullUser),
     entries: getUserProfileDialogEntries({fullUser, mediaCount}),
-    location: fullUser?.location?._ === 'channelLocation' ? fullUser.location.address : undefined,
+    location: fullUser?.business_location?.address || fullUser?.location?.address,
     muted,
     name,
     peerId,
     phone,
+    contactNote: asProfileText(fullUser?.note),
+    fullUser,
+    hasSavedMusic: !!music,
+    isMe: isProfileSelf(peerId, myId),
+    link,
+    music,
+    personalChannel,
+    pinnedGifts: getProfilePinnedGifts(fullUser?.pinned_gifts),
+    postsCount: fullUser?.stories?.count || stories.length,
     status,
-    username
+    stories,
+    usernames,
+    username: username || (usernames[0] ? `@${usernames[0]}` : ''),
+    bot: !!user?.pFlags?.bot,
+    botInfo: fullUser?.bot_info
   };
 }

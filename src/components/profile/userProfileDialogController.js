@@ -1,6 +1,8 @@
 export function createUserProfileDialogController({peerId, close, actions}) {
   const invoke = (action, {closeAfter = false} = {}) => async(...args) => {
-    await actions[action](peerId, ...args);
+    const callback = actions[action];
+    if(typeof callback !== 'function') return;
+    await callback(peerId, ...args);
     if(closeAfter) {
       close();
     }
@@ -8,11 +10,24 @@ export function createUserProfileDialogController({peerId, close, actions}) {
 
   return {
     addContact: invoke('addContact', {closeAfter: true}),
+    birthday: invoke('birthday'),
     block: invoke('block'),
     call: invoke('call', {closeAfter: true}),
     edit: invoke('edit', {closeAfter: true}),
     message: invoke('message', {closeAfter: true}),
+    copy: invoke('copy'),
+    location: invoke('location'),
+    openAvatar: invoke('openAvatar'),
+    openBotApp: invoke('openBotApp', {closeAfter: true}),
+    openBotPrivacy: invoke('openBotPrivacy'),
+    openCommunity: invoke('openCommunity', {closeAfter: true}),
+    openGift: invoke('openGift'),
+    openPersonalChannel: invoke('openPersonalChannel', {closeAfter: true}),
+    openPosts: invoke('openPosts', {closeAfter: true}),
+    openSavedMusic: invoke('openSavedMusic', {closeAfter: true}),
     openSection: invoke('openSection', {closeAfter: true}),
+    openStories: invoke('openStories', {closeAfter: true}),
+    openStory: invoke('openStory', {closeAfter: true}),
     qr: invoke('qr'),
     report: invoke('report'),
     share: invoke('share'),
@@ -34,7 +49,9 @@ export function createUserProfileDialogViewController({
     entries: [],
     loading: true,
     muted: false,
-    peerId
+    peerId,
+    pinnedGifts: [],
+    stories: []
   };
   const listeners = new Set();
   const publish = (nextSnapshot) => {

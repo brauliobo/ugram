@@ -8,114 +8,22 @@ import {communitiesStore} from '@stores/communities';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import showMyQrCodePopup from '@components/popups/myQrCode';
-
-function asText(value) {
-  if(value === undefined || value === null) return '';
-  if(typeof value === 'string') return value;
-  return value.textContent || String(value);
-}
-
-function peerKey(value) {
-  return value?.toString?.() || String(value || '');
-}
+import {
+  asProfileText,
+  getProfileBirthdayDetails,
+  getProfileInitials,
+  getProfileMusicDetails,
+  getProfilePeerName,
+  getProfilePinnedGifts,
+  getProfileStatus,
+  getProfileStoryItems,
+  isProfileSelf
+} from './profilePresentation';
 
 function isUser(peer, peerId) {
   return peer?._ === 'user' || peerId?.isUser?.();
 }
 
-function isSelf(peerId, myId) {
-  return peerKey(peerId) === peerKey(myId);
-}
-
-function getPeerName(peer) {
-  if(!peer) return '';
-  if(peer.title) return peer.title;
-  return [peer.first_name, peer.last_name].filter(Boolean).join(' ').trim();
-}
-
-function getInitials(name) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
-}
-
-function getStatus(peer) {
-  if(!peer || peer._ !== 'user') return '';
-  if(peer.pFlags?.bot) return 'Bot';
-  if(peer.pFlags?.support) return 'Support';
-  switch(peer.status?._) {
-    case 'userStatusOnline':
-      return 'online';
-    case 'userStatusRecently':
-      return 'last seen recently';
-    case 'userStatusLastWeek':
-      return 'last seen within a week';
-    case 'userStatusLastMonth':
-      return 'last seen within a month';
-    case 'userStatusOffline': {
-      const date = peer.status.was_online;
-      if(!date) return 'last seen a long time ago';
-      return `last seen ${new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short'
-      }).format(new Date(date * 1000))}`;
-    }
-    default:
-      return 'last seen a long time ago';
-  }
-}
-
-function getBirthdayDetails(birthday) {
-  if(!birthday) return;
-  const date = new Date(Date.UTC(birthday.year || 2000, birthday.month - 1, birthday.day));
-  const label = new Intl.DateTimeFormat(undefined, {
-    day: 'numeric',
-    month: 'long',
-    year: birthday.year ? 'numeric' : undefined,
-    timeZone: 'UTC'
-  }).format(date);
-  let age;
-  if(birthday.year) {
-    const today = new Date();
-    age = today.getUTCFullYear() - birthday.year;
-    const beforeBirthday = today.getUTCMonth() + 1 < birthday.month ||
-      today.getUTCMonth() + 1 === birthday.month && today.getUTCDate() < birthday.day;
-    if(beforeBirthday) age--;
-  }
-  return {
-    age,
-    isToday: new Date().getMonth() + 1 === birthday.month && new Date().getDate() === birthday.day,
-    label: age === undefined ? label : `${label} (${age} years old)`
-  };
-}
-
-function getMusicDetails(music) {
-  if(!music) return;
-  const audio = music.attributes?.find((attribute) => attribute._ === 'documentAttributeAudio');
-  const filename = music.attributes?.find((attribute) => attribute._ === 'documentAttributeFilename');
-  const performer = asText(audio?.performer);
-  const title = asText(audio?.title) || asText(filename?.file_name);
-  return {
-    performer,
-    title,
-    label: [performer, title].filter(Boolean).join(' — ')
-  };
-}
-
-function getPinnedGiftId(gift) {
-  return gift?.saved?.msg_id || gift?.saved?.id || gift?.msg_id || gift?.id;
-}
-
-function getPinnedGifts(gifts) {
-  return (gifts || []).filter((gift) => gift?.saved?.pFlags?.pinned_to_top || gift?.pFlags?.pinned_to_top);
-}
-
-function getStoryItems(peerStories) {
-  const stories = peerStories?.stories || [];
-  return stories.slice(-3).reverse().map((story) => ({
-    id: story.id,
-    isUnread: story.id > (peerStories.max_read_id || peerStories.maxReadId || 0),
-    media: story.media
-  }));
-}
 
 function createEmptySnapshot(peerId) {
   return {
@@ -239,14 +147,14 @@ export function createPeerProfileController(options, dependencies = {}) {
   function makeSnapshot(loading = snapshot.loading) {
     const user = isUser(peer, peerId);
     const usernames = getPeerActiveUsernames(peer || {});
-    const self = isSelf(peerId, myId);
-    const birthday = user ? getBirthdayDetails(fullPeer?.birthday) : undefined;
-    const music = fullPeer?.saved_music ? getMusicDetails(fullPeer.saved_music) : undefined;
+    const self = isProfileSelf(peerId, myId);
+    const birthday = user ? getProfileBirthdayDetails(fullPeer?.birthday) : undefined;
+    const music = fullPeer?.saved_music ? getProfileMusicDetails(fullPeer.saved_music) : undefined;
     const isBot = !!peer?.pFlags?.bot;
     const blocked = !!fullPeer?.pFlags?.blocked;
     const canCall = user && !isBot && !!fullPeer?.pFlags?.phone_calls_available && !fullPeer?.pFlags?.phone_calls_private;
     return {
-      about: asText(fullPeer?.about),
+      about: asProfileText(fullPeer?.about),
       birthday,
       bot: isBot,
       botInfo: fullPeer?.bot_info,
@@ -262,7 +170,7 @@ export function createPeerProfileController(options, dependencies = {}) {
         unblock: user && !self && !peer?.pFlags?.support && blocked
       },
       commonGroupsCount: fullPeer?.common_chats_count || 0,
-      contactNote: asText(fullPeer?.note),
+      contactNote: asProfileText(fullPeer?.note),
       fullPeer,
       hasSavedMusic: !!fullPeer?.saved_music,
       isMe: self,
@@ -270,20 +178,20 @@ export function createPeerProfileController(options, dependencies = {}) {
       link: getLink(),
       linkedCommunity: getLinkedCommunity(),
       loading,
-      location: asText(fullPeer?.business_location?.address || fullPeer?.location?.address),
+      location: asProfileText(fullPeer?.business_location?.address || fullPeer?.location?.address),
       music,
       muted,
-      name: getPeerName(peer) || getInitials('User'),
+      name: getProfilePeerName(peer) || getProfileInitials('User'),
       peer,
       peerId,
       phone: user && !self && peer.phone ? formatUserPhone(peer.phone) : '',
       personalChannel: fullPeer?.personal_channel_id ? {
         peerId: fullPeer.personal_channel_id.toPeerId(true),
-        title: getPeerName(getPeer(fullPeer.personal_channel_id.toPeerId(true)))
+        title: getProfilePeerName(getPeer(fullPeer.personal_channel_id.toPeerId(true)))
       } : undefined,
       pinnedGifts: snapshot.pinnedGifts,
       postsCount: fullPeer?.stories?.count || fullPeer?.stories?.stories?.length || snapshot.stories.length,
-      status: getStatus(peer),
+      status: getProfileStatus(peer),
       stories: snapshot.stories,
       usernames,
       username: usernames[0] ? `@${usernames[0]}` : ''
@@ -300,15 +208,15 @@ export function createPeerProfileController(options, dependencies = {}) {
     if(user && fullPeer?.stargifts_count) {
       promises.push(Promise.resolve(managers.appGiftsManager.getPinnedGifts(peerId)).then((gifts) => {
         if(version !== requestVersion || disposed) return;
-        const pinnedGifts = getPinnedGifts(gifts);
+        const pinnedGifts = getProfilePinnedGifts(gifts);
         publish({pinnedGifts});
         options.onPinnedGiftsChange?.(gifts);
       }));
     }
-    if(user && !isSelf(peerId, myId)) {
+    if(user && !isProfileSelf(peerId, myId)) {
       promises.push(Promise.resolve(managers.appStoriesManager.getPeerStories(peerId)).then((peerStories) => {
         if(version !== requestVersion || disposed) return;
-        publish({postsCount: peerStories?.stories?.length || 0, stories: getStoryItems(peerStories)});
+        publish({postsCount: peerStories?.stories?.length || 0, stories: getProfileStoryItems(peerStories)});
       }));
     }
     await Promise.all(promises);
@@ -384,5 +292,3 @@ export function createPeerProfileController(options, dependencies = {}) {
     }
   };
 }
-
-export {getPinnedGiftId};

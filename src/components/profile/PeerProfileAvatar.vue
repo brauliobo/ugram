@@ -32,7 +32,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-.profile-avatar.avatar.avatar-like.identity-circle.avatar-gradient(
+.profile-avatar.session-avatar.avatar.avatar-like.identity-circle.avatar-gradient(
   :aria-label="snapshot.label"
   :class="{'avatar-relative': snapshot.imageUrl || snapshot.videoUrl}"
   :data-color="snapshot.color"

@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import PopupElement from '@components/popups';
 import UserProfileDialog from '@components/profile/UserProfileDialog.vue';
 import {
@@ -24,8 +24,9 @@ export class DialogUserProfilePopup extends PopupElement {
       close: () => this.hide(),
       peerId
     });
-    const mountHandle = mountVue({
+    const mountHandle = mountVueRegion({
       component: UserProfileDialog,
+      mode: VueRegionMode.PURE_VAPOR,
       target: host,
       props: {
         controller,
