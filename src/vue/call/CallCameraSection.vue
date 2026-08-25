@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useAppSettings from '@/vue/composables/useAppSettings';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';

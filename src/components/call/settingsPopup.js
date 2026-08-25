@@ -1,5 +1,5 @@
 import PopupElement from '@components/popups';
-import {mountVue} from '@/vue';
+import {mountVueRegion} from '@/vue';
 import CallSettingsPopup from '@/vue/call/CallSettingsPopup.vue';
 import '@components/call/settingsPopup.scss';
 class CallSettingsPopupBoundary extends PopupElement {
@@ -14,7 +14,7 @@ class CallSettingsPopupBoundary extends PopupElement {
         const host = document.createElement('div');
         host.dataset.vueMountOwner = 'call-settings-popup';
         this.scrollable.container.append(host);
-        this.mountHandle = mountVue({
+        this.mountHandle = mountVueRegion({
             component: CallSettingsPopup,
             target: host,
             props: {

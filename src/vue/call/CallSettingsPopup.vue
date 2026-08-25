@@ -1,13 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useAppSettings from '@/vue/composables/useAppSettings';
 import {getIconContent} from '@components/icon';
@@ -77,33 +68,31 @@ function openMicrophonePicker() {
         onStaleCurrentId: () => controller.clearDevice('microphone')
     }, props.showDevicePicker);
 }
-function shareInviteLink() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(props.options.mode !== 'groupCall')
-            return;
-        const {instance} = props.options;
-        const {appGroupCallsManager, appProfileManager} = rootScope.managers;
-        let link;
+async function shareInviteLink() {
+    if(props.options.mode !== 'groupCall')
+        return;
+    const {instance} = props.options;
+    const {appGroupCallsManager, appProfileManager} = rootScope.managers;
+    let link;
+    try {
+        link = await appGroupCallsManager.exportGroupCallInvite(instance.id, true);
+    }
+    catch(error) {
         try {
-            link = yield appGroupCallsManager.exportGroupCallInvite(instance.id, true);
+            link = await appProfileManager.getChatInviteLink(instance.chatId);
         }
-        catch(error) {
-            try {
-                link = yield appProfileManager.getChatInviteLink(instance.chatId);
-            }
-            catch(fallbackError) {
-                console.error('share invite: both exports failed', error, fallbackError);
-                toastNew({langPackKey: 'Error.AnError'});
-                return;
-            }
+        catch(fallbackError) {
+            console.error('share invite: both exports failed', error, fallbackError);
+            toastNew({langPackKey: 'Error.AnError'});
+            return;
         }
-        const {default: shareUrlToPeers} = yield import('@components/popups/shareUrl');
-        shareUrlToPeers({
-            url: link,
-            multiSelect: true,
-            toastKey: 'InviteLinkSentSingle',
-            toastKeyForMany: 'InviteLinkSentMany'
-        });
+    }
+    const {default: shareUrlToPeers} = await import('@components/popups/shareUrl');
+    shareUrlToPeers({
+        url: link,
+        multiSelect: true,
+        toastKey: 'InviteLinkSentSingle',
+        toastKeyForMany: 'InviteLinkSentMany'
     });
 }
 function endCall() {

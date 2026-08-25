@@ -1,4 +1,4 @@
-<script setup>import {onBeforeUnmount, ref, watch} from 'vue';
+<script setup vapor>import {onBeforeUnmount, ref, watch} from 'vue';
 import {createMicrophoneLevelMeterController} from '@/vue/call/microphoneLevelMeterController';
 const props = defineProps({
     options: {type: Object, required: true}
