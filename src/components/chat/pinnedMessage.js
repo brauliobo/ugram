@@ -31,34 +31,22 @@ import {getKeyboardButtonHandler} from '@components/wrappers/keyboardButton';
 import getTextWidth from '@helpers/canvas/getTextWidth';
 import {FontFullBold} from '@config/font';
 import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
-import {createSignal} from 'solid-js';
-import classNames from '@helpers/string/classNames';
 import getWebPageActionOnClick from '@components/chat/getWebPageActionOnClick';
-/**
- * Top-level body component so solid-refresh can swap it on HMR. All
- * inputs are stable DOM elements / callbacks owned by the factory's
- * closure — the closure (signals, listeners, pin-list state) is
- * preserved across reloads because the factory isn't re-invoked.
- */
-function PinnedMessagePlateBody(props) {
-    return (<>
-      {props.menu}
-      <TopbarPlate.Body class="hover-primary-effect" onClick={props.onFollow}>
-        {props.border}
-        <TopbarPlate.Content>
-          {props.mediaContainer}
-          <TopbarPlate.Title>
-            {i18n('PinnedMessage')}
-            {' '}
-            {props.counterContainer}
-          </TopbarPlate.Title>
-          <TopbarPlate.Subtitle>
-            {props.subtitleContainer}
-          </TopbarPlate.Subtitle>
-        </TopbarPlate.Content>
-      </TopbarPlate.Body>
-      {props.actionContainer}
-    </>);
+function createPinnedMessagePlateBody({menu, border, mediaContainer, subtitleContainer, counterContainer, actionContainer, onFollow}) {
+    const fragment = document.createDocumentFragment();
+    fragment.append(menu);
+    const body = TopbarPlate.Body({class: 'hover-primary-effect', onClick: onFollow});
+    body.append(border);
+    const content = TopbarPlate.Content({});
+    content.append(mediaContainer);
+    const title = TopbarPlate.Title({});
+    title.append(i18n('PinnedMessage'), document.createTextNode(' '), counterContainer);
+    const subtitle = TopbarPlate.Subtitle({});
+    subtitle.append(subtitleContainer);
+    content.append(title, subtitle);
+    body.append(content);
+    fragment.append(body, actionContainer);
+    return fragment;
 }
 const LOAD_COUNT = 50;
 const LOAD_OFFSET = 5;
@@ -102,9 +90,9 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
     let prepared = false;
     // Reactive flags applied to the plate root via `createTopbarPlate({class})`
     // so we don't mutate `plate.container.classList` from imperative paths.
-    const [isMedia, setIsMedia] = createSignal(false);
-    const [isMany, setIsMany] = createSignal(false);
-    const [hasCustomActionButton, setHasCustomActionButton] = createSignal(false);
+    let isMedia = false;
+    let isMany = false;
+    let hasCustomActionButton = false;
     // ────────────────────────────────────────────────────────────────────────
     // DOM bits that live as siblings of the Body inside the plate root.
     // ────────────────────────────────────────────────────────────────────────
@@ -148,17 +136,30 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
     // ────────────────────────────────────────────────────────────────────────
     // Plate
     // ────────────────────────────────────────────────────────────────────────
+    const updatePlateClasses = () => {
+        plate.container.classList.toggle('is-media', isMedia);
+        plate.container.classList.toggle('is-many', isMany);
+        plate.container.classList.toggle('has-custom-action-button', hasCustomActionButton);
+    };
     const plate = createTopbarPlate({
         modifier: 'message',
         height: 48,
         initiallyHidden: true,
-        class: () => classNames(isMedia() && 'is-media', isMany() && 'is-many', hasCustomActionButton() && 'has-custom-action-button'),
         onVisibilityChange: () => topbar.setFloating(),
         render: ({setHidden}) => {
             plateSetHidden = setHidden;
-            return (<PinnedMessagePlateBody menu={menu} actionContainer={actionContainer} border={pinnedMessageBorder.render(1, 0)} mediaContainer={animatedMedia.container} subtitleContainer={animatedSubtitle.container} counterContainer={animatedCounter.container} onFollow={() => followPinnedMessage(pinnedMid)}/>);
+            return createPinnedMessagePlateBody({
+                menu,
+                actionContainer,
+                border: pinnedMessageBorder.render(1, 0),
+                mediaContainer: animatedMedia.container,
+                subtitleContainer: animatedSubtitle.container,
+                counterContainer: animatedCounter.container,
+                onFollow: () => followPinnedMessage(pinnedMid)
+            });
         }
     });
+    updatePlateClasses();
     // ────────────────────────────────────────────────────────────────────────
     // rootScope listeners
     // ────────────────────────────────────────────────────────────────────────
@@ -434,7 +435,8 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                     middleware: animatedSubtitle.getRow(pinnedIndex).middlewareHelper.get()
                 });
                 yield Promise.all(loadPromises);
-                setIsMedia(isMediaSet);
+                isMedia = isMediaSet;
+                updatePlateClasses();
                 // Flip the plate visible only after content (text + media) is in
                 // the DOM — otherwise the user sees an empty plate for a paint
                 // frame while wrapReplyDivAndCaption is still resolving.
@@ -459,7 +461,8 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 wasPinnedIndex = 0;
                 updateActionButton();
             }
-            setIsMany(count > 1);
+            isMany = count > 1;
+            updatePlateClasses();
         });
     }
     function getSingleInlineButton(message) {
@@ -532,7 +535,8 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             const buttonWidth = Math.min(Math.ceil(textWidth) + BUTTON_PADDING_X, BUTTON_MAX_WIDTH) - 48;
             plate.container.style.setProperty('--action-button-width', `${buttonWidth + TEXT_TO_BUTTON_GAP}px`);
         }
-        setHasCustomActionButton(!!newBtn);
+        hasCustomActionButton = !!newBtn;
+        updatePlateClasses();
         if(oldBtn) {
             oldBtn.classList.add('is-leaving');
             setTimeout(() => {
