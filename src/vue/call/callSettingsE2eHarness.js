@@ -7,7 +7,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { mountVue } from '@/vue';
+import { mountVueRegion } from '@/vue';
 import CallSettingsPopup from '@/vue/call/CallSettingsPopup.vue';
 function createSettingsAdapter() {
     let settings = {
@@ -231,7 +231,7 @@ export function mountCallSettingsE2E() {
     groupHost.dataset.vueMountOwner = 'call-settings-e2e';
     p2pHost.dataset.vueMountOwner = 'call-settings-e2e';
     document.body.append(groupHost, p2pHost);
-    const mount = (options, target) => mountVue({
+    const mount = (options, target) => mountVueRegion({
         component: CallSettingsPopup,
         target,
         props: {

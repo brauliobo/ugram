@@ -12,14 +12,24 @@ describe('call Vapor boundaries', () => {
   });
 
   it.each([
+    'src/vue/call/CallAvatar.vue',
     'src/vue/call/CallCameraSection.vue',
     'src/vue/call/CallSettingsPopup.vue',
-    'src/vue/call/MicrophoneLevelMeter.vue'
+    'src/vue/call/MicrophoneLevelMeter.vue',
+    'src/vue/call/PrivateCallPopup.vue'
   ])('compiles %s as a Vapor component with a Pug template', (file) => {
     const source = read(file);
 
     expect(source).toContain('<script setup vapor>');
     expect(source).toContain('<template lang="pug">');
     expect(source).not.toMatch(/solid-js|createApp|createVaporApp|__awaiter/);
+  });
+
+  it('keeps the active private-call boundary free of legacy renderers', () => {
+    const boundary = read('src/components/call/index.js');
+    const controller = read('src/components/call/privateCallController.js');
+
+    expect(boundary).toContain('mountVueRegion');
+    expect(`${boundary}\n${controller}`).not.toMatch(/solid-js|\.jsx|createApp|createVaporApp|renderComponent|__awaiter/);
   });
 });
