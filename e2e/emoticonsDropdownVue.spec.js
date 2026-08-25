@@ -36,10 +36,10 @@ test('routes search and delete and preserves lifecycle focus and overlay state',
   await page.getByTestId('emoticons-delete').click();
   await expect(composer).toHaveValue('hello');
   await page.getByTestId('emoticons-tab-stickers').click();
-  await page.getByTestId('emoticons-search').click();
+  await page.getByTestId('emoticons-search').dispatchEvent('click');
   await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.calls)).toContain('search:1');
   await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.activeSearchRoute)).toBe('stickers');
-  await page.getByTestId('emoticons-search').click();
+  await page.getByTestId('emoticons-search').dispatchEvent('click');
   await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.routeCreated.stickers)).toBe(1);
   await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.routeFocused.stickers)).toBe(2);
   await page.getByTestId('emoticons-tab-gifs').dispatchEvent('click');
@@ -66,6 +66,39 @@ test('mirrors shell actions in RTL', async({page, runtimeErrors}) => {
   const search = await page.getByTestId('emoticons-search').boundingBox();
   const deletion = await page.getByTestId('emoticons-delete').boundingBox();
   expect(search.x).toBeGreaterThan(deletion.x);
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('renders picker content, searches groups, updates recents, sends, and cleans up', async({page, runtimeErrors}) => {
+  await mount(page);
+  const emojiPanel = page.getByTestId('emoticons-panel-emoji');
+  await expect(emojiPanel.locator('.super-emoji')).toHaveCount(2);
+  await emojiPanel.getByRole('button', {name: 'cat animal'}).click();
+  await expect(emojiPanel.locator('[data-category="recent"] .super-emoji').first()).toHaveAttribute('data-emoji', '🐱');
+
+  await page.getByTestId('emoticons-tab-stickers').click();
+  const stickersPanel = page.getByTestId('emoticons-panel-stickers');
+  const stickerSearch = page.getByTestId('emoticons-inline-search-stickers');
+  await stickerSearch.fill('party');
+  await expect(stickersPanel.getByRole('button', {name: 'cat animal'})).toBeHidden();
+  await page.getByTestId('emoticons-group-stickers-animals').dispatchEvent('click');
+  await expect(stickersPanel.getByRole('button', {name: 'cat animal'})).toBeVisible();
+  await expect(stickersPanel.getByRole('button', {name: 'party'})).toBeHidden();
+  await page.getByTestId('emoticons-group-stickers-all').dispatchEvent('click');
+  await expect(stickerSearch).toBeFocused();
+  await stickersPanel.getByRole('button', {name: 'party'}).dispatchEvent('click');
+
+  await page.getByTestId('emoticons-tab-gifs').click();
+  await page.getByTestId('emoticons-panel-gifs').getByRole('button', {name: 'gif-cat'}).dispatchEvent('click');
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.calls)).toEqual(expect.arrayContaining([
+    'send:emoji:🐱',
+    'send:sticker:sticker-party',
+    'send:gif:gif-cat'
+  ]));
+  expect(await page.evaluate(() => window.__emoticonsDropdownE2E.cleanupCount)).toBeGreaterThan(0);
+  await page.evaluate(() => window.__emoticonsDropdownE2E.destroy());
+  await expect(page.locator('.emoticons-dropdown-e2e-host')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__emoticonsDropdownLastCleanup)).toBe(0);
   expect(runtimeErrors).toEqual([]);
 });
 

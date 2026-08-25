@@ -1,21 +1,71 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync, statSync} from 'node:fs';
+import {dirname, resolve} from 'node:path';
 import {compileTemplate, parse} from '@vue/compiler-sfc';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const root = resolve(dirname(new URL(import.meta.url).pathname), '../../..');
+const renderedStackRoots = [
+  'src/components/emoticonsDropdown/index.js',
+  'src/components/emoticonsDropdown/tab.js',
+  'src/components/emoticonsDropdown/tabs/emoji.js',
+  'src/components/emoticonsDropdown/tabs/gifs.js',
+  'src/components/emoticonsDropdown/tabs/stickers.js'
+];
+const renderedStackLeaves = new Set([
+  '@components/emoticonsDropdown/emojiTonePicker',
+  '@components/emoticonsDropdown/tabs/SuperStickerRenderer',
+  '@components/gifsMasonry',
+  '@components/stickerViewer',
+  '@components/wrappers/sticker',
+  '@lib/customEmoji/renderer'
+]);
+
+function resolveOwnedImport(specifier, importer) {
+  if(renderedStackLeaves.has(specifier)) return;
+  let path;
+  if(specifier.startsWith('@components/emoticonsDropdown/')) {
+    path = resolve(root, 'src/components/emoticonsDropdown', specifier.slice('@components/emoticonsDropdown/'.length));
+  } else if(specifier === '.') {
+    path = resolve(dirname(importer), 'index');
+  } else if(specifier.startsWith('.')) {
+    path = resolve(dirname(importer), specifier);
+  } else {
+    return;
+  }
+  if(existsSync(path) && statSync(path).isFile()) return path;
+  return ['.js', '.vue', '/index.js'].map((extension) => path + extension).find(existsSync);
+}
+
+function collectRenderedStack() {
+  const pending = renderedStackRoots.map((path) => resolve(root, path));
+  const visited = new Set();
+  while(pending.length) {
+    const path = pending.pop();
+    if(visited.has(path)) continue;
+    visited.add(path);
+    const source = readFileSync(path, 'utf8');
+    for(const match of source.matchAll(/(?:from\s+|import\()['"]([^'"]+)['"]/g)) {
+      const dependency = resolveOwnedImport(match[1], path);
+      if(dependency) pending.push(dependency);
+    }
+  }
+  return visited;
+}
 
 describe('emoticons dropdown Vue boundary', () => {
   it('compiles the native Pug shell', () => {
-    const path = './EmoticonsDropdown.vue';
-    const parsed = parse(read(path), {filename: path});
-    expect(parsed.errors).toEqual([]);
-    const template = parsed.descriptor.template;
-    const compiled = compileTemplate({
-      filename: path,
-      id: path,
-      preprocessLang: template.lang,
-      source: template.content
-    });
-    expect(compiled.errors).toEqual([]);
+    for(const path of ['./EmoticonsDropdown.vue', './EmoticonsSearch.vue', './EmoticonsSearchGroup.vue']) {
+      const parsed = parse(read(path), {filename: path});
+      expect(parsed.errors).toEqual([]);
+      const template = parsed.descriptor.template;
+      const compiled = compileTemplate({
+        filename: path,
+        id: path,
+        preprocessLang: template.lang,
+        source: template.content
+      });
+      expect(compiled.errors).toEqual([]);
+    }
   });
 
   it('keeps the public class on mountVue without shell-specific Solid or imperative markup', () => {
@@ -54,5 +104,38 @@ describe('emoticons dropdown Vue boundary', () => {
     expect(controller).toContain("lifecycle: 'closed'");
     expect(controller).toContain('activeTabId: -1');
     expect(controller).toContain('refreshRights');
+  });
+
+  it('keeps the bounded rendered-stack ownership transitively free of Solid', () => {
+    const paths = [...collectRenderedStack()];
+    const sources = paths.map((path) => readFileSync(path, 'utf8')).join('\n');
+    expect(paths.map((path) => path.slice(root.length + 1))).toEqual(expect.arrayContaining([
+      'src/components/emoticonsDropdown/EmoticonsSearch.vue',
+      'src/components/emoticonsDropdown/EmoticonsSearchGroup.vue',
+      'src/components/emoticonsDropdown/category.js',
+      'src/components/emoticonsDropdown/emoticonsSearchController.js',
+      'src/components/emoticonsDropdown/groupSet.js',
+      'src/components/emoticonsDropdown/groupSetSection.js'
+    ]));
+    expect(sources).not.toMatch(/(?:from|import\()\s*['"]solid-js(?:\/web)?['"]|@helpers\/solid\//);
+    expect(sources).not.toMatch(/\b(?:createSignal|createEffect|createResource|onCleanup|Portal)\b/);
+  });
+
+  it('treats shared media and overlay engines as boundary leaves', () => {
+    const paths = [...collectRenderedStack()];
+    expect(paths).not.toContain(resolve(root, 'src/components/emoticonsDropdown/tabs/SuperStickerRenderer.js'));
+    expect(paths).not.toContain(resolve(root, 'src/components/emoticonsDropdown/emojiTonePicker.jsx'));
+    expect([...renderedStackLeaves]).toEqual(expect.arrayContaining([
+      '@components/gifsMasonry',
+      '@components/stickerViewer',
+      '@components/wrappers/sticker',
+      '@lib/customEmoji/renderer'
+    ]));
+  });
+
+  it('retires the Solid search owner after removing its HMR consumer', () => {
+    expect(existsSync(resolve(root, 'src/components/emoticonsDropdown/search.jsx'))).toBe(false);
+    expect(readFileSync(resolve(root, 'src/lib/solidjs/hotReloadGuardProvider.jsx'), 'utf8'))
+      .not.toContain('@components/emoticonsDropdown/search');
   });
 });

@@ -43,7 +43,6 @@ import { NULL_PEER_ID } from '@appManagers/constants';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
-import { onCleanup } from 'solid-js';
 import { EmoticonsTabStyles } from '@components/emoticonsDropdown/category';
 import EmoticonsTabC from '@components/emoticonsDropdown/tab';
 import flatten from '@helpers/array/flatten';
@@ -234,12 +233,14 @@ export default class EmojiTab extends EmoticonsTabC {
                     renderedCategories.push(category);
                 }
                 container.append(...renderedCategories.map((category) => category.elements.container));
-                onCleanup(() => {
-                    renderedCategories.forEach((category) => {
-                        category.middlewareHelper.destroy();
-                    });
-                });
-                return container;
+                return {
+                    cleanup: () => {
+                        renderedCategories.forEach((category) => {
+                            category.middlewareHelper.destroy();
+                        });
+                    },
+                    element: container
+                };
             }),
             searchNoLoader: true,
             searchPlaceholder: 'SearchEmoji',

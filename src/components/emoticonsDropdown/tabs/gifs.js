@@ -13,8 +13,7 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import EmoticonsTabC from '@components/emoticonsDropdown/tab';
 import safeAssign from '@helpers/object/safeAssign';
 import { i18n } from '@lib/langPack';
-import { onCleanup } from 'solid-js';
-import createMiddleware from '@helpers/solid/createMiddleware';
+import { getMiddleware } from '@helpers/middleware';
 import rootScope from '@lib/rootScope';
 export default class GifsTab extends EmoticonsTabC {
     constructor(options) {
@@ -53,7 +52,8 @@ export default class GifsTab extends EmoticonsTabC {
                     span.classList.add('emoticons-not-found');
                     return span;
                 }
-                const middleware = createMiddleware().get();
+                const middlewareHelper = getMiddleware();
+                const middleware = middlewareHelper.get();
                 const container = this.categoriesContainer.cloneNode(false);
                 const { masonry, container: gifsContainer } = this.createMasonry(middleware);
                 gifs.forEach((doc) => masonry.add(doc));
@@ -83,10 +83,13 @@ export default class GifsTab extends EmoticonsTabC {
                         data.nextOffset = nextOffset;
                     });
                 };
-                onCleanup(() => {
-                    this.scrollable.onAdditionalScroll = old;
-                });
-                return container;
+                return {
+                    cleanup: () => {
+                        this.scrollable.onAdditionalScroll = old;
+                        middlewareHelper.destroy();
+                    },
+                    element: container
+                };
             }),
             searchNoLoader: true,
             searchPlaceholder: 'SearchGIFs',

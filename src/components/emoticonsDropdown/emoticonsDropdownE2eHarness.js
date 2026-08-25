@@ -64,6 +64,103 @@ export function mountEmoticonsDropdownE2E() {
     elements.container.append(panel);
     return panel;
   });
+  const cleanups = [];
+
+  function listen(element, type, listener) {
+    element.addEventListener(type, listener);
+    cleanups.push(() => element.removeEventListener(type, listener));
+  }
+
+  function createSearch(panel, name, items) {
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.dataset.testid = `emoticons-inline-search-${name}`;
+    search.setAttribute('aria-label', `Search ${name}`);
+    const groups = document.createElement('div');
+    groups.setAttribute('role', 'toolbar');
+    groups.setAttribute('aria-label', `${name} groups`);
+    for(const group of ['all', 'animals']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.testid = `emoticons-group-${name}-${group}`;
+      button.textContent = group;
+      listen(button, 'click', () => {
+        search.value = '';
+        items.forEach((item) => item.hidden = group !== 'all' && item.dataset.group !== group);
+        calls.push(`group:${name}:${group}`);
+        if(group === 'all') search.focus();
+      });
+      groups.append(button);
+    }
+    listen(search, 'input', () => {
+      const query = search.value.trim().toLowerCase();
+      items.forEach((item) => item.hidden = !!query && !item.dataset.search.includes(query));
+      calls.push(`query:${name}:${query}`);
+    });
+    panel.prepend(search, groups);
+  }
+
+  const emojiRecent = document.createElement('section');
+  emojiRecent.dataset.category = 'recent';
+  emojiRecent.setAttribute('aria-label', 'Recent emoji');
+  const emojiAnimals = document.createElement('section');
+  emojiAnimals.dataset.category = 'animals';
+  emojiAnimals.setAttribute('aria-label', 'Animals emoji');
+  const createEmoji = (emoji, search, group) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'super-emoji super-emoji-regular';
+    button.dataset.emoji = emoji;
+    button.dataset.group = group;
+    button.dataset.search = search;
+    button.setAttribute('aria-label', search);
+    button.textContent = emoji;
+    listen(button, 'click', () => {
+      calls.push(`send:emoji:${emoji}`);
+      composer.value += emoji;
+      emojiRecent.prepend(button);
+    });
+    return button;
+  };
+  const smile = createEmoji('🙂', 'smile', 'all');
+  const cat = createEmoji('🐱', 'cat animal', 'animals');
+  emojiRecent.append(smile);
+  emojiAnimals.append(cat);
+  panels[0].append(emojiRecent, emojiAnimals);
+  createSearch(panels[0], 'emoji', [smile, cat]);
+
+  const stickerItems = [
+    {id: 'sticker-cat', label: 'cat animal', group: 'animals'},
+    {id: 'sticker-party', label: 'party', group: 'all'}
+  ].map(({id, label, group}) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'super-sticker';
+    button.dataset.docId = id;
+    button.dataset.group = group;
+    button.dataset.search = label;
+    button.setAttribute('aria-label', label);
+    button.textContent = label;
+    listen(button, 'click', () => calls.push(`send:sticker:${id}`));
+    panels[1].append(button);
+    return button;
+  });
+  createSearch(panels[1], 'stickers', stickerItems);
+
+  const gifItems = ['gif-cat', 'gif-party'].map((id) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'gif-item';
+    button.dataset.docId = id;
+    button.dataset.group = id.endsWith('cat') ? 'animals' : 'all';
+    button.dataset.search = id.replace('gif-', '');
+    button.setAttribute('aria-label', id);
+    button.textContent = id;
+    listen(button, 'click', () => calls.push(`send:gif:${id}`));
+    panels[2].append(button);
+    return button;
+  });
+  createSearch(panels[2], 'gifs', gifItems);
   let savedFocus;
 
   controller.setCallbacks({
@@ -119,6 +216,8 @@ export function mountEmoticonsDropdownE2E() {
     destroy: () => {
       document.documentElement.classList.remove('is-rtl');
       document.documentElement.removeAttribute('dir');
+      for(const cleanup of cleanups.splice(0)) cleanup();
+      window.__emoticonsDropdownLastCleanup = cleanups.length;
       mount.unmount();
       host.remove();
       delete window.__emoticonsDropdownE2E;
@@ -129,6 +228,9 @@ export function mountEmoticonsDropdownE2E() {
     },
     routeCreated,
     routeFocused,
+    get cleanupCount() {
+      return cleanups.length;
+    },
     get activeTabId() {
       return controller.getSnapshot().activeTabId;
     },

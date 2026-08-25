@@ -11,7 +11,6 @@ import CommunityLinkSection from '@components/communities/communityLinkSection';
 import confirmationPopup from '@components/confirmationPopup';
 import createEmojiDropdownButton, {useEmojiDropdown} from '@components/emojiDropdownButton';
 import {EmoticonsDropdown} from '@components/emoticonsDropdown';
-import EmoticonsSearch from '@components/emoticonsDropdown/search';
 import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import {InputFieldTsx} from '@components/inputFieldTsx';
 import PasswordMonkey from '@components/monkeys/password';
@@ -76,7 +75,6 @@ export default function SolidJSHotReloadGuardProvider(props) {
             appSidebarLeft,
             AppEditFolderTab,
             AppChatFoldersTab,
-            EmoticonsSearch,
             wrapStickerSetThumb,
             showLimitPopup,
             lottieLoader,

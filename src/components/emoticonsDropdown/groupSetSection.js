@@ -11,18 +11,19 @@ import ButtonIcon from '@components/buttonIcon';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import I18n, { i18n } from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { appSettings, setAppSettings } from '@helpers/solid/appSettings';
+import { createAppSettingsContract } from '@lib/appSettingsContract';
 const hiddenKey = (isEmoji) => isEmoji ? 'hiddenGroupEmojiSets' : 'hiddenGroupSets';
+const appSettings = createAppSettingsContract();
 /** Whether the user collapsed the set the group currently offers in this chat. */
 export function isGroupSetHidden(chatId, set, isEmoji) {
     var _a;
-    return ((_a = appSettings.stickers[hiddenKey(isEmoji)]) === null || _a === void 0 ? void 0 : _a['' + chatId]) === '' + set.id;
+    return ((_a = appSettings.getSnapshot().stickers[hiddenKey(isEmoji)]) === null || _a === void 0 ? void 0 : _a['' + chatId]) === '' + set.id;
 }
 /** Keyed by set, so a group swapping packs brings the section back on its own. */
 export function setGroupSetHidden(chatId, set, isEmoji, hidden) {
     // the store merges objects rather than replacing them, so un-hiding has to write the key
     // as undefined — handing it a smaller object would leave the old entry in place
-    setAppSettings('stickers', hiddenKey(isEmoji), {
+    appSettings.set('stickers', hiddenKey(isEmoji), {
         ['' + chatId]: hidden ? '' + set.id : undefined
     });
 }

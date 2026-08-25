@@ -28,7 +28,6 @@ import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectT
 import { EmoticonsTabStyles } from '@components/emoticonsDropdown/category';
 import EmoticonsTabC from '@components/emoticonsDropdown/tab';
 import { i18n } from '@lib/langPack';
-import { onCleanup } from 'solid-js';
 import GroupSetController, { GROUP_SET_CATEGORY_ID } from '@components/emoticonsDropdown/groupSet';
 import { createGroupSetHeaderButton, getGroupSetTitle, isGroupSetHidden, openGroupSetTab, setGroupSetHidden } from '@components/emoticonsDropdown/groupSetSection';
 import Icon from '@components/icon';
@@ -63,17 +62,15 @@ class StickersTab extends EmoticonsTabC {
                 const category = this.createCategory({ styles: EmoticonsTabStyles.Stickers });
                 const promise = StickersTab.categoryAppendStickers(this, this.stickerRenderer, stickers.length, category, stickers);
                 container.append(category.elements.container);
-                let cleaned = false;
-                onCleanup(() => {
-                    cleaned = true;
-                    category.middlewareHelper.destroy();
-                    this.clearCategoryItems(category, true);
-                });
                 yield promise;
-                if (!cleaned) {
-                    StickersTab._onCategoryVisibility(category, true);
-                }
-                return container;
+                StickersTab._onCategoryVisibility(category, true);
+                return {
+                    cleanup: () => {
+                        category.middlewareHelper.destroy();
+                        this.clearCategoryItems(category, true);
+                    },
+                    element: container
+                };
             }),
             // searchNoLoader: true,
             searchPlaceholder: 'SearchStickers',

@@ -4,18 +4,17 @@ import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import ListenerSetter from '@helpers/listenerSetter';
 import { getMiddleware } from '@helpers/middleware';
 import safeAssign from '@helpers/object/safeAssign';
-import Animated from '@helpers/solid/animations';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import { i18n } from '@lib/langPack';
-import { createSignal, createMemo, createResource, createEffect, untrack } from 'solid-js';
-import { render, Portal } from 'solid-js/web';
 import Icon from '@components/icon';
 import Scrollable, { ScrollableX } from '@components/scrollable';
 import attachStickerViewerListeners from '@components/stickerViewer';
 import StickersTabCategory from '@components/emoticonsDropdown/category';
-import EmoticonsSearch from '@components/emoticonsDropdown/search';
+import EmoticonsSearch from '@components/emoticonsDropdown/EmoticonsSearch.vue';
+import EmoticonsSearchController from '@components/emoticonsDropdown/emoticonsSearchController';
 import wrapStickerSetThumb from '@components/wrappers/stickerSetThumb';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
+import { mountVue } from '@/vue';
 export default class EmoticonsTabC {
     constructor(options) {
         this.mounted = false;
@@ -93,59 +92,35 @@ export default class EmoticonsTabC {
             searchContainer.classList.add('emoticons-will-move-down');
         this.scrollable.append(searchContainer);
         this.categoriesContainer.classList.add('emoticons-has-search');
-        this.disposeSearch = render(() => {
-            const [query, setQuery] = createSignal('');
-            const [group, setGroup] = createSignal();
-            const [focused, setFocused] = createSignal(false);
-            const searching = createMemo(() => !!query());
-            const [loadedData, setLoadedData] = createSignal();
-            const [data] = createResource(query, this.searchFetcher);
-            const [groupData] = this.groupFetcher ? createResource(group, this.groupFetcher) : [];
-            const [element] = createResource(() => {
-                return {
-                    data: loadedData(),
-                    grouping: !!untrack(group),
-                    searching: untrack(searching)
-                };
-            }, this.processSearchResult);
-            const loading = this.searchNoLoader ? undefined : createMemo(() => searching() && element.loading);
-            const shouldMoveSearch = createMemo(() => focused() || searching() || !!group());
-            const shouldUseContainer = createMemo(() => element() || this.categoriesContainer);
-            Portal({
-                mount: this.scrollable.container,
-                children: Animated({
-                    type: 'cross-fade',
-                    get children() {
-                        return shouldUseContainer();
-                    }
-                })
-            });
-            createEffect(() => {
-                const useData = group() ? groupData : data;
-                if (useData.loading) {
-                    return;
-                }
-                // * reading a rejected resource throws, which would abort this effect before it
-                // * ever sets the data - the previous query's results would stay on screen with no
-                // * spinner and no error, making every following query look like it never ran
-                setLoadedData(() => useData.error === undefined ? useData() : undefined);
-            });
-            createEffect(() => {
-                this.container.classList.toggle('is-searching', shouldMoveSearch());
-            });
-            return EmoticonsSearch({
-                type: this.searchType,
-                placeholder: this.searchPlaceholder,
+        this.searchController = new EmoticonsSearchController({
+            categoriesContainer: this.categoriesContainer,
+            groupFetcher: this.groupFetcher,
+            processSearchResult: this.processSearchResult,
+            searchFetcher: this.searchFetcher,
+            searchNoLoader: this.searchNoLoader
+        });
+        const applySnapshot = (snapshot) => {
+            this.container.classList.toggle('is-searching', snapshot.focused || snapshot.searching || !!snapshot.group);
+        };
+        this.disposeSearchSubscription = this.searchController.subscribe(applySnapshot);
+        applySnapshot(this.searchController.getSnapshot());
+        this.searchMount = mountVue({
+            component: EmoticonsSearch,
+            target: searchContainer,
+            props: {
+                animatedItemGroup: this.animationGroup,
+                categoryColor: 'primary-text-color',
+                controller: this.searchController,
                 debounceTime: this.searchDebounceTime,
-                verifyDebounce: this.searchVerifyDebounce,
-                loading,
-                onValue: setQuery,
-                onFocusChange: setFocused,
-                onGroup: this.groupFetcher ? setGroup : undefined,
-                // categoryColor: this.textColor
-                categoryColor: 'primary-text-color'
-            });
-        }, searchContainer);
+                hasGroups: !!this.groupFetcher,
+                hasLoader: !this.searchNoLoader,
+                placeholder: this.searchPlaceholder,
+                resultsTarget: this.scrollable.container,
+                type: this.searchType,
+                verifyDebounce: this.searchVerifyDebounce
+            }
+        });
+        this.searchController.start();
     }
     getCategoryByContainer(container) {
         return this.categoriesMap.get(container);
@@ -321,7 +296,9 @@ export default class EmoticonsTabC {
         (_b = this.menuScroll) === null || _b === void 0 ? void 0 : _b.destroy();
         (_d = (_c = this.menuOnClickResult) === null || _c === void 0 ? void 0 : _c.stickyIntersector) === null || _d === void 0 ? void 0 : _d.disconnect();
         this.middlewareHelper.destroy();
-        (_e = this.disposeSearch) === null || _e === void 0 ? void 0 : _e.call(this);
+        (_e = this.disposeSearchSubscription) === null || _e === void 0 ? void 0 : _e.call(this);
+        this.searchController && this.searchController.destroy();
+        this.searchMount && this.searchMount.unmount();
     }
     attachHelpers({ getTextColor, verifyRecent, canHaveEmojiTimer, isGif, onContextMenu } = {}) {
         attachStickerViewerListeners({
