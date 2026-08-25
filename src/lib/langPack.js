@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { IS_BETA, MOUNT_CLASS_TO } from '@config/debug';
 import App from '@config/app';
 import rootScope from '@lib/rootScope';
@@ -119,15 +110,15 @@ var I18n;
     }
     I18n.getCacheLangPack = getCacheLangPack;
     function getCacheLangPackAndApply() {
-        return cacheLangPackPromise || (cacheLangPackPromise = getCacheLangPack(true).then((langPack) => __awaiter(this, void 0, void 0, function* () {
+        return cacheLangPackPromise || (cacheLangPackPromise = getCacheLangPack(true).then(async(langPack) => {
             if (!langPack) {
-                langPack = yield loadLocalLangPack();
-                langPack = yield saveLangPack(langPack, false);
+                langPack = await loadLocalLangPack();
+                langPack = await saveLangPack(langPack, false);
             }
             setLangCode(langPack.lang_code);
             applyLangPack(langPack);
             return langPack;
-        })).finally(() => {
+        }).finally(() => {
             cacheLangPackPromise = undefined;
         }));
     }
@@ -615,56 +606,54 @@ export function join(elements, useLast = true, plain) {
     });
     return plain ? joined.join('') : joined;
 }
-export function handleUpdateLangPack(update) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const { difference } = update;
-        // Check if this update is for the current language
-        if (difference.lang_code !== I18n.getLastRequestedLangCode()) {
-            return;
-        }
-        // Get current langPack from storage
-        const storedLangPack = yield I18n.getCacheLangPack();
-        if ((storedLangPack === null || storedLangPack === void 0 ? void 0 : storedLangPack.lang_code) !== difference.lang_code || storedLangPack.lang_code !== I18n.getLastRequestedLangCode()) {
-            return;
-        }
-        if (storedLangPack.version !== difference.from_version) {
-            handleUpdateLangPackTooLong(difference);
-            return;
-        }
-        // Apply updates to langPack
-        if (difference.strings) {
-            const storedStrings = storedLangPack.strings || (storedLangPack.strings = []);
-            for (const string of difference.strings) {
-                const existingIndex = storedStrings.findIndex((s) => s.key === string.key);
-                if (existingIndex !== -1) {
-                    storedStrings[existingIndex] = string;
-                }
-                else {
-                    storedStrings.push(string);
-                }
+export async function handleUpdateLangPack(update) {
+    const { difference } = update;
+    // Check if this update is for the current language
+    if (difference.lang_code !== I18n.getLastRequestedLangCode()) {
+        return;
+    }
+    // Get current langPack from storage
+    const storedLangPack = await I18n.getCacheLangPack();
+    if ((storedLangPack === null || storedLangPack === void 0 ? void 0 : storedLangPack.lang_code) !== difference.lang_code || storedLangPack.lang_code !== I18n.getLastRequestedLangCode()) {
+        return;
+    }
+    if (storedLangPack.version !== difference.from_version) {
+        handleUpdateLangPackTooLong(difference);
+        return;
+    }
+    // Apply updates to langPack
+    if (difference.strings) {
+        const storedStrings = storedLangPack.strings || (storedLangPack.strings = []);
+        for (const string of difference.strings) {
+            const existingIndex = storedStrings.findIndex((s) => s.key === string.key);
+            if (existingIndex !== -1) {
+                storedStrings[existingIndex] = string;
+            }
+            else {
+                storedStrings.push(string);
             }
         }
-        // if(difference.countries) {
-        //   const storedCountries = storedLangPack.countries ||= {_: 'help.countriesList', countries: [], hash: 0};
-        //   for(const country of difference.countries.countries) {
-        //     const existingIndex = storedCountries.countries.findIndex((c) => c.default_name === country.default_name);
-        //     if(existingIndex !== -1) {
-        //       storedCountries.countries[existingIndex] = country;
-        //     } else {
-        //       storedCountries.countries.push(country);
-        //     }
-        //   }
-        //   // Update hash if provided
-        //   if(difference.countries.hash) {
-        //     storedCountries.hash = difference.countries.hash;
-        //   }
-        // }
-        // Update version
-        storedLangPack.version = difference.version;
-        storedLangPack.from_version = difference.from_version;
-        // Save updated langPack and apply it
-        yield I18n.saveLangPack(storedLangPack, true);
-    });
+    }
+    // if(difference.countries) {
+    //   const storedCountries = storedLangPack.countries ||= {_: 'help.countriesList', countries: [], hash: 0};
+    //   for(const country of difference.countries.countries) {
+    //     const existingIndex = storedCountries.countries.findIndex((c) => c.default_name === country.default_name);
+    //     if(existingIndex !== -1) {
+    //       storedCountries.countries[existingIndex] = country;
+    //     } else {
+    //       storedCountries.countries.push(country);
+    //     }
+    //   }
+    //   // Update hash if provided
+    //   if(difference.countries.hash) {
+    //     storedCountries.hash = difference.countries.hash;
+    //   }
+    // }
+    // Update version
+    storedLangPack.version = difference.version;
+    storedLangPack.from_version = difference.from_version;
+    // Save updated langPack and apply it
+    await I18n.saveLangPack(storedLangPack, true);
 }
 export function handleUpdateLangPackTooLong(update) {
     const { lang_code } = update;
@@ -678,14 +667,12 @@ export function handleUpdateLangPackTooLong(update) {
 export function handleStateCleared() {
     handleUpdateLangPackTooLong({ lang_code: I18n.getLastRequestedLangCode() });
 }
-export function checkLangPackForUpdates() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const storedLangPack = yield I18n.getCacheLangPack();
-        const difference = yield rootScope.managers.appLangPackManager.getDifference(storedLangPack.lang_code, storedLangPack.version);
-        if (difference.version > storedLangPack.version) {
-            return handleUpdateLangPack({ difference });
-        }
-    });
+export async function checkLangPackForUpdates() {
+    const storedLangPack = await I18n.getCacheLangPack();
+    const difference = await rootScope.managers.appLangPackManager.getDifference(storedLangPack.lang_code, storedLangPack.version);
+    if (difference.version > storedLangPack.version) {
+        return handleUpdateLangPack({ difference });
+    }
 }
 // Listen for events from rootScope to handle server updates
 rootScope.addEventListener('langpack_update', handleUpdateLangPack);
