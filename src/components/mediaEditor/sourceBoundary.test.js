@@ -7,14 +7,28 @@ describe('media editor neutral state boundary', () => {
     const source = [
       read('./state.js'),
       read('./history.js'),
+      read('./adjustmentConfig.js'),
       read('./controller.js'),
       read('./canvas/controller.js'),
-      read('./canvas/playbackController.js')
+      read('./canvas/playbackController.js'),
+      read('./canvas/sceneController.js'),
+      read('./canvas/sceneGeometry.js')
     ].join('\n');
 
     expect(source).not.toMatch(/solid-js|vue|create(?:Root|Signal|Memo|Effect|Mutable)|window\.|document\.|\.jsx['"]/);
     expect(source).not.toMatch(/@components\/mediaEditor\/context|createApp|createVaporApp|vaporInteropPlugin|mountVue/);
     expect(source).not.toMatch(/VAPOR_WITH_VDOM|\b(?:bridge|vdom|wrapper)\b/i);
+  });
+
+  it('keeps canvas algorithms free of Solid and Vue owner APIs', () => {
+    const source = [
+      read('./adjustmentConfig.js'),
+      read('./canvas/brushPainter.js'),
+      read('./webgl/initWebGL.js')
+    ].join('\n');
+
+    expect(source).not.toMatch(/solid-js|from ['"]vue|create(?:Root|Signal|Memo|Effect|Mutable)|\.jsx['"]/);
+    expect(source).not.toMatch(/createApp|createVaporApp|vaporInteropPlugin|mountVue/);
   });
 
   it('leaves context as the temporary Solid owner while delegating neutral logic', () => {

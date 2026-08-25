@@ -7,7 +7,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { adjustmentsConfig } from '@components/mediaEditor/adjustments';
+import { mediaEditorAdjustmentConfig } from '@components/mediaEditor/adjustmentConfig';
 import { initPositionBuffer, initTextureBuffer } from '@components/mediaEditor/webgl/initBuffers';
 import { initShaderProgram } from '@components/mediaEditor/webgl/initShaderProgram';
 import { loadTexture } from '@components/mediaEditor/webgl/loadTexture';
@@ -31,7 +31,7 @@ export function initWebGL(_a) {
                 vertexPosition: gl.getAttribLocation(shaderProgram, 'aVertexPosition'),
                 textureCoord: gl.getAttribLocation(shaderProgram, 'aTextureCoord')
             },
-            uniforms: Object.assign({ uSampler: gl.getUniformLocation(shaderProgram, 'uSampler'), uFlip: gl.getUniformLocation(shaderProgram, 'uFlip'), uAngle: gl.getUniformLocation(shaderProgram, 'uAngle'), uResolution: gl.getUniformLocation(shaderProgram, 'uResolution'), uTranslation: gl.getUniformLocation(shaderProgram, 'uTranslation'), uScale: gl.getUniformLocation(shaderProgram, 'uScale'), uImageSize: gl.getUniformLocation(shaderProgram, 'uImageSize') }, Object.fromEntries(adjustmentsConfig.map(({ uniform }) => [uniform, gl.getUniformLocation(shaderProgram, uniform)])))
+            uniforms: Object.assign({ uSampler: gl.getUniformLocation(shaderProgram, 'uSampler'), uFlip: gl.getUniformLocation(shaderProgram, 'uFlip'), uAngle: gl.getUniformLocation(shaderProgram, 'uAngle'), uResolution: gl.getUniformLocation(shaderProgram, 'uResolution'), uTranslation: gl.getUniformLocation(shaderProgram, 'uTranslation'), uScale: gl.getUniformLocation(shaderProgram, 'uScale'), uImageSize: gl.getUniformLocation(shaderProgram, 'uImageSize') }, Object.fromEntries(mediaEditorAdjustmentConfig.map(({ uniform }) => [uniform, gl.getUniformLocation(shaderProgram, uniform)])))
         };
     });
 }

@@ -1,18 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { animateValue } from '@helpers/animateValue';
-import deferredPromise from '@helpers/cancellablePromise';
 import { hexaToRgba } from '@helpers/color';
 import { distance } from '@components/mediaEditor/utils';
 class BrushPainter {
-    constructor({ targetCanvas, imageCanvas, blurAmount = BrushPainter.defaultBlurAmount }) {
+    constructor({ targetCanvas, imageCanvas, blurAmount = BrushPainter.defaultBlurAmount, requestAnimationFrame = globalThis.requestAnimationFrame }) {
+        this.requestAnimationFrame = requestAnimationFrame;
         this.brushes = {
             pen: (line, ctx) => {
                 ctx.strokeStyle = line.color;
@@ -162,17 +152,23 @@ class BrushPainter {
         ctx.stroke();
     }
     animateArrowBrush(line) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { points } = line;
-            if (points.length < 2)
-                return;
-            const ctx = this.targetCtx;
-            const arrowLength = this.getArrowHeadLength(line);
-            const deferred = deferredPromise();
-            animateValue(0.1, arrowLength, 120, (length) => this.drawArrowHead(ctx, line, length), {
-                onEnd: () => deferred.resolve()
-            });
-            yield deferred;
+        const { points } = line;
+        if (points.length < 2)
+            return Promise.resolve();
+        const ctx = this.targetCtx;
+        const arrowLength = this.getArrowHeadLength(line);
+        return new Promise(resolve => {
+            let started;
+            const frame = now => {
+                started ??= now;
+                const progress = Math.min(1, (now - started) / 120);
+                this.drawArrowHead(ctx, line, 0.1 + (arrowLength - 0.1) * progress);
+                if (progress < 1)
+                    this.requestAnimationFrame(frame);
+                else
+                    resolve();
+            };
+            this.requestAnimationFrame(frame);
         });
     }
 }

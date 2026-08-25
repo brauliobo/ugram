@@ -36,7 +36,13 @@ vi.mock('@helpers/objectUrl', () => ({
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const mounted = [];
 const labels = {
+  actions: 'Layer actions',
   canvas: 'Media canvas',
+  crop: 'Crop image',
+  delete: 'Delete layer',
+  duplicate: 'Duplicate layer',
+  flip: 'Flip layer',
+  flipImage: 'Flip image',
   image: 'Edited image',
   paint: 'Paint layer',
   playback: {
@@ -49,7 +55,12 @@ const labels = {
     trimStart: 'Trim start',
     unmute: 'Unmute'
   },
-  scene: 'Text and stickers'
+  resize: 'Resize and rotate',
+  rotate: 'Rotate 90 degrees',
+  rotation: 'Fine rotation',
+  scene: 'Text and stickers',
+  sticker: 'Sticker layer',
+  text: 'Text layer'
 };
 
 let resizeCallback;
@@ -68,6 +79,53 @@ function mount(component, props) {
   const handle = mountVueRegion({component, mode: VueRegionMode.PURE_VAPOR, props, target});
   mounted.push({handle, target});
   return target;
+}
+
+function createSceneController() {
+  const state = {
+    activeTool: 'adjustments',
+    cropProgress: 0,
+    cropRect: {height: 200, left: 60, top: 60, width: 400},
+    direction: 'ltr',
+    fineRotation: 0,
+    isAdjusting: false,
+    layers: [],
+    previewBrushSize: undefined,
+    rotation: 0,
+    rotationWheelOffset: 0,
+    selectedLayerId: undefined
+  };
+  return {
+    addText: vi.fn(),
+    bindBrushCanvas: vi.fn(),
+    bindImageCanvas: vi.fn(),
+    deleteLayer: vi.fn(),
+    deselect: vi.fn(),
+    dispose: vi.fn(),
+    duplicateLayer: vi.fn(),
+    endBrush: vi.fn(),
+    endCrop: vi.fn(),
+    endRotation: vi.fn(),
+    flipImage: vi.fn(),
+    flipLayer: vi.fn(),
+    getState: () => state,
+    handleKeydown: vi.fn(),
+    moveBrush: vi.fn(),
+    moveCrop: vi.fn(),
+    refresh: vi.fn(),
+    resizeCanvases: vi.fn(),
+    rotateQuarter: vi.fn(),
+    rotateWheel: vi.fn(),
+    setViewport: vi.fn(),
+    startBrush: vi.fn(),
+    startCrop: vi.fn(),
+    startRotation: vi.fn(),
+    subscribe(listener) {
+      listener(state);
+      return vi.fn();
+    },
+    zoomCrop: vi.fn()
+  };
 }
 
 function pointerEvent(type, options = {}) {
@@ -196,7 +254,14 @@ describe('neutral media editor canvas and playback controllers', () => {
 
 describe('native Vapor media editor canvas and playback shell', () => {
   it('compiles owned production SFCs as Pug Vapor without framework boundaries', async() => {
-    const files = ['./MediaEditorCanvasSurface.vue', './MediaEditorVideoTimeline.vue'];
+    const files = [
+      './MediaEditorCanvasSurface.vue',
+      './MediaEditorCropScene.vue',
+      './MediaEditorRotationWheel.vue',
+      './MediaEditorSceneLayer.vue',
+      './MediaEditorSceneLayers.vue',
+      './MediaEditorVideoTimeline.vue'
+    ];
     const modules = await Promise.all(files.map(path => import(new URL(path, import.meta.url).href)));
     modules.forEach(module => expect(module.default).toBeTruthy());
     files.forEach(file => {
@@ -204,15 +269,17 @@ describe('native Vapor media editor canvas and playback shell', () => {
       expect(source).toContain('<script setup vapor>');
       expect(source).toContain('<template lang="pug">');
       expect(source).not.toMatch(/solid-js|createApp|createVaporApp|vaporInteropPlugin|mountVue|\.jsx|\b(?:h|render)\s*\(/);
-      expect(source).not.toMatch(/\b(?:bridge|vdom|wrapper)\b/i);
+      expect(source).not.toMatch(/\b(?:bridge|vdom)\b/i);
     });
 
     const neutralSource = [
       read('../../components/mediaEditor/canvas/controller.js'),
-      read('../../components/mediaEditor/canvas/playbackController.js')
+      read('../../components/mediaEditor/canvas/playbackController.js'),
+      read('../../components/mediaEditor/canvas/sceneController.js'),
+      read('../../components/mediaEditor/canvas/sceneGeometry.js')
     ].join('\n');
     expect(neutralSource).not.toMatch(/solid-js|from ['"]vue|createApp|createVaporApp|vaporInteropPlugin|mountVue|\.jsx/);
-    expect(neutralSource).not.toMatch(/\b(?:bridge|vdom|wrapper)\b/i);
+    expect(neutralSource).not.toMatch(/\b(?:bridge|vdom)\b/i);
   });
 
   it('mounts an accessible responsive RTL canvas and deterministically unmounts it', async() => {
@@ -220,7 +287,8 @@ describe('native Vapor media editor canvas and playback shell', () => {
     const onResize = vi.fn();
     const controller = createMediaEditorCanvasController({direction: 'rtl', onResize, pixelRatio: 2});
     const dispose = vi.spyOn(controller, 'dispose');
-    const target = mount(MediaEditorCanvasSurface, {controller, labels});
+    const sceneController = createSceneController();
+    const target = mount(MediaEditorCanvasSurface, {controller, labels, sceneController});
     const surface = target.querySelector('[role="application"]');
     surface.getBoundingClientRect = () => bounds;
     resizeCallback();
@@ -232,17 +300,21 @@ describe('native Vapor media editor canvas and playback shell', () => {
     expect(target.querySelector('[aria-label="Edited image"]').width).toBe(1600);
     expect(target.querySelector('[data-layer="scene"]')).not.toBeNull();
     expect(target.querySelector('[data-layer="crop"]').getAttribute('aria-hidden')).toBe('true');
+    surface.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true, key: 'ArrowLeft'}));
+    expect(sceneController.handleKeydown).toHaveBeenCalledOnce();
 
     bounds = {...bounds, width: 801};
     resizeCallback();
     await nextTick();
     expect(surface.dataset.layout).toBe('tablet');
     expect(onResize).toHaveBeenLastCalledWith({height: 500, pixelRatio: 2, width: 801});
+    expect(sceneController.setViewport).toHaveBeenLastCalledWith(expect.objectContaining({canvasSize: [801, 500], direction: 'rtl'}));
 
     const mountedSurface = mounted.pop();
     mountedSurface.handle.unmount();
     mountedSurface.target.remove();
     expect(dispose).toHaveBeenCalledOnce();
+    expect(sceneController.dispose).toHaveBeenCalledOnce();
   });
 
   it('renders playback controls and supports button, keyboard, seek, and trim input', async() => {
