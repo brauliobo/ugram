@@ -1,51 +1,64 @@
-import PopupElement, { addCancelButton } from '@components/popups';
-import { i18n } from '@lib/langPack';
-// ! cant use PopupPeer/confirmationPopup because of awkward recursive dependencies.
-// Originally lived in `src/pages/loginPage.ts` next to the `LoginPage` DOM helper;
-// extracted here so the legacy `pages/` module tree could be removed in the
-// SolidJS auth-flow refactor.
-export class SimpleConfirmationPopup extends PopupElement {
-    constructor(options) {
-        super('popup-peer popup-confirmation', {
-            title: options.titleLangKey,
-            buttons: options.buttons
-        });
-        const description = document.createElement('p');
-        description.classList.add('popup-description');
-        description.append(i18n(options.descriptionLangKey, options.descriptionArgs));
-        this.header.after(description);
-    }
-    static show(options) {
-        return new Promise((resolve, reject) => {
-            let resolved = false;
-            const buttons = addCancelButton([options.button]);
-            const cancelButton = buttons.find((button) => button.isCancel);
-            cancelButton.callback = () => {
-                if (!resolved) {
-                    reject();
-                    resolved = true;
-                }
-            };
-            options.button.callback = () => {
-                if (!resolved) {
-                    resolve();
-                    resolved = true;
-                }
-            };
-            const popup = PopupElement.createPopup(SimpleConfirmationPopup, {
-                titleLangKey: options.titleLangKey,
-                descriptionLangKey: options.descriptionLangKey,
-                descriptionArgs: options.descriptionArgs,
-                buttons: buttons
-            });
-            popup.addEventListener('closeAfterTimeout', () => {
-                if (!resolved) {
-                    reject();
-                    resolved = true;
-                }
-            });
-            popup.show();
-        });
-    }
+import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+
+export class SimpleConfirmationPopup {
+  constructor(options) {
+    this.popup = createVuePopup({
+      buttons: options.buttons,
+      className: 'popup-peer popup-confirmation',
+      descriptionArgs: options.descriptionArgs,
+      descriptionLangKey: options.descriptionLangKey,
+      managers: options.managers,
+      testId: options.testId || 'simple-confirmation-popup',
+      titleLangKey: options.titleLangKey
+    });
+    this.managers = this.popup.managers;
+  }
+
+  addEventListener(...args) {
+    return this.popup.addEventListener(...args);
+  }
+
+  show(...args) {
+    return this.popup.show(...args);
+  }
+
+  hide() {
+    this.popup.hide();
+  }
+
+  destroy() {
+    this.popup.destroy();
+  }
+
+  get destroyed() {
+    return this.popup.destroyed;
+  }
+
+  static show(options) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const settle = (callback) => {
+        if(settled) return;
+        settled = true;
+        callback();
+      };
+      const buttons = withCancelButton([{
+        ...options.button,
+        callback: () => settle(resolve)
+      }]);
+      buttons.find((button) => button.isCancel).callback = () => settle(reject);
+      const popup = new SimpleConfirmationPopup({
+        buttons,
+        descriptionArgs: options.descriptionArgs,
+        descriptionLangKey: options.descriptionLangKey,
+        managers: options.managers,
+        testId: options.testId || 'simple-confirmation-popup',
+        titleLangKey: options.titleLangKey
+      });
+      popup.addEventListener('closeAfterTimeout', () => settle(reject));
+      popup.show();
+    });
+  }
 }
+
 export default SimpleConfirmationPopup;

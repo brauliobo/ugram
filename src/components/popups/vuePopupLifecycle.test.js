@@ -6,14 +6,16 @@ vi.mock('@components/animationIntersector', () => ({
 vi.mock('@components/popups/NativePopup.vue', () => ({default: {}}));
 
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import {MUTE_OPTIONS} from '@components/popups/mute';
 
 afterEach(() => vi.useRealTimers());
 
 describe('Vue popup lifecycle', () => {
-  it('keeps one canonical cancel action', () => {
+  it('keeps one canonical cancel action and the official mute durations', () => {
     const buttons = withCancelButton([{langKey: 'Send'}]);
     expect(buttons).toEqual([{langKey: 'Send'}, {langKey: 'Cancel', isCancel: true}]);
     expect(withCancelButton(buttons)).toEqual(buttons);
+    expect(MUTE_OPTIONS.map(({value}) => value)).toEqual([3600, 14400, 28800, 86400, 259200, -1]);
   });
 
   it('passes checkbox and radio state to the default action', async() => {

@@ -4,6 +4,8 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 
 const props = defineProps({
   country: {type: String, required: false},
+  onError: {type: Function, required: false},
+  onLoadingChange: {type: Function, required: false},
   onVerify: {type: Function, required: true}
 });
 const i18nAdapter = createI18nAdapter();
@@ -19,10 +21,14 @@ function t(key) {
 async function verify() {
   if(loading.value) return;
   loading.value = true;
+  props.onLoadingChange?.(true);
   try {
     await props.onVerify();
+  } catch(error) {
+    props.onError?.(error);
   } finally {
     loading.value = false;
+    props.onLoadingChange?.(false);
   }
 }
 i18nAdapter.subscribe(() => languageVersion.value++, lifecycle);

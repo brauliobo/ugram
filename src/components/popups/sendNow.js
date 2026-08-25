@@ -1,17 +1,47 @@
-import PopupPeer from '@components/popups/peer';
-export default class PopupSendNow extends PopupPeer {
-    constructor(peerId, mids, onConfirm) {
-        super('popup-delete-chat', {
-            title: `Send Message${mids.length > 1 ? 's' : ''} Now`,
-            description: mids.length > 1 ? 'Send ' + mids.length + ' messages now?' : 'Send message now?',
-            buttons: [{
-                    langKey: 'Send',
-                    callback: () => {
-                        onConfirm && onConfirm();
-                        this.managers.appMessagesManager.sendScheduledMessages(peerId, mids);
-                    }
-                }]
-        });
-        this.show();
-    }
+import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+
+export default class PopupSendNow {
+  constructor(peerId, mids, onConfirm, options = {}) {
+    const count = mids.length;
+    this.popup = createVuePopup({
+      animateApp: options.animateApp,
+      buttons: withCancelButton([{
+        langKey: 'Send',
+        testId: 'send-now-confirm',
+        callback: () => {
+          onConfirm?.();
+          return this.popup.managers.appMessagesManager.sendScheduledMessages(peerId, mids);
+        }
+      }]),
+      className: 'popup-delete-chat popup-send-now',
+      description: count > 1 ? `Send ${count} messages now?` : 'Send message now?',
+      managers: options.managers,
+      navigation: options.navigation,
+      showAvatar: false,
+      testId: options.testId || 'send-now-popup',
+      title: `Send Message${count > 1 ? 's' : ''} Now`
+    });
+    this.popup.show();
+    this.managers = this.popup.managers;
+  }
+
+  addEventListener(...args) {
+    return this.popup.addEventListener(...args);
+  }
+
+  show(...args) {
+    return this.popup.show(...args);
+  }
+
+  hide() {
+    this.popup.hide();
+  }
+
+  destroy() {
+    this.popup.destroy();
+  }
+
+  get destroyed() {
+    return this.popup.destroyed;
+  }
 }
