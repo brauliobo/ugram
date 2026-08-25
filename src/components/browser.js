@@ -11,6 +11,7 @@ import {InstantView, richTextToString} from '@components/instantView';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import limitSymbols from '@helpers/string/limitSymbols';
+import classNames from '@helpers/string/classNames';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import {appendContent} from '@components/sharedMedia/dom';
@@ -37,10 +38,6 @@ function createButton(icon, onClick, className) {
   const button = ButtonIcon(classNames(icon, className), {noRipple: true});
   if(onClick) button.addEventListener('click', onClick);
   return button;
-}
-
-function classNames(...names) {
-  return names.filter(Boolean).join(' ');
 }
 
 function createBrowserContext() {

@@ -10,6 +10,7 @@ import wrapAbbreviation from '@lib/richTextProcessor/wrapAbbreviation';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import getPreviewURLFromBytes from '@helpers/bytes/getPreviewURLFromBytes';
 import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
+import classNames from '@helpers/string/classNames';
 import Icon from '@components/icon';
 import currencyStarIcon from '@components/currencyStarIcon';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -18,25 +19,9 @@ import customProperties from '@helpers/dom/customProperties';
 import wrapPhoto from '@components/wrappers/photo';
 import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
+import {appendContent} from '@components/sharedMedia/dom';
 
 const FADE_IN_DURATION = 200;
-
-function classNames(...names) {
-  return names.filter(Boolean).join(' ');
-}
-
-function appendNodes(target, content) {
-  if(content === undefined || content === null) return;
-  if(Array.isArray(content)) {
-    content.forEach((item) => appendNodes(target, item));
-    return;
-  }
-  if(content instanceof Node) {
-    target.append(content);
-    return;
-  }
-  target.append(String(content));
-}
 
 function resolveMiddleware(value) {
   if(typeof value === 'function' && value.create) return {middleware: value, owned: undefined};
@@ -306,7 +291,7 @@ export function AvatarNew(inputProps = {}) {
     } else {
       const abbreviation = document.createElement('span');
       abbreviation.className = 'avatar-abbreviation identity-circle__content';
-      appendNodes(abbreviation, manualState.abbreviature || getInitialsForAvatar(props, snapshot));
+      appendContent(abbreviation, manualState.abbreviature || getInitialsForAvatar(props, snapshot));
       target.append(abbreviation);
     }
     if(snapshot.videoUrl && !snapshot.imageError) {
