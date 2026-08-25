@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import PopupElement from '@components/popups';
 import { i18n } from '@lib/langPack';
 import { appSettings } from '@stores/appSettings';
@@ -65,34 +56,32 @@ class PopupUgramMessageHistory extends PopupElement {
         this.mid = mid;
         this.render();
     }
-    render() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const records = yield this.ugramManagers.appUgramManager.getMessageHistory(this.peerId, this.mid);
-            if (!records.length) {
-                this.body.append(i18n('Ugram.History.Show'));
-                return;
-            }
-            for (const record of records) {
-                const item = document.createElement('div');
-                item.classList.add('row', 'no-subtitle');
-                item.style.display = 'block';
-                item.style.padding = '0.75rem 1rem';
-                const title = document.createElement('div');
-                title.style.fontWeight = '600';
-                title.textContent = `${record.type === 'messageDeletion' ? 'Deleted' : 'Edited'} · ${new Date(record.createdAt).toLocaleString()}`;
-                item.append(title);
-                const payload = record.payload;
-                const text = document.createElement('div');
-                text.style.marginTop = '0.35rem';
-                text.style.whiteSpace = 'pre-wrap';
-                text.textContent = record.type === 'messageDeletion' ?
-                    getMessageText(payload.message) :
-                    `${getMessageText(payload.before)}\n→ ${getMessageText(payload.after)}`;
-                item.append(text);
-                this.body.append(item);
-            }
-            this.onContentUpdate();
-        });
+    async render() {
+        const records = await this.ugramManagers.appUgramManager.getMessageHistory(this.peerId, this.mid);
+        if (!records.length) {
+            this.body.append(i18n('Ugram.History.Show'));
+            return;
+        }
+        for (const record of records) {
+            const item = document.createElement('div');
+            item.classList.add('row', 'no-subtitle');
+            item.style.display = 'block';
+            item.style.padding = '0.75rem 1rem';
+            const title = document.createElement('div');
+            title.style.fontWeight = '600';
+            title.textContent = `${record.type === 'messageDeletion' ? 'Deleted' : 'Edited'} · ${new Date(record.createdAt).toLocaleString()}`;
+            item.append(title);
+            const payload = record.payload;
+            const text = document.createElement('div');
+            text.style.marginTop = '0.35rem';
+            text.style.whiteSpace = 'pre-wrap';
+            text.textContent = record.type === 'messageDeletion' ?
+                getMessageText(payload.message) :
+                `${getMessageText(payload.before)}\n→ ${getMessageText(payload.after)}`;
+            item.append(text);
+            this.body.append(item);
+        }
+        this.onContentUpdate();
     }
 }
 export function showUgramMessageHistoryPopup(options) {
