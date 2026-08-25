@@ -109,7 +109,7 @@ import LazyLoadQueue from '@components/lazyLoadQueue';
 import { fastSmoothScrollToStart } from '@helpers/fastSmoothScroll';
 import ArchiveDialog, { archiveDialogTagName } from '@components/archiveDialog';
 import { createArchiveDialogContextMenu } from '@components/archiveDialogContextMenu';
-import { children, createRoot, untrack } from 'solid-js';
+import { untrack } from 'solid-js';
 import useFolders from '@helpers/solid/folders';
 import FoldersTabs from '@components/foldersTabs';
 import clamp from '@helpers/number/clamp';
@@ -724,38 +724,35 @@ export class AppDialogsManager {
             }
             this.onStateLoaded(useAppState()[0]);
         });
-        createRoot(() => {
-            let scrollableContext;
-            const element = FoldersTabs({
+        let scrollableContext;
+        const element = FoldersTabs({
+            scrollableProps: {
+                class: 'folders-tabs-scrollable hide',
+                ref: (ref) => {
+                    this.folders.menuScrollContainer = ref;
+                },
                 scrollableProps: {
-                    class: 'folders-tabs-scrollable hide',
-                    ref: (ref) => {
-                        this.folders.menuScrollContainer = ref;
-                    },
-                    scrollableProps: {
-                        contextRef: (ref) => scrollableContext = ref
-                    }
-                },
-                menuProps: {
-                    id: 'folders-tabs',
-                    ref: (ref) => {
-                        this.folders.menu = ref;
-                        this.onRef(scrollableContext);
-                    }
-                },
-                gradientProps: {
-                    className: 'folders-tabs-gradient',
-                    color: 'surface',
-                    smaller: true,
-                    ref: (ref) => {
-                        this.folders.menuGradient = ref;
-                        ref.classList.add('hide');
-                    }
+                    contextRef: (ref) => scrollableContext = ref
                 }
-            });
-            const resolvedChildren = children(() => element).toArray();
-            this.foldersOverlay.append(...resolvedChildren);
+            },
+            menuProps: {
+                id: 'folders-tabs',
+                ref: (ref) => {
+                    this.folders.menu = ref;
+                    this.onRef(scrollableContext);
+                }
+            },
+            gradientProps: {
+                className: 'folders-tabs-gradient',
+                color: 'surface',
+                smaller: true,
+                ref: (ref) => {
+                    this.folders.menuGradient = ref;
+                    ref.classList.add('hide');
+                }
+            }
         });
+        this.foldersOverlay.append(element);
         const [appState] = useAppState();
         const [appSettings, setAppSettings] = useAppSettings();
         // * it should've had a better place :(

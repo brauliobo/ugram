@@ -18,7 +18,6 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
     return t;
 };
-import { createEffect, createRoot } from 'solid-js';
 import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS } from '@appManagers/constants';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
 import isCollapsedCommunity from '@appManagers/utils/communities/isCollapsedCommunity';
@@ -38,10 +37,8 @@ import namedPromises from '@helpers/namedPromises';
 import noop from '@helpers/noop';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
-import { runWithHotReloadGuard } from '@lib/solidjs/runWithHotReloadGuard';
-import { useCommunityDialogs } from '@stores/communities';
-import { usePeers } from '@helpers/solid/peers';
+import { communitiesStore } from '@stores/communities';
+import { getPeers, peersSource } from '@stores/peers';
 // A hidden peer that only moves between folders shifts a real folder's count:
 // it leaves the count of the folder it came from and joins the one it went to.
 // Peers that appear or disappear from the projection are already accounted for
@@ -80,18 +77,17 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             this.customPinnedDialog = new CustomPinnedDialog({
                 render: () => {
                     const element = new ArchiveDialog;
-                    element.HotReloadGuard = SolidJSHotReloadGuardProvider;
                     element.feedProps({
                         state: this.archiveDialogState.state
                     });
                     return element;
                 }
             });
-            this.archiveDialogState = runWithHotReloadGuard(() => createArchiveDialogState({
+            this.archiveDialogState = createArchiveDialogState({
                 onHasArchiveDialogChanged: (hasDialogs) => {
                     this.onHasArchiveDialogChanged(hasDialogs);
                 }
-            }));
+            });
         }
         this.needPlaceholderAtFirstTime = true;
         this.listenerSetter.add(rootScope)('peer_typings', (_a) => __awaiter(this, [_a], void 0, function* ({ peerId, typings }) {
@@ -327,42 +323,40 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         if (this.communityProjectionDispose) {
             return;
         }
-        this.communityProjectionDispose = createRoot((dispose) => {
-            const peers = usePeers();
-            const communityDialogs = useCommunityDialogs();
-            createEffect(() => {
-                const projection = [];
-                for (const id of Object.keys(communityDialogs)) {
-                    const communityId = id.toChatId();
-                    // read unconditionally: this runs in an effect, and short-circuiting past the
-                    // peer would drop its subscription
-                    const community = peers[communityId.toPeerId(true)];
-                    const dialog = communityDialogs[communityId];
-                    if (!dialog || !isCollapsedCommunity(community)) {
-                        continue;
-                    }
-                    projection.push({
-                        communityId,
-                        dialogs: dialog.dialogs
-                            .filter((dialog) => {
-                            return dialog.migratedTo === undefined;
-                        })
-                            .map((dialog) => ({
+        const rebuild = () => {
+            const peers = getPeers();
+            const communityDialogs = communitiesStore.getCommunityDialogs();
+            const projection = [];
+            for (const id of Object.keys(communityDialogs)) {
+                const communityId = id.toChatId();
+                const community = peers[communityId.toPeerId(true)];
+                const dialog = communityDialogs[communityId];
+                if (!dialog || !isCollapsedCommunity(community)) continue;
+                projection.push({
+                    communityId,
+                    dialogs: dialog.dialogs
+                        .filter((dialog) => dialog.migratedTo === undefined)
+                        .map((dialog) => ({
                             peerId: dialog.peerId,
                             folderId: dialog.folder_id,
                             filterIndex: getDialogIndex(dialog, this.indexKey)
                         })),
-                        pinned: !!dialog.pFlags.pinned,
-                        pinnedOrderIndex: dialog.pinnedOrderIndex,
-                        pinnedOrderLength: dialog.pinnedOrderLength,
-                        sortDate: dialog.sortDate
-                    });
-                }
-                this.communityProjectionSnapshot = projection;
-                void this.scheduleCommunityProjection().catch(noop);
-            });
-            return dispose;
-        });
+                    pinned: !!dialog.pFlags.pinned,
+                    pinnedOrderIndex: dialog.pinnedOrderIndex,
+                    pinnedOrderLength: dialog.pinnedOrderLength,
+                    sortDate: dialog.sortDate
+                });
+            }
+            this.communityProjectionSnapshot = projection;
+            void this.scheduleCommunityProjection().catch(noop);
+        };
+        const unsubscribePeers = peersSource.subscribe(rebuild);
+        const unsubscribeCommunities = communitiesStore.subscribe(rebuild);
+        rebuild();
+        this.communityProjectionDispose = () => {
+            unsubscribePeers();
+            unsubscribeCommunities();
+        };
     }
     getCollapsedCommunityId(peerId) {
         const communityId = getLinkedCommunityId(apiManagerProxy.getPeer(peerId));

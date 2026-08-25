@@ -28,8 +28,7 @@ import Icon from '@components/icon';
 import { getCommunityServiceTitle } from '@components/wrappers/getCommunityServiceMessageKey';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
-import { useCommunity } from '@stores/communities';
-import { createEffect, createRoot, on } from 'solid-js';
+import {communitiesStore} from '@stores/communities';
 import styles from '@components/forumTab/communityChats.module.scss';
 export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
     constructor(_a) {
@@ -333,18 +332,21 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             return;
         }
         this.clearCommunityPreviewSubscription(peerId);
-        const dispose = createRoot((dispose) => {
-            const community = useCommunity(() => communityId);
-            createEffect(on(() => getCommunityServiceTitle(community()) || '', () => {
-                if (this.previewMids.get(peerId) !== message.mid ||
-                    this.dialogElements.get(peerId) !== dialogElement ||
-                    dialogElement.dom.listEl.dataset.communityChatKind !== 'viewable') {
-                    return;
-                }
-                void this.setViewablePreview(peerId, message, this.bumpPreviewGeneration(peerId));
-            }, { defer: true }));
-            return dispose;
-        });
+        const community = communitiesStore.useCommunity(communityId);
+        let previousTitle = getCommunityServiceTitle(community.getSnapshot()) || '';
+        const refresh = () => {
+            const nextTitle = getCommunityServiceTitle(community.getSnapshot()) || '';
+            if(nextTitle === previousTitle) return;
+            previousTitle = nextTitle;
+            if (this.previewMids.get(peerId) !== message.mid ||
+                this.dialogElements.get(peerId) !== dialogElement ||
+                dialogElement.dom.listEl.dataset.communityChatKind !== 'viewable') {
+                return;
+            }
+            void this.setViewablePreview(peerId, message, this.bumpPreviewGeneration(peerId));
+        };
+        const unsubscribe = communitiesStore.subscribe(refresh);
+        const dispose = () => unsubscribe();
         this.previewCommunitySubscriptions.set(peerId, {
             communityId,
             dispose,
