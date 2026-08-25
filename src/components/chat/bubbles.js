@@ -197,7 +197,7 @@ import addPaidServiceMessage from '@components/chat/bubbleParts/paidServiceMessa
 import namedPromises from '@helpers/namedPromises';
 import { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
-import { StarGiftBubble, UniqueStarGiftWebPageBox } from '@components/chat/bubbles/starGift';
+import {createStarGiftBubble, createUniqueStarGiftWebPageBox} from '@components/chat/bubbles/starGiftNative';
 import {createPremiumGiftBubble} from '@components/chat/bubbles/premiumGiftNative';
 import {createUnknownUserBubble} from '@components/chat/bubbles/unknownUser';
 import { generateTail, getGuestChatViaFromId, getMid, isGuestChatMessage, isMessage, isMessageForVerificationBot, isVerificationBot } from '@components/chat/utils';
@@ -6126,7 +6126,7 @@ export default class ChatBubbles {
                         container.classList.add('bubble-star-gift-container');
                         bubbleContainer.after(container);
                         const gift = yield this.managers.appGiftsManager.wrapGiftFromMessage(message);
-                        this.wrapSomeSolid(() => StarGiftBubble({
+                        container.append(createStarGiftBubble({
                             gift,
                             fromId: getPeerId(gift.saved.from_id),
                             asUpgrade: gift.isIncoming &&
@@ -6156,8 +6156,9 @@ export default class ChatBubbles {
                                 else {
                                     PopupElement.createPopup(PopupStarGiftInfo, { gift });
                                 }
-                            })
-                        }), container, middleware);
+                            }),
+                            middleware
+                        }));
                     }
                     else if (serviceMessageActionsWithReply.includes(action._)) {
                         bubble.classList.add('is-reply');
@@ -7133,7 +7134,7 @@ export default class ChatBubbles {
                             const gift = yield this.managers.appGiftsManager.wrapGiftFromWebPage(starGiftAttribute);
                             preview.style.width = '240px';
                             preview.style.height = '240px';
-                            this.wrapSomeSolid(() => UniqueStarGiftWebPageBox({
+                            preview.append(createUniqueStarGiftWebPageBox({
                                 gift,
                                 wrapStickerOptions: {
                                     play: true,
@@ -7142,8 +7143,9 @@ export default class ChatBubbles {
                                     middleware,
                                     lazyLoadQueue,
                                     group: this.chat.animationGroup
-                                }
-                            }), preview, middleware);
+                                },
+                                middleware
+                            }));
                             props.text = undefined;
                         }
                         else if (starGiftCollectionAttribute) {
