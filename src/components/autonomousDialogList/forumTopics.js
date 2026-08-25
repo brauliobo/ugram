@@ -22,6 +22,7 @@ import { isDialog, isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import { CAN_HIDE_TOPIC } from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
+import { getForumTopicDialogsOptions, normalizeForumTopicSearchQuery } from '@components/autonomousDialogList/forumTopicSearch';
 export class AutonomousForumTopicList extends AutonomousDialogListBase {
     constructor(_a) {
         var { peerId } = _a, args = __rest(_a, ["peerId"]);
@@ -108,6 +109,17 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
     }
     getFilterId() {
         return this.peerId;
+    }
+    getDialogsOptions(offsetIndex, limit) {
+        return getForumTopicDialogsOptions(super.getDialogsOptions(offsetIndex, limit), this.query);
+    }
+    setQuery(query) {
+        query = normalizeForumTopicSearchQuery(query);
+        if (this.query === query) {
+            return;
+        }
+        this.query = query;
+        return this.fullReset();
     }
     canUpdateDialog(dialog) {
         if (dialog.pFlags.hidden)

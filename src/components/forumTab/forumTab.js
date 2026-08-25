@@ -117,9 +117,9 @@ export class ForumTab extends SliderSuperTabEventable {
                 middleware: this.middlewareHelper.get()
             });
         }
-        const searchButton = ButtonIcon('search');
-        attachClickEvent(searchButton, () => this.onSearchClick());
-        this.header.append(searchButton);
+        this.searchButton = ButtonIcon('search');
+        attachClickEvent(this.searchButton, () => this.onSearchClick());
+        this.header.append(this.searchButton);
         this.syncInit();
         if (this.xd) {
             this.xd.getRectFromForPlaceholder = this.getRectFromForPlaceholder;

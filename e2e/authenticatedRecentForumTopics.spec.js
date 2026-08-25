@@ -28,6 +28,24 @@ test('renders recent forum topics in order and refreshes unread state', async ({
     await expect(topics.nth(0)).toHaveAttribute('data-topic-id', '3');
     await expect(topics.nth(0)).toHaveClass(/is-unread/);
     await expect(topics.nth(2)).not.toHaveClass(/is-unread/);
+    await topics.nth(1).click();
+    await expect.poll(() => page.evaluate(() => window.__recentForumTopicsE2E.getNavigationEvents())).toEqual([
+        'topics',
+        'conversation:2'
+    ]);
+    await topicRows.nth(2).click();
+    await expect.poll(() => page.evaluate(() => window.__recentForumTopicsE2E.getNavigationEvents())).toEqual([
+        'topics',
+        'conversation:2',
+        'direct:1'
+    ]);
+    await page.evaluate(() => {
+        window.__recentForumTopicsE2E.resetNavigationEvents();
+        window.__recentForumTopicsE2E.setTwoPane(false);
+    });
+    await page.locator('[data-testid="forum-parent-row"]').click({ position: { x: 1, y: 1 } });
+    await expect.poll(() => page.evaluate(() => window.__recentForumTopicsE2E.getNavigationEvents())).toEqual(['topics']);
+    await page.evaluate(() => window.__recentForumTopicsE2E.finishTopicList());
     await page.evaluate(() => window.__recentForumTopicsE2E.destroy());
     await expect(page.locator('.recent-forum-topics-e2e-host')).toHaveCount(0);
     expect(runtimeErrors).toEqual([]);

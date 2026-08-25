@@ -116,7 +116,7 @@ import clamp from '@helpers/number/clamp';
 import confirmationPopup from '@components/confirmationPopup';
 import ListenerSetter from '@helpers/listenerSetter';
 import { toastNew } from '@components/toast';
-import { getForumTopicNavigationTarget, getRecentForumTopicsOwner, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
+import { coordinateForumNavigation, getClickedRecentForumTopicId, getRecentForumTopicsOwner, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
 import setBadgeContent from '@helpers/setBadgeContent';
 export const DIALOG_LIST_ELEMENT_TAG = 'A';
 const DIALOG_LOAD_COUNT = 20;
@@ -1689,15 +1689,14 @@ export class AppDialogsManager {
                 return;
             }
             const isForum = !!elem.querySelector('.is-forum');
-            if (isForum && !e.shiftKey && !lastMsgId) {
-                const forumTabPromise = this.toggleForumTabByPeerId(peerId, undefined, false);
-                if (!mediaSizes.isLessThanFloatingLeftSidebar) {
-                    forumTabPromise.then(() => __awaiter(this, void 0, void 0, function* () {
-                        const recentTopics = yield this.getRecentForumTopics(peerId);
-                        const targetThreadId = getForumTopicNavigationTarget(threadId, recentTopics);
-                        return appImManager.setInnerPeer({ peerId, threadId: targetThreadId });
-                    }));
-                }
+            if (isForum && !threadId && !e.shiftKey && !lastMsgId) {
+                coordinateForumNavigation({
+                    explicitTopicId: getClickedRecentForumTopicId(e.target, elem),
+                    twoPane: !mediaSizes.isLessThanFloatingLeftSidebar,
+                    getRecentTopics: () => this.getRecentForumTopics(peerId),
+                    openTopicList: () => this.toggleForumTabByPeerId(peerId, undefined, false),
+                    openConversation: (targetThreadId) => appImManager.setInnerPeer({ peerId, threadId: targetThreadId })
+                });
                 return;
             }
             if (e.ctrlKey || e.metaKey) {

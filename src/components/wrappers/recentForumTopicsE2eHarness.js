@@ -8,7 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
-import { getRecentForumTopicsOwner, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
+import { coordinateForumNavigation, getClickedRecentForumTopicId, getRecentForumTopicsOwner, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
 function createTopic(id, title, date, unread = 0) {
     return {
         _: 'forumTopic',
@@ -39,6 +39,10 @@ export function mountRecentForumTopicsE2E() {
             createTopic(2, 'Chat Geral', 20),
             createTopic(3, 'Questions', 15)
         ];
+        let twoPane = true;
+        const navigationEvents = [];
+        let finishTopicList;
+        const topicListPromise = new Promise((resolve) => finishTopicList = resolve);
         const render = () => __awaiter(this, void 0, void 0, function* () {
             const projection = projectRecentForumTopics(topics);
             const line = yield renderRecentForumTopics({
@@ -50,6 +54,18 @@ export function mountRecentForumTopicsE2E() {
             if (getRecentForumTopicsOwner({ _: 'dialog', peerId: parentPeerId })) {
                 parent.append(line || document.createElement('span'));
             }
+            parent.addEventListener('click', (event) => {
+                coordinateForumNavigation({
+                    explicitTopicId: getClickedRecentForumTopicId(event.target, parent),
+                    twoPane,
+                    getRecentTopics: () => projection,
+                    openTopicList: () => {
+                        navigationEvents.push('topics');
+                        return topicListPromise;
+                    },
+                    openConversation: (threadId) => navigationEvents.push('conversation:' + threadId)
+                });
+            });
             const topicList = document.createElement('div');
             topicList.dataset.testid = 'forum-topic-list';
             for (const topic of projection.topics) {
@@ -57,6 +73,7 @@ export function mountRecentForumTopicsE2E() {
                 row.dataset.testid = 'forum-topic-row';
                 row.dataset.topicId = '' + topic.id;
                 row.append(yield wrapTopicIcon({ topic }), topic.title);
+                row.addEventListener('click', () => navigationEvents.push('direct:' + topic.id));
                 topicList.append(row);
             }
             host.replaceChildren(parent, topicList);
@@ -68,6 +85,18 @@ export function mountRecentForumTopicsE2E() {
                     topics = nextTopics.map((next) => createTopic(next.id, next.title, next.date, next.unread));
                     yield render();
                 });
+            },
+            getNavigationEvents() {
+                return [...navigationEvents];
+            },
+            resetNavigationEvents() {
+                navigationEvents.length = 0;
+            },
+            setTwoPane(value) {
+                twoPane = value;
+            },
+            finishTopicList() {
+                finishTopicList();
             },
             destroy() {
                 host.remove();

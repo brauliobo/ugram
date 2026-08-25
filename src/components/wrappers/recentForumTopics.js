@@ -51,6 +51,26 @@ export function getLatestRecentForumTopicId(recentTopics) {
 export function getForumTopicNavigationTarget(explicitTopicId, recentTopics) {
     return explicitTopicId || getLatestRecentForumTopicId(recentTopics);
 }
+export function getClickedRecentForumTopicId(target, row) {
+    if (!(target instanceof Element)) {
+        return;
+    }
+    const topic = target.closest('.dialog-recent-topic');
+    if (!topic || !row.contains(topic)) {
+        return;
+    }
+    return +topic.dataset.topicId || undefined;
+}
+export function coordinateForumNavigation(options) {
+    const recentTopicsPromise = options.twoPane ?
+        Promise.resolve(options.getRecentTopics()) :
+        undefined;
+    const topicListPromise = Promise.resolve(options.openTopicList());
+    const conversationPromise = recentTopicsPromise === null || recentTopicsPromise === void 0 ? void 0 : recentTopicsPromise.then((recentTopics) => {
+        return options.openConversation(getForumTopicNavigationTarget(options.explicitTopicId, recentTopics));
+    });
+    return { topicListPromise, conversationPromise };
+}
 export function renderRecentForumTopics(options) {
     return __awaiter(this, void 0, void 0, function* () {
         if (!options.topics.length) {

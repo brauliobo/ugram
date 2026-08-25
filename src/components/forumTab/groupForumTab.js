@@ -22,6 +22,7 @@ import AppSharedMediaTab from '@components/sidebarRight/tabs/sharedMediaTab';
 import SortedDialogList from '@components/sortedDialogList';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { ForumTab } from '@components/forumTab/forumTab';
+import InputSearch from '@components/inputSearch';
 export class GroupForumTab extends ForumTab {
     constructor() {
         super(...arguments);
@@ -54,6 +55,18 @@ export class GroupForumTab extends ForumTab {
         appDialogsManager.setListClickListener({ list, onFound: null, withContext: true });
         this.scrollable.append(list);
         this.xd.bindScrollable();
+        this.searchButton.remove();
+        this.topicSearch = new InputSearch({
+            placeholder: 'Search',
+            onChange: (query) => this.xd.setQuery(query),
+            debounceTime: 200,
+            noBorder: true,
+            noFocusEffect: true,
+            noPlaceholderAnimation: true
+        });
+        this.topicSearch.container.classList.add('forum-topic-search');
+        this.header.after(this.topicSearch.container);
+        this.middlewareHelper.get().onDestroy(() => this.topicSearch.remove());
         const btnMenu = ButtonMenuToggle({
             listenerSetter: this.listenerSetter,
             direction: 'bottom-left',

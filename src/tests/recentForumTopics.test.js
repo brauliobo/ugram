@@ -8,7 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { describe, expect, it, vi } from 'vitest';
-import { getForumTopicNavigationTarget, getRecentForumTopicsOwner, getLatestRecentForumTopicId, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
+import { coordinateForumNavigation, getClickedRecentForumTopicId, getForumTopicNavigationTarget, getRecentForumTopicsOwner, getLatestRecentForumTopicId, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
 vi.mock('@components/wrappers/messageActionTextNewUnsafe', () => ({
     wrapTopicIcon: ({ topic }) => {
         const icon = document.createElement('span');
@@ -63,6 +63,55 @@ describe('recent forum topics', () => {
         ]);
         expect(getForumTopicNavigationTarget(2, projection)).toBe(2);
         expect(getForumTopicNavigationTarget(undefined, projection)).toBe(1);
+    });
+    it('routes a clicked recent topic and ignores clicks outside the parent row', () => {
+        const row = document.createElement('a');
+        const topicElement = document.createElement('span');
+        topicElement.className = 'dialog-recent-topic';
+        topicElement.dataset.topicId = '42';
+        const title = document.createElement('span');
+        topicElement.append(title);
+        row.append(topicElement);
+        expect(getClickedRecentForumTopicId(title, row)).toBe(42);
+        expect(getClickedRecentForumTopicId(document.createElement('span'), row)).toBeUndefined();
+    });
+    it('opens the cached conversation without waiting for topic-list loading', () => __awaiter(void 0, void 0, void 0, function* () {
+        let finishTopicList;
+        const topicListPromise = new Promise((resolve) => finishTopicList = resolve);
+        const calls = [];
+        const navigation = coordinateForumNavigation({
+            explicitTopicId: undefined,
+            twoPane: true,
+            getRecentTopics: () => projectRecentForumTopics([
+                topic(7, 'Latest', 20),
+                topic(3, 'Older', 10)
+            ]),
+            openTopicList: () => topicListPromise,
+            openConversation: (threadId) => calls.push(threadId)
+        });
+        yield navigation.conversationPromise;
+        expect(calls).toEqual([7]);
+        let topicListFinished = false;
+        navigation.topicListPromise.then(() => topicListFinished = true);
+        yield Promise.resolve();
+        expect(topicListFinished).toBe(false);
+        finishTopicList();
+        yield navigation.topicListPromise;
+    }));
+    it('keeps forum-parent navigation list-only in one-pane layouts', async() => {
+        const calls = [];
+        const navigation = coordinateForumNavigation({
+            explicitTopicId: 7,
+            twoPane: false,
+            getRecentTopics: () => {
+                throw new Error('one-pane navigation must not resolve a conversation target');
+            },
+            openTopicList: () => calls.push('topics'),
+            openConversation: () => calls.push('conversation')
+        });
+        await navigation.topicListPromise;
+        expect(navigation.conversationPromise).toBeUndefined();
+        expect(calls).toEqual(['topics']);
     });
     it('renders topic titles and unread state as a separate line', () => __awaiter(void 0, void 0, void 0, function* () {
         var _a;

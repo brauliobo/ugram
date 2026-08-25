@@ -178,24 +178,21 @@ export class AutonomousDialogListBase {
     }
     preloadDialogs() {
         return __awaiter(this, void 0, void 0, function* () {
-            const filterId = this.getFilterId();
-            yield this.managers.acknowledged.dialogsStorage.getDialogs({
-                offsetIndex: 0,
-                limit: this.guessLoadCount(),
-                filterId,
-                skipMigrated: this.skipMigrated
-            });
+            yield this.managers.acknowledged.dialogsStorage.getDialogs(this.getDialogsOptions(0, this.guessLoadCount()));
             this.checkForDialogsPlaceholder();
         });
     }
+    getDialogsOptions(offsetIndex, limit) {
+        return {
+            offsetIndex,
+            limit,
+            filterId: this.getFilterId(),
+            skipMigrated: this.skipMigrated
+        };
+    }
     dialogsFetcher(offsetIndex, limit) {
         return __awaiter(this, void 0, void 0, function* () {
-            const ackedResult = yield this.managers.acknowledged.dialogsStorage.getDialogs({
-                offsetIndex,
-                limit,
-                filterId: this.getFilterId(),
-                skipMigrated: this.skipMigrated
-            });
+            const ackedResult = yield this.managers.acknowledged.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
             const result = yield ackedResult.result;
             return result;
         });
