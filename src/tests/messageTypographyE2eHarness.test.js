@@ -9,7 +9,7 @@ describe('forwarded message typography harness', () => {
         var _a, _b, _c;
         const root = mountMessageTypographyE2E();
         expect(root.querySelector('[data-testid="forwarded-message-bubble"]')).toBeTruthy();
-        expect((_a = root.querySelector('.forwarded-header')) === null || _a === void 0 ? void 0 : _a.textContent).toBe('Forwarded from Braulio');
+        expect((_a = root.querySelector('.forwarded-header')) === null || _a === void 0 ? void 0 : _a.textContent).toBe('Forwarded from ExtremelyLongBotIdentityWithoutNaturalBreakpointsAndWithAdditionalContext');
         expect(root.querySelector('.bubble-name-forwarded')).toBeTruthy();
         expect((_b = root.querySelector('[data-testid="forwarded-message-text"]')) === null || _b === void 0 ? void 0 : _b.textContent).toContain('nested media');
         expect((_c = root.querySelector('[data-testid="forwarded-document-name"]')) === null || _c === void 0 ? void 0 : _c.textContent).toContain('.pdf');
