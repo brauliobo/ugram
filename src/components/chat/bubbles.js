@@ -198,7 +198,7 @@ import namedPromises from '@helpers/namedPromises';
 import { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
 import { StarGiftBubble, UniqueStarGiftWebPageBox } from '@components/chat/bubbles/starGift';
-import { PremiumGiftBubble } from '@components/chat/bubbles/premiumGift';
+import {createPremiumGiftBubble} from '@components/chat/bubbles/premiumGiftNative';
 import { UnknownUserBubble } from '@components/chat/bubbles/unknownUser';
 import { generateTail, getGuestChatViaFromId, getMid, isGuestChatMessage, isMessage, isMessageForVerificationBot, isVerificationBot } from '@components/chat/utils';
 import mountChecklistBubble from '@components/chat/checklistBubbleVue';
@@ -224,7 +224,10 @@ import wrapDice from '@components/chat/bubbleParts/dice';
 import animateSomethingWithScroll from '@helpers/animateSomethingWithScroll';
 import onQuoteClick from '@helpers/dom/onQuoteClick';
 import PopupBoost from '@components/popups/boost';
-import { NoForwardsRequestContent, NoForwardsRequestReplyMarkup } from '@components/chat/bubbles/noForwardsRequest';
+import {
+    createNoForwardsRequestContent,
+    createNoForwardsRequestReplyMarkup
+} from '@components/chat/bubbles/noForwardsRequestNative';
 import tsNow from '@helpers/tsNow';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import canSeeMessageMedia from '@lib/appManagers/utils/messages/canSeeMessageMedia';
@@ -5768,10 +5771,8 @@ export default class ChatBubbles {
                         else {
                             subtitle = i18n(isSent ? 'ActionGiftStarsSubtitle' : 'ActionGiftStarsSubtitleYou', [yield wrapPeerTitle({ peerId: message.peerId })]);
                         }
-                        this.wrapSomeSolid(() => PremiumGiftBubble({
-                            lottieOptions: {
-                                middleware
-                            },
+                        content.append(createPremiumGiftBubble({
+                            middleware,
                             assetName: 'Gift3',
                             title: i18n(isPrize ? 'BoostingCongratulations' : 'ActionGiftStarsTitle', [action.stars]),
                             subtitle,
@@ -5799,7 +5800,7 @@ export default class ChatBubbles {
                                     }
                                 });
                             })
-                        }), content, middleware);
+                        }));
                         bubbleContainer.after(content);
                     }
                     else if (isGiftCode && !shouldDisplayGiftCodeAsGift(action)) {
@@ -5809,8 +5810,8 @@ export default class ChatBubbles {
                         const subtitle = document.createElement('span');
                         subtitle.append(i18n(isUnclaimed ? 'BoostingYouHaveUnclaimedPrize' : (isGiveaway ? 'BoostingReceivedPrizeFrom' : (action.boost_peer ? 'BoostingReceivedGiftFrom' : 'BoostingReceivedGiftNoName')), action.boost_peer ? [yield wrapPeerTitle({ peerId: getPeerId(action.boost_peer) })] : undefined), document.createElement('br'), document.createElement('br'), i18n(isUnclaimed ? 'BoostingUnclaimedPrizeDuration' : (isGiveaway ? 'BoostingReceivedPrizeDuration' : 'BoostingReceivedGiftDuration'), [formatDaysDuration(action.days, true)]));
                         const assetName = getGiftAssetName(action.days);
-                        this.wrapSomeSolid(() => PremiumGiftBubble({
-                            lottieOptions: { middleware },
+                        bubbleContainer.append(createPremiumGiftBubble({
+                            middleware,
                             assetName,
                             title,
                             subtitle,
@@ -5818,7 +5819,7 @@ export default class ChatBubbles {
                             buttonCallback: () => {
                                 PopupElement.createPopup(PopupGiftLink, action.slug);
                             }
-                        }), bubbleContainer, middleware);
+                        }));
                     }
                     else if (action._ === 'messageActionChannelMigrateFrom') {
                         const peerTitle = new PeerTitle();
@@ -5894,18 +5895,17 @@ export default class ChatBubbles {
                     }
                     else if (action._ === 'messageActionNoForwardsRequest' && !action.pFlags.expired) {
                         const peerTitle = message.pFlags.out ? undefined : yield wrapPeerTitle({ peerId: message.fromId });
-                        this.wrapSomeSolid(() => NoForwardsRequestContent({
-                            peerTitle
-                        }), s, middleware);
+                        s.append(createNoForwardsRequestContent(peerTitle));
                         s.style.maxWidth = '20rem';
                         bubble.classList.add('has-service-description');
                         const isExpired = tsNow(true) >= message.date + this.chat.appConfig.no_forwards_request_expire_period;
                         if (!message.pFlags.out && !isExpired) {
                             bubble.classList.add('with-reply-markup');
-                            const buttons = wrapSolidComponent(() => NoForwardsRequestReplyMarkup({
+                            const buttons = createNoForwardsRequestReplyMarkup({
                                 message: message,
-                                chat: this.chat
-                            }), middleware);
+                                chat: this.chat,
+                                middleware
+                            });
                             contentWrapper.append(buttons);
                         }
                     }
@@ -5984,8 +5984,8 @@ export default class ChatBubbles {
                         const subtitle = action.message ?
                             wrapRichText(action.message.text, { entities: action.message.entities }) :
                             i18n('ActionGiftPremiumSubtitle2');
-                        this.wrapSomeSolid(() => PremiumGiftBubble({
-                            lottieOptions: { middleware },
+                        content.append(createPremiumGiftBubble({
+                            middleware,
                             assetName,
                             title,
                             subtitle,
@@ -6006,7 +6006,7 @@ export default class ChatBubbles {
                                     isOut: !!message.pFlags.out
                                 });
                             }
-                        }), content, middleware);
+                        }));
                         bubbleContainer.after(content);
                     }
                     else if (action._ === 'messageActionGiftTon') {
@@ -6021,8 +6021,8 @@ export default class ChatBubbles {
                             idx = 1;
                         else
                             idx = 0;
-                        this.wrapSomeSolid(() => PremiumGiftBubble({
-                            lottieOptions: { middleware },
+                        content.append(createPremiumGiftBubble({
+                            middleware,
                             sticker: stickers.documents[idx],
                             title: formatNanoton(action.crypto_amount) + ' ' + action.crypto_currency,
                             subtitle: i18n('TonGiftSubtitle'),
@@ -6030,7 +6030,7 @@ export default class ChatBubbles {
                             buttonCallback: () => {
                                 PopupElement.createPopup(PopupStars, { ton: true });
                             }
-                        }), content, middleware);
+                        }));
                         bubbleContainer.after(content);
                     }
                     else if (action._ === 'messageActionChannelJoined') {
