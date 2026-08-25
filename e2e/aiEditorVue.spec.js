@@ -87,6 +87,8 @@ test('keeps editor and nested tone surfaces RTL and within a tablet viewport', a
   });
   await expect(page.getByTestId('fixture-view-tone')).toHaveAttribute('dir', 'rtl');
   const box = await page.getByTestId('fixture-view-tone').boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(419);
+  expect(box.width).toBeLessThanOrEqual(421);
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(820);
   expect(runtimeErrors).toEqual([]);

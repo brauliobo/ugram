@@ -41,7 +41,7 @@ function update(key, event) {
 async function submit() {
   const success = await model.submit();
   if(success) props.controller.hide();
-  else showToneError(props.popupProps.errorLangKey);
+  else void showToneError(props.popupProps.errorLangKey);
 }
 
 async function attachEmojiPicker() {
@@ -161,10 +161,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
-.vue-popup-dialog.ai-tone-popup {
-  --popup-min-width: 26.25rem;
-  --popup-max-width: 26.25rem;
-}
 .ai-tone-popup-layout { display: flex; flex-direction: column; max-height: min(720px, 100vh); }
 .ai-tone-popup-header { display: flex; align-items: center; min-height: 4rem; padding: .75rem 1rem; }
 .ai-tone-popup-body { overflow: auto; padding: 0 1.25rem 1rem; }

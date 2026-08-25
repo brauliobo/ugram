@@ -1,6 +1,7 @@
 import AiEditorPopup from '@components/popups/aiEditorPopup/AiEditorPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {createAiEditorModel} from '@components/popups/aiEditorPopup/model';
+import popupStyles from '@components/popups/aiEditorPopup/aiEditorPopup.module.scss';
 
 const sourceText = {_: 'textWithEntities', text: 'Hello world', entities: []};
 
@@ -82,6 +83,7 @@ export function mountAiEditorE2E() {
     activeModel = model;
     activePopup = createVuePopup({
       animateApp: false,
+      className: `${popupStyles.popup} ai-editor-popup`,
       layoutComponent: AiEditorPopup,
       layoutProps: {model, myId: 1..toPeerId(), options},
       managers,

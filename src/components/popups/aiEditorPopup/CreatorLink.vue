@@ -12,12 +12,13 @@ const title = ref('');
 
 async function refreshTitle() {
   const {default: getPeerTitle} = await import('@components/wrappers/getPeerTitle');
-  title.value = await getPeerTitle({
+  const nextTitle = await getPeerTitle({
     managers: props.controller.managers,
     peerId: props.peerId,
     plainText: true,
     useManagers: true
   });
+  if(!lifecycle.disposed) title.value = nextTitle;
 }
 
 onMounted(() => {

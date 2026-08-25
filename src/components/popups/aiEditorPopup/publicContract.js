@@ -3,6 +3,7 @@ import {createAiEditorController} from '@components/popups/aiEditorPopup/control
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import getPeerTranslation from '@hooks/usePeerTranslation';
 import rootScope from '@lib/rootScope';
+import popupStyles from '@components/popups/aiEditorPopup/aiEditorPopup.module.scss';
 
 let activePopup;
 
@@ -17,7 +18,7 @@ export function openAiEditorPopup(options) {
   };
   const model = createAiEditorController(popupOptions);
   const popup = createVuePopup({
-    className: 'ai-editor-popup',
+    className: `${popupStyles.popup} ai-editor-popup`,
     layoutComponent: AiEditorPopup,
     layoutProps: {
       model,

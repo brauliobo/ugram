@@ -32,8 +32,15 @@ watch(() => props.effect, async(effect) => {
   const middlewareHelper = getMiddleware();
   const render = {effect, middlewareHelper};
   activeRender = render;
-  const renderer = await getRenderer();
-  const element = await renderer(effect, middlewareHelper.get(), props.controller.managers);
+  let element;
+  try {
+    const renderer = await getRenderer();
+    element = await renderer(effect, middlewareHelper.get(), props.controller.managers);
+  } catch(error) {
+    if(activeRender === render) activeRender = undefined;
+    middlewareHelper.destroy();
+    throw error;
+  }
   if(activeRender !== render || !element) {
     middlewareHelper.destroy();
     return;

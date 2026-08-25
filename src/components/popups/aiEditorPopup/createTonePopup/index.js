@@ -4,13 +4,14 @@ import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {createToneFormModel} from '@components/popups/aiEditorPopup/model';
 import {getAiEditorLimits} from '@components/popups/aiEditorPopup/controller';
+import shellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
 
 export default async function showCreateTonePopup(options) {
   const managers = options.managers || rootScope.managers;
   const limits = await getAiEditorLimits(managers);
   const model = createToneFormModel({...options, limits});
   const popup = createVuePopup({
-    className: 'ai-tone-popup',
+    className: `${shellStyles.popup} ai-tone-popup`,
     layoutComponent: CreateTonePopup,
     layoutProps: {
       errorLangKey: options.errorLangKey || 'AiEditor.NewStyle.Error',

@@ -3,6 +3,7 @@ import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import rootScope from '@lib/rootScope';
 import {createViewToneModel} from '@components/popups/aiEditorPopup/model';
 import {getAiEditorLimits} from '@components/popups/aiEditorPopup/controller';
+import shellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
 
 export default async function showViewTonePopup(options) {
   const managers = options.managers || rootScope.managers;
@@ -15,7 +16,7 @@ export default async function showViewTonePopup(options) {
     deleteTone: (tone) => managers.aiTonesManager.deleteTone(tone.id.toString())
   });
   const popup = createVuePopup({
-    className: 'ai-tone-popup',
+    className: `${shellStyles.popup} ai-tone-popup`,
     layoutComponent: ViewTonePopup,
     layoutProps: {...options, limits, model},
     managers,

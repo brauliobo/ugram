@@ -327,9 +327,6 @@ onBeforeUnmount(() => {
 
 <style lang="scss">
 .vue-popup-dialog.ai-editor-popup {
-  --popup-min-width: 398px;
-  --popup-max-width: 398px;
-
   .popup-container {
     max-height: min(800px, 100%);
     padding: 0;
