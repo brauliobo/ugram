@@ -40,10 +40,9 @@ import { SHOULD_HANDLE_VIDEO_LEAK, attachVideoLeakListeners, leakVideoFallbacks,
 import noop from '@helpers/noop';
 import { IS_WEBM_SUPPORTED } from '@environment/videoSupport';
 import toArray from '@helpers/array/toArray';
-import { createEffect, createRoot, on, onCleanup, untrack } from 'solid-js';
-import createMiddleware from '@helpers/solid/createMiddleware';
+import {getMiddleware} from '@helpers/middleware';
 import StickerType from '@config/stickerType';
-import readValue from '@helpers/solid/readValue';
+import resolveValue from '@helpers/resolveValue';
 // https://github.com/telegramdesktop/tdesktop/blob/master/Telegram/SourceFiles/history/view/media/history_view_sticker.cpp#L40
 export const STICKER_EFFECT_MULTIPLIER = 1 + 0.245 * 2;
 const EMOJI_EFFECT_MULTIPLIER = 3;
@@ -156,7 +155,7 @@ export default function wrapSticker(_a) {
             textColor = 'primary-text-color';
         }
         const toneIndex = emoji && !isCustomEmoji ? getEmojiToneIndex(emoji) : -1;
-        const lottieCachedThumbToneIndex = toneIndex === -1 ? (_c = untrack(() => readValue(textColor))) !== null && _c !== void 0 ? _c : toneIndex : toneIndex;
+        const lottieCachedThumbToneIndex = toneIndex === -1 ? (_c = resolveValue(textColor)) !== null && _c !== void 0 ? _c : toneIndex : toneIndex;
         const downloaded = cacheContext.downloaded && !needFadeIn;
         const isThumbNeededForType = isAnimated;
         const lottieCachedThumb = stickerType === StickerType.Lottie || stickerType === StickerType.WebM ? apiManagerProxy.getStickerCachedThumb(doc.id, lottieCachedThumbToneIndex) : undefined;
@@ -358,21 +357,11 @@ export default function wrapSticker(_a) {
                     middleware: loadStickerMiddleware !== null && loadStickerMiddleware !== void 0 ? loadStickerMiddleware : middleware,
                     group,
                     liteModeKey: liteModeKey || undefined,
-                    textColor: !isCustomEmoji ? readValue(textColor) : undefined,
+                    textColor: !isCustomEmoji ? resolveValue(textColor) : undefined,
                     initFrame,
                     noOffscreen,
                     compositorDelivery
                 });
-                if (typeof (textColor) === 'function') {
-                    createRoot((dispose) => {
-                        middleware.onClean(dispose);
-                        createEffect(on(textColor, () => {
-                            animation.setColor(readValue(textColor), true);
-                        }, {
-                            defer: true
-                        }));
-                    });
-                }
                 // const deferred = deferredPromise<void>();
                 const setLockColor = willHaveLock ? () => {
                     var _a;
@@ -685,16 +674,16 @@ function attachStickerEffectHandler(options) {
 export function StickerTsx(props) {
     const div = document.createElement('div');
     props.class && div.classList.add(props.class);
-    const middleware = createMiddleware();
+    const middleware = getMiddleware();
     if (props.autoStyle) {
         div.style.width = props.width + 'px';
         div.style.height = props.height + 'px';
         div.style.position = 'relative';
     }
     let lastRender = Promise.resolve();
-    createEffect(on(() => props.sticker, (doc) => __awaiter(this, void 0, void 0, function* () {
-        yield lastRender;
-        if (doc !== props.sticker)
+    const render = async(doc) => {
+        await lastRender;
+        if(!doc || middleware.destroyed)
             return;
         // each generation dies with its middleware: the previous player is removed
         // (lottieLoader's onClean) and its appearance controller disposed; the new
@@ -703,13 +692,28 @@ export function StickerTsx(props) {
         // the clean above makes a superseded in-flight generation's load() throw
         // MIDDLEWARE - catch so the rejection cannot kill the serialized chain
         // (the next run awaits lastRender)
-        lastRender = wrapSticker(Object.assign(Object.assign({ middleware: middleware.get() }, props.extraOptions), { width: props.width, height: props.height, div,
-            doc })).then(res => res.render).then(it => {
+        lastRender = wrapSticker(Object.assign(Object.assign({middleware: middleware.get()}, props.extraOptions), {width: props.width, height: props.height, div, doc})).then(res => res.render).then(it => {
             var _a;
             it && ((_a = props.onRender) === null || _a === void 0 ? void 0 : _a.call(props, it));
         }).catch(noop);
-    })));
-    onCleanup(() => middleware.destroy());
+    };
+    render(props.sticker);
+    let wasConnected = div.isConnected;
+    const observer = new MutationObserver(() => {
+        if(!wasConnected) {
+            wasConnected = div.isConnected;
+            return;
+        }
+        if(div.isConnected)
+            return;
+        observer.disconnect();
+        middleware.destroy();
+    });
+    observer.observe(div.ownerDocument, {childList: true, subtree: true});
+    div.dispose = () => {
+        observer.disconnect();
+        middleware.destroy();
+    };
     if (typeof props.ref === 'function') {
         props.ref(div);
     }

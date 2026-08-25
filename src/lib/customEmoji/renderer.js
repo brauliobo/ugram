@@ -32,8 +32,7 @@ import { observeResize, unobserveResize } from '@components/resizeObserver';
 import { CUSTOM_EMOJI_FADE_IN_DURATION, CUSTOM_EMOJI_FRAME_INTERVAL, PAID_REACTION_EMOJI_DOCID } from '@lib/customEmoji/constants';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import StickerType from '@config/stickerType';
-import { createEffect, createMemo, createRoot, createSignal } from 'solid-js';
-import readValue from '@helpers/solid/readValue';
+import resolveValue from '@helpers/resolveValue';
 const globalLazyLoadQueue = new LazyLoadQueue();
 export class CustomEmojiRendererElement extends HTMLElement {
     constructor() {
@@ -890,7 +889,8 @@ export class CustomEmojiRendererElement extends HTMLElement {
         return loadPromise;
     }
     setTextColor(textColor) {
-        this._setTextColor(textColor);
+        this._textColor = textColor;
+        this.syncTextColor();
     }
     static create(options) {
         const renderer = new CustomEmojiRendererElement();
@@ -912,7 +912,17 @@ export class CustomEmojiRendererElement extends HTMLElement {
                 fadeEnabled: liteMode.isAvailable('emoji_appear')
             }, [offscreenCanvas]);
         }
-        [renderer._textColor, renderer._setTextColor] = createSignal();
+        renderer._textColor = undefined;
+        renderer._textColorSource = options.textColor;
+        renderer.textColor = () => renderer._textColor || resolveValue(renderer._textColorSource);
+        renderer.syncTextColor = () => {
+            if(!renderer.offscreen) return;
+            const property = renderer.textColor();
+            renderer.sendCompositor('configRenderer', {
+                color: property ? customProperties.getProperty(property) : undefined,
+                fadeEnabled: liteMode.isAvailable('emoji_appear')
+            });
+        };
         renderer.observeResizeElement = options.observeResizeElement;
         renderer.renderNonSticker = options.renderNonSticker;
         if (options.wrappingDraft) {
@@ -933,19 +943,7 @@ export class CustomEmojiRendererElement extends HTMLElement {
             renderer.auto = true;
             renderer.middlewareHelper = getMiddleware();
         }
-        createRoot((dispose) => {
-            renderer.textColor = createMemo(() => renderer._textColor() || readValue(options.textColor));
-            if (renderer.offscreen) {
-                createEffect(() => {
-                    const property = renderer.textColor();
-                    renderer.sendCompositor('configRenderer', {
-                        color: property ? customProperties.getProperty(property) : undefined,
-                        fadeEnabled: liteMode.isAvailable('emoji_appear') // reads the reactive appSettings store - re-runs on lite-mode change
-                    });
-                });
-            }
-            renderer.middlewareHelper.get().onDestroy(dispose);
-        });
+        renderer.syncTextColor();
         return renderer;
     }
 }

@@ -18,7 +18,7 @@ import SHOULD_RENDER_OFFSCREEN from '@lib/lottie/shouldRenderOffscreen';
 import IS_IMAGE_BITMAP_SUPPORTED from '@environment/imageBitmapSupport';
 import framesCache, { FramesCache } from '@helpers/framesCache';
 import customProperties from '@helpers/dom/customProperties';
-import readValue from '@helpers/solid/readValue';
+import resolveValue from '@helpers/resolveValue';
 import applyColorOnContext, { lottieColorToString } from '@helpers/canvas/applyColorOnContext';
 import { ensureCompositor, ensureDecodeChannel } from '@lib/customEmoji/compositorChannels';
 import compositorMessagePort from '@lib/customEmoji/compositorMessagePort';
@@ -286,7 +286,7 @@ class LottiePlayer extends EventListenerBase {
             return lottieColorToString(this.color);
         }
         if (this.textColor) {
-            return customProperties.getPropertyAsColor(readValue(this.textColor));
+            return customProperties.getPropertyAsColor(resolveValue(this.textColor));
         }
     }
     sendColorToWorker(reTint) {
@@ -587,7 +587,7 @@ class LottiePlayer extends EventListenerBase {
         this.cleanup();
     }
     applyColor(context) {
-        applyColorOnContext(context, this.color || customProperties.getPropertyAsColor(readValue(this.textColor)), 0, 0, this.width, this.height);
+        applyColorOnContext(context, this.color || customProperties.getPropertyAsColor(resolveValue(this.textColor)), 0, 0, this.width, this.height);
     }
     applyColorForAllContexts() {
         if (!this.color && !this.textColor) {
