@@ -1,18 +1,9 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import getAudioConstraints from '@lib/calls/helpers/getAudioConstraints';
 import acquireStream from '@lib/calls/helpers/acquireStream';
 export function getPeakAmplitude(buffer) {
     let peak = 0;
-    for (let i = 0; i < buffer.length; i++) {
-        if (buffer[i] > peak)
+    for(let i = 0; i < buffer.length; i++) {
+        if(buffer[i] > peak)
             peak = buffer[i];
     }
     return peak / 255;
@@ -35,35 +26,35 @@ export function createMicrophoneLevelMeterController(options) {
     let buffer;
     let disposed = false;
     const teardown = () => {
-        if (raf !== undefined) {
+        if(raf !== undefined) {
             cancelFrame(raf);
             raf = undefined;
         }
-        if (source) {
+        if(source) {
             try {
                 source.disconnect();
             }
-            catch (_) { }
+            catch(_) { }
             source = undefined;
         }
-        if (analyser) {
+        if(analyser) {
             try {
                 analyser.disconnect();
             }
-            catch (_) { }
+            catch(_) { }
             analyser = undefined;
         }
         acquisition === null || acquisition === void 0 ? void 0 : acquisition.dispose();
         acquisition = undefined;
         buffer = undefined;
-        if (context) {
+        if(context) {
             context.suspend().catch(() => { });
             context = undefined;
         }
         options.setAmplitude(0);
     };
-    const start = (deviceId) => __awaiter(this, void 0, void 0, function* () {
-        if (disposed)
+    const start = async(deviceId) => {
+        if(disposed)
             return;
         teardown();
         options.setError(undefined);
@@ -72,14 +63,14 @@ export function createMicrophoneLevelMeterController(options) {
         });
         let stream;
         try {
-            stream = yield current.promise;
+            stream = await current.promise;
         }
-        catch (error) {
+        catch(error) {
             const message = error instanceof Error ? error.message : String(error);
             options.setError(message);
             return;
         }
-        if (!stream || disposed)
+        if(!stream || disposed)
             return;
         context = createContext();
         source = context.createMediaStreamSource(stream);
@@ -89,19 +80,19 @@ export function createMicrophoneLevelMeterController(options) {
         source.connect(analyser);
         buffer = new Uint8Array(analyser.frequencyBinCount);
         const tick = () => {
-            if (!analyser || !buffer || disposed)
+            if(!analyser || !buffer || disposed)
                 return;
             analyser.getByteFrequencyData(buffer);
             options.setAmplitude(getPeakAmplitude(buffer));
             raf = requestFrame(tick);
         };
         tick();
-    });
+};
     const dispose = () => {
-        if (disposed)
+        if(disposed)
             return;
         disposed = true;
         teardown();
     };
-    return { start, dispose };
+    return {start, dispose};
 }
