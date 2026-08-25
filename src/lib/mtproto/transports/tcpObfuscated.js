@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import Modes from '@config/modes';
 import { logger, LogTypes } from '@lib/logger';
 import Obfuscation from '@lib/mtproto/transports/obfuscation';
@@ -32,12 +23,12 @@ export default class TcpObfuscated {
         this.debug = Modes.debug && false /* true */;
         this.connected = false;
         this.autoReconnect = true;
-        this.onOpen = () => __awaiter(this, void 0, void 0, function* () {
+        this.onOpen = async () => {
             this.connected = true;
             if (import.meta.env.VITE_MTPROTO_AUTO && Modes.multipleTransports) {
                 transportController.setTransportOpened('websocket');
             }
-            const initPayload = yield this.obfuscation.init(this.codec);
+            const initPayload = await this.obfuscation.init(this.codec);
             if (!this.connected) {
                 return;
             }
@@ -55,11 +46,11 @@ export default class TcpObfuscated {
             setTimeout(() => {
                 this.releasePending();
             }, 0);
-        });
-        this.onMessage = (buffer) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onMessage = async (buffer) => {
             // networkStats.addReceived(this.dcId, buffer.byteLength);
             const time = Date.now();
-            let data = yield this.obfuscation.decode(new Uint8Array(buffer));
+            let data = await this.obfuscation.decode(new Uint8Array(buffer));
             data = this.codec.readPacket(data);
             if (this.networker) { // authenticated!
                 // this.pending = this.pending.filter((p) => p.body); // clear pending
@@ -74,7 +65,7 @@ export default class TcpObfuscated {
                 return;
             }
             pending.resolve(data);
-        });
+        };
         this.onClose = () => {
             this.clear();
             let needTimeout, retryAt;
@@ -228,55 +219,53 @@ export default class TcpObfuscated {
             return promise;
         }
     }
-    releasePending( /* tt = false */) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (!this.connected || this.releasingPending) {
-                // this.connect();
-                return;
+    async releasePending( /* tt = false */) {
+        var _a;
+        if (!this.connected || this.releasingPending) {
+            // this.connect();
+            return;
+        }
+        this.releasingPending = true;
+        /* if(!tt) {
+          this.releasePendingDebounced();
+          return;
+        } */
+        // this.log('-> messages to send:', this.pending.length);
+        let length = this.pending.length;
+        let sent = false;
+        // for(let i = length - 1; i >= 0; --i) {
+        for (let i = 0; i < length; ++i) {
+            const pending = this.pending[i];
+            if (!pending) {
+                break;
             }
-            this.releasingPending = true;
-            /* if(!tt) {
-              this.releasePendingDebounced();
-              return;
-            } */
-            // this.log('-> messages to send:', this.pending.length);
-            let length = this.pending.length;
-            let sent = false;
-            // for(let i = length - 1; i >= 0; --i) {
-            for (let i = 0; i < length; ++i) {
-                const pending = this.pending[i];
-                if (!pending) {
+            const { body, bodySent } = pending;
+            if (body && !bodySent) {
+                // this.debugPayloads.push({before: body.slice(), after: enc});
+                this.debug && this.log.debug('-> body length to send:', body.length);
+                // if(!encoded) {
+                //   encoded = pending.encoded = this.encodeBody(body);
+                // }
+                const encoded = (_a = pending.encoded) !== null && _a !== void 0 ? _a : (pending.encoded = await this.encodeBody(body));
+                if (!this.connected) {
                     break;
                 }
-                const { body, bodySent } = pending;
-                if (body && !bodySent) {
-                    // this.debugPayloads.push({before: body.slice(), after: enc});
-                    this.debug && this.log.debug('-> body length to send:', body.length);
-                    // if(!encoded) {
-                    //   encoded = pending.encoded = this.encodeBody(body);
-                    // }
-                    const encoded = (_a = pending.encoded) !== null && _a !== void 0 ? _a : (pending.encoded = yield this.encodeBody(body));
-                    if (!this.connected) {
-                        break;
-                    }
-                    // networkStats.addSent(this.dcId, encoded.byteLength);
-                    this.connection.send(encoded);
-                    if (!pending.resolve) { // remove if no response needed
-                        this.pending.splice(i--, 1);
-                        length--;
-                    }
-                    else {
-                        pending.bodySent = true;
-                    }
-                    sent = true;
-                    // delete pending.body;
+                // networkStats.addSent(this.dcId, encoded.byteLength);
+                this.connection.send(encoded);
+                if (!pending.resolve) { // remove if no response needed
+                    this.pending.splice(i--, 1);
+                    length--;
                 }
+                else {
+                    pending.bodySent = true;
+                }
+                sent = true;
+                // delete pending.body;
             }
-            this.releasingPending = undefined;
-            if (this.pending.length && sent) {
-                this.releasePending();
-            }
-        });
+        }
+        this.releasingPending = undefined;
+        if (this.pending.length && sent) {
+            this.releasePending();
+        }
     }
 }

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import App from '@config/app';
 import deferredPromise from '@helpers/cancellablePromise';
 import EventListenerBase from '@helpers/eventListenerBase';
@@ -28,63 +19,59 @@ export class MTTransportController extends EventListenerBase {
         // this.waitForWebSocket();
         // }, 200); // wait for first transport so won't have delay for first WS
     }
-    pingTransports() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const dcConfigurator = (_a = this.dcConfigurator) !== null && _a !== void 0 ? _a : (this.dcConfigurator = new DcConfigurator());
-            const timeout = 2000;
-            const transports = this.transports = {
-                https: dcConfigurator.chooseServer(App.baseDcId, 'client', 'https', false),
-                websocket: dcConfigurator.chooseServer(App.baseDcId, 'client', 'websocket', false)
-            };
-            const httpPromise = deferredPromise();
-            this.transports.https._send(new Uint8Array(), 'no-cors')
-                .then(() => httpPromise.resolve(true), () => httpPromise.resolve(false));
-            setTimeout(() => httpPromise.resolve(false), timeout);
-            const websocketPromise = deferredPromise();
-            const socket = transports.websocket;
-            socket.setAutoReconnect(false);
-            socket.connection.addEventListener('close', () => websocketPromise.resolve(false), { once: true });
-            socket.connection.addEventListener('open', () => websocketPromise.resolve(true), { once: true });
-            setTimeout(() => {
-                if (websocketPromise.isFulfilled || websocketPromise.isRejected) {
-                    return;
-                }
-                if (socket.connection) {
-                    socket.connection.close();
-                }
-                websocketPromise.resolve(false);
-            }, timeout);
-            const [isHttpAvailable, isWebSocketAvailable] = yield Promise.all([httpPromise, websocketPromise]);
-            for (const transportType in transports) {
-                const transport = transports[transportType];
-                transport.destroy();
-            }
-            const result = {
-                https: isHttpAvailable || this.opened.get('https') > 0,
-                websocket: isWebSocketAvailable || this.opened.get('websocket') > 0
-            };
-            // result.websocket = false;
-            return result;
-        });
-    }
-    waitForWebSocket() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.pinging)
+    async pingTransports() {
+        var _a;
+        const dcConfigurator = (_a = this.dcConfigurator) !== null && _a !== void 0 ? _a : (this.dcConfigurator = new DcConfigurator());
+        const timeout = 2000;
+        const transports = this.transports = {
+            https: dcConfigurator.chooseServer(App.baseDcId, 'client', 'https', false),
+            websocket: dcConfigurator.chooseServer(App.baseDcId, 'client', 'websocket', false)
+        };
+        const httpPromise = deferredPromise();
+        this.transports.https._send(new Uint8Array(), 'no-cors')
+            .then(() => httpPromise.resolve(true), () => httpPromise.resolve(false));
+        setTimeout(() => httpPromise.resolve(false), timeout);
+        const websocketPromise = deferredPromise();
+        const socket = transports.websocket;
+        socket.setAutoReconnect(false);
+        socket.connection.addEventListener('close', () => websocketPromise.resolve(false), { once: true });
+        socket.connection.addEventListener('open', () => websocketPromise.resolve(true), { once: true });
+        setTimeout(() => {
+            if (websocketPromise.isFulfilled || websocketPromise.isRejected) {
                 return;
-            this.pinging = true;
-            while (true) {
-                const { https, websocket } = yield this.pingTransports();
-                if (https || websocket) {
-                    this.dispatchEvent('transport', websocket || !https ? 'websocket' : 'https');
-                }
-                if (websocket) {
-                    break;
-                }
-                yield pause(10000);
             }
-            this.pinging = false;
-        });
+            if (socket.connection) {
+                socket.connection.close();
+            }
+            websocketPromise.resolve(false);
+        }, timeout);
+        const [isHttpAvailable, isWebSocketAvailable] = await Promise.all([httpPromise, websocketPromise]);
+        for (const transportType in transports) {
+            const transport = transports[transportType];
+            transport.destroy();
+        }
+        const result = {
+            https: isHttpAvailable || this.opened.get('https') > 0,
+            websocket: isWebSocketAvailable || this.opened.get('websocket') > 0
+        };
+        // result.websocket = false;
+        return result;
+    }
+    async waitForWebSocket() {
+        if (this.pinging)
+            return;
+        this.pinging = true;
+        while (true) {
+            const { https, websocket } = await this.pingTransports();
+            if (https || websocket) {
+                this.dispatchEvent('transport', websocket || !https ? 'websocket' : 'https');
+            }
+            if (websocket) {
+                break;
+            }
+            await pause(10000);
+        }
+        this.pinging = false;
     }
     setTransportValue(type, value) {
         let length = this.opened.get(type) || 0;

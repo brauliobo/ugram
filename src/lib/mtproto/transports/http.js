@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import pause from '@helpers/schedulers/pause';
 import { logger, LogTypes } from '@lib/logger';
 import Modes from '@config/modes';
@@ -32,7 +23,7 @@ export default class HTTP {
         const timeout = setTimeout(() => controller.abort(), timeoutMs);
         // networkStats.addSent(this.dcId, length);
         return fetch(this.url, { method: 'POST', body: body, mode, signal: controller.signal })
-            .then((response) => __awaiter(this, void 0, void 0, function* () {
+            .then(async (response) => {
             if (response.status !== 200 && !mode) {
                 response.arrayBuffer().then((buffer) => {
                     this.log.error('not 200', new TextDecoder('utf-8').decode(new Uint8Array(buffer)));
@@ -45,10 +36,10 @@ export default class HTTP {
                 controller.abort();
                 throw 'test';
             }
-            const buffer = yield response.arrayBuffer();
+            const buffer = await response.arrayBuffer();
             // networkStats.addReceived(this.dcId, buffer.byteLength);
             return new Uint8Array(buffer);
-        })).catch((err) => {
+        }).catch((err) => {
             this.setConnected(false);
             throw err;
         }).finally(() => {
@@ -85,27 +76,25 @@ export default class HTTP {
     /**
      * ! will resend the request on error
      */
-    releasePending() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.releasing)
-                return;
-            this.releasing = true;
-            // this.log('-> messages to send:', this.pending.length);
-            for (let i = 0; i < this.pending.length; ++i) {
-                const pending = this.pending[i];
-                const { body, resolve } = pending;
-                try {
-                    const result = yield this._send(body);
-                    resolve(result);
-                    this.pending.splice(i, 1);
-                }
-                catch (err) {
-                    this.log.error('Send plain request error:', err);
-                    yield pause(5000);
-                }
-                --i;
+    async releasePending() {
+        if (this.releasing)
+            return;
+        this.releasing = true;
+        // this.log('-> messages to send:', this.pending.length);
+        for (let i = 0; i < this.pending.length; ++i) {
+            const pending = this.pending[i];
+            const { body, resolve } = pending;
+            try {
+                const result = await this._send(body);
+                resolve(result);
+                this.pending.splice(i, 1);
             }
-            this.releasing = false;
-        });
+            catch (err) {
+                this.log.error('Send plain request error:', err);
+                await pause(5000);
+            }
+            --i;
+        }
+        this.releasing = false;
     }
 }
