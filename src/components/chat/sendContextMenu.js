@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import contextMenuController from '@helpers/contextMenuController';
 import { attachContextMenuListener } from '@helpers/dom/attachContextMenuListener';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -47,7 +38,7 @@ export default class SendMenu {
                 icon: 'online',
                 text: 'Schedule.SendWhenOnline',
                 onClick: this.options.onSendWhenOnlineClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () { var _a, _b; return this.type === 'schedule' && (yield ((_b = (_a = this.options).canSendWhenOnline) === null || _b === void 0 ? void 0 : _b.call(_a))) && !this.isPaid; })
+                verify: async() => { var _a, _b; return this.type === 'schedule' && (await ((_b = (_a = this.options).canSendWhenOnline) === null || _b === void 0 ? void 0 : _b.call(_a))) && !this.isPaid; }
             }, {
                 icon: 'crossround',
                 text: 'Effect.Remove',
@@ -70,16 +61,16 @@ export default class SendMenu {
         this.options.onRef(element);
         attachContextMenuListener({
             element: this.options.onContextElement,
-            callback: (e) => __awaiter(this, void 0, void 0, function* () {
+            callback: async(e) => {
                 var _a, _b, _c, _d;
                 if (this.options.onOpen && !this.options.onOpen()) {
                     return;
                 }
                 cancelEvent(e);
-                yield Promise.all(buttons.map((button) => __awaiter(this, void 0, void 0, function* () {
-                    const result = yield button.verify();
+                await Promise.all(buttons.map(async(button) => {
+                    const result = await button.verify();
                     button.element.classList.toggle('hide', !result);
-                })));
+                }));
                 const middlewareHelper = getMiddleware();
                 const middleware = middlewareHelper.get();
                 const reactionsMenuPosition = 'horizontal';
@@ -89,9 +80,9 @@ export default class SendMenu {
                         managers: rootScope.managers,
                         type: reactionsMenuPosition,
                         middleware,
-                        onFinish: (reaction) => __awaiter(this, void 0, void 0, function* () {
+                        onFinish: async(reaction) => {
                             contextMenuController.close();
-                            reaction = yield reaction;
+                            reaction = await reaction;
                             if (!reaction) {
                                 return;
                             }
@@ -100,14 +91,14 @@ export default class SendMenu {
                                 PopupPremium.show({ feature: 'premium_stickers' });
                                 return;
                             }
-                            const availableEffects = yield rootScope.managers.appReactionsManager.getAvailableEffects();
+                            const availableEffects = await rootScope.managers.appReactionsManager.getAvailableEffects();
                             const availableEffect = availableEffects.find((effect) => effect.effect_sticker_id === stickerDocId);
                             this.options.onEffect(availableEffect.id);
-                        }),
+                        },
                         getOpenPosition: (hasMenu) => ChatContextMenu.getReactionsOpenPosition(reactionsMenu, hasMenu),
                         isEffects: true
                     });
-                    yield reactionsMenu.init();
+                    await reactionsMenu.init();
                     // const menuPadding = ChatContextMenu.getReactionsMenuPadding(reactionsMenuPosition);
                 }
                 const reactionsCallbacks = reactionsMenu && ChatContextMenu.appendReactionsMenu({ element: element, reactionsMenu, reactionsMenuPosition });
@@ -123,7 +114,7 @@ export default class SendMenu {
                     }, 400);
                 });
                 reactionsCallbacks === null || reactionsCallbacks === void 0 ? void 0 : reactionsCallbacks.onAfterInit();
-            }),
+            },
             listenerSetter
         });
     }
