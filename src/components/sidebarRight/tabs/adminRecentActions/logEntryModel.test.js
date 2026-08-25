@@ -177,7 +177,9 @@ describe('admin recent actions neutral entry model', () => {
     const source = readFileSync(resolve('src/components/sidebarRight/tabs/adminRecentActions/logEntryModel.js'), 'utf8');
     const primitives = readFileSync(resolve('src/components/sidebarRight/tabs/adminRecentActions/logEntryPrimitives.js'), 'utf8');
     const adapter = readFileSync(resolve('src/components/sidebarRight/tabs/adminRecentActions/logEntriesResolver.jsx'), 'utf8');
-    const bridge = readFileSync(resolve('src/components/vueTabs/adminRecentActionsBridge.jsx'), 'utf8');
+    const presentation = readFileSync(resolve('src/components/vueTabs/adminRecentActionsPresentation.js'), 'utf8');
+    const registry = readFileSync(resolve('src/components/solidJsTabs/tabs.js'), 'utf8');
+    const vueTab = readFileSync(resolve('src/components/vueTabs/AdminRecentActionsTab.vue'), 'utf8');
     const vueValue = readFileSync(resolve('src/components/vueTabs/AdminRecentActionsValue.vue'), 'utf8');
 
     expect(source).not.toMatch(/solid-js|@helpers\/solid|document\.|HTMLElement|wrapRichText|i18n\(/);
@@ -185,8 +187,11 @@ describe('admin recent actions neutral entry model', () => {
     expect(primitives).not.toMatch(/solid-js|@helpers\/solid|document\.|HTMLElement/);
     expect(adapter).toContain('@components/sidebarRight/tabs/adminRecentActions/logEntryModel');
     expect(adapter).toContain('resolveAdminLogEntryModel(args)');
-    expect(bridge).toContain('channel: apiManagerProxy.getChat(args.channelId)');
-    expect(bridge).not.toMatch(/solid-js\/web|renderLegacyComponent|renderMessage|renderExpandableContent/);
+    expect(presentation).toContain("from '@stores/peers'");
+    expect(presentation).toContain("from '@stores/fullPeers'");
+    expect(presentation).not.toMatch(/solid-js|@helpers\/solid|apiManagerProxy|appImManager|openUserPermissionsTab/);
+    expect(registry).not.toContain('adminRecentActionsBridge');
+    expect(vueTab).not.toMatch(/ButtonIcon|renderPeerTitle|append\(|bridge/);
     expect(vueValue).toContain('template lang="pug"');
     expect(vueValue).toContain("value?.kind === 'diff'");
     expect(vueValue).toContain("value?.kind === 'message-preview'");

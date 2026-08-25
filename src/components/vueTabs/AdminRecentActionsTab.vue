@@ -1,9 +1,10 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
-import ButtonIcon from '@components/buttonIcon';
+<script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import AdminRecentActionsLogEntry from '@components/vueTabs/AdminRecentActionsLogEntry.vue';
+import AdminRecentActionsPeer from '@components/vueTabs/AdminRecentActionsPeer.vue';
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
+import {createAdminRecentActionsNavigation, createAdminRecentActionsPresentation} from '@components/vueTabs/adminRecentActionsPresentation';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/styles.module.scss';
 import filterStyles from '@components/sidebarRight/tabs/adminRecentActions/filters/styles.module.scss';
 import filterGroupStyles from '@components/sidebarRight/tabs/adminRecentActions/filters/expandableFilterGroup.module.scss';
@@ -11,7 +12,8 @@ import emptyStyles from '@components/sidebarRight/tabs/adminRecentActions/noActi
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    bridge: {type: Object, required: true},
+    navigation: {type: Object, required: true},
+    presentation: {type: Object, required: false},
     managers: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
@@ -37,7 +39,6 @@ const snapshot = ref({
     areAllExpanded: true,
     expandedLogIds: []
 });
-const adminTitles = reactive({});
 const expandedFilterGroups = reactive({});
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
@@ -48,11 +49,11 @@ const controller = createAdminRecentActionsController({
     payload: props.payload,
     managers
 });
+const ownsPresentation = !props.presentation;
+const presentation = props.presentation || createAdminRecentActionsPresentation();
+const navigation = createAdminRecentActionsNavigation(props.navigation);
 const filterGroups = controller.getFilterGroups();
 let unsubscribe;
-let expandButton;
-let filterButton;
-let chatButton;
 function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
@@ -74,25 +75,8 @@ function isAllAdminsSelected() {
         snapshot.value.draft.selectedAdmins.length === snapshot.value.admins.length &&
         snapshot.value.admins.every((peerId) => isAdminSelected(peerId));
 }
-function adminTitle(peerId) {
-    return adminTitles[peerKey(peerId)] || String(peerId);
-}
-function syncAdminTitles() {
-    const currentKeys = new Set(snapshot.value.admins.map(peerKey));
-    Object.keys(adminTitles).forEach((key) => {
-        if(!currentKeys.has(key))
-            delete adminTitles[key];
-    });
-    snapshot.value.admins.forEach((peerId) => {
-        const key = peerKey(peerId);
-        void Promise.resolve(props.bridge.getPeerTitle(peerId)).then((title) => {
-            if(currentKeys.has(key))
-                adminTitles[key] = title;
-        });
-    });
-}
 const renderedEntries = computed(() => snapshot.value.logs.map((log) => {
-    const entry = props.bridge.resolveEntry({
+    const entry = presentation.resolveEntry({
         channelId: props.payload.channelId,
         event: log,
         isBroadcast: props.payload.isBroadcast,
@@ -127,44 +111,19 @@ function onScroll() {
         void controller.fetchMore();
     }
 }
-function updateHeader() {
-    if(!expandButton || !filterButton || !chatButton)
-        return;
-    expandButton.classList.toggle('hide', !snapshot.value.logs.length);
-    filterButton.classList.toggle('hide', !snapshot.value.logs.length && !snapshot.value.committedFilters);
-    expandButton.setAttribute('aria-label', t('RecentActions'));
-    filterButton.setAttribute('aria-label', t('RecentActions'));
-    chatButton.setAttribute('aria-label', t('RecentActions'));
-}
-function createHeaderButton(icon, testId, onClick) {
-    const button = ButtonIcon(icon, {noRipple: true});
-    button.type = 'button';
-    button.dataset.testid = testId;
-    button.tabIndex = -1;
-    button.addEventListener('click', onClick);
-    props.tab.header.append(button);
-    return button;
+function toggleFilters() {
+    if(snapshot.value.filtersOpen)
+        controller.closeFilters();
+    else
+        void controller.openFilters();
 }
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
-watch(() => snapshot.value.admins.map(peerKey).join(','), syncAdminTitles, {immediate: true});
-watch(() => [snapshot.value.logs.length, snapshot.value.committedFilters, snapshot.value.areAllExpanded, languageVersion.value], updateHeader, {deep: true});
 onMounted(() => {
     props.tab.container.classList.add('admin-recent-actions-container');
     props.tab.scrollable.container.addEventListener('scroll', onScroll, {passive: true});
-    expandButton = createHeaderButton('plus', 'admin-recent-actions-expand-all', onToggleAll);
-    filterButton = createHeaderButton('filter', 'admin-recent-actions-filter', () => {
-        if(snapshot.value.filtersOpen)
-            controller.closeFilters();
-        else
-            void controller.openFilters();
-    });
-    chatButton = createHeaderButton('message', 'admin-recent-actions-view-chat', () => {
-        void props.bridge.onViewChat(props.payload);
-    });
-    updateHeader();
-    void Promise.resolve(props.bridge.isForum(props.payload.channelId)).then((value) => {
+    void managers.appChatsManager.isForum(props.payload.channelId).then((value) => {
         isForum.value = value;
     });
     unsubscribe = controller.subscribe((nextSnapshot) => {
@@ -174,18 +133,42 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     props.tab.scrollable.container.removeEventListener('scroll', onScroll);
-    expandButton === null || expandButton === void 0 ? void 0 : expandButton.removeEventListener('click', onToggleAll);
-    filterButton === null || filterButton === void 0 ? void 0 : filterButton.remove();
-    chatButton === null || chatButton === void 0 ? void 0 : chatButton.remove();
-    expandButton === null || expandButton === void 0 ? void 0 : expandButton.remove();
     unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
     controller.dispose();
+    if(ownsPresentation) presentation.dispose();
     props.tab.container.classList.remove('admin-recent-actions-container');
     lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
+Teleport(:to="props.tab.header")
+  .admin-recent-actions-header-actions(role="toolbar" :aria-label="t('RecentActions')")
+    button.btn-icon(
+      v-if="snapshot.logs.length"
+      type="button"
+      data-testid="admin-recent-actions-expand-all"
+      :aria-label="t('RecentActions')"
+      :aria-pressed="snapshot.areAllExpanded"
+      @click="onToggleAll"
+    )
+      span.tgico.tgico-plus {{ getIconContent('plus') }}
+    button.btn-icon(
+      v-if="snapshot.logs.length || snapshot.committedFilters"
+      type="button"
+      data-testid="admin-recent-actions-filter"
+      :aria-label="t('Search')"
+      :aria-expanded="snapshot.filtersOpen"
+      @click="toggleFilters"
+    )
+      span.tgico.tgico-filter {{ getIconContent('filter') }}
+    button.btn-icon(
+      type="button"
+      data-testid="admin-recent-actions-view-chat"
+      :aria-label="t('ViewInChat')"
+      @click="navigation.viewChat(payload)"
+    )
+      span.tgico.tgico-message {{ getIconContent('message') }}
 div.admin-recent-actions-tab(
   data-testid="admin-recent-actions-tab"
   :data-ready="snapshot.isReady ? 'true' : 'false'"
@@ -204,7 +187,9 @@ div.admin-recent-actions-tab(
         :log="item.log"
         :entry="item.entry"
         :expanded="isLogExpanded(item.log)"
-        :bridge="bridge"
+        :middleware="props.tab.middleware"
+        :navigation="navigation"
+        :presentation="presentation"
         @toggle="onToggleLog(item.log)"
       )
 
@@ -227,9 +212,16 @@ div.admin-recent-actions-tab(
           div(:class="filterStyles.SectionTitle") {{ t('AdminRecentActionsFilters.ByType') }}
           div(v-for="group in filterGroups" :key="group.i18nKey")
             div(:class="filterGroupStyles.Row" @click="onFilterGroupToggle(group.i18nKey)")
-              div(:class="filterGroupStyles.RowCheckboxWrapper" @click.stop="controller.toggleFlagGroup(group)")
-                input(:class="filterGroupStyles.RowCheckbox" type="checkbox" :checked="selectedCount(group) === group.items.length" :aria-label="t(group.i18nKey)")
-                div(:class="filterGroupStyles.RowCheckboxClickArea")
+              div(:class="filterGroupStyles.RowCheckboxWrapper")
+                input(
+                  :class="filterGroupStyles.RowCheckbox"
+                  type="checkbox"
+                  :checked="selectedCount(group) === group.items.length"
+                  :aria-label="t(group.i18nKey)"
+                  @click.stop
+                  @change.stop="controller.toggleFlagGroup(group)"
+                )
+                div(:class="filterGroupStyles.RowCheckboxClickArea" @click.stop="controller.toggleFlagGroup(group)")
               div(:class="filterGroupStyles.RowSeparator")
               div(:class="filterGroupStyles.RowLabel")
                 span {{ t(group.i18nKey) }}
@@ -240,7 +232,14 @@ div.admin-recent-actions-tab(
               div(v-for="item in group.items" :key="item.pFlag" :class="filterGroupStyles.Row" @click="controller.toggleFlag(item.pFlag)")
                 div(:class="filterGroupStyles.RowOffset")
                 div(:class="filterGroupStyles.RowCheckboxWrapper")
-                  input(:class="filterGroupStyles.RowCheckbox" type="checkbox" :checked="isFlagSelected(item.pFlag)" :aria-label="t(item.i18nKey)")
+                  input(
+                    :class="filterGroupStyles.RowCheckbox"
+                    type="checkbox"
+                    :checked="isFlagSelected(item.pFlag)"
+                    :aria-label="t(item.i18nKey)"
+                    @click.stop
+                    @change.stop="controller.toggleFlag(item.pFlag)"
+                  )
                 div(:class="filterGroupStyles.RowLabel") {{ t(item.i18nKey) }}
 
           div(:class="filterStyles.SectionTitle") {{ t('AdminRecentActionsFilters.ByAdmin') }}
@@ -248,18 +247,47 @@ div.admin-recent-actions-tab(
           template(v-else-if="snapshot.admins.length")
             div(:class="filterGroupStyles.Row" data-testid="admin-recent-actions-all-admins" @click="controller.toggleAllAdmins()")
               div(:class="filterGroupStyles.RowCheckboxWrapper")
-                input(:class="filterGroupStyles.RowCheckbox" type="checkbox" :checked="isAllAdminsSelected()" :aria-label="t('AdminRecentActionsFilters.ShowAllAdminActions')")
+                input(
+                  :class="filterGroupStyles.RowCheckbox"
+                  type="checkbox"
+                  :checked="isAllAdminsSelected()"
+                  :aria-label="t('AdminRecentActionsFilters.ShowAllAdminActions')"
+                  @click.stop
+                  @change.stop="controller.toggleAllAdmins()"
+                )
               div(:class="filterGroupStyles.RowLabel")
                 span {{ t('AdminRecentActionsFilters.ShowAllAdminActions') }}
                 .admin-recent-actions-filter-count(:class="filterGroupStyles.Count") {{ snapshot.draft.selectedAdmins.length + '/' + snapshot.admins.length }}
             div(v-for="admin in snapshot.admins" :key="peerKey(admin)" :class="filterGroupStyles.Row" :data-testid="'admin-recent-actions-admin-' + peerKey(admin)" @click="controller.toggleAdmin(admin)")
               div(:class="filterGroupStyles.RowOffset")
               div(:class="filterGroupStyles.RowCheckboxWrapper")
-                input(:class="filterGroupStyles.RowCheckbox" type="checkbox" :checked="isAdminSelected(admin)" :aria-label="adminTitle(admin)")
-              div(:class="filterGroupStyles.RowLabel") {{ adminTitle(admin) }}
+                input(
+                  :class="filterGroupStyles.RowCheckbox"
+                  type="checkbox"
+                  :checked="isAdminSelected(admin)"
+                  :aria-labelledby="'admin-recent-actions-admin-label-' + peerKey(admin)"
+                  @click.stop
+                  @change.stop="controller.toggleAdmin(admin)"
+                )
+              div(:id="'admin-recent-actions-admin-label-' + peerKey(admin)" :class="filterGroupStyles.RowLabel")
+                AdminRecentActionsPeer(
+                  avatar
+                  :middleware="props.tab.middleware"
+                  :peer-id="admin"
+                  :presentation="presentation"
+                  :size="32"
+                )
           div(v-if="snapshot.adminCount > snapshot.admins.length" :class="filterStyles.SectionTitle") {{ t('AdminRecentActionsFilters.NotShowingAdmins', [String(snapshot.adminCount - snapshot.admins.length)]) }}
 
         div(:class="filterStyles.Footer")
           button(:class="['btn-primary', filterStyles.Button]" type="button" data-testid="admin-recent-actions-reset" @click="onResetFilters") {{ t('AdminRecentActionsFilters.ResetFilters') }}
           button(:class="['btn-primary', filterStyles.Button]" type="button" data-testid="admin-recent-actions-apply" @click="onApplyFilters") {{ t('Apply') }}
 </template>
+
+<style scoped>
+.admin-recent-actions-header-actions {
+  display: flex;
+  margin-inline-start: auto;
+  align-items: center;
+}
+</style>

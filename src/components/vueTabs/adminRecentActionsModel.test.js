@@ -88,4 +88,20 @@ describe('createAdminRecentActionsController', () => {
         expect(controller.getSnapshot().draft.selectedAdmins).toEqual([10].map((id) => id.toPeerId()));
         controller.dispose();
     }));
+    it('paginates in order, removes overlap, and stops at the end', () => __awaiter(void 0, void 0, void 0, function* () {
+        const firstPage = Array.from({length: 30}, (_, index) => makeLog(index + 1));
+        const managers = makeManagers();
+        managers.appChatsManager.getAdminLogs
+            .mockResolvedValueOnce({items: firstPage})
+            .mockResolvedValueOnce({items: [makeLog(30), makeLog(31)]});
+        const controller = createAdminRecentActionsController({payload, managers});
+        yield controller.load();
+        yield controller.fetchMore();
+        const snapshot = controller.getSnapshot();
+        expect(snapshot.logs.map(({id}) => id)).toEqual(Array.from({length: 31}, (_, index) => index + 1));
+        expect(snapshot.reachedEnd).toBe(true);
+        yield controller.fetchMore();
+        expect(managers.appChatsManager.getAdminLogs).toHaveBeenCalledTimes(2);
+        controller.dispose();
+    }));
 });

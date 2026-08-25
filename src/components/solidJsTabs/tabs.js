@@ -10,6 +10,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { SliderSuperTab } from '@components/slider';
 import { SliderSuperTabEventable } from '@components/sliderTab';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
+import {isParticipantAdmin} from '@appManagers/utils/chats/isParticipantAdmin';
+import {ChatType} from '@components/chat/chatType';
+import appImManager from '@lib/appImManager';
 import { i18n } from '@lib/langPack';
 import { scaffoldVueTab } from '@components/vueTabs/scaffoldVueTab';
 import { scaffoldVueTabEventable } from '@components/vueTabs/scaffoldVueTabEventable';
@@ -29,6 +32,9 @@ import { AppGroupPermissionsVueTab } from '@components/vueTabs/groupPermissionsR
 import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
 import { PRIVACY_NAVIGATION_TARGETS } from '@components/vueTabs/privacyAndSecurityNavigationTargets';
+import pause from '@helpers/schedulers/pause';
+import {setAppSettings} from '@stores/appSettings';
+import {toastNew} from '@components/toast';
 export const AppPasscodeLockTab = scaffoldVueTab({
     title: 'PasscodeLock.Title',
     getComponentModule: () => import('../vueTabs/PasscodeLockTab.vue'),
@@ -219,31 +225,52 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
     title: 'RecentActions',
     getComponentModule: () => import('../vueTabs/AdminRecentActionsTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { createAdminRecentActionsLegacyBridge } = yield import('@components/vueTabs/adminRecentActionsBridge');
-            const tab = {
-                header: this.header,
-                close: () => this.close(),
-                setConfirmationGuard: (guard) => {
-                    this.isConfirmationNeededOnClose = guard;
-                },
-                container: this.container,
-                content: this.content,
-                scrollable: this.scrollable,
-                slider: this.slider,
-                managers: this.managers
-            };
-            const managers = {
-                appChatsManager: this.managers.appChatsManager,
-                appProfileManager: this.managers.appProfileManager
-            };
-            return {
-                tab,
-                payload,
-                bridge: createAdminRecentActionsLegacyBridge(this),
-                managers
-            };
-        });
+        const owner = this;
+        const tab = {
+            header: this.header,
+            close: () => this.close(),
+            setConfirmationGuard: (guard) => {
+                this.isConfirmationNeededOnClose = guard;
+            },
+            container: this.container,
+            content: this.content,
+            scrollable: this.scrollable,
+            slider: this.slider,
+            managers: this.managers,
+            middleware: this.middlewareHelper.get()
+        };
+        const managers = {
+            appChatsManager: this.managers.appChatsManager,
+            appProfileManager: this.managers.appProfileManager
+        };
+        const navigation = {
+            openLogMessage(intent) {
+                return owner.managers.appMessagesManager.saveLogsMessage(
+                    intent.channelId.toPeerId(true),
+                    intent.message
+                ).then((message) => appImManager.setPeer({
+                    messages: [message],
+                    peerId: intent.channelId.toPeerId(true),
+                    type: ChatType.Static
+                }));
+            },
+            openParticipantPermissions(channelId, peerId) {
+                return owner.managers.appProfileManager.getParticipant(channelId, peerId).then((participant) => {
+                    if(!participant) throw new Error('Participant is no longer available');
+                    openUserPermissionsTab(owner.slider, channelId, participant, isParticipantAdmin(participant));
+                    return pause(200);
+                }).catch(() => toastNew({langPackKey: 'AdminRecentActions.UserNotMemberAnymore'}));
+            },
+            viewChat(nextPayload) {
+                setAppSettings('logsDiffView', false);
+                owner.close();
+                return appImManager.setInnerPeer({
+                    peerId: nextPayload.channelId.toPeerId(true),
+                    type: ChatType.Logs
+                });
+            }
+        };
+        return {managers, navigation, payload, tab};
     }
 });
 export const AppPasskeysTab = scaffoldVueTab({
