@@ -1,0 +1,112 @@
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {createI18nAdapter} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import {formatMonthsDuration} from '@helpers/date';
+import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+
+const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
+const model = props.popupProps.model;
+const i18n = createI18nAdapter();
+const snapshot = ref(model.getSnapshot());
+let unsubscribe;
+const isPrepaid = computed(() => !!model.prepaidGiveaway);
+const canSubmit = computed(() => !snapshot.value.loading && (isPrepaid.value || snapshot.value.stars || !!snapshot.value.durationOption));
+function t(key, args) { return i18n.t(key, args); }
+function peerLabel(peerId) { return String(peerId); }
+
+onMounted(() => unsubscribe = model.subscribe((next) => snapshot.value = next));
+onBeforeUnmount(() => { unsubscribe?.(); i18n.dispose?.(); });
+</script>
+
+<template lang="pug">
+header.popup-header
+  button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.loading" @click="props.controller.requestClose()")
+    span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+  h2.popup-title {{ snapshot.title || t('BoostsViaGifts.Title') }}
+.popup-body.popup-boosts-body(data-testid="boosts-via-gifts-popup-content")
+  section.popup-boosts-hero
+    img.popup-boosts-star(:src="'assets/img/premiumboostsstar.png'" alt="")
+    h3.popup-boosts-title {{ snapshot.title }}
+    p.popup-boosts-subtitle {{ snapshot.subtitle }}
+  section.popup-boosts-prepaid(v-if="isPrepaid")
+    strong {{ t('BoostsViaGifts.Quantity') }}: {{ snapshot.count }}
+    span {{ t('BoostsViaGifts.EndSubtitle', [snapshot.count]) }}
+  template(v-if="!isPrepaid")
+    section.popup-boosts-section.popup-boosts-type-section
+      div.popup-boosts-mode
+        button.popup-boosts-mode-button(type="button" :class="{active: !snapshot.stars}" @click="model.setStars(false)")
+          span.tgico {{ getIconContent('gift_premium') }}
+          span {{ t('BoostingPremium') }}
+        button.popup-boosts-mode-button(type="button" :class="{active: snapshot.stars}" @click="model.setStars(true)")
+          span.tgico {{ getIconContent('star') }}
+          span {{ t('BoostingStars') }}
+    section.popup-boosts-section(v-if="snapshot.stars && snapshot.starsOptions.length")
+      h3 {{ t('BoostingStarsOptions') }}
+      button.popup-boosts-option(v-for="option in snapshot.starsOptions" :key="option.stars" type="button" :class="{active: snapshot.starsOption === option}" @click="model.selectStarsOption(option)")
+        span {{ option.stars }} {{ t('Stars') }}
+        strong {{ paymentsWrapCurrencyAmount(option.amount, option.currency) }}
+    section.popup-boosts-section
+      h3 {{ snapshot.stars ? t('BoostingStarsQuantityPrizes') : t('BoostsViaGifts.Quantity') }}
+      input.popup-boosts-range(type="range" :min="0" :max="Math.max(snapshot.rangeValues.length - 1, 0)" :value="snapshot.rangeIndex" :disabled="!snapshot.rangeValues.length" @input="snapshot.stars ? model.setStarsWinner(snapshot.rangeValues[$event.target.value]) : model.setSubscriptionsCount(snapshot.rangeValues[$event.target.value])")
+      .popup-boosts-range-labels
+        span(v-for="value in snapshot.rangeValues" :key="value") {{ value }}
+      p.popup-boosts-boost-count {{ snapshot.count }} · {{ snapshot.boosts }} {{ t('Boosts') }}
+    section.popup-boosts-section(v-if="!snapshot.stars")
+      h3 {{ t('BoostsViaGifts.Duration') }}
+      .popup-boosts-options
+        button.popup-boosts-option(v-for="option in snapshot.durationOptions" :key="option.months" type="button" :class="{active: snapshot.durationOption === option}" @click="model.setDurationOption(option)")
+          span {{ formatMonthsDuration(option.months, true) }}
+          strong {{ paymentsWrapCurrencyAmount(option.amount, option.currency) }}
+    section.popup-boosts-section
+      h3 {{ t('BoostsViaGifts.Channels') }}
+      .popup-boosts-channel(v-for="peerId in snapshot.peerIds" :key="peerId")
+        span {{ peerLabel(peerId) }}
+        button.btn-icon(v-if="peerId !== model.peerId" type="button" :aria-label="t('Remove')" @click="model.removeChannel(peerId)") ×
+      button.btn-secondary(type="button" :disabled="snapshot.peerIds.length >= model.channelsLimit" @click="model.addChannel()") {{ t('AddChannels') }}
+    section.popup-boosts-section
+      h3 {{ t('BoostsViaGifts.Users') }}
+      label.popup-boosts-choice
+        input(type="radio" name="giveaway-users" :checked="!snapshot.onlyNewSubscribers" @change="model.setOnlyNewSubscribers(false)")
+        span {{ t('AllSubscribers') }}
+      label.popup-boosts-choice
+        input(type="radio" name="giveaway-users" :checked="snapshot.onlyNewSubscribers" @change="model.setOnlyNewSubscribers(true)")
+        span {{ t('OnlyNewSubscribers') }}
+      button.btn-secondary(type="button" @click="model.chooseUsers()") {{ snapshot.specific ? `${snapshot.specificPeerIds.length} ${t('Recipient')}` : t('Giveaway.Type.Specific.Modal.SelectUsers') }}
+      button.btn-secondary(v-if="snapshot.specific" type="button" @click="model.clearSpecificUsers()") {{ t('AllSubscribers') }}
+      button.btn-secondary(type="button" @click="model.chooseCountries()") {{ model.countryLabel() }}
+  section.popup-boosts-section
+    label.popup-boosts-choice
+      input(type="checkbox" :checked="snapshot.additionalPrizes" @change="model.setAdditionalPrizes($event.target.checked)")
+      span {{ t('BoostsViaGifts.AdditionalPrizes') }}
+    input(v-if="snapshot.additionalPrizes" type="text" maxlength="128" :value="snapshot.additionalPrize" :placeholder="t('BoostsViaGifts.AdditionalPrizeLabel')" @input="model.setAdditionalPrize($event.target.value)")
+  section.popup-boosts-section
+    label.popup-boosts-choice
+      input(type="checkbox" :checked="snapshot.showPrizes" @change="model.setShowPrizes($event.target.checked)")
+      span {{ t('BoostsViaGifts.ShowWinners') }}
+  section.popup-boosts-section.popup-boosts-end
+    h3 {{ t('BoostsViaGifts.End') }}
+    button.btn-secondary(type="button" @click="model.chooseExpiration()") {{ snapshot.expirationLabel }}
+  p.popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
+footer.popup-buttons
+  button.popup-button.btn.primary(type="button" :disabled="!canSubmit" data-testid="boosts-via-gifts-submit" @click="model.submit()") {{ t('BoostsViaGifts.Start') }} {{ snapshot.boosts ? ` · ${snapshot.boosts}` : '' }}
+</template>
+
+<style scoped>
+.popup-boosts-body { padding: 0 .5rem .75rem; }
+.popup-boosts-hero { text-align: center; }
+.popup-boosts-star { width: 8.75rem; height: 8rem; object-fit: contain; }
+.popup-boosts-section { display: grid; gap: .5rem; padding: .75rem .5rem; border-top: 1px solid var(--border-color); }
+.popup-boosts-mode { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.popup-boosts-mode-button, .popup-boosts-option, .popup-boosts-channel { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .5rem .75rem; border-radius: .75rem; background: var(--secondary-bg-color); text-align: start; }
+.popup-boosts-mode-button.active, .popup-boosts-option.active { color: var(--primary-color); background: rgba(var(--primary-color-rgb), .12); }
+.popup-boosts-option { justify-content: space-between; width: 100%; }
+.popup-boosts-range { width: 100%; accent-color: var(--primary-color); }
+.popup-boosts-range-labels { display: flex; justify-content: space-between; color: var(--secondary-text-color); font-size: var(--type-caption-size); }
+.popup-boosts-boost-count { margin: 0; text-align: center; color: var(--secondary-text-color); }
+.popup-boosts-channel { justify-content: space-between; }
+.popup-boosts-choice { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; }
+.popup-boosts-choice input { flex: 0 0 auto; }
+.popup-boosts-end button { justify-content: space-between; }
+.popup-boosts-prepaid { display: grid; gap: .25rem; padding: 1rem; text-align: center; }
+</style>

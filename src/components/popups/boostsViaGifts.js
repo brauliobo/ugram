@@ -1,10 +1,10 @@
-import LegacyPopupBoostsViaGifts, {BoostsConfirmButton} from './boostsViaGiftsLegacy';
+import {BoostsConfirmButton, BoostsViaGiftsController} from './boostsViaGiftsController';
 
 export {BoostsConfirmButton};
 
 export default class PopupBoostsViaGifts {
   constructor(...args) {
-    this.legacy = new LegacyPopupBoostsViaGifts(...args);
+    this.legacy = new BoostsViaGiftsController(...args);
   }
 
   show(...args) {
