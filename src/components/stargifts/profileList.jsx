@@ -92,10 +92,10 @@ function openRenameCollectionPopup(_a) {
 }
 function openAddGiftsPopup(_a) {
     return __awaiter(this, arguments, void 0, function* ({actions, collectionId, peerId}) {
-        const popup = PopupElement.createPopup(PopupChooseGift, {
+        const popup = new PopupChooseGift({
             peerId,
             selectedCollectionId: collectionId
-        });
+        }).show();
         popup.show();
         const result = yield new Promise((resolve) => {
             popup.addEventListener('finish', resolve);
