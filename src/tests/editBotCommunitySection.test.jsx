@@ -43,7 +43,7 @@ vi.mock('@lib/appDialogsManager', () => ({
         toggleForumTabByPeerId: mocks.openCommunity
     }
 }));
-vi.mock('@stores/peers', async() => {
+vi.mock('@helpers/solid/peers', async() => {
     const {createSignal} = await import('solid-js');
     const [user, setUser] = createSignal();
     mocks.setUser = setUser;

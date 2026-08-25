@@ -40,7 +40,7 @@ vi.mock('@stores/communities', () => ({
     },
     useCommunityPeerLinkRequests: () => () => mocks.pendingRequests
 }));
-vi.mock('@stores/peers', () => ({
+vi.mock('@helpers/solid/peers', () => ({
     usePeers: () => mocks.peers
 }));
 vi.mock('@components/checkboxFieldTsx', () => ({

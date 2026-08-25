@@ -43,7 +43,7 @@ const mocks = vi.hoisted(() => ({
         return span;
     }))
 }));
-vi.mock('@stores/peers', () => ({
+vi.mock('@helpers/solid/peers', () => ({
     usePeer: () => () => mocks.peer
 }));
 vi.mock('@stores/communities', () => ({
