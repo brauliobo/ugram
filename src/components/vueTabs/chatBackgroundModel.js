@@ -202,7 +202,7 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
     }));
     return deferred;
 };
-export function createChatBackgroundController({tab, grid, onStateChange, settingsAdapter = createAppSettingsContract()}) {
+export function createChatBackgroundController({tab, grid, onStateChange, settingsAdapter = createAppSettingsContract(), theme = themeController}) {
     const wallPapersByElement = new Map();
     const elementsByKey = new Map();
     const clicked = new Set();
@@ -212,8 +212,8 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
     let loaded = false;
     let disposed = false;
     let mounted = false;
-    const getTheme = () => themeController.getTheme();
-    const getActiveThemeSettings = () => themeController.getThemeSettings(getTheme());
+    const getTheme = () => theme.getTheme();
+    const getActiveThemeSettings = () => theme.getThemeSettings(getTheme());
     const emitState = () => {
         var _b, _c;
         const wallPaper = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
@@ -235,7 +235,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
                 }
             }
         };
-        await themeController.setWallpaperForCurrentTheme(nextWallPaper, activeSettings?.highlightingColor);
+        await theme.setWallpaperForCurrentTheme(nextWallPaper, activeSettings?.highlightingColor);
         return nextWallPaper;
     };
     const setBackgroundDocument = (wallPaper, themeSettings) => __awaiter(this, void 0, void 0, function* () {
@@ -382,14 +382,14 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         preloader.attach(container, false, deferred);
     });
     const reset = () => {
-        void themeController.resetActiveTheme().then(() => emitState());
+        void theme.resetActiveTheme().then(() => emitState());
     };
     const setBlur = (blur) => __awaiter(this, void 0, void 0, function* () {
         var _b, _c;
-        const wallPaper = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
-        if (!wallPaper || wallPaper._ === 'wallPaperNoFile' || ((_c = wallPaper.pFlags) === null || _c === void 0 ? void 0 : _c.pattern))
+        const activeWallPaper = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
+        if (!activeWallPaper || activeWallPaper._ === 'wallPaperNoFile' || ((_c = activeWallPaper.pFlags) === null || _c === void 0 ? void 0 : _c.pattern))
             return;
-        wallPaper = yield changeWallPaperBlur(wallPaper, blur);
+        yield changeWallPaperBlur(activeWallPaper, blur);
         emitState();
         setTimeout(() => {
             if (disposed)

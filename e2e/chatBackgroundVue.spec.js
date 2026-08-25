@@ -26,6 +26,11 @@ test('owns Chat Background actions, settings updates, and cleanup in Vue', async
   });
   await page.evaluate(() => window.__chatBackgroundE2E.emitSettings());
   await expect(blur).toBeChecked();
+  expect(await page.evaluate(() => window.__chatBackgroundE2E.exerciseRealBlurController())).toEqual({
+    activeBlur: true,
+    originalHasBlur: false,
+    persisted: 1
+  });
   await page.evaluate(() => window.__chatBackgroundE2E.destroy());
   await expect(surface).toHaveCount(0);
   expect(runtimeErrors).toEqual([]);

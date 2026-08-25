@@ -1,5 +1,6 @@
 import {mountVue} from '@/vue';
 import ChatBackgroundSettingsTab from '@components/vueTabs/ChatBackgroundSettingsTab.vue';
+import {createChatBackgroundController} from '@components/vueTabs/chatBackgroundModel';
 
 function createLifecycleSettingsAdapter(state) {
   return {
@@ -82,6 +83,43 @@ export function mountChatBackgroundE2eHarness() {
     },
     emitSettings() {
       state.settingsListener?.();
+    },
+    async exerciseRealBlurController() {
+      const activeWallPaper = {
+        _: 'wallPaper',
+        id: 42,
+        pFlags: {},
+        settings: {_: 'wallPaperSettings', pFlags: {}}
+      };
+      const activeSettings = {
+        highlightingColor: 'hsla(0, 0%, 0%, 0)',
+        wallpaper: activeWallPaper
+      };
+      const persisted = [];
+      const theme = {
+        getTheme: () => ({name: 'day'}),
+        getThemeSettings: () => activeSettings,
+        resetActiveTheme: () => Promise.resolve(),
+        async setWallpaperForCurrentTheme(wallPaper, color) {
+          persisted.push({color, wallPaper});
+          activeSettings.wallpaper = wallPaper;
+        }
+      };
+      const realController = createChatBackgroundController({
+        tab: {container: document.createElement('section')},
+        grid: document.createElement('div'),
+        onStateChange: () => {},
+        settingsAdapter: createLifecycleSettingsAdapter(state),
+        theme
+      });
+
+      await realController.setBlur(true);
+      realController.dispose();
+      return {
+        activeBlur: activeSettings.wallpaper.settings.pFlags.blur,
+        originalHasBlur: Object.hasOwn(activeWallPaper.settings.pFlags, 'blur'),
+        persisted: persisted.length
+      };
     },
     getState: () => ({...state, settingsListener: undefined})
   };

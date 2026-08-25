@@ -66,5 +66,6 @@ describe('chatBackgroundModel', () => {
         expect(source).not.toContain('invokeApi');
         expect(source).not.toContain("pushToState('settings'");
         expect(source).toContain("from '@lib/appSettingsContract'");
+        expect(source).not.toMatch(/const wallPaper[^;]*;[\s\S]{0,300}wallPaper\s*=/);
     });
 });
