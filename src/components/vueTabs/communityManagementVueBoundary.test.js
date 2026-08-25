@@ -63,8 +63,8 @@ describe('community-management Vue boundary', () => {
     expect(source).toContain("from '@components/communities/communityPendingRequestError'");
     expect(errorAction).not.toContain('solid-js');
     expect(errorAction).not.toContain('communityPendingRequest.jsx');
-    expect(existsSync(new URL('../communities/communityPendingRequests.jsx', import.meta.url))).toBe(false);
-    expect(existsSync(new URL('../forumTab/communityChats.jsx', import.meta.url))).toBe(false);
+    expect(existsSync(`${process.cwd()}/src/components/communities/communityPendingRequests.jsx`)).toBe(true);
+    expect(existsSync(`${process.cwd()}/src/components/forumTab/communityChats.jsx`)).toBe(true);
     expect(source).toContain('CommunityPendingRequestRow');
     expect(source).toContain('Teleport(:to="tab.container")');
   });

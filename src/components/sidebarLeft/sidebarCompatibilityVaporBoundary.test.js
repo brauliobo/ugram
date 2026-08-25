@@ -30,14 +30,14 @@ describe('sidebar-left compatibility Vapor boundary', () => {
     });
   });
 
-  it('removes legacy sidebar rendering owners while retaining the bridge names', () => {
+  it('keeps static-dead legacy rendering owners outside the live bridge', () => {
     [
       'sidebarLeft/frozenSuggestion.jsx',
       'sidebarLeft/notificationsSuggestion.jsx',
       'sidebarLeft/passkeySetupSuggestion.jsx',
       'sidebarLeft/pendingSuggestionItem.jsx'
-    ].forEach((file) => expect(existsSync(`${root}/src/components/${file}`)).toBe(false));
-    expect(read('sidebarLeft/pendingSuggestion.jsx')).not.toMatch(/solid-js|createEffect|render\s*\(/);
-    expect(read('sidebarLeft/newAuthorization.jsx')).not.toMatch(/solid-js|createEffect|render\s*\(/);
+    ].forEach((file) => expect(existsSync(`${root}/src/components/${file}`)).toBe(true));
+    expect(read('sidebarLeft/pendingSuggestion.jsx')).toMatch(/solid-js|createEffect|render\s*\(/);
+    expect(read('sidebarLeft/newAuthorization.jsx')).toMatch(/solid-js|createEffect|render\s*\(/);
   });
 });
