@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import namedPromises from '@helpers/namedPromises';
 import pickKeys from '@helpers/object/pickKeys';
 import safeAssign from '@helpers/object/safeAssign';
@@ -95,8 +86,7 @@ export default class SortedDialogList {
         this.list = this.virtualList.list;
         this.list.classList.add('chatlist', 'virtual-chatlist');
     }
-    getIndexForKey(key) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async getIndexForKey(key) {
             var _a;
             if(key instanceof CustomPinnedDialog)
                 return 0;
@@ -111,20 +101,17 @@ export default class SortedDialogList {
             if(key === this.virtualFilterId && key !== rootScope.myId)
                 return 0;
             if(this.monoforumParentPeerId) {
-                const dialog = yield this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, key);
+                const dialog = await this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, key);
                 return getDialogIndex(dialog);
             }
             return this.managers.dialogsStorage.getDialogIndex((_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key, this.indexKey, this.virtualFilterId ? key : undefined);
-        });
     }
-    createItemForKey(key) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const {index, value} = yield namedPromises({
+    async createItemForKey(key) {
+            const {index, value} = await namedPromises({
                 index: this.getIndexForKey(key),
                 value: this.createElementForKey(key)
             });
             return {id: key, index, value};
-        });
     }
     getDialogOptions(key) {
         var _a;
@@ -151,8 +138,7 @@ export default class SortedDialogList {
             return;
         return key === this.monoforumParentPeerId ? 'monoforum' : key === this.virtualFilterId ? 'topics' : undefined;
     }
-    createElementForKey(key) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async createElementForKey(key) {
             if(key instanceof CustomPinnedDialog)
                 return {
                     type: 'custom-pinned-dialog',
@@ -164,32 +150,29 @@ export default class SortedDialogList {
                     value: key
                 };
             const {options, loadPromises} = this.getDialogOptions(key);
-            const autoDeletePeriod = yield this.getDialogAutoDeletePeriod(key);
+            const autoDeletePeriod = await this.getDialogAutoDeletePeriod(key);
             options.autoDeletePeriod = autoDeletePeriod;
             const dialogElement = this.appDialogsManager.addListDialog(options);
             if(!this.virtualFilterId &&
                 !this.monoforumParentPeerId) {
                 attachCommunityChildBadge(dialogElement, key);
             }
-            yield Promise.all(loadPromises);
+            await Promise.all(loadPromises);
             return {
                 type: 'dialog',
                 value: dialogElement
             };
-        });
     }
-    getDialogAutoDeletePeriod(key) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async getDialogAutoDeletePeriod(key) {
             if(key instanceof CustomPinnedDialog ||
                 key instanceof CustomSortedDialog ||
                 this.virtualFilterId ||
                 this.monoforumParentPeerId)
                 return;
-            const dialog = yield this.managers.dialogsStorage.getDialogOnly(key);
+            const dialog = await this.managers.dialogsStorage.getDialogOnly(key);
             if(!dialog)
                 return;
             return dialog.ttl_period || undefined;
-        });
     }
     addDeferredItems(items, totalCount) {
         this.totalCount = totalCount;
@@ -197,27 +180,21 @@ export default class SortedDialogList {
         this.virtualList.addItems(items);
         this.updateTotalCount();
     }
-    add(key_1) {
-        return __awaiter(this, arguments, void 0, function* (key, canFinish = () => true) {
-            const item = yield this.createItemForKey(key);
+    async add(key_1) {
+            const item = await this.createItemForKey(key);
             if(!canFinish()) {
                 return;
             }
             this.virtualList.addItems([item]);
             // this.virtualList.setTotalCount(prev => prev + 1);
-        });
     }
-    addPinned(key) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const item = yield this.createItemForKey(key);
+    async addPinned(key) {
+            const item = await this.createItemForKey(key);
             this.virtualList.addPinnedItems([item]);
-        });
     }
-    ensurePinned(key) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const item = yield this.createItemForKey(key);
+    async ensurePinned(key) {
+            const item = await this.createItemForKey(key);
             this.virtualList.ensurePinnedItems([item]);
-        });
     }
     removePinned(key) {
         this.virtualList.removePinnedItem(key);
@@ -269,14 +246,12 @@ export default class SortedDialogList {
     getSortedItems() {
         return this.virtualList.sortedItems();
     }
-    update(key_1) {
-        return __awaiter(this, arguments, void 0, function* (key, canFinish = () => true) {
-            const index = yield this.getIndexForKey(key);
+    async update(key_1) {
+            const index = await this.getIndexForKey(key);
             if(!canFinish()) {
                 return;
             }
             this.virtualList.updateItem(key, index);
-        });
     }
     itemsLength() {
         return this.virtualList.itemsLength();

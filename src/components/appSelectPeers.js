@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import appDialogsManager from '@lib/appDialogsManager';
 import rootScope from '@lib/rootScope';
 import Scrollable from '@components/scrollable';
@@ -214,7 +205,7 @@ class AppSelectPeers {
         this.setMultiSelectMode(this.multiSelect);
         this.multiSelectWasHidden = this.multiSelect === 'hidden';
         const f = (this.renderResultsFunc || (this.recipientGrid ? this.renderGridResults : this.renderResults)).bind(this);
-        this.renderResultsFunc = (peerIds, append) => __awaiter(this, void 0, void 0, function* () {
+        this.renderResultsFunc = async(peerIds, append) => {
             var _a;
             const middleware = this.middlewareHelperLoader.get();
             if(this.needSwitchList) {
@@ -239,15 +230,15 @@ class AppSelectPeers {
             });
             if(this.filterPeerTypeBy) {
                 const isFunction = typeof (this.filterPeerTypeBy) === 'function';
-                peerIds = yield filterAsync(peerIds, (peerId) => __awaiter(this, void 0, void 0, function* () {
+                peerIds = await filterAsync(peerIds, async(peerId) => {
                     if(peerId.isPeerId()) {
                         if(isFunction) {
-                            const peer = yield this.managers.appPeersManager.getPeer(peerId);
+                            const peer = await this.managers.appPeersManager.getPeer(peerId);
                             return this.filterPeerTypeBy(peer);
                         }
                         else {
                             for(const method of this.filterPeerTypeBy) {
-                                if(yield this.managers.appPeersManager[method](peerId)) {
+                                if(await this.managers.appPeersManager[method](peerId)) {
                                     return true;
                                 }
                             }
@@ -255,12 +246,12 @@ class AppSelectPeers {
                         return false;
                     }
                     return true;
-                }));
+                });
                 if(!middleware()) {
                     return;
                 }
             }
-            yield f(peerIds, append);
+            await f(peerIds, append);
             if(!middleware()) {
                 return;
             }
@@ -276,15 +267,15 @@ class AppSelectPeers {
                 this.processPlaceholderOnResults();
             }
             if((_a = this.chatRightsActions) === null || _a === void 0 ? void 0 : _a.some((action) => action.startsWith('send_'))) {
-                Promise.all(peerIds.map((peerId) => __awaiter(this, void 0, void 0, function* () {
+                Promise.all(peerIds.map(async(peerId) => {
                     const userId = peerId.toUserId();
-                    const {requirement, starsAmount, canManageDirectMessages} = yield namedPromises({
+                    const {requirement, starsAmount, canManageDirectMessages} = await namedPromises({
                         requirement: this.managers.appUsersManager.getRequirementToContact(userId),
                         starsAmount: this.managers.appPeersManager.getStarsAmount(peerId),
                         canManageDirectMessages: peerId.isAnyChat() && this.managers.appChatsManager.canManageDirectMessages(peerId.toChatId())
                     });
                     return {peerId, userId, requirement, requiredStars: starsAmount, canManageDirectMessages};
-                }))).then((result) => {
+                })).then((result) => {
                     var _a;
                     for(const {peerId, requirement, requiredStars, canManageDirectMessages} of result) {
                         this.starsAmountByPeer.set(peerId.toPeerId(false), +requiredStars || 0);
@@ -310,7 +301,7 @@ class AppSelectPeers {
                     (_a = this.onStarsAmountUpdate) === null || _a === void 0 ? void 0 : _a.call(this);
                 });
             }
-        });
+        };
         this.heightContainer = document.createElement('div');
         this.heightContainer.classList.add('selector-height-container');
         const section = this.section = new SettingSection({
@@ -358,7 +349,7 @@ class AppSelectPeers {
         else {
             this.scrollable.attachBorderListeners();
         }
-        attachClickEvent(this.container, (e) => __awaiter(this, void 0, void 0, function* () {
+        attachClickEvent(this.container, async(e) => {
             const target = findUpAttribute(e.target, 'data-peer-id');
             if(!target ||
                 (!target.classList.contains('row') && !target.classList.contains('btn-primary')) // * exception for 'includedChats' buttons
@@ -386,7 +377,7 @@ class AppSelectPeers {
             }
             const adding = !this.selected.has(key);
             if(this.onSelect) {
-                const result = yield this.onSelect(key, adding, e);
+                const result = await this.onSelect(key, adding, e);
                 if(result === false) {
                     return;
                 }
@@ -396,7 +387,7 @@ class AppSelectPeers {
                 return;
             }
             this.toggleElementCheckboxByKey(key, adding);
-        }));
+        });
         if(this.multiSelect === 'hidden') {
             let target;
             let key;
@@ -457,12 +448,12 @@ class AppSelectPeers {
             });
         if(this.channelParticipantsUpdateFilter &&
             ((_h = apiManagerProxy.getPeer(this.peerId)) === null || _h === void 0 ? void 0 : _h._) === 'chat') {
-            this.listenerSetter.add(rootScope)('chat_full_update', (chatId) => __awaiter(this, void 0, void 0, function* () {
+            this.listenerSetter.add(rootScope)('chat_full_update', async(chatId) => {
                 if(chatId.toPeerId(true) !== this.peerId) {
                     return;
                 }
                 const middleware = this.middlewareHelperLoader.get();
-                const chatFull = yield this.managers.appProfileManager.getChatFull(this.peerId.toChatId());
+                const chatFull = await this.managers.appProfileManager.getChatFull(this.peerId.toChatId());
                 if(!middleware()) {
                     return;
                 }
@@ -478,7 +469,7 @@ class AppSelectPeers {
                         onChatParticipant(participant, peerId, false);
                     }
                 });
-            }));
+            });
         }
         options.middleware.onDestroy(() => {
             this.destroy();
@@ -550,16 +541,14 @@ class AppSelectPeers {
         this.inputSearch.value = '';
         this.onInput();
     }
-    renderSaved() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async renderSaved() {
             if(!this.exceptSelf &&
                 !this.offsetIndex &&
                 this.folderId === FOLDER_ID_ALL &&
                 this.peerType.includes('dialogs') &&
-                (!this.query || (yield this.managers.appUsersManager.testSelfSearch(this.query)))) {
-                yield this.renderResultsFunc([rootScope.myId]);
+                (!this.query || (await this.managers.appUsersManager.testSelfSearch(this.query)))) {
+                await this.renderResultsFunc([rootScope.myId]);
             }
-        });
     }
     getTempId(type) {
         var _a;
@@ -571,8 +560,7 @@ class AppSelectPeers {
             middleware: () => this.tempIds[type] === tempId
         };
     }
-    getMoreDialogs() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async getMoreDialogs() {
             if(this.loadedWhat.dialogs && this.loadedWhat.archived) {
                 return;
             }
@@ -592,7 +580,7 @@ class AppSelectPeers {
                 }
                 this.loadedWhat[this.loadedWhat.dialogs ? 'archived' : 'dialogs'] = true;
             });
-            const value = yield promise;
+            const value = await promise;
             if(!middleware()) {
                 return;
             }
@@ -601,21 +589,21 @@ class AppSelectPeers {
                 const newOffsetIndex = getDialogIndex(dialogs[dialogs.length - 1]) || 0;
                 dialogs = dialogs.slice();
                 if(this.chatRightsActions) {
-                    dialogs = yield filterAsync(dialogs, (d) => this.filterByRights(d.peerId));
+                    dialogs = await filterAsync(dialogs, (d) => this.filterByRights(d.peerId));
                     if(!middleware()) {
                         return;
                     }
                 }
-                yield this.renderSaved();
+                await this.renderSaved();
                 if(!middleware()) {
                     return;
                 }
                 this.offsetIndex = newOffsetIndex;
             }
-            yield this.renderResultsFunc(dialogs.map((dialog) => dialog.peerId));
+            await this.renderResultsFunc(dialogs.map((dialog) => dialog.peerId));
             if(value.isEnd) {
                 if(!this.loadedWhat.dialogs) {
-                    yield this.renderSaved();
+                    await this.renderSaved();
                     if(!middleware()) {
                         return;
                     }
@@ -639,10 +627,8 @@ class AppSelectPeers {
             else if(this.renderedPeerIds.size < pageCount) {
                 return this.getMoreDialogs();
             }
-        });
     }
-    filterByRights(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async filterByRights(peerId) {
             const peer = apiManagerProxy.getPeer(peerId);
             if(peerId.isUser()) {
                 return this.chatRightsActions[0] !== 'send_plain' || canSendToUser(peer);
@@ -650,13 +636,11 @@ class AppSelectPeers {
             else if(this.chatRightsActions.every((action) => hasRights(peer, action))) {
                 return true;
             }
-        });
     }
     canLoadContacts() {
         return !(this.loadedWhat.contacts || !REAL_FOLDERS.has(this.folderId));
     }
-    getMoreContacts() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async getMoreContacts() {
             if(!this.canLoadContacts()) {
                 return;
             }
@@ -680,7 +664,7 @@ class AppSelectPeers {
                     }
                     this.loadedWhat.contacts = true;
                 });
-                const [cachedContacts, searchResult] = yield promise;
+                const [cachedContacts, searchResult] = await promise;
                 if(!middleware()) {
                     return;
                 }
@@ -688,7 +672,7 @@ class AppSelectPeers {
                     // do not add global result if only dialogs needed
                     let resultPeerIds = isGlobalSearch ? searchResult.my_results.concat(searchResult.results) : searchResult.my_results;
                     if(this.chatRightsActions) {
-                        resultPeerIds = yield filterAsync(resultPeerIds, (peerId) => this.filterByRights(peerId));
+                        resultPeerIds = await filterAsync(resultPeerIds, (peerId) => this.filterByRights(peerId));
                         if(!middleware()) {
                             return;
                         }
@@ -704,7 +688,7 @@ class AppSelectPeers {
             // if(this.cachedContacts.length) {
             const pageCount = windowSize.height / 56 * 1.25 | 0;
             const arr = this.cachedContacts.splice(0, pageCount);
-            yield this.renderResultsFunc(arr);
+            await this.renderResultsFunc(arr);
             // }
             if(!this.cachedContacts.length) {
                 this.loadedWhat.contacts = true;
@@ -713,10 +697,8 @@ class AppSelectPeers {
                   return this.getMoreDialogs();
                 } */
             }
-        });
     }
-    getMoreChannelParticipants() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async getMoreChannelParticipants() {
             var _a;
             if(this.loadedWhat.channelParticipants) {
                 return;
@@ -747,7 +729,7 @@ class AppSelectPeers {
                 }
                 this.loadedWhat.channelParticipants = true;
             });
-            const chatParticipants = yield promise;
+            const chatParticipants = await promise;
             if(!middleware()) {
                 return;
             }
@@ -757,15 +739,13 @@ class AppSelectPeers {
                 this.participants.set(peerId, participant);
                 return peerId;
             });
-            yield this.renderResultsFunc(peerIds);
+            await this.renderResultsFunc(peerIds);
             const count = (_a = chatParticipants.count) !== null && _a !== void 0 ? _a : participants.length;
             if(this.list.childElementCount >= count || participants.length < pageCount) {
                 this.loadedWhat.channelParticipants = true;
             }
-        });
     }
-    _getMoreCustom() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async _getMoreCustom() {
             if(this.loadedWhat.custom) {
                 return;
             }
@@ -777,16 +757,15 @@ class AppSelectPeers {
                 }
                 this.loadedWhat.custom = true;
             });
-            const res = yield promise;
+            const res = await promise;
             if(!middleware()) {
                 return;
             }
             const {result, isEnd} = res;
-            yield this.renderResultsFunc(result);
+            await this.renderResultsFunc(result);
             if(isEnd) {
                 this.loadedWhat.custom = true;
             }
-        });
     }
     _getMoreResults() {
         var _a;
@@ -858,16 +837,15 @@ class AppSelectPeers {
         const promise = map[peerType].call(this);
         return promise;
     }
-    renderResults(peerIds, append) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async renderResults(peerIds, append) {
             // console.log('will renderResults:', peerIds);
             // оставим только неконтакты с диалогов
             if(!this.peerType.includes('dialogs') && this.loadedWhat.contacts) {
-                peerIds = yield filterAsync(peerIds, (peerId) => {
+                peerIds = await filterAsync(peerIds, (peerId) => {
                     return this.managers.appUsersManager.isNonContactUser(peerId);
                 });
             }
-            const promises = peerIds.map((key) => __awaiter(this, void 0, void 0, function* () {
+            const promises = peerIds.map(async(key) => {
                 var _a, _b, _c;
                 const dialogElement = appDialogsManager.addDialogNew(Object.assign({peerId: (_b = (_a = this.getPeerIdFromKey) === null || _a === void 0 ? void 0 : _a.call(this, key)) !== null && _b !== void 0 ? _b : key, container: this.list, rippleEnabled: this.rippleEnabled, avatarSize: this.avatarSize, meAsSaved: this.meAsSaved, append, wrapOptions: {
                         middleware: this.middlewareHelperLoader.get()
@@ -889,23 +867,21 @@ class AppSelectPeers {
                 }
                 let subtitleEl;
                 if(this.getSubtitleForElement) {
-                    subtitleEl = yield this.getSubtitleForElement(key);
+                    subtitleEl = await this.getSubtitleForElement(key);
                 }
                 if(!subtitleEl) {
-                    subtitleEl = yield this.wrapSubtitle(key);
+                    subtitleEl = await this.wrapSubtitle(key);
                 }
                 dom.lastMessageSpan.append(subtitleEl);
                 if(this.processElementAfter) {
-                    yield this.processElementAfter(key, dialogElement);
+                    await this.processElementAfter(key, dialogElement);
                 }
-            }));
+            });
             return Promise.all(promises);
-        });
     }
-    renderGridResults(peerIds, append) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async renderGridResults(peerIds, append) {
             const middleware = this.middlewareHelperLoader.get();
-            yield Promise.all(peerIds.map((key) => __awaiter(this, void 0, void 0, function* () {
+            await Promise.all(peerIds.map(async(key) => {
                 var _a, _b;
                 const peerId = (_b = (_a = this.getPeerIdFromKey) === null || _a === void 0 ? void 0 : _a.call(this, key)) !== null && _b !== void 0 ? _b : key;
                 const card = document.createElement('div');
@@ -942,28 +918,25 @@ class AppSelectPeers {
                     avatarContainer.append(checkbox);
                 }
                 card.append(avatarContainer);
-                const title = yield wrapPeerTitle({peerId, dialog: true});
+                const title = await wrapPeerTitle({peerId, dialog: true});
                 title.classList.add('selector-recipient-grid-title');
                 card.append(title);
                 card.setAttribute('aria-label', title.textContent);
-                yield avatar.readyThumbPromise;
-            })));
-        });
+                await avatar.readyThumbPromise;
+            }));
     }
-    wrapSubtitle(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async wrapSubtitle(peerId) {
             let subtitleEl;
             if(peerId.isAnyChat()) {
-                subtitleEl = yield getChatMembersString(peerId.toChatId());
+                subtitleEl = await getChatMembersString(peerId.toChatId());
             }
             else if(peerId === rootScope.myId) {
                 subtitleEl = i18n(this.selfPresence);
             }
             else {
-                subtitleEl = getUserStatusString(yield this.managers.appUsersManager.getUser(peerId.toUserId()));
+                subtitleEl = getUserStatusString(await this.managers.appUsersManager.getUser(peerId.toUserId()));
             }
             return subtitleEl;
-        });
     }
     checkbox(selected, color = 'secondary') {
         const checkboxField = new CheckboxField({
