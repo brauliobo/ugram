@@ -9,9 +9,10 @@ var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, gen
 };
 import PopupElement from '.';
 import safeAssign from '@helpers/object/safeAssign';
+import {onCleanup} from 'solid-js';
 import {I18nTsx} from '@helpers/solid/i18n';
 import {BubbleLayout} from '@components/chat/bubbles/bubbleLayout';
-import {FakeBubbles} from '@components/chat/bubbles/fakeBubbles';
+import {createFakeBubbles} from '@components/chat/bubbles/fakeBubbles';
 import {PeerTitleTsx} from '@components/peerTitleTsx';
 import css from '@components/popups/webAppPreparedMessage.module.scss';
 import wrapPhoto from '@components/wrappers/photo';
@@ -26,6 +27,16 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {showPickUser2Popup} from '@components/popups/pickUser';
 import appImManager from '@lib/appImManager';
 import generateQId from '@appManagers/utils/inlineBots/generateQId';
+
+function PreparedMessageBubbles(props) {
+    const preview = createFakeBubbles({
+        className: css.bubbles,
+        contentClass: css.bubblesContent
+    });
+    preview.content.append(props.children);
+    onCleanup(() => preview.destroy());
+    return preview.element;
+}
 export default class PopupWebAppPreparedMessage extends PopupElement {
     constructor(options) {
         let finished = false;
@@ -229,9 +240,9 @@ export default class PopupWebAppPreparedMessage extends PopupElement {
             });
         }
         return (<>
-        <FakeBubbles class={css.bubbles} contentClass={css.bubblesContent}>
+        <PreparedMessageBubbles>
           <BubbleLayout class={classNames(css.bubble, bubbleClass)} justMedia={justMedia} contentStyle={bubbleContainerStyle} text={text} textEntities={entities} out tail={!justMedia} via={this.botId} group="single" attachment={attachmentDiv} content={contentDiv} replyMarkup={(_a = result.send_message) === null || _a === void 0 ? void 0 : _a.reply_markup}/>
-        </FakeBubbles>
+        </PreparedMessageBubbles>
 
         <div class={css.text}>
           <I18nTsx key='BotSharePreparedMessageText' args={<PeerTitleTsx peerId={this.botId.toPeerId()}/>}/>
