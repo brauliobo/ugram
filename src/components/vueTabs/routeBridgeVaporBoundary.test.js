@@ -8,9 +8,9 @@ describe('route/runtime Vapor bridge', () => {
     it('keeps scaffolded routes on the centralized Vapor region contract', () => {
         const source = readSource('components/vueTabs/scaffoldVueTab.js');
 
-        expect(source).not.toContain("import {mountVue,");
+        expect(source).not.toContain('import {mountVue,');
         expect(source).not.toMatch(/\bmountVue\(/);
-        expect(source).toContain("import {mountVueRegion, VueRegionMode} from '@/vue';");
+        expect(source).toContain('import {mountVueRegion, VueRegionMode} from \'@/vue\';');
         expect(source).toContain('vapor = true');
         expect(source).toContain('mode: vapor ? VueRegionMode.PURE_VAPOR : VueRegionMode.VAPOR_WITH_VDOM');
     });
@@ -48,21 +48,24 @@ describe('route/runtime Vapor bridge', () => {
 
     it('keeps sidebar state subscriptions framework-neutral', () => {
         const source = readSource('components/sidebarLeft/index.js');
+        const helper = readSource('helpers/solid/foldersSidebar.js');
 
         expect(source).not.toMatch(/from ['"]solid-js['"]/);
         expect(source).not.toMatch(/\bcreateRoot\b|\bcreateEffect\b/);
-        expect(source).toContain("from '@stores/foldersSidebar'");
-        expect(source).toContain("from '@stores/appSettings'");
+        expect(source).toContain('from \'@stores/foldersSidebar\'');
+        expect(source).toContain('from \'@stores/appSettings\'');
         expect(source).toContain('subscribeAccessor');
+        expect(helper).not.toContain('solid-js');
+        expect(helper).toContain('from \'@stores/foldersSidebar\'');
     });
 
     it('uses a neutral tab registry for route-to-route lookups', () => {
         const tabs = readSource('components/solidJsTabs/tabs.js');
         const index = readSource('components/solidJsTabs/index.js');
 
-        expect(tabs).toContain("from '@components/solidJsTabs/tabRegistry'");
-        expect(tabs).not.toContain("from '@components/solidJsTabs/superTabProvider'");
-        expect(index).toContain("from '@components/solidJsTabs/tabRegistry'");
+        expect(tabs).toContain('from \'@components/solidJsTabs/tabRegistry\'');
+        expect(tabs).not.toContain('from \'@components/solidJsTabs/superTabProvider\'');
+        expect(index).toContain('from \'@components/solidJsTabs/tabRegistry\'');
         expect(readSource('components/solidJsTabs/tabRegistry.js')).toContain('export const tabRegistry = {};');
     });
 });
