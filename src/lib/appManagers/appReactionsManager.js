@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import findAndSplice from '@helpers/array/findAndSplice';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import assumeType from '@helpers/assumeType';
@@ -74,7 +65,7 @@ export class AppReactionsManager extends AppManager {
                 this.preloadGenericAnimations().catch(noop);
             }, 2e3);
             setTimeout(() => {
-                Promise.resolve(this.getAvailableReactions()).then((availableReactions) => __awaiter(this, void 0, void 0, function* () {
+                Promise.resolve(this.getAvailableReactions()).then(async(availableReactions) => {
                     const toLoad = [
                         'around_animation',
                         'static_icon',
@@ -88,10 +79,10 @@ export class AppReactionsManager extends AppManager {
                             // * context, so fireAroundAnimation sees the effect as loaded
                             return availableReaction[key] && this.apiFileManager.downloadMediaURL({ media: availableReaction[key] }).catch(noop);
                         });
-                        yield Promise.all(promises);
-                        yield pause(1000);
+                        await Promise.all(promises);
+                        await pause(1000);
                     }
-                }));
+                });
                 this.getTopReactions();
             }, 7.5e3);
             this.getSavedReactionTags();
@@ -506,9 +497,9 @@ export class AppReactionsManager extends AppManager {
         });
     }
     setDefaultReaction(reaction) {
-        return this.apiManager.invokeApi('messages.setDefaultReaction', { reaction }).then((value) => __awaiter(this, void 0, void 0, function* () {
+        return this.apiManager.invokeApi('messages.setDefaultReaction', { reaction }).then(async(value) => {
             if (value) {
-                const appConfig = yield this.apiManager.getConfig();
+                const appConfig = await this.apiManager.getConfig();
                 if (appConfig) {
                     appConfig.reactions_default = reaction;
                 } /*  else { // if no config or loading it - overwrite
@@ -517,295 +508,293 @@ export class AppReactionsManager extends AppManager {
                 this.rootScope.dispatchEvent('quick_reaction', reaction);
             }
             return value;
-        }));
+        });
     }
-    sendReaction(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ message, reaction, 
+    async sendReaction({ message, reaction, 
         // onlyLocal,
         onlyLocalWithUpdate, onlyReturn, sendAsPeerId, count }) {
-            var _b, _c, _d, _e;
-            if (this.appMessagesManager.isEphemeralMessage(message)) {
-                return message.reactions;
+        var _b, _c, _d, _e;
+        if (this.appMessagesManager.isEphemeralMessage(message)) {
+            return message.reactions;
+        }
+        if (reaction._ === 'availableReaction') {
+            reaction = {
+                _: 'reactionEmoji',
+                emoticon: reaction.reaction
+            };
+        }
+        const isPaidReaction = reaction._ === 'reactionPaid';
+        const [limit, paidReactionPrivacy] = await Promise.all([
+            this.apiManager.getLimit('reactions'),
+            isPaidReaction && this.getPaidReactionPrivacy()
+        ]);
+        message = this.appMessagesManager.getMessageByPeer(message.peerId, message.mid);
+        // const lastSendingTimeKey = message.peerId + '_' + message.mid;
+        // const lastSendingTime = this.lastSendingTimes.get(lastSendingTimeKey);
+        // if(lastSendingTime) {
+        //   return;
+        // } else {
+        //   this.lastSendingTimes.set(lastSendingTimeKey, Date.now());
+        //   setTimeout(() => {
+        //     this.lastSendingTimes.delete(lastSendingTimeKey);
+        //   }, 333);
+        // }
+        const { peerId, mid } = message;
+        let myPeer;
+        if (sendAsPeerId) {
+            myPeer = this.appPeersManager.getOutputPeer(sendAsPeerId);
+        }
+        else {
+            myPeer = (_b = this.appMessagesManager.generateFromId(peerId)) !== null && _b !== void 0 ? _b : this.appPeersManager.getOutputPeer(peerId);
+        }
+        const myPeerId = this.appPeersManager.getPeerId(myPeer);
+        const unsetReactionCount = (reactionCount) => {
+            --reactionCount.count;
+            delete reactionCount.chosen_order;
+            if (reactionsEqual(reaction, reactionCount.reaction)) {
+                reaction = undefined;
             }
-            if (reaction._ === 'availableReaction') {
-                reaction = {
-                    _: 'reactionEmoji',
-                    emoticon: reaction.reaction
-                };
+            if (!reactionCount.count) {
+                indexOfAndSplice(reactions.results, reactionCount);
+            } /*  else {
+              insertInDescendSortedArray(reactions.results, chosenReaction, 'count', chosenReactionIdx);
+            } */
+            if (reactions.recent_reactions) {
+                findAndSplice(reactions.recent_reactions, (recentReaction) => reactionsEqual(recentReaction.reaction, reactionCount.reaction) &&
+                    this.appPeersManager.getPeerId(recentReaction.peer_id) === myPeerId);
             }
-            const isPaidReaction = reaction._ === 'reactionPaid';
-            const [limit, paidReactionPrivacy] = yield Promise.all([
-                this.apiManager.getLimit('reactions'),
-                isPaidReaction && this.getPaidReactionPrivacy()
-            ]);
-            message = this.appMessagesManager.getMessageByPeer(message.peerId, message.mid);
-            // const lastSendingTimeKey = message.peerId + '_' + message.mid;
-            // const lastSendingTime = this.lastSendingTimes.get(lastSendingTimeKey);
-            // if(lastSendingTime) {
-            //   return;
-            // } else {
-            //   this.lastSendingTimes.set(lastSendingTimeKey, Date.now());
-            //   setTimeout(() => {
-            //     this.lastSendingTimes.delete(lastSendingTimeKey);
-            //   }, 333);
-            // }
-            const { peerId, mid } = message;
-            let myPeer;
-            if (sendAsPeerId) {
-                myPeer = this.appPeersManager.getOutputPeer(sendAsPeerId);
+            if (!reactions.results.length) {
+                reactions = undefined;
             }
-            else {
-                myPeer = (_b = this.appMessagesManager.generateFromId(peerId)) !== null && _b !== void 0 ? _b : this.appPeersManager.getOutputPeer(peerId);
-            }
-            const myPeerId = this.appPeersManager.getPeerId(myPeer);
-            const unsetReactionCount = (reactionCount) => {
-                --reactionCount.count;
-                delete reactionCount.chosen_order;
-                if (reactionsEqual(reaction, reactionCount.reaction)) {
-                    reaction = undefined;
-                }
-                if (!reactionCount.count) {
-                    indexOfAndSplice(reactions.results, reactionCount);
-                } /*  else {
-                  insertInDescendSortedArray(reactions.results, chosenReaction, 'count', chosenReactionIdx);
-                } */
-                if (reactions.recent_reactions) {
-                    findAndSplice(reactions.recent_reactions, (recentReaction) => reactionsEqual(recentReaction.reaction, reactionCount.reaction) &&
-                        this.appPeersManager.getPeerId(recentReaction.peer_id) === myPeerId);
-                }
-                if (!reactions.results.length) {
-                    reactions = undefined;
+        };
+        const canSeeList = ((_d = (_c = message.reactions) === null || _c === void 0 ? void 0 : _c.pFlags) === null || _d === void 0 ? void 0 : _d.can_see_list) ||
+            !this.appPeersManager.isBroadcast(message.peerId) ||
+            message.peerId.isUser();
+        if (!message.reactions) {
+            message.reactions = {
+                _: 'messageReactions',
+                results: [],
+                recent_reactions: canSeeList ? [] : undefined,
+                pFlags: {
+                    can_see_list: canSeeList || undefined
                 }
             };
-            const canSeeList = ((_d = (_c = message.reactions) === null || _c === void 0 ? void 0 : _c.pFlags) === null || _d === void 0 ? void 0 : _d.can_see_list) ||
-                !this.appPeersManager.isBroadcast(message.peerId) ||
-                message.peerId.isUser();
-            if (!message.reactions) {
-                message.reactions = {
+        }
+        let reactions = /* onlyLocal ? message.reactions :  */ copy(message.reactions);
+        const chosenReactions = reactions.results.filter((reactionCount) => reactionCount.chosen_order !== undefined && reactionCount.chosen_order >= 0);
+        chosenReactions.sort((a, b) => b.chosen_order - a.chosen_order);
+        const unsetReactions = [];
+        const chosenReactionIdx = chosenReactions.findIndex((reactionCount) => reactionsEqual(reactionCount.reaction, reaction));
+        if (chosenReactionIdx !== -1)
+            unsetReactions.push(...chosenReactions.splice(chosenReactionIdx, 1));
+        unsetReactions.push(...chosenReactions.splice(limit - +(chosenReactionIdx === -1)));
+        unsetReactions.forEach((reactionCount) => {
+            chosenReactions.forEach((chosenReactionCount) => {
+                if (chosenReactionCount.chosen_order > reactionCount.chosen_order) {
+                    --chosenReactionCount.chosen_order;
+                }
+            });
+            unsetReactionCount(reactionCount);
+        });
+        const chosenReactionsLength = chosenReactions.length;
+        chosenReactions.forEach((reactionCount, idx) => {
+            reactionCount.chosen_order = chosenReactionsLength - 1 - idx;
+        });
+        if (reaction) {
+            if (!reactions) {
+                reactions /*  = message.reactions */ = {
                     _: 'messageReactions',
                     results: [],
-                    recent_reactions: canSeeList ? [] : undefined,
-                    pFlags: {
-                        can_see_list: canSeeList || undefined
-                    }
+                    pFlags: {}
                 };
+                if (canSeeList) {
+                    reactions.pFlags.can_see_list = true;
+                }
             }
-            let reactions = /* onlyLocal ? message.reactions :  */ copy(message.reactions);
-            const chosenReactions = reactions.results.filter((reactionCount) => reactionCount.chosen_order !== undefined && reactionCount.chosen_order >= 0);
-            chosenReactions.sort((a, b) => b.chosen_order - a.chosen_order);
-            const unsetReactions = [];
-            const chosenReactionIdx = chosenReactions.findIndex((reactionCount) => reactionsEqual(reactionCount.reaction, reaction));
-            if (chosenReactionIdx !== -1)
-                unsetReactions.push(...chosenReactions.splice(chosenReactionIdx, 1));
-            unsetReactions.push(...chosenReactions.splice(limit - +(chosenReactionIdx === -1)));
-            unsetReactions.forEach((reactionCount) => {
-                chosenReactions.forEach((chosenReactionCount) => {
-                    if (chosenReactionCount.chosen_order > reactionCount.chosen_order) {
-                        --chosenReactionCount.chosen_order;
-                    }
-                });
-                unsetReactionCount(reactionCount);
-            });
-            const chosenReactionsLength = chosenReactions.length;
-            chosenReactions.forEach((reactionCount, idx) => {
-                reactionCount.chosen_order = chosenReactionsLength - 1 - idx;
-            });
-            if (reaction) {
-                if (!reactions) {
-                    reactions /*  = message.reactions */ = {
-                        _: 'messageReactions',
-                        results: [],
-                        pFlags: {}
-                    };
-                    if (canSeeList) {
-                        reactions.pFlags.can_see_list = true;
-                    }
-                }
-                if (!reactions.results.length && peerId === this.appPeersManager.peerId) {
-                    reactions.pFlags.reactions_as_tags = true;
-                }
-                let reactionCountIdx = reactions.results.findIndex((reactionCount) => reactionsEqual(reactionCount.reaction, reaction));
-                let reactionCount = reactionCountIdx !== -1 && reactions.results[reactionCountIdx];
-                if (!reactionCount) {
-                    reactionCount = {
-                        _: 'reactionCount',
-                        count: 0,
-                        reaction
-                    };
-                    if (isPaidReaction) {
-                        reactions.results.unshift(reactionCount);
-                        reactionCountIdx = 0;
-                    }
-                    else {
-                        reactionCountIdx = reactions.results.push(reactionCount) - 1;
-                    }
-                }
+            if (!reactions.results.length && peerId === this.appPeersManager.peerId) {
+                reactions.pFlags.reactions_as_tags = true;
+            }
+            let reactionCountIdx = reactions.results.findIndex((reactionCount) => reactionsEqual(reactionCount.reaction, reaction));
+            let reactionCount = reactionCountIdx !== -1 && reactions.results[reactionCountIdx];
+            if (!reactionCount) {
+                reactionCount = {
+                    _: 'reactionCount',
+                    count: 0,
+                    reaction
+                };
                 if (isPaidReaction) {
-                    reactionCount.count += count;
-                    reactionCount.chosen_order = -1;
-                    (_e = reactions.top_reactors) !== null && _e !== void 0 ? _e : (reactions.top_reactors = []);
-                    let topReactor = findAndSplice(reactions.top_reactors, (topReactor) => topReactor.pFlags.my);
-                    if (!topReactor) {
-                        topReactor = {
-                            _: 'messageReactor',
-                            count: 0,
-                            pFlags: {
-                                my: true
-                            }
-                        };
-                    }
-                    let myPeerId = sendAsPeerId;
-                    if (!myPeerId) {
-                        if (topReactor.pFlags.anonymous) {
-                            myPeerId = SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
-                        }
-                        else if (topReactor.peer_id) {
-                            myPeerId = this.appPeersManager.getPeerId(topReactor.peer_id);
-                        }
-                        else if (paidReactionPrivacy._ === 'paidReactionPrivacyPeer') {
-                            myPeerId = this.appPeersManager.getPeerId(paidReactionPrivacy.peer);
-                        }
-                        else if (paidReactionPrivacy._ === 'paidReactionPrivacyDefault') {
-                            myPeerId = this.appPeersManager.peerId;
-                        }
-                        else {
-                            myPeerId = SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
-                        }
-                    }
-                    delete topReactor.pFlags.anonymous;
-                    if (sendAsPeerId === SEND_PAID_REACTION_ANONYMOUS_PEER_ID) {
-                        topReactor.pFlags.anonymous = true;
-                        myPeerId = this.appPeersManager.peerId;
-                    }
-                    topReactor.peer_id = this.appPeersManager.getOutputPeer(myPeerId);
-                    topReactor.count += count;
-                    insertInDescendSortedArray(reactions.top_reactors, topReactor, 'count');
-                    topReactor.pFlags.top = reactions.top_reactors.indexOf(topReactor) < 3 || undefined;
+                    reactions.results.unshift(reactionCount);
+                    reactionCountIdx = 0;
                 }
                 else {
-                    ++reactionCount.count;
-                    reactionCount.chosen_order = chosenReactions.length ? chosenReactions[0].chosen_order + 1 : 0;
-                    chosenReactions.unshift(reactionCount);
+                    reactionCountIdx = reactions.results.push(reactionCount) - 1;
                 }
-                if (!reactions.recent_reactions && canSeeList) {
-                    reactions.recent_reactions = [];
-                }
-                if (reactions.recent_reactions) {
-                    const peerReaction = {
-                        _: 'messagePeerReaction',
-                        reaction,
-                        peer_id: myPeer,
-                        pFlags: {},
-                        date: tsNow(true)
+            }
+            if (isPaidReaction) {
+                reactionCount.count += count;
+                reactionCount.chosen_order = -1;
+                (_e = reactions.top_reactors) !== null && _e !== void 0 ? _e : (reactions.top_reactors = []);
+                let topReactor = findAndSplice(reactions.top_reactors, (topReactor) => topReactor.pFlags.my);
+                if (!topReactor) {
+                    topReactor = {
+                        _: 'messageReactor',
+                        count: 0,
+                        pFlags: {
+                            my: true
+                        }
                     };
-                    if (!this.appPeersManager.isMegagroup(peerId) && false) {
-                        reactions.recent_reactions.push(peerReaction);
-                        reactions.recent_reactions = reactions.recent_reactions.slice(-3);
+                }
+                let myPeerId = sendAsPeerId;
+                if (!myPeerId) {
+                    if (topReactor.pFlags.anonymous) {
+                        myPeerId = SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
+                    }
+                    else if (topReactor.peer_id) {
+                        myPeerId = this.appPeersManager.getPeerId(topReactor.peer_id);
+                    }
+                    else if (paidReactionPrivacy._ === 'paidReactionPrivacyPeer') {
+                        myPeerId = this.appPeersManager.getPeerId(paidReactionPrivacy.peer);
+                    }
+                    else if (paidReactionPrivacy._ === 'paidReactionPrivacyDefault') {
+                        myPeerId = this.appPeersManager.peerId;
                     }
                     else {
-                        reactions.recent_reactions.unshift(peerReaction);
-                        reactions.recent_reactions = reactions.recent_reactions.slice(0, 3);
+                        myPeerId = SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
                     }
                 }
-                // insertInDescendSortedArray(reactions.results, reactionCount, 'count', reactionCountIdx);
+                delete topReactor.pFlags.anonymous;
+                if (sendAsPeerId === SEND_PAID_REACTION_ANONYMOUS_PEER_ID) {
+                    topReactor.pFlags.anonymous = true;
+                    myPeerId = this.appPeersManager.peerId;
+                }
+                topReactor.peer_id = this.appPeersManager.getOutputPeer(myPeerId);
+                topReactor.count += count;
+                insertInDescendSortedArray(reactions.top_reactors, topReactor, 'count');
+                topReactor.pFlags.top = reactions.top_reactors.indexOf(topReactor) < 3 || undefined;
             }
-            const availableReactions = this.availableReactions;
-            if (reactions && (availableReactions === null || availableReactions === void 0 ? void 0 : availableReactions.length)) {
-                const indexes = new Map();
-                availableReactions.forEach((availableReaction, idx) => {
-                    indexes.set(availableReaction.reaction, idx);
-                });
-                reactions.results.sort((a, b) => {
-                    var _a, _b;
-                    const id1 = a.reaction.document_id || a.reaction.emoticon;
-                    const id2 = b.reaction.document_id || b.reaction.emoticon;
-                    return (b.count - a.count) || (((_a = indexes.get(id1)) !== null && _a !== void 0 ? _a : 0) - ((_b = indexes.get(id2)) !== null && _b !== void 0 ? _b : 0));
-                });
-                const paidReactionIndex = reactions.results.findIndex((reactionCount) => reactionCount.reaction._ === 'reactionPaid');
-                if (paidReactionIndex !== -1) {
-                    reactions.results.unshift(reactions.results.splice(paidReactionIndex, 1)[0]);
+            else {
+                ++reactionCount.count;
+                reactionCount.chosen_order = chosenReactions.length ? chosenReactions[0].chosen_order + 1 : 0;
+                chosenReactions.unshift(reactionCount);
+            }
+            if (!reactions.recent_reactions && canSeeList) {
+                reactions.recent_reactions = [];
+            }
+            if (reactions.recent_reactions) {
+                const peerReaction = {
+                    _: 'messagePeerReaction',
+                    reaction,
+                    peer_id: myPeer,
+                    pFlags: {},
+                    date: tsNow(true)
+                };
+                if (!this.appPeersManager.isMegagroup(peerId) && false) {
+                    reactions.recent_reactions.push(peerReaction);
+                    reactions.recent_reactions = reactions.recent_reactions.slice(-3);
+                }
+                else {
+                    reactions.recent_reactions.unshift(peerReaction);
+                    reactions.recent_reactions = reactions.recent_reactions.slice(0, 3);
                 }
             }
-            if (onlyReturn) {
-                return reactions;
-            }
-            // if(onlyLocal) {
-            //   message.reactions = reactions;
-            //   this.rootScope.dispatchEvent('messages_reactions', [{
-            //     message: message as Message.message,
-            //     changedResults: [],
-            //     removedResults: []
-            //   }]);
-            //   return;
-            // }
-            this.apiUpdatesManager.processLocalUpdate({
-                _: 'updateMessageReactions',
-                peer: message.peer_id,
-                msg_id: message.id,
-                reactions: reactions,
-                local: true
+            // insertInDescendSortedArray(reactions.results, reactionCount, 'count', reactionCountIdx);
+        }
+        const availableReactions = this.availableReactions;
+        if (reactions && (availableReactions === null || availableReactions === void 0 ? void 0 : availableReactions.length)) {
+            const indexes = new Map();
+            availableReactions.forEach((availableReaction, idx) => {
+                indexes.set(availableReaction.reaction, idx);
             });
-            if (onlyLocalWithUpdate) {
-                return;
-            }
-            const onUpdates = (updates) => {
-                assumeType(updates);
-                const editMessageUpdateIdx = updates.updates.findIndex((update) => update._ === 'updateEditMessage' || update._ === 'updateEditChannelMessage');
-                if (editMessageUpdateIdx !== -1) {
-                    const editMessageUpdate = updates.updates[editMessageUpdateIdx];
-                    updates.updates[editMessageUpdateIdx] = {
-                        _: 'updateMessageReactions',
-                        msg_id: msgId,
-                        peer: this.appPeersManager.getOutputPeer(peerId),
-                        reactions: editMessageUpdate.message.reactions,
-                        pts: editMessageUpdate.pts,
-                        pts_count: editMessageUpdate.pts_count
-                    };
-                }
-                this.apiUpdatesManager.processUpdateMessage(updates);
-                if (isPaidReaction)
-                    this.apiUpdatesManager.processPaidMessageUpdate({
-                        paidStars: count,
-                        wereStarsReserved: true
-                    });
-            };
-            const msgId = getServerMessageId(mid);
-            if (isPaidReaction) {
-                const currentTime = tsNow(true);
-                const randomPart = Math.floor(Math.random() * Math.pow(2, 32));
-                const uniqueId = bigInt(currentTime).shiftLeft(32).or(randomPart);
-                const randomId = uniqueId.toString();
-                this.apiManager.invokeApi('messages.sendPaidReaction', {
-                    count,
-                    msg_id: msgId,
-                    peer: this.appPeersManager.getInputPeerById(peerId),
-                    random_id: randomId,
-                    private: this.peerIdToPaidReactionPrivacy(sendAsPeerId)
-                }).then(onUpdates);
-                return;
-            }
-            const promiseKey = [peerId, mid].join('-');
-            const promise = this.apiManager.invokeApi('messages.sendReaction', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                msg_id: msgId,
-                reaction: chosenReactions.map((reactionCount) => reactionCount.reaction).reverse()
-            }).then(onUpdates).catch((err) => {
-                var _a;
-                if (err.type === 'REACTION_INVALID' && this.sendReactionPromises.get(promiseKey) === promise) {
-                    this.sendReaction({
-                        message,
-                        reaction: (_a = chosenReactions[0]) === null || _a === void 0 ? void 0 : _a.reaction,
-                        onlyLocalWithUpdate: true,
-                        sendAsPeerId
-                    });
-                }
-            }).finally(() => {
-                if (this.sendReactionPromises.get(promiseKey) === promise) {
-                    this.sendReactionPromises.delete(promiseKey);
-                }
+            reactions.results.sort((a, b) => {
+                var _a, _b;
+                const id1 = a.reaction.document_id || a.reaction.emoticon;
+                const id2 = b.reaction.document_id || b.reaction.emoticon;
+                return (b.count - a.count) || (((_a = indexes.get(id1)) !== null && _a !== void 0 ? _a : 0) - ((_b = indexes.get(id2)) !== null && _b !== void 0 ? _b : 0));
             });
-            this.sendReactionPromises.set(promiseKey, promise);
+            const paidReactionIndex = reactions.results.findIndex((reactionCount) => reactionCount.reaction._ === 'reactionPaid');
+            if (paidReactionIndex !== -1) {
+                reactions.results.unshift(reactions.results.splice(paidReactionIndex, 1)[0]);
+            }
+        }
+        if (onlyReturn) {
+            return reactions;
+        }
+        // if(onlyLocal) {
+        //   message.reactions = reactions;
+        //   this.rootScope.dispatchEvent('messages_reactions', [{
+        //     message: message as Message.message,
+        //     changedResults: [],
+        //     removedResults: []
+        //   }]);
+        //   return;
+        // }
+        this.apiUpdatesManager.processLocalUpdate({
+            _: 'updateMessageReactions',
+            peer: message.peer_id,
+            msg_id: message.id,
+            reactions: reactions,
+            local: true
         });
+        if (onlyLocalWithUpdate) {
+            return;
+        }
+        const onUpdates = (updates) => {
+            assumeType(updates);
+            const editMessageUpdateIdx = updates.updates.findIndex((update) => update._ === 'updateEditMessage' || update._ === 'updateEditChannelMessage');
+            if (editMessageUpdateIdx !== -1) {
+                const editMessageUpdate = updates.updates[editMessageUpdateIdx];
+                updates.updates[editMessageUpdateIdx] = {
+                    _: 'updateMessageReactions',
+                    msg_id: msgId,
+                    peer: this.appPeersManager.getOutputPeer(peerId),
+                    reactions: editMessageUpdate.message.reactions,
+                    pts: editMessageUpdate.pts,
+                    pts_count: editMessageUpdate.pts_count
+                };
+            }
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            if (isPaidReaction)
+                this.apiUpdatesManager.processPaidMessageUpdate({
+                    paidStars: count,
+                    wereStarsReserved: true
+                });
+        };
+        const msgId = getServerMessageId(mid);
+        if (isPaidReaction) {
+            const currentTime = tsNow(true);
+            const randomPart = Math.floor(Math.random() * Math.pow(2, 32));
+            const uniqueId = bigInt(currentTime).shiftLeft(32).or(randomPart);
+            const randomId = uniqueId.toString();
+            this.apiManager.invokeApi('messages.sendPaidReaction', {
+                count,
+                msg_id: msgId,
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                random_id: randomId,
+                private: this.peerIdToPaidReactionPrivacy(sendAsPeerId)
+            }).then(onUpdates);
+            return;
+        }
+        const promiseKey = [peerId, mid].join('-');
+        const promise = this.apiManager.invokeApi('messages.sendReaction', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            msg_id: msgId,
+            reaction: chosenReactions.map((reactionCount) => reactionCount.reaction).reverse()
+        }).then(onUpdates).catch((err) => {
+            var _a;
+            if (err.type === 'REACTION_INVALID' && this.sendReactionPromises.get(promiseKey) === promise) {
+                this.sendReaction({
+                    message,
+                    reaction: (_a = chosenReactions[0]) === null || _a === void 0 ? void 0 : _a.reaction,
+                    onlyLocalWithUpdate: true,
+                    sendAsPeerId
+                });
+            }
+        }).finally(() => {
+            if (this.sendReactionPromises.get(promiseKey) === promise) {
+                this.sendReactionPromises.delete(promiseKey);
+            }
+        });
+        this.sendReactionPromises.set(promiseKey, promise);
     }
     preloadGenericAnimations(count = 2) {
         return Promise.resolve(this.appStickersManager.getLocalStickerSet('inputStickerSetEmojiGenericAnimations')).then((messagesStickerSet) => {
@@ -870,17 +859,15 @@ export class AppReactionsManager extends AppManager {
         savedReactionsTags.set(savedPeerId, promise);
         return promise;
     }
-    updateSavedReactionTag(reaction, title) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.apiManager.invokeApi('messages.updateSavedReactionTag', { reaction, title });
-            const tags = yield this.getSavedReactionTags();
-            const tag = tags.find((tag) => reactionsEqual(tag.reaction, reaction));
-            if (title)
-                tag.title = title;
-            else
-                delete tag.title;
-            this.apiUpdatesManager.processLocalUpdate({ _: 'updateSavedReactionTags', tags });
-        });
+    async updateSavedReactionTag(reaction, title) {
+        await this.apiManager.invokeApi('messages.updateSavedReactionTag', { reaction, title });
+        const tags = await this.getSavedReactionTags();
+        const tag = tags.find((tag) => reactionsEqual(tag.reaction, reaction));
+        if (title)
+            tag.title = title;
+        else
+            delete tag.title;
+        this.apiUpdatesManager.processLocalUpdate({ _: 'updateSavedReactionTags', tags });
     }
     getAvailableEffects(overwrite) {
         var _a;
@@ -906,15 +893,13 @@ export class AppReactionsManager extends AppManager {
             return effects.find((availableEffect) => availableEffect.id === effect);
         });
     }
-    searchAvailableEffects(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ q, emoticon }) {
-            const [emojis, availableEffects] = yield Promise.all([
-                (q === null || q === void 0 ? void 0 : q.trim()) ? (yield this.appEmojiManager.prepareAndSearchEmojis({ q, limit: Infinity })).map((emoji) => emoji.emoji) : emoticon,
-                this.getAvailableEffects()
-            ]);
-            const set = new Set(emojis);
-            return availableEffects.filter((availableEffect) => set.has(availableEffect.emoticon));
-        });
+    async searchAvailableEffects({ q, emoticon }) {
+        const [emojis, availableEffects] = await Promise.all([
+            (q === null || q === void 0 ? void 0 : q.trim()) ? (await this.appEmojiManager.prepareAndSearchEmojis({ q, limit: Infinity })).map((emoji) => emoji.emoji) : emoticon,
+            this.getAvailableEffects()
+        ]);
+        const set = new Set(emojis);
+        return availableEffects.filter((availableEffect) => set.has(availableEffect.emoticon));
     }
     processMessageReactionsChanges({ message, changedResults, removedResults, savedPeerId }) {
         if (message.peerId !== this.appPeersManager.peerId) {
@@ -991,20 +976,18 @@ export class AppReactionsManager extends AppManager {
             savedPeerId
         });
     }
-    getPaidReactionPrivacy() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.paidReactionPrivacy) {
-                const response = yield this.apiManager.invokeApiSingleProcess({
-                    method: 'messages.getPaidReactionPrivacy',
-                    params: {}
-                });
-                if (!this.paidReactionPrivacy) { // (good) if not set in another request or update
-                    const update = response.updates[0];
-                    this.onUpdatePaidReactionPrivacy(update);
-                }
+    async getPaidReactionPrivacy() {
+        if (!this.paidReactionPrivacy) {
+            const response = await this.apiManager.invokeApiSingleProcess({
+                method: 'messages.getPaidReactionPrivacy',
+                params: {}
+            });
+            if (!this.paidReactionPrivacy) { // (good) if not set in another request or update
+                const update = response.updates[0];
+                this.onUpdatePaidReactionPrivacy(update);
             }
-            return this.paidReactionPrivacy;
-        });
+        }
+        return this.paidReactionPrivacy;
     }
     peerIdToPaidReactionPrivacy(peerId) {
         let privacy;

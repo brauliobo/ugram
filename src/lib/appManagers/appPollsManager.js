@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { AppManager } from '@appManagers/manager';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import assumeType from '@helpers/assumeType';
@@ -484,81 +475,75 @@ export class AppPollsManager extends AppManager {
             this.indexPollWebPages(this.polls[id], this.results[id]);
         }
     }
-    sendVote(message, optionIndexes) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.appMessagesManager.isEphemeralMessage(message)) {
+    async sendVote(message, optionIndexes) {
+        if (this.appMessagesManager.isEphemeralMessage(message)) {
+            return;
+        }
+        const messageId = message.mid;
+        if (message.pFlags.is_outgoing) {
+            return this.appMessagesManager.invokeAfterMessageIsSent(messageId, 'sendVote', (message) => {
+                this.log('invoke sendVote callback');
+                return this.sendVote(message, optionIndexes);
+            });
+        }
+        const poll = message.media.poll;
+        const peerId = message.peerId;
+        const inputPeer = this.appPeersManager.getInputPeerById(peerId);
+        const options = optionIndexes.map((index) => {
+            const answer = poll.answers[index];
+            if ((answer === null || answer === void 0 ? void 0 : answer._) !== 'pollAnswer')
                 return;
-            }
-            const messageId = message.mid;
-            if (message.pFlags.is_outgoing) {
-                return this.appMessagesManager.invokeAfterMessageIsSent(messageId, 'sendVote', (message) => {
-                    this.log('invoke sendVote callback');
-                    return this.sendVote(message, optionIndexes);
-                });
-            }
-            const poll = message.media.poll;
-            const peerId = message.peerId;
-            const inputPeer = this.appPeersManager.getInputPeerById(peerId);
-            const options = optionIndexes.map((index) => {
-                const answer = poll.answers[index];
-                if ((answer === null || answer === void 0 ? void 0 : answer._) !== 'pollAnswer')
-                    return;
-                return answer.option;
-            }).filter(Boolean);
-            let updates;
-            try {
-                updates = yield this.apiManager.invokeApi('messages.sendVote', {
-                    peer: inputPeer,
-                    msg_id: getServerMessageId(message.mid),
-                    options
-                });
-            }
-            catch (error) {
-                const restriction = parsePollVoteRestrictionError(error === null || error === void 0 ? void 0 : error.type);
-                if (restriction)
-                    this.setPollVoteRestriction(poll.id, restriction);
-                throw error;
-            }
-            this.log('sendVote updates:', updates);
-            this.setPollVoteRestriction(poll.id);
-            this.apiUpdatesManager.processUpdateMessage(updates);
-        });
-    }
-    addPollAnswer(message, text, media) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (this.appMessagesManager.isEphemeralMessage(message))
-                return;
-            if (((_a = message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll')
-                return;
-            const peerId = this.appPeersManager.getPeerMigratedTo(message.peerId) || message.peerId;
-            const messageId = message.mid;
-            const uploadingMedia = media ? this.uploadPollMedia(peerId, media) : undefined;
-            if (message.pFlags.is_outgoing) {
-                return this.appMessagesManager.invokeAfterMessageIsSent(messageId, 'addPollAnswer', (message) => {
-                    if ((message === null || message === void 0 ? void 0 : message._) !== 'message')
-                        return;
-                    return this.finalizeAddingPollAnswer(message, text, uploadingMedia);
-                });
-            }
-            return this.finalizeAddingPollAnswer(message, text, uploadingMedia);
-        });
-    }
-    finalizeAddingPollAnswer(message, text, uploadingMedia) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const peerId = this.appPeersManager.getPeerMigratedTo(message.peerId) || message.peerId;
-            const inputPeer = this.appPeersManager.getInputPeerById(peerId);
-            const updates = yield this.apiManager.invokeApi('messages.addPollAnswer', {
+            return answer.option;
+        }).filter(Boolean);
+        let updates;
+        try {
+            updates = await this.apiManager.invokeApi('messages.sendVote', {
                 peer: inputPeer,
                 msg_id: getServerMessageId(message.mid),
-                answer: {
-                    _: 'inputPollAnswer',
-                    text,
-                    media: yield (uploadingMedia === null || uploadingMedia === void 0 ? void 0 : uploadingMedia.deferred)
-                }
+                options
             });
-            this.apiUpdatesManager.processUpdateMessage(updates);
+        }
+        catch (error) {
+            const restriction = parsePollVoteRestrictionError(error === null || error === void 0 ? void 0 : error.type);
+            if (restriction)
+                this.setPollVoteRestriction(poll.id, restriction);
+            throw error;
+        }
+        this.log('sendVote updates:', updates);
+        this.setPollVoteRestriction(poll.id);
+        this.apiUpdatesManager.processUpdateMessage(updates);
+    }
+    async addPollAnswer(message, text, media) {
+        var _a;
+        if (this.appMessagesManager.isEphemeralMessage(message))
+            return;
+        if (((_a = message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll')
+            return;
+        const peerId = this.appPeersManager.getPeerMigratedTo(message.peerId) || message.peerId;
+        const messageId = message.mid;
+        const uploadingMedia = media ? this.uploadPollMedia(peerId, media) : undefined;
+        if (message.pFlags.is_outgoing) {
+            return this.appMessagesManager.invokeAfterMessageIsSent(messageId, 'addPollAnswer', (message) => {
+                if ((message === null || message === void 0 ? void 0 : message._) !== 'message')
+                    return;
+                return this.finalizeAddingPollAnswer(message, text, uploadingMedia);
+            });
+        }
+        return this.finalizeAddingPollAnswer(message, text, uploadingMedia);
+    }
+    async finalizeAddingPollAnswer(message, text, uploadingMedia) {
+        const peerId = this.appPeersManager.getPeerMigratedTo(message.peerId) || message.peerId;
+        const inputPeer = this.appPeersManager.getInputPeerById(peerId);
+        const updates = await this.apiManager.invokeApi('messages.addPollAnswer', {
+            peer: inputPeer,
+            msg_id: getServerMessageId(message.mid),
+            answer: {
+                _: 'inputPollAnswer',
+                text,
+                media: await (uploadingMedia === null || uploadingMedia === void 0 ? void 0 : uploadingMedia.deferred)
+            }
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
     }
     getResults(message) {
         var _a, _b, _c;
@@ -680,8 +665,8 @@ export class AppPollsManager extends AppManager {
                         uploadThumbnailDeferred = promise;
                     }
                 });
-                inputMediaPromise.then((inputMedia) => __awaiter(this, void 0, void 0, function* () {
-                    const uploaded = yield this.apiManager.invokeApi('messages.uploadMedia', {
+                inputMediaPromise.then(async(inputMedia) => {
+                    const uploaded = await this.apiManager.invokeApi('messages.uploadMedia', {
                         media: inputMedia,
                         peer: this.appPeersManager.getInputPeerById(peerId)
                     });
@@ -695,7 +680,7 @@ export class AppPollsManager extends AppManager {
                         id: getDocumentInput(doc),
                         pFlags: {}
                     });
-                })).catch((e) => deferred.reject(e));
+                }).catch((e) => deferred.reject(e));
                 return uploadFileDeferred;
             }
         });
@@ -733,8 +718,8 @@ export class AppPollsManager extends AppManager {
             load: () => {
                 uploadFileDeferred = this.apiFileManager.upload({ file: media.blob, fileName: uploadingFileName });
                 this.appMessagesManager.syncSentAndUploadPromises({ sentDeferred: deferred, uploadFileDeferred, file: media.blob });
-                uploadFileDeferred.then((inputFile) => __awaiter(this, void 0, void 0, function* () {
-                    const media = yield this.apiManager.invokeApi('messages.uploadMedia', {
+                uploadFileDeferred.then(async(inputFile) => {
+                    const media = await this.apiManager.invokeApi('messages.uploadMedia', {
                         media: {
                             _: 'inputMediaUploadedPhoto',
                             file: inputFile,
@@ -750,7 +735,7 @@ export class AppPollsManager extends AppManager {
                         id: getPhotoInput(photo),
                         pFlags: {}
                     });
-                }), (e) => deferred.reject(e));
+                }, (e) => deferred.reject(e));
                 return uploadFileDeferred;
             }
         });
@@ -896,151 +881,147 @@ export class AppPollsManager extends AppManager {
             messageMedia
         };
     }
-    invokeSendPoll(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ peerId, params, randomId, pollWithoutAnswers, payload, parsedPayload, uploadingMedia }) {
-            var _b, _c, _d, _e;
-            const getCorrectAnswers = () => {
-                const result = payload.pollOptions
-                    .map((option, index) => ({ option, index }))
-                    .filter(({ option }) => option.checked)
-                    .map(({ index }) => index);
-                if (!result.length)
-                    return;
-                return result;
-            };
-            const inputMediaPoll = {
-                _: 'inputMediaPoll',
-                poll: Object.assign(Object.assign({}, pollWithoutAnswers), { hash: 0, question: {
+    async invokeSendPoll({ peerId, params, randomId, pollWithoutAnswers, payload, parsedPayload, uploadingMedia }) {
+        var _b, _c, _d, _e;
+        const getCorrectAnswers = () => {
+            const result = payload.pollOptions
+                .map((option, index) => ({ option, index }))
+                .filter(({ option }) => option.checked)
+                .map(({ index }) => index);
+            if (!result.length)
+                return;
+            return result;
+        };
+        const inputMediaPoll = {
+            _: 'inputMediaPoll',
+            poll: Object.assign(Object.assign({}, pollWithoutAnswers), { hash: 0, question: {
+                    _: 'textWithEntities',
+                    text: parsedPayload.question.text,
+                    entities: this.appMessagesManager.getInputEntities(parsedPayload.question.entities) || []
+                }, answers: await Promise.all(parsedPayload.pollOptions.map(async(option, index) => {
+                    var _a;
+                    const text = {
                         _: 'textWithEntities',
-                        text: parsedPayload.question.text,
-                        entities: this.appMessagesManager.getInputEntities(parsedPayload.question.entities) || []
-                    }, answers: yield Promise.all(parsedPayload.pollOptions.map((option, index) => __awaiter(this, void 0, void 0, function* () {
-                        var _a;
-                        const text = {
-                            _: 'textWithEntities',
-                            text: option.text,
-                            entities: this.appMessagesManager.getInputEntities(option.entities) || []
-                        };
-                        const media = yield ((_a = uploadingMedia.pollOptions.get(index)) === null || _a === void 0 ? void 0 : _a.deferred);
-                        return media ? {
-                            _: 'inputPollAnswer',
-                            text,
-                            media
-                        } : {
-                            _: 'pollAnswer',
-                            text,
-                            option: new Uint8Array(Array.from(index.toString()).map((c) => c.charCodeAt(0)))
-                        };
-                    }))) }),
-                correct_answers: getCorrectAnswers(),
-                attached_media: yield ((_b = uploadingMedia.description) === null || _b === void 0 ? void 0 : _b.deferred),
-                solution: parsedPayload.explanation.text || undefined,
-                solution_entities: parsedPayload.explanation.text ? this.appMessagesManager.getInputEntities(parsedPayload.explanation.entities) || [] : undefined,
-                solution_media: yield ((_c = uploadingMedia.explanation) === null || _c === void 0 ? void 0 : _c.deferred)
-            };
-            const paidStars = ((_d = params.confirmedPaymentResult) === null || _d === void 0 ? void 0 : _d.starsAmount) || undefined;
-            const updates = yield this.apiManager.invokeApi('messages.sendMedia', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                media: inputMediaPoll,
-                message: parsedPayload.description.text,
-                entities: this.appMessagesManager.getInputEntities(parsedPayload.description.entities) || [],
-                random_id: randomId,
-                reply_to: params.replyTo,
-                schedule_date: params.scheduleDate,
-                schedule_repeat_period: params.scheduleRepeatPeriod || undefined,
-                silent: params.silent,
-                send_as: params.sendAsPeerId ? this.appPeersManager.getInputPeerById(params.sendAsPeerId) : undefined,
-                update_stickersets_order: params.updateStickersetOrder,
-                invert_media: params.invertMedia,
-                effect: params.effect,
-                allow_paid_stars: paidStars
-            });
-            this.apiUpdatesManager.processUpdateMessage(updates);
-            this.apiUpdatesManager.processPaidMessageUpdate({
-                paidStars,
-                wereStarsReserved: (_e = params.confirmedPaymentResult) === null || _e === void 0 ? void 0 : _e.canUndo
-            });
+                        text: option.text,
+                        entities: this.appMessagesManager.getInputEntities(option.entities) || []
+                    };
+                    const media = await ((_a = uploadingMedia.pollOptions.get(index)) === null || _a === void 0 ? void 0 : _a.deferred);
+                    return media ? {
+                        _: 'inputPollAnswer',
+                        text,
+                        media
+                    } : {
+                        _: 'pollAnswer',
+                        text,
+                        option: new Uint8Array(Array.from(index.toString()).map((c) => c.charCodeAt(0)))
+                    };
+                })) }),
+            correct_answers: getCorrectAnswers(),
+            attached_media: await ((_b = uploadingMedia.description) === null || _b === void 0 ? void 0 : _b.deferred),
+            solution: parsedPayload.explanation.text || undefined,
+            solution_entities: parsedPayload.explanation.text ? this.appMessagesManager.getInputEntities(parsedPayload.explanation.entities) || [] : undefined,
+            solution_media: await ((_c = uploadingMedia.explanation) === null || _c === void 0 ? void 0 : _c.deferred)
+        };
+        const paidStars = ((_d = params.confirmedPaymentResult) === null || _d === void 0 ? void 0 : _d.starsAmount) || undefined;
+        const updates = await this.apiManager.invokeApi('messages.sendMedia', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            media: inputMediaPoll,
+            message: parsedPayload.description.text,
+            entities: this.appMessagesManager.getInputEntities(parsedPayload.description.entities) || [],
+            random_id: randomId,
+            reply_to: params.replyTo,
+            schedule_date: params.scheduleDate,
+            schedule_repeat_period: params.scheduleRepeatPeriod || undefined,
+            silent: params.silent,
+            send_as: params.sendAsPeerId ? this.appPeersManager.getInputPeerById(params.sendAsPeerId) : undefined,
+            update_stickersets_order: params.updateStickersetOrder,
+            invert_media: params.invertMedia,
+            effect: params.effect,
+            allow_paid_stars: paidStars
+        });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        this.apiUpdatesManager.processPaidMessageUpdate({
+            paidStars,
+            wereStarsReserved: (_e = params.confirmedPaymentResult) === null || _e === void 0 ? void 0 : _e.canUndo
         });
     }
-    sendPollMessage(params, payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d, _e, _f, _g, _h;
-            if (params.ephemeral) {
-                return;
+    async sendPollMessage(params, payload) {
+        var _a, _b, _c, _d, _e, _f, _g, _h;
+        if (params.ephemeral) {
+            return;
+        }
+        const peerId = this.appPeersManager.getPeerMigratedTo(params.peerId) || params.peerId;
+        this.appMessagesManager.stripEphemeralReply(params);
+        await this.appMessagesManager.checkSendOptions(params);
+        const message = this.appMessagesManager.generateOutgoingMessage(peerId, params);
+        const uploadingMedia = this.startUploadingAllPollMedia(peerId, payload);
+        const parsedPayload = this.parseAllPollMarkdown(payload);
+        const { pollWithoutAnswers, messageMedia } = this.makePollMedia({ peerId, payload, parsedPayload, uploadingMedia });
+        const pollId = messageMedia.poll.id;
+        this.tempMessageByPollId.set(pollId, message);
+        this.uploadingFileNamesByPollId.set(pollId, {
+            description: (_a = uploadingMedia.description) === null || _a === void 0 ? void 0 : _a.uploadingFileName,
+            explanation: (_b = uploadingMedia.explanation) === null || _b === void 0 ? void 0 : _b.uploadingFileName,
+            answers: payload.pollOptions.map((_, i) => { var _a; return (_a = uploadingMedia.pollOptions.get(i)) === null || _a === void 0 ? void 0 : _a.uploadingFileName; })
+        });
+        const cancelCallbacks = [
+            (_c = uploadingMedia.description) === null || _c === void 0 ? void 0 : _c.cancel,
+            (_d = uploadingMedia.explanation) === null || _d === void 0 ? void 0 : _d.cancel,
+            ...Array.from(uploadingMedia.pollOptions.values()).map(option => option.cancel)
+        ].filter(Boolean);
+        this.uploadingCancelCallbacks.set(pollId, cancelCallbacks);
+        Promise.all([
+            (_e = uploadingMedia.description) === null || _e === void 0 ? void 0 : _e.deferred,
+            (_f = uploadingMedia.explanation) === null || _f === void 0 ? void 0 : _f.deferred,
+            ...Array.from(uploadingMedia.pollOptions.values()).map(option => option.deferred)
+        ]).catch(() => {
+            // Run canceling for others in case one fails
+            this.runUploadingCancelCallbacksForPoll(pollId);
+        }).finally(() => {
+            this.uploadingCancelCallbacks.delete(pollId);
+            this.uploadingFileNamesByPollId.delete(pollId);
+            // Was needed for canceling the uploads, get rid of it now
+            this.tempMessageByPollId.delete(pollId);
+        });
+        message.media = messageMedia;
+        message.message = parsedPayload.description.text;
+        message.entities = parsedPayload.description.entities;
+        message.uploadingFileName = [
+            (_g = uploadingMedia.description) === null || _g === void 0 ? void 0 : _g.uploadingFileName,
+            (_h = uploadingMedia.explanation) === null || _h === void 0 ? void 0 : _h.uploadingFileName,
+            ...Array.from(uploadingMedia.pollOptions.values()).map((attachment) => attachment.uploadingFileName)
+        ].filter(Boolean);
+        message.send = async() => {
+            var _a, _b;
+            // await pause(12_000);
+            try {
+                await this.invokeSendPoll({
+                    peerId,
+                    params,
+                    randomId: message.random_id,
+                    pollWithoutAnswers,
+                    payload,
+                    parsedPayload,
+                    uploadingMedia
+                });
             }
-            const peerId = this.appPeersManager.getPeerMigratedTo(params.peerId) || params.peerId;
-            this.appMessagesManager.stripEphemeralReply(params);
-            yield this.appMessagesManager.checkSendOptions(params);
-            const message = this.appMessagesManager.generateOutgoingMessage(peerId, params);
-            const uploadingMedia = this.startUploadingAllPollMedia(peerId, payload);
-            const parsedPayload = this.parseAllPollMarkdown(payload);
-            const { pollWithoutAnswers, messageMedia } = this.makePollMedia({ peerId, payload, parsedPayload, uploadingMedia });
-            const pollId = messageMedia.poll.id;
-            this.tempMessageByPollId.set(pollId, message);
-            this.uploadingFileNamesByPollId.set(pollId, {
-                description: (_a = uploadingMedia.description) === null || _a === void 0 ? void 0 : _a.uploadingFileName,
-                explanation: (_b = uploadingMedia.explanation) === null || _b === void 0 ? void 0 : _b.uploadingFileName,
-                answers: payload.pollOptions.map((_, i) => { var _a; return (_a = uploadingMedia.pollOptions.get(i)) === null || _a === void 0 ? void 0 : _a.uploadingFileName; })
-            });
-            const cancelCallbacks = [
-                (_c = uploadingMedia.description) === null || _c === void 0 ? void 0 : _c.cancel,
-                (_d = uploadingMedia.explanation) === null || _d === void 0 ? void 0 : _d.cancel,
-                ...Array.from(uploadingMedia.pollOptions.values()).map(option => option.cancel)
-            ].filter(Boolean);
-            this.uploadingCancelCallbacks.set(pollId, cancelCallbacks);
-            Promise.all([
-                (_e = uploadingMedia.description) === null || _e === void 0 ? void 0 : _e.deferred,
-                (_f = uploadingMedia.explanation) === null || _f === void 0 ? void 0 : _f.deferred,
-                ...Array.from(uploadingMedia.pollOptions.values()).map(option => option.deferred)
-            ]).catch(() => {
-                // Run canceling for others in case one fails
-                this.runUploadingCancelCallbacksForPoll(pollId);
-            }).finally(() => {
-                this.uploadingCancelCallbacks.delete(pollId);
-                this.uploadingFileNamesByPollId.delete(pollId);
-                // Was needed for canceling the uploads, get rid of it now
-                this.tempMessageByPollId.delete(pollId);
-            });
-            message.media = messageMedia;
-            message.message = parsedPayload.description.text;
-            message.entities = parsedPayload.description.entities;
-            message.uploadingFileName = [
-                (_g = uploadingMedia.description) === null || _g === void 0 ? void 0 : _g.uploadingFileName,
-                (_h = uploadingMedia.explanation) === null || _h === void 0 ? void 0 : _h.uploadingFileName,
-                ...Array.from(uploadingMedia.pollOptions.values()).map((attachment) => attachment.uploadingFileName)
-            ].filter(Boolean);
-            message.send = () => __awaiter(this, void 0, void 0, function* () {
-                var _a, _b;
-                // await pause(12_000);
-                try {
-                    yield this.invokeSendPoll({
-                        peerId,
-                        params,
-                        randomId: message.random_id,
-                        pollWithoutAnswers,
-                        payload,
-                        parsedPayload,
-                        uploadingMedia
-                    });
-                }
-                catch (err) {
-                    const error = err;
-                    const repayRequest = this.appMessagesManager.repayRequestHandler.tryRegisterRequest({
-                        error,
-                        messageCount: 1,
-                        paidStars: ((_a = params.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) || undefined,
-                        repayCallback: (override) => {
-                            this.sendPollMessage(Object.assign(Object.assign({}, params), override), payload);
-                        },
-                        wereStarsReserved: (_b = params.confirmedPaymentResult) === null || _b === void 0 ? void 0 : _b.canUndo
-                    });
-                    this.appMessagesManager.toggleError(message, error, repayRequest);
-                }
-            });
-            this.appMessagesManager.beforeMessageSending(message, {
-                isScheduled: !!params.scheduleDate || undefined,
-                threadId: params.threadId
-            });
+            catch (err) {
+                const error = err;
+                const repayRequest = this.appMessagesManager.repayRequestHandler.tryRegisterRequest({
+                    error,
+                    messageCount: 1,
+                    paidStars: ((_a = params.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) || undefined,
+                    repayCallback: (override) => {
+                        this.sendPollMessage(Object.assign(Object.assign({}, params), override), payload);
+                    },
+                    wereStarsReserved: (_b = params.confirmedPaymentResult) === null || _b === void 0 ? void 0 : _b.canUndo
+                });
+                this.appMessagesManager.toggleError(message, error, repayRequest);
+            }
+        };
+        this.appMessagesManager.beforeMessageSending(message, {
+            isScheduled: !!params.scheduleDate || undefined,
+            threadId: params.threadId
         });
     }
     getUploadingFileNamesForPoll(pollId) {

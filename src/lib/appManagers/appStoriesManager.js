@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import forEachReverse from '@helpers/array/forEachReverse';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import insertInDescendSortedArray from '@helpers/array/insertInDescendSortedArray';
@@ -573,12 +564,12 @@ export default class AppStoriesManager extends AppManager {
         return segments;
     }
     getPeersStoriesSegments(peerIds) {
-        return Promise.all(peerIds.map((peerId) => __awaiter(this, void 0, void 0, function* () {
+        return Promise.all(peerIds.map(async(peerId) => {
             return ({
                 peerId,
-                segments: yield this.getPeerStoriesSegments(peerId)
+                segments: await this.getPeerStoriesSegments(peerId)
             });
-        })));
+        }));
     }
     deleteStories(peerId, ids) {
         const cache = this.getPeerStoriesCache(peerId);
@@ -632,36 +623,34 @@ export default class AppStoriesManager extends AppManager {
             }
         });
     }
-    togglePinnedToTop(peerId, storyIds, pin) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const oldPins = [...this.getPeerStoriesCache(peerId).pinnedToTop.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id);
-            const newPins = pin ? oldPins.concat(storyIds) : oldPins.filter((id) => !storyIds.includes(id));
-            const appConfig = yield this.apiManager.getAppConfig();
-            const limit = (_a = appConfig.stories_pinned_to_top_count_max) !== null && _a !== void 0 ? _a : 3;
-            if (newPins.length > limit) {
-                const error = makeError('STORY_ID_TOO_MANY', '' + limit);
-                throw error;
+    async togglePinnedToTop(peerId, storyIds, pin) {
+        var _a;
+        const oldPins = [...this.getPeerStoriesCache(peerId).pinnedToTop.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id);
+        const newPins = pin ? oldPins.concat(storyIds) : oldPins.filter((id) => !storyIds.includes(id));
+        const appConfig = await this.apiManager.getAppConfig();
+        const limit = (_a = appConfig.stories_pinned_to_top_count_max) !== null && _a !== void 0 ? _a : 3;
+        if (newPins.length > limit) {
+            const error = makeError('STORY_ID_TOO_MANY', '' + limit);
+            throw error;
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.togglePinnedToTop',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                id: newPins
+            },
+            processResult: () => {
+                const cache = this.getPeerStoriesCache(peerId);
+                const pinnedToTop = cache.pinnedToTop;
+                storyIds.forEach((storyId) => {
+                    const storyItem = this.getStoryByIdCached(peerId, storyId);
+                    if (pin)
+                        pinnedToTop.set(storyId, pinnedToTop.size);
+                    else
+                        pinnedToTop.delete(storyId);
+                    this.saveStoryItem(storyItem, cache, StoriesCacheType.Pinned);
+                });
             }
-            return this.apiManager.invokeApiSingleProcess({
-                method: 'stories.togglePinnedToTop',
-                params: {
-                    peer: this.appPeersManager.getInputPeerById(peerId),
-                    id: newPins
-                },
-                processResult: () => {
-                    const cache = this.getPeerStoriesCache(peerId);
-                    const pinnedToTop = cache.pinnedToTop;
-                    storyIds.forEach((storyId) => {
-                        const storyItem = this.getStoryByIdCached(peerId, storyId);
-                        if (pin)
-                            pinnedToTop.set(storyId, pinnedToTop.size);
-                        else
-                            pinnedToTop.delete(storyId);
-                        this.saveStoryItem(storyItem, cache, StoriesCacheType.Pinned);
-                    });
-                }
-            });
         });
     }
     hasArchive() {
@@ -845,148 +834,142 @@ export default class AppStoriesManager extends AppManager {
             }
         });
     }
-    createAlbum(peerId, title, storyIds) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            const album = yield this.apiManager.invokeApi('stories.createAlbum', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                title,
-                stories: storyIds !== null && storyIds !== void 0 ? storyIds : []
-            });
-            const cache = this.getPeerStoriesCache(peerId);
-            cache.albums.set(album.album_id, {
-                info: album,
-                ids: (_a = storyIds === null || storyIds === void 0 ? void 0 : storyIds.slice()) !== null && _a !== void 0 ? _a : [],
-                count: (_b = storyIds === null || storyIds === void 0 ? void 0 : storyIds.length) !== null && _b !== void 0 ? _b : 0,
-                loadedAll: true
-            });
-            if (!cache.albumsOrder)
-                cache.albumsOrder = [];
-            cache.albumsOrder.push(album.album_id);
-            cache.albumsHash = undefined;
-            this.rootScope.dispatchEvent('story_album_created', {
-                peerId,
-                albumId: album.album_id,
-                albums: this.getCachedAlbumsList(peerId)
-            });
-            return album;
+    async createAlbum(peerId, title, storyIds) {
+        var _a, _b;
+        const album = await this.apiManager.invokeApi('stories.createAlbum', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            title,
+            stories: storyIds !== null && storyIds !== void 0 ? storyIds : []
         });
+        const cache = this.getPeerStoriesCache(peerId);
+        cache.albums.set(album.album_id, {
+            info: album,
+            ids: (_a = storyIds === null || storyIds === void 0 ? void 0 : storyIds.slice()) !== null && _a !== void 0 ? _a : [],
+            count: (_b = storyIds === null || storyIds === void 0 ? void 0 : storyIds.length) !== null && _b !== void 0 ? _b : 0,
+            loadedAll: true
+        });
+        if (!cache.albumsOrder)
+            cache.albumsOrder = [];
+        cache.albumsOrder.push(album.album_id);
+        cache.albumsHash = undefined;
+        this.rootScope.dispatchEvent('story_album_created', {
+            peerId,
+            albumId: album.album_id,
+            albums: this.getCachedAlbumsList(peerId)
+        });
+        return album;
     }
-    updateAlbum(peerId, albumId, opts) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d, _e, _f;
-            const cache = this.getPeerStoriesCache(peerId);
-            const cachedAlbum = cache.albums.get(albumId);
-            // snapshot
-            const oldCachedIds = cachedAlbum === null || cachedAlbum === void 0 ? void 0 : cachedAlbum.ids.slice();
-            const oldCachedCount = cachedAlbum === null || cachedAlbum === void 0 ? void 0 : cachedAlbum.count;
-            const oldStoryAlbums = new Map();
-            // optimistically update cache and dispatch
-            if (opts.addStories) {
-                for (const id of opts.addStories) {
-                    const s = this.getStoryByIdCached(peerId, id);
-                    if ((s === null || s === void 0 ? void 0 : s._) === 'storyItem') {
-                        oldStoryAlbums.set(id, (_a = s.albums) === null || _a === void 0 ? void 0 : _a.slice());
-                        (_b = s.albums) !== null && _b !== void 0 ? _b : (s.albums = []);
-                        if (!s.albums.includes(albumId))
-                            s.albums.push(albumId);
-                    }
+    async updateAlbum(peerId, albumId, opts) {
+        var _a, _b, _c, _d, _e, _f;
+        const cache = this.getPeerStoriesCache(peerId);
+        const cachedAlbum = cache.albums.get(albumId);
+        // snapshot
+        const oldCachedIds = cachedAlbum === null || cachedAlbum === void 0 ? void 0 : cachedAlbum.ids.slice();
+        const oldCachedCount = cachedAlbum === null || cachedAlbum === void 0 ? void 0 : cachedAlbum.count;
+        const oldStoryAlbums = new Map();
+        // optimistically update cache and dispatch
+        if (opts.addStories) {
+            for (const id of opts.addStories) {
+                const s = this.getStoryByIdCached(peerId, id);
+                if ((s === null || s === void 0 ? void 0 : s._) === 'storyItem') {
+                    oldStoryAlbums.set(id, (_a = s.albums) === null || _a === void 0 ? void 0 : _a.slice());
+                    (_b = s.albums) !== null && _b !== void 0 ? _b : (s.albums = []);
+                    if (!s.albums.includes(albumId))
+                        s.albums.push(albumId);
                 }
+            }
+        }
+        if (opts.deleteStories) {
+            for (const id of opts.deleteStories) {
+                const s = this.getStoryByIdCached(peerId, id);
+                if ((s === null || s === void 0 ? void 0 : s._) === 'storyItem') {
+                    oldStoryAlbums.set(id, (_c = s.albums) === null || _c === void 0 ? void 0 : _c.slice());
+                    if (s.albums)
+                        s.albums = s.albums.filter((a) => a !== albumId);
+                }
+            }
+        }
+        if (cachedAlbum) {
+            if (opts.addStories) {
+                let addedCount = 0;
+                for (const id of opts.addStories) {
+                    const hadId = cachedAlbum.ids.includes(id);
+                    const hadAlbum = hadId || ((_d = oldStoryAlbums.get(id)) === null || _d === void 0 ? void 0 : _d.includes(albumId));
+                    if (!hadId)
+                        cachedAlbum.ids.push(id);
+                    if (!hadAlbum)
+                        ++addedCount;
+                }
+                cachedAlbum.count += addedCount;
             }
             if (opts.deleteStories) {
-                for (const id of opts.deleteStories) {
-                    const s = this.getStoryByIdCached(peerId, id);
-                    if ((s === null || s === void 0 ? void 0 : s._) === 'storyItem') {
-                        oldStoryAlbums.set(id, (_c = s.albums) === null || _c === void 0 ? void 0 : _c.slice());
-                        if (s.albums)
-                            s.albums = s.albums.filter((a) => a !== albumId);
+                let deletedCount = 0;
+                const deleteSet = new Set(opts.deleteStories);
+                for (const id of deleteSet) {
+                    if (cachedAlbum.ids.includes(id) || ((_e = oldStoryAlbums.get(id)) === null || _e === void 0 ? void 0 : _e.includes(albumId))) {
+                        ++deletedCount;
                     }
                 }
+                cachedAlbum.ids = cachedAlbum.ids.filter((id) => !opts.deleteStories.includes(id));
+                cachedAlbum.count = Math.max(0, cachedAlbum.count - deletedCount);
+            }
+            if (opts.title) {
+                cachedAlbum.info.title = opts.title;
+            }
+        }
+        cache.albumsHash = undefined;
+        const addedItems = (_f = opts.addStories) === null || _f === void 0 ? void 0 : _f.map((id) => this.getStoryByIdCached(peerId, id)).filter((s) => !!s && s._ === 'storyItem');
+        this.rootScope.dispatchEvent('story_album_updated', {
+            peerId,
+            albumId,
+            addStories: (addedItems === null || addedItems === void 0 ? void 0 : addedItems.length) ? addedItems : undefined,
+            deleteStories: opts.deleteStories,
+            albums: this.getCachedAlbumsList(peerId)
+        });
+        try {
+            const album = await this.apiManager.invokeApi('stories.updateAlbum', {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                album_id: albumId,
+                title: opts.title,
+                add_stories: opts.addStories,
+                delete_stories: opts.deleteStories
+            });
+            if (cachedAlbum)
+                cachedAlbum.info = album;
+            return album;
+        }
+        catch (err) {
+            // revert caches and dispatch
+            for (const [id, oldAlbums] of oldStoryAlbums) {
+                const s = this.getStoryByIdCached(peerId, id);
+                if ((s === null || s === void 0 ? void 0 : s._) === 'storyItem')
+                    s.albums = oldAlbums;
             }
             if (cachedAlbum) {
-                if (opts.addStories) {
-                    let addedCount = 0;
-                    for (const id of opts.addStories) {
-                        const hadId = cachedAlbum.ids.includes(id);
-                        const hadAlbum = hadId || ((_d = oldStoryAlbums.get(id)) === null || _d === void 0 ? void 0 : _d.includes(albumId));
-                        if (!hadId)
-                            cachedAlbum.ids.push(id);
-                        if (!hadAlbum)
-                            ++addedCount;
-                    }
-                    cachedAlbum.count += addedCount;
-                }
-                if (opts.deleteStories) {
-                    let deletedCount = 0;
-                    const deleteSet = new Set(opts.deleteStories);
-                    for (const id of deleteSet) {
-                        if (cachedAlbum.ids.includes(id) || ((_e = oldStoryAlbums.get(id)) === null || _e === void 0 ? void 0 : _e.includes(albumId))) {
-                            ++deletedCount;
-                        }
-                    }
-                    cachedAlbum.ids = cachedAlbum.ids.filter((id) => !opts.deleteStories.includes(id));
-                    cachedAlbum.count = Math.max(0, cachedAlbum.count - deletedCount);
-                }
-                if (opts.title) {
-                    cachedAlbum.info.title = opts.title;
-                }
+                cachedAlbum.ids = oldCachedIds;
+                cachedAlbum.count = oldCachedCount;
             }
             cache.albumsHash = undefined;
-            const addedItems = (_f = opts.addStories) === null || _f === void 0 ? void 0 : _f.map((id) => this.getStoryByIdCached(peerId, id)).filter((s) => !!s && s._ === 'storyItem');
             this.rootScope.dispatchEvent('story_album_updated', {
                 peerId,
                 albumId,
-                addStories: (addedItems === null || addedItems === void 0 ? void 0 : addedItems.length) ? addedItems : undefined,
-                deleteStories: opts.deleteStories,
                 albums: this.getCachedAlbumsList(peerId)
             });
-            try {
-                const album = yield this.apiManager.invokeApi('stories.updateAlbum', {
-                    peer: this.appPeersManager.getInputPeerById(peerId),
-                    album_id: albumId,
-                    title: opts.title,
-                    add_stories: opts.addStories,
-                    delete_stories: opts.deleteStories
-                });
-                if (cachedAlbum)
-                    cachedAlbum.info = album;
-                return album;
-            }
-            catch (err) {
-                // revert caches and dispatch
-                for (const [id, oldAlbums] of oldStoryAlbums) {
-                    const s = this.getStoryByIdCached(peerId, id);
-                    if ((s === null || s === void 0 ? void 0 : s._) === 'storyItem')
-                        s.albums = oldAlbums;
-                }
-                if (cachedAlbum) {
-                    cachedAlbum.ids = oldCachedIds;
-                    cachedAlbum.count = oldCachedCount;
-                }
-                cache.albumsHash = undefined;
-                this.rootScope.dispatchEvent('story_album_updated', {
-                    peerId,
-                    albumId,
-                    albums: this.getCachedAlbumsList(peerId)
-                });
-                throw err;
-            }
-        });
+            throw err;
+        }
     }
-    deleteAlbum(peerId, albumId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.apiManager.invokeApi('stories.deleteAlbum', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                album_id: albumId
-            });
-            const cache = this.getPeerStoriesCache(peerId);
-            cache.albums.delete(albumId);
-            if (cache.albumsOrder) {
-                cache.albumsOrder = cache.albumsOrder.filter((id) => id !== albumId);
-            }
-            cache.albumsHash = undefined;
-            this.rootScope.dispatchEvent('story_album_deleted', { peerId, albumId, albums: this.getCachedAlbumsList(peerId) });
+    async deleteAlbum(peerId, albumId) {
+        await this.apiManager.invokeApi('stories.deleteAlbum', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            album_id: albumId
         });
+        const cache = this.getPeerStoriesCache(peerId);
+        cache.albums.delete(albumId);
+        if (cache.albumsOrder) {
+            cache.albumsOrder = cache.albumsOrder.filter((id) => id !== albumId);
+        }
+        cache.albumsHash = undefined;
+        this.rootScope.dispatchEvent('story_album_deleted', { peerId, albumId, albums: this.getCachedAlbumsList(peerId) });
     }
     getStoriesArchive(peerId, limit, offsetId = 0) {
         var _a;
@@ -1358,58 +1341,54 @@ export default class AppStoriesManager extends AppManager {
     getStealthMode() {
         return this.stealthMode || this.getAllStories().then(() => this.stealthMode);
     }
-    notifyAboutStory(peerId, story, maxReadId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            // * don't notify about our own stories
-            if (peerId === this.appPeersManager.peerId || ((_a = story.pFlags) === null || _a === void 0 ? void 0 : _a.out)) {
-                return;
-            }
-            // * a story at or below maxReadId is already seen (e.g. replayed on reconnect)
-            if (maxReadId && story.id <= maxReadId) {
-                return;
-            }
-            if (yield this.appPeersManager.isPeerRestricted(peerId)) {
-                return;
-            }
-            if (yield this.appNotificationsManager.getPeerStoriesMuted(peerId)) {
-                return;
-            }
-            const tab = yield this.appNotificationsManager.getNotificationTab(peerId);
-            const port = MTProtoMessagePort.getInstance();
-            port.invokeVoid('notificationBuild', {
-                story: { peerId, storyId: story.id },
-                accountNumber: this.getAccountNumber(),
-                isOtherTabActive: tab ? !!tab.state.idleStartTime : true
-            }, tab === null || tab === void 0 ? void 0 : tab.source);
-        });
+    async notifyAboutStory(peerId, story, maxReadId) {
+        var _a;
+        // * don't notify about our own stories
+        if (peerId === this.appPeersManager.peerId || ((_a = story.pFlags) === null || _a === void 0 ? void 0 : _a.out)) {
+            return;
+        }
+        // * a story at or below maxReadId is already seen (e.g. replayed on reconnect)
+        if (maxReadId && story.id <= maxReadId) {
+            return;
+        }
+        if (await this.appPeersManager.isPeerRestricted(peerId)) {
+            return;
+        }
+        if (await this.appNotificationsManager.getPeerStoriesMuted(peerId)) {
+            return;
+        }
+        const tab = await this.appNotificationsManager.getNotificationTab(peerId);
+        const port = MTProtoMessagePort.getInstance();
+        port.invokeVoid('notificationBuild', {
+            story: { peerId, storyId: story.id },
+            accountNumber: this.getAccountNumber(),
+            isOtherTabActive: tab ? !!tab.state.idleStartTime : true
+        }, tab === null || tab === void 0 ? void 0 : tab.source);
     }
     // * someone reacted to one of our own stories — unlike a new story, this is gated by the
     // * global reactions settings (account.getReactionsNotifySettings), not by the peer's mute
-    notifyAboutStoryReaction(update) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { reaction, story_id: storyId } = update;
-            if (reaction._ === 'reactionEmpty') { // * the reaction was removed
-                return;
-            }
-            const peerId = this.appPeersManager.getPeerId(update.peer);
-            if (peerId === this.appPeersManager.peerId) {
-                return;
-            }
-            if (yield this.appPeersManager.isPeerRestricted(peerId)) {
-                return;
-            }
-            const notifySettings = yield this.appNotificationsManager.getStoryReactionNotifySettings(peerId);
-            if (!notifySettings) {
-                return;
-            }
-            const tab = yield this.appNotificationsManager.getNotificationTab(peerId);
-            const port = MTProtoMessagePort.getInstance();
-            port.invokeVoid('notificationBuild', {
-                storyReaction: { peerId, storyId, reaction, showPreview: notifySettings.showPreview },
-                accountNumber: this.getAccountNumber(),
-                isOtherTabActive: tab ? !!tab.state.idleStartTime : true
-            }, tab === null || tab === void 0 ? void 0 : tab.source);
-        });
+    async notifyAboutStoryReaction(update) {
+        const { reaction, story_id: storyId } = update;
+        if (reaction._ === 'reactionEmpty') { // * the reaction was removed
+            return;
+        }
+        const peerId = this.appPeersManager.getPeerId(update.peer);
+        if (peerId === this.appPeersManager.peerId) {
+            return;
+        }
+        if (await this.appPeersManager.isPeerRestricted(peerId)) {
+            return;
+        }
+        const notifySettings = await this.appNotificationsManager.getStoryReactionNotifySettings(peerId);
+        if (!notifySettings) {
+            return;
+        }
+        const tab = await this.appNotificationsManager.getNotificationTab(peerId);
+        const port = MTProtoMessagePort.getInstance();
+        port.invokeVoid('notificationBuild', {
+            storyReaction: { peerId, storyId, reaction, showPreview: notifySettings.showPreview },
+            accountNumber: this.getAccountNumber(),
+            isOtherTabActive: tab ? !!tab.state.idleStartTime : true
+        }, tab === null || tab === void 0 ? void 0 : tab.source);
     }
 }
