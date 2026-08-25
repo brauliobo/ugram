@@ -19,7 +19,7 @@ import { getForwardFlags } from '@/ugram/features/messageTools';
 import PopupNewMedia, { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import { toastNew } from '@components/toast';
 import StickersHelper from '@components/chat/stickersHelper';
-import ChatInputPlate from '@components/chat/controlPlate';
+import ChatInputPlate from '@components/chat/controlPlate.js';
 import PopupSendGift from '@components/popups/sendGift';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';

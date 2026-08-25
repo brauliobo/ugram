@@ -63,7 +63,7 @@ vi.mock('@components/popups', () => {
 vi.mock('@environment/standalone', () => ({ default: false }));
 vi.mock('@components/toast', () => ({ toastNew: vi.fn() }));
 vi.mock('@components/confirmationPopup', () => ({ default: vi.fn() }));
-vi.mock('@components/chat/controlPlate', () => ({ default: () => document.createElement('div') }));
+vi.mock('@components/chat/controlPlate.js', () => ({ default: () => document.createElement('div') }));
 import ListenerSetter from '@helpers/listenerSetter';
 import '@helpers/peerIdPolyfill';
 import ChatSelection from '@components/chat/selection';

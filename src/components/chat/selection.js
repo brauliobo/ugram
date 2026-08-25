@@ -33,7 +33,7 @@ import flatten from '@helpers/array/flatten';
 import IS_STANDALONE from '@environment/standalone';
 import { expandAlbumSelectionRange, isSameGroupedSelectionUnit, setAlbumItemsSelection } from '@components/chat/selectionRange';
 import { ChatType } from './chatType';
-import ChatInputPlate from '@components/chat/controlPlate';
+import ChatInputPlate from '@components/chat/controlPlate.js';
 import isSameMessageSelectionGroup, { getMessageSelectionGroup } from '@components/chat/isSameMessageSelectionGroup';
 const accumulateMapSet = (map) => {
     return [...map.values()].reduce((acc, v) => acc + v.size, 0);
