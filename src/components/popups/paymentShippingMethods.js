@@ -1,56 +1,41 @@
-import PopupElement from '.';
-import accumulate from '@helpers/array/accumulate';
-import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import RadioField from '@components/radioField';
-import Row, { RadioFormFromRows } from '@components/row';
-import SettingSection from '@components/settingSection';
-import { PaymentButton } from '@components/popups/payment';
-export default class PopupPaymentShippingMethods extends PopupElement {
-    constructor(paymentForm, requestedInfo, shippingOption) {
-        super('popup-payment popup-payment-shipping-methods', {
-            closable: true,
-            overlayClosable: true,
-            body: true,
-            scrollable: true,
-            title: 'PaymentShippingMethod'
-        });
-        this.paymentForm = paymentForm;
-        this.requestedInfo = requestedInfo;
-        this.shippingOption = shippingOption;
-        this.d();
-    }
-    d() {
-        const section = new SettingSection({ name: 'PaymentCheckoutShippingMethod', noDelimiter: true, noShadow: true });
-        const rows = this.requestedInfo.shipping_options.map((shippingOption) => {
-            return new Row({
-                radioField: new RadioField({
-                    text: shippingOption.title,
-                    name: 'shipping-method',
-                    value: shippingOption.id
-                }),
-                subtitle: paymentsWrapCurrencyAmount(accumulate(shippingOption.prices.map(({ amount }) => +amount), 0), this.paymentForm.invoice.currency)
-            });
-        });
-        let lastShippingId;
-        const form = RadioFormFromRows(rows, (value) => {
-            lastShippingId = value;
-        });
-        if (this.shippingOption) {
-            rows.find((row) => row.radioField.input.value === this.shippingOption.id).radioField.checked = true;
-        }
-        else {
-            rows[0].radioField.checked = true;
-        }
-        section.content.append(form);
-        this.scrollable.append(section.container);
-        const payButton = PaymentButton({
-            key: 'PaymentInfo.Done',
-            onClick: () => {
-                this.dispatchEvent('finish', this.requestedInfo.shipping_options.find((option) => option.id === lastShippingId));
-                this.hide();
-            }
-        });
-        this.body.append(this.btnConfirmOnEnter = payButton);
-        this.show();
-    }
+import {VueRegionMode} from '@/vue';
+import rootScope from '@lib/rootScope';
+import {createVuePopup} from './vuePopupLifecycle';
+import PaymentShippingMethodsPopup from './PaymentShippingMethodsPopup.vue';
+
+export default class PopupPaymentShippingMethods {
+  constructor(paymentForm, requestedInfo, shippingOption) {
+    this.popup = createVuePopup({
+      className: 'popup-payment popup-payment-shipping-methods',
+      closable: true,
+      layoutComponent: PaymentShippingMethodsPopup,
+      layoutProps: {paymentForm, requestedInfo, shippingOption},
+      managers: rootScope.managers,
+      mode: VueRegionMode.PURE_VAPOR,
+      overlayClosable: true,
+      showAvatar: false,
+      testId: 'payment-shipping-methods-popup'
+    });
+    this.popup.show();
+  }
+
+  addEventListener(...args) {
+    return this.popup.addEventListener(...args);
+  }
+
+  dispatchEvent(...args) {
+    return this.popup.dispatchEvent(...args);
+  }
+
+  hide() {
+    this.popup.hide();
+  }
+
+  forceHide() {
+    this.popup.forceHide();
+  }
+
+  destroy() {
+    this.popup.destroy();
+  }
 }
