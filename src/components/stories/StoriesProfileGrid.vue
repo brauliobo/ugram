@@ -4,7 +4,8 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 const props = defineProps({
   controller: {type: Object, required: true},
   selection: {type: Object, default: undefined},
-  onReady: {type: Function, default: undefined}
+  onReady: {type: Function, default: undefined},
+  onSelectionChange: {type: Function, default: undefined}
 });
 const snapshot = ref(props.controller.getSnapshot());
 const grid = ref();
@@ -14,6 +15,7 @@ function activate(story, event) {
   if(props.selection?.isSelecting) {
     props.selection.toggleMid(props.controller.peerId, story.id);
     event.currentTarget.classList.toggle('is-selected', props.selection.isMidSelected(props.controller.peerId, story.id));
+    props.onSelectionChange?.();
     return;
   }
   props.controller.openStory(story.id, event.currentTarget);
