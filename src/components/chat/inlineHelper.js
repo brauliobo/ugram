@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import debounce from '@helpers/schedulers/debounce';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import Scrollable from '@components/scrollable';
@@ -52,9 +43,9 @@ export default class InlineHelper extends AutocompleteHelper {
         });
         this.chat = chat;
         this.managers = managers;
-        this._checkQuery = (peerId, username, query, canSendInline, allowGuestChat) => __awaiter(this, void 0, void 0, function* () {
+        this._checkQuery = async(peerId, username, query, canSendInline, allowGuestChat) => {
             const middleware = this.controller.getMiddleware();
-            const peer = yield this.managers.appUsersManager.resolveUsername(username);
+            const peer = await this.managers.appUsersManager.resolveUsername(username);
             if (!middleware()) {
                 throw 'PEER_CHANGED';
             }
@@ -219,9 +210,9 @@ export default class InlineHelper extends AutocompleteHelper {
                     if (switchTo) {
                         const btnSwitchTo = Button('btn-primary btn-secondary btn-primary-transparent primary');
                         setInnerHTML(btnSwitchTo, wrapEmojiText(switchTo.text));
-                        attachClickEvent(btnSwitchTo, (e) => __awaiter(this, void 0, void 0, function* () {
+                        attachClickEvent(btnSwitchTo, async(e) => {
                             if (switchTo._ === 'inlineBotSwitchPM') {
-                                yield this.chat.appImManager.setInnerPeer({ peerId });
+                                await this.chat.appImManager.setInnerPeer({ peerId });
                                 this.managers.appInlineBotsManager.switchToPM(peerId, botId, switchTo.start_param);
                             }
                             else {
@@ -233,7 +224,7 @@ export default class InlineHelper extends AutocompleteHelper {
                                     fromSwitchWebView: true
                                 });
                             }
-                        }));
+                        });
                         parent.append(btnSwitchTo);
                     }
                     parent.append(this.list = list);
@@ -259,7 +250,7 @@ export default class InlineHelper extends AutocompleteHelper {
                 });
             });
             return { user: peer, renderPromise, guestChat: false };
-        });
+        };
         this.container.classList.add('inline-helper');
         this.addEventListener('visible', () => {
             setTimeout(() => {

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { appendEmoji as wrapAppEmoji, getEmojiFromElement } from '@components/emoticonsDropdown/tabs/emoji';
 import { ScrollableX } from '@components/scrollable';
 import AutocompleteHelper from '@components/chat/autocompleteHelper';
@@ -48,96 +39,92 @@ export default class EmojiHelper extends AutocompleteHelper {
             }, 0);
         });
     }
-    renderEmojis(emojis, middleware) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const container = this.list.cloneNode();
-            const customEmojis = new Map();
-            const inner = this.innerList = document.createElement('span');
-            container.append(inner);
-            if (!rootScope.premium) {
-                emojis = emojis.filter((emoji) => this.chatInput.emoticonsDropdown.canUseEmoji(emoji, false));
+    async renderEmojis(emojis, middleware) {
+        const container = this.list.cloneNode();
+        const customEmojis = new Map();
+        const inner = this.innerList = document.createElement('span');
+        container.append(inner);
+        if (!rootScope.premium) {
+            emojis = emojis.filter((emoji) => this.chatInput.emoticonsDropdown.canUseEmoji(emoji, false));
+        }
+        emojis.forEach((emoji) => {
+            const wrapped = wrapAppEmoji(emoji, true);
+            inner.append(wrapped);
+            if (emoji.docId) {
+                const customEmojiElement = wrapped.firstElementChild;
+                // customEmojiElement.clear(false);
+                // const customEmojiElement = CustomEmojiElement.create(document.id);
+                customEmojis.set(customEmojiElement.docId, new Set([customEmojiElement]));
             }
-            emojis.forEach((emoji) => {
-                const wrapped = wrapAppEmoji(emoji, true);
-                inner.append(wrapped);
-                if (emoji.docId) {
-                    const customEmojiElement = wrapped.firstElementChild;
-                    // customEmojiElement.clear(false);
-                    // const customEmojiElement = CustomEmojiElement.create(document.id);
-                    customEmojis.set(customEmojiElement.docId, new Set([customEmojiElement]));
+        });
+        if (customEmojis.size) {
+            const _middleware = getMiddleware();
+            middleware.create().get().onClean(() => {
+                setTimeout(() => _middleware.destroy(), 500); // * fix video flick
+            });
+            const customEmojiRenderer = CustomEmojiRendererElement.create({
+                animationGroup: 'INLINE-HELPER',
+                customEmojiSize: mediaSizes.active.esgCustomEmoji,
+                textColor: 'primary-text-color',
+                observeResizeElement: false,
+                middleware: _middleware.get()
+            });
+            container.prepend(customEmojiRenderer);
+            customEmojiRenderer.setDimensionsFromRect({
+                width: (emojis.length * 42) + 8,
+                height: 42
+            });
+            const listenerSetter = new ListenerSetter();
+            middleware.onClean(() => {
+                listenerSetter.removeAll();
+                if (this.innerList === inner) {
+                    this.innerList = undefined;
                 }
             });
-            if (customEmojis.size) {
-                const _middleware = getMiddleware();
-                middleware.create().get().onClean(() => {
-                    setTimeout(() => _middleware.destroy(), 500); // * fix video flick
-                });
-                const customEmojiRenderer = CustomEmojiRendererElement.create({
-                    animationGroup: 'INLINE-HELPER',
-                    customEmojiSize: mediaSizes.active.esgCustomEmoji,
-                    textColor: 'primary-text-color',
-                    observeResizeElement: false,
-                    middleware: _middleware.get()
-                });
-                container.prepend(customEmojiRenderer);
-                customEmojiRenderer.setDimensionsFromRect({
-                    width: (emojis.length * 42) + 8,
-                    height: 42
-                });
-                const listenerSetter = new ListenerSetter();
-                middleware.onClean(() => {
-                    listenerSetter.removeAll();
-                    if (this.innerList === inner) {
-                        this.innerList = undefined;
-                    }
-                });
-                attachStickerViewerListeners({ listenTo: this.container, listenerSetter });
-                yield customEmojiRenderer.add({
-                    addCustomEmojis: customEmojis
-                });
-            }
-            return container;
-        });
+            attachStickerViewerListeners({ listenTo: this.container, listenerSetter });
+            await customEmojiRenderer.add({
+                addCustomEmojis: customEmojis
+            });
+        }
+        return container;
     }
-    render(emojis, waitForKey, middleware) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.init) {
-                if (!emojis.length) {
-                    return;
-                }
-                this.init();
-                this.init = null;
-            }
+    async render(emojis, waitForKey, middleware) {
+        if (this.init) {
             if (!emojis.length) {
-                this.toggle(true);
                 return;
             }
-            emojis = emojis.slice(0, 80);
-            const container = yield this.renderEmojis(emojis, middleware);
-            if (!middleware()) {
-                return;
-            }
-            this.list.replaceWith(container);
-            this.list = container;
-            this.waitForKey = waitForKey ? ['ArrowUp', 'ArrowDown'] : undefined;
-            this.toggle(false);
-            this.scrollable.scrollPosition = 0;
-            /* window.requestAnimationFrame(() => {
-              this.container.style.width = (3 * 2) + (emojis.length * 44) + 'px';
-            }); */
-        });
+            this.init();
+            this.init = null;
+        }
+        if (!emojis.length) {
+            this.toggle(true);
+            return;
+        }
+        emojis = emojis.slice(0, 80);
+        const container = await this.renderEmojis(emojis, middleware);
+        if (!middleware()) {
+            return;
+        }
+        this.list.replaceWith(container);
+        this.list = container;
+        this.waitForKey = waitForKey ? ['ArrowUp', 'ArrowDown'] : undefined;
+        this.toggle(false);
+        this.scrollable.scrollPosition = 0;
+        /* window.requestAnimationFrame(() => {
+          this.container.style.width = (3 * 2) + (emojis.length * 44) + 'px';
+        }); */
     }
     checkQuery(query, firstChar) {
         const middleware = this.getMiddleware();
         this.emoticon = undefined;
         const q = query.replace(/^:/, '');
-        this.managers.appEmojiManager.prepareAndSearchEmojis({ q, addCustom: true }).then((emojis) => __awaiter(this, void 0, void 0, function* () {
+        this.managers.appEmojiManager.prepareAndSearchEmojis({ q, addCustom: true }).then(async(emojis) => {
             if (!middleware()) {
                 return;
             }
             this.render(emojis, firstChar !== ':', middleware);
             // console.log(emojis);
-        }));
+        });
     }
     // * the two helpers can both be visible. emoji helper overlays on top of the stickers helper
     // * via DOM order; we still need to hide it when the user scrolls the stickers panel so the
