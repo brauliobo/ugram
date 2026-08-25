@@ -39,12 +39,12 @@ test('contact profile routes every action through the pure controller boundary',
   await page.keyboard.press('Escape');
   await expect(dialog.getByRole('button', {name: 'More'})).toBeFocused();
 
-  for(const [label, action, value] of [
-    ['Posts', 'openSection', 'stories'],
-    ['Shared Media', 'openSection', 'media'],
-    ['3 groups in common', 'openSection', 'groups']
+  for(const [selector, action, value] of [
+    ['.user-profile-dialog-row[aria-label="Posts"]', 'openSection', 'stories'],
+    ['.user-profile-dialog-row[aria-label="Shared Media"]', 'openSection', 'media'],
+    ['.user-profile-dialog-row[aria-label^="3 groups"]', 'openSection', 'groups']
   ]) {
-    await dialog.getByRole('button', {name: label}).click();
+    await dialog.locator(selector).click();
     await expect.poll(latestAction.bind(null, page)).toMatchObject({action, value});
     dialog = await reopen(page, 'contact');
   }

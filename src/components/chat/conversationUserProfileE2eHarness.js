@@ -105,7 +105,15 @@ export function mountConversationUserProfileE2E() {
             phone_calls_available: true,
             stories_pinned_available: true
         },
-        profile_photo: {dc_id: 4}
+        profile_photo: {dc_id: 4},
+        saved_music: {
+            attributes: [{_: 'documentAttributeAudio', performer: 'Ugram', title: 'Profile theme'}]
+        },
+        stories: {
+            count: 1,
+            stories: [{id: 8, media: {}}]
+        },
+        pinned_gifts: [{id: 41, saved: {pFlags: {pinned_to_top: true}}}]
     };
 
     const state = {
@@ -177,11 +185,19 @@ export function mountConversationUserProfileE2E() {
         close: closeProfile,
         actions: {
             addContact: recordAction('addContact'),
+            birthday: recordAction('birthday'),
             block: recordAction('block'),
             call: recordAction('call'),
+            copy: recordAction('copy'),
             edit: recordAction('edit'),
+            location: recordAction('location'),
             message: recordAction('message'),
+            openAvatar: recordAction('openAvatar'),
+            openGift: recordAction('openGift'),
+            openSavedMusic: recordAction('openSavedMusic'),
             openSection: recordAction('openSection'),
+            openStories: recordAction('openStories'),
+            openStory: recordAction('openStory'),
             qr: recordAction('qr'),
             report: recordAction('report'),
             share: recordAction('share'),

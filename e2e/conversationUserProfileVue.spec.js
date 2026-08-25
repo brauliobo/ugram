@@ -56,6 +56,10 @@ test('uses the production sender avatar and profile dialog path on docked deskto
     await expect(popup).toContainText('selma_santos');
     await expect(popup).toContainText('Recife, Brazil');
     await expect(popup).toContainText('Birthday');
+    await expect(popup.locator('[data-profile-action="birthday"]')).toBeVisible();
+    await expect(popup.getByTestId('user-profile-dialog-stories')).toBeVisible();
+    await expect(popup.getByTestId('user-profile-dialog-pinned-gifts')).toBeVisible();
+    await expect(popup).toContainText('Profile theme');
     await expect(popup.getByRole('button', {name: 'QR Code'})).toBeVisible();
     await expect(popup.getByTestId('profile-primary-actions')).toContainText('Message');
     await expect(popup.getByTestId('profile-primary-actions')).toContainText('Mute');
@@ -103,6 +107,27 @@ test('activates every contact profile action through the dialog controller', asy
   await expect(popup).toContainText('Posts');
   await expect(popup).toContainText('Shared Media');
   await expect(popup).toContainText('3 groups in common');
+  await popup.locator('[data-profile-action="birthday"]').click();
+  await expect.poll(latestAction).toMatchObject({action: 'birthday'});
+  await popup.getByRole('button', {name: 'Open profile photo'}).click();
+  await expect.poll(latestAction).toMatchObject({action: 'openAvatar'});
+  await popup.getByTestId('user-profile-dialog-link').click();
+  await expect.poll(latestAction).toMatchObject({action: 'copy', value: 'https://t.me/selma_santos'});
+  await popup.getByTestId('user-profile-dialog-open-saved-music').click();
+  await expect.poll(latestAction).toMatchObject({action: 'openSavedMusic'});
+
+  await open();
+  popup = page.locator('.popup-user-profile.active');
+  await popup.getByTestId('user-profile-dialog-open-stories').click();
+  await expect.poll(latestAction).toMatchObject({action: 'openStories'});
+  await open();
+  popup = page.locator('.popup-user-profile.active');
+  await popup.getByTestId('user-profile-dialog-stories').getByRole('button').first().click();
+  await expect.poll(latestAction).toMatchObject({action: 'openStory'});
+  await open();
+  popup = page.locator('.popup-user-profile.active');
+  await popup.getByTestId('user-profile-dialog-pinned-gifts').getByRole('button').first().click();
+  await expect.poll(latestAction).toMatchObject({action: 'openGift'});
 
   await popup.getByRole('button', {name: 'QR Code'}).click();
   await expect.poll(latestAction).toMatchObject({action: 'qr'});
@@ -139,13 +164,13 @@ test('activates every contact profile action through the dialog controller', asy
   await menu.locator('.btn-menu-item').filter({hasText: 'Report'}).click();
   await expect.poll(latestAction).toMatchObject({action: 'report'});
 
-  for(const [label, value] of [
-    [/Posts/i, 'stories'],
-    [/Shared media/i, 'media'],
-    [/3 groups in common/i, 'groups']
+  for(const [selector, value] of [
+    ['.user-profile-dialog-row[aria-label="Posts"]', 'stories'],
+    ['.user-profile-dialog-row[aria-label="Shared Media"]', 'media'],
+    ['.user-profile-dialog-row[aria-label^="3 groups"]', 'groups']
   ]) {
     await open();
-    await page.locator('.popup-user-profile.active').getByLabel(label).click();
+    await page.locator(`.popup-user-profile.active ${selector}`).click();
     await expect.poll(latestAction).toMatchObject({action: 'openSection', value});
   }
 

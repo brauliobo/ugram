@@ -2,6 +2,7 @@ import {
   getUserProfileDataCenter,
   getUserProfileDialogCapabilities,
   getUserProfileDialogEntries,
+  getUserProfileDialogSnapshot,
   ProfileDialogSection
 } from '@components/profile/userProfileDialogModel';
 import {
@@ -103,6 +104,52 @@ describe('user profile dialog model', () => {
     expect(getUserProfileDataCenter({photo: {dc_id: 2}}, {profile_photo: {dc_id: 4}})).toBe(4);
     expect(getUserProfileDataCenter({photo: {dc_id: 2}}, {})).toBe(2);
     expect(getUserProfileDataCenter({}, {})).toBeUndefined();
+  });
+
+  test('normalizes profile detail sections for the Vapor surface', () => {
+    const snapshot = getUserProfileDialogSnapshot({
+      fullUser: {
+        about: 'About Selma',
+        birthday: {day: 14, month: 4, year: 1992},
+        common_chats_count: 3,
+        location: {address: 'Recife, Brazil'},
+        note: 'Remember the conference',
+        pinned_gifts: [{id: 41, saved: {pFlags: {pinned_to_top: true}}}],
+        saved_music: {
+          attributes: [{_: 'documentAttributeAudio', performer: 'Ugram', title: 'Profile theme'}]
+        },
+        stories: {count: 2, stories: [{id: 1}, {id: 2}]}
+      },
+      isContact: true,
+      mediaCount: 8,
+      muted: false,
+      myId: 7,
+      name: 'Selma Santos',
+      peerId: 42,
+      phone: '+1 555 123 4567',
+      status: 'online',
+      user: {
+        _: 'user',
+        id: 42,
+        phone: '15551234567',
+        usernames: [{username: 'selma_santos', pFlags: {active: true}}]
+      },
+      username: '@selma_santos'
+    });
+
+    expect(snapshot).toMatchObject({
+      about: 'About Selma',
+      contactNote: 'Remember the conference',
+      hasSavedMusic: true,
+      location: 'Recife, Brazil',
+      pinnedGifts: [{id: 41}],
+      postsCount: 2,
+      stories: [{id: 2}, {id: 1}],
+      username: '@selma_santos'
+    });
+    expect(snapshot.birthday).toMatchObject({isToday: false});
+    expect(snapshot.birthday.label).toEqual(expect.any(String));
+    expect(snapshot.music).toMatchObject({label: 'Ugram — Profile theme'});
   });
 });
 
