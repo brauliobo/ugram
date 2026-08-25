@@ -55,7 +55,7 @@ import { isSensitive } from '@helpers/restrictions';
 import { isTempId } from '@appManagers/utils/messages/isTempId';
 import { usePeer } from '@stores/peers';
 import { useAppSettings } from '@stores/appSettings';
-import useHistoryStorage from '@stores/historyStorages';
+import useHistoryStorage from '@helpers/solid/useHistoryStorage';
 import useAutoDownloadSettings from '@hooks/useAutoDownloadSettings';
 import usePeerTranslation from '@helpers/solid/usePeerTranslation';
 import debounce from '@helpers/schedulers/debounce';
