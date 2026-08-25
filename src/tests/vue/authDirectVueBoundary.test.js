@@ -51,4 +51,14 @@ describe('direct Vue auth boundary', () => {
     }
     expect(existsSync(new URL('../../components/monkeys/tracking.js', import.meta.url))).toBe(false);
   });
+
+  it('keeps the authenticated handoff at its owning application layer', () => {
+    const bootstrap = read('../../pages/bootstrapIm.js');
+
+    expect(bootstrap).toContain("pushToState('authState', {_: 'authStateSignedIn'})");
+    expect(bootstrap).toContain("import('@lib/appDialogsManager')");
+    expect(bootstrap).toContain('appDialogsManager.start()');
+    expect(bootstrap).toContain('services.scheduleAuthDisposal(disposeActiveAuthFlow)');
+    expect(bootstrap).not.toMatch(/__awaiter|solid-js|\bcreateApp\b|\bcreateVaporApp\b|\bmountVue\b/);
+  });
 });
