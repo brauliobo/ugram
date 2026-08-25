@@ -59,7 +59,6 @@ import rootScope from '@lib/rootScope';
 import createReactionContextMenu from '@components/chat/reactionContextMenu';
 import InputField from '@components/inputField';
 import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import getRichSelection from '@helpers/dom/getRichSelection';
 import detectLanguageForTranslation from '@helpers/detectLanguageForTranslation';
 import { showAdReport, showMessageReport } from '@components/popups/reportAd';
@@ -79,7 +78,6 @@ import { isSensitive } from '@helpers/restrictions';
 import { hasSensitiveSpoiler } from '@components/wrappers/mediaSpoiler';
 import { useIsFrozen } from '@stores/appState';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
-import { runWithHotReloadGuard } from '@lib/solidjs/runWithHotReloadGuard';
 import {ContextMenuDeleteOptionText} from '@components/chat/contextMenuDeleteOptionText';
 import getMarkupInSelection from '@helpers/dom/getMarkupInSelection';
 import isNodeFullyInsideRange from '@helpers/dom/isNodeFullyInsideRange';
@@ -327,7 +325,7 @@ export default class ChatContextMenu {
                         log,
                         noJsx: true
                     });
-                    this.selectedMessagesText = yield runWithHotReloadGuard(entry.getCopyText);
+                    this.selectedMessagesText = yield entry.getCopyText();
                     this.messageFromLog = entry.type === 'default' ? entry.message : undefined;
                 }
                 catch (_a) { }
@@ -1425,7 +1423,7 @@ export default class ChatContextMenu {
                             textWithEntities,
                             message: textWithEntities ? undefined : message,
                             detectedLanguage: messageLanguage
-                        }, SolidJSHotReloadGuardProvider);
+                        });
                     }
                 }),
                 verify: () => !!this.messageLanguage
