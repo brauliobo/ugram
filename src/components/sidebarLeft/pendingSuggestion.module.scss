@@ -1,6 +1,10 @@
 // @import "../scss/mixins";
 @use "../../scss/variables" as *;
 
+.container {
+  min-width: 0;
+}
+
 .suggestion {
   &Subtitle {
     font-size: var(--type-body-size);

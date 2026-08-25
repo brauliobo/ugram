@@ -41,8 +41,10 @@ describe('Chat Automation Vue boundary', () => {
   });
 
   it('renders connection reviews through Vue inside the shared suggestion host', () => {
-    const pending = read('../sidebarLeft/pendingSuggestion.jsx');
+    const pending = read('../sidebarLeft/PendingSuggestionHost.vue');
+    const mountOwner = read('../sidebarLeft/pendingSuggestion.js');
     expect(pending).toContain('mountChatAutomationConnectionReview');
+    expect(mountOwner).toContain('VueRegionMode.PURE_VAPOR');
     expect(pending).not.toMatch(/PeerTitleTsx|confirmBotConnection|rejectBotConnection/);
   });
 });

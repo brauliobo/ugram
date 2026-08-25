@@ -23,7 +23,7 @@ export function mountChatAutomationConnectionReview(target) {
   const mount = mountVueRegion({
     component: BotConnectionReviewSuggestion,
     target,
-    mode: VueRegionMode.VAPOR_WITH_VDOM,
+    mode: VueRegionMode.PURE_VAPOR,
     props: {
       collapsed,
       controller,
