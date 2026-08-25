@@ -1,35 +1,40 @@
 import {expect, test} from './fixtures';
 
 const DESKTOP = {
-  audioMeta: 15,
-  audioTitle: 16,
-  caption: 14,
+  audioMeta: 16,
+  audioTitle: 17,
+  caption: 15,
   composer: 17,
-  documentMeta: 15,
-  documentTitle: 16,
+  documentMeta: 16,
+  documentTitle: 17,
   forwarded: 15,
   heading: 20,
   message: 18,
-  popupBody: 17,
+  popupBody: 18,
   popupTitle: 20,
   profileName: 22,
-  rowPreview: 16,
-  rowTitle: 17,
-  secondary: 15,
-  topbar: 18
+  rowPreview: 17,
+  rowTitle: 18,
+  secondary: 16,
+  topbar: 18,
+  search: 17
 };
 
 const MOBILE = {
   ...DESKTOP,
-  audioMeta: 14,
-  caption: 13,
+  audioMeta: 15,
+  audioTitle: 16,
+  caption: 14,
+  documentMeta: 15,
+  documentTitle: 16,
+  popupBody: 17,
   composer: 16,
-  documentMeta: 14,
   forwarded: 14,
   message: 17,
-  popupBody: 16,
-  rowTitle: 16,
-  secondary: 14
+  rowPreview: 16,
+  rowTitle: 17,
+  secondary: 15,
+  search: 16
 };
 
 async function mount(page, width, height = 900) {
@@ -50,7 +55,6 @@ async function assertScale(page, expected) {
   const entries = {
     audioMeta: 'typography-audio-meta',
     audioTitle: 'typography-audio-title',
-    caption: 'typography-folder-label',
     composer: 'typography-composer',
     documentMeta: 'typography-document-meta',
     documentTitle: 'typography-document-title',
@@ -68,12 +72,13 @@ async function assertScale(page, expected) {
   for(const [role, testId] of Object.entries(entries)) {
     expect(await fontSize(page, testId), role).toBe(expected[role]);
   }
-  expect(await fontSize(page, 'typography-folder-badge')).toBe(expected.caption);
+  expect(await fontSize(page, 'typography-folder-label')).toBe(11);
+  expect(await fontSize(page, 'typography-folder-badge')).toBe(11);
   expect(await fontSize(page, 'typography-row-date')).toBe(expected.caption);
   expect(await fontSize(page, 'typography-message-time')).toBe(expected.caption);
   expect(await fontSize(page, 'typography-settings-label')).toBe(expected.rowTitle);
   expect(await fontSize(page, 'typography-settings-caption')).toBe(expected.secondary);
-  expect(await fontSize(page, 'typography-search')).toBe(16);
+  expect(await fontSize(page, 'typography-search')).toBe(expected.search);
 }
 
 for(const [width, expected] of [[390, MOBILE], [768, DESKTOP], [1440, DESKTOP], [1920, DESKTOP]]) {

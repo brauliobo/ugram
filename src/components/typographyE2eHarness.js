@@ -31,7 +31,7 @@ function makeMessage() {
   const bubble = element('article', 'bubble is-in forwarded is-group-first is-group-last', '', 'typography-message-bubble');
   const wrapper = element('div', 'bubble-content-wrapper', '');
   const content = element('div', 'bubble-content', '');
-  const sender = element('div', 'name forwarded-header', 'Forwarded from Alice 😀', 'typography-forwarded');
+  const sender = element('div', 'bubble-name-forwarded forwarded-header', 'Forwarded from Alice 😀', 'typography-forwarded');
   const reply = element('div', 'reply quote-like', '');
   const replyTitle = element('div', 'reply-title', 'Resposta', 'typography-reply-title');
   const replySubtitle = element('div', 'reply-subtitle', 'Texto citado em Português · العربية', 'typography-reply');
