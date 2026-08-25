@@ -249,7 +249,7 @@ class IDBStorage {
             return isArray ? promises : promises[0];
         }, DEBUG ? 'get: ' + entryName.join(', ') : '', storeName);
     }
-    async getObjectStore(mode_1, callback_1, log_1) {
+    async getObjectStore(mode, callback, log, storeName = this.storeName) {
         let perf;
         if (log) {
             perf = performance.now();
