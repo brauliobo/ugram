@@ -1,0 +1,126 @@
+import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
+import subscribeToRootScopeEvent from '@lib/subscribeToRootScopeEvent';
+import {getActiveQuickReactions, getQuickReactionValue} from '@components/vueTabs/quickReactionModel';
+
+function initialSnapshot() {
+  return {
+    error: undefined,
+    isLoading: true,
+    isSaving: false,
+    reactions: [],
+    selectedReaction: undefined
+  };
+}
+
+export function createQuickReactionController(options) {
+  const lifecycle = createAdapterLifecycle();
+  const listeners = new Set();
+  let committedReaction;
+  let loadGeneration = 0;
+  let queuedReaction;
+  let savePromise;
+  let snapshot = initialSnapshot();
+
+  function publish(patch) {
+    if(lifecycle.disposed)
+      return;
+    snapshot = {...snapshot, ...patch};
+    listeners.forEach((listener) => listener(snapshot));
+  }
+
+  async function load() {
+    const generation = ++loadGeneration;
+    publish({error: undefined, isLoading: true});
+    try {
+      const [quickReaction, availableReactions] = await Promise.all([
+        options.manager.getQuickReaction(),
+        options.manager.getAvailableReactions()
+      ]);
+      if(lifecycle.disposed || generation !== loadGeneration)
+        return false;
+      committedReaction = getQuickReactionValue(quickReaction);
+      publish({
+        error: undefined,
+        isLoading: false,
+        reactions: getActiveQuickReactions(availableReactions),
+        selectedReaction: committedReaction
+      });
+      return true;
+    } catch(error) {
+      if(lifecycle.disposed || generation !== loadGeneration)
+        return false;
+      publish({error, isLoading: false});
+      options.onError?.(error);
+      return false;
+    }
+  }
+
+  async function saveQueuedReaction() {
+    publish({isSaving: true});
+    while(!lifecycle.disposed && queuedReaction !== undefined) {
+      const reaction = queuedReaction;
+      queuedReaction = undefined;
+      try {
+        await options.manager.setDefaultReaction({
+          _: 'reactionEmoji',
+          emoticon: reaction
+        });
+        if(lifecycle.disposed)
+          return false;
+        committedReaction = reaction;
+      } catch(error) {
+        if(lifecycle.disposed)
+          return false;
+        if(snapshot.selectedReaction === reaction && queuedReaction === undefined)
+          publish({selectedReaction: committedReaction});
+        options.onError?.(error);
+      }
+    }
+    publish({isSaving: false});
+    return true;
+  }
+
+  function selectReaction(reaction) {
+    if(lifecycle.disposed || !snapshot.reactions.some((item) => item.reaction === reaction))
+      return Promise.resolve(false);
+    if(reaction === snapshot.selectedReaction && queuedReaction === undefined)
+      return savePromise || Promise.resolve(true);
+    queuedReaction = reaction;
+    publish({selectedReaction: reaction});
+    if(!savePromise) {
+      savePromise = saveQueuedReaction().finally(() => {
+        savePromise = undefined;
+      });
+    }
+    return savePromise;
+  }
+
+  subscribeToRootScopeEvent('quick_reaction', (reaction) => {
+    const value = getQuickReactionValue(reaction);
+    if(value === undefined)
+      return;
+    committedReaction = value;
+    if(queuedReaction === undefined)
+      publish({selectedReaction: value});
+  }, lifecycle, options.eventSource);
+
+  return {
+    dispose() {
+      if(lifecycle.disposed)
+        return;
+      loadGeneration++;
+      lifecycle.dispose();
+      listeners.clear();
+      queuedReaction = undefined;
+    },
+    getSnapshot: () => snapshot,
+    load,
+    selectReaction,
+    subscribe(listener) {
+      if(lifecycle.disposed)
+        return () => {};
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    }
+  };
+}
