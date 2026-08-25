@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import deepEqual from '@helpers/object/deepEqual';
 import makeError from '@helpers/makeError';
@@ -484,45 +475,41 @@ export class AppCommunitiesManager extends AppManager {
             }
         });
     }
-    createCommunity(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const generationFloor = this.dataGenerationFloor;
-            const updates = yield this.apiManager.invokeApi('communities.create', {
-                hidden: options.hidden || undefined,
-                title: options.title,
-                about: options.about || undefined,
-                peer: this.appPeersManager.getInputPeerById(options.peerId)
-            });
-            if (generationFloor !== this.dataGenerationFloor) {
-                throw makeError('CHANNEL_INVALID');
-            }
-            const community = (updates._ === 'updates' || updates._ === 'updatesCombined') ?
-                updates.chats.find((chat) => chat._ === 'community') :
-                undefined;
-            if (!community) {
-                this.apiUpdatesManager.processUpdateMessage(updates);
-                throw makeError('CHANNEL_INVALID');
-            }
-            const communityId = community.id.toChatId();
-            this.noteObservedJoinedCommunity(communityId);
+    async createCommunity(options) {
+        const generationFloor = this.dataGenerationFloor;
+        const updates = await this.apiManager.invokeApi('communities.create', {
+            hidden: options.hidden || undefined,
+            title: options.title,
+            about: options.about || undefined,
+            peer: this.appPeersManager.getInputPeerById(options.peerId)
+        });
+        if (generationFloor !== this.dataGenerationFloor) {
+            throw makeError('CHANNEL_INVALID');
+        }
+        const community = (updates._ === 'updates' || updates._ === 'updatesCombined') ?
+            updates.chats.find((chat) => chat._ === 'community') :
+            undefined;
+        if (!community) {
             this.apiUpdatesManager.processUpdateMessage(updates);
-            void Promise.resolve(this.appProfileManager.getChatFull(communityId, true)).catch(() => { });
-            return communityId;
-        });
+            throw makeError('CHANNEL_INVALID');
+        }
+        const communityId = community.id.toChatId();
+        this.noteObservedJoinedCommunity(communityId);
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        void Promise.resolve(this.appProfileManager.getChatFull(communityId, true)).catch(() => { });
+        return communityId;
     }
-    reloadCommunity(communityId_1) {
-        return __awaiter(this, arguments, void 0, function* (communityId, overwrite = true) {
-            var _a;
-            if (!this.rootScope.myId) {
-                return;
-            }
-            communityId = communityId.toChatId();
-            yield this.getJoinedCommunities(overwrite);
-            if (!((_a = this.joinedCommunityIds) === null || _a === void 0 ? void 0 : _a.includes(communityId))) {
-                return;
-            }
-            yield this.appProfileManager.getChatFull(communityId, overwrite);
-        });
+    async reloadCommunity(communityId, overwrite = true) {
+        var _a;
+        if (!this.rootScope.myId) {
+            return;
+        }
+        communityId = communityId.toChatId();
+        await this.getJoinedCommunities(overwrite);
+        if (!((_a = this.joinedCommunityIds) === null || _a === void 0 ? void 0 : _a.includes(communityId))) {
+            return;
+        }
+        await this.appProfileManager.getChatFull(communityId, overwrite);
     }
     getCachedFullCommunity(communityId) {
         const fullChat = this.appProfileManager.getCachedFullChat(communityId.toChatId());
@@ -1194,22 +1181,20 @@ export class AppCommunitiesManager extends AppManager {
             mute_until: muteUntil
         });
     }
-    markCommunityRead(communityId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const currentState = this.assertCommunityDataCurrent(communityId);
-            const peerIds = ((_a = this.getCommunityDialog(currentState.communityId)) === null || _a === void 0 ? void 0 : _a.joinedDialogs.map(({ peerId }) => peerId)) || [];
-            for (const peerId of peerIds) {
-                if (!this.isCommunityDataCurrent(currentState.communityId, currentState.generation)) {
-                    return;
-                }
-                yield this.appMessagesManager.markDialogUnread({ peerId, read: true });
-            }
+    async markCommunityRead(communityId) {
+        var _a;
+        const currentState = this.assertCommunityDataCurrent(communityId);
+        const peerIds = ((_a = this.getCommunityDialog(currentState.communityId)) === null || _a === void 0 ? void 0 : _a.joinedDialogs.map(({ peerId }) => peerId)) || [];
+        for (const peerId of peerIds) {
             if (!this.isCommunityDataCurrent(currentState.communityId, currentState.generation)) {
                 return;
             }
-            this.recomputeCommunityDialog(currentState.communityId);
-        });
+            await this.appMessagesManager.markDialogUnread({ peerId, read: true });
+        }
+        if (!this.isCommunityDataCurrent(currentState.communityId, currentState.generation)) {
+            return;
+        }
+        this.recomputeCommunityDialog(currentState.communityId);
     }
     toggleCommunityPin(communityId, pinned) {
         var _a;
@@ -1221,44 +1206,42 @@ export class AppCommunitiesManager extends AppManager {
             return this.toggleCommunityPinNow(communityId, !!pinned);
         });
     }
-    toggleCommunityPinNow(communityId, pinned) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const dialog = this.getCommunityDialog(communityId);
-            const community = this.appChatsManager.getChat(communityId);
-            if (!dialog ||
-                !this.isCommunityMembershipCurrent(communityId) ||
-                (community === null || community === void 0 ? void 0 : community._) !== 'community' ||
-                community.pFlags.left) {
-                throw makeError('CHANNEL_INVALID');
-            }
-            if (!!dialog.pFlags.pinned === pinned) {
-                return;
-            }
-            if (pinned && !community.pFlags.collapsed_in_dialogs) {
-                return;
-            }
-            const generation = this.getCommunityDataGeneration(communityId);
-            const peerId = communityId.toPeerId(true);
-            yield this.appMessagesManager.setDialogPin({
-                peerId,
-                pinned,
-                folderId: FOLDER_ID_ALL,
-                applyUpdate: false
-            });
-            if (!this.isCommunityDataCurrent(communityId, generation)) {
-                return;
-            }
-            const currentCommunity = this.appChatsManager.getChat(communityId);
-            if (pinned &&
-                ((currentCommunity === null || currentCommunity === void 0 ? void 0 : currentCommunity._) !== 'community' ||
-                    !currentCommunity.pFlags.collapsed_in_dialogs)) {
-                return;
-            }
-            this.appMessagesManager.applyDialogPinUpdate({
-                peerId,
-                pinned,
-                folderId: FOLDER_ID_ALL
-            });
+    async toggleCommunityPinNow(communityId, pinned) {
+        const dialog = this.getCommunityDialog(communityId);
+        const community = this.appChatsManager.getChat(communityId);
+        if (!dialog ||
+            !this.isCommunityMembershipCurrent(communityId) ||
+            (community === null || community === void 0 ? void 0 : community._) !== 'community' ||
+            community.pFlags.left) {
+            throw makeError('CHANNEL_INVALID');
+        }
+        if (!!dialog.pFlags.pinned === pinned) {
+            return;
+        }
+        if (pinned && !community.pFlags.collapsed_in_dialogs) {
+            return;
+        }
+        const generation = this.getCommunityDataGeneration(communityId);
+        const peerId = communityId.toPeerId(true);
+        await this.appMessagesManager.setDialogPin({
+            peerId,
+            pinned,
+            folderId: FOLDER_ID_ALL,
+            applyUpdate: false
+        });
+        if (!this.isCommunityDataCurrent(communityId, generation)) {
+            return;
+        }
+        const currentCommunity = this.appChatsManager.getChat(communityId);
+        if (pinned &&
+            ((currentCommunity === null || currentCommunity === void 0 ? void 0 : currentCommunity._) !== 'community' ||
+                !currentCommunity.pFlags.collapsed_in_dialogs)) {
+            return;
+        }
+        this.appMessagesManager.applyDialogPinUpdate({
+            peerId,
+            pinned,
+            folderId: FOLDER_ID_ALL
         });
     }
     toggleCollapsedInDialogs(communityId, collapsed) {
@@ -1350,64 +1333,62 @@ export class AppCommunitiesManager extends AppManager {
             return this.togglePeerLinkNow(options, generation);
         }, canRun);
     }
-    togglePeerLinkNow(options, generation) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { communityId, peerId, action } = options;
-            const generationFloor = this.dataGenerationFloor;
-            try {
-                yield this.apiManager.invokeApi('communities.togglePeerLink', {
-                    visible: action === 'visible' || undefined,
-                    hidden: action === 'hidden' || undefined,
-                    deleted: action === 'deleted' || undefined,
-                    community: this.appChatsManager.getChannelInput(communityId),
-                    peer: this.appPeersManager.getInputPeerById(peerId)
-                });
+    async togglePeerLinkNow(options, generation) {
+        const { communityId, peerId, action } = options;
+        const generationFloor = this.dataGenerationFloor;
+        try {
+            await this.apiManager.invokeApi('communities.togglePeerLink', {
+                visible: action === 'visible' || undefined,
+                hidden: action === 'hidden' || undefined,
+                deleted: action === 'deleted' || undefined,
+                community: this.appChatsManager.getChannelInput(communityId),
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            });
+        }
+        catch (error) {
+            if (action === 'deleted' ||
+                error.type !== 'COMMUNITY_REQUEST_CREATED') {
+                throw error;
             }
-            catch (error) {
-                if (action === 'deleted' ||
-                    error.type !== 'COMMUNITY_REQUEST_CREATED') {
-                    throw error;
+            if (this.isCommunityDataCurrent(communityId, generation)) {
+                this.refreshFullAfterMutation(communityId, generation);
+            }
+            return { status: 'requested' };
+        }
+        const isCurrent = this.isCommunityDataCurrent(communityId, generation);
+        if (action === 'deleted') {
+            const canApplyDetachedDelete = generationFloor === this.dataGenerationFloor &&
+                String(this.getPeerLinkedCommunityId(peerId)) === String(communityId) &&
+                (this.isCommunityDataGenerationCurrent(communityId, generation) ||
+                    this.evictedCommunityIds.has(communityId));
+            if (canApplyDetachedDelete) {
+                const reconciledFull = this.reconcileCachedPeerLink(communityId, peerId, action);
+                if (!reconciledFull) {
+                    this.setPeerLinkedCommunityId(peerId);
                 }
-                if (this.isCommunityDataCurrent(communityId, generation)) {
-                    this.refreshFullAfterMutation(communityId, generation);
-                }
-                return { status: 'requested' };
             }
-            const isCurrent = this.isCommunityDataCurrent(communityId, generation);
-            if (action === 'deleted') {
-                const canApplyDetachedDelete = generationFloor === this.dataGenerationFloor &&
-                    String(this.getPeerLinkedCommunityId(peerId)) === String(communityId) &&
-                    (this.isCommunityDataGenerationCurrent(communityId, generation) ||
-                        this.evictedCommunityIds.has(communityId));
-                if (canApplyDetachedDelete) {
-                    const reconciledFull = this.reconcileCachedPeerLink(communityId, peerId, action);
-                    if (!reconciledFull) {
-                        this.setPeerLinkedCommunityId(peerId);
-                    }
-                }
-                if (isCurrent) {
-                    this.refreshFullAfterMutation(communityId, generation);
-                }
-                return { status: 'unlinked' };
+            if (isCurrent) {
+                this.refreshFullAfterMutation(communityId, generation);
             }
-            if (!isCurrent) {
-                return { status: 'linked' };
-            }
-            const oldCommunityId = this.getPeerLinkedCommunityId(peerId);
-            if (oldCommunityId &&
-                String(oldCommunityId) !== String(communityId)) {
-                if (!this.reconcileCachedPeerLink(oldCommunityId, peerId, 'deleted')) {
-                    this.recomputeCommunityDialog(oldCommunityId);
-                }
-                this.refreshFullAfterMutation(oldCommunityId, this.getCommunityDataGeneration(oldCommunityId));
-            }
-            const reconciledFull = this.reconcileCachedPeerLink(communityId, peerId, action);
-            if (!reconciledFull) {
-                this.setPeerLinkedCommunityId(peerId, communityId);
-            }
-            this.refreshFullAfterMutation(communityId, generation);
+            return { status: 'unlinked' };
+        }
+        if (!isCurrent) {
             return { status: 'linked' };
-        });
+        }
+        const oldCommunityId = this.getPeerLinkedCommunityId(peerId);
+        if (oldCommunityId &&
+            String(oldCommunityId) !== String(communityId)) {
+            if (!this.reconcileCachedPeerLink(oldCommunityId, peerId, 'deleted')) {
+                this.recomputeCommunityDialog(oldCommunityId);
+            }
+            this.refreshFullAfterMutation(oldCommunityId, this.getCommunityDataGeneration(oldCommunityId));
+        }
+        const reconciledFull = this.reconcileCachedPeerLink(communityId, peerId, action);
+        if (!reconciledFull) {
+            this.setPeerLinkedCommunityId(peerId, communityId);
+        }
+        this.refreshFullAfterMutation(communityId, generation);
+        return { status: 'linked' };
     }
     makeStalePeerLinkRequestsState(totalCount, requests) {
         return totalCount ? {
@@ -1470,57 +1451,55 @@ export class AppCommunitiesManager extends AppManager {
             return this.getPeerLinkRequestsNow(options, generation);
         });
     }
-    getPeerLinkRequestsNow(options, communityGeneration) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const { communityId, offset = '', limit = 100 } = options;
-            const oldState = this.peerLinkRequests.get(communityId);
-            const generation = offset ?
-                (this.peerLinkRequestsGeneration.get(communityId) || 0) :
-                this.invalidatePeerLinkRequestsFetch(communityId);
-            const expectedOffset = oldState === null || oldState === void 0 ? void 0 : oldState.nextOffset;
-            const result = yield this.apiManager.invokeApi('communities.getPeerLinkRequests', {
-                community: this.appChatsManager.getChannelInput(communityId),
-                offset,
-                limit
-            });
-            const isCommunityCurrent = this.isCommunityDataCurrent(communityId, communityGeneration);
-            const isRequestGenerationCurrent = this.peerLinkRequestsGeneration.get(communityId) === generation;
-            const isPageCurrent = !offset || (!!oldState &&
-                expectedOffset === offset &&
-                this.peerLinkRequests.get(communityId) === oldState);
-            if (!isCommunityCurrent ||
-                !isRequestGenerationCurrent ||
-                !isPageCurrent) {
-                if (!offset &&
-                    isCommunityCurrent &&
-                    !isRequestGenerationCurrent &&
-                    (((_a = this.getCachedFullCommunity(communityId)) === null || _a === void 0 ? void 0 : _a.peer_link_requests_pending) || 0) > 0) {
-                    return this.getPeerLinkRequestsNow(options, communityGeneration);
-                }
-                return result;
-            }
-            this.appPeersManager.saveApiPeers(result);
-            const requests = offset && oldState ?
-                oldState.requests.slice() :
-                [];
-            const known = new Set(requests.map((request) => this.appPeersManager.getPeerId(request.peer)));
-            for (const request of result.requests) {
-                const peerId = this.appPeersManager.getPeerId(request.peer);
-                if (!known.has(peerId)) {
-                    known.add(peerId);
-                    requests.push(request);
-                }
-            }
-            this.peerLinkRequests.set(communityId, {
-                loaded: true,
-                totalCount: result.total_count,
-                requests,
-                nextOffset: result.next_offset
-            });
-            this.setPendingRequestsCount(communityId, result.total_count);
-            return result;
+    async getPeerLinkRequestsNow(options, communityGeneration) {
+        var _a;
+        const { communityId, offset = '', limit = 100 } = options;
+        const oldState = this.peerLinkRequests.get(communityId);
+        const generation = offset ?
+            (this.peerLinkRequestsGeneration.get(communityId) || 0) :
+            this.invalidatePeerLinkRequestsFetch(communityId);
+        const expectedOffset = oldState === null || oldState === void 0 ? void 0 : oldState.nextOffset;
+        const result = await this.apiManager.invokeApi('communities.getPeerLinkRequests', {
+            community: this.appChatsManager.getChannelInput(communityId),
+            offset,
+            limit
         });
+        const isCommunityCurrent = this.isCommunityDataCurrent(communityId, communityGeneration);
+        const isRequestGenerationCurrent = this.peerLinkRequestsGeneration.get(communityId) === generation;
+        const isPageCurrent = !offset || (!!oldState &&
+            expectedOffset === offset &&
+            this.peerLinkRequests.get(communityId) === oldState);
+        if (!isCommunityCurrent ||
+            !isRequestGenerationCurrent ||
+            !isPageCurrent) {
+            if (!offset &&
+                isCommunityCurrent &&
+                !isRequestGenerationCurrent &&
+                (((_a = this.getCachedFullCommunity(communityId)) === null || _a === void 0 ? void 0 : _a.peer_link_requests_pending) || 0) > 0) {
+                return this.getPeerLinkRequestsNow(options, communityGeneration);
+            }
+            return result;
+        }
+        this.appPeersManager.saveApiPeers(result);
+        const requests = offset && oldState ?
+            oldState.requests.slice() :
+            [];
+        const known = new Set(requests.map((request) => this.appPeersManager.getPeerId(request.peer)));
+        for (const request of result.requests) {
+            const peerId = this.appPeersManager.getPeerId(request.peer);
+            if (!known.has(peerId)) {
+                known.add(peerId);
+                requests.push(request);
+            }
+        }
+        this.peerLinkRequests.set(communityId, {
+            loaded: true,
+            totalCount: result.total_count,
+            requests,
+            nextOffset: result.next_offset
+        });
+        this.setPendingRequestsCount(communityId, result.total_count);
+        return result;
     }
     removePeerLinkRequest(communityId, peerId) {
         const state = this.peerLinkRequests.get(communityId);
@@ -1606,73 +1585,69 @@ export class AppCommunitiesManager extends AppManager {
             return linkedPeerIds.has(this.appPeersManager.getPeerId(request.peer));
         });
     }
-    applyPeerLinkRequestApproval(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { communityId, reject, generation, getRequests, getSuccessPeerIds, updatePendingState, invoke } = options;
-            this.invalidatePeerLinkRequestsFetch(communityId);
-            const oldState = this.peerLinkRequests.get(communityId);
-            const snapshot = oldState ? Object.assign(Object.assign({}, oldState), { requests: oldState.requests.slice() }) : undefined;
-            const approvedRequests = !reject && snapshot ? getRequests(snapshot) : [];
-            const successPeerIds = reject ? [] : getSuccessPeerIds(snapshot);
-            updatePendingState(oldState);
-            const linkedPeersSnapshot = snapshot ?
-                this.addApprovedPeerLinkRequests(communityId, approvedRequests) :
-                undefined;
-            try {
-                yield invoke();
-            }
-            catch (error) {
-                const currentState = this.peerLinkRequests.get(communityId);
-                if (this.isCommunityDataCurrent(communityId, generation) &&
-                    snapshot &&
-                    (currentState === oldState ||
-                        currentState === undefined ||
-                        (!currentState.loaded &&
-                            currentState.totalCount === snapshot.totalCount))) {
-                    if (linkedPeersSnapshot) {
-                        this.rollbackApprovedPeerLinkRequests(communityId, linkedPeersSnapshot, snapshot.totalCount);
-                    }
-                    if (this.canRestorePeerLinkRequestSnapshot(communityId, snapshot)) {
-                        this.peerLinkRequests.set(communityId, snapshot);
-                        this.mirrorCommunityPeerLinkRequests(communityId);
-                    }
+    async applyPeerLinkRequestApproval(options) {
+        const { communityId, reject, generation, getRequests, getSuccessPeerIds, updatePendingState, invoke } = options;
+        this.invalidatePeerLinkRequestsFetch(communityId);
+        const oldState = this.peerLinkRequests.get(communityId);
+        const snapshot = oldState ? Object.assign(Object.assign({}, oldState), { requests: oldState.requests.slice() }) : undefined;
+        const approvedRequests = !reject && snapshot ? getRequests(snapshot) : [];
+        const successPeerIds = reject ? [] : getSuccessPeerIds(snapshot);
+        updatePendingState(oldState);
+        const linkedPeersSnapshot = snapshot ?
+            this.addApprovedPeerLinkRequests(communityId, approvedRequests) :
+            undefined;
+        try {
+            await invoke();
+        }
+        catch (error) {
+            const currentState = this.peerLinkRequests.get(communityId);
+            if (this.isCommunityDataCurrent(communityId, generation) &&
+                snapshot &&
+                (currentState === oldState ||
+                    currentState === undefined ||
+                    (!currentState.loaded &&
+                        currentState.totalCount === snapshot.totalCount))) {
+                if (linkedPeersSnapshot) {
+                    this.rollbackApprovedPeerLinkRequests(communityId, linkedPeersSnapshot, snapshot.totalCount);
                 }
-                throw error;
+                if (this.canRestorePeerLinkRequestSnapshot(communityId, snapshot)) {
+                    this.peerLinkRequests.set(communityId, snapshot);
+                    this.mirrorCommunityPeerLinkRequests(communityId);
+                }
             }
-            if (!this.isCommunityDataCurrent(communityId, generation)) {
-                return;
-            }
-            for (const peerId of successPeerIds) {
-                this.setPeerLinkedCommunityId(peerId, communityId);
-            }
-            this.refreshFullAfterMutation(communityId, generation);
-        });
+            throw error;
+        }
+        if (!this.isCommunityDataCurrent(communityId, generation)) {
+            return;
+        }
+        for (const peerId of successPeerIds) {
+            this.setPeerLinkedCommunityId(peerId, communityId);
+        }
+        this.refreshFullAfterMutation(communityId, generation);
     }
     togglePeerLinkRequestApproval(options) {
         return this.enqueueCommunityMutation(options.communityId, (generation) => {
             return this.togglePeerLinkRequestApprovalNow(options, generation);
         });
     }
-    togglePeerLinkRequestApprovalNow(options, generation) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { communityId, peerId, reject = false } = options;
-            return this.applyPeerLinkRequestApproval({
-                communityId,
-                reject,
-                generation,
-                getRequests: (snapshot) => snapshot.requests.filter((request) => {
-                    return this.appPeersManager.getPeerId(request.peer) === peerId;
-                }),
-                getSuccessPeerIds: () => [peerId],
-                updatePendingState: () => {
-                    this.removePeerLinkRequest(communityId, peerId);
-                },
-                invoke: () => this.apiManager.invokeApi('communities.togglePeerLinkRequestApproval', {
-                    reject: reject || undefined,
-                    community: this.appChatsManager.getChannelInput(communityId),
-                    peer: this.appPeersManager.getInputPeerById(peerId)
-                })
-            });
+    async togglePeerLinkRequestApprovalNow(options, generation) {
+        const { communityId, peerId, reject = false } = options;
+        return this.applyPeerLinkRequestApproval({
+            communityId,
+            reject,
+            generation,
+            getRequests: (snapshot) => snapshot.requests.filter((request) => {
+                return this.appPeersManager.getPeerId(request.peer) === peerId;
+            }),
+            getSuccessPeerIds: () => [peerId],
+            updatePendingState: () => {
+                this.removePeerLinkRequest(communityId, peerId);
+            },
+            invoke: () => this.apiManager.invokeApi('communities.togglePeerLinkRequestApproval', {
+                reject: reject || undefined,
+                community: this.appChatsManager.getChannelInput(communityId),
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            })
         });
     }
     toggleAllPeerLinkRequestApproval(communityId, reject = false) {
@@ -1680,32 +1655,30 @@ export class AppCommunitiesManager extends AppManager {
             return this.toggleAllPeerLinkRequestApprovalNow(communityId, reject, generation);
         });
     }
-    toggleAllPeerLinkRequestApprovalNow(communityId, reject, generation) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return this.applyPeerLinkRequestApproval({
-                communityId,
-                reject,
-                generation,
-                getRequests: (snapshot) => snapshot.requests,
-                getSuccessPeerIds: (snapshot) => {
-                    return ((snapshot === null || snapshot === void 0 ? void 0 : snapshot.requests) || []).map((request) => {
-                        return this.appPeersManager.getPeerId(request.peer);
-                    });
-                },
-                updatePendingState: (state) => {
-                    if (!state) {
-                        return;
-                    }
-                    state.requests = [];
-                    state.totalCount = 0;
-                    state.nextOffset = undefined;
-                    this.setPendingRequestsCount(communityId, 0);
-                },
-                invoke: () => this.apiManager.invokeApi('communities.toggleAllPeerLinkRequestApproval', {
-                    reject: reject || undefined,
-                    community: this.appChatsManager.getChannelInput(communityId)
-                })
-            });
+    async toggleAllPeerLinkRequestApprovalNow(communityId, reject, generation) {
+        return this.applyPeerLinkRequestApproval({
+            communityId,
+            reject,
+            generation,
+            getRequests: (snapshot) => snapshot.requests,
+            getSuccessPeerIds: (snapshot) => {
+                return ((snapshot === null || snapshot === void 0 ? void 0 : snapshot.requests) || []).map((request) => {
+                    return this.appPeersManager.getPeerId(request.peer);
+                });
+            },
+            updatePendingState: (state) => {
+                if (!state) {
+                    return;
+                }
+                state.requests = [];
+                state.totalCount = 0;
+                state.nextOffset = undefined;
+                this.setPendingRequestsCount(communityId, 0);
+            },
+            invoke: () => this.apiManager.invokeApi('communities.toggleAllPeerLinkRequestApproval', {
+                reject: reject || undefined,
+                community: this.appChatsManager.getChannelInput(communityId)
+            })
         });
     }
     toggleParticipantBanned(options) {
@@ -1713,130 +1686,111 @@ export class AppCommunitiesManager extends AppManager {
             return this.toggleParticipantBannedNow(options, generation);
         });
     }
-    toggleParticipantBannedNow(options, generation) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const communityId = options.communityId.toChatId();
-            const fullCommunitySnapshot = this.getCachedFullCommunity(communityId);
-            const kickedCountSnapshot = fullCommunitySnapshot === null || fullCommunitySnapshot === void 0 ? void 0 : fullCommunitySnapshot.kicked_count;
-            const kickedCountBaseline = kickedCountSnapshot !== null && kickedCountSnapshot !== void 0 ? kickedCountSnapshot : 0;
-            const nextKickedCount = Math.max(0, kickedCountBaseline + (options.unban ? -1 : 1));
-            const setKickedCount = (expected, value) => {
-                const fullCommunity = this.getCachedFullCommunity(communityId);
-                if (!fullCommunity ||
-                    fullCommunity !== fullCommunitySnapshot ||
-                    fullCommunity.kicked_count !== expected) {
-                    return false;
-                }
-                if (value === undefined) {
-                    delete fullCommunity.kicked_count;
-                }
-                else {
-                    fullCommunity.kicked_count = value;
-                }
-                this.touchCachedFullCommunity(communityId);
-                return true;
-            };
-            const optimisticallyChanged = kickedCountSnapshot !== nextKickedCount &&
-                setKickedCount(kickedCountSnapshot, nextKickedCount);
-            const kickedCountMutation = {
-                baseline: kickedCountBaseline,
-                expected: nextKickedCount
-            };
-            if (optimisticallyChanged) {
-                this.kickedCountMutations.set(communityId, kickedCountMutation);
+    async toggleParticipantBannedNow(options, generation) {
+        const communityId = options.communityId.toChatId();
+        const fullCommunitySnapshot = this.getCachedFullCommunity(communityId);
+        const kickedCountSnapshot = fullCommunitySnapshot === null || fullCommunitySnapshot === void 0 ? void 0 : fullCommunitySnapshot.kicked_count;
+        const kickedCountBaseline = kickedCountSnapshot !== null && kickedCountSnapshot !== void 0 ? kickedCountSnapshot : 0;
+        const nextKickedCount = Math.max(0, kickedCountBaseline + (options.unban ? -1 : 1));
+        const setKickedCount = (expected, value) => {
+            const fullCommunity = this.getCachedFullCommunity(communityId);
+            if (!fullCommunity ||
+                fullCommunity !== fullCommunitySnapshot ||
+                fullCommunity.kicked_count !== expected) {
+                return false;
             }
-            try {
-                yield this.apiManager.invokeApi('communities.toggleParticipantBanned', {
-                    unban: options.unban || undefined,
-                    community: this.appChatsManager.getChannelInput(communityId),
-                    participant: this.appPeersManager.getInputPeerById(options.participantId)
-                });
+            if (value === undefined) {
+                delete fullCommunity.kicked_count;
             }
-            catch (error) {
-                if (this.kickedCountMutations.get(communityId) === kickedCountMutation) {
-                    this.kickedCountMutations.delete(communityId);
-                }
-                if (optimisticallyChanged) {
-                    setKickedCount(nextKickedCount, kickedCountSnapshot);
-                }
-                throw error;
+            else {
+                fullCommunity.kicked_count = value;
             }
-            if (!this.isCommunityDataCurrent(communityId, generation)) {
-                return;
-            }
+            this.touchCachedFullCommunity(communityId);
+            return true;
+        };
+        const optimisticallyChanged = kickedCountSnapshot !== nextKickedCount &&
             setKickedCount(kickedCountSnapshot, nextKickedCount);
-            this.refreshFullAfterMutation(communityId, generation);
-        });
-    }
-    getParticipantJoinedChats(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const result = yield this.apiManager.invokeApi('communities.getParticipantJoinedChats', {
-                community: this.appChatsManager.getChannelInput(options.communityId),
+        const kickedCountMutation = {
+            baseline: kickedCountBaseline,
+            expected: nextKickedCount
+        };
+        if (optimisticallyChanged) {
+            this.kickedCountMutations.set(communityId, kickedCountMutation);
+        }
+        try {
+            await this.apiManager.invokeApi('communities.toggleParticipantBanned', {
+                unban: options.unban || undefined,
+                community: this.appChatsManager.getChannelInput(communityId),
                 participant: this.appPeersManager.getInputPeerById(options.participantId)
             });
-            this.appPeersManager.saveApiPeers(result);
-            return result;
-        });
-    }
-    getParticipantCandidates(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const query = ((_a = options.query) === null || _a === void 0 ? void 0 : _a.trim()) || '';
-            const offset = options.offset || { contacts: 0, recent: 0 };
-            const limit = options.limit || 50;
-            const kind = options.kind || 'admin';
-            const filterCandidates = (peerIds) => {
-                const seen = new Set();
-                return peerIds.filter((peerId) => {
-                    const user = (peerId === null || peerId === void 0 ? void 0 : peerId.isUser()) ?
-                        this.appUsersManager.getUser(peerId.toUserId()) :
-                        undefined;
-                    if (!(peerId === null || peerId === void 0 ? void 0 : peerId.isUser()) ||
-                        peerId === this.rootScope.myId ||
-                        seen.has(peerId) ||
-                        !user ||
-                        user._ !== 'user' ||
-                        user.pFlags.deleted ||
-                        (kind === 'admin' && !isCommunityAdminCandidate(user))) {
-                        return false;
-                    }
-                    seen.add(peerId);
-                    return true;
-                });
-            };
-            if (query) {
-                const [localContactsResult, remoteContactsResult] = yield Promise.allSettled([
-                    this.appUsersManager.getContacts(query),
-                    this.appUsersManager.searchContacts(query, offset.contacts + limit)
-                ]);
-                if (localContactsResult.status === 'rejected' &&
-                    remoteContactsResult.status === 'rejected') {
-                    throw localContactsResult.reason;
-                }
-                const contactPeerIds = [
-                    ...(localContactsResult.status === 'fulfilled' ?
-                        localContactsResult.value.map((userId) => userId.toPeerId(false)) :
-                        []),
-                    ...(remoteContactsResult.status === 'fulfilled' ?
-                        remoteContactsResult.value.my_results.concat(remoteContactsResult.value.results) :
-                        [])
-                ].filter((peerId) => peerId.isUser());
-                const participantIds = filterCandidates(contactPeerIds)
-                    .slice(offset.contacts, offset.contacts + limit);
-                const nextContactsOffset = offset.contacts + participantIds.length;
-                return {
-                    participantIds,
-                    nextOffset: {
-                        contacts: nextContactsOffset,
-                        recent: 0
-                    },
-                    isEnd: participantIds.length < limit
-                };
+        }
+        catch (error) {
+            if (this.kickedCountMutations.get(communityId) === kickedCountMutation) {
+                this.kickedCountMutations.delete(communityId);
             }
-            // Communities do not have a regular member list. Official clients offer
-            // contacts as administrator candidates instead.
-            const candidates = filterCandidates((yield this.appUsersManager.getContacts()).map((userId) => userId.toPeerId(false)));
-            const participantIds = candidates.slice(offset.contacts, offset.contacts + limit);
+            if (optimisticallyChanged) {
+                setKickedCount(nextKickedCount, kickedCountSnapshot);
+            }
+            throw error;
+        }
+        if (!this.isCommunityDataCurrent(communityId, generation)) {
+            return;
+        }
+        setKickedCount(kickedCountSnapshot, nextKickedCount);
+        this.refreshFullAfterMutation(communityId, generation);
+    }
+    async getParticipantJoinedChats(options) {
+        const result = await this.apiManager.invokeApi('communities.getParticipantJoinedChats', {
+            community: this.appChatsManager.getChannelInput(options.communityId),
+            participant: this.appPeersManager.getInputPeerById(options.participantId)
+        });
+        this.appPeersManager.saveApiPeers(result);
+        return result;
+    }
+    async getParticipantCandidates(options) {
+        var _a;
+        const query = ((_a = options.query) === null || _a === void 0 ? void 0 : _a.trim()) || '';
+        const offset = options.offset || { contacts: 0, recent: 0 };
+        const limit = options.limit || 50;
+        const kind = options.kind || 'admin';
+        const filterCandidates = (peerIds) => {
+            const seen = new Set();
+            return peerIds.filter((peerId) => {
+                const user = (peerId === null || peerId === void 0 ? void 0 : peerId.isUser()) ?
+                    this.appUsersManager.getUser(peerId.toUserId()) :
+                    undefined;
+                if (!(peerId === null || peerId === void 0 ? void 0 : peerId.isUser()) ||
+                    peerId === this.rootScope.myId ||
+                    seen.has(peerId) ||
+                    !user ||
+                    user._ !== 'user' ||
+                    user.pFlags.deleted ||
+                    (kind === 'admin' && !isCommunityAdminCandidate(user))) {
+                    return false;
+                }
+                seen.add(peerId);
+                return true;
+            });
+        };
+        if (query) {
+            const [localContactsResult, remoteContactsResult] = await Promise.allSettled([
+                this.appUsersManager.getContacts(query),
+                this.appUsersManager.searchContacts(query, offset.contacts + limit)
+            ]);
+            if (localContactsResult.status === 'rejected' &&
+                remoteContactsResult.status === 'rejected') {
+                throw localContactsResult.reason;
+            }
+            const contactPeerIds = [
+                ...(localContactsResult.status === 'fulfilled' ?
+                    localContactsResult.value.map((userId) => userId.toPeerId(false)) :
+                    []),
+                ...(remoteContactsResult.status === 'fulfilled' ?
+                    remoteContactsResult.value.my_results.concat(remoteContactsResult.value.results) :
+                    [])
+            ].filter((peerId) => peerId.isUser());
+            const participantIds = filterCandidates(contactPeerIds)
+                .slice(offset.contacts, offset.contacts + limit);
             const nextContactsOffset = offset.contacts + participantIds.length;
             return {
                 participantIds,
@@ -1844,54 +1798,61 @@ export class AppCommunitiesManager extends AppManager {
                     contacts: nextContactsOffset,
                     recent: 0
                 },
-                isEnd: nextContactsOffset >= candidates.length
+                isEnd: participantIds.length < limit
             };
-        });
+        }
+        // Communities do not have a regular member list. Official clients offer
+        // contacts as administrator candidates instead.
+        const candidates = filterCandidates((await this.appUsersManager.getContacts()).map((userId) => userId.toPeerId(false)));
+        const participantIds = candidates.slice(offset.contacts, offset.contacts + limit);
+        const nextContactsOffset = offset.contacts + participantIds.length;
+        return {
+            participantIds,
+            nextOffset: {
+                contacts: nextContactsOffset,
+                recent: 0
+            },
+            isEnd: nextContactsOffset >= candidates.length
+        };
     }
-    getChatsToAdd() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const chats = yield this.appChatsManager.getAdminedPublicChannels({
-                for_community_peer: true
-            });
-            const isLocalCandidate = (chat) => {
-                return chat._ === 'channel' &&
-                    !!chat.pFlags.creator &&
-                    !!chat.pFlags.megagroup &&
-                    !chat.pFlags.monoforum &&
-                    !chat.linked_community_id;
-            };
-            const candidates = new Map();
-            for (const chat of Object.values(this.appChatsManager.getChats())) {
-                if (isLocalCandidate(chat)) {
-                    candidates.set(chat.id.toChatId(), chat);
-                }
+    async getChatsToAdd() {
+        const chats = await this.appChatsManager.getAdminedPublicChannels({
+            for_community_peer: true
+        });
+        const isLocalCandidate = (chat) => {
+            return chat._ === 'channel' &&
+                !!chat.pFlags.creator &&
+                !!chat.pFlags.megagroup &&
+                !chat.pFlags.monoforum &&
+                !chat.linked_community_id;
+        };
+        const candidates = new Map();
+        for (const chat of Object.values(this.appChatsManager.getChats())) {
+            if (isLocalCandidate(chat)) {
+                candidates.set(chat.id.toChatId(), chat);
             }
-            for (const chat of chats) {
-                if (chat._ === 'channel') {
-                    candidates.set(chat.id.toChatId(), chat);
-                }
+        }
+        for (const chat of chats) {
+            if (chat._ === 'channel') {
+                candidates.set(chat.id.toChatId(), chat);
             }
-            return [...candidates.values()];
+        }
+        return [...candidates.values()];
+    }
+    async getBotsToAdd() {
+        const users = await this.appBotsManager.getAdminedBots();
+        return users.filter((user) => {
+            return user._ === 'user' &&
+                !!user.pFlags.bot &&
+                !user.linked_community_id;
         });
     }
-    getBotsToAdd() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const users = yield this.appBotsManager.getAdminedBots();
-            return users.filter((user) => {
-                return user._ === 'user' &&
-                    !!user.pFlags.bot &&
-                    !user.linked_community_id;
-            });
-        });
-    }
-    getPeersLimit() {
-        return __awaiter(this, arguments, void 0, function* (isBot = false) {
-            var _a;
-            const appConfig = yield this.apiManager.getAppConfig();
-            return (_a = (isBot ?
-                appConfig.community_bot_peers_limit :
-                appConfig.community_peers_limit)) !== null && _a !== void 0 ? _a : (Modes.test ? 10 : 100);
-        });
+    async getPeersLimit(isBot = false) {
+        var _a;
+        const appConfig = await this.apiManager.getAppConfig();
+        return (_a = (isBot ?
+            appConfig.community_bot_peers_limit :
+            appConfig.community_peers_limit)) !== null && _a !== void 0 ? _a : (Modes.test ? 10 : 100);
     }
     editDefaultBannedRightsMode(communityId, mode) {
         const community = this.appChatsManager.getChat(communityId);

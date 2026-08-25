@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import ServiceMessagePort from '@lib/serviceWorker/serviceMessagePort';
 import App from '@config/app';
 import { MOUNT_CLASS_TO } from '@config/debug';
@@ -118,16 +109,16 @@ export class AppManagersManager {
             urls.push(...newURLs);
             return urls;
         });
-        rootScope.addEventListener('account_logged_in', (_a) => __awaiter(this, [_a], void 0, function* ({ accountNumber, userId }) {
+        rootScope.addEventListener('account_logged_in', async({ accountNumber, userId }) => {
             for (let i = 1; i < accountNumber; i++) {
                 const otherAccountNumber = i;
-                const accountData = yield AccountController.get(otherAccountNumber);
+                const accountData = await AccountController.get(otherAccountNumber);
                 if (accountData.userId === userId) {
-                    const managersByAccount = yield this.getManagersByAccount();
+                    const managersByAccount = await this.getManagersByAccount();
                     managersByAccount[accountNumber].apiManager.logOut(otherAccountNumber);
                 }
             }
-        }));
+        });
         rootScope.addEventListener('logging_out', ({ accountNumber }) => {
             releaseSharedObjectURLsWhere((owner) => {
                 const details = parseObjectUrlOwner(owner);
@@ -137,30 +128,28 @@ export class AppManagersManager {
             });
         });
     }
-    createManagers() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const promises = [1, 2, 3, 4].map((accountNumber) => __awaiter(this, void 0, void 0, function* () {
-                const stateManager = this.stateManagersByAccount[accountNumber];
-                const appStoragesManager = new AppStoragesManager(accountNumber, stateManager.resetStoragesPromise);
-                yield Promise.all([
-                    // new Promise(() => {}),
-                    appStoragesManager.loadStorages(),
-                    // In Modes.noWorker the crypto worker is never spawned — the registry
-                    // is imported into the main realm and cryptoMessagePort short-circuits
-                    // same-realm callers via invokeCryptoNew's early-out. There's nothing
-                    // to wait for and the threadedPort handshake never resolves, so skip.
-                    Modes.noWorker ? Promise.resolve() : this.threadedSharedWorkers.crypto.promise
-                ]);
-                const managers = yield createManagers(appStoragesManager, stateManager, accountNumber, stateManager.userId);
-                return [
-                    accountNumber,
-                    managers
-                ];
-            }));
-            const accountNumberToManagersPairs = yield Promise.all(promises);
-            this.managersByAccount = Object.fromEntries(accountNumberToManagersPairs);
-            return this.managersByAccount;
+    async createManagers() {
+        const promises = [1, 2, 3, 4].map(async(accountNumber) => {
+            const stateManager = this.stateManagersByAccount[accountNumber];
+            const appStoragesManager = new AppStoragesManager(accountNumber, stateManager.resetStoragesPromise);
+            await Promise.all([
+                // new Promise(() => {}),
+                appStoragesManager.loadStorages(),
+                // In Modes.noWorker the crypto worker is never spawned — the registry
+                // is imported into the main realm and cryptoMessagePort short-circuits
+                // same-realm callers via invokeCryptoNew's early-out. There's nothing
+                // to wait for and the threadedPort handshake never resolves, so skip.
+                Modes.noWorker ? Promise.resolve() : this.threadedSharedWorkers.crypto.promise
+            ]);
+            const managers = await createManagers(appStoragesManager, stateManager, accountNumber, stateManager.userId);
+            return [
+                accountNumber,
+                managers
+            ];
         });
+        const accountNumberToManagersPairs = await Promise.all(promises);
+        this.managersByAccount = Object.fromEntries(accountNumberToManagersPairs);
+        return this.managersByAccount;
     }
     getManagersByAccount() {
         var _a;
