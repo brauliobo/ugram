@@ -201,7 +201,7 @@ import { StarGiftBubble, UniqueStarGiftWebPageBox } from '@components/chat/bubbl
 import { PremiumGiftBubble } from '@components/chat/bubbles/premiumGift';
 import { UnknownUserBubble } from '@components/chat/bubbles/unknownUser';
 import { generateTail, getGuestChatViaFromId, getMid, isGuestChatMessage, isMessage, isMessageForVerificationBot, isVerificationBot } from '@components/chat/utils';
-import { ChecklistBubble } from '@components/chat/bubbles/checklist';
+import mountChecklistBubble from '@components/chat/checklistBubbleVue';
 import { getRestrictionReason } from '@helpers/restrictions';
 import { isMessageSensitive } from '@appManagers/utils/messages/isMessageRestricted';
 import { getPriceChangedActionMessageLangParams } from '@lib/lang';
@@ -7610,12 +7610,20 @@ export default class ChatBubbles {
                         middleware.onClean(() => {
                             this.updateLocalOnEdit.delete(bubble);
                         });
-                        this.wrapSomeSolid(() => ChecklistBubble({
-                            get message() { return messageController.accessor(); },
-                            chat: this.chat,
+                        mountChecklistBubble({
+                            actions: {
+                                isPremium: () => rootScope.premium,
+                                showPremium: () => PopupPremium.show(),
+                                toast: toastNew,
+                                updateTodo: options => this.managers.appMessagesManager.updateTodo(options),
+                                wrapPeerTitle
+                            },
+                            messageController,
+                            middleware,
                             out: our,
-                            richTextOptions: getRichTextOptions()
-                        }), content, middleware);
+                            peerId: this.chat.peerId,
+                            target: content
+                        });
                         messageDiv.prepend(content);
                         break;
                     }

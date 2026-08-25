@@ -6,6 +6,7 @@ import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerT
 
 const props = defineProps({
     peerId: {type: Number, required: true},
+    onlyFirstName: {type: Boolean, required: false},
     peersAdapter: {type: Object, required: false},
     username: {type: Boolean, required: false}
 });
@@ -18,6 +19,7 @@ const value = peer(() => props.peerId);
 const title = computed(() => {
     languageVersion.value;
     return getActiveSessionPeerTitle(value.value, props.peerId, {
+        onlyFirstName: props.onlyFirstName,
         t: (key) => i18n.t(key),
         username: props.username
     });

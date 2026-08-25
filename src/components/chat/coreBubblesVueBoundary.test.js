@@ -59,7 +59,11 @@ function compileVue(path) {
 describe('native Vue chat bubble shells', () => {
   it('compiles the list and row Pug templates', () => {
     compileVue('../../vue/chat/messages/ChatBubbleList.vue');
+    compileVue('../../vue/chat/messages/ChecklistBubble.vue');
+    compileVue('../../vue/chat/messages/ChecklistItem.vue');
+    compileVue('../../vue/chat/messages/ConfettiCanvas.vue');
     compileVue('../../vue/chat/messages/MessageBubbleShell.vue');
+    compileVue('../../vue/chat/messages/MessageEntityText.vue');
     compileVue('../../vue/chat/messages/MessageSummaryButton.vue');
   });
 
@@ -116,12 +120,25 @@ describe('native Vue chat bubble shells', () => {
       './messageBubbleShellVue.js',
       './messageSummaryButtonVue.js'
     ].map(read).join('\n');
+    const checklistSources = [
+      '../../vue/chat/messages/ChecklistBubble.vue',
+      '../../vue/chat/messages/ChecklistItem.vue',
+      '../../vue/chat/messages/ConfettiCanvas.vue',
+      '../../vue/chat/messages/MessageEntityText.vue',
+      './bubbles/checklistController.js',
+      './checklistBubbleVue.js',
+      '../confettiController.js',
+      '../vueTabs/SessionAvatar.vue',
+      '../vueTabs/SessionPeerTitle.vue',
+      '../vueTabs/activeSessionsPeerTitle.js',
+      '../vueTabs/sessionAvatarController.js'
+    ].map(read).join('\n');
     const sources = shellSources + [
       './bubbleStateControllers.js',
       '../translatableMessage.js',
       '../stories/storyMediaController.js',
       '../wrappers/webPage.js'
-    ].map(read).join('\n');
+    ].map(read).join('\n') + checklistSources;
     const bubbles = read('./bubbles.js');
 
     expect(sources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|invokeApi/);
@@ -136,6 +153,10 @@ describe('native Vue chat bubble shells', () => {
     expect(bubbles).toContain('bindMessageForwardability({');
     expect(bubbles).toContain('createStoryMediaController({');
     expect(bubbles).toContain('mountMessageSummaryButton({');
+    expect(bubbles).toContain('mountChecklistBubble({');
+    expect(bubbles).not.toContain('ChecklistBubble({');
+    expect(checklistSources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|\.jsx['"]|invokeApi/);
+    expect(existsSync(resolve(sourceRoot, 'components/chat/bubbles/checklist.jsx'))).toBe(false);
     expect(bubbles).toContain('textController: textController.accessor');
     expect(bubbles).not.toMatch(/\bcreate(?:Root|Effect|Signal)\(/);
     expect(bubbles).not.toContain('createRoot((dispose) => {\n                    middleware.onDestroy(dispose);\n                    WebPageBox');
