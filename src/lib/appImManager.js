@@ -133,8 +133,7 @@ import AudioAssetPlayer from '@helpers/audioAssetPlayer';
 import { useAppSettings } from '@stores/appSettings';
 import { canUploadAsWhenEditing } from '@components/chat/utils';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import { usePeer } from '@helpers/solid/peers';
-import { untrack } from 'solid-js';
+import { getPeer } from '@stores/peers';
 import { ButtonMenuSync } from '@components/buttonMenu';
 import contextMenuController from '@helpers/contextMenuController';
 import positionMenu from '@helpers/positionMenu';
@@ -2488,7 +2487,7 @@ export class AppImManager extends EventListenerBase {
     overrideHash(peerId) {
         let str;
         if (peerId) {
-            const username = untrack(() => getPeerActiveUsernames(usePeer(peerId))[0]);
+            const username = getPeerActiveUsernames(getPeer(peerId))[0];
             str = username ? '@' + username : '' + peerId;
         }
         appNavigationController.overrideHash(str);

@@ -49,7 +49,6 @@ import I18n from '@lib/langPack';
 import { NOTIFICATION_BADGE_PATH } from '@config/notifications';
 import { createAppURLForAccount } from '@lib/accounts/createAppURLForAccount';
 import { setAppSettingsSilent } from '@stores/appSettings';
-import { batch } from 'solid-js';
 import createNotificationImage from '@helpers/createNotificationImage';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
@@ -223,21 +222,19 @@ class ApiManagerProxy extends MTProtoMessagePort {
             },
             historyStorage: (payload) => {
                 if (!payload.key) { // * mirroring all history storages at once
-                    batch(() => {
-                        for (const key in payload.value) {
-                            const historyStorage = payload.value[key];
-                            const [, setHistoryStorage] = _useHistoryStorage(key);
-                            if (historyStorage.searchHistorySerialized) {
-                                setHistoryStorage('searchHistory', SlicedArray.fromJSON(historyStorage.searchHistorySerialized));
-                                delete historyStorage.searchHistorySerialized;
-                            }
-                            else {
-                                setHistoryStorage('history', SlicedArray.fromJSON(historyStorage.historySerialized));
-                                delete historyStorage.historySerialized;
-                            }
-                            setHistoryStorage(historyStorage);
+                    for (const key in payload.value) {
+                        const historyStorage = payload.value[key];
+                        const [, setHistoryStorage] = _useHistoryStorage(key);
+                        if (historyStorage.searchHistorySerialized) {
+                            setHistoryStorage('searchHistory', SlicedArray.fromJSON(historyStorage.searchHistorySerialized));
+                            delete historyStorage.searchHistorySerialized;
                         }
-                    });
+                        else {
+                            setHistoryStorage('history', SlicedArray.fromJSON(historyStorage.historySerialized));
+                            delete historyStorage.historySerialized;
+                        }
+                        setHistoryStorage(historyStorage);
+                    }
                     return false;
                 }
                 const splittedKey = splitDeepPath(payload.key);

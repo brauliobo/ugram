@@ -38,12 +38,11 @@ import AccountController from '@lib/accounts/accountController';
 import { createAppURLForAccount } from '@lib/accounts/createAppURLForAccount';
 import createNotificationImage from '@helpers/createNotificationImage';
 import { getMiddleware } from '@helpers/middleware';
+import { joinDeepPath } from '@helpers/object/setDeepProperty';
 import { FOLDER_ID_ALL } from '@appManagers/constants';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import { useAppSettings } from '@stores/appSettings';
-import { unwrap } from 'solid-js/store';
 import AudioAssetPlayer from '@helpers/audioAssetPlayer';
-import { createEffect, createRoot, on } from 'solid-js';
 import appNavigationController from '@components/appNavigationController';
 const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = false;
 // * push loc_key prefix of a reaction to our own story ('REACT_STORY', 'REACT_STORY_HIDDEN')
@@ -51,6 +50,7 @@ const STORY_REACTION_LOC_KEY = 'REACT_STORY';
 // * cancels are fired per message, so batch them into a single storage write
 const CANCEL_FLUSH_TIMEOUT = 100;
 const MAX_PENDING_NOTIFICATIONS = 1000;
+const NOTIFICATIONS_SETTINGS_PATH = joinDeepPath('settings', 'notifications');
 function matchesCancelledRange(key, accountNumber, ranges) {
     if (!ranges) {
         return false;
@@ -159,7 +159,7 @@ export class UiNotificationsManager {
             // });
         });
         this.updateLocalSettings = () => __awaiter(this, void 0, void 0, function* () {
-            webPushApiManager.setSettings(unwrap(this.settings));
+            webPushApiManager.setSettings(this.settings);
         });
         this.clear = (accountNumber) => {
             this.log.warn('clear');
@@ -279,6 +279,11 @@ export class UiNotificationsManager {
         this.appSettings = useAppSettings()[0];
         // * set listeners
         rootScope.addEventListener('settings_updated', this.updateLocalSettings);
+        rootScope.addEventListener('settings_updated', ({key}) => {
+            if(typeof key === 'string' && (key === NOTIFICATIONS_SETTINGS_PATH || key.startsWith(`${NOTIFICATIONS_SETTINGS_PATH}\x01`))) {
+                void this.onPushConditionsChange();
+            }
+        });
         rootScope.addEventListener('notification_reset', (peerString) => {
             this.soundReset(peerString);
         });
@@ -302,9 +307,6 @@ export class UiNotificationsManager {
                 }
             });
         }
-        createRoot((dispose) => {
-            createEffect(on(() => this.settings.push, this.onPushConditionsChange));
-        });
         rootScope.addEventListener('dialogs_multiupdate', () => {
             // unregisterTopMsgs()
             this.topMessagesDeferred.resolve();

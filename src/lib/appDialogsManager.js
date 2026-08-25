@@ -90,7 +90,6 @@ import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import IS_LIVE_STREAM_SUPPORTED from '@environment/liveStreamSupport';
 import createFolderContextMenu from '@helpers/dom/createFolderContextMenu';
 import { useAppSettings } from '@stores/appSettings';
-import { unwrap } from 'solid-js/store';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import { renderPendingSuggestion } from '@components/sidebarLeft/pendingSuggestion';
 import { renderNewAuthorization } from '@components/sidebarLeft/newAuthorization';
@@ -109,13 +108,12 @@ import LazyLoadQueue from '@components/lazyLoadQueue';
 import { fastSmoothScrollToStart } from '@helpers/fastSmoothScroll';
 import ArchiveDialog, { archiveDialogTagName } from '@components/archiveDialog';
 import { createArchiveDialogContextMenu } from '@components/archiveDialogContextMenu';
-import { untrack } from 'solid-js';
-import useFolders from '@helpers/solid/folders';
 import FoldersTabs from '@components/foldersTabs';
 import clamp from '@helpers/number/clamp';
 import confirmationPopup from '@components/confirmationPopup';
 import ListenerSetter from '@helpers/listenerSetter';
 import { toastNew } from '@components/toast';
+import { foldersSource } from '@stores/folders';
 import { coordinateForumNavigation, getClickedRecentForumTopicId, getRecentForumTopicsOwner, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
 import setBadgeContent from '@helpers/setBadgeContent';
 export const DIALOG_LIST_ELEMENT_TAG = 'A';
@@ -700,10 +698,9 @@ export class AppDialogsManager {
             handleTabSwipe({
                 element: this.folders.container,
                 onSwipe: (xDiff) => {
-                    const folders = useFolders();
-                    const prevIndex = folders.selectedFolderIndex();
-                    const newIndex = clamp(xDiff < 0 ? prevIndex + 1 : prevIndex - 1, 0, folders.folderItems.length - 1);
-                    folders.onClick()(newIndex);
+                    const {selectedFolderIndex, folderItems, onClick} = foldersSource.getSnapshot();
+                    const newIndex = clamp(xDiff < 0 ? selectedFolderIndex + 1 : selectedFolderIndex - 1, 0, folderItems.length - 1);
+                    onClick?.(newIndex);
                 },
                 verifyTouchTarget: () => {
                     return !this.forumTab;
@@ -756,7 +753,7 @@ export class AppDialogsManager {
         const [appState] = useAppState();
         const [appSettings, setAppSettings] = useAppSettings();
         // * it should've had a better place :(
-        appMediaPlaybackController.setPlaybackParams(unwrap(appSettings.playbackParams));
+        appMediaPlaybackController.setPlaybackParams(appSettings.playbackParams);
         // Persist the normalized params back once — `setPlaybackParams` clamps a stale >1
         // `volume` to [0, 1] and migrates the excess into the voice-only `boost`, so this
         // rewrites a corrupted stored value (e.g. volume: 1.04) instead of waiting for a change.
@@ -794,9 +791,10 @@ export class AppDialogsManager {
             title: { _: 'textWithEntities', text: '', entities: [] },
             localId: FOLDER_ID_ALL
         });
-        const { setSelectedFolderId, onClick, setOnClick, folderItems } = useFolders();
+        const {setSelectedFolderId, setOnClick} = foldersSource;
         const selectFolderByIndex = (index) => __awaiter(this, void 0, void 0, function* () {
             var _a, _b, _c;
+            const {folderItems} = foldersSource.getSnapshot();
             const id = (_b = (_a = folderItems[index]) === null || _a === void 0 ? void 0 : _a.filter.id) !== null && _b !== void 0 ? _b : FOLDER_ID_ALL;
             const wasFilterId = this.filterId;
             const available = wasFilterId === -1 ||
@@ -821,7 +819,7 @@ export class AppDialogsManager {
                         this.filtersNavigationItem = {
                             type: 'filters',
                             onPop: () => {
-                                onClick()(0);
+                                foldersSource.getSnapshot().onClick?.(0);
                                 this.filtersNavigationItem = undefined;
                             }
                         };
@@ -1047,13 +1045,13 @@ export class AppDialogsManager {
             this.disposeStories =
                 this.resizeStoriesList =
                     undefined;
-            const { onClick: _onClick, hydrateFilters } = useFolders();
-            const onClick = untrack(_onClick);
+            const {onClick} = foldersSource.getSnapshot();
+            const {hydrateFilters} = foldersSource;
             const addFilters = (filters) => __awaiter(this, void 0, void 0, function* () {
                 for (const filter of filters) {
                     this.addFilter(filter);
                 }
-                yield untrack(() => hydrateFilters(filters));
+                yield hydrateFilters(filters);
             });
             let addFiltersPromise;
             if (haveFilters) {
