@@ -33,15 +33,10 @@ import getHistoryStorageKey, { getHistoryStorageType } from '@appManagers/utils/
 import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { getMiddleware } from '@helpers/middleware';
-import { createEffect, createMemo, createRoot, createSignal, on, onCleanup, untrack } from 'solid-js';
 import TopbarSearch from '@components/chat/topbarSearch';
-import createUnifiedSignal from '@helpers/solid/createUnifiedSignal';
 import liteMode from '@helpers/liteMode';
-import useFullPeer from '@hooks/useFullPeer';
-import { useAppConfig, useAppState } from '@stores/appState';
-import { unwrap } from 'solid-js/store';
+import {getAppState} from '@stores/appStateSource';
 import callbackify from '@helpers/callbackify';
-import useIsNightTheme from '@hooks/useIsNightTheme';
 import useStars, { setReservedStars } from '@stores/stars';
 import PopupElement from '@components/popups';
 import PopupStars from '@components/popups/stars';
@@ -53,18 +48,26 @@ import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
 import { isVerificationBot } from '@components/chat/utils';
 import { isSensitive } from '@helpers/restrictions';
 import { isTempId } from '@appManagers/utils/messages/isTempId';
-import { usePeer } from '@helpers/solid/peers';
-import { useAppSettings } from '@helpers/solid/appSettings';
-import useHistoryStorage from '@helpers/solid/useHistoryStorage';
+import {getPeer} from '@stores/peers';
+import {appSettings, setAppSettings} from '@stores/appSettings';
+import getHistoryStorage from '@stores/historyStorages';
 import useAutoDownloadSettings from '@hooks/useAutoDownloadSettings';
-import usePeerTranslation from '@helpers/solid/usePeerTranslation';
+import getPeerTranslation from '@hooks/usePeerTranslation';
 import debounce from '@helpers/schedulers/debounce';
 import appNavigationController from '@components/appNavigationController';
 import { LEFT_COLUMN_ACTIVE_CLASSNAME } from '@components/sidebarLeft';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import { ChatType } from '@components/chat/chatType';
 import { animateSingle } from '@helpers/animation';
+import {getFullPeerAccessor} from '@stores/fullPeers';
+
+function createValueSignal(initialValue) {
+    let value = initialValue;
+    return [() => value, (next) => {
+        value = typeof next === 'function' ? next(value) : next;
+        return value;
+    }];
+}
 export const CHAT_SEARCH_KEYS = ['query', 'isCacheableSearch', 'isPublicHashtag', 'savedReaction', 'fromPeerId', 'inputFilter', 'hashtagType'];
 export default class Chat extends EventListenerBase {
     // public requestHistoryOptionsPart: RequestHistoryOptions;
@@ -108,19 +111,16 @@ export default class Chat extends EventListenerBase {
             this.container = document.createElement('div');
             this.container.classList.add('chat', 'tabs-tab');
         }
-        this.peerIdSignal = createSignal(this.peerId = NULL_PEER_ID);
-        this.chatPaddingTop = createSignal(0);
-        this.chatPaddingBottom = createSignal(0);
+        this.peerIdSignal = createValueSignal(this.peerId = NULL_PEER_ID);
+        this.chatPaddingTop = createValueSignal(0);
+        this.chatPaddingBottom = createValueSignal(0);
         this.recomputePaddings();
         this.sharedMediaTabs = [];
-        createRoot((dispose) => {
-            this.destroyMiddlewareHelper.onDestroy(dispose);
-            this.stars = useStars();
-            [this.appState, this.setAppState] = useAppState();
-            [this.appSettings, this.setAppSettings] = useAppSettings();
-            this.appConfig = useAppConfig();
-            this.fullPeer = createMemo(() => useFullPeer(this.peerIdSignal[0]())());
-        });
+        this.stars = useStars();
+        this.appState = getAppState();
+        this.appSettings = appSettings;
+        this.setAppSettings = setAppSettings;
+        this.fullPeer = () => getFullPeerAccessor(this.peerIdSignal[0]()).getSnapshot();
     }
     get gradientRenderer() {
         return this.appImManager.appChatBackground.getActiveGradientRenderer();
@@ -359,11 +359,11 @@ export default class Chat extends EventListenerBase {
             let wallPaper;
             let theme;
             if (_fullPeer) {
-                wallPaper = unwrap(_fullPeer.wallpaper);
+                wallPaper = _fullPeer.wallpaper;
                 const emoticon = _fullPeer.theme_emoticon ||
                     ((_a = _fullPeer.theme) === null || _a === void 0 ? void 0 : _a.emoticon) ||
                     (wallPaper && ((_b = wallPaper.settings) === null || _b === void 0 ? void 0 : _b.emoticon));
-                theme = unwrap(getThemeByEmoticon(emoticon));
+                theme = getThemeByEmoticon(emoticon);
                 if (emoticon && theme) {
                     wallPaper = undefined;
                 }
@@ -372,14 +372,9 @@ export default class Chat extends EventListenerBase {
             this.currentWallPaper = wallPaper;
             log('updating', _fullPeer, theme, wallPaper);
             publish();
-            createEffect(on(isNightTheme, update, { defer: true }));
         };
-        const isNightTheme = useIsNightTheme();
-        const fullPeer = useFullPeer(this.peerId);
-        const [appState] = useAppState();
-        createEffect(() => {
-            update();
-        });
+        const fullPeer = this.fullPeer;
+        update();
         // Defensive: when the global theme toggles (day↔night, accent change),
         // chatBackground's own listener fires first and replaces props (dropping
         // our per-chat onHighlightColor). Re-apply the container theme and copy
@@ -397,7 +392,7 @@ export default class Chat extends EventListenerBase {
             }
         });
         rootScope.addEventListener('theme_changed', onThemeChanged);
-        onCleanup(() => rootScope.removeEventListener('theme_changed', onThemeChanged));
+        this.middlewareHelper.get().onClean(() => rootScope.removeEventListener('theme_changed', onThemeChanged));
         return deferred;
     }
     /**
@@ -421,10 +416,7 @@ export default class Chat extends EventListenerBase {
         if (this.type === ChatType.Stories || this.isPreview) {
             return Promise.resolve(noop);
         }
-        return createRoot((dispose) => {
-            this.middlewareHelper.get().onClean(dispose);
-            return this._handleBackgrounds();
-        });
+        return this._handleBackgrounds();
     }
     setType(type) {
         this.type = type;
@@ -534,86 +526,73 @@ export default class Chat extends EventListenerBase {
             this.bubbles.setInChatQuery(query);
         }, 300, false, true);
         const hasInChatQuery = () => this.type === ChatType.Logs;
-        this.searchSignal = createUnifiedSignal();
-        createRoot((dispose) => {
-            this.middlewareHelper.get().onDestroy(dispose);
-            const animateElements = (topbarSearch, visible) => __awaiter(this, void 0, void 0, function* () {
-                const animate = liteMode.isAvailable('animations') /*  && !this.setPeerPromise */;
-                const keyframes = [{ opacity: 0 }, { opacity: 1 }];
-                const options = { fill: 'forwards', duration: animate ? 200 : 0, easing: 'ease-in-out' };
-                if (!visible) {
-                    keyframes.reverse();
+        let searchState;
+        let searchElement;
+        let renderSearch = () => {};
+        this.searchSignal = (...args) => {
+            if(!args.length) {
+                return searchState;
+            }
+            searchState = args[0];
+            renderSearch(searchState);
+            return searchState;
+        };
+        const animateElements = async (topbarSearch, visible) => {
+            const animate = liteMode.isAvailable('animations');
+            const keyframes = visible ? [{opacity: 0}, {opacity: 1}] : [{opacity: 1}, {opacity: 0}];
+            const options = {fill: 'forwards', duration: animate ? 200 : 0, easing: 'ease-in-out'};
+            const elements = this.topbar.container.querySelectorAll('.content, .chat-utils');
+            const animations = [topbarSearch, ...elements].map((element) => element.animate(keyframes, options).finished);
+            return Promise.all(animations);
+        };
+        renderSearch = (state) => {
+            if(!state) {
+                if(!searchElement) return;
+                const oldElement = searchElement;
+                searchElement = undefined;
+                animateElements(oldElement, false).then(() => oldElement.remove());
+                return;
+            }
+            searchElement?.remove();
+            searchElement = TopbarSearch({
+                chat: this,
+                chatType: this.type,
+                peerId: this.peerId,
+                threadId: this.threadId,
+                canFilterSender: this.type !== ChatType.Logs && this.isAnyGroup,
+                query: () => state.query,
+                filterPeerId: () => state.filterPeerId,
+                reaction: () => state.reaction,
+                noList: hasInChatQuery(),
+                onValueChange: hasInChatQuery() ? setInChatQueryDebounced : undefined,
+                onClose: () => {
+                    this.searchSignal(undefined);
+                    this.bubbles.setInChatQuery('');
+                },
+                onDatePick: this.type === ChatType.Logs ? undefined : (timestamp) => this.bubbles.onDatePick(timestamp),
+                onActive: (active, showingReactions, isSmallScreen) => {
+                    const className = 'is-search-active';
+                    const isActive = !!(active && (showingReactions || isSmallScreen));
+                    const wasActive = this.container.classList.contains(className);
+                    if(wasActive === isActive) return;
+                    const scrollSaver = this.bubbles.createScrollSaver();
+                    scrollSaver.save();
+                    this.container.classList.toggle(className, !isSmallScreen && isActive);
+                    this.topbar.setFloating();
+                    this.topbar.container.classList.toggle('hide-pinned', isSmallScreen);
+                    scrollSaver.restore();
+                },
+                onSearchTypeChange: () => {
+                    this.ignoreSearchCleaning = true;
                 }
-                const elements = this.topbar.container.querySelectorAll('.content, .chat-utils');
-                const promises = [];
-                const promise = topbarSearch.animate(keyframes, options).finished;
-                keyframes.reverse();
-                const otherPromises = Array.from(elements).map((element) => element.animate(keyframes, options).finished);
-                promises.push(promise, ...otherPromises);
-                return Promise.all(promises);
             });
-            const [needSearch, setNeedSearch] = createSignal(false);
-            const [query, setQuery] = createSignal('', { equals: false });
-            const [filterPeerId, setFilterPeerId] = createSignal(undefined, { equals: false });
-            const [reaction, setReaction] = createSignal(undefined, { equals: false });
-            createEffect((topbarSearch) => {
-                if (!needSearch()) {
-                    if (!topbarSearch) {
-                        return;
-                    }
-                    animateElements(topbarSearch, false).then(() => {
-                        topbarSearch.remove();
-                    });
-                    return;
-                }
-                topbarSearch = untrack(() => TopbarSearch({
-                    chat: this,
-                    chatType: this.type,
-                    peerId: this.peerId,
-                    // TODO: Check here for monoforumThreadId
-                    threadId: this.threadId,
-                    canFilterSender: this.type !== ChatType.Logs && this.isAnyGroup,
-                    query,
-                    filterPeerId,
-                    reaction,
-                    noList: hasInChatQuery(),
-                    onValueChange: hasInChatQuery() ? setInChatQueryDebounced : undefined,
-                    onClose: () => {
-                        this.searchSignal(undefined);
-                        this.bubbles.setInChatQuery('');
-                    },
-                    onDatePick: this.type === ChatType.Logs ? undefined : (timestamp) => {
-                        this.bubbles.onDatePick(timestamp);
-                    },
-                    onActive: (active, showingReactions, isSmallScreen) => {
-                        const className = 'is-search-active';
-                        const isActive = !!(active && (showingReactions || isSmallScreen));
-                        const wasActive = this.container.classList.contains(className);
-                        if (wasActive === isActive) {
-                            return;
-                        }
-                        const scrollSaver = this.bubbles.createScrollSaver();
-                        scrollSaver.save();
-                        this.container.classList.toggle(className, !isSmallScreen && isActive);
-                        this.topbar.setFloating();
-                        this.topbar.container.classList.toggle('hide-pinned', isSmallScreen);
-                        scrollSaver.restore();
-                    },
-                    onSearchTypeChange: () => {
-                        this.ignoreSearchCleaning = true;
-                    }
-                }));
-                this.topbar.container.append(topbarSearch);
-                animateElements(topbarSearch, true);
-                return topbarSearch;
-            });
-            createEffect(() => {
-                const s = this.searchSignal();
-                setQuery(s === null || s === void 0 ? void 0 : s.query);
-                setFilterPeerId(s === null || s === void 0 ? void 0 : s.filterPeerId);
-                setReaction(s === null || s === void 0 ? void 0 : s.reaction);
-                setNeedSearch(!!s);
-            });
+            this.topbar.container.append(searchElement);
+            void animateElements(searchElement, true);
+        };
+        this.middlewareHelper.get().onClean(() => {
+            searchElement?.remove();
+            searchElement = undefined;
+            searchState = undefined;
         });
     }
     beforeDestroy() {
@@ -795,14 +774,9 @@ export default class Chat extends EventListenerBase {
             // A fresh peer change always shows the chat next, so its background must publish normally;
             // the off-screen suppression only guards a stale load from a peer we've already left.
             this.backgroundHidden = false;
-            createRoot((dispose) => {
-                this.middlewareHelper.get().onClean(dispose);
-                this.peer = usePeer(peerId);
-                this.peerTranslation = usePeerTranslation(peerId);
-                createEffect(() => {
-                    this.autoDownload = useAutoDownloadSettings(this.peer, this.appSettings);
-                });
-            });
+            this.peer = getPeer(peerId);
+            this.peerTranslation = getPeerTranslation(peerId);
+            this.autoDownload = useAutoDownloadSettings(this.peer, this.appSettings);
         }
         else if (this.setPeerPromise) {
             return;
@@ -869,15 +843,12 @@ export default class Chat extends EventListenerBase {
         if (!key) {
             return;
         }
-        this.disposeHistoryStorage = createRoot((dispose) => {
-            this.historyStorage = useHistoryStorage(key);
-            this.historyStorageNoThreadId = useHistoryStorage(keyNoThreadId);
-            this.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
-            onCleanup(() => {
-                this.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
-            });
-            return dispose;
-        });
+        this.historyStorage = getHistoryStorage(key);
+        this.historyStorageNoThreadId = getHistoryStorage(keyNoThreadId);
+        this.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
+        this.disposeHistoryStorage = () => {
+            this.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
+        };
     }
     destroySharedMediaTab(tab = this.sharedMediaTab) {
         if (!tab) {
@@ -1138,8 +1109,8 @@ export default class Chat extends EventListenerBase {
                     return;
                 }
                 if (!pending) {
-                    const [count, setCount] = createSignal(0);
-                    const [sendTime, setSendTime] = createSignal(0);
+                    const [count, setCount] = createValueSignal(0);
+                    const [sendTime, setSendTime] = createValueSignal(0);
                     const abortController = new AbortController();
                     abortController.signal.addEventListener('abort', () => {
                         clearTimeout(pending.sendTimeout);
@@ -1230,7 +1201,6 @@ export default class Chat extends EventListenerBase {
                 autoDeletePeriod: this.getAutoDeletePeriod().then(ackedResult => ackedResult.result)
             });
             new AutoDeleteMessagesCustomTimePopup({
-                HotReloadGuard: SolidJSHotReloadGuardProvider,
                 descriptionLangKey: this.isBroadcast ? 'AutoDeleteMessages.InfoChannel' : 'AutoDeleteMessages.InfoChat',
                 period: autoDeletePeriod,
                 onFinish: (period) => {
