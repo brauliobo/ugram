@@ -28,6 +28,15 @@
   }
 }
 
+:global(.passcode-lock-title) {
+  margin: 0 0 1rem;
+  color: var(--primary-text-color);
+  font-size: var(--font-size-title, 1.125rem);
+  font-weight: var(--font-weight-medium, 500);
+  line-height: 1.35;
+  text-align: center;
+}
+
 .Description {
   font-size: 14px;
   line-height: 20px;
@@ -62,4 +71,12 @@
     top: -0.5rem;
     bottom: -0.5rem;
   }
+}
+
+:global(.passcode-error) {
+  min-height: 1.25rem;
+  margin-top: .375rem;
+  color: var(--danger-color);
+  font-size: .875rem;
+  line-height: 1.25rem;
 }

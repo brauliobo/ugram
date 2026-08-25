@@ -284,7 +284,15 @@ export class AppSidebarLeft extends SidebarSlider {
         const premiumMiddlewareHelper = this.getMiddleware().create();
         const statusBtnIcon = ButtonIcon(' sidebar-emoji-status', { noRipple: true });
         statusBtnIcon.classList.add('identity-circle');
-        const lockButton = createLockButton();
+        const [appSettings] = useAppSettings();
+        let passcodeEnabled = !!((_a = appSettings.passcode) === null || _a === void 0 ? void 0 : _a.enabled);
+        const lockButton = createLockButton({
+            initialEnabled: passcodeEnabled,
+            onVisibilityChange: (enabled) => {
+                passcodeEnabled = enabled;
+                toggleRightButtons(rootScope.premium, enabled);
+            }
+        });
         attachClickEvent(statusBtnIcon, () => {
             openEmojiStatusPicker({
                 managers: this.managers,
@@ -338,7 +346,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 yield wrapStatus((statusMiddlewareHelper = middleware.create()).get());
                 if (!middleware())
                     return;
-                toggleRightButtons(true, yield DeferredIsUsingPasscode.isUsingPasscode());
+                toggleRightButtons(true, passcodeEnabled);
                 const onEmojiStatusChange = () => {
                     const oldStatusMiddlewareHelper = statusMiddlewareHelper;
                     wrapStatus((statusMiddlewareHelper = middleware.create()).get())
@@ -352,7 +360,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 });
             }
             else {
-                toggleRightButtons(false, yield DeferredIsUsingPasscode.isUsingPasscode());
+                toggleRightButtons(false, passcodeEnabled);
             }
             (_a = appDialogsManager.resizeStoriesList) === null || _a === void 0 ? void 0 : _a.call(appDialogsManager);
         });
@@ -368,11 +376,7 @@ export class AppSidebarLeft extends SidebarSlider {
             sidebarHeader.classList.toggle('is-input-the-last-child', !isPremium && !isUsingPasscode);
         };
         appImManager.addEventListener('premium_toggle', onPremium);
-        rootScope.addEventListener('toggle_using_passcode', (isUsingPasscode) => {
-            toggleRightButtons(rootScope.premium, isUsingPasscode);
-        });
-        const [appSettings] = useAppSettings();
-        toggleRightButtons(rootScope.premium, (_a = appSettings.passcode) === null || _a === void 0 ? void 0 : _a.enabled);
+        toggleRightButtons(rootScope.premium, passcodeEnabled);
         this.managers.appUsersManager.getTopPeers('correspondents');
         this.initNavigation();
         {

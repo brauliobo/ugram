@@ -13,6 +13,15 @@
   transition: opacity var(--motion-duration-emphasis) var(--motion-easing-standard);
   opacity: 1;
 
+  &__vue-host {
+    width: 100%;
+    height: 100%;
+  }
+
+  .is-mobile & .passcode-lock-background {
+    display: none;
+  }
+
   &--hidden {
     opacity: 0;
   }

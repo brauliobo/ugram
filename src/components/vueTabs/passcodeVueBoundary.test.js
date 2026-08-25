@@ -49,10 +49,10 @@ describe('Passcode Vue boundary', () => {
     expect(registry).toContain('this.slider.sliceTabsUntilTab(AppPasscodeLockTab, this)');
   });
 
-  it('keeps security actions framework-neutral and the Solid hook isolated', () => {
+  it('keeps security actions framework-neutral without a lock-screen Solid hook', () => {
     const actions = read('../../lib/passcode/actions.js');
-    const hook = read('../../lib/passcode/usePasscodeActions.js');
     expect(actions).not.toMatch(/solid-js|useLockScreenHotReloadGuard|from ['"]vue['"]/);
-    expect(hook).toContain('useLockScreenHotReloadGuard');
+    expect(existsSync(new URL('../../lib/passcode/usePasscodeActions.js', import.meta.url))).toBe(false);
+    expect(existsSync(new URL('../../lib/solidjs/lockScreenHotReloadGuardProvider.jsx', import.meta.url))).toBe(false);
   });
 });
