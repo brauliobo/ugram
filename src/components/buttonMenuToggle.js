@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import contextMenuController from '@helpers/contextMenuController';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import { CLICK_EVENT_NAME, hasMouseMovedSinceDown } from '@helpers/dom/clickEvent';
@@ -82,9 +73,9 @@ export default function ButtonMenuToggle({ buttonOptions, listenerSetter: attach
     let element, closeTimeout, tempId = 0;
     ButtonMenuToggleHandler({
         el: button,
-        onOpen: (e) => __awaiter(this, void 0, void 0, function* () {
+        onOpen: async (e) => {
             const _tempId = ++tempId;
-            yield (onOpenBefore === null || onOpenBefore === void 0 ? void 0 : onOpenBefore(e));
+            await (onOpenBefore === null || onOpenBefore === void 0 ? void 0 : onOpenBefore(e));
             if (_tempId !== tempId)
                 return;
             if (closeTimeout) {
@@ -93,7 +84,7 @@ export default function ButtonMenuToggle({ buttonOptions, listenerSetter: attach
                     return element;
                 }
             }
-            const filteredButtons = yield filterButtonMenuItems(buttons);
+            const filteredButtons = await filterButtonMenuItems(buttons);
             if (_tempId !== tempId)
                 return;
             if (!filteredButtons.length) {
@@ -102,7 +93,7 @@ export default function ButtonMenuToggle({ buttonOptions, listenerSetter: attach
             const newButtons = filteredButtons.slice().filter((button) => !previousButtons.includes(button));
             previousButtons.push(...newButtons);
             canDeleteTextElementsOnClose.push(...newButtons.filter((button) => !button.textElement));
-            const _element = element = yield ButtonMenu({
+            const _element = element = await ButtonMenu({
                 buttons: filteredButtons,
                 listenerSetter
             });
@@ -112,7 +103,7 @@ export default function ButtonMenuToggle({ buttonOptions, listenerSetter: attach
             if (direction === 'bottom-center') {
                 _element.style.setProperty('--parent-half-width', ((container !== null && container !== void 0 ? container : button).clientWidth / 2) + 'px');
             }
-            yield (onOpen === null || onOpen === void 0 ? void 0 : onOpen(e, _element));
+            await (onOpen === null || onOpen === void 0 ? void 0 : onOpen(e, _element));
             if (_tempId !== tempId)
                 return;
             // Resolve the mount lazily so a menu opened while the client is popped out lands in the active
@@ -126,12 +117,12 @@ export default function ButtonMenuToggle({ buttonOptions, listenerSetter: attach
             if (autoPosition) {
                 positionMenuTrigger(button, _element, direction, positionPadding !== null && positionPadding !== void 0 ? positionPadding : { top: 8, bottom: 8 });
             }
-            yield doubleRaf();
+            await doubleRaf();
             if (_tempId !== tempId) {
                 _element.remove();
             }
             return _element;
-        }),
+        },
         options: {
             listenerSetter: attachListenerSetter
         },

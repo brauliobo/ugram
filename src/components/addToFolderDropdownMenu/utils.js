@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { onCleanup } from 'solid-js';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { logger, LogTypes } from '@lib/logger';
@@ -15,9 +6,9 @@ import rootScope from '@lib/rootScope';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import styles from '@components/addToFolderDropdownMenu/styles.module.scss';
 export const log = logger('AddToFolderDropdownMenu', LogTypes.Debug);
-export function fetchDialogFilters() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const filters = yield rootScope.managers.filtersStorage.getDialogFilters();
+export async function fetchDialogFilters() {
+
+        const filters = await rootScope.managers.filtersStorage.getDialogFilters();
         return filters
             .filter(filter => filter.id !== FOLDER_ID_ARCHIVE && filter.id !== FOLDER_ID_ALL)
             .sort((a, b) => {
@@ -25,11 +16,11 @@ export function fetchDialogFilters() {
                 return 0;
             return (a === null || a === void 0 ? void 0 : a.localId) - (b === null || b === void 0 ? void 0 : b.localId);
         });
-    });
+
 }
 const p = (p) => Math.abs(p);
-export function addToFilter(filter, peerId) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function addToFilter(filter, peerId) {
+
         var _a, _b;
         log.debug('addToFilter before', filter);
         filter = Object.assign({}, filter);
@@ -40,14 +31,14 @@ export function addToFilter(filter, peerId) {
         const hasPinned = filter.pinnedPeerIds.find(pinnedPeerId => p(pinnedPeerId) === p(peerId));
         if (!hasPinned) {
             filter.includePeerIds = [...(filter.includePeerIds || []).filter(includedPeerId => p(includedPeerId) !== p(peerId)), peerId];
-            filter.include_peers = [...(filter.include_peers || []).filter(inputPeer => p(getPeerId(inputPeer)) !== p(peerId)), yield rootScope.managers.appPeersManager.getInputPeerById(peerId)];
+            filter.include_peers = [...(filter.include_peers || []).filter(inputPeer => p(getPeerId(inputPeer)) !== p(peerId)), await rootScope.managers.appPeersManager.getInputPeerById(peerId)];
         }
         log.debug('addToFilter after', filter);
-        yield rootScope.managers.filtersStorage.updateDialogFilter(filter);
-    });
+        await rootScope.managers.filtersStorage.updateDialogFilter(filter);
+
 }
-export function removeFromFilter(filter, peerId) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function removeFromFilter(filter, peerId) {
+
         var _a, _b, _c, _d;
         log.debug('removeFromFilter before', filter);
         filter = Object.assign({}, filter);
@@ -57,11 +48,11 @@ export function removeFromFilter(filter, peerId) {
         filter.pinned_peers = (_d = filter.pinned_peers) === null || _d === void 0 ? void 0 : _d.filter(inputPeer => p(getPeerId(inputPeer)) !== p(peerId));
         if (filter._ === 'dialogFilter') {
             filter.excludePeerIds = [...(filter.excludePeerIds || []).filter(excludedPeerId => p(excludedPeerId) !== p(peerId)), peerId];
-            filter.exclude_peers = [...(filter.exclude_peers || []).filter(inputPeer => p(getPeerId(inputPeer)) !== p(peerId)), yield rootScope.managers.appPeersManager.getInputPeerById(peerId)];
+            filter.exclude_peers = [...(filter.exclude_peers || []).filter(inputPeer => p(getPeerId(inputPeer)) !== p(peerId)), await rootScope.managers.appPeersManager.getInputPeerById(peerId)];
         }
         log.debug('removeFromFilter after', filter);
-        yield rootScope.managers.filtersStorage.updateDialogFilter(filter);
-    });
+        await rootScope.managers.filtersStorage.updateDialogFilter(filter);
+
 }
 export function wrapFolderTitleInSpan(title, middleware) {
     const span = document.createElement('span');

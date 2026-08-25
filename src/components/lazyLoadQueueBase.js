@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import throttle from '@helpers/schedulers/throttle';
 import { logger, LogTypes } from '@lib/logger';
@@ -51,8 +42,8 @@ export default class LazyLoadQueueBase {
         this.unlockResolve = this.lockPromise = null;
         this.processQueue();
     }
-    processItem(item) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async processItem(item) {
+
             if (this.lockPromise) {
                 return;
             }
@@ -64,7 +55,7 @@ export default class LazyLoadQueueBase {
                 // await new Promise((resolve) => setTimeout(resolve, 2e3));
                 // await new Promise((resolve, reject) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
                 // await item.load(item.div);
-                yield this.loadItem(item);
+                await this.loadItem(item);
             }
             catch (err) {
                 if (!IGNORE_ERRORS.has(err === null || err === void 0 ? void 0 : err.type)) {
@@ -76,7 +67,7 @@ export default class LazyLoadQueueBase {
               this.log('loaded media', item);
             } */
             this.processQueue();
-        });
+
     }
     loadItem(item) {
         return item.load();

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import flatten from '@helpers/array/flatten';
 import contextMenuController from '@helpers/contextMenuController';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -200,10 +191,10 @@ export function ButtonMenuSync({listenerSetter, buttons, radioGroups}) {
     }
     return el;
 }
-export default function ButtonMenu(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function ButtonMenu(options) {
+
         const el = ButtonMenuSync(options);
-        yield Promise.all(options.buttons.map(({loadPromise}) => loadPromise));
+        await Promise.all(options.buttons.map(({loadPromise}) => loadPromise));
         return el;
-    });
+
 }

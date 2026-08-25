@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {createEffect, createMemo, createSignal, onCleanup, Show} from 'solid-js';
 import {unwrap} from 'solid-js/store';
 import {Transition} from 'solid-transition-group';
@@ -67,11 +58,11 @@ export const createFolderItems = ({filters, isInFilter, isSelected, onToggle, cu
             onClick: noop
         };
         const buttonMenuItem = ButtonMenuItem(options);
-        (_a = options.element) === null || _a === void 0 ? void 0 : _a.addEventListener(CLICK_EVENT_NAME, (e) => __awaiter(void 0, void 0, void 0, function* () {
+        (_a = options.element) === null || _a === void 0 ? void 0 : _a.addEventListener(CLICK_EVENT_NAME, async (e) => {
             if(e.shiftKey && currentFilter() !== filter.id)
                 e.stopPropagation();
             onToggle(filter);
-        }), true);
+        }, true);
         (_b = options.element) === null || _b === void 0 ? void 0 : _b.classList.add(styles.Item);
         createEffect(() => {
             var _a;
@@ -91,14 +82,14 @@ export const createFolderItems = ({filters, isInFilter, isSelected, onToggle, cu
 });
 export const useToggleDialogInFilter = ({dialog, onNewDialog, isInFilter}) => {
     let hasRequestInProgress = false;
-    return (filter) => __awaiter(void 0, void 0, void 0, function* () {
+    return async (filter) => {
         if(hasRequestInProgress || !filter)
             return;
         const unwrapped = unwrap(filter);
         hasRequestInProgress = true;
         try {
-            yield (isInFilter(filter) ? removeFromFilter(unwrapped, dialog().peerId) : addToFilter(unwrapped, dialog().peerId));
-            const newDialog = yield rootScope.managers.dialogsStorage.getAnyDialog(dialog().peerId);
+            await (isInFilter(filter) ? removeFromFilter(unwrapped, dialog().peerId) : addToFilter(unwrapped, dialog().peerId));
+            const newDialog = await rootScope.managers.dialogsStorage.getAnyDialog(dialog().peerId);
             if(!isDialog(newDialog))
                 return;
             onNewDialog(newDialog);
@@ -107,7 +98,7 @@ export const useToggleDialogInFilter = ({dialog, onNewDialog, isInFilter}) => {
         finally {
             hasRequestInProgress = false;
         }
-    });
+    };
 };
 export const createSearchableFolders = ({folderItems, search, isSelected, setSelected}) => createMemo(() => {
     if(!search())

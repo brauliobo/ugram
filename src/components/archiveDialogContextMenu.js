@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import anchorCallback from '@helpers/dom/anchorCallback';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpTag from '@helpers/dom/findUpTag';
@@ -27,10 +18,10 @@ export const createArchiveDialogContextMenu = ({ element }) => {
     createContextMenu({
         listenTo: element,
         buttons: getArchiveContextMenuButtons(),
-        onOpen: (_, li) => __awaiter(void 0, void 0, void 0, function* () {
+        onOpen: async (_, li) => {
             dialogElement = li;
             li.classList.add('menu-open');
-        }),
+        },
         onClose: () => {
             dialogElement.classList.remove('menu-open');
         },
@@ -61,8 +52,8 @@ export const getArchiveContextMenuButtons = () => {
         {
             icon: 'readchats',
             text: 'MarkAllAsRead',
-            onClick: () => __awaiter(void 0, void 0, void 0, function* () {
-                const unreadCount = yield getUnreadCount();
+            onClick: async () => {
+                const unreadCount = await getUnreadCount();
                 if (unreadCount > showConfirmationWhenAbove) {
                     confirmationPopup({
                         titleLangKey: 'Archive.MarkAllAsRead.ConfirmationTitle',
@@ -77,8 +68,8 @@ export const getArchiveContextMenuButtons = () => {
                 else {
                     markAllAsRead();
                 }
-            }),
-            verify: () => __awaiter(void 0, void 0, void 0, function* () { return !markAllAsRead.isLoading() && ((yield getUnreadCount()) > 0); })
+            },
+            verify: async () => { return !markAllAsRead.isLoading() && ((await getUnreadCount()) > 0); }
         },
         {
             icon: 'tools',
@@ -98,7 +89,7 @@ export const getArchiveContextMenuButtons = () => {
 };
 function createMarkAllAsReadHandler() {
     let isLoading = false;
-    const markAllAsRead = () => __awaiter(this, void 0, void 0, function* () {
+    const markAllAsRead = async () => {
         try {
             isLoading = true;
             rootScope.managers.dialogsStorage.markFolderAsRead(FOLDER_ID_ARCHIVE, true);
@@ -106,17 +97,17 @@ function createMarkAllAsReadHandler() {
         finally {
             isLoading = false;
         }
-    });
+    };
     markAllAsRead.isLoading = () => isLoading;
     return markAllAsRead;
 }
 ;
-function getUnreadCount() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const { unreadCount } = yield rootScope.managers.dialogsStorage
+async function getUnreadCount() {
+
+        const { unreadCount } = await rootScope.managers.dialogsStorage
             .getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
         return unreadCount;
-    });
+
 }
 ;
 function openFeatureDetails() {

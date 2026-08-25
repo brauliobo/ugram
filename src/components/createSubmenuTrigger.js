@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { CLICK_EVENT_NAME } from '@helpers/dom/clickEvent';
 import { getMiddleware } from '@helpers/middleware';
 import noop from '@helpers/noop';
@@ -28,11 +19,11 @@ export default function createSubmenuTrigger({ options, createSubmenu, direction
         attachFloatingButtonMenu({
             element: menuBtnOptions.element,
             direction,
-            createMenu: () => __awaiter(this, void 0, void 0, function* () {
-                const menu = yield createSubmenu({ middleware: currentMiddleware.get() });
+            createMenu: async () => {
+                const menu = await createSubmenu({ middleware: currentMiddleware.get() });
                 menu.classList.add('btn-menu-submenu');
                 return menu;
-            }),
+            },
             offset: [-5, -5],
             level: 2,
             triggerEvent: 'mouseenter',
@@ -40,13 +31,13 @@ export default function createSubmenuTrigger({ options, createSubmenu, direction
             onClose: onClose
         });
     };
-    const onClose = () => __awaiter(this, void 0, void 0, function* () {
+    const onClose = async () => {
         currentMiddleware === null || currentMiddleware === void 0 ? void 0 : currentMiddleware.destroy();
         // Prevents hover from triggering when the menu is closing
         isDisabled = true;
-        yield pause(200);
+        await pause(200);
         isDisabled = false;
-    });
+    };
     const menuBtnOptions = Object.assign(Object.assign({}, options), { 
         // * fix langpack
         get regularText() {

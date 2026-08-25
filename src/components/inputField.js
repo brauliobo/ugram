@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
 import { bindActiveWindowListener } from '@helpers/appWindow';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -29,8 +20,8 @@ import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
 import { createCustomFiller, insertCustomFillers } from '@lib/richTextProcessor/wrapRichText';
 import forEachReverse from '@helpers/array/forEachReverse';
 import findAndSpliceAll from '@helpers/array/findAndSpliceAll';
-export function insertRichTextAsHTML(input, text, entities, wrappingForPeerId) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function insertRichTextAsHTML(input, text, entities, wrappingForPeerId) {
+
         const loadPromises = [];
         const wrappingCustomEmoji = entities === null || entities === void 0 ? void 0 : entities.some((entity) => entity._ === 'messageEntityCustomEmoji');
         const renderer = wrappingCustomEmoji ? createCustomEmojiRendererForInput() : undefined;
@@ -40,7 +31,7 @@ export function insertRichTextAsHTML(input, text, entities, wrappingForPeerId) {
             el.contentEditable = 'inherit';
             el.classList.add('pc');
         });
-        loadPromises.length && (yield Promise.all(loadPromises));
+        loadPromises.length && (await Promise.all(loadPromises));
         fragment.querySelectorAll('.input-selectable').forEach((el) => {
             el.prepend(createCustomFiller(true));
         });
@@ -139,7 +130,7 @@ export function insertRichTextAsHTML(input, text, entities, wrappingForPeerId) {
         // }
         // setCaretAt(fragmentLastChild.nextSibling);
         // console.log('ASD');
-    });
+
 }
 let init = () => {
     // Global rich-paste for every contenteditable; follow the active window so paste into a popped-out
@@ -190,10 +181,10 @@ let init = () => {
                 'ul', 'ol', 'menu', 'dl',
                 'table', 'thead', 'tbody', 'tfoot', 'tr', 'colgroup'
               ]);
-      
+
               return !forbidden.has(el.tagName.toLowerCase());
             }
-      
+
             // * fix whitespace between elements like <p>asd</p>\n<p>zxc</p>
             function removeEmptyTextNodes(node: Node) {
               let curChild = node.firstChild;
@@ -209,11 +200,11 @@ let init = () => {
                 } else {
                   removeEmptyTextNodes(curChild);
                 }
-      
+
                 curChild = nextSibling;
               }
             }
-      
+
             // ! commented because discovered that \n in <h1>asd</h1>\n<p>asd</p> should be preserved
             removeEmptyTextNodes(doc.body); */
             const richValue = getRichValueWithCaret(span, true, false);
@@ -227,25 +218,25 @@ let init = () => {
               for(let lineIndex = 0; lineIndex < lines.length; ++lineIndex) {
                 const line = lines[lineIndex];
                 textLength += line.length;
-      
+
                 const index = textLength;
                 if(plainText[index] !== '\n' && lineIndex !== (lines.length - 1)) {
                   const nextLine = lines.splice(lineIndex + 1, 1)[0];
                   lines[lineIndex] = line + nextLine;
-      
+
                   // fix entities
                   richValue.entities.forEach((entity) => {
                     if(entity.offset >= index) {
                       entity.offset -= 1;
                     }
                   });
-      
+
                   textLength += nextLine.length;
                 }
-      
+
                 textLength += 1;
               }
-      
+
               const correctedText = lines.join('\n');
               richValue.value = correctedText;
             } */

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { i18n, join } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
@@ -19,12 +10,12 @@ import PopupPremium from '@components/popups/premium';
 import { AppAddMembersTab } from '@components/solidJsTabs';
 import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-export function handleMissingInvitees(chatId, missingInvitees) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function handleMissingInvitees(chatId, missingInvitees) {
+
         if (!missingInvitees.length) {
             return;
         }
-        const inviteLink = yield rootScope.managers.appProfileManager.getChatInviteLink(chatId);
+        const inviteLink = await rootScope.managers.appProfileManager.getChatInviteLink(chatId);
         const premiumRequireIds = new Set();
         const canInviteAsPremiumIds = new Set();
         const missingInviteeIds = missingInvitees.map((invitee) => {
@@ -40,7 +31,7 @@ export function handleMissingInvitees(chatId, missingInvitees) {
         const hasPremiumSection = canInviteAsPremiumIds.size > 0;
         const getTitle = (peerId) => wrapPeerTitle({ peerId, onlyFirstName: true });
         const length = missingInviteeIds.length;
-        const title = length > 1 ? undefined : yield getTitle(hasPremiumSection ? [...canInviteAsPremiumIds][0] : missingInviteeIds[0]);
+        const title = length > 1 ? undefined : await getTitle(hasPremiumSection ? [...canInviteAsPremiumIds][0] : missingInviteeIds[0]);
         const cantSendMessages = premiumRequireIds.size === missingInviteeIds.length;
         const onPremiumClick = () => {
             PopupPremium.show();
@@ -53,8 +44,8 @@ export function handleMissingInvitees(chatId, missingInvitees) {
         const initial = missingInviteeIds.filter((peerId) => !premiumRequireIds.has(peerId));
         const popup = showPickUserPopup({
             peerType: ['custom'],
-            getMoreCustom: () => __awaiter(this, void 0, void 0, function* () { return ({ result: missingInviteeIds, isEnd: true }); }),
-            onSelect: (chosen) => __awaiter(this, void 0, void 0, function* () {
+            getMoreCustom: async () => { return ({ result: missingInviteeIds, isEnd: true }); },
+            onSelect: async (chosen) => {
                 const peerIds = chosen.map((c) => c.peerId);
                 if (cantSendMessages) {
                     onPremiumClick();
@@ -72,9 +63,9 @@ export function handleMissingInvitees(chatId, missingInvitees) {
                 });
                 toastNew({
                     langPackKey: 'InviteViaLink.LinkShared',
-                    langPackArguments: [length, length > 1 ? undefined : yield getTitle(peerIds[0])]
+                    langPackArguments: [length, length > 1 ? undefined : await getTitle(peerIds[0])]
                 });
-            }),
+            },
             onChange: onCountUpdate,
             multiSelect: true,
             titleLangKey: hasPremiumSection ? 'InviteViaLink.Premium' : 'InviteViaLink.Title',
@@ -112,21 +103,21 @@ export function handleMissingInvitees(chatId, missingInvitees) {
             subtitle.classList.add('popup-add-members-subtitle');
             popup.selector.section.content.prepend(subtitle);
         }
-    });
+
 }
-export default function addChatUsers(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ peerId, slider, skippable = false }) {
+export default async function addChatUsers({ peerId, slider, skippable = false }) {
+
         const id = peerId.toChatId();
-        const isChannel = yield rootScope.managers.appChatsManager.isChannel(id);
-        const isBroadcast = yield rootScope.managers.appChatsManager.isBroadcast(id);
-        const showConfirmation = (peerIds, callback) => __awaiter(this, void 0, void 0, function* () {
+        const isChannel = await rootScope.managers.appChatsManager.isChannel(id);
+        const isBroadcast = await rootScope.managers.appChatsManager.isBroadcast(id);
+        const showConfirmation = async (peerIds, callback) => {
             let titleLangKey, titleLangArgs, descriptionLangKey, descriptionLangArgs, checkboxes;
             if (peerIds.length > 1) {
-                const titles = yield Promise.all(peerIds.map((peerId) => __awaiter(this, void 0, void 0, function* () {
+                const titles = await Promise.all(peerIds.map(async (peerId) => {
                     const b = document.createElement('b');
-                    b.append(yield wrapPeerTitle({ peerId }));
+                    b.append(await wrapPeerTitle({ peerId }));
                     return b;
-                })));
+                }));
                 titleLangKey = 'AddMembersAlertTitle';
                 titleLangArgs = [i18n(isBroadcast ? 'Subscribers' : 'Members', [peerIds.length])];
                 descriptionLangKey = 'AddMembersAlertCountText';
@@ -144,17 +135,17 @@ export default function addChatUsers(_a) {
                 titleLangKey = 'AddOneMemberAlertTitle';
                 descriptionLangKey = 'AddMembersAlertNamesText';
                 const b = document.createElement('b');
-                b.append(yield wrapPeerTitle({ peerId: peerIds[0] }));
+                b.append(await wrapPeerTitle({ peerId: peerIds[0] }));
                 descriptionLangArgs = [b];
                 if (!isChannel) {
                     checkboxes = [{
                             text: peerIds.length > 1 ? 'AddMembersForwardMessages' : 'AddOneMemberForwardMessages',
-                            textArgs: peerIds.length > 1 ? undefined : [yield wrapPeerTitle({ peerId: peerIds[0] })],
+                            textArgs: peerIds.length > 1 ? undefined : [await wrapPeerTitle({ peerId: peerIds[0] })],
                             checked: true
                         }];
                 }
             }
-            descriptionLangArgs.push(yield wrapPeerTitle({ peerId }));
+            descriptionLangArgs.push(await wrapPeerTitle({ peerId }));
             PopupElement.createPopup(PopupPeer, 'popup-add-members', {
                 peerId,
                 titleLangKey,
@@ -167,7 +158,7 @@ export default function addChatUsers(_a) {
                     }],
                 checkboxes
             }).show();
-        });
+        };
         const onError = (err) => {
             if (err.type === 'USER_PRIVACY_RESTRICTED') {
                 toastNew({ langPackKey: 'InviteToGroupError' });
@@ -195,5 +186,5 @@ export default function addChatUsers(_a) {
             title: isBroadcast ? 'ChannelAddSubscribers' : 'GroupAddMembers',
             placeholder: 'SendMessageTo'
         });
-    });
+
 }

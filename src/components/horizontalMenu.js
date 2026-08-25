@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import TransitionSlider from '@components/transition';
 import { fastRaf } from '@helpers/schedulers';
 import fastSmoothScroll, { FocusDirection } from '@helpers/fastSmoothScroll';
@@ -14,12 +5,12 @@ import findUpAsChild from '@helpers/dom/findUpAsChild';
 import whichChild from '@helpers/dom/whichChild';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import liteMode from '@helpers/liteMode';
-export function selectTarget(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ target, id, animate = true, tabs, content, onClick, scrollableX, transitionTime = 200, prevId = -1, selectTab, onChange }) {
+export async function selectTarget({ target, id, animate = true, tabs, content, onClick, scrollableX, transitionTime = 200, prevId = -1, selectTab, onChange }) {
+
         if (onClick) {
             const tabContent = content === null || content === void 0 ? void 0 : content.children[id];
             const result1 = onClick(id, tabContent, animate);
-            const canChange = result1 instanceof Promise ? yield result1 : result1;
+            const canChange = result1 instanceof Promise ? await result1 : result1;
             if (canChange === false) {
                 return;
             }
@@ -94,7 +85,7 @@ export function selectTarget(_a) {
             onChange === null || onChange === void 0 ? void 0 : onChange({ element: target, active: true });
         });
         selectTab === null || selectTab === void 0 ? void 0 : selectTab(id, animate);
-    });
+
 }
 export function horizontalMenuObjArgs({ tabs, content, onClick, onTransitionEnd, transitionTime, scrollableX, listenerSetter, onChange }) {
     return horizontalMenu(tabs, content, onClick, onTransitionEnd, transitionTime, scrollableX, listenerSetter, onChange);
