@@ -22,7 +22,7 @@ import {StarGiftsGrid} from '@components/stargifts/stargiftsGrid';
 import {fastRaf} from '@helpers/schedulers';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
 import {createFakeBubbles} from '@components/chat/bubbles/fakeBubbles';
-import {ServiceBubble} from '@components/chat/bubbles/service';
+import {createServiceBubble} from '@components/chat/bubbles/service';
 import {StarGiftBubble} from '@components/chat/bubbles/starGift';
 import {InputFieldTsx} from '@components/inputFieldTsx';
 import rootScope from '@lib/rootScope';
@@ -584,6 +584,13 @@ function GiftPreviewBubbles(props) {
     onCleanup(() => preview.destroy());
     return preview.element;
 }
+function GiftServiceBubble(props) {
+    const service = createServiceBubble();
+    service.element.append(props.children);
+    createEffect(() => void service.update(props.message));
+    onCleanup(() => service.destroy());
+    return service.element;
+}
 function ChosenGiftPage(props) {
     const giftPolicy = props.chosenGift.type === 'stargift' ?
         getStarGiftSendPolicy(props.chosenGift, props.disallowedGifts) : undefined;
@@ -694,11 +701,11 @@ function ChosenGiftPage(props) {
       <div class={styles.secondPageBody}>
         <Scrollable>
           <GiftPreviewBubbles peerId={props.peerId}>
-            <ServiceBubble message={message()}>
+            <GiftServiceBubble message={message()}>
               {props.chosenGift.type === 'stargift' ? (<StarGiftBubble gift={props.chosenGift} fromId={rootScope.myId} asUpgrade={withUpgrade()} ownerId={props.peerId} message={textWithEntities()} wrapStickerOptions={{play: true, loop: false}}/>) : (<PremiumGiftBubble title={i18n('ActionGiftPremiumTitle2', [formatMonthsDuration(props.chosenGift.months, false)])} subtitle={textWithEntities() ?
                 wrapRichText(textWithEntities().text, {entities: textWithEntities().entities}) :
                 i18n('ActionGiftPremiumSubtitle2')} buttonText={i18n('ActionGiftPremiumView')} assetName={`Gift${props.chosenGift.months}`}/>)}
-            </ServiceBubble>
+            </GiftServiceBubble>
           </GiftPreviewBubbles>
 
           <div class={styles.formSheet}>
