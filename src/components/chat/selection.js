@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import Button from '@components/button';
 import ButtonIcon from '@components/buttonIcon';
@@ -413,25 +404,23 @@ export class AppSelection extends EventListenerBase {
         return ((_a = element.firstElementChild) === null || _a === void 0 ? void 0 : _a.tagName) === 'LABEL' &&
             element.firstElementChild.firstElementChild;
     }
-    updateContainer() {
-        return __awaiter(this, arguments, void 0, function* (forceSelection = false) {
-            var _a;
-            const size = this.selectedMids.size;
-            if (!size && !forceSelection)
-                return;
-            let cantForward = !size;
-            let cantDelete = !size;
-            const cantSend = !size;
-            for (const [peerId, mids] of this.selectedMids) {
-                const storageKey = this.getStorageKey(peerId);
-                const r = yield this.managers.appMessagesManager.cantForwardDeleteMids(storageKey, Array.from(mids));
-                cantForward || (cantForward = r.cantForward);
-                cantDelete || (cantDelete = r.cantDelete);
-                if (cantForward && cantDelete)
-                    break;
-            }
-            (_a = this.onUpdateContainer) === null || _a === void 0 ? void 0 : _a.call(this, cantForward, cantDelete, cantSend);
-        });
+    async updateContainer(forceSelection = false) {
+        var _a;
+        const size = this.selectedMids.size;
+        if (!size && !forceSelection)
+            return;
+        let cantForward = !size;
+        let cantDelete = !size;
+        const cantSend = !size;
+        for (const [peerId, mids] of this.selectedMids) {
+            const storageKey = this.getStorageKey(peerId);
+            const r = await this.managers.appMessagesManager.cantForwardDeleteMids(storageKey, Array.from(mids));
+            cantForward || (cantForward = r.cantForward);
+            cantDelete || (cantDelete = r.cantDelete);
+            if (cantForward && cantDelete)
+                break;
+        }
+        (_a = this.onUpdateContainer) === null || _a === void 0 ? void 0 : _a.call(this, cantForward, cantDelete, cantSend);
     }
     getStorageKey(peerId) {
         return `${peerId}_${this.isScheduled ? 'scheduled' : 'history'}`;
@@ -803,9 +792,9 @@ export default class ChatSelection extends AppSelection {
             }
             this.updateElementSelection(bubble, this.isMidSelected(peerId, mid));
         };
-        this.onToggleSelection = (forwards, animate) => __awaiter(this, void 0, void 0, function* () {
+        this.onToggleSelection = async(forwards, animate) => {
             // Every plate is the same width now, so this just cross-fades.
-            yield this.chat.input.center(animate);
+            await this.chat.input.center(animate);
             SetTransition({
                 element: this.input.chatInput,
                 className: 'is-selecting',
@@ -909,7 +898,7 @@ export default class ChatSelection extends AppSelection {
                 void this.selectionInputWrapper.offsetLeft; // reflow
                 this.selectionInputWrapper.style.opacity = '';
             }
-        });
+        };
         this.onUpdateContainer = (cantForward, cantDelete, cantSend) => {
             var _a, _b, _c, _d;
             if (!this.selectionCountEl) {
@@ -927,7 +916,7 @@ export default class ChatSelection extends AppSelection {
             (_c = this.selectionDeleteBtn) === null || _c === void 0 ? void 0 : _c.toggleAttribute('disabled', cantDelete);
             (_d = this.selectionReportBtn) === null || _d === void 0 ? void 0 : _d.toggleAttribute('disabled', !length);
         };
-        this.onCancelSelection = () => __awaiter(this, void 0, void 0, function* () {
+        this.onCancelSelection = async() => {
             this.reportSelectionData = undefined;
             // return;
             // const promises: Promise<HTMLElement>[] = [];
@@ -940,7 +929,7 @@ export default class ChatSelection extends AppSelection {
             // bubbles.forEach((bubble) => {
             //   this.toggleByElement(bubble);
             // });
-        });
+        };
     }
     isSameSelectionUnit(anchor, element) {
         return isSameGroupedSelectionUnit(anchor, element);
@@ -983,18 +972,13 @@ export default class ChatSelection extends AppSelection {
         this.reportSelectionData = undefined;
         super.cleanup();
     }
-    updateContainer() {
-        const _super = Object.create(null, {
-            updateContainer: { get: () => super.updateContainer }
-        });
-        return __awaiter(this, arguments, void 0, function* (forceSelection = false) {
-            if (this.isReportSelection) {
-                // * no forward/delete state to compute — only the count matters here
-                this.onUpdateContainer(true, true, true);
-                return;
-            }
-            return _super.updateContainer.call(this, forceSelection);
-        });
+    async updateContainer(forceSelection = false) {
+        if (this.isReportSelection) {
+            // * no forward/delete state to compute — only the count matters here
+            this.onUpdateContainer(true, true, true);
+            return;
+        }
+        return super.updateContainer(forceSelection);
     }
     toggleSelection(toggleCheckboxes = true, forceSelection = false) {
         // * while choosing messages to report, the selection survives reaching zero
