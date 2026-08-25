@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import {AvatarNew} from '@components/avatarNew';
-import {getBotNameError, getBotUsernameStatusKey, getFullBotUsername} from './createBotController';
+import {getBotNameError, getBotUsernameStatusKey, getFullBotUsername} from './createBotHelpers';
 
 const props = defineProps({
   popupProps: {type: Object, required: true},
