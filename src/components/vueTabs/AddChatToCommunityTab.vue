@@ -47,8 +47,10 @@ function createChannel() {
   });
 }
 
-function search() {
-  controller?.search(query.value);
+function search(event) {
+  const value = event?.target?.value ?? query.value;
+  query.value = value;
+  controller?.search(value);
 }
 
 i18n.subscribe(() => languageVersion.value++, lifecycle);

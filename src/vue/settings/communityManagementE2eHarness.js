@@ -8,7 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import '@helpers/peerIdPolyfill';
-import { mountVue } from '@/vue';
+import {mountVue} from '@/vue/bootstrap';
 import { getMiddleware } from '@helpers/middleware';
 import AddChatToCommunityTab from '@components/vueTabs/AddChatToCommunityTab.vue';
 import AddGroupToCommunityTab from '@components/vueTabs/AddGroupToCommunityTab.vue';
