@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { animate } from '@helpers/animation';
 import deferredPromise from '@helpers/cancellablePromise';
 import ListenerSetter from '@helpers/listenerSetter';
@@ -27,8 +18,7 @@ const EXPECTED_FPS = 30;
 const VIDEO_COMPARISON_ERROR = 0.0001;
 const THUMBNAIL_MAX_SIZE = 720;
 const log = logger('MediaEditor.createFinalResult.renderToActualVideo');
-export default function renderToActualVideo(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ renderingPayload, hasAnimatedStickers, scaledWidth, scaledHeight, scaledLayers, ctx, imageCanvasGL: gl, imageCanvas, drawToImageCanvas, brushCanvas, resultCanvas, session }) {
+export default async function renderToActualVideo({ renderingPayload, hasAnimatedStickers, scaledWidth, scaledHeight, scaledLayers, ctx, imageCanvasGL: gl, imageCanvas, drawToImageCanvas, brushCanvas, resultCanvas, session }) {
         const {snapshot: {editor: {pixelRatio}, media: {videoCropStart, videoCropLength, videoMuted, videoThumbnailPosition}, options: {dontCreatePreview, isVideoAvatarMode}}, getMediaBlob} = session;
         const { media: { video } } = renderingPayload;
         // Profile video avatars must stay within the server's spec — ≤30fps and ≤10s
@@ -67,13 +57,12 @@ export default function renderToActualVideo(_a) {
             encodingPausedDeferred = deferredPromise();
             currentVideoFrameDeferred === null || currentVideoFrameDeferred === void 0 ? void 0 : currentVideoFrameDeferred.reject(ThrowReason.EncodingPaused);
         });
-        function initMuxerAndEncoder() {
-            return __awaiter(this, void 0, void 0, function* () {
-                const { BufferTarget, EncodedAudioPacketSource, EncodedPacket, EncodedVideoPacketSource, Mp4OutputFormat, Output } = yield import('mediabunny');
+        async function initMuxerAndEncoder() {
+                const { BufferTarget, EncodedAudioPacketSource, EncodedPacket, EncodedVideoPacketSource, Mp4OutputFormat, Output } = await import('mediabunny');
                 let audioBuffer, mediaBlob;
-                if (!videoMuted && (yield supportsAudioEncoding()) && (mediaBlob = yield getMediaBlob()))
+                if (!videoMuted && (await supportsAudioEncoding()) && (mediaBlob = await getMediaBlob()))
                     try {
-                        audioBuffer = yield extractAudioFragment(mediaBlob, startTime, endTime);
+                        audioBuffer = await extractAudioFragment(mediaBlob, startTime, endTime);
                     }
                     catch (_a) { }
                 const output = new Output({
@@ -86,7 +75,7 @@ export default function renderToActualVideo(_a) {
                 const audioSource = audioBuffer ? new EncodedAudioPacketSource('opus') : undefined;
                 if (audioSource)
                     output.addAudioTrack(audioSource);
-                yield output.start();
+                await output.start();
                 // packets must be added sequentially (decode order + backpressure), but the encoder callback is sync
                 let videoAddChain = Promise.resolve();
                 const encoder = new VideoEncoder({
@@ -114,15 +103,13 @@ export default function renderToActualVideo(_a) {
                     removeOutputCleanup,
                     waitForVideoPackets: () => videoAddChain
                 };
-            });
-        }
+            }
         function drawToTexture() {
             gl.bindTexture(gl.TEXTURE_2D, renderingPayload.texture);
             gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
         }
-        function initStickerRenderers() {
-            return __awaiter(this, void 0, void 0, function* () {
-                yield Promise.all(scaledLayers.map((layer) => __awaiter(this, void 0, void 0, function* () {
+        async function initStickerRenderers() {
+                await Promise.all(scaledLayers.map(async(layer) => {
                     var _a;
                     if (!layer.sticker)
                         return;
@@ -132,18 +119,16 @@ export default function renderToActualVideo(_a) {
                         return;
                     renderers.set(layer.id, renderer);
                     lifecycle.addCleanup(() => renderer.destroy());
-                    yield renderer.init(layer.sticker, STICKER_SIZE * layer.scale * pixelRatio);
-                })));
-            });
-        }
+                    await renderer.init(layer.sticker, STICKER_SIZE * layer.scale * pixelRatio);
+                }));
+            }
         let ThrowReason;
         (function (ThrowReason) {
             ThrowReason[ThrowReason["EncodingPaused"] = 0] = "EncodingPaused";
             ThrowReason[ThrowReason["TimeLoopback"] = 1] = "TimeLoopback";
         })(ThrowReason || (ThrowReason = {}));
         ;
-        function prepareAndRenderFrame(encoder, frameNo) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async function prepareAndRenderFrame(encoder, frameNo) {
                 currentVideoFrameDeferred = deferredPromise();
                 const callback = (mediaTime) => {
                     drawToTexture();
@@ -155,25 +140,25 @@ export default function renderToActualVideo(_a) {
                 else {
                     frameCallbackId = video.requestVideoFrameCallback((_, { mediaTime }) => void callback(mediaTime));
                     if (video.paused)
-                        yield video.play();
+                        await video.play();
                 }
                 let mediaTime;
                 try {
-                    mediaTime = yield currentVideoFrameDeferred;
+                    mediaTime = await currentVideoFrameDeferred;
                 }
                 catch (e) {
                     video.pause();
                     if (e === EXPORT_CANCELED || lifecycle.isCanceled())
                         throw EXPORT_CANCELED;
                     if (e === ThrowReason.EncodingPaused && encodingPausedDeferred) {
-                        yield encodingPausedDeferred;
+                        await encodingPausedDeferred;
                         log('paused case was playing', lastTime + startTime);
                         const deferred = deferredPromise();
                         listenerSetter.add(video)('seeked', () => {
                             deferred.resolve();
                         }, { once: true });
                         video.currentTime = lastTime + startTime;
-                        yield deferred;
+                        await deferred;
                     }
                     throw e;
                 }
@@ -184,7 +169,7 @@ export default function renderToActualVideo(_a) {
                 if (hasAnimatedStickers) {
                     const untilFrame = Math.round(currentTime * EXPECTED_FPS);
                     for (let frame = Math.round(lastTime * EXPECTED_FPS) + 1; frame < untilFrame; frame++) {
-                        yield renderFrame({
+                        await renderFrame({
                             frameNo: frame / EXPECTED_FPS * FRAMES_PER_SECOND | 0,
                             timestamp: frame / EXPECTED_FPS * 1e6 | 0,
                             appendToMuxer: true,
@@ -199,7 +184,7 @@ export default function renderToActualVideo(_a) {
                     return;
                 }
                 lastEncodedTime = currentTime;
-                yield renderFrame({
+                await renderFrame({
                     frameNo: currentTime * FRAMES_PER_SECOND | 0,
                     timestamp: currentTime * 1e6 | 0,
                     appendToMuxer: true,
@@ -210,12 +195,10 @@ export default function renderToActualVideo(_a) {
                     drewThumbnail = true;
                     thumbnailCtx.drawImage(resultCanvas, 0, 0, thumbnailCanvas.width, thumbnailCanvas.height);
                 }
-            });
-        }
-        function renderFrame(_a) {
-            return __awaiter(this, arguments, void 0, function* ({ frameNo, timestamp, appendToMuxer, encoder }) {
+            }
+        async function renderFrame({ frameNo, timestamp, appendToMuxer, encoder }) {
                 const promises = Array.from(renderers.values()).map((renderer) => renderer.renderFrame(frameNo % (renderer.getTotalFrames())));
-                yield Promise.all(promises);
+                await Promise.all(promises);
                 drawToImageCanvas();
                 ctx.clearRect(0, 0, scaledWidth, scaledHeight);
                 ctx.drawImage(imageCanvas, 0, 0);
@@ -233,8 +216,7 @@ export default function renderToActualVideo(_a) {
                 const videoFrame = new VideoFrame(resultCanvas, { timestamp });
                 encoder.encode(videoFrame);
                 videoFrame.close();
-            });
-        }
+            }
         function updateProgress(targetProgress) {
             const speed = 0.05;
             const currentProgress = progress();
@@ -264,13 +246,13 @@ export default function renderToActualVideo(_a) {
         setProgress(0);
         let preview;
         try {
-            preview = dontCreatePreview ? undefined : yield generateVideoPreview({ session, scaledWidth, scaledHeight });
+            preview = dontCreatePreview ? undefined : await generateVideoPreview({ session, scaledWidth, scaledHeight });
         }
         catch (error) {
             lifecycle.cleanup();
             throw error;
         }
-        const resultPromise = new Promise((resolve, reject) => __awaiter(this, void 0, void 0, function* () {
+        const resultPromise = new Promise(async(resolve, reject) => {
             let encoder;
             const cleanupPartial = () => {
                 lifecycle.cleanup();
@@ -283,7 +265,7 @@ export default function renderToActualVideo(_a) {
                 const firstFrameSeekDeferred = deferredPromise();
                 video.currentTime = video.duration * videoCropStart;
                 listenerSetter.add(video)('seeked', () => void firstFrameSeekDeferred.resolve(), { once: true });
-                const initResults = yield lifecycle.race(Promise.all([
+                const initResults = await lifecycle.race(Promise.all([
                     initMuxerAndEncoder(),
                     delay(200),
                     firstFrameSeekDeferred,
@@ -313,9 +295,9 @@ export default function renderToActualVideo(_a) {
                         log('prepareAndRenderFrame', frameNo);
                         if (encodingPausedDeferred) {
                             log('paused case was paused', lastTime + startTime);
-                            yield lifecycle.race(encodingPausedDeferred);
+                            await lifecycle.race(encodingPausedDeferred);
                         }
-                        yield prepareAndRenderFrame(encoder, frameNo);
+                        await prepareAndRenderFrame(encoder, frameNo);
                     }
                     catch (e) {
                         if (e === EXPORT_CANCELED || lifecycle.isCanceled())
@@ -323,7 +305,7 @@ export default function renderToActualVideo(_a) {
                         if (typeof e !== 'number')
                             break;
                         if (e === ThrowReason.EncodingPaused)
-                            yield lifecycle.race(encodingPausedDeferred);
+                            await lifecycle.race(encodingPausedDeferred);
                         else if (e === ThrowReason.TimeLoopback)
                             break;
                     }
@@ -341,26 +323,26 @@ export default function renderToActualVideo(_a) {
                         deferred.resolve();
                     }, { once: true });
                     video.currentTime = thumbnailTime;
-                    yield lifecycle.race(Promise.race([deferred, delay(2000)])); // just in case you know
+                    await lifecycle.race(Promise.race([deferred, delay(2000)])); // just in case you know
                     lifecycle.throwIfCanceled();
                     drawToTexture();
-                    yield renderFrame({ frameNo: 0, timestamp: 0, appendToMuxer: false, encoder });
+                    await renderFrame({ frameNo: 0, timestamp: 0, appendToMuxer: false, encoder });
                     thumbnailCtx.drawImage(resultCanvas, 0, 0, thumbnailCanvas.width, thumbnailCanvas.height);
                 }
                 if (audioBuffer)
-                    yield lifecycle.race(encodeAndMuxAudio(audioBuffer, addAudioChunk));
+                    await lifecycle.race(encodeAndMuxAudio(audioBuffer, addAudioChunk));
                 lifecycle.throwIfCanceled();
-                yield lifecycle.race(encoder.flush());
+                await lifecycle.race(encoder.flush());
                 lifecycle.throwIfCanceled();
-                yield lifecycle.race(waitForVideoPackets());
+                await lifecycle.race(waitForVideoPackets());
                 lifecycle.throwIfCanceled();
-                yield lifecycle.race(output.finalize());
+                await lifecycle.race(output.finalize());
                 lifecycle.throwIfCanceled();
                 removeOutputCleanup();
                 lifecycle.cleanup();
                 const { buffer } = output.target;
                 setProgress(1);
-                const thumbBlob = yield new Promise(resolve => thumbnailCanvas.toBlob(resolve));
+                const thumbBlob = await new Promise(resolve => thumbnailCanvas.toBlob(resolve));
                 resolve({
                     blob: new Blob([buffer], { type: 'video/mp4' }),
                     hasSound: !!audioBuffer,
@@ -384,7 +366,7 @@ export default function renderToActualVideo(_a) {
             //   frameNo,
             //   duration: video.duration
             // }, null, 2));
-        }));
+        });
         let result;
         resultPromise.then((value) => (result = value)).catch(noop);
         return {
@@ -419,14 +401,12 @@ export default function renderToActualVideo(_a) {
         // img.style.maxWidth = '450px'
         // div.append(img)
         // document.body.append(div)
-    });
-}
-function extractAudioFragment(blob, startTime, endTime) {
-    return __awaiter(this, void 0, void 0, function* () {
+    }
+async function extractAudioFragment(blob, startTime, endTime) {
         const audioContext = new (window.AudioContext || window.webkitAudioContext)();
         try {
-            const arrayBuffer = yield blob.arrayBuffer();
-            const fullAudioBuffer = yield audioContext.decodeAudioData(arrayBuffer);
+            const arrayBuffer = await blob.arrayBuffer();
+            const fullAudioBuffer = await audioContext.decodeAudioData(arrayBuffer);
             const sampleRate = fullAudioBuffer.sampleRate;
             const startSample = Math.floor(startTime * sampleRate);
             const endSample = Math.floor(endTime * sampleRate);
@@ -440,12 +420,10 @@ function extractAudioFragment(blob, startTime, endTime) {
             return fragmentBuffer;
         }
         finally {
-            yield audioContext.close().catch(noop);
+            await audioContext.close().catch(noop);
         }
-    });
-}
-function encodeAndMuxAudio(audioBuffer, onChunk) {
-    return __awaiter(this, void 0, void 0, function* () {
+    }
+async function encodeAndMuxAudio(audioBuffer, onChunk) {
         const sampleRate = audioBuffer.sampleRate;
         const numChannels = audioBuffer.numberOfChannels;
         const totalFrames = audioBuffer.length;
@@ -482,8 +460,7 @@ function encodeAndMuxAudio(audioBuffer, onChunk) {
         });
         encoder.encode(audioData);
         audioData.close();
-        yield encoder.flush();
+        await encoder.flush();
         encoder.close();
-        yield addChain;
-    });
-}
+        await addChain;
+    }
