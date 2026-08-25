@@ -65,6 +65,8 @@ test('migrates community add and visibility navigation without secrets', async (
     await expect.poll(() => page.evaluate(() => window.__communityManagementVueE2E.opened)).toEqual(['create', 'settings']);
     await page.evaluate(() => window.__communityManagementVueE2E.destroy());
     await mount(page, 'settings');
+    await expect(page.getByTestId('community-chat-settings-peer')).toBeVisible();
+    await expect(page.getByTestId('community-chat-settings-peer')).not.toHaveAttribute('role', 'button');
     await page.getByTestId('community-chat-settings-hidden').evaluate((element) => {
         const input = element;
         input.checked = true;
@@ -79,6 +81,10 @@ test('migrates community add and visibility navigation without secrets', async (
         visibility: [{ communityId: 100, peerId: -200, action: 'hidden' }],
         closed: 1
     });
+    await page.evaluate(() => window.__communityManagementVueE2E.destroy());
+    await mount(page, 'settings');
+    await page.getByTestId('community-chat-settings-cancel').click();
+    await expect.poll(() => page.evaluate(() => window.__communityManagementVueE2E.closed)).toBe(1);
     await page.evaluate(() => window.__communityManagementVueE2E.destroy());
     expect(runtimeErrors).toEqual([]);
 });

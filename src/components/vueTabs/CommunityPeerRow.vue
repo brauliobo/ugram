@@ -7,6 +7,7 @@ import {getCommunityPeerParticipantsCount} from '@components/communities/communi
 
 const props = defineProps({
   disabled: {type: Boolean, required: false},
+  interactive: {type: Boolean, default: true},
   middleware: {type: [Function, Object], required: true},
   peerId: {type: Number, required: true},
   peersAdapter: {type: Object, required: false},
@@ -34,14 +35,14 @@ const status = computed(() => {
 </script>
 
 <template lang="pug">
-.community-peer-row.row.row-clickable.hover-effect.row-with-padding(
-  :class="{disabled}"
-  :role="disabled ? undefined : 'button'"
-  :tabindex="disabled ? -1 : 0"
+.community-peer-row.row.hover-effect.row-with-padding(
+  :class="{disabled, 'row-clickable': interactive}"
+  :role="interactive && !disabled ? 'button' : undefined"
+  :tabindex="interactive && !disabled ? 0 : undefined"
   :data-peer-id="peerId"
-  @click="!disabled && emit('activate')"
-  @keydown.enter.prevent="!disabled && emit('activate')"
-  @keydown.space.prevent="!disabled && emit('activate')"
+  @click="interactive && !disabled && emit('activate')"
+  @keydown.enter.prevent="interactive && !disabled && emit('activate')"
+  @keydown.space.prevent="interactive && !disabled && emit('activate')"
 )
   .row-media.row-media-abitbigger
     SessionAvatar(:peer-id="peerId" :size="42" :middleware="middleware")

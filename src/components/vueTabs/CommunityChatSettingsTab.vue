@@ -7,16 +7,17 @@
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {getCommunityPeerPresentation, saveCommunityChatSettings} from '@components/vueTabs/communityManagementModel';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
     managers: {type: Object, required: true},
-    bridge: {type: Object, required: true},
     navigation: {type: Object, required: true},
     peer: {type: Object, required: false},
+    peersAdapter: {type: Object, required: false},
     confirmSuggestion: {type: Function, required: false},
     showPeersLimit: {type: Function, required: false},
     notify: {type: Function, required: false}
@@ -26,10 +27,10 @@ const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const visibility = ref(props.payload.initialVisibility || 'visible');
 const saving = ref(false);
-const peerHost = ref();
-let peerCleanup;
 const presentation = computed(() => getCommunityPeerPresentation(props.peer));
 const mode = computed(() => props.payload.mode || 'settings');
+const canSave = computed(() => ['visible', 'hidden'].includes(visibility.value) && !saving.value);
+const visibilityRadioName = `community-visibility-${Math.random().toString(36).slice(2)}`;
 function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
@@ -69,22 +70,9 @@ function showPeersLimit(limit, isBot) {
         langPackArguments: [limit]
     }));
 }
-function renderPeer() {
-    peerCleanup === null || peerCleanup === void 0 ? void 0 : peerCleanup();
-    if(!peerHost.value)
-        return;
-    peerCleanup = props.bridge.renderPeerList({
-        target: peerHost.value,
-        props: {
-            items: [props.payload.peerId],
-            middleware: props.tab.middleware,
-            getPeerId: (peerId) => peerId
-        }
-    });
-}
 function save() {
     return __awaiter(this, void 0, void 0, function* () {
-        if(saving.value)
+        if(!canSave.value)
             return;
         saving.value = true;
         try {
@@ -116,22 +104,30 @@ function save() {
         }
     });
 }
+function cancel() {
+    if(!saving.value)
+        props.tab.close();
+}
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
-onMounted(renderPeer);
 onBeforeUnmount(() => {
-    peerCleanup === null || peerCleanup === void 0 ? void 0 : peerCleanup();
     lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.community-chat-settings-tab(data-testid="community-chat-settings-tab")
+div.community-chat-settings-tab(data-testid="community-chat-settings-tab" :aria-busy="saving")
   section.sidebar-left-section-container
     .sidebar-left-section
       .sidebar-left-section-content
-        div(ref="peerHost" data-testid="community-chat-settings-peer")
+        CommunityPeerRow(
+          :peer-id="payload.peerId"
+          :middleware="tab.middleware"
+          :peers-adapter="peersAdapter"
+          :interactive="false"
+          data-testid="community-chat-settings-peer"
+        )
   section.sidebar-left-section-container
     .sidebar-left-section
       .sidebar-left-section-name {{ t('Community.ChatVisibility') }}
@@ -140,7 +136,7 @@ div.community-chat-settings-tab(data-testid="community-chat-settings-tab")
         label.row.row-clickable.hover-effect.row-with-padding
           input(
             type="radio"
-            name="community-chat-visibility"
+            :name="visibilityRadioName"
             value="visible"
             v-model="visibility"
             data-testid="community-chat-settings-visible"
@@ -152,7 +148,7 @@ div.community-chat-settings-tab(data-testid="community-chat-settings-tab")
         label.row.row-clickable.hover-effect.row-with-padding
           input(
             type="radio"
-            name="community-chat-visibility"
+            :name="visibilityRadioName"
             value="hidden"
             v-model="visibility"
             data-testid="community-chat-settings-hidden"
@@ -161,6 +157,9 @@ div.community-chat-settings-tab(data-testid="community-chat-settings-tab")
           .row-title-row.row-row
             .row-title {{ t('Community.Hidden') }}
         .sidebar-left-section-caption.sidebar-left-section-content {{ t('Community.HiddenInfo') }}
-  button.btn-primary(type="button" :disabled="saving" data-testid="community-chat-settings-save" @click="save")
-    | {{ t(mode === 'add' ? 'Community.AddTo' : 'Community.SaveChanges') }}
+  .community-chat-settings-actions
+    button.btn-primary(type="button" :disabled="!canSave" data-testid="community-chat-settings-save" @click="save")
+      | {{ t(mode === 'add' ? 'Community.AddTo' : 'Community.SaveChanges') }}
+    button.btn-transparent(type="button" :disabled="saving" data-testid="community-chat-settings-cancel" @click="cancel")
+      | {{ t('Cancel') }}
 </template>

@@ -311,6 +311,10 @@ export function mountCommunityManagementE2E(kind) {
         confirmAll: () => __awaiter(this, void 0, void 0, function* () { return true; }),
         payload: { peerId: sourcePeerId }
     };
+    props.peersAdapter = {
+        getPeer: (nextPeerId) => nextPeerId === sourcePeerId ? candidateChannel() : undefined,
+        subscribe: (_listener, lifecycle) => lifecycle.onDispose(() => { })
+    };
     props.avatarEditorFactory = (onChange) => {
         const container = document.createElement('div');
         container.dataset.testid = 'community-create-avatar-control';
