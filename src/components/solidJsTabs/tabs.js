@@ -9,7 +9,6 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { SliderSuperTab } from '@components/slider';
 import { SliderSuperTabEventable } from '@components/sliderTab';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import appDialogsManager from '@lib/appDialogsManager';
 import { i18n } from '@lib/langPack';
 import { scaffoldVueTab } from '@components/vueTabs/scaffoldVueTab';
@@ -34,8 +33,18 @@ import {createAppSettingsContract} from '@lib/appSettingsContract';
 import {toastNew} from '@components/toast';
 import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
 import {AppAdminRecentActionsTab, AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
+import {
+    AppUserPermissionsTab,
+    openCommunityUserPermissionsTab,
+    openUserPermissionsTab
+} from '@components/vueTabs/userPermissionsNavigation';
 
 export {AppAdminRecentActionsTab, AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
+export {
+    AppUserPermissionsTab,
+    openCommunityUserPermissionsTab,
+    openUserPermissionsTab
+} from '@components/vueTabs/userPermissionsNavigation';
 
 const appSettingsContract = createAppSettingsContract();
 export const AppPasscodeLockTab = scaffoldVueTab({
@@ -1158,53 +1167,6 @@ export const AppChatTypeTab = scaffoldVueTabEventable({
         };
     }
 });
-export const AppUserPermissionsTab = scaffoldVueTabEventable({
-    title: (p) => 'communityId' in p ?
-        'EditAdmin' :
-        (p.addingBot && !p.addingBot.existingAdmin ?
-            'AddBot' :
-            (p.editingAdmin ? 'EditAdmin' : 'UserRestrictions')),
-    getComponentModule: () => import('../vueTabs/UserPermissionsTab.vue'),
-    getComponentProps: function (payload) {
-        const tab = {
-            header: this.header,
-            close: () => this.close(),
-            setConfirmationGuard: (guard) => {
-                this.isConfirmationNeededOnClose = guard;
-            },
-            container: this.container,
-            content: this.content,
-            title: this.title,
-            slider: this.slider,
-            middleware: this.middlewareHelper.get(),
-            listenerSetter: this.listenerSetter,
-            managers: this.managers
-        };
-        const managers = {
-            appChatsManager: this.managers.appChatsManager,
-            appCommunitiesManager: this.managers.appCommunitiesManager,
-            appUsersManager: this.managers.appUsersManager,
-            appPeersManager: this.managers.appPeersManager,
-            appProfileManager: this.managers.appProfileManager,
-            appMessagesManager: this.managers.appMessagesManager
-        };
-        return { tab, payload, managers, myId: rootScope.myId };
-    }
-});
-// Replaces the legacy AppUserPermissionsTab.openTab static.
-export function openUserPermissionsTab(slider, chatId, participant, isAdmin, options) {
-    slider.createTab(AppUserPermissionsTab).open(Object.assign({ participant,
-        chatId, userId: getParticipantPeerId(participant).toUserId(), editingAdmin: isAdmin }, options));
-}
-export function openCommunityUserPermissionsTab(slider, communityId, participantId, participant, onUpdated) {
-    slider.createTab(AppUserPermissionsTab).open({
-        communityId,
-        participantId,
-        participant,
-        editingAdmin: true,
-        onUpdated
-    });
-}
 export const AppIncludedChatsTab = scaffoldVueTab({
     title: (p) => p.type === 'included' ? 'FilterAlwaysShow' : 'FilterNeverShow',
     getComponentModule: () => import('../vueTabs/IncludedChatsTab.vue'),

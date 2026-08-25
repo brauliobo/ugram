@@ -2,11 +2,20 @@ import {isParticipantAdmin} from '@appManagers/utils/chats/isParticipantAdmin';
 import {ChatType} from '@components/chat/chatType';
 import {toastNew} from '@components/toast';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
+import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation';
 import liteMode from '@helpers/liteMode';
 import pause from '@helpers/schedulers/pause';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 
 const appSettingsContract = createAppSettingsContract();
+
+export function openParticipantPermissions(owner, channelId, peerId) {
+  return owner.managers.appProfileManager.getParticipant(channelId, peerId).then((participant) => {
+    if(!participant) throw new Error('Participant is no longer available');
+    openUserPermissionsTab(owner.slider, channelId, participant, isParticipantAdmin(participant));
+    return pause(200);
+  }).catch(() => toastNew({langPackKey: 'AdminRecentActions.UserNotMemberAnymore'}));
+}
 
 export const AppAdminRecentActionsTab = scaffoldVueTab({
   title: 'RecentActions',
@@ -42,13 +51,7 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
         })));
       },
       openParticipantPermissions(channelId, peerId) {
-        return owner.managers.appProfileManager.getParticipant(channelId, peerId).then((participant) => {
-          if(!participant) throw new Error('Participant is no longer available');
-          return import('@components/solidJsTabs/tabs').then(({openUserPermissionsTab}) => {
-            openUserPermissionsTab(owner.slider, channelId, participant, isParticipantAdmin(participant));
-            return pause(200);
-          });
-        }).catch(() => toastNew({langPackKey: 'AdminRecentActions.UserNotMemberAnymore'}));
+        return openParticipantPermissions(owner, channelId, peerId);
       },
       viewChat(nextPayload) {
         appSettingsContract.set('logsDiffView', false);

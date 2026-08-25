@@ -1,8 +1,20 @@
-import {describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+
+const {openUserPermissionsTab, pause, toastNew} = vi.hoisted(() => ({
+  openUserPermissionsTab: vi.fn(),
+  pause: vi.fn(() => Promise.resolve()),
+  toastNew: vi.fn()
+}));
+
+vi.mock('@components/vueTabs/userPermissionsNavigation', () => ({openUserPermissionsTab}));
+vi.mock('@helpers/schedulers/pause', () => ({default: pause}));
+vi.mock('@components/toast', () => ({toastNew}));
+
 import {
   AppAdminRecentActionsTab,
   AppEditContactTab,
-  createChatTopbarNavigation
+  createChatTopbarNavigation,
+  openParticipantPermissions
 } from '@components/vueTabs/chatTopbarNavigation';
 
 function createHarness(overrides = {}) {
@@ -34,6 +46,10 @@ function createHarness(overrides = {}) {
 }
 
 describe('chat topbar native navigation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('opens recent actions with the exact payload on repeated actions', async() => {
     const harness = createHarness();
     await harness.navigation.openAdminRecentActions();
@@ -66,5 +82,41 @@ describe('chat topbar native navigation', () => {
       {constructor: AppEditContactTab, payload: harness.chat.peerId}
     ]);
     expect(harness.sidebar.toggleSidebar).toHaveBeenCalledWith(true);
+  });
+
+  it('opens participant permissions and preserves the post-navigation pause', async() => {
+    const participant = {_: 'channelParticipantAdmin', user_id: 7};
+    const owner = {
+      managers: {
+        appProfileManager: {
+          getParticipant: vi.fn(() => Promise.resolve(participant))
+        }
+      },
+      slider: {}
+    };
+
+    await openParticipantPermissions(owner, 42, 7);
+
+    expect(owner.managers.appProfileManager.getParticipant).toHaveBeenCalledWith(42, 7);
+    expect(openUserPermissionsTab).toHaveBeenCalledWith(owner.slider, 42, participant, true);
+    expect(pause).toHaveBeenCalledWith(200);
+    expect(toastNew).not.toHaveBeenCalled();
+  });
+
+  it('keeps the missing-participant toast and skips permissions navigation', async() => {
+    const owner = {
+      managers: {
+        appProfileManager: {
+          getParticipant: vi.fn(() => Promise.resolve())
+        }
+      },
+      slider: {}
+    };
+
+    await openParticipantPermissions(owner, 42, 7);
+
+    expect(openUserPermissionsTab).not.toHaveBeenCalled();
+    expect(pause).not.toHaveBeenCalled();
+    expect(toastNew).toHaveBeenCalledWith({langPackKey: 'AdminRecentActions.UserNotMemberAnymore'});
   });
 });

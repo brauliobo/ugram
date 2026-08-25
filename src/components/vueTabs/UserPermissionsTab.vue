@@ -206,6 +206,7 @@ function save() {
         catch(_a) { }
     });
 }
+function onFieldCheckboxClick() {}
 function onFieldChange(field, event) {
     controller.setField(field.key, event.target.checked);
 }
@@ -343,7 +344,7 @@ div.user-permissions-tab(
                   type="checkbox"
                   :checked="field.checked"
                   :disabled="field.disabled || !!field.isParent"
-                  @click.stop
+                  @click.stop="onFieldCheckboxClick"
                   @change="onFieldChange(field, $event)"
                 )
                 .checkbox-toggle
@@ -407,7 +408,7 @@ div.user-permissions-tab(
                   type="checkbox"
                   :checked="field.checked"
                   :disabled="field.disabled || !!field.isParent"
-                  @click.stop
+                  @click.stop="onFieldCheckboxClick"
                   @change="onFieldChange(field, $event)"
                 )
                 .checkbox-toggle
