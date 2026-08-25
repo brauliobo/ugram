@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { MOUNT_CLASS_TO } from '@config/debug';
 import IS_OPUS_SUPPORTED from '@environment/opusSupport';
 import { IS_SAFARI } from '@environment/userAgent';
@@ -137,8 +128,7 @@ export class OpusDecodeController {
             }
         });
     }
-    decode(typedArray_1) {
-        return __awaiter(this, arguments, void 0, function* (typedArray, withWaveform = false) {
+    async decode(typedArray, withWaveform = false) {
             return this.pushDecodeTask(typedArray, withWaveform).then((result) => {
                 const dataBlob = new Blob([result.bytes], { type: 'audio/wav' });
                 return {
@@ -146,7 +136,6 @@ export class OpusDecodeController {
                     waveform: result.waveform
                 };
             });
-        });
     }
 }
 const opusDecodeController = new OpusDecodeController();
