@@ -1,0 +1,503 @@
+<script setup>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {getIconContent} from '@components/icon';
+import getPollCountryName from '@helpers/getPollCountryName';
+import {oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds} from '@lib/constants';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import CreatePollMediaAttachment from './CreatePollMediaAttachment.vue';
+import PollRichInput from './PollRichInput.vue';
+
+const props = defineProps({
+  controller: {type: Object, required: true},
+  popupProps: {type: Object, required: true}
+});
+const poll = props.popupProps.pollController;
+const model = poll.model;
+const lifecycle = createAdapterLifecycle();
+const i18n = createI18nAdapter();
+const languageVersion = ref(0);
+const state = ref(snapshot());
+const countries = ref();
+const validationVisible = ref(false);
+const durationOptions = [
+  oneHourInSeconds,
+  oneHourInSeconds * 3,
+  oneHourInSeconds * 8,
+  oneDayInSeconds,
+  oneDayInSeconds * 3,
+  oneWeekInSeconds
+];
+let unsubscribe;
+
+function snapshot() {
+  return {...model.state, pollOptions: model.state.pollOptions.map((option) => ({...option}))};
+}
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
+}
+
+const canSubmit = computed(() => {
+  state.value;
+  return model.canSubmit;
+});
+const optionsLeft = computed(() => Math.max(0, model.limits.maxOptions -
+  state.value.pollOptions.filter((option) => option.text || option.attachment).length));
+const countryLabel = computed(() => {
+  if(!state.value.countriesIso2.length) return t('NewPoll.ChooseCountry');
+  if(state.value.countriesIso2.length === 1) return getPollCountryName(state.value.countriesIso2[0]);
+  return t('NewPoll.CountriesCount', [state.value.countriesIso2.length]);
+});
+const durationLabel = computed(() => {
+  const limit = state.value.timeLimit;
+  if(limit?.type === 'timestamp') {
+    return new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short'})
+      .format(new Date(limit.timestamp * 1000));
+  }
+  const hours = Math.round((limit?.duration || oneDayInSeconds) / oneHourInSeconds);
+  return hours < 24 ? `${hours} h` : `${Math.round(hours / 24)} d`;
+});
+
+function updateText(field, value, entities) {
+  model.updateText(field, value, entities);
+}
+
+function updateOption(index, value, entities) {
+  model.updateOption(index, {text: value, entities});
+}
+
+function optionDuplicate(option) {
+  return !!option.text && state.value.pollOptions.filter((item) => item.text === option.text).length > 1;
+}
+
+async function optionKeydown(index, event) {
+  if(event.key === 'Backspace' && !model.state.pollOptions[index].text) {
+    event.preventDefault();
+    model.removeOption(index);
+    await nextTick();
+    document.querySelector(`[data-poll-option="${Math.max(0, index - 1)}"]`)?.focus();
+  } else if(event.key === 'Enter') {
+    event.preventDefault();
+    await nextTick();
+    document.querySelector(`[data-poll-option="${index + 1}"]`)?.focus();
+  }
+}
+
+function setAttachment(slot, attachment, index) {
+  if(slot === 'option') model.updateOption(index, {attachment});
+  else model.update({[`${slot}Attachment`]: attachment});
+}
+
+function setDuration(event) {
+  if(event.target.value === 'custom') {
+    poll.openCustomDuration();
+    return;
+  }
+  model.update({timeLimit: {type: 'duration', duration: +event.target.value}});
+}
+
+function submit() {
+  validationVisible.value = true;
+  if(!poll.submit()) {
+    if(model.isBroadcast && state.value.limitByCountry && !state.value.countriesIso2.length) {
+      countries.value?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+    return;
+  }
+  props.controller.forceHide();
+}
+
+function validationMessage() {
+  if(!validationVisible.value || canSubmit.value) return '';
+  if(!state.value.question) return t('AskAQuestion');
+  if(state.value.question.length > model.limits.maxQuestionLength) return t('Error.TextTooLong');
+  const realOptions = state.value.pollOptions.filter((option) => option.text || option.attachment);
+  if(realOptions.length < 2 || realOptions.some((option) => !option.text)) return t('NewPoll.Option');
+  if(realOptions.some(optionDuplicate)) return t('NewPoll.OptionDuplicate');
+  if(state.value.hasCorrectAnswer && !realOptions.some((option) => option.checked)) return t('NewPoll.CorrectAnswerNeeded');
+  return t('Error.AnError');
+}
+
+onMounted(async() => {
+  unsubscribe = model.subscribe(() => state.value = snapshot());
+  i18n.subscribe(() => languageVersion.value++, lifecycle);
+  void poll.initialize();
+  await nextTick();
+});
+
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  lifecycle.dispose();
+  poll.dispose();
+});
+</script>
+
+<template lang="pug">
+.create-poll
+  header.create-poll__header
+    button.create-poll__close.btn-icon(type="button" :aria-label="t('Close')" @click="controller.requestClose()")
+      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+    h2.create-poll__title {{ t('NewPoll') }}
+    button.create-poll__submit.btn.btn-primary(
+      type="button"
+      data-testid="create-poll-submit"
+      :disabled="!canSubmit"
+      @click="submit"
+    ) {{ t('Create') }}
+  .create-poll__body
+    section.create-poll__section(aria-labelledby="poll-question-heading")
+      h3#poll-question-heading.sr-only {{ t('AskAQuestion') }}
+      label.create-poll__field
+        span {{ t('AskAQuestion') }}
+        PollRichInput(
+          autofocus
+          test-id="create-poll-question"
+          :label="t('AskAQuestion')"
+          :max-length="model.limits.maxQuestionLength"
+          :multiline="true"
+          :placeholder-key="'AskAQuestion'"
+          :value="state.question"
+          @change="(value, entities) => updateText('question', value, entities)"
+        )
+        small {{ state.question.length }}/{{ model.limits.maxQuestionLength }}
+      .create-poll__field-row
+        label.create-poll__field
+          span {{ t('DescriptionOptionalPlaceholder') }}
+          PollRichInput(
+            :formatting="true"
+            :label="t('DescriptionOptionalPlaceholder')"
+            :max-length="model.limits.maxDescriptionLength"
+            :multiline="true"
+            :placeholder-key="'DescriptionOptionalPlaceholder'"
+            :value="state.description"
+            @change="(value, entities) => updateText('description', value, entities)"
+          )
+          small {{ state.description.length }}/{{ model.limits.maxDescriptionLength }}
+        CreatePollMediaAttachment(
+          v-if="poll.supportedFor('description').length"
+          :attachment="state.descriptionAttachment"
+          :managers="poll.managers"
+          :on-attach="(attachment) => setAttachment('description', attachment)"
+          :select-media="popupProps.selectMedia"
+          :supported-media-types="poll.supportedFor('description')"
+        )
+    section.create-poll__section(
+      aria-labelledby="poll-options-heading"
+      :role="state.hasCorrectAnswer && !state.allowMultipleAnswers ? 'radiogroup' : undefined"
+    )
+      h3#poll-options-heading.create-poll__section-title {{ t('PollOptions') }}
+      .create-poll__option(
+        v-for="(option, index) in state.pollOptions"
+        :key="index"
+        :class="{'is-placeholder': !option.text && !option.attachment}"
+      )
+        button.create-poll__correct(
+          v-if="state.hasCorrectAnswer"
+          type="button"
+          :data-testid="`poll-correct-${index}`"
+          :role="state.allowMultipleAnswers ? 'checkbox' : 'radio'"
+          :aria-checked="!!option.checked"
+          :disabled="!option.text && !option.attachment"
+          :aria-label="t('NewPoll.SetCorrectAnswer')"
+          @click="model.toggleCorrect(index)"
+        )
+          span.tgico(aria-hidden="true") {{ option.checked ? getIconContent('check') : '' }}
+        .create-poll__reorder(v-if="option.text || option.attachment")
+          button(type="button" :aria-label="t('MoveUp')" :disabled="index === 0" @click="model.moveOption(index, -1)") ↑
+          button(type="button" :aria-label="t('MoveDown')" :disabled="index >= state.pollOptions.length - 2" @click="model.moveOption(index, 1)") ↓
+        label.create-poll__field
+          span.sr-only {{ option.text || t(index === state.pollOptions.length - 1 ? 'NewPoll.OptionsAddOption' : 'NewPoll.Option') }}
+          PollRichInput(
+            :label="t(index === state.pollOptions.length - 1 ? 'NewPoll.OptionsAddOption' : 'NewPoll.Option')"
+            :max-length="model.limits.maxOptionLength"
+            :option-index="index"
+            :placeholder-key="index === state.pollOptions.length - 1 ? 'NewPoll.OptionsAddOption' : 'NewPoll.Option'"
+            :test-id="`create-poll-option-${index}`"
+            :value="option.text"
+            @change="(value, entities) => updateOption(index, value, entities)"
+            @keydown="optionKeydown(index, $event)"
+          )
+        CreatePollMediaAttachment(
+          v-if="(option.text || option.attachment) && poll.supportedFor('option').length"
+          :attachment="option.attachment"
+          :managers="poll.managers"
+          :on-attach="(attachment) => setAttachment('option', attachment, index)"
+          :select-media="popupProps.selectMedia"
+          :supported-media-types="poll.supportedFor('option')"
+        )
+      p.create-poll__caption {{ optionsLeft ? t('NewPoll.OptionsLeft', [optionsLeft]) : t('NewPoll.MaxOptions') }}
+    section.create-poll__section(aria-labelledby="poll-settings-heading")
+      h3#poll-settings-heading.create-poll__section-title {{ t('Settings') }}
+      label.create-poll__setting(v-if="!model.isBroadcast")
+        span
+          strong {{ t('NewPoll.ShowWhoVoted') }}
+          small {{ t('NewPoll.ShowWhoVotedSubtitle') }}
+        input(type="checkbox" data-testid="poll-show-who-voted" :checked="state.showWhoVoted" @change="model.toggle('showWhoVoted')")
+      label.create-poll__setting
+        span
+          strong {{ t('NewPoll.AllowMultipleAnswers') }}
+          small {{ t('NewPoll.AllowMultipleAnswersSubtitle') }}
+        input(type="checkbox" data-testid="poll-multiple-answers" :checked="state.allowMultipleAnswers" @change="model.toggle('allowMultipleAnswers')")
+      label.create-poll__setting(v-if="!model.isBroadcast" :class="{'is-disabled': state.hasCorrectAnswer || !state.showWhoVoted}")
+        span
+          strong {{ t('NewPoll.AllowAddingOptions') }}
+          small {{ t('NewPoll.AllowAddingOptionsSubtitle') }}
+        input(type="checkbox" :checked="state.allowAddingOptions" :disabled="state.hasCorrectAnswer || !state.showWhoVoted" @change="model.toggle('allowAddingOptions')")
+      label.create-poll__setting
+        span
+          strong {{ t('NewPoll.AllowRevoting') }}
+          small {{ t('NewPoll.AllowRevotingSubtitle') }}
+        input(type="checkbox" :checked="state.allowRevoting" :disabled="state.hasCorrectAnswer" @change="model.toggle('allowRevoting')")
+      label.create-poll__setting
+        span
+          strong {{ t('NewPoll.ShuffleOptions') }}
+          small {{ t('NewPoll.ShuffleOptionsSubtitle') }}
+        input(type="checkbox" :checked="state.shuffleOptions" @change="model.toggle('shuffleOptions')")
+      label.create-poll__setting
+        span
+          strong {{ t('NewPoll.SetCorrectAnswer') }}
+          small {{ t(state.allowMultipleAnswers ? 'NewPoll.SetMultipleCorrectAnswerSubtitle' : 'NewPoll.SetCorrectAnswerSubtitle') }}
+        input(type="checkbox" data-testid="poll-quiz" :checked="state.hasCorrectAnswer" @change="model.toggle('hasCorrectAnswer')")
+      template(v-if="model.isBroadcast")
+        label.create-poll__setting
+          span
+            strong {{ t('NewPoll.RestrictToSubscribers') }}
+            small {{ t('NewPoll.RestrictToSubscribersSubtitle') }}
+          input(type="checkbox" :checked="state.restrictToSubscribers" @change="model.toggle('restrictToSubscribers')")
+        label.create-poll__setting
+          span
+            strong {{ t('NewPoll.LimitByCountry') }}
+            small {{ t('NewPoll.LimitByCountrySubtitle') }}
+          input(type="checkbox" :checked="state.limitByCountry" @change="model.toggle('limitByCountry')")
+        button.create-poll__subrow(v-if="state.limitByCountry" ref="countries" type="button" @click="poll.openCountries()")
+          span {{ t('NewPoll.AllowedCountries') }}
+          strong {{ countryLabel }}
+      label.create-poll__setting
+        span
+          strong {{ t('NewPoll.LimitDuration') }}
+          small {{ t('NewPoll.LimitDurationSubtitle') }}
+        input(type="checkbox" :checked="state.durationLimited" @change="model.toggle('durationLimited')")
+      .create-poll__duration(v-if="state.durationLimited")
+        label
+          span {{ t('NewPoll.PollDuration') }}
+          select(data-testid="poll-duration" :value="state.timeLimit?.type === 'duration' ? state.timeLimit.duration : 'custom'" @change="setDuration")
+            option(v-for="duration in durationOptions" :key="duration" :value="duration") {{ duration === state.timeLimit?.duration ? durationLabel : `${duration / oneHourInSeconds} h` }}
+            option(value="custom") {{ state.timeLimit?.type === 'timestamp' ? durationLabel : t('Other') }}
+        label.create-poll__setting
+          span
+            strong {{ t('NewPoll.HideResults') }}
+            small {{ t('NewPoll.HideResultsSubtitle') }}
+          input(type="checkbox" :checked="state.hideResults" @change="model.toggle('hideResults')")
+      .create-poll__quiz(v-if="state.hasCorrectAnswer")
+        .create-poll__field-row
+          label.create-poll__field
+            span {{ t('NewPoll.Explanation.Placeholder') }}
+            PollRichInput(
+              :formatting="true"
+              :label="t('NewPoll.Explanation.Placeholder')"
+              :max-length="model.limits.maxExplanationLength"
+              :multiline="true"
+              :placeholder-key="'NewPoll.Explanation.Placeholder'"
+              :value="state.explanation"
+              @change="(value, entities) => updateText('explanation', value, entities)"
+            )
+            small {{ state.explanation.length }}/{{ model.limits.maxExplanationLength }}
+          CreatePollMediaAttachment(
+            v-if="poll.supportedFor('explanation').length"
+            :attachment="state.explanationAttachment"
+            :managers="poll.managers"
+            :on-attach="(attachment) => setAttachment('explanation', attachment)"
+            :select-media="popupProps.selectMedia"
+            :supported-media-types="poll.supportedFor('explanation')"
+          )
+        p.create-poll__caption {{ t('AddAnExplanationInfo') }}
+    p.create-poll__error(v-if="validationMessage()" role="alert") {{ validationMessage() }}
+</template>
+
+<style scoped lang="scss">
+.create-poll {
+  display: flex;
+  width: min(26.25rem, calc(100vw - 2rem));
+  max-height: min(50rem, calc(100vh - 2rem));
+  flex-direction: column;
+}
+
+.create-poll__header {
+  display: grid;
+  min-height: 4rem;
+  padding: .75rem 1rem;
+  align-items: center;
+  grid-template-columns: 2.5rem 1fr auto;
+  gap: .5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.create-poll__title,
+.create-poll__section-title {
+  margin: 0;
+}
+
+.create-poll__title {
+  font-size: var(--type-heading-size);
+}
+
+.create-poll__submit {
+  min-width: 5rem;
+  border-radius: 1.125rem;
+}
+
+.create-poll__body {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.create-poll__section {
+  display: grid;
+  padding: 1rem;
+  gap: .75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.create-poll__section-title {
+  color: var(--primary-color);
+  font-size: 1rem;
+}
+
+.create-poll__field,
+.create-poll__field span,
+.create-poll__setting span {
+  display: grid;
+  gap: .25rem;
+}
+
+.create-poll__field {
+  min-width: 0;
+  flex: 1;
+  color: var(--secondary-text-color);
+}
+
+.create-poll__duration select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--input-border-color, var(--border-color));
+  border-radius: .625rem;
+  color: var(--primary-text-color);
+  background: var(--surface-color, var(--background-color));
+}
+
+.create-poll__field [aria-invalid="true"] {
+  border-color: var(--danger-color);
+}
+
+.create-poll__field small,
+.create-poll__caption {
+  margin: 0;
+  text-align: end;
+  color: var(--secondary-text-color);
+}
+
+.create-poll__field-row,
+.create-poll__option,
+.create-poll__setting,
+.create-poll__subrow,
+.create-poll__duration label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.create-poll__correct,
+.create-poll__reorder button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  color: var(--primary-color);
+  background: transparent;
+}
+
+.create-poll__reorder {
+  display: grid;
+  gap: .125rem;
+}
+
+.create-poll__reorder button {
+  width: 1.5rem;
+  height: 1.25rem;
+  border-radius: .25rem;
+  line-height: 1;
+}
+
+.create-poll__setting,
+.create-poll__subrow {
+  min-height: 3.5rem;
+  justify-content: space-between;
+}
+
+.create-poll__setting > span {
+  flex: 1;
+}
+
+.create-poll__setting small {
+  color: var(--secondary-text-color);
+}
+
+.create-poll__setting input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.create-poll__setting.is-disabled {
+  opacity: .55;
+}
+
+.create-poll__subrow {
+  width: 100%;
+  padding: .5rem 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: start;
+}
+
+.create-poll__duration,
+.create-poll__quiz {
+  display: grid;
+  padding-inline-start: .75rem;
+  gap: .75rem;
+  border-inline-start: 2px solid var(--primary-color);
+}
+
+.create-poll__duration > label {
+  justify-content: space-between;
+}
+
+.create-poll__error {
+  margin: 0;
+  padding: 0 1rem 1rem;
+  color: var(--danger-color);
+}
+
+@media (max-width: 600px) {
+  .create-poll {
+    width: calc(100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+  }
+
+  .create-poll__header {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    background: var(--surface-color, var(--background-color));
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .create-poll {
+    width: min(32rem, calc(100vw - 3rem));
+  }
+}
+</style>
