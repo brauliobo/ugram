@@ -15,6 +15,9 @@ import {ensureCompositor, ensureDecodeChannel} from '@lib/customEmoji/compositor
 import compositorMessagePort from '@lib/customEmoji/compositorMessagePort';
 import IS_SHARED_WORKER_OFFSCREEN_CANVAS_SUPPORTED from '@environment/sharedWorkerOffscreenCanvasSupport';
 export {applyColorOnContext};
+export function isLottieTeardownError(error) {
+    return error?.type === 'ITEM_DESTROYED';
+}
 export function getLottiePixelRatio(width, height, needUpscale) {
     let pixelRatio = clamp(window.devicePixelRatio, 1, 2);
     if(pixelRatio > 1 && !needUpscale) {
@@ -344,7 +347,9 @@ class LottiePlayer extends EventListenerBase {
                 this.initLegacySurfaces();
                 return this.loadFromData(data, wasmUrl);
             }
-            console.error(err, data, this);
+            if(!isLottieTeardownError(err)) {
+                console.error(err, data, this);
+            }
             throw err;
         });
     }

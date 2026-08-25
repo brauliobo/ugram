@@ -4,7 +4,7 @@ import {bindActiveWindowListener, getAppWindow} from '@helpers/appWindow';
 import pause from '@helpers/schedulers/pause';
 import noop from '@helpers/noop';
 import {logger, LogTypes} from '@lib/logger';
-import LottiePlayer from '@lib/lottie/lottiePlayer';
+import LottiePlayer, {isLottieTeardownError} from '@lib/lottie/lottiePlayer';
 import blobConstruct from '@helpers/blob/blobConstruct';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import IS_WEB_ASSEMBLY_SIMD_SUPPORTED from '@environment/webAssemblySimdSupport';
@@ -249,7 +249,9 @@ export class LottieLoader {
             }
         });
         player.addEventListener('error', (err) => {
-            this.log.error('animation failed', err);
+            if(!isLottieTeardownError(err)) {
+                this.log.error('animation failed', err);
+            }
             animationIntersector.removeAnimationByPlayer(player);
             player.remove();
         });
