@@ -17,7 +17,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import PopupStars from '@components/popups/stars';
 import PopupElement from '@components/popups';
-import showUndoablePaidTooltip, { paidMessagesLangKeys } from '@components/chat/undoablePaidTooltip';
+import showUndoablePaidTooltip, {paidMessagesLangKeys} from '@components/chat/undoablePaidTooltip.js';
 import createPendingUndoableMessage from '@components/chat/pendingUndoableMessage';
 import { useAppState } from '@stores/appState';
 var UserConfirmationResult;

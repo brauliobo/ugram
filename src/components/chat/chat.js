@@ -46,7 +46,7 @@ import useStars, { setReservedStars } from '@stores/stars';
 import PopupElement from '@components/popups';
 import PopupStars from '@components/popups/stars';
 import { getPendingPaidReactionKey, PENDING_PAID_REACTION_SENT_ABORT_REASON, PENDING_PAID_REACTIONS } from '@components/chat/reactions';
-import showUndoablePaidTooltip, { paidReactionLangKeys } from '@components/chat/undoablePaidTooltip';
+import showUndoablePaidTooltip, {paidReactionLangKeys} from '@components/chat/undoablePaidTooltip.js';
 import namedPromises from '@helpers/namedPromises';
 import { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
