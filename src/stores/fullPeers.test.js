@@ -112,9 +112,9 @@ describe('full peers store', () => {
       'src/components/chat/chat.js',
       'src/components/chat/topbarGroupCall/container.jsx',
       'src/components/chat/topbarLive/container.jsx',
-      'src/components/peerProfile.jsx',
-      'src/components/popups/chatPreview.jsx'
+      'src/components/peerProfile.jsx'
     ].map((file) => fs.readFileSync(path.resolve(file), 'utf8'));
+    const nativePreview = fs.readFileSync(path.resolve('src/components/popups/chatPreviewBackground.js'), 'utf8');
     expect(source).toContain("from '@helpers/observableSnapshot'");
     expect(source).not.toMatch(/solid-js|@helpers\/solid/);
     expect(source).not.toMatch(/await .*getProfile/);
@@ -123,6 +123,8 @@ describe('full peers store', () => {
       expect(consumer).toContain("from '@hooks/useFullPeer'");
       expect(consumer).not.toContain("from '@stores/fullPeers'");
     });
+    expect(nativePreview).toContain("from '@stores/fullPeers'");
+    expect(nativePreview).not.toContain("from '@hooks/useFullPeer'");
     expect(consumers[0]).not.toContain('appProfileManager.getProfileByPeerId');
   });
 });

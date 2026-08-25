@@ -1,7 +1,7 @@
 @use "../../shared" as *;
 @use "../../variables" as *;
 
-.popup-chat-preview {
+.popup.popup-chat-preview {
   // Positioning is provided per-instance via inline CSS variables on .popup-container.
   // We bypass the centered-modal flexbox layout that PopupElement uses by default so
   // the preview can anchor next to the clicked dialog row, tdesktop-style.
@@ -51,6 +51,33 @@
   display: flex;
   overflow: hidden;
   border-radius: inherit;
+}
+
+.chat-preview-accessible-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.chat-preview-content {
+  display: contents;
+}
+
+.chat-preview-error {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  margin: auto;
+  padding: 1rem;
+  border-radius: .75rem;
+  background: var(--surface-color, var(--background-color));
+  color: var(--danger-color);
 }
 
 .chat-preview-bg {
