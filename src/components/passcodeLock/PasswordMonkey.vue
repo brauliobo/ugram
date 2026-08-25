@@ -14,6 +14,10 @@ const passwordInputField = {helpers: {passwordVisible: false}};
 let monkey;
 let disposed = false;
 
+function getElement() {
+  return container.value;
+}
+
 watch(() => props.visible, (visible) => {
   passwordInputField.helpers.passwordVisible = visible;
   passwordInputField.helpers.onVisibilityClickAdditional?.();
@@ -36,6 +40,8 @@ onBeforeUnmount(() => {
   monkey = undefined;
   container.value?.replaceChildren();
 });
+
+defineExpose({getElement});
 </script>
 
 <template lang="pug">

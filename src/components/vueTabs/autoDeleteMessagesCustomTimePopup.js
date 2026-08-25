@@ -29,7 +29,7 @@ class AutoDeleteMessagesCustomTimePopup extends PopupElement {
         this.mountHandle = mountVueRegion({
             component: AutoDeleteMessagesCustomTimePopupContent,
             target: host,
-            mode: VueRegionMode.VAPOR_WITH_VDOM,
+            mode: VueRegionMode.PURE_VAPOR,
             props: {
                 initialPeriod: period || 0,
                 descriptionLangKey,

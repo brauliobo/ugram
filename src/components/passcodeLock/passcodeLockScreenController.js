@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import appNavigationController from '@components/appNavigationController';
 import {getOverlayRoot} from '@helpers/appWindow';
@@ -71,9 +71,10 @@ class PasscodeLockScreenController extends StaticUtilityClass {
 
     const {default: PasscodeLockScreen} = await importPasscodeLockScreen();
     this.mountedElement = overlay;
-    this.mount = mountVue({
+    this.mount = mountVueRegion({
       component: PasscodeLockScreen,
       target: host,
+      mode: VueRegionMode.PURE_VAPOR,
       props: {
         fromLockIcon: clonedLockIcon,
         onAnimationEnd,

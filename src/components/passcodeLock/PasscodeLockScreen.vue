@@ -77,7 +77,7 @@ function renderLogoutDescription() {
 
 async function animateFromLockIcon() {
   const lockIcon = props.fromLockIcon;
-  const monkeyElement = monkey.value?.$el;
+  const monkeyElement = monkey.value?.getElement?.();
   if(!lockIcon || !monkeyElement) return;
   const lockRect = lockIcon.getBoundingClientRect();
   const monkeyRect = monkeyElement.getBoundingClientRect();

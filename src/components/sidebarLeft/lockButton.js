@@ -7,7 +7,7 @@ export default function createLockButton(options = {}) {
     const mount = mountVueRegion({
         component: LockButton,
         target: element,
-        mode: VueRegionMode.VAPOR_WITH_VDOM,
+        mode: VueRegionMode.PURE_VAPOR,
         props: {
             button: element,
             initialEnabled: options.initialEnabled,
