@@ -264,11 +264,13 @@ export function getCommunityEditPermissions(community) {
         canDeleteCommunity: community._ === 'community' && !!community.pFlags.creator
     };
 }
-export function getCommunityEditInitialState(community) {
+export function getCommunityEditInitialState(community, full) {
     const savedMode = getCommunityAddMode(community._ === 'community' ? community.default_banned_rights : undefined);
     return {
         savedTitle: community.title,
         title: community.title,
+        savedAbout: (full === null || full === void 0 ? void 0 : full.about) || '',
+        about: (full === null || full === void 0 ? void 0 : full.about) || '',
         savedMode,
         mode: savedMode
     };
@@ -277,6 +279,8 @@ export function getCommunityEditChanges(options) {
     const state = {
         title: options.title,
         savedTitle: options.savedTitle,
+        about: options.about,
+        savedAbout: options.savedAbout,
         mode: options.mode,
         savedMode: options.savedMode,
         hasAvatarPreview: options.hasAvatarPreview
@@ -313,6 +317,7 @@ export function createCommunityEditController(options) {
                 if (disposed)
                     return {
                         savedTitle: saveOptions.savedTitle,
+                        savedAbout: saveOptions.savedAbout,
                         savedMode: saveOptions.savedMode,
                         avatarSaved: false
                     };
@@ -321,17 +326,23 @@ export function createCommunityEditController(options) {
                 if (!changes.canSave) {
                     return {
                         savedTitle: saveOptions.savedTitle,
+                        savedAbout: saveOptions.savedAbout,
                         savedMode: saveOptions.savedMode,
                         avatarSaved: false
                     };
                 }
                 let savedTitle = saveOptions.savedTitle;
+                let savedAbout = saveOptions.savedAbout;
                 let savedMode = saveOptions.savedMode;
                 let avatarSaved = false;
                 try {
                     if (permissions.canEditInfo && saveOptions.title.trim() !== savedTitle) {
                         yield options.managers.appChatsManager.editTitle(options.communityId, saveOptions.title.trim());
                         savedTitle = saveOptions.title.trim();
+                    }
+                    if (permissions.canEditInfo && saveOptions.about !== savedAbout) {
+                        yield options.managers.appChatsManager.editAbout(options.communityId, saveOptions.about);
+                        savedAbout = saveOptions.about;
                     }
                     if (permissions.canManageChats && saveOptions.mode !== savedMode) {
                         yield options.managers.appCommunitiesManager.editDefaultBannedRightsMode(options.communityId, saveOptions.mode);
@@ -347,7 +358,7 @@ export function createCommunityEditController(options) {
                             }
                         });
                     }
-                    return { savedTitle, savedMode, avatarSaved };
+                    return { savedTitle, savedAbout, savedMode, avatarSaved };
                 }
                 catch (error) {
                     (_a = options.onError) === null || _a === void 0 ? void 0 : _a.call(options, error);

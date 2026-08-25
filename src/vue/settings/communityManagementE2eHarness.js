@@ -33,6 +33,7 @@ function full() {
     return {
         _: 'communityFull',
         id: communityId,
+        about: 'Initial description',
         linked_peers: [{
                 _: 'communityPeer',
                 pFlags: {},
@@ -123,11 +124,14 @@ function createManagers(state) {
             editTitle: (chatId, title) => __awaiter(this, void 0, void 0, function* () {
                 state.editTitleCalls.push({ chatId, title });
             }),
+            editAbout: (chatId, about) => __awaiter(this, void 0, void 0, function* () {
+                state.editAboutCalls.push({ chatId, about });
+            }),
             editPhoto: (chatId, upload) => __awaiter(this, void 0, void 0, function* () {
                 state.avatarCalls.push({ chatId, hasFile: !!upload.file });
                 state.order.push('avatar');
             }),
-            delete: () => __awaiter(this, void 0, void 0, function* () { })
+            delete: () => __awaiter(this, void 0, void 0, function* () { state.deleteCalls++; })
         },
         appProfileManager: {
             getChatFull: () => __awaiter(this, void 0, void 0, function* () { return full(); })
@@ -285,6 +289,8 @@ export function mountCommunityManagementE2E(kind) {
         order: [],
         notifications: [],
         editTitleCalls: [],
+        editAboutCalls: [],
+        deleteCalls: 0,
         modeCalls: [],
         visibilityCalls: [],
         singleRequestCalls: [],
@@ -312,7 +318,7 @@ export function mountCommunityManagementE2E(kind) {
         payload: { peerId: sourcePeerId }
     };
     props.peersAdapter = {
-        getPeer: (nextPeerId) => nextPeerId === sourcePeerId ? candidateChannel() : undefined,
+        getPeer: (nextPeerId) => nextPeerId === sourcePeerId || nextPeerId === linkedPeerId ? candidateChannel() : undefined,
         subscribe: (_listener, lifecycle) => lifecycle.onDispose(() => { })
     };
     props.avatarEditorFactory = (onChange) => {
@@ -328,6 +334,7 @@ export function mountCommunityManagementE2E(kind) {
             }
         };
     };
+    props.confirmDelete = () => Promise.resolve(true);
     let component;
     switch (kind) {
         case 'add-group':

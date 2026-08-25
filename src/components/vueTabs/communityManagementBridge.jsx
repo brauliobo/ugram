@@ -1,8 +1,6 @@
 import {render} from 'solid-js/web';
 import {i18n} from '@lib/langPack';
 import AppSelectPeers from '@components/appSelectPeers';
-import CommunityAvatar, {CommunityAvatarEditor} from '@components/communities/communityAvatar';
-import CommunityPeerDialogList, {CommunityDialogList} from '@components/communities/communityPeerDialogList';
 import {CommunityPendingRequestRow} from '@components/communities/communityPendingRequest';
 function mountSolid(target, factory) {
     target.replaceChildren();
@@ -14,18 +12,6 @@ function mountSolid(target, factory) {
 }
 export function createCommunityManagementBridge() {
     return {
-        renderAvatar(options) {
-            return mountSolid(options.target, () => (<CommunityAvatar peerId={options.peerId} community={options.community} title={options.title} size={options.size}/>));
-        },
-        renderAvatarEditor(options) {
-            return mountSolid(options.target, () => (<CommunityAvatarEditor avatarEdit={options.avatarEdit} peerId={options.peerId} community={options.community} title={options.title} hasPreview={options.hasPreview}/>));
-        },
-        renderCommunityList(options) {
-            return mountSolid(options.target, () => (<CommunityDialogList communities={options.communities} middleware={options.middleware} onClick={(community) => options.onClick(community)}/>));
-        },
-        renderPeerList(options) {
-            return mountSolid(options.target, () => (<CommunityPeerDialogList {...options.props}/>));
-        },
         renderPendingRequest(options) {
             return mountSolid(options.target, () => (<CommunityPendingRequestRow request={options.request} disabled={options.disabled} onApply={options.onApply}/>));
         },

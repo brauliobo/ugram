@@ -30,4 +30,14 @@ describe('community-management Vue boundary', () => {
     expect(source).toContain('CommunityPeerRow');
     expect(source).toContain('community-chat-settings-cancel');
   });
+
+  it('renders Edit Community without the Solid community bridge', () => {
+    const source = read('./EditCommunityTab.vue');
+    expect(source).not.toContain('communityManagementBridge');
+    expect(source).not.toContain('props.bridge');
+    expect(source).not.toContain('solid-js');
+    expect(source).toContain('CommunityAvatarEditor');
+    expect(source).toContain('CommunityPeerRow');
+    expect(source).toContain('community-edit-description');
+  });
 });

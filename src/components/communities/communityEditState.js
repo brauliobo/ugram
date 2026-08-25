@@ -8,15 +8,18 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 export const COMMUNITY_TITLE_MAX_LENGTH = 128;
+export const COMMUNITY_DESCRIPTION_MAX_LENGTH = 255;
 export function hasCommunityEditChanges(options) {
     return (options.canEditInfo &&
         (options.title.trim() !== options.savedTitle ||
+            (options.about || '') !== (options.savedAbout || '') ||
             options.hasAvatarPreview)) || (options.canManageChats &&
         options.mode !== options.savedMode);
 }
 export function canSaveCommunityEdit(options) {
     return hasCommunityEditChanges(options) &&
         (!options.canEditInfo || !!options.title.trim()) &&
+        (!options.canEditInfo || [...(options.about || '')].length <= COMMUNITY_DESCRIPTION_MAX_LENGTH) &&
         !options.saving;
 }
 export function saveCurrentCommunityAvatar(options) {

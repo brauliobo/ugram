@@ -41,14 +41,17 @@ test('migrates community editing without an authenticated account', async ({ pag
     await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
     await mount(page, 'edit');
     await expect(page.getByTestId('community-edit-tab')).toHaveAttribute('data-ready', 'true');
+    await expect(page.getByTestId('community-edit-linked-peer')).toHaveAttribute('data-visibility', 'visible');
     await page.getByTestId('community-edit-name').fill('E2E Renamed');
+    await page.getByTestId('community-edit-description').fill('E2E Description');
     await expect(page.getByTestId('community-edit-save')).toBeEnabled();
     await page.getByTestId('community-edit-save').click();
     await expect.poll(() => page.evaluate(() => {
         const state = window.__communityManagementVueE2E;
-        return { title: state.editTitleCalls, closed: state.closed };
+        return { title: state.editTitleCalls, about: state.editAboutCalls, closed: state.closed };
     })).toEqual({
         title: [{ chatId: 100, title: 'E2E Renamed' }],
+        about: [{ chatId: 100, about: 'E2E Description' }],
         closed: 1
     });
     await page.evaluate(() => window.__communityManagementVueE2E.destroy());
