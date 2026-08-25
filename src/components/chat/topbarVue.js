@@ -1,10 +1,11 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatTopbarShell from '@/vue/chat/ChatTopbarShell.vue';
 
 export function mountChatTopbarShell(options) {
   const host = document.createElement('div');
-  const mountHandle = mountVue({
+  const mountHandle = mountVueRegion({
     component: ChatTopbarShell,
+    mode: VueRegionMode.PURE_VAPOR,
     target: host,
     props: options
   });
