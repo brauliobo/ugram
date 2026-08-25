@@ -154,7 +154,9 @@ export default defineConfig({
       '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build}.config.*',
       '**/solid/**',
       // Playwright browser specs live here and must not be run by vitest (jsdom)
-      '**/e2e/**'
+      '**/e2e/**',
+      // Electron Playwright specs have their own runner and desktop fixture
+      '**/e2e-electron/**'
     ],
     environment: 'jsdom',
     // otherwise, solid would be loaded twice:
