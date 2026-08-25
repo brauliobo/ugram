@@ -213,7 +213,7 @@ import addContinueLastTopicReplyMarkup from '@components/chat/bubbleParts/contin
 import { createInlineReplyMarkup } from '@components/chat/bubbleParts/replyMarkupLayout';
 import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
 import { getTransition } from '@config/transitions';
-import { SuggestBirthdayBubble } from '@components/chat/bubbles/suggestBirthday';
+import {createSuggestBirthdayBubble} from '@components/chat/bubbles/suggestBirthdayNative';
 import { renderComponent } from '@helpers/solid/renderComponent';
 import deepEqual from '@helpers/object/deepEqual';
 import { openInstantViewInAppBrowser } from '@components/browser';
@@ -5863,11 +5863,12 @@ export default class ChatBubbles {
                     }
                     else if (action._ === 'messageActionSuggestBirthday') {
                         const title = yield wrapMessageActionTextNew({ message, middleware });
-                        const container = wrapSolidComponent(() => SuggestBirthdayBubble({
+                        const container = createSuggestBirthdayBubble({
                             birthday: action.birthday,
                             outgoing: message.pFlags.out,
-                            title
-                        }), middleware);
+                            title,
+                            middleware
+                        });
                         s.append(container);
                     }
                     else if (action._ === 'messageActionStarGiftPurchaseOffer') {

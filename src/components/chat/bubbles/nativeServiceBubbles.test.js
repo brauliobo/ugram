@@ -15,9 +15,15 @@ vi.mock('@components/wrappers/getCommunityServiceMessageKey', () => ({
 vi.mock('@components/wrappers/messageActionTextNew', () => ({
   default: ({message}) => Promise.resolve(document.createTextNode(message.text))
 }));
+const birthdayMocks = vi.hoisted(() => ({show: vi.fn()}));
+vi.mock('@components/popups/birthday', () => ({
+  default: birthdayMocks.show,
+  saveMyBirthday: vi.fn()
+}));
 
 import {createPremiumGiftBubble} from './premiumGiftNative';
 import {createCommunityChangedServiceBubble} from './communityChangedNative';
+import {createSuggestBirthdayBubble} from './suggestBirthdayNative';
 import {
   createNoForwardsRequestContent,
   createNoForwardsRequestReplyMarkup
@@ -113,5 +119,22 @@ describe('native service bubbles', () => {
     clean();
     expect(listeners).toHaveLength(0);
     expect(serviceContainer.classList.contains('bubble-community-changed')).toBe(false);
+  });
+
+  it('renders birthday details and opens the suggestion action', () => {
+    const {clean, middleware} = createMiddleware();
+    const bubble = createSuggestBirthdayBubble({
+      birthday: {day: 12, month: 2, year: 1986},
+      middleware,
+      outgoing: false,
+      title: document.createTextNode('Birthday suggestion')
+    });
+    document.body.append(bubble);
+
+    expect(bubble.textContent).toContain('12');
+    expect(bubble.textContent).toContain('1986');
+    bubble.querySelector('button').click();
+    expect(birthdayMocks.show).toHaveBeenCalledOnce();
+    clean();
   });
 });

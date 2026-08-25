@@ -11,10 +11,8 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {render} from 'solid-js/web';
 import {createStore} from 'solid-js/store';
 import {createSignal} from 'solid-js';
-import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import '@helpers/peerIdPolyfill';
 import CommunityAvatar, {getCloneableCommunityAvatarPeer, getCommunityAvatarStyle} from '@components/communities/communityAvatar';
-import {CommunityChangedBubble, CommunityChangedServiceBubble} from '@components/chat/bubbles/communityChanged';
 import CommunityChildBadge from '@components/communities/communityChildBadge';
 import {canSaveCommunityEdit, hasCommunityCreateChanges, hasCommunityEditChanges, saveCreatedCommunityFields, saveCurrentCommunityAvatar} from '@components/communities/communityEditState';
 vi.hoisted(() => {
@@ -33,28 +31,16 @@ const mocks = vi.hoisted(() => ({
     peer: undefined,
     community: undefined,
     communityDialog: undefined,
-    communityAccessor: undefined,
     forumTab: undefined,
     closeForum: vi.fn(),
-    openCommunity: vi.fn(),
-    wrapActionText: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () {
-        const span = document.createElement('span');
-        span.textContent = 'Added to Community';
-        return span;
-    }))
+    openCommunity: vi.fn()
 }));
 vi.mock('@helpers/solid/peers', () => ({
     usePeer: () => () => mocks.peer
 }));
 vi.mock('@stores/communities', () => ({
-    useCommunity: () => () => {
-        var _a, _b;
-        return (_b = (_a = mocks.communityAccessor) === null || _a === void 0 ? void 0 : _a.call(mocks)) !== null && _b !== void 0 ? _b : mocks.community;
-    },
+    useCommunity: () => () => mocks.community,
     useCommunityDialog: () => () => mocks.communityDialog
-}));
-vi.mock('@components/wrappers/messageActionTextNew', () => ({
-    default: mocks.wrapActionText
 }));
 vi.mock('@lib/appDialogsManager', () => ({
     default: {
@@ -84,7 +70,6 @@ let dispose;
 afterEach(() => {
     dispose === null || dispose === void 0 ? void 0 : dispose();
     dispose = undefined;
-    mocks.communityAccessor = undefined;
     mocks.community = undefined;
     mocks.communityDialog = undefined;
     mocks.peer = undefined;
@@ -302,75 +287,6 @@ describe('community avatar transport', () => {
             expect((_a = container.querySelector('span')) === null || _a === void 0 ? void 0 : _a.dataset.photoId)
                 .toBe('2');
         });
-    }));
-});
-describe('community changed bubble', () => {
-    it('opens the Community only from the accessible View button', () => {
-        var _a, _b;
-        const container = document.createElement('div');
-        document.body.append(container);
-        const onViewClick = vi.fn();
-        dispose = render(() => (<CommunityChangedBubble community={{
-                _: 'community',
-                id: 123,
-                title: 'Community',
-                pFlags: {}
-            }} text={<span>Added to Community</span>} onViewClick={onViewClick}/>), container);
-        const content = container.firstElementChild;
-        const buttons = container.querySelectorAll('button');
-        expect(content.tagName).toBe('DIV');
-        expect(buttons).toHaveLength(1);
-        expect(buttons[0].classList.contains('bubble-service-button')).toBe(true);
-        expect(buttons[0].classList.contains('rp')).toBe(false);
-        expect((_a = content.querySelector('span[data-peer-kind]')) === null || _a === void 0 ? void 0 : _a.dataset.peerKind)
-            .toBe('community');
-        expect([...content.querySelectorAll('svg path')].map((path) => path.getAttribute('fill')))
-            .toEqual(['white', 'white']);
-        expect((_b = content.lastElementChild) === null || _b === void 0 ? void 0 : _b.textContent)
-            .toBe('Community.CommunityAdded.View');
-        content.click();
-        expect(onViewClick).not.toHaveBeenCalled();
-        simulateClickEvent(buttons[0]);
-        expect(onViewClick).toHaveBeenCalledOnce();
-    });
-    it('upgrades a historical service message when its Community is mirrored later', () => __awaiter(void 0, void 0, void 0, function* () {
-        const communityId = 123;
-        const [community, setCommunity] = createSignal();
-        mocks.communityAccessor = community;
-        const container = document.createElement('div');
-        const serviceContainer = document.createElement('div');
-        const initialText = document.createElement('span');
-        initialText.textContent = 'Added to Community';
-        document.body.append(container);
-        dispose = render(() => (<CommunityChangedServiceBubble communityId={communityId} initialText={initialText} message={{
-                _: 'messageService',
-                pFlags: {},
-                id: 1,
-                mid: 1,
-                peerId: 456..toPeerId(true),
-                peer_id: {
-                    _: 'peerChannel',
-                    channel_id: 456
-                },
-                date: 1,
-                action: {
-                    _: 'messageActionChangeCommunity',
-                    community_id: communityId
-                }
-            }} onViewClick={vi.fn()} serviceContainer={serviceContainer}/>), container);
-        expect(serviceContainer.classList.contains('bubble-community-changed')).toBe(false);
-        expect(container.querySelector('button')).toBeNull();
-        setCommunity({
-            _: 'community',
-            id: communityId,
-            title: 'Community',
-            pFlags: {}
-        });
-        yield vi.waitFor(() => {
-            expect(serviceContainer.classList.contains('bubble-community-changed')).toBe(true);
-            expect(container.querySelector('button')).toBeTruthy();
-        });
-        expect(mocks.wrapActionText).toHaveBeenCalledTimes(2);
     }));
 });
 describe('edit community dirty state', () => {
