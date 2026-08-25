@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import App from '@config/app';
 import DEBUG from '@config/debug';
 import { COMMON_STATE_INIT, STATE_INIT } from '@config/state';
@@ -181,8 +172,8 @@ const STATE_STEPS = {
         }
         return { newVersion, oldVersion };
     },
-    CHANGED_AUTH: (writer) => __awaiter(void 0, void 0, void 0, function* () {
-        const [authKeyFingerprint, baseDcAuthKey] = yield Promise.all([
+    CHANGED_AUTH: async(writer) => {
+        const [authKeyFingerprint, baseDcAuthKey] = await Promise.all([
             sessionStorage.get('auth_key_fingerprint'),
             sessionStorage.get(`dc${App.baseDcId}_auth_key`)
         ]);
@@ -197,11 +188,11 @@ const STATE_STEPS = {
             writer.reset();
         }
         if (authKeyFingerprint !== _authKeyFingerprint) {
-            yield sessionStorage.set({
+            await sessionStorage.set({
                 auth_key_fingerprint: _authKeyFingerprint
             });
         }
-    })
+    }
     // STATE_ID: async(writer: ReturnType<typeof StateWriter>) => {
     //   const stateId = await sessionStorage.get('state_id');
     //   if(writer.state.stateId !== stateId) {
@@ -214,240 +205,226 @@ const STATE_STEPS = {
     //   }
     // }
 };
-function loadStateForAccount(accountNumber) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const log = logger(`STATE-LOADER-ACCOUNT-${accountNumber}`);
-        const stateStorage = new StateStorage(accountNumber);
-        const [accountData, ...arr] = yield Promise.all([
-            AccountController.get(accountNumber),
-            ...COMMON_KEYS.map((key) => commonStateStorage.get(key)),
-            ...ALL_KEYS.map((key) => stateStorage.get(key))
-        ]);
-        const commonWriter = CommonStateWriter(log);
-        commonWriter.readFromArray(arr.splice(0, COMMON_KEYS.length));
-        const writer = StateWriter(log);
-        writer.readFromArray(arr);
-        if (accountData.userId) {
-            writer.state.authState = { _: 'authStateSignedIn' };
-        }
-        // await STATE_STEPS.STATE_ID(writer);
-        if (accountNumber === 1)
-            yield STATE_STEPS.CHANGED_AUTH(writer);
-        STATE_STEPS.REFRESH(writer);
-        STATE_STEPS.VALIDATE(writer, STATE_INIT);
-        STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
-        STATE_STEPS.MIGRATE_THEMES(commonWriter);
-        const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
-        return {
-            state: writer.state,
-            pushedKeys: writer.pushedKeys,
-            newVersion,
-            oldVersion,
-            resetStorages: writer.resetStorages,
-            common: commonWriter.state,
-            userId: accountData.userId
-        };
-    });
+async function loadStateForAccount(accountNumber) {
+    const log = logger(`STATE-LOADER-ACCOUNT-${accountNumber}`);
+    const stateStorage = new StateStorage(accountNumber);
+    const [accountData, ...arr] = await Promise.all([
+        AccountController.get(accountNumber),
+        ...COMMON_KEYS.map((key) => commonStateStorage.get(key)),
+        ...ALL_KEYS.map((key) => stateStorage.get(key))
+    ]);
+    const commonWriter = CommonStateWriter(log);
+    commonWriter.readFromArray(arr.splice(0, COMMON_KEYS.length));
+    const writer = StateWriter(log);
+    writer.readFromArray(arr);
+    if (accountData.userId) {
+        writer.state.authState = { _: 'authStateSignedIn' };
+    }
+    // await STATE_STEPS.STATE_ID(writer);
+    if (accountNumber === 1)
+        await STATE_STEPS.CHANGED_AUTH(writer);
+    STATE_STEPS.REFRESH(writer);
+    STATE_STEPS.VALIDATE(writer, STATE_INIT);
+    STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
+    STATE_STEPS.MIGRATE_THEMES(commonWriter);
+    const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
+    return {
+        state: writer.state,
+        pushedKeys: writer.pushedKeys,
+        newVersion,
+        oldVersion,
+        resetStorages: writer.resetStorages,
+        common: commonWriter.state,
+        userId: accountData.userId
+    };
 }
-function loadOldState() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const log = logger('STATE-LOADER');
-        const stateStorage = new StateStorage('old');
-        const totalPerf = performance.now();
-        const recordPromise = recordPromiseBound(log);
-        const migrateToStateKeys = [
-            'playbackParams',
-            'chatContextMenuHintWasShown',
-            'seenTooltips',
-            'translations'
-        ];
-        const commonKeys = migrateToStateKeys.concat(COMMON_KEYS);
-        const arr = yield Promise.all([
-            ...commonKeys.map((key) => stateStorage.get(key)),
-            ...ALL_KEYS.map((key) => recordPromise(stateStorage.get(key), 'state ' + key)),
-            stateStorage.get('langPack'),
-            recordPromise(sessionStorage.get('user_auth'), 'auth')
-        ]);
-        log.warn('promises', performance.now() - totalPerf);
-        const commonWriter = CommonStateWriter(log);
-        const migrateToStateSettingsValues = arr.splice(0, migrateToStateKeys.length);
-        const settingsKeyIndex = COMMON_KEYS.indexOf('settings');
-        if (isObject(arr[settingsKeyIndex])) { // * migrate values to settings
-            migrateToStateSettingsValues.forEach((value, i) => {
-                arr[settingsKeyIndex][migrateToStateKeys[i]] = value;
+async function loadOldState() {
+    const log = logger('STATE-LOADER');
+    const stateStorage = new StateStorage('old');
+    const totalPerf = performance.now();
+    const recordPromise = recordPromiseBound(log);
+    const migrateToStateKeys = [
+        'playbackParams',
+        'chatContextMenuHintWasShown',
+        'seenTooltips',
+        'translations'
+    ];
+    const commonKeys = migrateToStateKeys.concat(COMMON_KEYS);
+    const arr = await Promise.all([
+        ...commonKeys.map((key) => stateStorage.get(key)),
+        ...ALL_KEYS.map((key) => recordPromise(stateStorage.get(key), 'state ' + key)),
+        stateStorage.get('langPack'),
+        recordPromise(sessionStorage.get('user_auth'), 'auth')
+    ]);
+    log.warn('promises', performance.now() - totalPerf);
+    const commonWriter = CommonStateWriter(log);
+    const migrateToStateSettingsValues = arr.splice(0, migrateToStateKeys.length);
+    const settingsKeyIndex = COMMON_KEYS.indexOf('settings');
+    if (isObject(arr[settingsKeyIndex])) { // * migrate values to settings
+        migrateToStateSettingsValues.forEach((value, i) => {
+            arr[settingsKeyIndex][migrateToStateKeys[i]] = value;
+        });
+    }
+    commonWriter.readFromArray(arr.splice(0, COMMON_KEYS.length));
+    const writer = StateWriter(log);
+    writer.readFromArray(arr.splice(0, ALL_KEYS.length));
+    const langPack = arr.shift();
+    const auth = arr.shift();
+    if (auth) {
+        // ! Warning ! DON'T delete this
+        writer.state.authState = { _: 'authStateSignedIn' };
+    }
+    // await STATE_STEPS.STATE_ID(writer);
+    await STATE_STEPS.CHANGED_AUTH(writer);
+    STATE_STEPS.REFRESH(writer);
+    STATE_STEPS.VALIDATE(writer, STATE_INIT);
+    STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
+    STATE_STEPS.MIGRATE_THEMES(commonWriter);
+    const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
+    if (DEBUG) {
+        log('state res', writer.state, copy(writer.state));
+    }
+    log.warn('total', performance.now() - totalPerf);
+    // * set to pushed keys so it'll migrate to new state
+    for (const key in writer.state) {
+        writer.push(key, writer.state[key]);
+    }
+    // * migrate langPack
+    if (langPack) {
+        await commonStateStorage.set({ langPack });
+    }
+    const oldDb = getOldDatabaseState();
+    const clearPromises = oldDb.stores.map((store) => {
+        const stateStorage = new AppStorage(oldDb, store.name);
+        return stateStorage.clear();
+    });
+    await Promise.all(clearPromises);
+    return {
+        state: writer.state,
+        pushedKeys: writer.pushedKeys,
+        newVersion,
+        oldVersion,
+        resetStorages: writer.resetStorages,
+        common: commonWriter.state,
+        userId: typeof (auth) === 'number' ? auth : ((auth === null || auth === void 0 ? void 0 : auth.id) ? +auth.id : undefined)
+    };
+}
+async function moveAccessKeysToMultiAccountFormat() {
+    const data = {};
+    const resetKeysPromise = (async() => {
+        const callbacks = [];
+        for (let i = 1; i <= 5; i++) {
+            const authKeyKey = `dc${i}_auth_key`;
+            const serverSaltKey = `dc${i}_server_salt`;
+            [data[authKeyKey], data[serverSaltKey]] = await Promise.all([
+                sessionStorage.get(authKeyKey),
+                sessionStorage.get(serverSaltKey)
+            ]);
+            callbacks.push(() => {
+                return Promise.all([
+                    sessionStorage.delete(authKeyKey),
+                    sessionStorage.delete(serverSaltKey)
+                ]);
             });
         }
-        commonWriter.readFromArray(arr.splice(0, COMMON_KEYS.length));
-        const writer = StateWriter(log);
-        writer.readFromArray(arr.splice(0, ALL_KEYS.length));
-        const langPack = arr.shift();
-        const auth = arr.shift();
-        if (auth) {
-            // ! Warning ! DON'T delete this
-            writer.state.authState = { _: 'authStateSignedIn' };
-        }
-        // await STATE_STEPS.STATE_ID(writer);
-        yield STATE_STEPS.CHANGED_AUTH(writer);
-        STATE_STEPS.REFRESH(writer);
-        STATE_STEPS.VALIDATE(writer, STATE_INIT);
-        STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
-        STATE_STEPS.MIGRATE_THEMES(commonWriter);
-        const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
-        if (DEBUG) {
-            log('state res', writer.state, copy(writer.state));
-        }
-        log.warn('total', performance.now() - totalPerf);
-        // * set to pushed keys so it'll migrate to new state
-        for (const key in writer.state) {
-            writer.push(key, writer.state[key]);
-        }
-        // * migrate langPack
-        if (langPack) {
-            yield commonStateStorage.set({ langPack });
-        }
-        const oldDb = getOldDatabaseState();
-        const clearPromises = oldDb.stores.map((store) => {
-            const stateStorage = new AppStorage(oldDb, store.name);
-            return stateStorage.clear();
-        });
-        yield Promise.all(clearPromises);
-        return {
-            state: writer.state,
-            pushedKeys: writer.pushedKeys,
-            newVersion,
-            oldVersion,
-            resetStorages: writer.resetStorages,
-            common: commonWriter.state,
-            userId: typeof (auth) === 'number' ? auth : ((auth === null || auth === void 0 ? void 0 : auth.id) ? +auth.id : undefined)
+        return () => {
+            return Promise.all(callbacks.map((cb) => cb()));
         };
-    });
+    })();
+    const [userAuth, fingerprint, resetKeys] = await Promise.all([
+        sessionStorage.get(`user_auth`),
+        sessionStorage.get(`auth_key_fingerprint`),
+        resetKeysPromise
+    ]);
+    // ! not clearing old keys for legacy
+    // * clear old keys
+    // await Promise.all([
+    //   sessionStorage.delete('user_auth'),
+    //   sessionStorage.delete('auth_key_fingerprint'),
+    //   resetKeys()
+    // ]);
+    data['auth_key_fingerprint'] = fingerprint;
+    data['userId'] = typeof (userAuth) === 'string' || typeof (userAuth) === 'number' ? +userAuth : ((userAuth === null || userAuth === void 0 ? void 0 : userAuth.id) ? +userAuth.id : undefined);
+    await AccountController.update(1, data, true);
 }
-function moveAccessKeysToMultiAccountFormat() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const data = {};
-        const resetKeysPromise = (() => __awaiter(this, void 0, void 0, function* () {
-            const callbacks = [];
-            for (let i = 1; i <= 5; i++) {
-                const authKeyKey = `dc${i}_auth_key`;
-                const serverSaltKey = `dc${i}_server_salt`;
-                [data[authKeyKey], data[serverSaltKey]] = yield Promise.all([
-                    sessionStorage.get(authKeyKey),
-                    sessionStorage.get(serverSaltKey)
-                ]);
-                callbacks.push(() => {
-                    return Promise.all([
-                        sessionStorage.delete(authKeyKey),
-                        sessionStorage.delete(serverSaltKey)
-                    ]);
-                });
-            }
-            return () => {
-                return Promise.all(callbacks.map((cb) => cb()));
-            };
-        }))();
-        const [userAuth, fingerprint, resetKeys] = yield Promise.all([
-            sessionStorage.get(`user_auth`),
-            sessionStorage.get(`auth_key_fingerprint`),
-            resetKeysPromise
-        ]);
-        // ! not clearing old keys for legacy
-        // * clear old keys
-        // await Promise.all([
-        //   sessionStorage.delete('user_auth'),
-        //   sessionStorage.delete('auth_key_fingerprint'),
-        //   resetKeys()
-        // ]);
-        data['auth_key_fingerprint'] = fingerprint;
-        data['userId'] = typeof (userAuth) === 'string' || typeof (userAuth) === 'number' ? +userAuth : ((userAuth === null || userAuth === void 0 ? void 0 : userAuth.id) ? +userAuth.id : undefined);
-        yield AccountController.update(1, data, true);
-    });
+async function moveStoragesToMultiAccountFormat() {
+    const storages = createStorages(undefined);
+    const storagesNew = createStorages(1);
+    const [users, chats, dialogs] = await Promise.all([
+        storages.users.getAll(),
+        storages.chats.getAll(),
+        storages.dialogs.getAll()
+    ]);
+    const toObject = (arr, prop) => {
+        return arr.reduce((acc, item) => {
+            acc[item[prop]] = item;
+            return acc;
+        }, {});
+    };
+    await Promise.all([
+        storagesNew.users.set(toObject(users, 'id')),
+        storagesNew.chats.set(toObject(chats, 'id')),
+        storagesNew.dialogs.set(toObject(dialogs, 'peerId'))
+    ]);
 }
-function moveStoragesToMultiAccountFormat() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const storages = createStorages(undefined);
-        const storagesNew = createStorages(1);
-        const [users, chats, dialogs] = yield Promise.all([
-            storages.users.getAll(),
-            storages.chats.getAll(),
-            storages.dialogs.getAll()
-        ]);
-        const toObject = (arr, prop) => {
-            return arr.reduce((acc, item) => {
-                acc[item[prop]] = item;
-                return acc;
-            }, {});
-        };
-        yield Promise.all([
-            storagesNew.users.set(toObject(users, 'id')),
-            storagesNew.chats.set(toObject(chats, 'id')),
-            storagesNew.dialogs.set(toObject(dialogs, 'peerId'))
-        ]);
-    });
-}
-function checkIfHasMultiAccount() {
-    return __awaiter(this, void 0, void 0, function* () {
-        return !!(yield AccountController.get(1))[`dc${App.baseDcId}_auth_key`];
-    });
+async function checkIfHasMultiAccount() {
+    return !!(await AccountController.get(1))[`dc${App.baseDcId}_auth_key`];
 }
 function deleteOldDatabase() {
     return IDB.deleteDatabaseByName(getOldDatabaseState().name);
 }
-function applyBuildVersionToStorage() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const sessionBuild = yield sessionStorage.get('k_build');
-        if (sessionBuild !== BUILD && (!sessionBuild || sessionBuild < BUILD)) {
-            yield sessionStorage.set({ k_build: BUILD });
-        }
-    });
+async function applyBuildVersionToStorage() {
+    const sessionBuild = await sessionStorage.get('k_build');
+    if (sessionBuild !== BUILD && (!sessionBuild || sessionBuild < BUILD)) {
+        await sessionStorage.set({ k_build: BUILD });
+    }
 }
-function loadStateForAllAccounts() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (TEST_MULTI_MIGRATION) {
-            // * clear all storages to test migration
-            yield Promise.all([1, 2, 3, 4].map((i) => __awaiter(this, void 0, void 0, function* () {
-                const storages = createStorages(i);
-                for (const key in storages) {
-                    yield storages[key].clear();
-                }
-                yield new StateStorage(i).clear();
-            })));
-            yield commonStateStorage.clear();
-        }
-        const perf = performance.now();
-        const hasMultiAccount = (yield checkIfHasMultiAccount()) && !TEST_MULTI_MIGRATION;
-        // await pause(15000);
-        let stateForFirstAccount;
-        const restPromise = Promise.all([
-            loadStateForAccount(2),
-            loadStateForAccount(3),
-            loadStateForAccount(4)
-        ]);
-        if (!hasMultiAccount) {
-            stateForFirstAccount = yield loadOldState();
-            yield Promise.all([
-                moveAccessKeysToMultiAccountFormat(),
-                moveStoragesToMultiAccountFormat()
-            ]);
-            stateForFirstAccount.refetchStorages = true;
-            if (!TEST_MULTI_MIGRATION) {
-                deleteOldDatabase(); // * don't wait for the result
+async function loadStateForAllAccounts() {
+    if (TEST_MULTI_MIGRATION) {
+        // * clear all storages to test migration
+        await Promise.all([1, 2, 3, 4].map(async(i) => {
+            const storages = createStorages(i);
+            for (const key in storages) {
+                await storages[key].clear();
             }
+            await new StateStorage(i).clear();
+        }));
+        await commonStateStorage.clear();
+    }
+    const perf = performance.now();
+    const hasMultiAccount = (await checkIfHasMultiAccount()) && !TEST_MULTI_MIGRATION;
+    // await pause(15000);
+    let stateForFirstAccount;
+    const restPromise = Promise.all([
+        loadStateForAccount(2),
+        loadStateForAccount(3),
+        loadStateForAccount(4)
+    ]);
+    if (!hasMultiAccount) {
+        stateForFirstAccount = await loadOldState();
+        await Promise.all([
+            moveAccessKeysToMultiAccountFormat(),
+            moveStoragesToMultiAccountFormat()
+        ]);
+        stateForFirstAccount.refetchStorages = true;
+        if (!TEST_MULTI_MIGRATION) {
+            deleteOldDatabase(); // * don't wait for the result
         }
-        else {
-            stateForFirstAccount = yield loadStateForAccount(1);
-        }
-        applyBuildVersionToStorage();
-        const [...rest] = yield restPromise;
-        if (DEBUG) {
-            console.log('loadStateForAllAccounts time', performance.now() - perf);
-        }
-        return {
-            1: stateForFirstAccount,
-            2: rest[0],
-            3: rest[1],
-            4: rest[2]
-        };
-    });
+    }
+    else {
+        stateForFirstAccount = await loadStateForAccount(1);
+    }
+    applyBuildVersionToStorage();
+    const [...rest] = await restPromise;
+    if (DEBUG) {
+        console.log('loadStateForAllAccounts time', performance.now() - perf);
+    }
+    return {
+        1: stateForFirstAccount,
+        2: rest[0],
+        3: rest[1],
+        4: rest[2]
+    };
 }
 let promise;
 export default function loadStateForAllAccountsOnce() {

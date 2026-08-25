@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deferredPromise from '@helpers/cancellablePromise';
 import getFileNameForUpload from '@helpers/getFileNameForUpload';
 import rootScope from '@lib/rootScope';
@@ -53,14 +44,14 @@ export class AppDownloadManager {
             download = this.downloads[fileName] = {
                 main: deferred
             };
-            const runCancel = () => __awaiter(this, void 0, void 0, function* () {
-                if (yield this.confirmBeforeCancelingPollUpload(fileName))
+            const runCancel = async() => {
+                if (await this.confirmBeforeCancelingPollUpload(fileName))
                     return;
                 const error = makeError('DOWNLOAD_CANCELED');
                 this.managers.apiFileManager.cancelDownload(fileName);
                 deferred.reject(error);
                 deferred.cancel = noop;
-            });
+            };
             deferred.cancel = () => {
                 runCancel();
             };
@@ -89,14 +80,12 @@ export class AppDownloadManager {
         }
         return download[type] = deferred;
     }
-    confirmBeforeCancelingPollUpload(fileName) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const randomId = yield this.managers.appPollsManager.getRandomIdByUploadingFileName(fileName);
-            if (!randomId || !this.showPollCancelConfirmation)
-                return false;
-            this.showPollCancelConfirmation(randomId);
-            return true;
-        });
+    async confirmBeforeCancelingPollUpload(fileName) {
+        const randomId = await this.managers.appPollsManager.getRandomIdByUploadingFileName(fileName);
+        if (!randomId || !this.showPollCancelConfirmation)
+            return false;
+        this.showPollCancelConfirmation(randomId);
+        return true;
     }
     getNewDeferredForUpload(fileName, promise) {
         const deferred = this.getNewDeferred(fileName);
