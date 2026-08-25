@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import PopupPinMessage from '@components/popups/unpinMessage';
 import PinnedMessageBorder from '@components/chat/pinnedMessageBorder';
 import {wrapReplyDivAndCaption} from '@components/chat/replyContainer';
@@ -118,18 +109,18 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 onClick: () => {
                     PopupElement.createPopup(PopupPinMessage, chat.peerId, 0, true);
                 },
-                verify: () => __awaiter(this, void 0, void 0, function* () { return !(yield managers.appPeersManager.canPinMessage(chat.peerId)); })
+                verify: async() => { return !(await managers.appPeersManager.canPinMessage(chat.peerId)); }
             }],
         listenerSetter,
         icon: 'pin'
     });
     menu.classList.add('pinned-message-menu');
     const btnUnpin = ButtonIcon('close pinned-message-unpin');
-    attachClickEvent(btnUnpin, (e) => __awaiter(this, void 0, void 0, function* () {
+    attachClickEvent(btnUnpin, async(e) => {
         cancelEvent(e);
-        const canPin = yield managers.appPeersManager.canPinMessage(chat.peerId);
+        const canPin = await managers.appPeersManager.canPinMessage(chat.peerId);
         PopupElement.createPopup(PopupPinMessage, chat.peerId, canPin ? pinnedMid : 0, true);
-    }), {listenerSetter});
+    }, {listenerSetter});
     const actionContainer = document.createElement('div');
     actionContainer.classList.add('pinned-message-action');
     actionContainer.append(btnUnpin);
@@ -272,87 +263,85 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             ((!loadedBottom && currentIndex <= LOAD_OFFSET) ||
                 (!loadedTop && (count - 1 - currentIndex) <= LOAD_OFFSET)));
     }
-    function getCurrentIndex(mid_1) {
-        return __awaiter(this, arguments, void 0, function* (mid, correctAfter = true) {
-            if(loading)
-                return;
-            loading = true;
-            try {
-                const bound = debug ? log.bindPrefix('getCurrentIndex') : undefined;
-                bound && bound('start', mid, correctAfter);
-                let gotRest = false;
-                const promises = [
-                    managers.appMessagesManager.getHistory({
-                        peerId: chat.peerId,
-                        inputFilter: {_: 'inputMessagesFilterPinned'},
-                        offsetId: mid,
-                        limit: LOAD_COUNT,
-                        backLimit: LOAD_COUNT,
-                        threadId: chat.threadId,
-                        needRealOffsetIdOffset: true
-                    }).then((r) => {
-                        gotRest = true;
-                        return r;
-                    })
-                ];
-                if(!pinnedMaxMid) {
-                    const promise = managers.appMessagesManager.getPinnedMessage(chat.peerId, chat.threadId).then((p) => {
-                        if(!p.maxId)
-                            return;
-                        pinnedMaxMid = p.maxId;
-                        if(!gotRest && correctAfter) {
-                            mids = [pinnedMaxMid];
-                            count = p.count;
-                            pinnedIndex = 0;
-                            pinnedMid = mids[0];
-                            setPinnedMessageDebounced();
-                        }
-                    });
-                    promises.push(promise);
-                }
-                const result = (yield Promise.all(promises))[0];
-                const history = result.history;
-                let backLimited = history.findIndex((_mid) => _mid <= mid);
-                if(backLimited === -1) {
-                    backLimited = history.length;
-                }
-                offsetIndex = Math.max(0, result.offsetIdOffset) ? result.offsetIdOffset - backLimited : 0;
-                const oldCount = count;
-                const oldPinnedMid = pinnedMid;
-                mids = history.slice();
-                count = result.count;
-                if(!count) {
-                    plateSetHidden(true);
-                }
-                loadedTop = (offsetIndex + mids.length) === count;
-                loadedBottom = !offsetIndex;
-                bound && bound('result', mid, result, backLimited, offsetIndex, loadedTop, loadedBottom);
-                // If `prepareInitial` seeded a stale hint (e.g. count=1 from
-                // `fullPeer.pinned_msg_id` while the real pinned count is 2, or a
-                // new pin was added that shifted what mids[0] is), the upcoming
-                // `setCorrectIndex` → `testMid` may not fully reconcile in one
-                // task: it sees the same numeric `pinnedIndex` and skips. Reconcile
-                // `pinnedMid` against the fresh window here so the sync first
-                // `_setPinnedMessage` already paints with the right pin.
-                const reconciledMid = mids[pinnedIndex - offsetIndex];
-                if(oldCount !== count || (reconciledMid && oldPinnedMid !== reconciledMid)) {
-                    if(reconciledMid)
-                        pinnedMid = reconciledMid;
-                    setPinnedMessageDebounced();
-                }
+    async function getCurrentIndex(mid, correctAfter = true) {
+        if(loading)
+            return;
+        loading = true;
+        try {
+            const bound = debug ? log.bindPrefix('getCurrentIndex') : undefined;
+            bound && bound('start', mid, correctAfter);
+            let gotRest = false;
+            const promises = [
+                managers.appMessagesManager.getHistory({
+                    peerId: chat.peerId,
+                    inputFilter: {_: 'inputMessagesFilterPinned'},
+                    offsetId: mid,
+                    limit: LOAD_COUNT,
+                    backLimit: LOAD_COUNT,
+                    threadId: chat.threadId,
+                    needRealOffsetIdOffset: true
+                }).then((r) => {
+                    gotRest = true;
+                    return r;
+                })
+            ];
+            if(!pinnedMaxMid) {
+                const promise = managers.appMessagesManager.getPinnedMessage(chat.peerId, chat.threadId).then((p) => {
+                    if(!p.maxId)
+                        return;
+                    pinnedMaxMid = p.maxId;
+                    if(!gotRest && correctAfter) {
+                        mids = [pinnedMaxMid];
+                        count = p.count;
+                        pinnedIndex = 0;
+                        pinnedMid = mids[0];
+                        setPinnedMessageDebounced();
+                    }
+                });
+                promises.push(promise);
             }
-            catch(err) {
-                log.error('getCurrentIndex error', err);
+            const result = (await Promise.all(promises))[0];
+            const history = result.history;
+            let backLimited = history.findIndex((_mid) => _mid <= mid);
+            if(backLimited === -1) {
+                backLimited = history.length;
             }
-            loading = false;
-            if(locked) {
-                testMid(mid);
+            offsetIndex = Math.max(0, result.offsetIdOffset) ? result.offsetIdOffset - backLimited : 0;
+            const oldCount = count;
+            const oldPinnedMid = pinnedMid;
+            mids = history.slice();
+            count = result.count;
+            if(!count) {
+                plateSetHidden(true);
             }
-            else if(correctAfter) {
-                setCorrectIndex(0);
+            loadedTop = (offsetIndex + mids.length) === count;
+            loadedBottom = !offsetIndex;
+            bound && bound('result', mid, result, backLimited, offsetIndex, loadedTop, loadedBottom);
+            // If `prepareInitial` seeded a stale hint (e.g. count=1 from
+            // `fullPeer.pinned_msg_id` while the real pinned count is 2, or a
+            // new pin was added that shifted what mids[0] is), the upcoming
+            // `setCorrectIndex` → `testMid` may not fully reconcile in one
+            // task: it sees the same numeric `pinnedIndex` and skips. Reconcile
+            // `pinnedMid` against the fresh window here so the sync first
+            // `_setPinnedMessage` already paints with the right pin.
+            const reconciledMid = mids[pinnedIndex - offsetIndex];
+            if(oldCount !== count || (reconciledMid && oldPinnedMid !== reconciledMid)) {
+                if(reconciledMid)
+                    pinnedMid = reconciledMid;
+                setPinnedMessageDebounced();
             }
-            getCurrentIndexPromise = undefined;
-        });
+        }
+        catch(err) {
+            log.error('getCurrentIndex error', err);
+        }
+        loading = false;
+        if(locked) {
+            testMid(mid);
+        }
+        else if(correctAfter) {
+            setCorrectIndex(0);
+        }
+        getCurrentIndexPromise = undefined;
     }
     function setScrollDownListener() {
         waitForScrollBottom = true;
@@ -373,28 +362,26 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             setCorrectIndex(0);
         }
     }
-    function handleFollowingPinnedMessage() {
-        return __awaiter(this, void 0, void 0, function* () {
-            locked = true;
-            debug && log('handleFollowingPinnedMessage');
-            try {
-                setScrollDownListener();
-                const setPeerPromise = chat.setPeerPromise;
-                if(setPeerPromise instanceof Promise) {
-                    yield setPeerPromise;
-                }
-                yield getHeavyAnimationPromise();
-                getCurrentIndexPromise && (yield getCurrentIndexPromise);
-                debug && log('handleFollowingPinnedMessage: unlock');
-                locked = false;
+    async function handleFollowingPinnedMessage() {
+        locked = true;
+        debug && log('handleFollowingPinnedMessage');
+        try {
+            setScrollDownListener();
+            const setPeerPromise = chat.setPeerPromise;
+            if(setPeerPromise instanceof Promise) {
+                await setPeerPromise;
             }
-            catch(err) {
-                log.error('handleFollowingPinnedMessage error:', err);
-                locked = false;
-                waitForScrollBottom = false;
-                setCorrectIndex(0);
-            }
-        });
+            await getHeavyAnimationPromise();
+            getCurrentIndexPromise && (await getCurrentIndexPromise);
+            debug && log('handleFollowingPinnedMessage: unlock');
+            locked = false;
+        }
+        catch(err) {
+            log.error('handleFollowingPinnedMessage error:', err);
+            locked = false;
+            waitForScrollBottom = false;
+            setCorrectIndex(0);
+        }
     }
     function followPinnedMessage(mid) {
         const message = chat.getMessage(mid);
@@ -407,63 +394,61 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             testMid(pinnedIndex >= (count - 1) ? pinnedMaxMid : mid - 1);
         });
     }
-    function _setPinnedMessage() {
-        return __awaiter(this, arguments, void 0, function* (skipReveal = false) {
-            if(count) {
-                const message = chat.getMessage(pinnedMid);
-                const isLast = pinnedIndex === 0;
-                animatedCounter.container.classList.toggle('is-last', isLast);
-                if(!isLast) {
-                    animatedCounter.setCount(count - pinnedIndex);
-                }
-                const fromTop = pinnedIndex > wasPinnedIndex;
-                debug && log('setPinnedMessage: fromTop', fromTop, pinnedIndex, wasPinnedIndex);
-                const writeTo = animatedSubtitle.getRow(pinnedIndex);
-                const writeMediaTo = animatedMedia.getRow(pinnedIndex);
-                writeMediaTo.classList.add('pinned-message-media');
-                const loadPromises = [];
-                const isMediaSet = yield wrapReplyDivAndCaption({
-                    titleEl: null,
-                    subtitleEl: writeTo,
-                    message,
-                    mediaEl: writeMediaTo,
-                    loadPromises,
-                    animationGroup: chat.animationGroup,
-                    isSensitive: chat.isSensitive || isMessageSensitive(message),
-                    textColor: 'primary-text-color',
-                    canTranslate: !message.pFlags.out,
-                    middleware: animatedSubtitle.getRow(pinnedIndex).middlewareHelper.get()
-                });
-                yield Promise.all(loadPromises);
-                isMedia = isMediaSet;
-                updatePlateClasses();
-                // Flip the plate visible only after content (text + media) is in
-                // the DOM — otherwise the user sees an empty plate for a paint
-                // frame while wrapReplyDivAndCaption is still resolving.
-                if(!skipReveal) {
-                    plateSetHidden(false);
-                }
-                animatedSubtitle.animate(pinnedIndex, wasPinnedIndex);
-                if(isMediaSet) {
-                    animatedMedia.animate(pinnedIndex, wasPinnedMediaIndex);
-                    wasPinnedMediaIndex = pinnedIndex;
-                }
-                else {
-                    animatedMedia.clearRows();
-                }
-                pinnedMessageBorder.render(count, count - pinnedIndex - 1);
-                wasPinnedIndex = pinnedIndex;
-                plate.container.dataset.mid = '' + message.mid;
-                updateActionButton(message);
+    async function _setPinnedMessage(skipReveal = false) {
+        if(count) {
+            const message = chat.getMessage(pinnedMid);
+            const isLast = pinnedIndex === 0;
+            animatedCounter.container.classList.toggle('is-last', isLast);
+            if(!isLast) {
+                animatedCounter.setCount(count - pinnedIndex);
+            }
+            const fromTop = pinnedIndex > wasPinnedIndex;
+            debug && log('setPinnedMessage: fromTop', fromTop, pinnedIndex, wasPinnedIndex);
+            const writeTo = animatedSubtitle.getRow(pinnedIndex);
+            const writeMediaTo = animatedMedia.getRow(pinnedIndex);
+            writeMediaTo.classList.add('pinned-message-media');
+            const loadPromises = [];
+            const isMediaSet = await wrapReplyDivAndCaption({
+                titleEl: null,
+                subtitleEl: writeTo,
+                message,
+                mediaEl: writeMediaTo,
+                loadPromises,
+                animationGroup: chat.animationGroup,
+                isSensitive: chat.isSensitive || isMessageSensitive(message),
+                textColor: 'primary-text-color',
+                canTranslate: !message.pFlags.out,
+                middleware: animatedSubtitle.getRow(pinnedIndex).middlewareHelper.get()
+            });
+            await Promise.all(loadPromises);
+            isMedia = isMediaSet;
+            updatePlateClasses();
+            // Flip the plate visible only after content (text + media) is in
+            // the DOM — otherwise the user sees an empty plate for a paint
+            // frame while wrapReplyDivAndCaption is still resolving.
+            if(!skipReveal) {
+                plateSetHidden(false);
+            }
+            animatedSubtitle.animate(pinnedIndex, wasPinnedIndex);
+            if(isMediaSet) {
+                animatedMedia.animate(pinnedIndex, wasPinnedMediaIndex);
+                wasPinnedMediaIndex = pinnedIndex;
             }
             else {
-                plateSetHidden(true);
-                wasPinnedIndex = 0;
-                updateActionButton();
+                animatedMedia.clearRows();
             }
-            isMany = count > 1;
-            updatePlateClasses();
-        });
+            pinnedMessageBorder.render(count, count - pinnedIndex - 1);
+            wasPinnedIndex = pinnedIndex;
+            plate.container.dataset.mid = '' + message.mid;
+            updateActionButton(message);
+        }
+        else {
+            plateSetHidden(true);
+            wasPinnedIndex = 0;
+            updateActionButton();
+        }
+        isMany = count > 1;
+        updatePlateClasses();
     }
     function getSingleInlineButton(message) {
         const replyMarkup = message === null || message === void 0 ? void 0 : message.reply_markup;
@@ -596,7 +581,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
         get pinnedMessages() {
             return pinnedMid ? {mid: pinnedMid, index: pinnedIndex, count} : undefined;
         },
-        prepareInitial: (_a) => __awaiter(this, [_a], void 0, function* ({mid, index, count: hintCount}) {
+        prepareInitial: async({mid, index, count: hintCount}) => {
             if(userHidden || !mid || pinnedMid === mid)
                 return;
             if(!chat.getMessage(mid))
@@ -604,9 +589,9 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             pinnedMid = mid;
             pinnedIndex = index !== null && index !== void 0 ? index : 0;
             count = Math.max(hintCount !== null && hintCount !== void 0 ? hintCount : 1, pinnedIndex + 1);
-            yield _setPinnedMessage(true);
+            await _setPinnedMessage(true);
             prepared = true;
-        }),
+        },
         revealPrepared: () => {
             if(!prepared)
                 return;

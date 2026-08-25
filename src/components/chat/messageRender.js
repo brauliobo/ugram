@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { formatDate, formatTime } from '@helpers/date';
 import { getFullDate } from '@helpers/date/getFullDate';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
@@ -83,52 +74,52 @@ const makeEffect = (props) => {
     const deferred = deferredPromise();
     span.dataset.effectId = '' + props.docId;
     rootScope.managers.acknowledged.appReactionsManager.getAvailableEffect(props.docId)
-        .then((result) => __awaiter(void 0, void 0, void 0, function* () {
+        .then(async(result) => {
         if (!result.cached) {
             deferred.resolve();
         }
-        const availableEffect = yield result.result;
+        const availableEffect = await result.result;
         if (!availableEffect) {
             deferred.resolve();
             return;
         }
         const loadPromises = [];
         wrapSticker({
-            doc: yield rootScope.managers.appDocsManager.getDoc(availableEffect.static_icon_id),
+            doc: await rootScope.managers.appDocsManager.getDoc(availableEffect.static_icon_id),
             div: span,
             middleware: props.middleware,
             loadPromises,
             width: 12,
             height: 12
         });
-        Promise.all(loadPromises).then(() => __awaiter(void 0, void 0, void 0, function* () {
+        Promise.all(loadPromises).then(async() => {
             if (result.cached) {
                 deferred.resolve();
             }
             // * preload effect
-            const { doc, thumb } = yield getDocForEffect(availableEffect);
+            const { doc, thumb } = await getDocForEffect(availableEffect);
             appDownloadManager.downloadMedia({
                 media: doc,
                 thumb
             });
-        }));
-    }));
+        });
+    });
     (_a = props.loadPromises) === null || _a === void 0 ? void 0 : _a.push(deferred);
     return span;
 };
-const getDocForEffect = (availableEffect) => __awaiter(void 0, void 0, void 0, function* () {
+const getDocForEffect = async(availableEffect) => {
     const isPremiumEffect = !availableEffect.effect_animation_id;
-    const doc = yield rootScope.managers.appDocsManager.getDoc(isPremiumEffect ? availableEffect.effect_sticker_id : availableEffect.effect_animation_id);
+    const doc = await rootScope.managers.appDocsManager.getDoc(isPremiumEffect ? availableEffect.effect_sticker_id : availableEffect.effect_animation_id);
     return { isPremiumEffect, doc, thumb: getStickerEffectThumb(doc) };
-});
+};
 export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, effectId }) => {
     if (element.dataset.playing) {
         e && cancelEvent(e);
         return;
     }
     element.dataset.playing = '1';
-    rootScope.managers.appReactionsManager.getAvailableEffect(effectId).then((availableEffect) => __awaiter(void 0, void 0, void 0, function* () {
-        const { doc, thumb: fullThumb } = yield getDocForEffect(availableEffect);
+    rootScope.managers.appReactionsManager.getAvailableEffect(effectId).then(async(availableEffect) => {
+        const { doc, thumb: fullThumb } = await getDocForEffect(availableEffect);
         if (!middleware())
             return;
         const { animationDiv } = wrapStickerAnimation({
@@ -148,7 +139,7 @@ export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, e
         if (isOut === false) {
             animationDiv.classList.add('reflect-x');
         }
-    }));
+    });
     e && cancelEvent(e);
 };
 export const fireMessageEffectByBubble = ({ timeEffect, bubble, e, scrollable }) => {
@@ -337,7 +328,7 @@ export var MessageRender;
         bubbleContainer.append(repliesFooter);
         return isFooter;
     };
-    MessageRender.setReply = (_a) => __awaiter(this, [_a], void 0, function* ({ chat, bubble, bubbleContainer, message, logId, appendCallback, middleware, lazyLoadQueue, needUpdate, isStandaloneMedia, isOut, fromUpdate }) {
+    MessageRender.setReply = async({ chat, bubble, bubbleContainer, message, logId, appendCallback, middleware, lazyLoadQueue, needUpdate, isStandaloneMedia, isOut, fromUpdate }) => {
         var _b;
         const isReplacing = !bubbleContainer;
         if (isReplacing) {
@@ -357,7 +348,7 @@ export var MessageRender;
                 getPeerId(replyTo.reply_to_peer_id) :
                 message.peerId);
         const originalMessage = !isStoryReply && apiManagerProxy.getMessageByPeer(replyToPeerId, message.reply_to_mid);
-        const originalStory = isStoryReply && (yield rootScope.managers.acknowledged.appStoriesManager.getStoryById(replyToPeerId, replyTo.story_id));
+        const originalStory = isStoryReply && (await rootScope.managers.acknowledged.appStoriesManager.getStoryById(replyToPeerId, replyTo.story_id));
         let originalPeerTitle;
         let isReplyFromAnotherPeer = false;
         let titlePeerId, setColorPeerId, forUpdate;
@@ -450,7 +441,7 @@ export var MessageRender;
                 originalPeerTitle = fragment;
             }
         }
-        const isStoryExpired = isStoryReply && originalStory.cached && !(yield originalStory.result);
+        const isStoryExpired = isStoryReply && originalStory.cached && !(await originalStory.result);
         const { container, fillPromise } = wrapReply({
             title: originalPeerTitle,
             animationGroup: chat.animationGroup,
@@ -464,7 +455,7 @@ export var MessageRender;
                 media: replyTo.reply_media
             } : undefined),
             isStoryExpired,
-            storyItem: (originalStory === null || originalStory === void 0 ? void 0 : originalStory.cached) && (yield originalStory.result),
+            storyItem: (originalStory === null || originalStory === void 0 ? void 0 : originalStory.cached) && (await originalStory.result),
             setColorPeerId: setColorPeerId || titlePeerId,
             textColor: 'primary-text-color',
             isQuote: !isStoryReply ? replyTo.pFlags.quote : undefined,
@@ -475,7 +466,7 @@ export var MessageRender;
             colorAsOut: isOut,
             canTranslate: originalMessage && !isReplyFromAnotherPeer ? !originalMessage.pFlags.out : undefined
         });
-        yield fillPromise;
+        await fillPromise;
         if (currentReplyDiv) {
             const saveClassNames = ['floating-part', 'mb-shorter'];
             const classList = currentReplyDiv.classList;
@@ -492,5 +483,5 @@ export var MessageRender;
         // bubbleContainer.insertBefore(, nameContainer);
         bubble.classList.add('is-reply');
         return container;
-    });
+    };
 })(MessageRender || (MessageRender = {}));
