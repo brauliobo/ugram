@@ -1,0 +1,179 @@
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import CallAvatar from '@/vue/call/CallAvatar.vue';
+import {createGroupCallController} from '@components/groupCall/controller';
+import {GROUP_CALL_MICROPHONE_BUTTON_STATE} from '@components/groupCall/model';
+import rootScope from '@lib/rootScope';
+import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
+
+const props = defineProps({
+  avatarControllerFactory: {type: Function, required: false},
+  instance: {type: Object, required: true},
+  managers: {type: Object, required: true},
+  middleware: {type: [Function, Object], required: true},
+  onClose: {type: Function, required: true},
+  onLeave: {type: Function, required: true},
+  onOpenSettings: {type: Function, required: true}
+});
+const lifecycle = createAdapterLifecycle();
+const i18n = createI18nAdapter();
+const languageVersion = ref(0);
+const surface = ref();
+const snapshot = ref();
+const controller = createGroupCallController({
+  eventSource: rootScope,
+  instance: props.instance,
+  managers: props.managers,
+  onChange(next) {
+    snapshot.value = next;
+    void nextTick(syncVideos);
+    if(next.closed) props.onClose();
+  }
+});
+snapshot.value = {...controller.getSnapshot()};
+const media = computed(() => snapshot.value.participants.flatMap((participant) => participant.videos.map((entry) => ({...entry, participant}))));
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
+}
+
+function syncVideos() {
+  if(!surface.value) return;
+  for(const host of surface.value.querySelectorAll('[data-call-source]')) {
+    const entry = media.value.find((item) => String(item.source) === host.dataset.callSource);
+    if(!entry) continue;
+    entry.video.classList.add('group-call-participant-video', 'call-video');
+    if(entry.video.parentElement !== host) host.prepend(entry.video);
+  }
+}
+
+function micIcon() {
+  switch(snapshot.value.micState) {
+    case GROUP_CALL_MICROPHONE_BUTTON_STATE.HAND:
+      return 'hand';
+    case GROUP_CALL_MICROPHONE_BUTTON_STATE.UNMUTED:
+      return 'microphone_filled';
+    default:
+      return 'microphone_crossed_filled';
+  }
+}
+
+onMounted(() => {
+  i18n.subscribe(() => languageVersion.value++, lifecycle);
+  controller.start();
+});
+
+onBeforeUnmount(() => {
+  controller.dispose();
+  lifecycle.dispose();
+});
+</script>
+
+<template lang="pug">
+.group-call-native(ref="surface" data-testid="group-call-popup" :data-mic-state="snapshot.micState")
+  header.group-call-native__header
+    .group-call-native__heading
+      h2 {{ snapshot.title }}
+      p(role="status" aria-live="polite") {{ snapshot.connecting ? t('VoiceChat.Status.Connecting') : t('VoiceChat.Status.Members', [snapshot.participantCount]) }}
+    .group-call-native__fingerprint(v-if="snapshot.fingerprint.length" aria-label="Encryption fingerprint")
+      span(v-for="emoji in snapshot.fingerprint" :key="emoji") {{ emoji }}
+    button.btn-icon(type="button" :aria-label="t('CallSettings.Title')" @click="onOpenSettings")
+      span.tgico(aria-hidden="true") {{ getIconContent('settings_filled') }}
+  main.group-call-native__body
+    section.group-call-native__stage(v-if="media.length" :data-count="media.length" aria-label="Call videos")
+      button.group-call-participant-video-container(
+        v-for="entry in media"
+        :key="`${entry.participant.peerId}:${entry.type}`"
+        type="button"
+        :class="{'is-pinned': snapshot.pinnedSource === entry.source}"
+        :data-call-source="String(entry.source)"
+        :aria-label="entry.participant.title || t('VoiceChat.Status.You')"
+        @click="controller.pin(entry.source)"
+      )
+        .group-call-participant-video-info
+          span {{ entry.participant.title || t('VoiceChat.Status.You') }}
+          span.tgico(v-if="snapshot.pinnedSource === entry.source" aria-hidden="true") {{ getIconContent('pin') }}
+    section.group-call-native__participants(aria-label="Participants")
+      article.group-call-participant(v-for="participant in snapshot.participants" :key="participant.peerId" :data-peer-id="participant.peerId")
+        CallAvatar(:controller-factory="avatarControllerFactory" :middleware="middleware" :peer-id="participant.peerId" :size="48")
+        .group-call-participant__copy
+          strong {{ participant.title || (participant.self ? t('VoiceChat.Status.You') : String(participant.peerId)) }}
+          span(:class="`is-${participant.mutedState}`") {{ participant.about || t(participant.statusKey) }}
+        span.tgico.group-call-participant__state(aria-hidden="true") {{ getIconContent(participant.mutedState === 'unmuted' ? 'microphone_filled' : 'microphone_crossed_filled') }}
+  footer.group-call-buttons(aria-label="Call controls")
+    button.group-call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" :aria-label="t('Call.Camera')" @click="controller.toggleVideo")
+      span.tgico(aria-hidden="true") {{ getIconContent('videocamera_filled') }}
+    button.group-call-button(v-if="IS_SCREEN_SHARING_SUPPORTED" type="button" :class="{active: snapshot.screenSharing}" :aria-pressed="snapshot.screenSharing" :aria-label="t('Call.Screen')" @click="controller.toggleScreen")
+      span.tgico(aria-hidden="true") {{ getIconContent('sharescreen_filled') }}
+    button.group-call-button.group-call-microphone-button(type="button" :aria-label="t(snapshot.micState === 'unmuted' ? 'Call.Mute' : 'VoipUnmute')" @click="controller.toggleMute")
+      span.tgico(aria-hidden="true") {{ getIconContent(micIcon()) }}
+    button.group-call-button(type="button" :aria-label="t('CallSettings.Title')" @click="onOpenSettings")
+      span.tgico(aria-hidden="true") {{ getIconContent('settings_filled') }}
+    button.group-call-button.group-call-button-red(type="button" :aria-label="t('VoiceChat.Leave')" @click="onLeave")
+      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+</template>
+
+<style scoped>
+.group-call-native {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  background: var(--surface-color, #18222d);
+}
+
+.group-call-native__header,
+.group-call-buttons {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 1rem;
+}
+
+.group-call-native__heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.group-call-native__heading h2,
+.group-call-native__heading p {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-call-native__heading h2 { font-size: 1rem; }
+.group-call-native__heading p { color: var(--secondary-text-color); font-size: .875rem; }
+.group-call-native__fingerprint { display: flex; gap: .125rem; }
+.group-call-native__body { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; min-height: 0; }
+.group-call-native__stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; padding: .25rem; min-height: 0; }
+.group-call-native__stage[data-count="1"] { grid-template-columns: 1fr; }
+.group-call-participant-video-container { position: relative; min-height: 10rem; overflow: hidden; border: 0; border-radius: .75rem; background: #0b1118; color: #fff; }
+.group-call-participant-video-info { position: absolute; z-index: 2; inset: auto .5rem .5rem; display: flex; justify-content: space-between; padding: .375rem .5rem; border-radius: .5rem; background: rgba(0, 0, 0, .48); }
+.group-call-native__participants { overflow: auto; padding: .5rem; }
+.group-call-participant { display: flex; align-items: center; gap: .75rem; min-height: 4rem; padding: .5rem; border-radius: .75rem; }
+.group-call-participant__copy { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.group-call-participant__copy strong,
+.group-call-participant__copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-call-participant__copy span { color: var(--secondary-text-color); font-size: .875rem; }
+.group-call-participant__copy .is-unmuted { color: var(--primary-color); }
+.group-call-buttons { justify-content: center; }
+.group-call-button { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 1.5rem; }
+.group-call-button.active { background: #fff; color: #111; }
+.group-call-button-red { background: var(--danger-color); }
+
+@media (max-width: 680px) {
+  .group-call-native__body { grid-template-columns: 1fr; }
+  .group-call-native__stage { min-height: 45%; }
+  .group-call-native__participants { border-top: 1px solid rgba(255, 255, 255, .08); }
+  .group-call-native__header,
+  .group-call-buttons { padding-inline: .625rem; }
+  .group-call-buttons { gap: .5rem; }
+  .group-call-button { width: 3rem; height: 3rem; }
+}
+</style>

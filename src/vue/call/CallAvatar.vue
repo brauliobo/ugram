@@ -4,11 +4,12 @@ import {getIconContent} from '@components/icon';
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
 
 const props = defineProps({
+  controllerFactory: {type: Function, required: false},
   middleware: {type: [Function, Object], required: true},
   peerId: {type: Number, required: true},
   size: {type: Number, default: 136}
 });
-const controller = createSessionAvatarController({
+const controller = (props.controllerFactory || createSessionAvatarController)({
   middleware: props.middleware,
   peerId: props.peerId,
   size: props.size,

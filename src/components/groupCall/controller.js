@@ -1,0 +1,169 @@
+import GROUP_CALL_STATE from '@lib/calls/groupCallState';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+import {emojiFingerprint} from '@lib/calls/e2e/emojiFingerprint';
+import {
+  GROUP_CALL_MICROPHONE_BUTTON_STATE,
+  getGroupCallMicrophoneButtonState,
+  getGroupCallParticipantMutedState,
+  getGroupCallParticipantStatusKey
+} from '@components/groupCall/model';
+
+function plainPeerTitle(peer, peerId) {
+  if(!peer) return String(peerId);
+  if(peer._ === 'user') return [peer.first_name, peer.last_name].filter(Boolean).join(' ') || peer.username || String(peerId);
+  return peer.title || String(peerId);
+}
+
+export function createGroupCallController(options) {
+  const {instance, managers, eventSource, onChange} = options;
+  const participants = new Map();
+  let disposed = false;
+  let snapshot = {
+    closed: false,
+    connecting: false,
+    fingerprint: [],
+    micState: GROUP_CALL_MICROPHONE_BUTTON_STATE.MUTED,
+    participantCount: 0,
+    participants: [],
+    pinnedSource: undefined,
+    screenSharing: false,
+    title: '',
+    videoSharing: false
+  };
+
+  function emit() {
+    if(!disposed) onChange({...snapshot, participants: [...snapshot.participants]});
+  }
+
+  async function titleForPeer(peerId) {
+    const peer = await managers.appPeersManager.getPeer(peerId);
+    return plainPeerTitle(peer, peerId);
+  }
+
+  function projectParticipant(participant, previous = {}) {
+    const peerId = getPeerId(participant.peer);
+    const videos = [];
+    for(const type of ['video', 'presentation']) {
+      if(!participant[type]) continue;
+      const result = instance.getVideoElementFromParticipantByType(participant, type);
+      if(result) videos.push({source: result.source, type, video: result.video});
+    }
+    return {
+      about: participant.about || '',
+      date: participant.date || 0,
+      mutedState: getGroupCallParticipantMutedState(participant),
+      peerId,
+      self: !!participant.pFlags.self,
+      statusKey: getGroupCallParticipantStatusKey(participant),
+      title: previous.title || '',
+      videos
+    };
+  }
+
+  async function updateParticipant(participant) {
+    const peerId = getPeerId(participant.peer);
+    if(participant.pFlags.left) {
+      participants.delete(peerId);
+      sync();
+      return;
+    }
+    const row = projectParticipant(participant, participants.get(peerId));
+    participants.set(peerId, row);
+    sync();
+    if(!row.title) {
+      row.title = row.self ? '' : await titleForPeer(peerId);
+      if(!disposed && participants.get(peerId) === row) sync();
+    }
+  }
+
+  async function loadParticipants() {
+    const current = await instance.participants;
+    await Promise.all([...current.values()].map(updateParticipant));
+  }
+
+  async function loadTitle() {
+    if(instance.groupCall?.title) snapshot.title = instance.groupCall.title;
+    else if(instance.e2e && !instance.chatId) snapshot.title = 'Encrypted call';
+    else snapshot.title = await titleForPeer(instance.chatId.toPeerId(true));
+    emit();
+  }
+
+  function sync() {
+    const participant = instance.participant;
+    snapshot = {
+      ...snapshot,
+      closed: instance.state === GROUP_CALL_STATE.CLOSED,
+      connecting: instance.state === GROUP_CALL_STATE.CONNECTING,
+      micState: participant ? getGroupCallMicrophoneButtonState(participant) : GROUP_CALL_MICROPHONE_BUTTON_STATE.MUTED,
+      participantCount: instance.groupCall?.participants_count ?? Math.max(participants.size, 1),
+      participants: [...participants.values()].sort((a, b) => b.date - a.date),
+      pinnedSource: instance.pinnedSource,
+      screenSharing: !!instance.isSharingScreen,
+      videoSharing: !!instance.isSharingVideo
+    };
+    emit();
+  }
+
+  function onParticipant({groupCallId, participant}) {
+    if(String(instance.id) === String(groupCallId)) void updateParticipant(participant);
+  }
+
+  function onGroupCallUpdate(groupCall) {
+    if(String(instance.id) === String(groupCall.id)) {
+      instance.groupCall = groupCall;
+      void loadTitle();
+      sync();
+    }
+  }
+
+  function onE2eStatus(status) {
+    const hash = status.verification?.emojiHash;
+    snapshot.fingerprint = hash ? emojiFingerprint(hash) : [];
+    emit();
+  }
+
+  function start() {
+    instance.addEventListener('state', sync);
+    instance.addEventListener('pinned', sync);
+    if(instance.e2e) instance.addEventListener('e2eStatus', onE2eStatus);
+    eventSource.addEventListener('group_call_participant', onParticipant);
+    eventSource.addEventListener('group_call_update', onGroupCallUpdate);
+    onE2eStatus(instance.e2eStatus || {});
+    sync();
+    void loadTitle();
+    void loadParticipants();
+  }
+
+  function dispose() {
+    if(disposed) return;
+    disposed = true;
+    instance.removeEventListener('state', sync);
+    instance.removeEventListener('pinned', sync);
+    if(instance.e2e) instance.removeEventListener('e2eStatus', onE2eStatus);
+    eventSource.removeEventListener('group_call_participant', onParticipant);
+    eventSource.removeEventListener('group_call_update', onGroupCallUpdate);
+    for(const row of participants.values()) {
+      for(const media of row.videos) media.video.srcObject = null;
+    }
+    participants.clear();
+  }
+
+  function toggleMute() {
+    const participant = instance.participant;
+    if(!participant?.pFlags.can_self_unmute) {
+      if(participant && participant.raise_hand_rating === undefined) return instance.changeRaiseHand(true);
+      return;
+    }
+    return instance.toggleMuted();
+  }
+
+  return {
+    dispose,
+    getSnapshot: () => snapshot,
+    pin: (source) => instance.pinnedSource === source ? instance.unpinAll() : instance.pinSource(source),
+    start,
+    toggleMute,
+    toggleScreen: () => instance.toggleScreenSharing(),
+    toggleVideo: () => instance.toggleVideoSharing()
+  };
+}
