@@ -5,7 +5,7 @@ import {IconTsx} from '@components/iconTsx';
 import SimpleFormField from '@components/simpleFormField';
 import styles from '@components/chat/suggestPostPopup/commonStyles.module.scss';
 import showDatePickerPopup from '@components/popups/datePicker';
-const PUBLISH_MIN_DELAY_MINUTES = 10;
+import {PUBLISH_MIN_DELAY_MINUTES} from '@components/chat/suggestPostPopup/model';
 const PublishTimeField = (props) => {
     const onContainerClick = () => {
         const minTimeDate = new Date();

@@ -1,54 +1,65 @@
-var __rest = (this && this.__rest) || function (s, e) {
-    var t = {};
-    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
-        t[p] = s[p];
-    if (s != null && typeof Object.getOwnPropertySymbols === "function")
-        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
-            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
-                t[p[i]] = s[p[i]];
-        }
-    return t;
-};
+import {mountVue} from '@/vue';
+import SuggestPostPopupContent from '@components/chat/suggestPostPopup/SuggestPostPopupContent.vue';
+import {SuggestPostController} from '@components/chat/suggestPostPopup/model';
 import PopupElement from '@components/popups';
-import SuggestPostPopupContent from '@components/chat/suggestPostPopup/content';
+import showDatePickerPopup from '@components/popups/datePicker';
 import PopupStars from '@components/popups/stars';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
+import {formatFullSentTime} from '@helpers/date';
+import {appStateSource, getAppState} from '@stores/appState';
 import useStars from '@stores/stars';
+
 export default class SuggestPostPopup extends PopupElement {
-    constructor(_a) {
-        var { HotReloadGuard, suggestChange, onFinish } = _a, rest = __rest(_a, ["HotReloadGuard", "suggestChange", "onFinish"]);
-        super('suggested-post-popup', {
-            overlayClosable: true,
-            closable: true,
-            body: true,
-            title: suggestChange ? 'SuggestedPosts.SuggestAChange' : 'SuggestedPosts.SuggestAPost'
-        });
-        const content = new SuggestPostPopupContent;
-        content.HotReloadGuard = HotReloadGuard;
-        content.feedProps(Object.assign(Object.assign({}, rest), { onFinish: (payload) => {
-                onFinish(payload);
-                this.hide();
-            } }));
-        this.body.append(content);
-    }
+  constructor({suggestChange, onFinish, ...options}) {
+    super('suggested-post-popup', {
+      overlayClosable: true,
+      closable: true,
+      body: true,
+      title: suggestChange ? 'SuggestedPosts.SuggestAChange' : 'SuggestedPosts.SuggestAPost'
+    });
+    const host = document.createElement('div');
+    host.dataset.vueMountOwner = 'suggest-post-popup';
+    const controller = new SuggestPostController({
+      ...options,
+      getAppConfig: () => getAppState().appConfig || {},
+      formatTimestamp: (timestamp) => formatFullSentTime(timestamp).textContent,
+      subscribeAppConfig: (listener) => appStateSource.subscribe((state, change) => {
+        if(change.keys.includes('appConfig')) listener(state.appConfig);
+      }),
+      showDatePicker: showDatePickerPopup,
+      onFinish: (payload) => {
+        onFinish(payload);
+        this.hide();
+      }
+    });
+    this.body.append(host);
+    this.mountHandle = mountVue({
+      component: SuggestPostPopupContent,
+      target: host,
+      props: {controller}
+    });
+    this.addEventListener('closeAfterTimeout', () => {
+      this.mountHandle.unmount();
+      controller.destroy();
+      host.remove();
+    });
+  }
 }
 
 export function showSuggestPostPopup({
-    canManageDirectMessages,
-    spendPurposePeerId,
-    onFinish,
-    ...options
+  canManageDirectMessages,
+  spendPurposePeerId,
+  onFinish,
+  ...options
 }) {
-    new SuggestPostPopup({
-        ...options,
-        HotReloadGuard: SolidJSHotReloadGuardProvider,
-        onFinish: (payload) => {
-            const balance = +useStars()() || 0;
-            if (!canManageDirectMessages && payload.stars && payload.stars > balance) {
-                PopupElement.createPopup(PopupStars, { spendPurposePeerId });
-                return;
-            }
-            onFinish(payload);
-        }
-    }).show();
+  new SuggestPostPopup({
+    ...options,
+    onFinish: (payload) => {
+      const balance = +useStars()() || 0;
+      if(!canManageDirectMessages && payload.stars && payload.stars > balance) {
+        PopupElement.createPopup(PopupStars, {spendPurposePeerId});
+        return;
+      }
+      onFinish(payload);
+    }
+  }).show();
 }
