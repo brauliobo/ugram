@@ -1560,16 +1560,19 @@ function createCommunityManagementNavigation(tab) {
         })
     };
 }
-function createCommunityManagementProps(tab) {
+function createCommunityManagementProps(tab, includeBridge = true) {
     return __awaiter(this, void 0, void 0, function* () {
-        const { createCommunityManagementBridgeForTab } = yield import('@components/vueTabs/communityManagementBridge');
         const bridgeTab = createCommunityManagementTabBridge(tab);
-        return {
+        const props = {
             tab: bridgeTab,
             managers: createCommunityManagementManagers(tab),
-            bridge: createCommunityManagementBridgeForTab(bridgeTab),
             navigation: createCommunityManagementNavigation(tab)
         };
+        if(includeBridge) {
+            const { createCommunityManagementBridgeForTab } = yield import('@components/vueTabs/communityManagementBridge');
+            props.bridge = createCommunityManagementBridgeForTab(bridgeTab);
+        }
+        return props;
     });
 }
 export const AppAddGroupToCommunityTab = scaffoldVueTab({
@@ -1586,7 +1589,7 @@ export const AppCreateCommunityTab = scaffoldVueTab({
     getComponentModule: () => import('../vueTabs/CreateCommunityTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
-            return Object.assign(Object.assign({}, (yield createCommunityManagementProps(this))), { payload });
+            return Object.assign(Object.assign({}, (yield createCommunityManagementProps(this, false))), { payload });
         });
     }
 });

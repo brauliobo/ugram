@@ -88,6 +88,7 @@ function createManagers(state) {
             getJoinedCommunities: () => __awaiter(this, void 0, void 0, function* () { return [community()]; }),
             createCommunity: () => __awaiter(this, void 0, void 0, function* () {
                 state.createCalls++;
+                state.order.push('create');
                 return 300;
             }),
             getChatsToAdd: () => __awaiter(this, void 0, void 0, function* () { return [candidateChannel()]; }),
@@ -100,6 +101,7 @@ function createManagers(state) {
             }),
             editDefaultBannedRightsMode: (chatId, mode) => __awaiter(this, void 0, void 0, function* () {
                 state.modeCalls.push({ chatId, mode });
+                state.order.push('mode');
             }),
             reloadCommunity: () => __awaiter(this, void 0, void 0, function* () { }),
             getPeerLinkRequests: () => __awaiter(this, void 0, void 0, function* () {
@@ -121,7 +123,10 @@ function createManagers(state) {
             editTitle: (chatId, title) => __awaiter(this, void 0, void 0, function* () {
                 state.editTitleCalls.push({ chatId, title });
             }),
-            editPhoto: () => __awaiter(this, void 0, void 0, function* () { }),
+            editPhoto: (chatId, upload) => __awaiter(this, void 0, void 0, function* () {
+                state.avatarCalls.push({ chatId, hasFile: !!upload.file });
+                state.order.push('avatar');
+            }),
             delete: () => __awaiter(this, void 0, void 0, function* () { })
         },
         appProfileManager: {
@@ -220,7 +225,10 @@ function createNavigation(state) {
     return {
         openCreateCommunity: () => { state.opened.push('create'); },
         openCommunityChatSettings: () => { state.opened.push('settings'); },
-        openEditCommunity: () => { state.opened.push('edit'); },
+        openEditCommunity: () => {
+            state.opened.push('edit');
+            state.order.push('edit');
+        },
         openAddChatToCommunity: () => { state.opened.push('add-chat'); },
         openNewGroup: (options) => __awaiter(this, void 0, void 0, function* () {
             state.opened.push('new-group');
@@ -273,6 +281,9 @@ export function mountCommunityManagementE2E(kind) {
     const state = {
         kind,
         createCalls: 0,
+        avatarCalls: [],
+        order: [],
+        notifications: [],
         editTitleCalls: [],
         modeCalls: [],
         visibilityCalls: [],
@@ -296,8 +307,22 @@ export function mountCommunityManagementE2E(kind) {
         managers,
         bridge,
         navigation,
+        notify: (key) => state.notifications.push(key),
         confirmAll: () => __awaiter(this, void 0, void 0, function* () { return true; }),
         payload: { peerId: sourcePeerId }
+    };
+    props.avatarEditorFactory = (onChange) => {
+        const container = document.createElement('div');
+        container.dataset.testid = 'community-create-avatar-control';
+        container.addEventListener('click', () => {
+            onChange({ file: () => Promise.resolve({ _: 'inputFile' }) });
+        });
+        return {
+            container,
+            clear() {
+                state.avatarCleared = true;
+            }
+        };
     };
     let component;
     switch (kind) {

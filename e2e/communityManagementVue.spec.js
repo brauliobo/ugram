@@ -12,13 +12,28 @@ test('migrates community creation without an authenticated account', async ({ pa
     await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
     await mount(page, 'create');
     await expect(page.getByTestId('community-create-tab')).toBeVisible();
+    await page.getByTestId('community-create-source').click();
+    await expect.poll(() => page.evaluate(() => window.__communityManagementVueE2E.opened)).toEqual(['settings']);
+    await page.getByTestId('community-create-avatar-control').click();
     await page.getByTestId('community-create-name').fill('E2E Community');
     await page.getByTestId('community-create-mode-admins').locator('..').click();
     await page.getByTestId('community-create-submit').click();
     await expect.poll(() => page.evaluate(() => {
         const state = window.__communityManagementVueE2E;
-        return { createCalls: state.createCalls, opened: state.opened };
-    })).toEqual({ createCalls: 1, opened: ['edit'] });
+        return {
+            avatarCalls: state.avatarCalls,
+            createCalls: state.createCalls,
+            notifications: state.notifications,
+            opened: state.opened,
+            order: state.order
+        };
+    })).toEqual({
+        avatarCalls: [{ chatId: 300, hasFile: true }],
+        createCalls: 1,
+        notifications: ['Community.Created'],
+        opened: ['settings', 'edit'],
+        order: ['create', 'mode', 'avatar', 'edit']
+    });
     await page.evaluate(() => window.__communityManagementVueE2E.destroy());
     expect(runtimeErrors).toEqual([]);
 });
