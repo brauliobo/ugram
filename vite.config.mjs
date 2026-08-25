@@ -8,9 +8,10 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 import autoprefixer from 'autoprefixer';
 import path, {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {copyFileSync, cpSync, existsSync, readFileSync} from 'node:fs';
+import {copyFileSync, existsSync, readFileSync} from 'node:fs';
 import {watchLangFile} from './watch-lang.js';
 import devChecks from './scripts/dev-checks.mjs';
+import fontAssetsPlugin from './scripts/font-assets-plugin.mjs';
 import responsiveSassImporter from './scripts/responsive-sass-importer.mjs';
 
 const rootDir = resolve(path.dirname(fileURLToPath(import.meta.url)));
@@ -117,18 +118,6 @@ const ADDITIONAL_ALIASES = {
 };
 const VUE_VAPOR_RUNTIME = resolve(rootDir, 'node_modules/vue/dist/vue.runtime-with-vapor.esm-browser.js');
 
-const fontAssetsPlugin = {
-  name: 'font-assets',
-  apply: 'build',
-  closeBundle() {
-    cpSync(
-      path.join(rootDir, 'public', 'assets', 'fonts'),
-      path.join(rootDir, 'dist', 'assets', 'fonts'),
-      {recursive: true}
-    );
-  }
-};
-
 if(USE_OWN_SOLID) {
   console.log('using own solid', SOLID_PATH, 'built', !USE_SOLID_SRC);
 } else {
@@ -142,7 +131,7 @@ export default defineConfig({
     //   autoname: true // e.g. enable autoname
     // }),
     process.env.VITEST || process.env.TWEB_PREVIEW ? undefined : devChecks(rootDir),
-    fontAssetsPlugin,
+    fontAssetsPlugin(),
     vuePlugin({
       compiler: vueCompilerSfc,
       features: {
