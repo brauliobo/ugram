@@ -4,7 +4,13 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('media editor neutral state boundary', () => {
   it('keeps state and history free of framework and browser ownership', () => {
-    const source = [read('./state.js'), read('./history.js'), read('./controller.js')].join('\n');
+    const source = [
+      read('./state.js'),
+      read('./history.js'),
+      read('./controller.js'),
+      read('./canvas/controller.js'),
+      read('./canvas/playbackController.js')
+    ].join('\n');
 
     expect(source).not.toMatch(/solid-js|vue|create(?:Root|Signal|Memo|Effect|Mutable)|window\.|document\.|\.jsx['"]/);
     expect(source).not.toMatch(/@components\/mediaEditor\/context|createApp|createVaporApp|vaporInteropPlugin|mountVue/);

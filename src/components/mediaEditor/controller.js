@@ -22,7 +22,7 @@ export function deriveMediaEditorLayout(width, direction = 'ltr') {
   };
 }
 
-function isEditableTarget(target) {
+export function isMediaEditorEditableTarget(target) {
   const tagName = target?.tagName?.toLowerCase();
   return target?.isContentEditable || tagName === 'input' || tagName === 'textarea' || tagName === 'select';
 }
@@ -133,7 +133,7 @@ export function createMediaEditorController(options) {
       return true;
     },
     handleKeydown(event) {
-      if(disposed || event.defaultPrevented || isEditableTarget(event.target)) return false;
+      if(disposed || event.defaultPrevented || isMediaEditorEditableTarget(event.target)) return false;
 
       const key = event.key?.toLowerCase();
       let handled = false;
