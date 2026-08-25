@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import SwipeHandler from '@components/swipeHandler';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import liteMode from '@helpers/liteMode';
@@ -101,7 +92,7 @@ export default class Sortable {
                 this.scrollable.container.addEventListener('scroll', this.onScroll);
             }
         };
-        this.onReset = () => __awaiter(this, void 0, void 0, function* () {
+        this.onReset = async () => {
             const length = this.siblings.length;
             const move = length && length * (this.siblings[0].previousElementSibling === this.element ? 1 : -1);
             const idx = whichChild(this.element);
@@ -118,7 +109,7 @@ export default class Sortable {
                 attachClickEvent(getOverlayRoot(), cancelEvent, { capture: true, once: true });
             }
             if (liteMode.isAvailable('animations')) {
-                yield pause(250);
+                await pause(250);
             }
             this.list.classList.remove('is-reordering');
             this.element.classList.remove('is-dragging');
@@ -142,7 +133,7 @@ export default class Sortable {
             this.onSort === null || this.onSort === void 0 ? void 0 : this.onSort(idx, newIdx);
             if(this.onOrder)
                 this.onOrder(keyedOrderFromChildren(this.list, this.keyAttribute || 'filterId'));
-        });
+        };
         safeAssign(this, options);
         this.swipeHandler = new SwipeHandler({
             element: this.list,

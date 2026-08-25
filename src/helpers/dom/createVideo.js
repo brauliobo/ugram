@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { getHeavyAnimationPromise } from '@hooks/useHeavyAnimationCheck';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import { initVideoHls } from '@lib/hls/initVideoHls';
@@ -24,11 +15,11 @@ export default function createVideo({ pip, middleware }) {
         video.disablePictureInPicture = true;
     video.setAttribute('playsinline', 'true');
     // createdVideos.add(video);
-    middleware === null || middleware === void 0 ? void 0 : middleware.onDestroy(() => __awaiter(this, void 0, void 0, function* () {
+    middleware === null || middleware === void 0 ? void 0 : middleware.onDestroy(async () => {
         // createdVideos.delete(video);
-        yield getHeavyAnimationPromise();
+        await getHeavyAnimationPromise();
         clearMediaElementSource(video);
-    }));
+    });
     let originalSrc = video.src;
     Object.defineProperty(video, 'src', {
         get: () => {

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { IS_CHROMIUM } from '@environment/userAgent';
 import deferredPromise from '@helpers/cancellablePromise';
 import noop from '@helpers/noop';
@@ -16,63 +7,57 @@ import safePlay from '@helpers/dom/safePlay';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 const USE_FIX = IS_CHROMIUM;
 export const SHOULD_HANDLE_VIDEO_LEAK = USE_FIX;
-export function onVideoLeak(video) {
-    return __awaiter(this, void 0, void 0, function* () {
-        // console.error('video is stuck', video.src, video, video.paused, videoPlaybackQuality);
-        const firstElementChild = video.firstElementChild;
-        if (!firstElementChild) {
-            video.src = '';
-            video.load();
-            throw new Error('leak');
-        }
-        const paused = video.paused;
-        firstElementChild.remove();
+export async function onVideoLeak(video) {
+    // console.error('video is stuck', video.src, video, video.paused, videoPlaybackQuality);
+    const firstElementChild = video.firstElementChild;
+    if (!firstElementChild) {
+        video.src = '';
         video.load();
-        if (!video.childElementCount && !video.src) {
-            throw new Error('leak');
-        }
-        if (!paused)
-            safePlay(video);
-        else
-            setCurrentTime(video, 0.0001);
-        return handleVideoLeak(video, onMediaLoad(video));
-    });
+        throw new Error('leak');
+    }
+    const paused = video.paused;
+    firstElementChild.remove();
+    video.load();
+    if (!video.childElementCount && !video.src) {
+        throw new Error('leak');
+    }
+    if (!paused)
+        safePlay(video);
+    else
+        setCurrentTime(video, 0.0001);
+    return handleVideoLeak(video, onMediaLoad(video));
 }
-export function testVideoLeak(video_1) {
-    return __awaiter(this, arguments, void 0, function* (video, isLeak = !video.getVideoPlaybackQuality().totalVideoFrames) {
-        if (!isLeak) {
-            return;
-        }
-        return onVideoLeak(video);
-    });
+export async function testVideoLeak(video, isLeak = !video.getVideoPlaybackQuality().totalVideoFrames) {
+    if (!isLeak) {
+        return;
+    }
+    return onVideoLeak(video);
 }
 // * fix new memory leak of chrome
-export default function handleVideoLeak(video, loadPromise) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (!USE_FIX) {
-            return loadPromise;
-        }
-        const bindPromise = (promise) => {
-            promise.then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
-        };
-        const onTimeUpdate = () => bindPromise(testVideoLeak(video));
-        const deferred = deferredPromise();
-        try {
-            yield loadPromise;
-        }
-        catch (err) {
-            onTimeUpdate();
-            return;
-        }
-        if (video.getVideoPlaybackQuality().totalVideoFrames ||
-            video.readyState > video.HAVE_METADATA // * video can lose metadata on timeupdate if has no next chunk
-        ) {
-            deferred.resolve();
-            return;
-        }
-        video.addEventListener('timeupdate', onTimeUpdate, { once: true });
-        return deferred;
-    });
+export default async function handleVideoLeak(video, loadPromise) {
+    if (!USE_FIX) {
+        return loadPromise;
+    }
+    const bindPromise = (promise) => {
+        promise.then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
+    };
+    const onTimeUpdate = () => bindPromise(testVideoLeak(video));
+    const deferred = deferredPromise();
+    try {
+        await loadPromise;
+    }
+    catch (err) {
+        onTimeUpdate();
+        return;
+    }
+    if (video.getVideoPlaybackQuality().totalVideoFrames ||
+        video.readyState > video.HAVE_METADATA // * video can lose metadata on timeupdate if has no next chunk
+    ) {
+        deferred.resolve();
+        return;
+    }
+    video.addEventListener('timeupdate', onTimeUpdate, { once: true });
+    return deferred;
 }
 const eventsOrder = [
     // 'timeupdate',

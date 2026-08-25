@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import ButtonMenu from '@components/buttonMenu';
 import filterAsync from '@helpers/array/filterAsync';
 import callbackify from '@helpers/callbackify';
@@ -40,9 +31,9 @@ export default function createContextMenu({ buttons, findElement, listenTo, appe
         }
         if ('cancelBubble' in e)
             e.cancelBubble = true;
-        const r = () => __awaiter(this, void 0, void 0, function* () {
+        const r = async () => {
             try {
-                yield (onOpen === null || onOpen === void 0 ? void 0 : onOpen(e, target));
+                await (onOpen === null || onOpen === void 0 ? void 0 : onOpen(e, target));
             }
             catch (e) {
                 if (e instanceof Error) {
@@ -54,7 +45,7 @@ export default function createContextMenu({ buttons, findElement, listenTo, appe
                 onClose === null || onClose === void 0 ? void 0 : onClose();
                 return;
             }
-            const initResult = yield init();
+            const initResult = await init();
             if (!initResult) {
                 onClose === null || onClose === void 0 ? void 0 : onClose();
                 return;
@@ -73,7 +64,7 @@ export default function createContextMenu({ buttons, findElement, listenTo, appe
                 }, 300);
             }, target);
             onOpenAfter === null || onOpenAfter === void 0 ? void 0 : onOpenAfter(_element, target);
-        });
+        };
         r();
     };
     attachContextMenuListener({
@@ -89,22 +80,22 @@ export default function createContextMenu({ buttons, findElement, listenTo, appe
         cleanup();
         attachListenerSetter.removeAll();
     };
-    const init = () => __awaiter(this, void 0, void 0, function* () {
+    const init = async () => {
         cleanup();
         buttons.forEach((button) => button.element = undefined);
         const f = filterButtons || ((buttons) => filterAsync(buttons, (button) => {
             return (button === null || button === void 0 ? void 0 : button.verify) ? callbackify(button.verify(), (result) => result !== null && result !== void 0 ? result : false) : true;
         }));
-        const filteredButtons = yield f(buttons);
+        const filteredButtons = await f(buttons);
         if (!filteredButtons.length) {
             return;
         }
-        const _element = element = yield ButtonMenu({
+        const _element = element = await ButtonMenu({
             buttons: filteredButtons,
             listenerSetter
         });
         _element.classList.add('contextmenu');
-        yield (onOpenBefore === null || onOpenBefore === void 0 ? void 0 : onOpenBefore());
+        await (onOpenBefore === null || onOpenBefore === void 0 ? void 0 : onOpenBefore());
         onElementReady === null || onElementReady === void 0 ? void 0 : onElementReady(_element);
         // Resolve lazily at open time so a context menu opened while the client is popped out lands in
         // the Document PiP window's body (the active overlay realm), not the background tab.
@@ -116,7 +107,7 @@ export default function createContextMenu({ buttons, findElement, listenTo, appe
                 _element.remove();
             }
         };
-    });
+    };
     if (middleware) {
         middleware.onDestroy(() => {
             destroy();

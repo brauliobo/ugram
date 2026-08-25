@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import showStickersPopup from '@components/popups/stickers';
 import rootScope from '@lib/rootScope';
 import createContextMenu from '@helpers/dom/createContextMenu';
@@ -20,26 +11,26 @@ import { toastNew } from '@components/toast';
 export default function createStickersContextMenu({ listenTo, chatInput, isPack, verifyRecent, appendTo, isEmojis, isGif, canHaveEmojiTimer, canViewPack, onContextMenu, onOpen, onClose, onSend }) {
     let target, doc;
     let contextMenuAddon;
-    const verifyFavoriteSticker = (toAdd) => __awaiter(this, void 0, void 0, function* () {
-        const favedStickers = yield (isGif ? rootScope.managers.acknowledged.appGifsManager.getGifs() : rootScope.managers.acknowledged.appStickersManager.getFavedStickersStickers());
+    const verifyFavoriteSticker = async (toAdd) => {
+        const favedStickers = await (isGif ? rootScope.managers.acknowledged.appGifsManager.getGifs() : rootScope.managers.acknowledged.appStickersManager.getFavedStickersStickers());
         if (!favedStickers.cached) {
             return false;
         }
-        const found = (yield favedStickers.result).some((_doc) => _doc.id === doc.id);
+        const found = (await favedStickers.result).some((_doc) => _doc.id === doc.id);
         return toAdd ? !found : found;
-    });
+    };
     const updateEmojiStatus = (emojiStatus) => {
         rootScope.managers.appUsersManager.updateEmojiStatus(emojiStatus).then(() => {
             toastNew({ langPackKey: 'SetAsEmojiStatusInfo' });
         });
     };
-    const updateEmojiStatusUntil = (duration) => __awaiter(this, void 0, void 0, function* () {
+    const updateEmojiStatusUntil = async (duration) => {
         updateEmojiStatus({
             _: 'emojiStatus',
             document_id: doc.id,
             until: tsNow(true) + duration
         });
-    });
+    };
     let buttons = isEmojis ? [{
             icon: 'copy',
             text: 'Copy',
@@ -164,10 +155,10 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
             }
             return target;
         },
-        onOpen: () => __awaiter(this, void 0, void 0, function* () {
-            doc = yield rootScope.managers.appDocsManager.getDoc(target.dataset.docId);
+        onOpen: async () => {
+            doc = await rootScope.managers.appDocsManager.getDoc(target.dataset.docId);
             return onOpen === null || onOpen === void 0 ? void 0 : onOpen();
-        }),
+        },
         onClose: () => {
             contextMenuAddon === null || contextMenuAddon === void 0 ? void 0 : contextMenuAddon.cleanup();
             contextMenuAddon = undefined;

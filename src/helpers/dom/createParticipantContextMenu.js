@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import rootScope from '@lib/rootScope';
@@ -108,16 +99,16 @@ export default function createParticipantContextMenu(options) {
         appendTo,
         middleware,
         findElement: (e) => target = findUpClassName(e.target, 'chatlist-chat'),
-        onOpen: () => __awaiter(this, void 0, void 0, function* () {
+        onOpen: async () => {
             participantPeerId = target.dataset.peerId.toPeerId();
             participant = participants.get(participantPeerId);
             if (bannedParticipantAdapter) {
                 isBroadcast = false;
-                canChangePermissions = yield bannedParticipantAdapter.hasRights();
+                canChangePermissions = await bannedParticipantAdapter.hasRights();
                 canManageAdmins = false;
             }
             else {
-                [chat, isBroadcast, canChangePermissions, canManageAdmins] = yield Promise.all([
+                [chat, isBroadcast, canChangePermissions, canManageAdmins] = await Promise.all([
                     rootScope.managers.appChatsManager.getChat(chatId),
                     rootScope.managers.appChatsManager.isBroadcast(chatId),
                     rootScope.managers.appChatsManager.hasRights(chatId, 'change_permissions'),
@@ -128,7 +119,7 @@ export default function createParticipantContextMenu(options) {
             isBanned = canChangePermissions && participant._ === 'channelParticipantBanned' && participant.pFlags.left;
             buttons.splice(0, Infinity, ...getButtons());
             return onOpen === null || onOpen === void 0 ? void 0 : onOpen();
-        }),
+        },
         onClose: () => {
             target.classList.remove('menu-open');
             return onClose === null || onClose === void 0 ? void 0 : onClose();
