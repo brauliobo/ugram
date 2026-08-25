@@ -1,0 +1,421 @@
+import InputSearch from '@components/inputSearch';
+import ButtonIcon from '@components/buttonIcon';
+import ButtonCorner from '@components/buttonCorner';
+import classNames from '@helpers/string/classNames';
+import showDatePickerPopup from '@components/popups/datePicker';
+import rootScope from '@lib/rootScope';
+import apiManagerProxy from '@lib/apiManagerProxy';
+import appDialogsManager from '@lib/appDialogsManager';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import Row from '@components/row';
+import avatarNew from '@components/avatarNew';
+import Scrollable from '@components/scrollable2';
+import attachListNavigation from '@helpers/dom/attachListNavigation';
+import appImManager from '@lib/appImManager';
+import appNavigationController from '@components/appNavigationController';
+import blurActiveElement from '@helpers/dom/blurActiveElement';
+import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
+import cancelEvent from '@helpers/dom/cancelEvent';
+import I18n, {i18n} from '@lib/langPack';
+import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
+import stringMiddleOverflow from '@helpers/string/stringMiddleOverflow';
+import {getMiddleware} from '@helpers/middleware';
+import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
+import {NULL_PEER_ID} from '@appManagers/constants';
+import {ChatType} from './chatType';
+
+const SEARCH_TYPES = ['this', 'my', 'public'];
+const MAX_HEIGHT = 271;
+const MIN_HEIGHT = 43;
+
+function createTypeButton(type, state, onChange) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'topbar-search-left-search-type';
+  button.textContent = i18n(`Search.Types.${type === 'this' ? 'ThisChat' : type === 'my' ? 'MyMessages' : 'PublicPosts'}`).textContent;
+  button.addEventListener('click', () => onChange(state.searchType === type ? undefined : type));
+  return button;
+}
+
+function createEmptyResult(text) {
+  const element = document.createElement('div');
+  element.className = 'topbar-search-left-results-empty';
+  element.append(text);
+  return element;
+}
+
+async function renderHistoryResult({peerId, threadId, fromSavedDialog, messages, query, searchType, middleware}) {
+  const promises = messages.map(async(message) => {
+    const fromPeerId = message.fromId;
+    const loadPromises = [];
+    const {dom} = appDialogsManager.addDialogAndSetLastMessage({
+      peerId: fromSavedDialog ? rootScope.myId : (fromPeerId || peerId),
+      container: false,
+      avatarSize: 'abitbigger',
+      meAsSaved: searchType === 'my',
+      message,
+      query,
+      wrapOptions: {middleware},
+      loadPromises,
+      threadId: fromSavedDialog ? (message.saved_peer_id ? getPeerId(message.saved_peer_id) : rootScope.myId) : undefined,
+      autonomous: true
+    });
+    await Promise.all(loadPromises);
+    return dom.containerEl;
+  });
+  return Promise.all(promises);
+}
+
+function createSearchController(props, inputSearch, results) {
+  const api = {};
+  let disposed = false;
+  let loading = false;
+  let requestVersion = 0;
+  let lastMessage;
+  let nextRate;
+  let offset = 0;
+  let mode = 'messages';
+  let middlewareHelper;
+  const state = {
+    query: '',
+    count: undefined,
+    totalCount: undefined,
+    messages: [],
+    senders: [],
+    searchType: undefined,
+    filterPeerId: props.filterPeerId?.(),
+    reaction: props.reaction?.(),
+    filteringSender: !!props.filterPeerId?.()
+  };
+
+  const destroyRequest = () => {
+    middlewareHelper?.destroy();
+    middlewareHelper = undefined;
+  };
+
+  const updateContext = () => {
+    const query = state.query;
+    const searchType = state.searchType;
+    appImManager.chat.setMessageId({
+      query: searchType && query || undefined,
+      isPublicHashtag: searchType === 'public' || undefined,
+      isCacheableSearch: !!searchType || undefined,
+      inputFilter: query && searchType ? {_: 'inputMessagesFilterEmpty'} : undefined,
+      type: query && searchType ? ChatType.Search : props.chatType,
+      hashtagType: searchType
+    });
+  };
+
+  const appendResult = (element, value, index) => {
+    element.classList.add('topbar-search-result');
+    element.dataset.searchIndex = String(index);
+    element.addEventListener('click', () => {
+      if(mode === 'senders') {
+        state.filterPeerId = value.peerId;
+        state.filteringSender = true;
+        state.setQuery('');
+        return;
+      }
+      const message = value;
+      const previous = results.querySelector('.active');
+      previous?.classList.remove('active');
+      element.classList.add('active');
+      props.chat.bubbles.container.classList.remove('search-results-active');
+      blurActiveElement();
+      appImManager.chat.setMessageId({
+        lastMsgId: message.mid,
+        lastMsgPeerId: message.peerId,
+        highlight: state.query.trim() ? {type: 'search', query: state.query.trim()} : undefined
+      });
+    });
+    results.append(element);
+  };
+
+  const renderEmpty = () => {
+    const hashtag = state.query.startsWith('#') ? state.query.slice(1) : undefined;
+    const text = hashtag ?
+      (state.totalCount === undefined ? i18n('Search.HelpHashtag') : i18n('Search.EmptyHashtag', [wrapEmojiText(stringMiddleOverflow(hashtag, 18))])) :
+      (state.filterPeerId ? i18n('Search.EmptyFrom', [wrapEmojiText(String(state.filterPeerId))]) : i18n('Search.Empty', [wrapEmojiText(stringMiddleOverflow(state.query, 18))]));
+    results.replaceChildren(createEmptyResult(text));
+  };
+
+  const loadParticipants = async(version) => {
+    mode = 'senders';
+    const peerId = props.peerId;
+    const result = await rootScope.managers.appProfileManager.getParticipants({
+      id: peerId.toChatId(),
+      filter: {_: 'channelParticipantsSearch', q: state.query},
+      limit: 30,
+      offset,
+      forMessagesSearch: true
+    });
+    if(disposed || version !== requestVersion) return;
+    const peerIds = result.participants.map(getParticipantPeerId);
+    const rendered = await Promise.all(peerIds.map(async(peerId) => {
+      const title = await wrapPeerTitle({peerId});
+      const peer = apiManagerProxy.getPeer(peerId);
+      const username = getPeerActiveUsernames(peer)[0];
+      const row = new Row({title: '', clickable: true});
+      row.title.append(document.createElement('b'), username ? document.createTextNode(` @${username}`) : '');
+      row.title.firstChild.textContent = title;
+      row.container.classList.add('topbar-search-left-sender');
+      const avatar = avatarNew({peerId, size: 40, middleware: middlewareHelper.get()});
+      row.createMedia('40').append(avatar.node);
+      await avatar.readyThumbPromise;
+      return {element: row.container, peerId};
+    }));
+    if(disposed || version !== requestVersion) return;
+    state.senders.push(...rendered.map((item) => item.peerId));
+    state.count = state.senders.length;
+    state.totalCount = result.count ?? state.count;
+    rendered.forEach((item, index) => appendResult(item.element, {peerId: item.peerId}, index));
+    offset += rendered.length;
+    if(!rendered.length || offset >= state.totalCount) state.loadMore = undefined;
+    api.inputSearch.toggleLoading(false);
+  };
+
+  const loadMessages = async(version) => {
+    mode = 'messages';
+    const fromSavedDialog = props.peerId === rootScope.myId && props.threadId;
+    const requestHistoryOptions = {
+      peerId: state.searchType === 'this' || !state.searchType ? props.peerId : NULL_PEER_ID,
+      threadId: state.searchType === 'this' || !state.searchType ? props.threadId : undefined,
+      monoforumThreadId: props.chat.monoforumThreadId,
+      query: state.query,
+      inputFilter: {_: 'inputMessagesFilterEmpty'},
+      offsetId: lastMessage?.mid || 0,
+      offsetPeerId: lastMessage?.peerId || NULL_PEER_ID,
+      limit: 30,
+      fromPeerId: state.filterPeerId,
+      savedReaction: state.reaction ? [state.reaction] : undefined,
+      nextRate,
+      isPublicHashtag: state.searchType === 'public',
+      isCacheableSearch: !!state.searchType,
+      hashtagType: state.searchType
+    };
+    const key = getHistoryStorageKey({type: getHistoryStorageType(requestHistoryOptions), ...requestHistoryOptions});
+    rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
+    const result = await rootScope.managers.appMessagesManager.getHistory(requestHistoryOptions);
+    rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
+    if(disposed || version !== requestVersion) return;
+    let messages = result.messages;
+    nextRate = result.nextRate;
+    if(!messages) messages = result.history.map((mid) => apiManagerProxy.getMessageByPeer(props.peerId, mid)).filter(Boolean);
+    messages = messages.filter(Boolean);
+    const rendered = await renderHistoryResult({
+      ...requestHistoryOptions,
+      fromSavedDialog,
+      messages,
+      middleware: middlewareHelper.get()
+    });
+    if(disposed || version !== requestVersion) return;
+    state.messages.push(...messages);
+    state.count = state.messages.length;
+    state.totalCount = result.count;
+    rendered.forEach((element, index) => appendResult(element, messages[index], state.messages.length - messages.length + index));
+    lastMessage = messages.at(-1);
+    if(result.isEnd?.top || !messages.length) state.loadMore = undefined;
+    api.inputSearch.toggleLoading(false);
+  };
+
+  const loadMore = async() => {
+    if(loading || !state.loadMore) return;
+    loading = true;
+    try {
+      await state.loadMore();
+    } finally {
+      loading = false;
+    }
+  };
+  state.loadMore = undefined;
+
+  const reset = async() => {
+    const version = ++requestVersion;
+    loading = false;
+    lastMessage = undefined;
+    nextRate = undefined;
+    offset = 0;
+    state.messages = [];
+    state.senders = [];
+    state.count = undefined;
+    state.totalCount = undefined;
+    results.replaceChildren();
+    destroyRequest();
+    middlewareHelper = getMiddleware();
+    const query = state.query.trim();
+    if(!query || query === '#') {
+    api.inputSearch.toggleLoading(false);
+      state.loadMore = undefined;
+      return;
+    }
+    state.loadMore = state.filteringSender ? () => loadParticipants(version) : () => loadMessages(version);
+    api.inputSearch.toggleLoading(true);
+    await state.loadMore();
+  };
+  state.setQuery = (query) => {
+    state.query = query;
+    props.onValueChange?.(query);
+    const hashtag = query.startsWith('#');
+    if(!hashtag && state.searchType) {
+      state.searchType = undefined;
+      updateContext();
+    }
+    void reset();
+  };
+  state.setFilter = (peerId) => {
+    state.filterPeerId = peerId;
+    state.filteringSender = !!peerId || state.filteringSender;
+    state.setQuery('');
+  };
+  state.setSearchType = (type) => {
+    state.searchType = type;
+    props.onSearchTypeChange?.();
+    updateContext();
+    void reset();
+  };
+  state.loadMore = undefined;
+  Object.assign(api, {state, loadMore, reset, inputSearch, destroy: () => {disposed = true; requestVersion++; destroyRequest();}});
+  return api;
+}
+
+export default function TopbarSearch(props) {
+  const state = {
+    isFocused: false,
+    showingMobileResults: false,
+    searchType: undefined,
+    filterPeerId: props.filterPeerId?.(),
+    filteringSender: !!props.filterPeerId?.()
+  };
+  const container = document.createElement('div');
+  container.className = 'topbar-search-container';
+  const left = document.createElement('div');
+  left.className = 'topbar-search-left-container';
+  const background = document.createElement('div');
+  background.className = 'topbar-search-left-background';
+  left.append(background);
+  const results = document.createElement('div');
+  results.className = 'topbar-search-left-chatlist chatlist';
+  const controller = createSearchController(props, null, results, null);
+  const inputSearch = new InputSearch({
+    placeholder: 'Search',
+    noBorder: true,
+    alwaysShowClear: true,
+    arrowBack: window.innerWidth <= 600,
+    onChange: (value) => controller.state.setQuery(value),
+    onFocusChange: (focused) => {
+      state.isFocused = focused;
+      updateActive();
+    },
+    onClear: (event, wasEmpty) => {
+      if(state.filterPeerId || state.filteringSender) {
+        event && cancelEvent(event);
+        if(wasEmpty) {
+          state.filterPeerId = undefined;
+          state.filteringSender = false;
+          controller.state.filterPeerId = undefined;
+          controller.state.filteringSender = false;
+          controller.state.setQuery('');
+        }
+        return;
+      }
+      if(wasEmpty && window.innerWidth > 600) props.onClose?.();
+    },
+    onBack: () => props.onClose?.(),
+    verifyDebounce: (value) => value === '#' || !!value.trim()
+  });
+  controller.inputSearch = inputSearch;
+  inputSearch.container.classList.add('topbar-search-input-container');
+  inputSearch.input.classList.add('topbar-search-input');
+  left.append(inputSearch.container);
+  const resultScroll = Scrollable({
+    class: 'topbar-search-left-results topbar-search-left-collapsable',
+    onScrolledBottom: () => controller.loadMore()
+  });
+  controller.results = resultScroll;
+  resultScroll.append(results);
+  left.append(resultScroll);
+  const right = document.createElement('div');
+  right.className = 'topbar-search-right-container';
+  if(props.canFilterSender) {
+    const filter = ButtonIcon('newprivate topbar-search-right-filter-button');
+    filter.addEventListener('click', (event) => {
+      cancelEvent(event);
+      state.filteringSender = true;
+      controller.state.filteringSender = true;
+      inputSearch.value = '';
+      inputSearch.onChange('');
+      placeCaretAtEnd(inputSearch.input, true);
+    });
+    right.append(filter);
+  }
+  if(props.onDatePick) {
+    const date = ButtonIcon('calendar topbar-search-right-filter-button');
+    date.addEventListener('click', () => showDatePickerPopup({initDate: new Date(), onPick: props.onDatePick}));
+    right.append(date);
+  }
+  const typeBar = document.createElement('div');
+  typeBar.className = 'topbar-search-left-reactions-container topbar-search-left-collapsable';
+  const typeScroll = Scrollable({axis: 'x', class: 'topbar-search-left-reactions-scrollable'});
+  const typeContent = document.createElement('div');
+  typeContent.className = 'topbar-search-left-search-types';
+  SEARCH_TYPES.forEach((type) => {
+    const button = createTypeButton(type, controller.state, (next) => controller.state.setSearchType(next));
+    typeContent.append(button);
+  });
+  typeScroll.append(typeContent);
+  typeBar.append(typeScroll);
+  left.append(typeBar);
+  container.append(left, right);
+  controller.state.query = props.query?.() || '';
+  controller.state.filterPeerId = props.filterPeerId?.();
+  controller.state.filteringSender = !!controller.state.filterPeerId;
+  controller.state.setQuery(controller.state.query);
+
+  function updateActive() {
+    const mobile = window.innerWidth <= 600;
+    const active = mobile || state.isFocused || !!controller.state.count;
+    left.classList.toggle('is-focused', active);
+    typeBar.classList.toggle('is-visible', controller.state.query.startsWith('#'));
+    const height = controller.state.count === undefined ? 0 : Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, 16 + controller.state.count * (controller.state.filteringSender ? 48 : 56)));
+    resultScroll.style.height = height ? `${height}px` : '';
+    props.onActive?.(active, false, mobile);
+  }
+  const navigationItem = {
+    type: 'topbar-search',
+    onPop: () => {
+      if(state.isFocused && inputSearch.value) {
+        blurActiveElement();
+        return false;
+      }
+      props.onClose?.();
+    }
+  };
+  appNavigationController.pushItem(navigationItem);
+  const detachNavigation = attachListNavigation({
+    list: results,
+    type: 'y',
+    activeClassName: 'menu-open',
+    cancelMouseDown: true,
+    onSelect: (target) => target?.click()
+  });
+  const onResize = () => inputSearch.setArrowBack(window.innerWidth <= 600);
+  window.addEventListener('resize', onResize);
+  controller.destroy = ((destroy) => () => {
+    destroy();
+    detachNavigation?.detach?.();
+    appNavigationController.removeItem(navigationItem);
+    window.removeEventListener('resize', onResize);
+    inputSearch.remove();
+    container.remove();
+    props.onActive?.(false, false, false);
+  })(controller.destroy);
+  const originalReset = controller.reset;
+  controller.reset = async() => {
+    await originalReset();
+    updateActive();
+  };
+  return container;
+}
