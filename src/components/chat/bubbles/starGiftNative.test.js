@@ -22,13 +22,10 @@ vi.mock('@components/peerTitle', () => ({default: class {
 vi.mock('@components/sparkles', () => ({Sparkles: () => document.createElement('span')}));
 vi.mock('@components/stargifts/stargiftBackdropNative', () => ({createStarGiftBackdrop: mocks.createBackdrop}));
 vi.mock('@components/wrappers/sticker', () => ({default: mocks.wrapSticker}));
-vi.mock('@components/vueTabs/sessionAvatarController', () => ({
-  createSessionAvatarController: () => ({
-    dispose: vi.fn(),
-    getSnapshot: () => ({initials: 'A', label: 'Avatar', loading: false}),
-    imageFailed: vi.fn(),
-    refresh: vi.fn(async() => {}),
-    subscribe: () => vi.fn()
+vi.mock('@components/chat/bubbles/sessionAvatarElement', () => ({
+  createSessionAvatarElement: () => ({
+    element: document.createElement('span'),
+    refresh: vi.fn(async() => {})
   })
 }));
 vi.mock('@helpers/dom/clickEvent', () => ({simulateClickEvent: mocks.simulateClick}));

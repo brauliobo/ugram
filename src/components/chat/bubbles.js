@@ -132,8 +132,6 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import getSelectedText from '@helpers/dom/getSelectedText';
 import { createStoriesViewerWithPeer } from '@components/stories/viewer';
-import { batch } from 'solid-js';
-import { StoryPreview } from '@components/stories/preview';
 import {createStoryMediaController} from '@components/stories/storyMediaController';
 import wrapReply from '@components/wrappers/reply';
 import { modifyAckedPromise } from '@helpers/modifyAckedResult';
@@ -145,14 +143,14 @@ import { _tgico } from '@helpers/tgico';
 import setBlankToAnchor from '@lib/richTextProcessor/setBlankToAnchor';
 import { UNSAFE_ANCHOR_LINK_TYPES } from '@helpers/addAnchorListener';
 import { formatDaysDuration } from '@helpers/date';
-import Giveaway, { getGiftAssetName, onGiveawayClick } from '@components/chat/giveaway';
+import { createGiveaway, getGiftAssetName, onGiveawayClick } from '@components/chat/giveawayNative';
 import PopupGiftLink from '@components/popups/giftLink';
 import PopupPremium from '@components/popups/premium';
 import getParents from '@helpers/dom/getParents';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import SimilarChannels from '@components/chat/similarChannels';
+import { createSimilarChannels } from '@components/chat/similarChannelsNative';
 import clearMessageId from '@appManagers/utils/messageId/clearMessageId';
 import { ChatType } from './chatType';
 import { shouldRenderForwardButton } from './forwardButton';
@@ -188,8 +186,7 @@ import clearfix from '@helpers/dom/clearfix';
 import findAndSplice from '@helpers/array/findAndSplice';
 import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/generatePhotoForExtendedMediaPreview';
 import { wrapRoundVideoBubble } from '@components/chat/bubbleParts/roundVideoBubble';
-import { createMessageSpoilerOverlay } from '@components/messageSpoilerOverlay';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
+import { createNativeMessageSpoilerOverlay } from '@components/messageSpoilerOverlay/native';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import { Sparkles } from '@components/sparkles';
 import PopupStars from '@components/popups/stars';
@@ -214,7 +211,6 @@ import { createInlineReplyMarkup } from '@components/chat/bubbleParts/replyMarku
 import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
 import { getTransition } from '@config/transitions';
 import {createSuggestBirthdayBubble} from '@components/chat/bubbles/suggestBirthdayNative';
-import { renderComponent } from '@helpers/solid/renderComponent';
 import deepEqual from '@helpers/object/deepEqual';
 import { openInstantViewInAppBrowser } from '@components/browser';
 import { setPeerColorToElement } from '@components/peerColors';
@@ -234,7 +230,6 @@ import {
 import tsNow from '@helpers/tsNow';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import canSeeMessageMedia from '@lib/appManagers/utils/messages/canSeeMessageMedia';
-import { createMutable } from 'solid-js/store';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
 import { linkToPollOption } from './bubbleParts/pollMessageContent/pollToOptionLink';
 import { getSimulatedEvent } from '@helpers/dom/dispatchEvent';
@@ -6088,8 +6083,9 @@ export default class ChatBubbles {
                         });
                         const peerId = this.chat.peerId;
                         let cached;
-                        this.wrapSomeSolid(() => SimilarChannels({
+                        c.append(createSimilarChannels({
                             chatId: peerId.toChatId(),
+                            middleware,
                             onClose: () => {
                                 toggle(false);
                             },
@@ -6118,7 +6114,7 @@ export default class ChatBubbles {
                                 }
                                 deferred.resolve();
                             }
-                        }), c, middleware);
+                        }));
                         loadPromises.push(deferred);
                     }
                     else if (action._ === 'messageActionStarGift' || action._ === 'messageActionStarGiftUnique') {
@@ -6878,8 +6874,7 @@ export default class ChatBubbles {
                                     openInstantViewInAppBrowser({
                                         webPageId: webPage.id,
                                         cachedPage: webPage.cached_page,
-                                        anchor: new URL(wrapped.url).hash,
-                                        HotReloadGuardProvider: SolidJSHotReloadGuardProvider
+                                        anchor: new URL(wrapped.url).hash
                                     });
                                 });
                             });
@@ -7896,10 +7891,11 @@ export default class ChatBubbles {
                         attachClickEvent(button, () => {
                             onGiveawayClick(message);
                         });
-                        this.wrapSomeSolid(() => Giveaway({
+                        container.append(createGiveaway({
                             giveaway,
-                            loadPromises
-                        }), container, middleware);
+                            loadPromises,
+                            middleware
+                        }));
                         break;
                     }
                     case 'messageMediaDice': {
@@ -8459,11 +8455,12 @@ export default class ChatBubbles {
                 yield Promise.all(loadPromises); // TranslatableMessage delays the moment when content appears in the DOM
             if (!messageDiv.querySelector('.spoiler-text'))
                 return;
-            const spoilerOverlay = createMessageSpoilerOverlay({
+            const spoilerOverlay = createNativeMessageSpoilerOverlay({
                 mid: mid,
                 messageElement: messageDiv,
-                animationGroup: this.chat.animationGroup
-            }, SolidJSHotReloadGuardProvider);
+                animationGroup: this.chat.animationGroup,
+                middleware
+            });
             messageDiv.append(spoilerOverlay.element);
             middleware.onDestroy(() => {
                 spoilerOverlay.dispose();
@@ -8537,41 +8534,51 @@ export default class ChatBubbles {
             }
         });
     }
-    wrapSomeSolid(func, container, middleware) {
-        renderComponent({
-            element: container,
-            Component: func,
-            middleware: {onDestroy: callback => middleware.onClean(callback)},
-            HotReloadGuard: SolidJSHotReloadGuardProvider
-        });
-    }
     wrapStory({ message, bubble, storyPeerId: peerId, storyId, container, middleware, loadPromises, boxWidth, boxHeight }) {
         container.dataset.storyPeerId = '' + peerId;
         container.dataset.storyId = '' + storyId;
-        this.wrapSomeSolid(() => {
-            return StoryPreview({
+        const loadPromise = loadPromises && deferredPromise();
+        if (loadPromise)
+            loadPromises.push(loadPromise);
+        middleware.onClean(() => loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve());
+        rootScope.managers.acknowledged.appStoriesManager.getStoryById(peerId, storyId).then(result => __awaiter(this, void 0, void 0, function* () {
+            if (!result.cached)
+                loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve();
+            const storyItem = yield result.result;
+            if (!middleware())
+                return;
+            if (!storyItem) {
+                loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve();
+                yield getHeavyAnimationPromise(); // wait for scroll to end
+                message = this.chat.getMessageByPeer(message.peerId, message.mid);
+                this.safeRenderMessage({
+                    message,
+                    reverse: true,
+                    bubble
+                });
+                return;
+            }
+            const storyMedia = createStoryMediaController({
                 message,
                 peerId,
                 storyId,
+                storyItem,
                 boxWidth,
                 boxHeight,
                 lazyLoadQueue: this.lazyLoadQueue,
-                // group: this.chat.animationGroup,
                 autoDownload: this.chat.autoDownload,
-                loadPromises,
                 canAutoplay: false,
-                onExpiredStory: () => __awaiter(this, void 0, void 0, function* () {
-                    yield getHeavyAnimationPromise(); // wait for scroll to end
-                    message = this.chat.getMessageByPeer(message.peerId, message.mid);
-                    this.safeRenderMessage({
-                        message,
-                        reverse: true,
-                        bubble
-                    });
-                }),
+                forPreview: true,
+                middleware,
                 withPreloader: true
             });
-        }, container, middleware);
+            storyMedia.readyPromise.then(element => {
+                if (!middleware())
+                    return;
+                container.append(element);
+                loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve();
+            });
+        }));
     }
     wrapTitleAndRank(title, message, rank) {
         const wrappedRank = rank !== undefined && this.createBubbleNameRank(rank);

@@ -23,7 +23,7 @@ import {fastRaf} from '@helpers/schedulers';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
 import {createFakeBubbles} from '@components/chat/bubbles/fakeBubbles';
 import {createServiceBubble} from '@components/chat/bubbles/service';
-import {StarGiftBubble} from '@components/chat/bubbles/starGift';
+import {createStarGiftBubbleController} from '@components/chat/bubbles/starGiftNative';
 import {InputFieldTsx} from '@components/inputFieldTsx';
 import rootScope from '@lib/rootScope';
 import Row from '@components/rowTsx';
@@ -591,6 +591,15 @@ function GiftServiceBubble(props) {
     onCleanup(() => service.destroy());
     return service.element;
 }
+function GiftStarBubble(props) {
+    const controller = createStarGiftBubbleController(props);
+    createEffect(() => controller.update({
+        asUpgrade: props.asUpgrade,
+        message: props.message
+    }));
+    onCleanup(() => controller.destroy());
+    return controller.element;
+}
 function ChosenGiftPage(props) {
     const giftPolicy = props.chosenGift.type === 'stargift' ?
         getStarGiftSendPolicy(props.chosenGift, props.disallowedGifts) : undefined;
@@ -702,7 +711,7 @@ function ChosenGiftPage(props) {
         <Scrollable>
           <GiftPreviewBubbles peerId={props.peerId}>
             <GiftServiceBubble message={message()}>
-              {props.chosenGift.type === 'stargift' ? (<StarGiftBubble gift={props.chosenGift} fromId={rootScope.myId} asUpgrade={withUpgrade()} ownerId={props.peerId} message={textWithEntities()} wrapStickerOptions={{play: true, loop: false}}/>) : (<PremiumGiftBubble title={i18n('ActionGiftPremiumTitle2', [formatMonthsDuration(props.chosenGift.months, false)])} subtitle={textWithEntities() ?
+              {props.chosenGift.type === 'stargift' ? (<GiftStarBubble gift={props.chosenGift} fromId={rootScope.myId} asUpgrade={withUpgrade()} ownerId={props.peerId} message={textWithEntities()} middleware={props.middleware} wrapStickerOptions={{play: true, loop: false}}/>) : (<PremiumGiftBubble title={i18n('ActionGiftPremiumTitle2', [formatMonthsDuration(props.chosenGift.months, false)])} subtitle={textWithEntities() ?
                 wrapRichText(textWithEntities().text, {entities: textWithEntities().entities}) :
                 i18n('ActionGiftPremiumSubtitle2')} buttonText={i18n('ActionGiftPremiumView')} assetName={`Gift${props.chosenGift.months}`}/>)}
             </GiftServiceBubble>
@@ -892,7 +901,7 @@ export default class PopupSendGift extends PopupElement {
                         setCurrentPage(option.isResale ? 2 : 1);
                     }} onClose={() => this.hide()} profileStore={profileStore} profileStoreActions={profileStoreActions}/>
           <Show when={chosenGift() !== undefined && !chosenGift().isResale}>
-            <ChosenGiftPage peerId={this.peerId} peerName={peer._ === 'user' ? peer.first_name : peer.title} chosenGift={chosenGift()} disallowedGifts={disallowedGifts} onBack={() => setCurrentPage(0)} onClose={() => this.hide()}/>
+            <ChosenGiftPage peerId={this.peerId} peerName={peer._ === 'user' ? peer.first_name : peer.title} chosenGift={chosenGift()} disallowedGifts={disallowedGifts} middleware={this.middlewareHelper.get()} onBack={() => setCurrentPage(0)} onClose={() => this.hide()}/>
           </Show>
           <Show when={chosenGift() !== undefined && chosenGift().isResale}>
             <ResaleOptionsPage gift={chosenGift()} peerId={this.peerId} isFirst={this.resaleParams !== undefined} onBack={() => setCurrentPage(0)} onClose={() => this.hide()} initialFilter={(_a = this.resaleParams) === null || _a === void 0 ? void 0 : _a.filter}/>

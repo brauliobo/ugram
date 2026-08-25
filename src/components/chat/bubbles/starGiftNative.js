@@ -1,10 +1,9 @@
 import Button from '@components/button';
-import Icon from '@components/icon';
 import PeerTitle from '@components/peerTitle';
 import {Sparkles} from '@components/sparkles';
 import {createStarGiftBackdrop} from '@components/stargifts/stargiftBackdropNative';
 import wrapSticker from '@components/wrappers/sticker';
-import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
+import {createSessionAvatarElement} from '@components/chat/bubbles/sessionAvatarElement';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import {rgbIntToHex} from '@helpers/color';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
@@ -17,41 +16,9 @@ import stylesCommon from '@components/chat/bubbles/service.module.scss';
 import badgeStyles from '@components/stargifts/stargiftBadge.module.scss';
 
 function createCompactAvatar(peerId, middleware) {
-  const avatar = document.createElement('span');
-  const controller = createSessionAvatarController({middleware, peerId, size: 16});
-  avatar.className = 'avatar avatar-16 avatar-gradient';
-  avatar.style.setProperty('--size', '16px');
-
-  const render = (snapshot) => {
-    avatar.dataset.color = snapshot.color || '';
-    avatar.setAttribute('aria-label', snapshot.label);
-    avatar.replaceChildren();
-    if(snapshot.imageUrl && !snapshot.imageError) {
-      const image = document.createElement('img');
-      image.className = 'avatar-photo';
-      image.alt = '';
-      image.decoding = 'async';
-      image.src = snapshot.imageUrl;
-      image.addEventListener('error', controller.imageFailed, {once: true});
-      avatar.append(image);
-    } else if(snapshot.icon) {
-      avatar.append(Icon(snapshot.icon, 'avatar-icon'));
-    } else {
-      const initials = document.createElement('span');
-      initials.className = 'avatar-abbreviation';
-      initials.textContent = snapshot.initials;
-      avatar.append(initials);
-    }
-  };
-
-  const unsubscribe = controller.subscribe(render);
-  middleware.onClean(() => {
-    unsubscribe();
-    controller.dispose();
-  });
-  render(controller.getSnapshot());
-  void controller.refresh();
-  return avatar;
+  const avatar = createSessionAvatarElement({middleware, peerId, size: 16});
+  void avatar.refresh();
+  return avatar.element;
 }
 
 function createGiftMessage(options) {
@@ -105,10 +72,10 @@ function createBadge(gift) {
   return badge;
 }
 
-export function createStarGiftBubble(options) {
+function renderStarGiftBubble(container, options) {
   const {gift, middleware} = options;
-  const container = document.createElement('div');
   container.className = classNames(styles.bubble, gift.raw._ === 'starGiftUnique' && styles.bubbleIsUnique, stylesCommon.addon);
+  container.replaceChildren();
   if(gift.raw.availability_total) container.append(createBadge(gift));
   if(gift.collectibleAttributes) {
     container.append(createStarGiftBackdrop({
@@ -146,11 +113,40 @@ export function createStarGiftBubble(options) {
   });
   button.prepend(Sparkles({isDiv: true, mode: 'button'}));
   if(options.asUpgrade) button.append(Icon('unpack', 'button-icon'));
-  const onView = () => void options.onViewClick();
+  const onView = () => void options.onViewClick?.();
   button.addEventListener('click', onView);
   middleware.onClean(() => button.removeEventListener('click', onView));
   container.append(from, message, button);
+}
+
+export function createStarGiftBubble(options) {
+  const container = document.createElement('div');
+  renderStarGiftBubble(container, options);
   return container;
+}
+
+export function createStarGiftBubbleController(options) {
+  const element = document.createElement('div');
+  const middlewareHelper = options.middleware.create();
+  let currentOptions = options;
+  let destroyed = false;
+  const update = (nextOptions = {}) => {
+    if(destroyed)
+      return;
+    currentOptions = {...currentOptions, ...nextOptions};
+    middlewareHelper.clean();
+    renderStarGiftBubble(element, {...currentOptions, middleware: middlewareHelper.get()});
+  };
+  const destroy = () => {
+    if(destroyed)
+      return;
+    destroyed = true;
+    middlewareHelper.destroy();
+    element.remove();
+  };
+  options.middleware.onClean(destroy);
+  update();
+  return {destroy, element, update};
 }
 
 export function createUniqueStarGiftWebPageBox(options) {

@@ -1,0 +1,276 @@
+import {formatFullSentTime, formatMonthsDuration} from '@helpers/date';
+import liteMode from '@helpers/liteMode';
+import clamp from '@helpers/number/clamp';
+import I18n, {i18n, join} from '@lib/langPack';
+import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
+import rootScope from '@lib/rootScope';
+import {getCountryEmoji} from '@vendor/emoji';
+import AppSelectPeers from '@components/appSelectPeers';
+import confirmationPopup from '@components/confirmationPopup';
+import wrapLocalSticker from '@components/wrappers/localSticker';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import PopupElement from '@components/popups';
+import PopupGiftLink from '@components/popups/giftLink';
+import Icon from '@components/icon';
+import classNames from '@helpers/string/classNames';
+import {setPeerColorToElement} from '@components/peerColors';
+
+export function getGiftAssetName(days) {
+  const months = days === undefined ? days : Math.round(days / 30);
+  const durationAssetMap = {3: 'Gift3', 6: 'Gift6', 12: 'Gift12'};
+  return durationAssetMap[clamp(months ?? 0, 3, 12)];
+}
+
+function createDelimiter(langKey) {
+  const element = document.createElement('span');
+  const before = document.createElement('span');
+  const after = document.createElement('span');
+  element.className = 'delimiter-with-text';
+  before.className = after.className = 'delimiter-with-text-stripe';
+  element.append(before, i18n(langKey), after);
+  return element;
+}
+
+export async function onGiveawayClick(message) {
+  const giveaway = message.media;
+  const giveawayInfo = await rootScope.managers.appPaymentsManager.getGiveawayInfo(message.peerId, message.mid);
+  const description = document.createDocumentFragment();
+  const duration = formatMonthsDuration(giveaway.months, true);
+  const giveawayPeerId = message.fwdFromId || message.peerId;
+  const isMediaResults = giveaway._ === 'messageMediaGiveawayResults';
+  const isResults = giveawayInfo._ === 'payments.giveawayInfoResults';
+  const isRefunded = isResults && giveawayInfo.pFlags.refunded;
+  const isWinner = !isRefunded && isResults && giveawayInfo.pFlags.winner;
+  const isParticipating = !isResults && giveawayInfo.pFlags.participating;
+  const onlyNewSubscribers = giveaway.pFlags.only_new_subscribers;
+  const quantity = isMediaResults ? giveaway.winners_count + giveaway.unclaimed_count : giveaway.quantity;
+  const additionalPeersLength = isMediaResults ? giveaway.additional_peers_count || 0 : giveaway.channels.length - 1;
+  const formatDate = (timestamp) => formatFullSentTime(timestamp, undefined, true);
+  let subtitleKey = 'Giveaway.Info';
+  const subtitleArgs = [
+    formatDate(isResults ? giveawayInfo.finish_date : giveaway.until_date),
+    i18n('Giveaway.Info.Users', [quantity]),
+    await wrapPeerTitle({peerId: giveawayPeerId})
+  ];
+  if(additionalPeersLength) {
+    subtitleKey += '.Several';
+    subtitleArgs.push(i18n('Giveaway.Info.OtherChannels', [additionalPeersLength]));
+  }
+  if(onlyNewSubscribers) {
+    subtitleKey += '.Date';
+    subtitleArgs.push(formatDate(giveawayInfo.start_date));
+  }
+  if(isResults)
+    subtitleKey += '.End';
+
+  let subsubtitleKey;
+  let subsubtitleArgs;
+  let subsubtitleAtTop;
+  if(isRefunded) {
+    subsubtitleKey = 'BoostingGiveawayCanceledByPayment';
+  }
+  else if(isWinner) {
+    subsubtitleKey = 'Giveaway.Won';
+    subsubtitleArgs = [wrapEmojiText('🏆')];
+    subsubtitleAtTop = true;
+  }
+  else if(isResults) {
+    subsubtitleKey = 'BoostingGiveawayYouNotWon';
+    subsubtitleAtTop = true;
+  }
+  else if(giveawayInfo.joined_too_early_date) {
+    subsubtitleKey = 'BoostingGiveawayNotEligible';
+    subsubtitleArgs = [formatDate(giveawayInfo.joined_too_early_date)];
+  }
+  else if(giveawayInfo.disallowed_country) {
+    subsubtitleKey = 'BoostingGiveawayNotEligibleCountry';
+  }
+  else if(giveawayInfo.admin_disallowed_chat_id) {
+    subsubtitleKey = 'BoostingGiveawayNotEligibleAdmin';
+    subsubtitleArgs = [await wrapPeerTitle({peerId: giveawayInfo.admin_disallowed_chat_id.toPeerId(true)})];
+  }
+  else {
+    subsubtitleKey = isParticipating ? 'Giveaway.Participation' : 'Giveaway.TakePart';
+    subsubtitleArgs = [await wrapPeerTitle({peerId: giveawayPeerId})];
+    if(additionalPeersLength) {
+      subsubtitleKey += '.Multi';
+      subsubtitleArgs.push(i18n('Giveaway.Info.OtherChannels', [additionalPeersLength]));
+    }
+    if(!isParticipating && giveawayInfo.start_date)
+      subsubtitleArgs.push(formatDate(giveaway.until_date));
+  }
+
+  const titleKey = giveaway.stars ?
+    (isResults ? 'BoostingStarsGiveawayHowItWorksTextEnd' : 'BoostingStarsGiveawayHowItWorksText') :
+    (isResults ? 'BoostingGiveawayHowItWorksTextEnd' : 'BoostingGiveawayHowItWorksText');
+  const title = i18n(titleKey, [
+    giveaway.stars || quantity,
+    await wrapPeerTitle({peerId: giveawayPeerId}),
+    quantity,
+    duration
+  ]);
+  const subtitle = i18n(subtitleKey, subtitleArgs);
+  const subsubtitle = i18n(subsubtitleKey, subsubtitleArgs);
+  if(subsubtitleAtTop || isRefunded)
+    subsubtitle.classList.add('popup-description-framed');
+  if(isRefunded)
+    subsubtitle.classList.add('popup-description-danger');
+  description.append(...[
+    ...(subsubtitleAtTop ? [subsubtitle, document.createElement('br')] : []),
+    title,
+    document.createElement('br'),
+    document.createElement('br'),
+    ...(giveaway.prize_description ? [
+      i18n('Giveaway.AlsoPrizes', [
+        await wrapPeerTitle({peerId: giveawayPeerId}),
+        quantity,
+        wrapEmojiText(giveaway.prize_description),
+        i18n('Giveaway.AlsoPrizes2', [quantity])
+      ]),
+      document.createElement('br'),
+      document.createElement('br')
+    ] : []),
+    subtitle,
+    ...(isResults && giveawayInfo.activated_count ? [
+      ' ',
+      i18n('BoostingGiveawayUsedLinksPlural', [giveawayInfo.activated_count])
+    ] : []),
+    ...(!subsubtitleAtTop ? [document.createElement('br'), document.createElement('br'), subsubtitle] : [])
+  ].filter(Boolean));
+  await confirmationPopup({
+    button: isWinner ? {langKey: 'BoostingGiveawayViewPrize'} : {isCancel: true, langKey: 'OK'},
+    description,
+    titleLangKey: isResults ? 'BoostingGiveawayEnd' : 'BoostingGiveAwayAbout'
+  });
+  if(isWinner)
+    PopupElement.createPopup(PopupGiftLink, giveawayInfo.gift_code_slug);
+}
+
+function createEntity(peerId, middleware) {
+  const entity = AppSelectPeers.renderEntity({avatarSize: 30, key: peerId, meAsSaved: false, middleware});
+  setPeerColorToElement({element: entity.element, peerId});
+  entity.element.classList.add('bubble-giveaway-channel', 'hover-primary');
+  return entity.element;
+}
+
+function createRow(titleContent, bodyContent) {
+  const row = document.createElement('div');
+  const title = document.createElement('div');
+  row.className = 'bubble-giveaway-row';
+  title.className = 'bubble-giveaway-row-title';
+  title.append(titleContent);
+  row.append(title);
+  if(bodyContent)
+    row.append(bodyContent);
+  return row;
+}
+
+export function createGiveaway({giveaway, loadPromises, middleware}) {
+  const isResults = giveaway._ === 'messageMediaGiveawayResults';
+  const quantity = isResults ? giveaway.stars ?? giveaway.winners_count : giveaway.stars ?? giveaway.quantity;
+  const element = document.createElement('div');
+  const sticker = document.createElement('div');
+  const counter = document.createElement('div');
+  const header = document.createDocumentFragment();
+  const middle = document.createDocumentFragment();
+  const headerDuration = formatMonthsDuration(giveaway.months, true);
+
+  element.className = classNames('bubble-giveaway', 'no-select', 'disable-hover', isResults && 'bubble-giveaway-results');
+  sticker.className = 'bubble-giveaway-sticker';
+  counter.className = classNames('bubble-giveaway-sticker-counter', giveaway.stars && 'bubble-giveaway-sticker-counter-stars');
+  if(giveaway.stars)
+    counter.append(Icon('star'));
+  counter.append(giveaway.stars ? ` ${quantity}` : `X${quantity}`);
+  sticker.append(counter);
+  element.append(sticker);
+
+  if(isResults) {
+    const anchor = document.createElement('a');
+    anchor.className = 'bubble-giveaway-link';
+    anchor.dataset.savedFrom = `${giveaway.channel_id.toPeerId(true)}_${giveaway.launch_msg_id}`;
+    header.append(i18n('Giveaway.Results.Subtitle', [giveaway.winners_count, anchor]));
+  }
+  else if(giveaway.prize_description) {
+    const quantityElement = document.createElement('b');
+    quantityElement.textContent = `${quantity} `;
+    header.append(
+      quantityElement,
+      wrapEmojiText(giveaway.prize_description),
+      createDelimiter('Giveaway.With'),
+      giveaway.stars ?
+        i18n('Giveaway.WithStars', [giveaway.quantity, i18n('Giveaway.WithStars.Stars', [+giveaway.stars])]) :
+        i18n(+quantity > 1 ? 'Giveaway.WithSubscriptionsPlural' : 'Giveaway.WithSubscriptionsSingle', [headerDuration])
+    );
+  }
+  else {
+    header.append(
+      i18n(giveaway.stars ? 'BoostingStarsGiveawayMsgInfoPlural1' : 'BoostingGiveawayMsgInfoPlural1', [quantity]),
+      document.createElement('br'),
+      i18n(giveaway.stars ? 'BoostingStarsGiveawayMsgInfoPlural2' : 'BoostingGiveawayMsgInfoPlural2', [giveaway.stars ? giveaway.quantity : headerDuration])
+    );
+  }
+
+  if(isResults) {
+    const channels = document.createElement('div');
+    channels.className = 'bubble-giveaway-channels';
+    channels.append(...giveaway.winners.map((userId) => createEntity(userId.toPeerId(false), middleware)));
+    middle.append(channels);
+    if(giveaway.winners_count > giveaway.winners.length) {
+      const more = document.createElement('div');
+      more.className = 'bubble-giveaway-and-more';
+      more.append(i18n('Giveaway.Results.AndMore', [giveaway.winners_count - giveaway.winners.length]));
+      middle.append(more);
+    }
+  }
+  else {
+    const channels = document.createElement('div');
+    channels.className = 'bubble-giveaway-channels';
+    channels.append(...giveaway.channels.map((chatId) => createEntity(chatId.toPeerId(true), middleware)));
+    middle.append(
+      i18n(giveaway.pFlags.only_new_subscribers ? 'BoostingGiveawayMsgNewSubsPlural' : 'BoostingGiveawayMsgAllSubsPlural', [giveaway.channels.length]),
+      channels
+    );
+    if(giveaway.countries_iso2?.length) {
+      const countries = giveaway.countries_iso2.map((iso2) => {
+        const country = I18n.countriesList.find((item) => item.iso2 === iso2);
+        const item = document.createElement('span');
+        item.className = 'bubble-giveaway-country';
+        item.append(wrapEmojiText(getCountryEmoji(iso2) + ' ' + (country.name || country.default_name)));
+        return item;
+      });
+      const countriesElement = document.createElement('div');
+      countriesElement.className = 'bubble-giveaway-countries';
+      countriesElement.append(i18n('BoostingGiveAwayFromCountries', [join(countries)]));
+      middle.append(countriesElement);
+    }
+  }
+
+  const footer = document.createDocumentFragment();
+  footer.append(isResults && giveaway.stars ?
+    i18n('Giveaway.Results.Stars.Winners.Single', [i18n('Giveaway.Results.Stars.Winners.Stars', [quantity])]) :
+    i18n(isResults ? 'Giveaway.Results.Footer' : 'BoostingWinnersDate', [quantity, giveaway.stars]));
+  if(!isResults)
+    footer.append(formatFullSentTime(giveaway.until_date));
+  element.append(
+    createRow(i18n(isResults ? 'Giveaway.Results.Title' : 'BoostingGiveawayPrizes', [isResults ? giveaway.winners_count : quantity]), header),
+    createRow(i18n(isResults ? 'BoostingGiveawayResultsMsgWinners' : 'BoostingGiveawayMsgParticipants', [isResults ? giveaway.winners_count : quantity]), middle),
+    createRow(footer)
+  );
+
+  const size = isResults ? 80 : 160;
+  const promise = wrapLocalSticker({
+    assetName: isResults ? 'Congratulations' : getGiftAssetName(giveaway.months),
+    autoplay: liteMode.isAvailable('stickers_chat'),
+    height: size,
+    loop: false,
+    middleware,
+    width: size
+  }).then(({container, promise}) => {
+    sticker.style.position = 'relative';
+    sticker.style.width = sticker.style.height = size + 'px';
+    sticker.append(container);
+    return promise;
+  });
+  loadPromises.push(promise);
+  return element;
+}
