@@ -12,6 +12,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import {openAvatarPhotoViewer, openPinnedGiftViewer} from '@components/mediaViewer/profileDetailViewerMount';
 import {getProfilePeerName} from './profilePresentation';
 import showPeerBirthdayPopup from './profileBirthdayPopup';
 import showPeerReport from './profileReportPopup';
@@ -81,7 +82,8 @@ function createProductionActionController(peerId, close) {
       openBotApp: () => appImManager.setInnerPeer({peerId}),
       openBotPrivacy: (_peerId, botInfo) => window.open(botInfo.privacy_policy_url, '_blank', 'noopener'),
       openCommunity: (_peerId, community) => appImManager.setInnerPeer({peerId: community.peerId}),
-      openGift: () => undefined,
+      openAvatar: () => openAvatarPhotoViewer({peerId}),
+      openGift: (_peerId, gift) => openPinnedGiftViewer({gift, peerId}),
       openPersonalChannel: (_peerId, channel) => appImManager.setInnerPeer({peerId: channel.peerId}),
       openPosts: () => openProfileSection(peerId, ProfileDialogSection.posts),
       openSavedMusic: () => openProfileSection(peerId, ProfileDialogSection.sharedMedia),

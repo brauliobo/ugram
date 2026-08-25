@@ -29,6 +29,7 @@ import ButtonMenuToggle, {createButtonMenuVisibility} from '@components/buttonMe
 import {useIsFrozen} from '@stores/appState';
 import {profileStarGiftsButtonMenu} from '@components/stargifts/profileList';
 import {profileStoriesButtonMenu} from '@components/stories/profileList';
+import {openAvatarPhotoViewer, openPinnedGiftViewer} from '@components/mediaViewer/profileDetailViewerMount';
 import namedPromises from '@helpers/namedPromises';
 import hasRights from '@lib/appManagers/utils/chats/hasRights';
 import createButtonMenuCheckboxFilters from '@components/buttonMenuCheckboxFilters';
@@ -177,6 +178,8 @@ const SharedMedia = () => {
                             call: () => appImManager.callUser(tab.peerId.toUserId(), 'voice'),
                             edit: openEditContact,
                             message: () => appImManager.setInnerPeer({peerId: tab.peerId}),
+                            openAvatar: () => openAvatarPhotoViewer({peerId: tab.peerId}),
+                            openGift: (_peerId, gift) => openPinnedGiftViewer({gift, peerId: tab.peerId}),
                             report: () => showPeerReport(tab.peerId),
                             share: () => showShareContactPicker({
                                 appImManager,
