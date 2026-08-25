@@ -524,6 +524,7 @@ export const AppContactsTab = scaffoldVueTab({
 AppContactsTab.noSame = true;
 export const AppCallsTab = scaffoldVueTab({
     title: 'PrivacySettings.VoiceCalls',
+    vapor: true,
     getComponentModule: () => import('../sidebarLeft/tabs/calls.vue'),
     getComponentProps: function () {
         return {

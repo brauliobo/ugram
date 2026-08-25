@@ -1,6 +1,6 @@
 import '@helpers/peerIdPolyfill';
 import {getMiddleware} from '@helpers/middleware';
-import {mountVue} from '@/vue';
+import {mountVueRegion} from '@/vue';
 import CallsTab from '@components/sidebarLeft/tabs/calls.vue';
 import {createCallsController} from '@components/sidebarLeft/tabs/callsController';
 
@@ -106,7 +106,7 @@ function mountCallsSurface(controller, state = {}) {
     managers: {appCallsManager: {getCallHistory: async () => ({messages: [], isEnd: true})}},
     scrollable: {onScrolledBottom: undefined}
   };
-  mount = mountVue({
+  mount = mountVueRegion({
     component: CallsTab,
     target,
     props: {tab: bridge, controller, rowPresenter: createRowPresenter()}

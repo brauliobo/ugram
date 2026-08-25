@@ -13,7 +13,8 @@ describe('Calls Vue surface contracts', () => {
         expect(iconSource).toMatch(/const props = defineProps\(\{[\s\S]*icon:\s*\{\s*type:\s*null,\s*required:\s*true\s*\}/);
         expect(iconSource).toContain('getIconContent(props.icon)');
         expect(iconSource).toContain('tgico-${props.icon}');
-        expect(rowSource).toContain('SessionAvatar');
+        expect(rowSource).toContain('CallAvatar');
+        expect([callsSource, rowSource, createSource, iconSource].join('\n')).not.toMatch(/<script setup>(?! vapor)|__awaiter|mountVue\(/);
     });
     it('keeps Vue templates on string projections instead of interpolating DOM date nodes', () => {
         expect(rowSource).toContain('presentation.date');

@@ -15,7 +15,7 @@ test('renders deterministic call history and completes redial and create-call fl
     await expect(rows.nth(0)).toContainText('15 min');
     await expect(rows.nth(0).locator('.calls-row__status-icon')).toHaveClass(/tgico-arrow_next/);
     await expect(rows.nth(0).locator('.calls-row__redial-icon')).toHaveClass(/tgico-videocamera/);
-    await expect(rows.nth(0).locator('.session-avatar')).toHaveAttribute('role', 'img');
+    await expect(rows.nth(0).locator('.call-avatar-native')).toHaveAttribute('role', 'img');
     await expect(rows.nth(1)).toContainText('Missed');
     await expect(rows.nth(1).locator('.calls-row__status-icon')).toHaveClass(/tgico-arrow_prev/);
     await expect(rows.nth(1).locator('.calls-row__subtitle')).toHaveClass(/calls-row__subtitle--missed/);

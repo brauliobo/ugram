@@ -7,9 +7,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { mountVue } from '@/vue';
+import { mountVue, mountVueRegion } from '@/vue';
 import { SliderSuperTab } from '@components/slider';
-export function scaffoldVueTab({ title, getComponentModule, getComponentProps, onOpenAfterTimeout, onClose, onCloseAfterTimeout }) {
+export function scaffoldVueTab({ title, getComponentModule, getComponentProps, onOpenAfterTimeout, onClose, onCloseAfterTimeout, vapor = false }) {
     return class extends SliderSuperTab {
         init(payload, overrideTitle) {
             return __awaiter(this, void 0, void 0, function* () {
@@ -28,7 +28,7 @@ export function scaffoldVueTab({ title, getComponentModule, getComponentProps, o
                     component: Component,
                     target: host
                 };
-                this.mountHandle = mountVue(mountOptions);
+                this.mountHandle = (vapor ? mountVueRegion : mountVue)(mountOptions);
                 this.scrollable.append(host);
             });
         }

@@ -8,9 +8,10 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 const mocks = vi.hoisted(() => ({
-    mountVue: vi.fn()
+    mountVue: vi.fn(),
+    mountVueRegion: vi.fn()
 }));
-vi.mock('@/vue', () => ({ mountVue: mocks.mountVue }));
+vi.mock('@/vue', () => ({ mountVue: mocks.mountVue, mountVueRegion: mocks.mountVueRegion }));
 vi.mock('@components/slider', () => ({
     SliderSuperTab: class {
         constructor() {
@@ -30,6 +31,7 @@ describe('scaffoldVueTab', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.mountVue.mockReturnValue({ unmount: vi.fn() });
+        mocks.mountVueRegion.mockReturnValue({ unmount: vi.fn() });
     });
     it('mounts into a dedicated host and unmounts during slider destruction', () => __awaiter(void 0, void 0, void 0, function* () {
         const component = {};
@@ -55,4 +57,19 @@ describe('scaffoldVueTab', () => {
         expect(unmount).toHaveBeenCalledOnce();
         expect(testTab.afterCloseCalls).toBe(2);
     }));
+    it('mounts pure Vapor tabs without enabling the VDOM compatibility bridge', async() => {
+        const component = {};
+        const Tab = scaffoldVueTab({
+            getComponentModule: async() => ({default: component}),
+            title: 'PrivacySettings.VoiceCalls',
+            vapor: true
+        });
+        const tab = new Tab(undefined, true);
+        await tab.init(undefined);
+        expect(mocks.mountVueRegion).toHaveBeenCalledWith({
+            component,
+            target: tab.scrollable.append.mock.calls[0][0]
+        });
+        expect(mocks.mountVue).not.toHaveBeenCalled();
+    });
 });

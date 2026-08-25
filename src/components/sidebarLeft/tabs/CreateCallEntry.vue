@@ -1,4 +1,4 @@
-<script setup>import CallIcon from '@components/sidebarLeft/tabs/CallIcon.vue';
+<script setup vapor>import CallIcon from '@components/sidebarLeft/tabs/CallIcon.vue';
 const props = defineProps({
     disabled: {type: Boolean, default: false},
     onCreate: {type: Function, required: true}
