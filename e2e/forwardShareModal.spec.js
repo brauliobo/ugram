@@ -139,9 +139,17 @@ test('mounts the native Vapor picker with explicit multi-select and stable focus
     const grid = modal.getByTestId('forward-share-recipient-list');
     await expect(grid).toBeVisible();
     expect((await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns)).split(' ')).toHaveLength(4);
+    expect(await modal.locator('.popup-body').evaluate((element) => getComputedStyle(element).overflow)).toBe('hidden');
+    expect(await grid.evaluate((element) => getComputedStyle(element).overflowY)).toBe('auto');
     const recipient = grid.getByRole('option').first();
     await recipient.click();
     await expect(recipient).toHaveAttribute('aria-selected', 'true');
+    const [checkmarkBox, avatarBox] = await Promise.all([
+        recipient.locator('.popup-forward-selection').boundingBox(),
+        recipient.locator('.session-avatar').boundingBox()
+    ]);
+    expect(checkmarkBox.x + checkmarkBox.width / 2).toBeGreaterThan(avatarBox.x + avatarBox.width / 2);
+    expect(checkmarkBox.y + checkmarkBox.height / 2).toBeGreaterThan(avatarBox.y + avatarBox.height / 2);
     expect(await page.evaluate(() => document.activeElement?.matches('.popup-forward-recipient'))).toBe(true);
     expect(await page.evaluate(() => window.__nativeForwardShareE2E.getState())).toMatchObject({
         closeCount: 0,

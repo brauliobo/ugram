@@ -236,6 +236,7 @@ onBeforeUnmount(() => {
     display: flex;
     min-height: 0;
     flex-direction: column;
+    overflow: hidden;
     padding: .5rem .75rem 0;
   }
 
@@ -296,6 +297,9 @@ onBeforeUnmount(() => {
     position: relative;
     display: grid;
     place-items: center;
+    width: 4rem;
+    height: 4rem;
+    margin-inline: auto;
     min-height: 4rem;
   }
 
@@ -306,8 +310,8 @@ onBeforeUnmount(() => {
 
   .popup-forward-selection {
     position: absolute;
-    right: .1rem;
-    bottom: -.05rem;
+    right: -.1rem;
+    bottom: -.1rem;
     display: grid;
     place-items: center;
     width: 1.35rem;
