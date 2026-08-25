@@ -1,90 +1,43 @@
-import { adjustmentsConfig } from '@components/mediaEditor/adjustments';
-import { approximateDeepEqual, brushDefaults, textLayerInfoDefaults, traverseObjectDeep } from '@components/mediaEditor/utils';
-import exceptKeys from '@helpers/object/exceptKeys';
+import {adjustmentsConfig} from '@components/mediaEditor/adjustments';
+import {approximateDeepEqual, brushDefaults, textLayerInfoDefaults, traverseObjectDeep} from '@components/mediaEditor/utils';
+import {pushMediaStateHistory, updateMediaStateClone} from '@components/mediaEditor/history';
+import {
+    createDefaultMediaEditorState,
+    createEditingMediaState,
+    deriveCanFinish,
+    getComparableMediaState,
+    hasMediaStateModifications
+} from '@components/mediaEditor/state';
 import throttle from '@helpers/schedulers/throttle';
-import { createContext, createEffect, createMemo, createSignal, on, useContext } from 'solid-js';
-import { createMutable, modifyMutable, produce } from 'solid-js/store';
-export var HistoryItem;
-(function (HistoryItem) {
-    HistoryItem.RemoveArrayItem = 'SSBiZWxpZXZlIEkgY2FuIGZseSwgSSBiZWxpZXZlIEkgY2FuIHRvdWNoIHRoZSBza3kh'; // Symbol('Remove'); Symbol cannot be structuredClone :(
-})(HistoryItem || (HistoryItem = {}));
-export var SetVideoTimeFlags;
-(function (SetVideoTimeFlags) {
-    SetVideoTimeFlags[SetVideoTimeFlags["Redraw"] = 1] = "Redraw";
-    SetVideoTimeFlags[SetVideoTimeFlags["UpdateCursor"] = 2] = "UpdateCursor";
-    SetVideoTimeFlags[SetVideoTimeFlags["UpdateVideo"] = 4] = "UpdateVideo";
-})(SetVideoTimeFlags || (SetVideoTimeFlags = {}));
-;
-const getDefaultEditingMediaState = () => ({
-    scale: 1,
-    rotation: 0,
-    translation: [0, 0],
-    flip: [1, 1],
-    currentImageRatio: 0,
-    currentVideoTime: 0,
-    videoCropStart: 0,
-    videoCropLength: 1,
-    videoThumbnailPosition: 0,
-    videoMuted: false,
-    videoQuality: 0,
-    adjustments: Object.fromEntries(adjustmentsConfig.map(entry => [entry.key, 0])),
-    resizableLayers: [],
-    brushDrawnLines: [],
-    history: [],
-    redoHistory: []
-});
-const getDefaultMediaEditorState = () => ({
-    isReady: false,
-    pixelRatio: window.devicePixelRatio,
-    renderingPayload: undefined,
-    currentTab: 'adjustments',
-    cropTabAnimationProgress: 0,
-    mediaSize: undefined,
-    canvasSize: undefined,
-    fixedImageRatioKey: undefined,
-    finalTransform: {
-        flip: [1, 1],
-        rotation: 0,
-        scale: 1,
-        translation: [0, 0]
-    },
-    currentTextLayerInfo: structuredClone(textLayerInfoDefaults),
-    selectedResizableLayer: undefined,
-    stickersLayersInfo: {},
-    currentBrush: structuredClone(brushDefaults),
-    previewBrushSize: undefined,
-    resizeHandlesContainer: undefined,
-    isAdjusting: false,
-    isMoving: false,
-    isPlaying: false
-});
+import {createContext, createEffect, createMemo, createSignal, on, useContext} from 'solid-js';
+import {createMutable, modifyMutable, produce} from 'solid-js/store';
+export {HistoryItem} from '@components/mediaEditor/history';
+export {SetVideoTimeFlags} from '@components/mediaEditor/state';
 const MediaEditorContext = createContext();
 export function createContextValue(props) {
-    const mediaStateInit = props.editingMediaState ?
-        structuredClone(props.editingMediaState) : // Prevent mutable store being synchronized with the passed object reference
-        getDefaultEditingMediaState();
-    const mediaStateInitClone = structuredClone(mediaStateInit);
-    // Video-avatar mode forces audio off, since profile videos have no sound.
-    if (props.isVideoAvatarMode) {
-        mediaStateInit.videoMuted = true;
-    }
+    const {initialMediaState, mediaState: mediaStateInit} = createEditingMediaState({
+        adjustmentsConfig,
+        editingMediaState: props.editingMediaState,
+        isVideoAvatarMode: props.isVideoAvatarMode
+    });
     const mediaState = createMutable(mediaStateInit);
-    const editorState = createMutable(getDefaultMediaEditorState());
-    if (props.initialTab) {
+    const editorState = createMutable(createDefaultMediaEditorState({
+        brushDefaults,
+        devicePixelRatio: window.devicePixelRatio,
+        textLayerInfoDefaults
+    }));
+    if(props.initialTab) {
         editorState.currentTab = props.initialTab;
-        if (props.initialTab === 'crop') {
+        if(props.initialTab === 'crop') {
             editorState.cropTabAnimationProgress = 1;
         }
     }
     const actions = {
         pushToHistory: (item) => {
-            modifyMutable(mediaState, produce(({ history, redoHistory }) => {
-                history.push(item);
-                redoHistory.length && redoHistory.splice(0, Infinity);
-            }));
+            modifyMutable(mediaState, produce(state => pushMediaStateHistory(state, item)));
         },
         updateMediaStateClone: (callback) => {
-            callback(mediaStateInitClone);
+            updateMediaStateClone(initialMediaState, callback);
         },
         redrawBrushes: () => { },
         abortDrawerSlide: () => { },
@@ -92,11 +45,10 @@ export function createContextValue(props) {
         setVideoTime: () => { }
     };
     const [hasModifications, setHasModifications] = createSignal(false);
-    const keysToExcept = ['history', 'redoHistory', 'currentVideoTime'];
     const throttledUpdateHasModifications = throttle(() => {
-        setHasModifications(!approximateDeepEqual(exceptKeys(mediaStateInitClone, keysToExcept), exceptKeys(mediaState, keysToExcept)));
+        setHasModifications(hasMediaStateModifications(initialMediaState, mediaState, approximateDeepEqual));
     }, 200, false);
-    createEffect(on(() => traverseObjectDeep(exceptKeys(mediaState, keysToExcept)), () => {
+    createEffect(on(() => traverseObjectDeep(getComparableMediaState(mediaState)), () => {
         throttledUpdateHasModifications();
     }));
     // (window as any).mediaState = mediaState;
@@ -116,7 +68,7 @@ export function createContextValue(props) {
         mediaState,
         editorState,
         actions,
-        canFinish: createMemo(() => props.canFinishWithoutChanges || hasModifications()),
+        canFinish: createMemo(() => deriveCanFinish(props.canFinishWithoutChanges, hasModifications())),
         hasModifications,
         // [0-1] make sure it's different even after reopening the editor, note that there might be some items in history!
         resizableLayersSeed: Math.random()
