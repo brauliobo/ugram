@@ -10,7 +10,7 @@ import IS_LIVE_STREAM_SUPPORTED from '@environment/liveStreamSupport';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import createChatRequestsPlate from '@components/chat/requests.js';
 import createChatActionsPlate from '@components/chat/actions.js';
-import createChatRemoveFeePlate from '@components/chat/removeFee';
+import createChatRemoveFeePlate from '@components/chat/removeFee.js';
 import createChatLivePlate from '@components/chat/topbarLive/container';
 import createChatGroupCallPlate from '@components/chat/topbarGroupCall/container';
 import createChatTranslationPlate from '@components/chat/translationVue';

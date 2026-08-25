@@ -49,7 +49,7 @@ import { ChatType } from './chatType';
 import { RtmpStartStreamPopup } from '@components/rtmp/adminPopup';
 import assumeType from '@helpers/assumeType';
 import PopupSendGift from '@components/popups/sendGift';
-import { openRemoveFeePopup } from '@components/chat/removeFee';
+import {openRemoveFeePopup} from '@components/chat/removeFee.js';
 import { createTopbarPlates } from '@components/chat/topbarPlates';
 import pause from '@helpers/schedulers/pause';
 import appImManager from '@lib/appImManager';
