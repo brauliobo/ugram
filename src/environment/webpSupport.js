@@ -1,2 +1,3 @@
-const IS_WEBP_SUPPORTED = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
+const dataUrl = document.createElement('canvas').toDataURL('image/webp');
+const IS_WEBP_SUPPORTED = typeof dataUrl === 'string' && dataUrl.startsWith('data:image/webp');
 export default IS_WEBP_SUPPORTED;
