@@ -8,9 +8,13 @@ import {
   reactedListReactionKey
 } from '@components/popups/reactedListModel';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
+import wrapCustomEmoji from '@components/wrappers/customEmoji';
+import deleteParticipantReaction from '@components/chat/deleteParticipantReaction';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {formatFullSentTime} from '@helpers/date';
+import positionMenu from '@helpers/positionMenu';
 import rootScope from '@lib/rootScope';
+import {appImManager} from '@lib/appImManagerInstance';
 
 const size = 24;
 
@@ -37,13 +41,11 @@ export async function processDialogElementForReaction({
 }) {
   const [
     {default: Icon},
-    {default: wrapCustomEmoji},
     {default: wrapSticker},
     {default: replaceContent},
     {makeMediaSize}
   ] = await Promise.all([
     import('@components/icon'),
-    import('@components/wrappers/customEmoji'),
     import('@components/wrappers/sticker'),
     import('@helpers/dom/replaceContent'),
     import('@helpers/mediaSize')
@@ -314,12 +316,11 @@ export default class PopupReactedList extends VuePopupLifecycle {
       void this.appImManager.setInnerPeer({peerId});
       return;
     }
-    void import('@lib/appImManager').then(({default: manager}) => manager.setInnerPeer({peerId}));
+    void appImManager.setInnerPeer({peerId});
   }
 
   async deleteReaction(row) {
     if(!row.deletable) return;
-    const {default: deleteParticipantReaction} = await import('@components/chat/deleteParticipantReaction');
     return deleteParticipantReaction({
       message: this.snapshot.reactedList.message,
       participantPeerId: row.peerId,
@@ -337,14 +338,12 @@ export default class PopupReactedList extends VuePopupLifecycle {
       {ButtonMenuSync},
       {getOverlayRoot},
       {default: ListenerSetter},
-      {default: contextMenuController},
-      {default: positionMenu}
+      {default: contextMenuController}
     ] = await Promise.all([
       import('@components/buttonMenu'),
       import('@helpers/appWindow'),
       import('@helpers/listenerSetter'),
-      import('@helpers/contextMenuController'),
-      import('@helpers/positionMenu')
+      import('@helpers/contextMenuController')
     ]);
     if(this.destroyed) return;
     const listenerSetter = new ListenerSetter();

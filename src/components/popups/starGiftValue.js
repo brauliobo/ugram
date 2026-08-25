@@ -2,6 +2,8 @@ import {VueRegionMode} from '@/vue';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftValuePopup from './StarGiftValuePopup.vue';
+import PopupElement from '@components/popups/indexTsx';
+import PopupSendGift from '@components/popups/sendGift';
 
 export default class PopupStarGiftValue {
   constructor(options = {}) {
@@ -49,13 +51,9 @@ export default class PopupStarGiftValue {
   }
 
   openTelegramResale() {
-    return import('@components/popups/indexTsx').then(({default: PopupElement}) =>
-      import('@components/popups/sendGift').then(({default: PopupSendGift}) => {
-        PopupElement.createPopup(PopupSendGift, {
-          peerId: rootScope.myId,
-          resaleParams: {giftId: this.options.gift?.raw?.gift_id}
-        });
-      })
-    );
+    PopupElement.createPopup(PopupSendGift, {
+      peerId: rootScope.myId,
+      resaleParams: {giftId: this.options.gift?.raw?.gift_id}
+    });
   }
 }

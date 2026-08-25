@@ -15,6 +15,8 @@ import classNames from '@helpers/string/classNames';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import {appendContent} from '@components/sharedMedia/dom';
+import showForwardPopup from '@components/popups/forward';
+import internalLinkProcessor from '@lib/internalLinkProcessor';
 
 let lastContext;
 
@@ -233,7 +235,7 @@ export async function openGameInAppBrowser(options) {
   }
   const share = async() => {
     const mids = await rootScope.managers.appMessagesManager.getMidsByMessage(message);
-    (await import('@components/popups/forward')).default({[message.peerId]: mids});
+    showForwardPopup({[message.peerId]: mids});
   };
   const body = document.createElement('div');
   body.className = styles.BrowserGameBody;
@@ -286,7 +288,6 @@ function createCataloguePage() {
       const peer = apiManagerProxy.getUser?.(peerId.toUserId?.() || peerId);
       button.textContent = peer?.title || [peer?.first_name, peer?.last_name].filter(Boolean).join(' ') || String(peerId);
       button.addEventListener('click', async() => {
-        const {default: internalLinkProcessor} = await import('@lib/internalLinkProcessor');
         internalLinkProcessor.processWebAppLink({_: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: getPeerActiveUsernames(peer || {})[0]});
       });
       list.append(button);

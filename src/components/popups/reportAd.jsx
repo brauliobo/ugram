@@ -10,6 +10,7 @@ import {i18n} from '@lib/langPack';
 import {toastNew} from '@components/toast';
 import Icon from '@components/icon';
 import rootScope from '@lib/rootScope';
+import {appImManager} from '@lib/appImManagerInstance';
 import preloadAnimatedEmojiSticker from '@helpers/preloadAnimatedEmojiSticker';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import InputField from '@components/inputField';
@@ -274,7 +275,6 @@ export function showSelectedMessagesReport(peerId, mids, option, text, onFinish)
     showReportAdPopup('peer', (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, mids, option, text), onFinish, undefined, {option, text});
 }
 async function selectMessagesToReport(peerId, option, text) {
-        const {default: appImManager} = await import('@lib/appImManager');
         const chat = appImManager.chat;
         if((chat === null || chat === void 0 ? void 0 : chat.peerId) !== peerId || chat.type !== ChatType.Chat) {
             return;

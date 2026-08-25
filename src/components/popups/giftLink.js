@@ -4,6 +4,8 @@ import {createVuePopup} from './vuePopupLifecycle';
 import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
 import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
+import PopupPremium from '@components/popups/premium';
+import shareUrlToPeers from '@components/popups/shareUrl';
 
 export default class PopupGiftLink {
   constructor(slug, stack, checkedGiftCode) {
@@ -50,7 +52,6 @@ export default class PopupGiftLink {
       this.checkedGiftCode ||= await this.managers.appPaymentsManager.checkGiftCode(this.slug);
       if(shouldDisplayGiftCodeAsGift(this.checkedGiftCode)) {
         this.popup.destroy();
-        const {default: PopupPremium} = await import('@components/popups/premium');
         PopupPremium.show({gift: this.checkedGiftCode, stack: this.stack});
         return;
       }
@@ -68,12 +69,12 @@ export default class PopupGiftLink {
   }
 
   shareGiftLink(url) {
-    return import('@components/popups/shareUrl').then(({default: shareUrlToPeers}) => shareUrlToPeers({
+    return shareUrlToPeers({
       url,
       openAfter: true,
       toastKey: 'BoostingGiftLinkForwardedTo',
       toastKeyForSelf: 'BoostingGiftLinkForwardedToSavedMsg'
-    }));
+    });
   }
 
   addEventListener(...args) {
@@ -106,12 +107,12 @@ export default class PopupGiftLink {
   }
 
   static shareGiftLink(url, openAfter) {
-    return import('@components/popups/shareUrl').then(({default: shareUrlToPeers}) => shareUrlToPeers({
+    return shareUrlToPeers({
       url,
       openAfter,
       toastKey: 'BoostingGiftLinkForwardedTo',
       toastKeyForSelf: 'BoostingGiftLinkForwardedToSavedMsg'
-    }));
+    });
   }
 
   static applyGiftCode(slug, button, popup) {

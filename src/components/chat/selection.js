@@ -27,28 +27,30 @@ import { ChatType } from './chatType';
 import ChatInputPlate from '@components/chat/controlPlate.js';
 import { getMessageSelectionGroup } from '@components/chat/isSameMessageSelectionGroup';
 import { canSelectMessageBubble } from '@components/chat/selectionPolicy';
+import {appImManager} from '@lib/appImManagerInstance';
+import PopupDeleteMessages from '@components/popups/deleteMessages';
+import showForwardPopup from '@components/popups/forward';
+import {showSelectedMessagesReport} from '@components/popups/reportAd';
+import PopupSendNow from '@components/popups/sendNow';
 const accumulateMapSet = (map) => {
     return [...map.values()].reduce((acc, v) => acc + v.size, 0);
 };
 const getAppNavigationController = () => {
     return import('@components/appNavigationController').then(({ default: appNavigationController }) => appNavigationController);
 };
-const createPopup = (loadPopup, ...args) => {
-    return Promise.all([
-        import('@components/popups'),
-        loadPopup()
-    ]).then(([{ default: PopupElement }, { default: Popup }]) => {
+const createPopup = (Popup, ...args) => {
+    return import('@components/popups').then(({ default: PopupElement }) => {
         PopupElement.createPopup(Popup, ...args);
     });
 };
-const showDeleteMessagesPopup = (...args) => createPopup(() => import('@components/popups/deleteMessages'), ...args);
+const showDeleteMessagesPopup = (...args) => createPopup(PopupDeleteMessages, ...args);
 const showForwardMessagesPopup = (...args) => {
-    return import('@components/popups/forward').then(({ default: showForwardPopup }) => showForwardPopup(...args));
+    return Promise.resolve(showForwardPopup(...args));
 };
 const showReportMessagesPopup = (...args) => {
-    return import('@components/popups/reportAd').then(({ showSelectedMessagesReport }) => showSelectedMessagesReport(...args));
+    return Promise.resolve(showSelectedMessagesReport(...args));
 };
-const showSendNowPopup = (...args) => createPopup(() => import('@components/popups/sendNow'), ...args);
+const showSendNowPopup = (...args) => createPopup(PopupSendNow, ...args);
 // const MIN_CLICK_MOVE = 32; // minimum bubble height
 export class AppSelection extends EventListenerBase {
     constructor(options) {
@@ -642,13 +644,11 @@ export class SearchSelection extends AppSelection {
                         const peerId = [...this.selectedMids.keys()][0];
                         const mid = [...this.selectedMids.get(peerId)][0];
                         this.cancelSelection();
-                        import('@lib/appImManager').then(({ default: appImManager }) => {
-                            appImManager.setInnerPeer({
+                        void appImManager.setInnerPeer({
                                 peerId,
                                 lastMsgId: mid,
                                 threadId: this.searchSuper.mediaTab.type === 'saved' ? this.searchSuper.searchContext.peerId : this.searchSuper.searchContext.threadId
                             });
-                        });
                     }, attachClickOptions);
                     this.selectionForwardBtn = ButtonIcon(`forward ${BASE_CLASS}-forward`);
                     attachClickEvent(this.selectionForwardBtn, () => {

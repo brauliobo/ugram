@@ -1,4 +1,5 @@
 import appImManager from '@lib/appImManager';
+import {setAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import rootScope from '@lib/rootScope';
 import { createSearchGroup } from '@components/searchGroup';
 import Scrollable from '@components/scrollable';
@@ -13,6 +14,7 @@ import { AppNewChannelTab } from '@components/solidJsTabs/tabs';
 import { AppContactsTab } from '@components/solidJsTabs/tabs';
 import { AppCallsTab } from '@components/solidJsTabs/tabs';
 import { AppArchivedTab } from '@components/solidJsTabs/tabs';
+import {AppActiveSessionsTab, AppPrivacyBirthdayTab} from '@components/solidJsTabs/tabs';
 import createNewGroupTab from '@components/sidebarLeft/tabs/createNewGroupTab';
 import I18n, { i18n } from '@lib/langPack';
 import ButtonMenu from '@components/buttonMenu';
@@ -1549,8 +1551,15 @@ export class AppSidebarLeft extends SidebarSlider {
             this.createTab(AppArchivedTab).open({});
         });
     }
+    openActiveSessions(authorizations) {
+        this.createTab(AppActiveSessionsTab).open({authorizations});
+    }
+    openPrivacyBirthday() {
+        this.createTab(AppPrivacyBirthdayTab).open();
+    }
 }
 const appSidebarLeft = new AppSidebarLeft();
+setAppSidebarLeft(appSidebarLeft);
 MOUNT_CLASS_TO.appSidebarLeft = appSidebarLeft;
 export default appSidebarLeft;
 function getVersionLink() {

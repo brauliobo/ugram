@@ -1,4 +1,5 @@
 import rootScope from '@lib/rootScope';
+import {appImManager} from '@lib/appImManagerInstance';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 
 export const EMOTICONS_SEARCH_ROUTE = {
@@ -26,7 +27,7 @@ export function createSearchFocusController() {
 function getNavigation(tab) {
   return {
     ensureSidebarOpen: () => tab.slider.toggleSidebar(true),
-    sendDocument: (document, target) => import('@lib/appImManager').then(({default: appImManager}) => appImManager.chat.input.sendMessageWithDocument({document, target})),
+    sendDocument: (document, target) => appImManager.chat.input.sendMessageWithDocument({document, target}),
     closeSidebar: () => tab.slider.onCloseBtnClick(),
     closeAfterSend: () => import('@helpers/mediaSizes').then(({default: mediaSizes}) => mediaSizes.isMobile)
   };

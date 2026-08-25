@@ -56,8 +56,8 @@ describe('direct Vue auth boundary', () => {
     const bootstrap = read('../../pages/bootstrapIm.js');
 
     expect(bootstrap).toContain("pushToState('authState', {_: 'authStateSignedIn'})");
-    expect(bootstrap).toContain("import('@lib/appDialogsManager')");
-    expect(bootstrap).toContain('appDialogsManager.start()');
+    expect(bootstrap).toContain("import appDialogsManager from '@lib/appDialogsManager'");
+    expect(bootstrap).toContain('dialogsManager.start()');
     expect(bootstrap).toContain('services.scheduleAuthDisposal(disposeActiveAuthFlow)');
     expect(bootstrap).not.toMatch(/__awaiter|solid-js|\bcreateApp\b|\bcreateVaporApp\b|\bmountVue\b/);
   });

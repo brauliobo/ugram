@@ -4,6 +4,7 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
+import PopupPremium from '@components/popups/premium';
 
 const DAY = 86400;
 const REPEAT_ITEMS = [
@@ -38,7 +39,7 @@ export default function showScheduleSendingPopup(options) {
         toastNew({
           langPackArguments: [anchorCallback(() => {
             hideToast();
-            void import('@components/popups/premium').then(({default: PopupPremium}) => PopupPremium.show());
+            PopupPremium.show();
           })],
           langPackKey: 'Schedule.Repeat.PremiumRequired'
         });

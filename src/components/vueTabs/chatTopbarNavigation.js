@@ -6,6 +6,7 @@ import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigat
 import liteMode from '@helpers/liteMode';
 import pause from '@helpers/schedulers/pause';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
+import {appImManager} from '@lib/appImManagerInstance';
 
 const appSettingsContract = createAppSettingsContract();
 
@@ -45,11 +46,11 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
         return owner.managers.appMessagesManager.saveLogsMessage(
           intent.channelId.toPeerId(true),
           intent.message
-        ).then((message) => import('@lib/appImManager').then(({default: appImManager}) => appImManager.setPeer({
+        ).then((message) => appImManager.setPeer({
           messages: [message],
           peerId: intent.channelId.toPeerId(true),
           type: ChatType.Static
-        })));
+        }));
       },
       openParticipantPermissions(channelId, peerId) {
         return openParticipantPermissions(owner, channelId, peerId);
@@ -57,10 +58,10 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
       viewChat(nextPayload) {
         appSettingsContract.set('logsDiffView', false);
         owner.close();
-        return import('@lib/appImManager').then(({default: appImManager}) => appImManager.setInnerPeer({
+        return appImManager.setInnerPeer({
           peerId: nextPayload.channelId.toPeerId(true),
           type: ChatType.Logs
-        }));
+        });
       }
     };
     return {managers, navigation, payload, tab};

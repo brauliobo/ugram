@@ -8,6 +8,7 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getPrivacyLeafTabDefinition} from '@components/vueTabs/privacyTabsModel';
+import PopupPremium from '@components/popups/premium';
 const props = defineProps({
     tab: {type: Object, required: true},
     tabId: {type: String, required: true},
@@ -118,9 +119,7 @@ function showPremiumError(langPackKey) {
     toastNew({
         langPackKey,
         langPackArguments: [anchorCallback(() => {
-                void import('@components/popups/premium').then(({default: PopupPremium}) => {
-                    PopupPremium.show();
-                });
+                PopupPremium.show();
             })]
     });
 }

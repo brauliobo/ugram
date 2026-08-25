@@ -8,6 +8,7 @@ import getAttachMenuBotIcon from '@appManagers/utils/attachMenuBots/getAttachMen
 import I18n from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
+import {appImManager} from '@lib/appImManagerInstance';
 import TelegramWebView from '@components/telegramWebView';
 import wrapAttachBotIcon from '@components/wrappers/attachBotIcon';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
@@ -21,6 +22,7 @@ import canReportBot from '@appManagers/utils/bots/canReportBot';
 import {PreloaderTsx} from '@components/putPreloader';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
+import {showPeerReport} from '@components/popups/reportAd';
 
 const SANDBOX_ATTRIBUTES = [
   'allow-scripts',
@@ -162,9 +164,8 @@ export default class WebApp {
       {icon: 'settings', text: 'BotSettings', onClick: () => this.telegramWebView?.dispatchWebViewEvent('settings_button_pressed'), verify: () => this.showSettingsButton},
       {icon: 'bots', text: 'BotWebViewOpenBot', onClick: async() => {
         this.forceHide();
-        if(botPeerId) (await import('@lib/appImManager')).default.setInnerPeer({peerId: botPeerId});
+        if(botPeerId) appImManager.setInnerPeer({peerId: botPeerId});
       }, verify: async() => {
-        const appImManager = (await import('@lib/appImManager')).default;
         return this.webViewOptions?.peerId !== botPeerId || appImManager.chat?.peerId !== botPeerId;
       }},
       {icon: 'rotate_left', text: 'BotWebViewReloadPage', onClick: () => this.telegramWebView?.iframe?.contentWindow?.location.reload(), verify: () => true},
@@ -174,15 +175,13 @@ export default class WebApp {
         openBotPrivacyPolicy(info, () => {
           this.forceHide();
           if(botPeerId) {
-            void import('@lib/appImManager').then(({default: appImManager}) => {
-              appImManager.setInnerPeer({peerId: botPeerId});
-              this.managers.appMessagesManager.sendText({peerId: botPeerId, text: '/privacy'});
-            });
+            void appImManager.setInnerPeer({peerId: botPeerId});
+            this.managers.appMessagesManager.sendText({peerId: botPeerId, text: '/privacy'});
           }
         });
       }, verify: async() => !!(await this.getBotInfo())},
       {icon: 'flag', text: 'ReportChat', onClick: async() => {
-        if(botPeerId) (await import('@components/popups/reportAd')).showPeerReport(botPeerId);
+        if(botPeerId) showPeerReport(botPeerId);
       }, verify: async() => !!botId && canReportBot(botPeerId, await this.managers.appUsersManager.getUser(botId))},
       {icon: 'delete', className: 'danger', text: 'BotWebViewDeleteBot', onClick: async() => { await this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, false); this.forceHide(); }, verify: () => this.attachMenuBot && !this.attachMenuBot.pFlags?.inactive, separator: true}
     ];
@@ -239,7 +238,7 @@ export default class WebApp {
       web_app_ready: this.showWebViewContent,
       web_app_close: () => this.forceHide(),
       web_app_open_link: ({url}) => safeWindowOpen(url),
-      web_app_open_tg_link: ({path_full}) => void import('@lib/appImManager').then(({default: appImManager}) => appImManager.openUrl('https://t.me' + path_full)),
+      web_app_open_tg_link: ({path_full}) => void appImManager.openUrl('https://t.me' + path_full),
       web_app_request_theme: this.sendTheme,
       web_app_set_background_color: this.setBodyColor,
       web_app_set_header_color: this.setHeaderColor,

@@ -10,6 +10,10 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {createSessionAvatarElement} from '@components/chat/bubbles/sessionAvatarElement';
+import showPickUserPopup from '@components/popups/pickUser';
+import PopupPremium from '@components/popups/premium';
+import showTooltip from '@components/tooltip';
+import {appImManager} from '@lib/appImManagerInstance';
 
 function createNotch() {
   const namespace = 'http://www.w3.org/2000/svg';
@@ -157,7 +161,6 @@ export function SimilarPeer(props) {
 
 async function openMoreChannels({messagesChats, premium, target, premiumLimit}) {
   if(premium) {
-    const {default: showPickUserPopup} = await import('@components/popups/pickUser');
     showPickUserPopup({
       getMoreCustom: async() => ({
         isEnd: true,
@@ -165,7 +168,6 @@ async function openMoreChannels({messagesChats, premium, target, premiumLimit}) 
       }),
       noSearch: true,
       onSelect: async([first]) => {
-        const {default: appImManager} = await import('@lib/appImManager');
         appImManager.setInnerPeer(first);
       },
       peerType: ['custom'],
@@ -173,8 +175,6 @@ async function openMoreChannels({messagesChats, premium, target, premiumLimit}) 
     });
     return;
   }
-  const {default: PopupPremium} = await import('@components/popups/premium');
-  const {default: showTooltip} = await import('@components/tooltip');
   const anchor = anchorCallback(() => {
     close();
     PopupPremium.show();
@@ -263,7 +263,6 @@ export function createSimilarChannels(options) {
       cancelEvent(event);
       const chat = rendered.get(target);
       if(chat) {
-        const {default: appImManager} = await import('@lib/appImManager');
         appImManager.setInnerPeer({peerId: chat.id.toPeerId(true)});
         return;
       }

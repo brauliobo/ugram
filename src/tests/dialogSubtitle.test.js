@@ -10,7 +10,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@helpers/peerIdPolyfill';
 const mocks = vi.hoisted(() => ({
-    wrapMessageForReply: vi.fn()
+    wrapMessageForReply: vi.fn(),
+    wrapPeerTitle: vi.fn()
 }));
 vi.mock('@components/wrappers/messageForReply', () => ({
     default: mocks.wrapMessageForReply
@@ -21,6 +22,9 @@ vi.mock('@components/icon', () => ({
         element.dataset.icon = icon;
         return element;
     }
+}));
+vi.mock('@components/wrappers/peerTitle', () => ({
+    default: mocks.wrapPeerTitle
 }));
 vi.mock('@lib/langPack', () => ({
     i18n: (key) => document.createTextNode(key)
@@ -36,6 +40,11 @@ describe('renderDialogSubtitleParts', () => {
                 message.message);
             return fragment;
         }));
+        mocks.wrapPeerTitle.mockImplementation(({peerId}) => {
+            const title = document.createElement('span');
+            title.textContent = `Peer ${peerId}`;
+            return title;
+        });
     });
     it('uses the shared message renderer for service messages', () => __awaiter(void 0, void 0, void 0, function* () {
         const message = {
@@ -78,6 +87,30 @@ describe('renderDialogSubtitleParts', () => {
             .toBe('Draft: ');
         expect(parts.map((part) => part.textContent).join(''))
             .toBe('Draft: draft body');
+    }));
+    it('uses the shared peer title renderer when no override is supplied', () => __awaiter(void 0, void 0, void 0, function* () {
+        const message = {
+            _: 'message',
+            pFlags: {},
+            peerId: (-1),
+            fromId: (-2),
+            mid: 1,
+            date: 1,
+            message: 'hello'
+        };
+        const parts = yield renderDialogSubtitleParts({
+            peerId: message.peerId,
+            isSaved: false,
+            lastMessage: message,
+            middleware: (value) => value,
+            textColor: 'secondary-text-color'
+        });
+        expect(mocks.wrapPeerTitle).toHaveBeenCalledWith({
+            peerId: message.fromId,
+            onlyFirstName: true
+        });
+        expect(parts.map((part) => part.textContent).join(''))
+            .toBe('Peer -2: hello');
     }));
     it('prepends an aggregate peer through the shared subtitle renderer', () => __awaiter(void 0, void 0, void 0, function* () {
         const peerTitleRenderer = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () {

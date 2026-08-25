@@ -5881,9 +5881,7 @@ export default class ChatBubbles {
                         initialText: text,
                         message: message,
                         onViewClick: () => {
-                            void import('@lib/appDialogsManager').then(({ default: appDialogsManager }) => {
-                                return appDialogsManager.toggleForumTabByPeerId(communityId.toPeerId(true), true, false);
-                            });
+                            rootScope.dispatchEvent('open_community_forum', { communityId });
                         },
                         serviceContainer: s,
                         wrapOptions,

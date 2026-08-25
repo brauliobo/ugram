@@ -3,6 +3,7 @@ import {formatDate} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {appImManager} from '@lib/appImManagerInstance';
 const props = defineProps({
     tab: {type: Object, required: true},
     chatId: {type: [String, Number], required: true},
@@ -41,9 +42,7 @@ function openPeer(peerId) {
         void props.navigation.openPeer(peerId);
         return;
     }
-    void import('@lib/appImManager').then(({default: appImManager}) => {
-        appImManager.setInnerPeer({peerId});
-    });
+    void appImManager.setInnerPeer({peerId});
 }
 function toggleRequest(peerId, approved) {
     void controller.toggleRequest(peerId, approved);

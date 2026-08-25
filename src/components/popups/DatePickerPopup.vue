@@ -11,6 +11,7 @@ import {
 } from '@components/popups/popupBatch2Model';
 import {formatTime, earliestSelectableMinuteMs} from '@helpers/date';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {wrapReplyMedia} from '@components/chat/replyContainer';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -265,15 +266,14 @@ async function fetchMonthMedia(month) {
 
 function renderMedia(message) {
   return (element) => {
-    void import('@components/chat/replyContainer').then(({wrapReplyMedia}) => {
-      if(!props.controller.middleware()) return;
+    if(props.controller.middleware()) {
       wrapReplyMedia({
         mediaEl: element,
         message,
         middleware: props.controller.middleware,
         size: 40
       });
-    });
+    }
   };
 }
 

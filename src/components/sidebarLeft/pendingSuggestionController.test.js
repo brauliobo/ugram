@@ -1,4 +1,15 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
+
+vi.hoisted(() => {
+  vi.stubGlobal('Worker', class Worker {
+    addEventListener() {}
+    terminate() {}
+  });
+});
+
+vi.mock('@lib/uiNotificationsManager', () => ({default: {onPushConditionsChange: vi.fn()}}));
+vi.mock('@components/popups/frozen', () => ({default: vi.fn()}));
+
 import {createPendingSuggestionController} from './pendingSuggestionController';
 
 function createSource(initial) {

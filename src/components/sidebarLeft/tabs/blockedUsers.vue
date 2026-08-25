@@ -14,6 +14,7 @@ import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUserna
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createBlockedUsersController} from '@components/sidebarLeft/tabs/blockedUsersController';
+import showPickUserPopup from '@components/popups/pickUser';
 const props = defineProps({
     tab: {type: Object, required: true},
     peerIds: {type: Array, required: true}
@@ -87,14 +88,12 @@ onMounted(() => {
     addButton = ButtonCorner({icon: 'add', className: 'is-visible'});
     props.tab.content.append(addButton);
     attachClickEvent(addButton, () => {
-        void import('@components/popups/pickUser').then(({default: showPickUserPopup}) => {
-            showPickUserPopup({
+        showPickUserPopup({
                 titleLangKey: 'BlockedUsers',
                 peerType: ['contacts'],
                 placeholder: 'BlockModal.Search.Placeholder',
                 onSelect: (chosen) => controller.block(chosen[0].peerId)
             });
-        });
     }, {listenerSetter: props.tab.listenerSetter});
     menuElement = ButtonMenuSync({
         buttons: [{

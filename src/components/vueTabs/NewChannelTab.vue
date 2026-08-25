@@ -5,6 +5,9 @@ import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/
 import CreationAvatarEditor from '@components/vueTabs/CreationAvatarEditor.vue';
 import creationStyles from '@components/vueTabs/creationTabs.module.scss';
 import {createNewChannelController, validateNewChannelFields} from '@components/vueTabs/newChannelModel';
+import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
+import {appImManager} from '@lib/appImManagerInstance';
+import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -40,8 +43,7 @@ const aboutError = computed(() => !!about.value && !validation.value.aboutValid)
 function getLimitHandler() {
   if(props.handleChannelsTooMuch)
     return props.handleChannelsTooMuch;
-  return (getPromise) => import('@components/popups/channelsTooMuch')
-    .then(({handleChannelsTooMuch}) => handleChannelsTooMuch(getPromise));
+  return handleChannelsTooMuch;
 }
 
 async function openChannel(channelId) {
@@ -55,11 +57,8 @@ async function openChannel(channelId) {
     });
     return;
   }
-  const [{default: appImManager}, {default: appSidebarLeft}, {default: addChatUsers}] = await Promise.all([
-    import('@lib/appImManager'),
-    import('@components/sidebarLeft'),
-    import('@components/addChatUsers')
-  ]);
+  const {default: addChatUsers} = await import('@components/addChatUsers');
+  const appSidebarLeft = await getAppSidebarLeft();
   await appImManager.setInnerPeer({peerId: channelId.toPeerId(true)});
   appSidebarLeft.removeTabFromHistory(props.tab);
   await addChatUsers({

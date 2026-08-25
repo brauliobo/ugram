@@ -5,12 +5,13 @@ import {doubleRaf} from '@helpers/schedulers';
 import isNativeVoiceRecorderSupported from '@helpers/voiceRecorder/isNativeSupported';
 import rootScope from '@lib/rootScope';
 import {disposeActiveAuthFlow} from '@/pages/mountAuthFlow';
+import appDialogsManager from '@lib/appDialogsManager';
 
 const defaultServices = Object.freeze({
   async persistSignedInState() {
     await rootScope.managers.appStateManager.pushToState('authState', {_: 'authStateSignedIn'});
   },
-  loadDialogsManager: () => import('@lib/appDialogsManager'),
+  loadDialogsManager: () => Promise.resolve(appDialogsManager),
   loadFonts,
   loadRecorder: () => isNativeVoiceRecorderSupported() ?
     Promise.resolve(null) :
@@ -43,7 +44,7 @@ export async function bootstrapIm() {
   if(pageChatsEl) pageChatsEl.style.display = '';
   blurActiveElement();
 
-  const [{default: appDialogsManager}, recorder] = await Promise.all([
+  const [dialogsManager, recorder] = await Promise.all([
     services.loadDialogsManager(),
     services.loadRecorder(),
     services.loadFonts(),
@@ -51,7 +52,7 @@ export async function bootstrapIm() {
   ]);
 
   if(recorder) window.Recorder = recorder.default;
-  appDialogsManager.start();
+  dialogsManager.start();
 
   // Keep `has-auth-pages` for one committed frame so the chat shell skips its
   // handheld entrance transform while the auth surface cross-fades away.

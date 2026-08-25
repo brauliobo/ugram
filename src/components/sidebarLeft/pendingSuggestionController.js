@@ -8,6 +8,8 @@ import {botConnectionReviewsSource} from '@stores/chatAutomation';
 import {foldersSidebarSource} from '@stores/foldersSidebar';
 import {usePendingSuggestions} from '@stores/promo';
 import rootScope from '@lib/rootScope';
+import uiNotificationsManager from '@lib/uiNotificationsManager';
+import showFrozenPopup from '@components/popups/frozen';
 
 const PASSKEY_SETUP_KEY = 'SETUP_PASSKEY';
 
@@ -93,7 +95,7 @@ export function createPendingSuggestionController(options = {}) {
     if(disposed) return false;
     if(kind === 'frozen') {
       if(actions.showFrozenPopup) actions.showFrozenPopup();
-      else void import('@components/popups/frozen').then(({default: showFrozenPopup}) => showFrozenPopup());
+      else showFrozenPopup();
       return true;
     }
     if(kind === 'notifications') {
@@ -106,7 +108,7 @@ export function createPendingSuggestionController(options = {}) {
         if(permission === 'granted') {
           await updateSettings('notifications', 'suggested', true);
           if(actions.onNotificationEnabled) actions.onNotificationEnabled();
-          else void import('@lib/uiNotificationsManager').then(({default: manager}) => manager.onPushConditionsChange());
+          else void uiNotificationsManager.onPushConditionsChange();
           update();
         }
         else if(permission === 'denied') {

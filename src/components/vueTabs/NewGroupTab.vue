@@ -8,6 +8,8 @@ import creationStyles from '@components/vueTabs/creationTabs.module.scss';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createNewGroupController, validateNewGroupFields} from '@components/vueTabs/newGroupModel';
+import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
+import {appImManager} from '@lib/appImManagerInstance';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -105,8 +107,7 @@ function startLocating() {
 function getLimitHandler() {
   if(props.handleChannelsTooMuch)
     return props.handleChannelsTooMuch;
-  return (getPromise) => import('@components/popups/channelsTooMuch')
-    .then(({handleChannelsTooMuch}) => handleChannelsTooMuch(getPromise));
+  return handleChannelsTooMuch;
 }
 
 function getMissingInviteesHandler() {
@@ -121,7 +122,6 @@ async function openChat(chatId) {
     await props.navigation.openChat(chatId);
     return;
   }
-  const {default: appImManager} = await import('@lib/appImManager');
   await appImManager.setInnerPeer({peerId: chatId.toPeerId(true)});
 }
 

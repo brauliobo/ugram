@@ -131,6 +131,7 @@ import positionMenu from '@helpers/positionMenu';
 import { copyTextToClipboard } from '@helpers/clipboard';
 import showDatePickerPopup from '@components/popups/datePicker';
 import noop from '@helpers/noop';
+import {setAppImManager} from '@lib/appImManagerInstance';
 export var APP_TABS;
 (function (APP_TABS) {
     APP_TABS[APP_TABS["CHATLIST"] = 0] = "CHATLIST";
@@ -533,6 +534,7 @@ export class AppImManager extends EventListenerBase {
         // window.addEventListener('hashchange', this.onHashChange);
         this.setSettings();
         rootScope.addEventListener('settings_updated', this.setSettings);
+        rootScope.addEventListener('join_conference', (input) => void this.joinConference(input).catch(noop));
         const onPremiumToggle = (isPremium) => {
             if (document.body.classList.contains('is-premium') === isPremium) {
                 return;
@@ -3033,5 +3035,6 @@ export class AppImManager extends EventListenerBase {
     }
 }
 const appImManager = new AppImManager();
+setAppImManager(appImManager);
 MOUNT_CLASS_TO && (MOUNT_CLASS_TO.appImManager = appImManager);
 export default appImManager;

@@ -142,9 +142,9 @@ describe('emoticons dropdown Vue boundary', () => {
     expect(sources).not.toMatch(/solidJs|solid-js|@helpers\/solid\//);
     expect(sources).not.toMatch(/\b(?:createSignal|createEffect|createMemo|createResource|createRoot|onCleanup|getOwner|runWithOwner|Portal)\b/);
     expect(sources).not.toMatch(/__awaiter|function\s*\*|\byield\b/);
-    expect(read('./groupSetSection.js')).toContain("import('@components/vueTabs/groupStickersNavigation')");
+    expect(read('./groupSetSection.js')).toContain("import {openGroupStickersTab} from '@components/vueTabs/groupStickersNavigation'");
     expect(read('./groupSetSection.js')).toContain('export async function openGroupSetTab');
-    expect(read('./groupSetSection.js')).toContain('await Promise.all([');
+    expect(read('./groupSetSection.js')).toContain('const appSidebarRight = await getAppSidebarRight()');
     expect(read('./groupSetSection.js')).not.toMatch(/AppGroupStickersTab|__awaiter/);
   });
 

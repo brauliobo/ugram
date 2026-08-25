@@ -1,4 +1,5 @@
 import PopupElement from '@components/popups';
+import PopupBoost from '@components/popups/boost';
 import rootScope from '@lib/rootScope';
 /**
  * Sends an admin to the Boosts tab — level progress plus the levers to raise it (boost link,
@@ -21,6 +22,5 @@ export default async function openBoosts(_a) {
             (_c = (_b = slider).toggleSidebar) === null || _c === void 0 ? void 0 : _c.call(_b, true);
             return;
         }
-        const { default: PopupBoost } = await import('@components/popups/boost');
         PopupElement.createPopup(PopupBoost, peerId, reason);
 }

@@ -5,7 +5,11 @@ const blurActiveElement = vi.fn();
 
 vi.mock('@config/modes', () => ({default: {test: true}}));
 vi.mock('@helpers/dom/blurActiveElement', () => ({default: blurActiveElement}));
-vi.mock('@helpers/schedulers', () => ({doubleRaf: vi.fn().mockResolvedValue(undefined)}));
+vi.mock('@lib/appDialogsManager', () => ({default: {start: vi.fn()}}));
+vi.mock('@helpers/schedulers', () => ({
+  doubleRaf: vi.fn().mockResolvedValue(undefined),
+  fastRaf: vi.fn()
+}));
 vi.mock('@/pages/mountAuthFlow', () => ({disposeActiveAuthFlow}));
 
 describe('authenticated application handoff', () => {
@@ -23,7 +27,7 @@ describe('authenticated application handoff', () => {
 
     setBootstrapImTestServices({
       persistSignedInState,
-      loadDialogsManager: vi.fn().mockResolvedValue({default: {start}}),
+      loadDialogsManager: vi.fn().mockResolvedValue({start}),
       loadFonts: vi.fn().mockResolvedValue(undefined),
       loadRecorder: vi.fn().mockResolvedValue(null),
       loadVideoFrameCallback: vi.fn().mockResolvedValue(undefined),

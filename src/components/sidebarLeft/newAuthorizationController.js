@@ -3,6 +3,10 @@ import {i18n, I18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {foldersSidebarSource} from '@stores/foldersSidebar';
 import {unconfirmedAuthorizationsSource} from '@stores/unconfirmedAuthorizations';
+import styles from '@components/sidebarLeft/newAuthorization.module.scss';
+import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
+import anchorCallback from '@helpers/dom/anchorCallback';
+import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 
 function getFirstAuthorization(authorizations) {
   return authorizations[0];
@@ -15,8 +19,7 @@ function getAuthorizationAccessibleLabel(authorization, total) {
 }
 
 function defaultShowAuthorizationConfirmed(openActiveSessions) {
-  void import('@helpers/dom/anchorCallback').then(({default: anchorCallback}) => {
-    void import('@components/toast').then(({hideToast, toast, toastNew}) => {
+  void import('@components/toast').then(({hideToast, toast, toastNew}) => {
       const devicesLink = anchorCallback(() => {
         hideToast();
         void openActiveSessions().catch(() => toastNew({langPackKey: 'Error.AnError'}));
@@ -27,7 +30,6 @@ function defaultShowAuthorizationConfirmed(openActiveSessions) {
       title.append(i18n('UnconfirmedAuthConfirmed'));
       content.append(title, document.createElement('br'), i18n('UnconfirmedAuthConfirmedMessage', [devicesLink]));
       toast(content, undefined, 5000);
-    });
   });
 }
 
@@ -69,12 +71,9 @@ export function createNewAuthorizationController(options = {}) {
 
   async function openActiveSessions() {
     if(actions.openActiveSessions) return actions.openActiveSessions();
-    const [{default: appSidebarLeft}, {AppActiveSessionsTab}] = await Promise.all([
-      import('@components/sidebarLeft'),
-      import('@components/solidJsTabs/tabs')
-    ]);
+    const appSidebarLeft = await getAppSidebarLeft();
     const authorizations = await managers.appAccountManager.getAuthorizations();
-    appSidebarLeft.createTab(AppActiveSessionsTab).open({authorizations: authorizations.authorizations});
+    appSidebarLeft.openActiveSessions(authorizations.authorizations);
   }
 
   function showAuthorizationConfirmed() {
@@ -91,11 +90,9 @@ export function createNewAuthorizationController(options = {}) {
       return;
     }
     void Promise.all([
-      import('@components/popups/vuePopupLifecycle'),
       import('@/vue'),
-      import('@components/sidebarLeft/AuthorizationPreventedPopup.vue'),
-      import('@components/sidebarLeft/newAuthorization.module.scss')
-    ]).then(([{createVuePopup}, {VueRegionMode}, {default: AuthorizationPreventedPopup}, {default: styles}]) => {
+      import('@components/sidebarLeft/AuthorizationPreventedPopup.vue')
+    ]).then(([{VueRegionMode}, {default: AuthorizationPreventedPopup}]) => {
       if(disposed) return;
       const popup = createVuePopup({
         className: styles.popup,
@@ -145,10 +142,7 @@ export function createNewAuthorizationController(options = {}) {
     const snapshot = observable.getSnapshot();
     const authorization = snapshot.authorization;
     if(!authorization || disposed) return;
-    void Promise.all([
-      import('@components/popups/vuePopupLifecycle'),
-      import('@/vue')
-    ]).then(([{createVuePopup}, {VueRegionMode}]) => {
+    void import('@/vue').then(({VueRegionMode}) => {
       if(disposed) return;
       let popup;
       popup = createVuePopup({

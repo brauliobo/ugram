@@ -1,4 +1,14 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
+
+vi.hoisted(() => {
+  vi.stubGlobal('Worker', class Worker {
+    addEventListener() {}
+    terminate() {}
+  });
+});
+
+vi.mock('@components/popups/vuePopupLifecycle', () => ({createVuePopup: vi.fn()}));
+
 import {createNewAuthorizationController, formatAuthorizationOrigin} from './newAuthorizationController';
 
 function createSource(initial) {

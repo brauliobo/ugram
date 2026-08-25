@@ -1,4 +1,5 @@
 import createMp4VideoEncoder from '@components/mediaEditor/finalRender/createMp4VideoEncoder';
+import {supportsVideoEncoding} from '@components/mediaEditor/support';
 let supported;
 export function canConvertGifToVideoSync() {
     return !!supported;
@@ -10,7 +11,6 @@ export async function canConvertGifToVideo() {
     if (typeof (ImageDecoder) === 'undefined' || typeof (VideoEncoder) === 'undefined') {
         return supported = false;
     }
-    const { supportsVideoEncoding } = await import('@components/mediaEditor/support');
     return supported = await supportsVideoEncoding();
 }
 export default async function gifToVideo(blob, onProgress) {

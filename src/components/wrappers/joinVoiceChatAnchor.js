@@ -1,7 +1,7 @@
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
-import noop from '@helpers/noop';
+import rootScope from '@lib/rootScope';
 export default function wrapJoinVoiceChatAnchor(message) {
     const action = message.action;
     // 1-on-1 chats with a User peer mean this is a TdE2E conference invite —
@@ -18,15 +18,10 @@ export default function wrapJoinVoiceChatAnchor(message) {
         };
         const a = document.createElement('a');
         a.classList.add('anchor-join-conference');
-        // Lazy import — keep it dynamic. `joinVoiceChatAnchor` sits on the message-
-        // render path, which is itself inside `appImManager`'s static import graph;
-        // a top-level `import appImManager` here closes a cycle that crashes page
-        // load with a `Row` TDZ ("Cannot access 'Row' before initialization").
-        // Resolving it at click-time (appImManager is long loaded by then) keeps the
-        // single conference-join entry point without the cycle. `.catch(noop)` drops
-        // the benign leave-current-call cancel — every join error is toasted inside.
+        // Keep this render-path module independent from appImManager's import graph.
+        // The manager owns the intent through rootScope and handles all join errors.
         attachClickEvent(a, () => {
-            import('@lib/appImManager').then(({ default: appImManager }) => appImManager.joinConference(inviteInput)).catch(noop);
+            rootScope.dispatchEvent('join_conference', inviteInput);
         });
         return a;
     }

@@ -2,6 +2,7 @@ import PopupElement from '@components/popups';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import {appImManager} from '@lib/appImManagerInstance';
 import {toastNew} from '@components/toast';
 
 function isTerminal(result) {
@@ -13,7 +14,6 @@ function appendText(parent, text) {
 }
 
 async function selectMessagesToReport(peerId, option, text) {
-  const {default: appImManager} = await import('@lib/appImManager');
   const chat = appImManager.chat;
   if(!chat || chat.peerId !== peerId || chat.type !== 'chat') return;
   chat.selection.enterReportSelection({option, text});

@@ -568,6 +568,13 @@ export class AppDialogsManager {
             }
             return promise;
         };
+        rootScope.addEventListener('open_community_forum', ({communityId, childPeerId}) => {
+            if(childPeerId && this.forumTab?.peerId === childPeerId) {
+                this.toggleForumTab();
+                return;
+            }
+            void this.toggleForumTabByPeerId(communityId.toPeerId(true), true, false);
+        });
         this._onListLengthChange = () => {
             var _a;
             this.checkIfPlaceholderNeeded();

@@ -1,5 +1,7 @@
 import rootScope from '@lib/rootScope';
 import {createAiEditorModel, getAiToneLimits} from '@components/popups/aiEditorPopup/model';
+import PopupPremium from '@components/popups/premium';
+import {showSharingPickerPopup} from '@components/popups/pickUser';
 
 export async function getAiEditorLimits(managers = rootScope.managers) {
   const appConfig = await managers.apiManager.getAppConfig();
@@ -30,17 +32,12 @@ export async function showToneError(langPackKey) {
 }
 
 export async function showPremiumFlood() {
-  const {default: PopupPremium} = await import('@components/popups/premium');
   PopupPremium.show();
 }
 
 export async function shareTone(tone, managers = rootScope.managers) {
-  const [paymentModule, pickerModule] = await Promise.all([
-    import('@components/chat/paidMessagesInterceptor'),
-    import('@components/popups/pickUser')
-  ]);
+  const paymentModule = await import('@components/chat/paidMessagesInterceptor');
   const {default: PaidMessagesInterceptor, PAYMENT_REJECTED} = paymentModule;
-  const {showSharingPickerPopup} = pickerModule;
   showSharingPickerPopup({
     onSelect: async([peer]) => {
       if(!peer) return;

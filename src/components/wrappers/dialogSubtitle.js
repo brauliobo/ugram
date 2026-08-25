@@ -1,11 +1,13 @@
 import Icon from '@components/icon';
+import defaultWrapMessageForReply from '@components/wrappers/messageForReply';
+import defaultWrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
 import { i18n } from '@lib/langPack';
 export default async function renderDialogSubtitleParts(options) {
         var _a, _b;
         const { peerId, isSaved, lastMessage, draftMessage, noForwardIcon, middleware, textColor } = options;
-        const wrapMessageForReply = options.messageRenderer ||
-            (await import('@components/wrappers/messageForReply')).default;
+        const wrapMessageForReply = options.messageRenderer || defaultWrapMessageForReply;
+        const wrapPeerTitle = options.peerTitleRenderer || defaultWrapPeerTitle;
         const willPrepend = [];
         let icon;
         if (draftMessage) {
@@ -43,12 +45,8 @@ export default async function renderDialogSubtitleParts(options) {
                 willPrepend.unshift(span);
             }
             else {
-                const title = Promise.resolve(options.peerTitleRenderer)
-                    .then(async(wrapPeerTitle) => {
-                    return wrapPeerTitle ||
-                        (await import('@components/wrappers/peerTitle')).default;
-                })
-                    .then((wrapPeerTitle) => {
+                const title = Promise.resolve()
+                    .then(() => {
                     return middleware(wrapPeerTitle({
                         peerId: lastMessage.fromId,
                         onlyFirstName: true
@@ -65,12 +63,8 @@ export default async function renderDialogSubtitleParts(options) {
         if (options.prependPeerId) {
             const span = document.createElement('span');
             span.classList.add('primary-text');
-            const title = Promise.resolve(options.peerTitleRenderer)
-                .then(async(wrapPeerTitle) => {
-                return wrapPeerTitle ||
-                    (await import('@components/wrappers/peerTitle')).default;
-            })
-                .then((wrapPeerTitle) => {
+            const title = Promise.resolve()
+                .then(() => {
                 return middleware(wrapPeerTitle({
                     peerId: options.prependPeerId,
                     dialog: true

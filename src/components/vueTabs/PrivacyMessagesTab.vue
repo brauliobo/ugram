@@ -11,6 +11,7 @@ import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} fr
 import rootScope from '@lib/rootScope';
 import {calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
 import {createMessagesPrivacyManagers} from '@components/vueTabs/privacyMessagesController';
+import PopupPremium from '@components/popups/premium';
 const props = defineProps({
     tab: {type: Object, required: true},
     managers: {type: Object, required: false, default: undefined},
@@ -64,9 +65,7 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function showPremiumPopup(feature) {
-    void import('@components/popups/premium').then(({default: PopupPremium}) => {
-        PopupPremium.show(feature ? {feature} : {});
-    });
+    PopupPremium.show(feature ? {feature} : {});
 }
 function showPremiumError() {
     toastNew({

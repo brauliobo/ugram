@@ -10,6 +10,7 @@ import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
 import {showCallDevicePicker} from '@/vue/call/callDevicePicker';
 import {createCallSettingsController, createCallSettingsState} from '@components/call/callSettingsController';
 import '@components/call/settingsPopup.scss';
+import shareUrlToPeers from '@components/popups/shareUrl';
 const props = defineProps({
     options: {type: Object, required: true},
     onClose: {type: Function, required: true},
@@ -87,7 +88,6 @@ async function shareInviteLink() {
             return;
         }
     }
-    const {default: shareUrlToPeers} = await import('@components/popups/shareUrl');
     shareUrlToPeers({
         url: link,
         multiSelect: true,

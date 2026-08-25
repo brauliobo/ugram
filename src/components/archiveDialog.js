@@ -10,6 +10,7 @@ import {appSettingsSource} from '@stores/appSettings';
 import {communitiesStore} from '@stores/communities';
 import {getPeers, peersSource} from '@stores/peers';
 import ArchiveDialogSurface from '@components/archiveDialog/ArchiveDialog.vue';
+import {openStoriesViewer} from '@components/stories/storyViewerMount';
 
 const limit = 10;
 
@@ -151,7 +152,6 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
       })).then(async(peerStories) => {
         const stories = peerStories.flatMap(({peerId, stories}) => stories.map((story) => ({...story, peerId})));
         if(!stories.length) return;
-        const {openStoriesViewer} = await import('@components/stories/storyViewerMount');
         openStoriesViewer({peerId: stories[0].peerId, stories, target});
       });
     }

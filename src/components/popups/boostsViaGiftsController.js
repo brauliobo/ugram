@@ -9,6 +9,9 @@ import rootScope from '@lib/rootScope';
 import BoostsViaGiftsPopup from './BoostsViaGiftsPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';
 import {groupedDurationOptions} from './boostsViaGiftsModel';
+import showPickUserPopup from '@components/popups/pickUser';
+import showDatePickerPopup from '@components/popups/datePicker';
+import PopupPayment from '@components/popups/payment';
 
 export function createBoostsBadge(boosts) {
   const badge = document.createElement('span');
@@ -152,7 +155,6 @@ export class BoostsViaGiftsController {
   clearSpecificUsers() { this.update({specific: false, specificPeerIds: [], subscriptionsCount: 10}); this.rebuild(); }
 
   async chooseExpiration() {
-    const {default: showDatePickerPopup} = await import('@components/popups/datePicker');
     const now = tsNow(true);
     const minTimeDate = new Date(now * 1000);
     const minDate = new Date(minTimeDate);
@@ -170,7 +172,6 @@ export class BoostsViaGiftsController {
   }
 
   async chooseUsers() {
-    const {default: showPickUserPopup} = await import('@components/popups/pickUser');
     const popup = showPickUserPopup({
       peerType: ['channelParticipants'],
       peerId: this.peerId,
@@ -201,7 +202,6 @@ export class BoostsViaGiftsController {
   }
 
   async addChannel() {
-    const {default: showPickUserPopup} = await import('@components/popups/pickUser');
     const popup = showPickUserPopup({
       filterPeerTypeBy: ['isBroadcast'],
       onSelect: (arr) => this.update({peerIds: [this.peerId, ...arr.map(({peerId}) => peerId).filter((id) => id !== this.peerId)]}),
@@ -253,7 +253,6 @@ export class BoostsViaGiftsController {
         await confirmationPopup({titleLangKey: 'BoostingStartGiveawayConfirmTitle', descriptionLangKey: 'BoostingStartGiveawayConfirmText', button: {langKey: 'Start'}});
         await this.managers.appPaymentsManager.launchPrepaidGiveaway(this.peerId, this.prepaidGiveaway.id, purpose);
       } else {
-        const {default: PopupPayment} = await import('./payment');
         const inputInvoice = purpose._ === 'inputStorePaymentStarsGiveaway' ? {_: 'inputInvoiceStars', purpose} : {_: 'inputInvoicePremiumGiftCode', purpose, option: this.snapshot.durationOption};
         const popup = await PopupPayment.create({inputInvoice});
         await new Promise((resolve, reject) => popup.addEventListener('finish', (result) => result === 'cancelled' || result === 'failed' ? reject(new Error('payment cancelled')) : resolve()));

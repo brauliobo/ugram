@@ -8,6 +8,8 @@ import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/
 import {createGroupStickersController, isGroupStickerSetCurrent} from '@components/vueTabs/groupStickersModel';
 import styles from '@components/sidebarRight/tabs/groupStickers.module.scss';
 import radioStyles from '@components/staticRadio.module.scss';
+import {appImManager} from '@lib/appImManagerInstance';
+import anchorCallback from '@helpers/dom/anchorCallback';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -78,16 +80,12 @@ async function openStickersBot() {
         await props.openStickersBotAction();
         return;
     }
-    const {default: appImManager} = await import('@lib/appImManager');
     if(disposed)
         return;
     appImManager.openUsername({userName: 'stickers'});
 }
 async function renderCreateInfo() {
-    const [{default: anchorCallback}, {default: I18n}] = await Promise.all([
-        import('@helpers/dom/anchorCallback'),
-        import('@lib/langPack')
-    ]);
+    const {default: I18n} = await import('@lib/langPack');
     if(disposed || !createInfoHost.value)
         return;
     const anchor = anchorCallback(() => void openStickersBot());
@@ -98,8 +96,7 @@ async function showLevelToast() {
         await props.showLevelToastAction(requiredLevel.value);
         return;
     }
-    const [{default: anchorCallback}, {hideToast, toastNew}, {default: openBoosts}] = await Promise.all([
-        import('@helpers/dom/anchorCallback'),
+    const [{hideToast, toastNew}, {default: openBoosts}] = await Promise.all([
         import('@components/toast'),
         import('@components/openBoosts')
     ]);

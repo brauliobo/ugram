@@ -5,6 +5,7 @@ import {getIconContent} from '@components/icon';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
 import styles from '@components/communities/communityDialog.module.scss';
+import rootScope from '@lib/rootScope';
 
 const props = defineProps({
   peerId: {type: Number, required: true},
@@ -20,12 +21,9 @@ function openCommunity(event) {
   event.preventDefault();
   event.stopPropagation();
   if(!communityId.value) return;
-  void import('@lib/appDialogsManager').then(({default: manager}) => {
-    if(manager.forumTab?.peerId === props.peerId) {
-      manager.toggleForumTab();
-      return;
-    }
-    manager.toggleForumTabByPeerId(communityId.value.toPeerId(true), true, false);
+  rootScope.dispatchEvent('open_community_forum', {
+    childPeerId: props.peerId,
+    communityId: communityId.value
   });
 }
 </script>

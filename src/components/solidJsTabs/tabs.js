@@ -1,6 +1,7 @@
 import { SliderSuperTab } from '@components/slider';
 import { SliderSuperTabEventable } from '@components/sliderTab';
 import appDialogsManager from '@lib/appDialogsManager';
+import {appImManager} from '@lib/appImManagerInstance';
 import { i18n } from '@lib/langPack';
 import { scaffoldVueTab } from '@components/vueTabs/scaffoldVueTab';
 import { scaffoldVueTabEventable } from '@components/vueTabs/scaffoldVueTabEventable';
@@ -25,6 +26,12 @@ import {toastNew} from '@components/toast';
 import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
 import {AppAdminRecentActionsTab, AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
 import {openStoriesViewer} from '@components/stories/storyViewerMount';
+import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
+import {AgeVerificationPopup} from '@components/popups/ageVerification';
+import {clearSensitiveSpoilers} from '@components/wrappers/mediaSpoiler';
+import PopupDeleteDialog from '@components/popups/deleteDialog';
+import removeChatFromCommunity from '@components/communities/removeChatFromCommunity';
+import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 export {AppGroupStickersTab} from '@components/vueTabs/groupStickersNavigation';
 import {
     AppUserPermissionsTab,
@@ -226,9 +233,7 @@ export const AppChatAutomationTab = scaffoldVueTab({
                     );
                 },
                 openPeer: (peerId) => {
-                    void import('@lib/appImManager').then(({ default: appImManager }) => {
-                        appImManager.setInnerPeer({ peerId });
-                    });
+                    void appImManager.setInnerPeer({ peerId });
                 }
             }
         };
@@ -654,7 +659,7 @@ export const AppNewGroupTab = scaffoldVueTab({
             },
             navigation: {
                 openChat: (chatId) => {
-                    return import('@lib/appImManager').then(({ default: appImManager }) => appImManager.setInnerPeer({ peerId: chatId.toPeerId(true) }));
+                    return appImManager.setInnerPeer({ peerId: chatId.toPeerId(true) });
                 }
             }
         };
@@ -853,9 +858,7 @@ export const AppConnectedBotSessionTab = scaffoldVueTabEventable({
                     void this.slider.createTab(AppChatAutomationTab).open({ connectedBot });
                 },
                 openProfile: (peerId) => {
-                    void import('@lib/appImManager').then(({ default: appImManager }) => {
-                        appImManager.setInnerPeer({ peerId });
-                    });
+                    void appImManager.setInnerPeer({ peerId });
                 }
             }
         };
@@ -972,7 +975,6 @@ export const AppChatRequestsTab = scaffoldVueTabEventable({
             },
             navigation: {
                 openPeer: (peerId) => (async() => {
-                    const { default: appImManager } = await import('@lib/appImManager');
                     await appImManager.setInnerPeer({ peerId });
                 })()
             }
@@ -1111,7 +1113,7 @@ export const AppEditTopicTab = scaffoldVueTab({
                 dialogsStorage: this.managers.dialogsStorage
             },
             navigation: {
-                openTopic: (peerId, threadId) => import('@lib/appImManager').then(({ default: appImManager }) => appImManager.setInnerPeer({ peerId, threadId }))
+                openTopic: (peerId, threadId) => appImManager.setInnerPeer({ peerId, threadId })
             }
         };
     }
@@ -1140,12 +1142,10 @@ export const AppChatDiscussionTab = scaffoldVueTabEventable({
             },
             navigation: {
                 openPeer: (peerId) => (async() => {
-                    const { default: appImManager } = await import('@lib/appImManager');
                     await appImManager.setInnerPeer({ peerId });
                 })()
             },
-            handleChannelsTooMuch: (getPromise) => import('@components/popups/channelsTooMuch')
-                .then(({ handleChannelsTooMuch }) => handleChannelsTooMuch(getPromise)),
+            handleChannelsTooMuch,
             createGroup: (_a) => (async({ title, onCreated }) => {
                 const subTab = this.slider.createTab(AppNewGroupTab);
                 await subTab.open({
@@ -1310,12 +1310,12 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
                 payload,
                 managers,
                 actions: {
-                    openAgeVerification: () => import('@components/popups/ageVerification').then(({AgeVerificationPopup}) => AgeVerificationPopup.create()),
+                    openAgeVerification: () => AgeVerificationPopup.create(),
                     openPasskeyDetails: (options) => {
                         void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => showPasskeyPopup(options));
                     },
                     clearSensitiveSpoilers: () => {
-                        void import('@components/wrappers/mediaSpoiler').then(({clearSensitiveSpoilers}) => clearSensitiveSpoilers());
+                        clearSensitiveSpoilers();
                     }
                 },
                 navigation: createPrivacyAndSecurityNavigation(this),
@@ -1390,7 +1390,6 @@ export const AppChatInviteLinkTab = scaffoldVueTabEventable({
                     return editor.open({ chatId: payload.chatId, invite });
                 },
                 openPeer: (peerId) => (async() => {
-                    const { default: appImManager } = await import('@lib/appImManager');
                     await appImManager.setInnerPeer({ peerId });
                 })()
             }
@@ -1506,7 +1505,6 @@ export const AppEditChatTab = scaffoldVueTab({
             managers,
             navigation,
             onDelete: () => (async() => {
-                const { default: PopupDeleteDialog } = await import('@components/popups/deleteDialog');
                 PopupElement.createPopup(PopupDeleteDialog, payload.chatId.toPeerId(true), undefined, (promise) => {
                     promise.then(() => this.close(), () => { });
                 });
@@ -1567,7 +1565,6 @@ function createCommunityManagementNavigation(tab) {
             await openCommunityLinkedChat(Object.assign(Object.assign({}, options), { managers: tab.managers }));
         })(),
         removeLinkedChat: (options) => (async() => {
-            const { default: removeChatFromCommunity } = await import('@components/communities/removeChatFromCommunity');
             return await removeChatFromCommunity(Object.assign(Object.assign({}, options), { managers: tab.managers }));
         })(),
         sliceToEditChat: (editCommunityTab) => (async() => {
@@ -1681,10 +1678,7 @@ function createChatFoldersSettings(tab) {
                 const [, setHasFoldersSidebar] = useHasFoldersSidebar();
                 setHasFoldersSidebar(value);
                 await tab.managers.appStateManager.setByKey('settings.tabsInSidebar', value);
-                const [{ default: appImManager }, { default: appSidebarLeft }] = await Promise.all([
-                    import('@lib/appImManager'),
-                    import('@components/sidebarLeft')
-                ]);
+                const appSidebarLeft = await getAppSidebarLeft();
                 appImManager.adjustChatPatternBackground();
                 if (!value)
                     appSidebarLeft.showCtrlFTip();

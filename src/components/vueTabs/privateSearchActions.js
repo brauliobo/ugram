@@ -1,9 +1,10 @@
 import appImManager from '@lib/appImManager';
+import showDatePickerPopup from '@components/popups/datePicker';
+import {getAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
 
 export function createPrivateSearchActions() {
   return {
     async openDatePicker(onPick) {
-      const {default: showDatePickerPopup} = await import('@components/popups/datePicker');
       showDatePickerPopup({initDate: new Date(), onPick});
     },
     openMessage(row, query) {
@@ -15,7 +16,7 @@ export function createPrivateSearchActions() {
       });
     },
     async openSidebar() {
-      const {default: appSidebarRight} = await import('@components/sidebarRight');
+      const appSidebarRight = await getAppSidebarRight();
       appSidebarRight.toggleSidebar(true);
     }
   };

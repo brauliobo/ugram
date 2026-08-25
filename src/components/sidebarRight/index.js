@@ -1,4 +1,5 @@
 import appImManager, { APP_TABS } from '@lib/appImManager';
+import {setAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
 import SidebarSlider from '@components/slider';
 import mediaSizes, { ScreenSize } from '@helpers/mediaSizes';
 import AppSharedMediaTab from '@components/sidebarRight/tabs/sharedMediaTab';
@@ -117,5 +118,6 @@ export class AppSidebarRight extends SidebarSlider {
     }
 }
 const appSidebarRight = new AppSidebarRight();
+setAppSidebarRight(appSidebarRight);
 MOUNT_CLASS_TO.appSidebarRight = appSidebarRight;
 export default appSidebarRight;

@@ -1,11 +1,12 @@
+import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
+import showPickUserPopup from '@components/popups/pickUser';
+
 export function createGroupPermissionsActions(options) {
   return {
-    limit: (callback) => import('@components/popups/channelsTooMuch')
-      .then(({handleChannelsTooMuch}) => handleChannelsTooMuch(callback)),
+    limit: handleChannelsTooMuch,
     openPermissions: options.openPermissions,
     pickException(chatId, onSelect) {
-      void import('@components/popups/pickUser').then(({default: showPickUserPopup}) => {
-        showPickUserPopup({
+      showPickUserPopup({
           titleLangKey: 'Exceptions',
           peerType: ['channelParticipants'],
           placeholder: 'ExceptionModal.Search.Placeholder',
@@ -15,7 +16,6 @@ export function createGroupPermissionsActions(options) {
             setTimeout(() => onSelect(chosen[0].peerId), 0);
           }
         });
-      });
     },
     convertToGigagroup: (chatId) => import('@components/popups/convertToGigagroup')
       .then(({default: showConvertToGigagroupPopup}) => showConvertToGigagroupPopup(chatId))

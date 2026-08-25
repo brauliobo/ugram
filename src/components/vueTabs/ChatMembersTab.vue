@@ -7,6 +7,8 @@ import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import addChatUsers from '@components/addChatUsers';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {createChatMembersController, getChatMemberActions} from '@components/vueTabs/chatMembersModel';
+import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation';
+import {appImManager} from '@lib/appImManagerInstance';
 
 const props = defineProps({
   chatId: {type: [String, Number], required: true},
@@ -80,13 +82,11 @@ function openAddMembers() {
 
 async function openPeer(peerId) {
   if(props.navigation?.openPeer) return props.navigation.openPeer(peerId);
-  const {default: appImManager} = await import('@lib/appImManager');
   return appImManager.setInnerPeer({peerId});
 }
 
 async function openPermissions(row, isAdmin) {
   if(props.navigation?.openPermissions) return props.navigation.openPermissions(props.chatId, row.participant, isAdmin);
-  const {openUserPermissionsTab} = await import('@components/solidJsTabs/tabs');
   return openUserPermissionsTab(props.tab.slider, props.chatId, row.participant, isAdmin);
 }
 

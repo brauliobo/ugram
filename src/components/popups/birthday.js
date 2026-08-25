@@ -40,8 +40,7 @@ export default async function showBirthdayPopup(props) {
       ...props,
       isContactsOnly,
       onPrivacy: async() => {
-        const {AppPrivacyBirthdayTab} = await import('@components/solidJsTabs/tabs');
-        appSidebarLeft.createTab(AppPrivacyBirthdayTab).open();
+        appSidebarLeft.openPrivacyBirthday();
       }
     },
     managers: rootScope.managers,

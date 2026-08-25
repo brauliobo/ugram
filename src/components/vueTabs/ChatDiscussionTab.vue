@@ -3,6 +3,9 @@ import {getIconContent} from '@components/icon';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createChatDiscussionController} from '@components/vueTabs/chatDiscussionModel';
+import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import {appImManager} from '@lib/appImManagerInstance';
 const SessionAvatar = defineAsyncComponent(() => import('@components/vueTabs/SessionAvatar.vue'));
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -37,18 +40,11 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function defaultOpenPeer(peerId) {
-    return import('@lib/appImManager').then(({default: appImManager}) => {
-        appImManager.setInnerPeer({peerId});
-    });
+    return appImManager.setInnerPeer({peerId});
 }
-function defaultLimitHandler(getPromise) {
-    return import('@components/popups/channelsTooMuch').then(({handleChannelsTooMuch}) => handleChannelsTooMuch(getPromise));
-}
+const defaultLimitHandler = handleChannelsTooMuch;
 async function defaultConfirmLink(details) {
-    const [{default: confirmationPopup}, {default: wrapPeerTitle}] = await Promise.all([
-        import('@components/confirmationPopup'),
-        import('@components/wrappers/peerTitle')
-    ]);
+    const {default: confirmationPopup} = await import('@components/confirmationPopup');
     if(lifecycle.disposed)
         return false;
     const description = document.createDocumentFragment();
@@ -79,10 +75,7 @@ async function defaultConfirmLink(details) {
     }
 }
 async function defaultConfirmUnlink(details) {
-    const [{default: confirmationPopup}, {default: wrapPeerTitle}] = await Promise.all([
-        import('@components/confirmationPopup'),
-        import('@components/wrappers/peerTitle')
-    ]);
+    const {default: confirmationPopup} = await import('@components/confirmationPopup');
     if(lifecycle.disposed)
         return false;
     try {
