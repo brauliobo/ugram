@@ -1,12 +1,20 @@
 import ripple from '@components/ripple';
 import {mountVue} from '@/vue';
 import ChatComposerControls from './ChatComposerControls.vue';
-import createComposerSelectedEffectRenderer from './composerSelectedEffect';
+
+function createDefaultSelectedEffectRenderer() {
+  let rendererPromise;
+  return (...args) => {
+    rendererPromise ||= import('./composerSelectedEffect')
+      .then(({default: createRenderer}) => createRenderer());
+    return rendererPromise.then((renderer) => renderer(...args));
+  };
+}
 
 export default function mountChatComposerControls({
   showEmoji,
   noRipple,
-  renderSelectedEffect = createComposerSelectedEffectRenderer()
+  renderSelectedEffect = createDefaultSelectedEffectRenderer()
 }) {
   const host = document.createElement('div');
   host.classList.add('chat-composer-vue-host');

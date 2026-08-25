@@ -57,6 +57,7 @@ describe('native Vue chat composer boundary', () => {
 
   test('owns AI editor, selected effect and viewport cleanup in Vue', () => {
     const component = read('src/components/chat/ChatComposerControls.vue');
+    const adapter = read('src/components/chat/composerControlsVue.js');
 
     expect(component).toContain('data-testid="chat-composer-ai-editor"');
     expect(component).toContain('data-testid="chat-composer-selected-effect"');
@@ -66,6 +67,8 @@ describe('native Vue chat composer boundary', () => {
     expect(component).toContain('invalidateSelectedEffectRender()');
     expect(component).toContain('isSelectedEffectRenderCurrent(render)');
     expect(component).toContain('selectedEffectDispose?.()');
+    expect(adapter).toContain("import('./composerSelectedEffect')");
+    expect(adapter).not.toContain("import createComposerSelectedEffectRenderer from './composerSelectedEffect'");
   });
 
   test('retains the synchronous ChatInput element contract', () => {
