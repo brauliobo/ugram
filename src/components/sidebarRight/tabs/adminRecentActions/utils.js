@@ -14,33 +14,7 @@ import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
 import { useSuperTab } from '@components/solidJsTabs/superTabProvider';
 import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { toastNew } from '@components/toast';
-export const getPhoto = (message) => {
-    var _a, _b, _c;
-    if ((message === null || message === void 0 ? void 0 : message._) !== 'message' || ((_a = message === null || message === void 0 ? void 0 : message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPhoto' || ((_c = (_b = message === null || message === void 0 ? void 0 : message.media) === null || _b === void 0 ? void 0 : _b.photo) === null || _c === void 0 ? void 0 : _c._) !== 'photo')
-        return;
-    return message.media.photo;
-};
-export function diffFlags(prev, next) {
-    const prevNorm = (prev !== null && prev !== void 0 ? prev : {});
-    const nextNorm = (next !== null && next !== void 0 ? next : {});
-    const newFlags = [];
-    const oldFlags = [];
-    const allKeys = new Set([
-        ...Object.keys(prevNorm),
-        ...Object.keys(nextNorm)
-    ]);
-    for (const key of allKeys) {
-        const was = prevNorm[key];
-        const isNow = nextNorm[key];
-        if (!was && isNow) {
-            newFlags.push(key);
-        }
-        else if (was && !isNow) {
-            oldFlags.push(key);
-        }
-    }
-    return { new: newFlags, old: oldFlags };
-}
+export {diffFlags, getPhoto} from '@components/sidebarRight/tabs/adminRecentActions/logEntryPrimitives';
 export function useParticipantClickHandler(peerId) {
     const { rootScope } = useHotReloadGuard();
     const [tab, allTabs] = useSuperTab();

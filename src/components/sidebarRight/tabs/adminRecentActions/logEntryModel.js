@@ -1,0 +1,234 @@
+import deepEqual from '@helpers/object/deepEqual';
+import formatDuration from '@helpers/formatDuration';
+import {DURATION_LANG_KEYS} from '@helpers/durationLangKeys';
+import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
+import {isBannedParticipant} from '@appManagers/utils/chats/isBannedParticipant';
+import removeChatBannedRightsFromParticipant from '@appManagers/utils/chats/removeChatBannedRightsFromParticipant';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+import {resolveAdminRightFlagI18n} from '@components/sidebarRight/tabs/adminRecentActions/adminRightsI18nResolver';
+import {participantRightsMap} from '@components/sidebarRight/tabs/adminRecentActions/participantRightsMap';
+import {diffFlags, getPhoto} from '@components/sidebarRight/tabs/adminRecentActions/logEntryPrimitives';
+
+export const groupToIconMap = {
+  info: 'info',
+  identity: 'username',
+  media: 'image',
+  permissions: 'permissions',
+  messages: 'message',
+  participants: 'group',
+  join: 'adduser',
+  invites: 'link',
+  leave: 'deleteuser',
+  links: 'link',
+  location: 'location',
+  calls: 'phone',
+  topics: 'topics',
+  appearance: 'brush',
+  reactions: 'reactions',
+  forum: 'comments',
+  translations: 'language',
+  pinned: 'pin',
+  other: 'more'
+};
+
+const text = (key, args = []) => ({kind: 'i18n', key, args, entities: []});
+const richText = (value, entities = []) => ({kind: 'rich-text', text: value || '', entities: entities || []});
+const plain = (value) => value === undefined || value === null || value === false ? null : ({kind: 'plain', text: String(value)});
+const photo = (value, options = {}) => value?._ === 'photo' ? ({kind: 'photo', photo: value, ...options}) : null;
+const topic = (value) => value?._ === 'forumTopic' ? ({kind: 'topic', topic: value}) : null;
+const peer = (peerId, labelKey = 'AdminRecentActions.Participant') => peerId ? ({
+  kind: 'peer',
+  peerId,
+  label: text(labelKey),
+  intent: {type: 'open-participant-permissions', peerId}
+}) : null;
+const diff = (added, removed, vertical = false) => ({
+  kind: 'diff',
+  vertical,
+  added: (Array.isArray(added) ? added : [added]).filter(Boolean),
+  removed: (Array.isArray(removed) ? removed : [removed]).filter(Boolean)
+});
+const keyValue = (label, value, intent) => ({kind: 'key-value', label, value, intent});
+const booleanValue = (value, label = text('AdminRecentActions.ChangedTo')) => keyValue(
+  label,
+  text(value ? 'AdminRecentActions.Enabled' : 'AdminRecentActions.Disabled')
+);
+const invite = (value) => value?._ === 'chatInviteExported' ? keyValue(text('InviteLink'), plain(value.link)) : null;
+const duration = (seconds) => ({
+  kind: 'duration',
+  parts: formatDuration(seconds).map((part) => ({key: DURATION_LANG_KEYS[part.type], value: part.duration}))
+});
+const preview = (channelId, message, tone, labelKey) => message && (message._ === 'message' || message._ === 'messageService') ? ({
+  kind: 'message-preview',
+  channelId,
+  message,
+  tone,
+  label: text(labelKey),
+  intent: {type: 'open-log-message', channelId, message}
+}) : null;
+const stack = (...items) => items.flat().filter(Boolean);
+
+function rightsDiff(prev, next, mapKey) {
+  const changed = diffFlags(prev, next);
+  return diff(
+    changed.new.map(mapKey).filter(Boolean).map(text),
+    changed.old.map(mapKey).filter(Boolean).map(text)
+  );
+}
+
+function messageContent(message) {
+  return message?._ === 'message' ? richText(message.message, message.entities) : null;
+}
+
+function messageDiff(channelId, previous, next, options = {}) {
+  const previousPhoto = getPhoto(previous);
+  const nextPhoto = getPhoto(next);
+  const changedPhoto = previousPhoto?.id !== nextPhoto?.id;
+  const changedText = previous?.message !== next?.message || !deepEqual(previous?.entities, next?.entities);
+  return stack(
+    changedPhoto && diff(photo(nextPhoto), photo(previousPhoto), true),
+    changedText && diff(messageContent(next), messageContent(previous)),
+    options.nextLabel && preview(channelId, next, 'added', options.nextLabel),
+    options.previousLabel && preview(channelId, previous, 'removed', options.previousLabel)
+  );
+}
+
+const simpleActions = {
+  channelAdminLogEventActionChangeStickerSet: ['appearance', 'AdminRecentActionMessage.ChangeStickerSet'],
+  channelAdminLogEventActionTogglePreHistoryHidden: ['permissions', 'AdminRecentActionMessage.TogglePreHistoryHidden'],
+  channelAdminLogEventActionStartGroupCall: ['calls', 'AdminRecentActionMessage.StartGroupCall'],
+  channelAdminLogEventActionDiscardGroupCall: ['calls', 'AdminRecentActionMessage.DiscardGroupCall'],
+  channelAdminLogEventActionChangeAvailableReactions: ['reactions', 'AdminRecentActionMessage.ChangeAvailableReactions'],
+  channelAdminLogEventActionChangeUsernames: ['identity', 'AdminRecentActionMessage.ChangeUsernames'],
+  channelAdminLogEventActionChangePeerColor: ['appearance', 'AdminRecentActionMessage.ChangePeerColor'],
+  channelAdminLogEventActionChangeProfilePeerColor: ['appearance', 'AdminRecentActionMessage.ChangeProfilePeerColor'],
+  channelAdminLogEventActionChangeWallpaper: ['appearance', 'AdminRecentActionMessage.ChangeWallpaper'],
+  channelAdminLogEventActionChangeEmojiStatus: ['appearance', 'AdminRecentActionMessage.ChangeEmojiStatus'],
+  channelAdminLogEventActionChangeEmojiStickerSet: ['appearance', 'AdminRecentActionMessage.ChangeEmojiStickerSet'],
+  channelAdminLogEventActionParticipantEditRank: ['permissions', 'AdminRecentActionMessage.ChangeRank']
+};
+
+const resolvers = {
+  channelAdminLogEventActionChangeTitle: ({action, isBroadcast}) => ['info', isBroadcast ? 'AdminRecentActionMessage.ChangeTitleChannel' : 'AdminRecentActionMessage.ChangeTitleGroup', [diff(plain(action.new_value), plain(action.prev_value))]],
+  channelAdminLogEventActionChangeAbout: ({action, isBroadcast}) => ['info', isBroadcast ? 'AdminRecentActionMessage.ChangeAboutChannel' : 'AdminRecentActionMessage.ChangeAboutGroup', [diff(plain(action.new_value), plain(action.prev_value))]],
+  channelAdminLogEventActionChangeUsername: ({action, isBroadcast}) => ['identity', isBroadcast ? 'AdminRecentActionMessage.ChangeUsernameChannel' : 'AdminRecentActionMessage.ChangeUsernameGroup', [diff(plain(action.new_value), plain(action.prev_value))]],
+  channelAdminLogEventActionChangePhoto: ({action, isBroadcast, isForum}) => ['media', isBroadcast ? 'AdminRecentActionMessage.ChangePhotoChannel' : 'AdminRecentActionMessage.ChangePhotoGroup', [diff(photo(action.new_photo, {rounded: true, isForum}), photo(action.prev_photo, {rounded: true, isForum}), true)]],
+  channelAdminLogEventActionToggleInvites: ({action}) => ['invites', 'AdminRecentActionMessage.ToggleInvites', [booleanValue(action.new_value)]],
+  channelAdminLogEventActionToggleSignatures: ({action}) => ['identity', 'AdminRecentActionMessage.ToggleSignatures', [booleanValue(action.new_value)]],
+  channelAdminLogEventActionUpdatePinned: ({action, channelId}) => {
+    const pinned = action.message?._ === 'message' && !!action.message.pFlags?.pinned;
+    const messagePhoto = getPhoto(action.message);
+    return ['pinned', 'AdminRecentActionMessage.UpdatePinnedMessage', stack(
+      messagePhoto && diff(pinned && photo(messagePhoto), !pinned && photo(messagePhoto), true),
+      action.message?.message && diff(pinned && messageContent(action.message), !pinned && messageContent(action.message)),
+      preview(channelId, action.message, pinned ? 'added' : 'removed', pinned ? 'AdminRecentActions.ViewPinned' : 'AdminRecentActions.ViewUnpinned')
+    )];
+  },
+  channelAdminLogEventActionEditMessage: ({action, channelId}) => ['messages', 'AdminRecentActionMessage.EditedMessage', messageDiff(channelId, action.prev_message, action.new_message, {nextLabel: 'AdminRecentActions.ViewUpdatedMessage', previousLabel: 'AdminRecentActions.ViewPreviousMessage'})],
+  channelAdminLogEventActionDeleteMessage: ({action, channelId}) => {
+    const removed = action.message?._ === 'message' ? structuredClone(action.message) : action.message;
+    if(removed?.media?._ === 'messageMediaPoll') {
+      removed.media.poll.pFlags ||= {};
+      removed.media.poll.pFlags.closed = true;
+    }
+    return ['messages', 'AdminRecentActionMessage.DeletedMessage', stack(
+      getPhoto(removed) && diff(null, photo(getPhoto(removed)), true),
+      removed?.message && diff(null, messageContent(removed)),
+      preview(channelId, removed, 'removed', 'AdminRecentActions.ViewDeletedMessage')
+    )];
+  },
+  channelAdminLogEventActionParticipantJoin: ({isBroadcast}) => ['join', isBroadcast ? 'AdminRecentActionMessage.ParticipantJoinedChannel' : 'AdminRecentActionMessage.ParticipantJoinedGroup'],
+  channelAdminLogEventActionParticipantLeave: ({isBroadcast}) => ['leave', isBroadcast ? 'AdminRecentActionMessage.ParticipantLeftChannel' : 'AdminRecentActionMessage.ParticipantLeftGroup'],
+  channelAdminLogEventActionParticipantInvite: ({action}) => ['invites', 'AdminRecentActionMessage.ParticipantInvited', [peer(getParticipantPeerId(action.participant))]],
+  channelAdminLogEventActionParticipantToggleBan: ({action, channel}) => {
+    const previous = action.prev_participant?._ === 'channelParticipantBanned' ? action.prev_participant : undefined;
+    const next = action.new_participant?._ === 'channelParticipantBanned' ? action.new_participant : undefined;
+    const normalize = (rights) => channel?._ === 'channel' && rights ? removeChatBannedRightsFromParticipant(channel, rights) : rights;
+    const changed = diffFlags(normalize(previous?.banned_rights)?.pFlags, normalize(next?.banned_rights)?.pFlags);
+    return ['permissions', isBannedParticipant(action.new_participant) ? 'AdminRecentActionMessage.ParticipantBanned' : 'AdminRecentActionMessage.ParticipantPermissionsToggled', stack(
+      peer(getParticipantPeerId(action.prev_participant || action.new_participant)),
+      !isBannedParticipant(action.new_participant) && diff(
+        changed.old.map((key) => participantRightsMap[key]).filter(Boolean).map(text),
+        changed.new.map((key) => participantRightsMap[key]).filter(Boolean).map(text)
+      )
+    )];
+  },
+  channelAdminLogEventActionParticipantToggleAdmin: ({action, isBroadcast}) => {
+    const previous = 'admin_rights' in action.prev_participant ? action.prev_participant.admin_rights : null;
+    const next = 'admin_rights' in action.new_participant ? action.new_participant.admin_rights : null;
+    return ['permissions', 'AdminRecentActionMessage.AdminToggled', stack(
+      peer(getParticipantPeerId(action.prev_participant || action.new_participant), 'AdminRecentActions.ChangedPermissionsToUser'),
+      rightsDiff(previous?.pFlags, next?.pFlags, (key) => resolveAdminRightFlagI18n(key, {isBroadcast}))
+    )];
+  },
+  channelAdminLogEventActionDefaultBannedRights: ({action}) => ['permissions', 'AdminRecentActionMessage.DefaultBannedRightsChanged', [rightsDiff(action.new_banned_rights?.pFlags, action.prev_banned_rights?.pFlags, (key) => participantRightsMap[key])]],
+  channelAdminLogEventActionStopPoll: ({action, channelId}) => ['messages', 'AdminRecentActionMessage.PollStopped', [preview(channelId, action.message, 'removed', 'AdminRecentActions.ViewStopped')]],
+  channelAdminLogEventActionChangeLinkedChat: ({action}) => ['links', 'AdminRecentActionMessage.ChangeLinkedChat', [keyValue(text('DiscussionController.Channel.Title'), action.new_value ? ({kind: 'peer-title', peerId: action.new_value.toPeerId(true)}) : text('AdminRecentActions.Disabled'))]],
+  channelAdminLogEventActionChangeLocation: ({action, isBroadcast}) => ['location', isBroadcast ? 'AdminRecentActionMessage.ChangeLocationChannel' : 'AdminRecentActionMessage.ChangeLocationGroup', [diff(plain(action.new_value?._ === 'channelLocation' && action.new_value.address), plain(action.prev_value?._ === 'channelLocation' && action.prev_value.address))]],
+  channelAdminLogEventActionToggleSlowMode: ({action}) => ['permissions', 'AdminRecentActionMessage.ToggleSlowMode', [keyValue(text('AdminRecentActions.SlowModeDuration'), action.new_value ? duration(action.new_value) : text('AdminRecentActions.Disabled'))]],
+  channelAdminLogEventActionParticipantMute: ({action}) => ['calls', 'AdminRecentActionMessage.ParticipantMuted', [peer(getPeerId(action.participant?.peer))]],
+  channelAdminLogEventActionParticipantUnmute: ({action}) => ['calls', 'AdminRecentActionMessage.ParticipantUnmuted', [peer(getPeerId(action.participant?.peer))]],
+  channelAdminLogEventActionToggleGroupCallSetting: ({action}) => ['calls', 'AdminRecentActionMessage.ToggleGroupCallSetting', [booleanValue(action.join_muted, text('AdminRecentActions.JoinMuted'))]],
+  channelAdminLogEventActionParticipantJoinByInvite: ({action}) => ['join', 'AdminRecentActionMessage.ParticipantJoinedByInvite', [invite(action.invite)]],
+  channelAdminLogEventActionExportedInviteDelete: ({action}) => ['invites', 'AdminRecentActionMessage.ExportedInviteDeleted', [invite(action.invite)]],
+  channelAdminLogEventActionExportedInviteRevoke: ({action}) => ['invites', 'AdminRecentActionMessage.ExportedInviteRevoked', [invite(action.invite)]],
+  channelAdminLogEventActionExportedInviteEdit: ({action}) => ['invites', 'AdminRecentActionMessage.ExportedInviteEdited', [invite(action.new_invite)]],
+  channelAdminLogEventActionParticipantVolume: ({action}) => ['calls', 'AdminRecentActionMessage.ParticipantVolumeChanged', [peer(getPeerId(action.participant?.peer))]],
+  channelAdminLogEventActionChangeHistoryTTL: ({action}) => ['messages', 'AdminRecentActionMessage.ChangeHistoryTTL', [keyValue(text('AdminRecentActions.AutoDeleteTimer'), action.new_value ? duration(action.new_value) : text('AdminRecentActions.Disabled'))]],
+  channelAdminLogEventActionParticipantJoinByRequest: ({action}) => ['participants', 'AdminRecentActionMessage.ParticipantJoinedByRequest', [peer(action.approved_by.toPeerId(), 'AdminRecentActions.ApprovedBy')]],
+  channelAdminLogEventActionToggleNoForwards: ({action}) => ['permissions', action.new_value ? 'AdminRecentActionMessage.ToggleNoForwardsEnabled' : 'AdminRecentActionMessage.ToggleNoForwardsDisabled'],
+  channelAdminLogEventActionSendMessage: ({action, channelId}) => ['messages', 'AdminRecentActionMessage.MessageSent', [preview(channelId, action.message, 'added', 'AdminRecentActions.ViewSentMessage')]],
+  channelAdminLogEventActionToggleForum: ({action}) => ['forum', 'AdminRecentActionMessage.ToggleForum', [booleanValue(action.new_value)]],
+  channelAdminLogEventActionCreateTopic: ({action}) => ['topics', 'AdminRecentActionMessage.TopicCreated', [diff(topic(action.topic), null)]],
+  channelAdminLogEventActionEditTopic: ({action}) => ['topics', 'AdminRecentActionMessage.TopicEdited', [diff(topic(action.new_topic), topic(action.prev_topic))]],
+  channelAdminLogEventActionDeleteTopic: ({action}) => ['topics', 'AdminRecentActionMessage.TopicDeleted', [diff(null, topic(action.topic))]],
+  channelAdminLogEventActionPinTopic: ({action}) => ['topics', action.new_topic ? 'AdminRecentActionMessage.TopicPinned' : 'AdminRecentActionMessage.TopicUnpinned', [diff(topic(action.new_topic), topic(action.prev_topic))]],
+  channelAdminLogEventActionToggleAntiSpam: ({action}) => ['permissions', 'AdminRecentActionMessage.ToggleAntiSpam', [booleanValue(action.new_value)]],
+  channelAdminLogEventActionToggleSignatureProfiles: ({action}) => ['identity', 'AdminRecentActionMessage.ToggleSignatureProfiles', [booleanValue(action.new_value)]],
+  channelAdminLogEventActionParticipantSubExtend: ({action}) => ['participants', 'AdminRecentActionMessage.ParticipantSubscriptionExtended', [peer(getParticipantPeerId(action.new_participant))]],
+  channelAdminLogEventActionToggleAutotranslation: ({action}) => ['translations', 'AdminRecentActionMessage.ToggleAutoTranslation', [booleanValue(action.new_value)]]
+};
+
+export const supportedAdminLogActionTypes = Object.freeze([
+  ...Object.keys(simpleActions),
+  ...Object.keys(resolvers)
+]);
+
+function collectDescriptors(value, targets, navigationIntents) {
+  if(!value || typeof value !== 'object') return;
+  if(value.kind === 'peer' || value.kind === 'peer-title') targets.push({kind: 'peer', peerId: value.peerId});
+  if(value.kind === 'message-preview') targets.push({kind: 'message', channelId: value.channelId, message: value.message});
+  if(value.kind === 'topic') targets.push({kind: 'topic', topic: value.topic});
+  if(value.intent) navigationIntents.push(value.intent);
+  if(Array.isArray(value)) value.forEach((item) => collectDescriptors(item, targets, navigationIntents));
+  else Object.values(value).forEach((item) => collectDescriptors(item, targets, navigationIntents));
+}
+
+export function resolveAdminLogEntryModel({channelId, event, isBroadcast = false, isForum = false, channel}) {
+  const actionType = event?.action?._;
+  const simple = simpleActions[actionType];
+  const resolved = simple ? [simple[0], simple[1]] : resolvers[actionType]?.({
+    action: event.action,
+    channelId,
+    isBroadcast,
+    isForum,
+    channel
+  });
+  if(!resolved) return null;
+  const actorPeerId = event.user_id?.toPeerId ? event.user_id.toPeerId() : event.user_id;
+  const actorIntent = {type: 'open-participant-permissions', channelId, peerId: actorPeerId};
+  const model = {
+    id: event.id,
+    actionType,
+    group: resolved[0],
+    icon: groupToIconMap[resolved[0]],
+    actor: {peerId: actorPeerId, intent: actorIntent},
+    actionText: text(resolved[1]),
+    expandable: (resolved[2] || []).filter(Boolean),
+    timestamp: event.date,
+    targets: [{kind: 'actor', peerId: actorPeerId}],
+    navigationIntents: [actorIntent]
+  };
+  collectDescriptors(model.expandable, model.targets, model.navigationIntents);
+  return model;
+}

@@ -41,7 +41,10 @@ export function createAdminRecentActionsLegacyBridge(tab) {
         }),
         formatDate: (date) => formatDate(date, {withTime: true, shortMonth: true}),
         resolveEntry(args) {
-            const resolved = resolveLogEntry(args);
+            const resolved = resolveLogEntry({
+                ...args,
+                channel: apiManagerProxy.getChat(args.channelId)
+            });
             if(!resolved)
                 return null;
             return {

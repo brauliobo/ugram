@@ -1,15 +1,8 @@
 import I18n, { i18n, join } from '@lib/langPack';
 import formatDuration, { DurationType } from '@helpers/formatDuration';
+import {DURATION_LANG_KEYS} from '@helpers/durationLangKeys';
+export {DURATION_LANG_KEYS};
 import toHHMMSS from '@helpers/string/toHHMMSS';
-export const DURATION_LANG_KEYS = {
-    [DurationType.Seconds]: 'Seconds',
-    [DurationType.Minutes]: 'Minutes',
-    [DurationType.Hours]: 'Hours',
-    [DurationType.Days]: 'Days',
-    [DurationType.Weeks]: 'Weeks',
-    [DurationType.Months]: 'Months',
-    [DurationType.Years]: 'Years'
-};
 export function wrapFormattedDuration(formatted, plain) {
     if (plain) {
         const strings = formatted.map((d) => I18n.format(DURATION_LANG_KEYS[d.type], true, [d.duration]));
