@@ -1,0 +1,223 @@
+<script setup vapor>
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+
+const props = defineProps({
+  controller: {type: Object, required: true}
+});
+
+const snapshot = ref(props.controller.getSnapshot());
+const mediaHost = ref();
+let unsubscribe;
+
+function close() {
+  props.controller.close();
+}
+
+function onKeydown(event) {
+  props.controller.handleKeydown(event);
+}
+
+function previous() {
+  props.controller.move(-1);
+}
+
+function next() {
+  props.controller.move(1);
+}
+
+onMounted(() => {
+  unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+  document.addEventListener('keydown', onKeydown, true);
+  void props.controller.mount(mediaHost.value);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKeydown, true);
+  unsubscribe?.();
+  props.controller.dispose();
+});
+</script>
+
+<template lang="pug">
+.story-viewer(
+  data-testid="story-viewer"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Stories"
+  @click.self="close"
+)
+  .story-viewer-backdrop(aria-hidden="true" @click="close")
+  .story-viewer-shell
+    header.story-viewer-toolbar
+      span.story-viewer-counter(data-testid="story-viewer-counter") {{ snapshot.index + 1 }} / {{ snapshot.total }}
+      button.story-viewer-close(type="button" aria-label="Close" data-testid="story-viewer-close" @click="close") ×
+    main.story-viewer-stage
+      button.story-viewer-navigation.story-viewer-navigation-previous(
+        type="button"
+        aria-label="Previous story"
+        data-testid="story-viewer-previous"
+        :disabled="!snapshot.hasPrevious || snapshot.loading"
+        @click="previous"
+      ) ‹
+      article.story-viewer-card
+        .story-viewer-media-host(ref="mediaHost" :aria-busy="snapshot.loading")
+          span.story-viewer-loading(v-if="snapshot.loading" role="status") Loading…
+          span.story-viewer-error(v-else-if="snapshot.error" role="alert") Unable to load this story.
+        p.story-viewer-caption(v-if="snapshot.caption") {{ snapshot.caption }}
+      button.story-viewer-navigation.story-viewer-navigation-next(
+        type="button"
+        aria-label="Next story"
+        data-testid="story-viewer-next"
+        :disabled="!snapshot.hasNext || snapshot.loading"
+        @click="next"
+      ) ›
+</template>
+
+<style scoped>
+.story-viewer {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #0b1119;
+  font: 400 1rem/1.4 system-ui, sans-serif;
+}
+
+.story-viewer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(4 9 15 / 92%);
+}
+
+.story-viewer-shell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(100%, 1100px);
+  height: min(100%, 920px);
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+.story-viewer-toolbar {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.story-viewer-counter {
+  color: #b7c5d5;
+  font-size: .95rem;
+}
+
+.story-viewer-close,
+.story-viewer-navigation {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(35 48 63 / 88%);
+  font-size: 2rem;
+  cursor: pointer;
+}
+
+.story-viewer-close:hover,
+.story-viewer-close:focus-visible,
+.story-viewer-navigation:not(:disabled):hover,
+.story-viewer-navigation:not(:disabled):focus-visible {
+  background: #2c4057;
+}
+
+.story-viewer-navigation:disabled {
+  cursor: default;
+  opacity: .3;
+}
+
+.story-viewer-stage {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.story-viewer-card {
+  display: grid;
+  width: min(100%, 760px);
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #172331;
+  box-shadow: 0 1.25rem 4rem rgb(0 0 0 / 32%);
+}
+
+.story-viewer-media-host {
+  position: relative;
+  display: grid;
+  min-width: min(0, 100%);
+  min-height: 0;
+  max-height: calc(100vh - 10rem);
+  place-items: center;
+  overflow: hidden;
+  background: #0b1119;
+}
+
+.story-viewer-media-host :deep(.story-viewer-media) {
+  display: grid;
+  width: 100%;
+  max-height: calc(100vh - 10rem);
+  place-items: center;
+}
+
+.story-viewer-media-host :deep(img),
+.story-viewer-media-host :deep(video) {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100vh - 10rem);
+  object-fit: contain;
+}
+
+.story-viewer-loading,
+.story-viewer-error {
+  padding: 2rem;
+  color: #b7c5d5;
+}
+
+.story-viewer-error {
+  color: #ff9b9b;
+}
+
+.story-viewer-caption {
+  margin: 0;
+  padding: .9rem 1rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .story-viewer-shell {
+    width: 100%;
+    height: 100%;
+    padding-inline: .75rem;
+  }
+
+  .story-viewer-stage {
+    grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+    gap: .5rem;
+  }
+
+  .story-viewer-card {
+    width: 100%;
+  }
+}
+</style>

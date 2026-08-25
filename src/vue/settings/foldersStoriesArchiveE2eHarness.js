@@ -12,6 +12,7 @@ import ChatFoldersTab from '@components/vueTabs/ChatFoldersTab.vue';
 import EditFolderTab from '@components/vueTabs/EditFolderTab.vue';
 import MyStoriesTab from '@components/vueTabs/MyStoriesTab.vue';
 import ArchivedTab from '@components/vueTabs/ArchivedTab.vue';
+import StoryViewer from '@components/stories/StoryViewer.vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import { getMiddleware } from '@helpers/middleware';
 import ListenerSetter from '@helpers/listenerSetter';
@@ -336,6 +337,61 @@ export function mountMyStoriesEmptyE2E() {
 }
 export function mountMyStoriesErrorE2E() {
     return mountMyStoriesScenario('error');
+}
+export function mountStoryViewerE2E() {
+    const host = createHost('story-viewer-e2e-host');
+    const listeners = new Set();
+    const state = {
+        kind: 'story-viewer',
+        closed: 0,
+        index: 1,
+        destroy: () => finish(host, state)
+    };
+    const snapshot = () => ({
+        index: state.index,
+        total: 3,
+        caption: state.index === 1 ? 'Second story' : '',
+        loading: false,
+        error: undefined,
+        hasPrevious: state.index > 0,
+        hasNext: state.index < 2
+    });
+    const controller = {
+        getSnapshot: snapshot,
+        subscribe(listener) {
+            listeners.add(listener);
+            listener(snapshot());
+            return () => listeners.delete(listener);
+        },
+        mount(mediaHost) {
+            const media = document.createElement('div');
+            media.dataset.testid = 'story-viewer-media';
+            media.textContent = 'story media';
+            mediaHost.append(media);
+        },
+        move(delta) {
+            const next = state.index + delta;
+            if(next < 0 || next > 2)
+                return false;
+            state.index = next;
+            listeners.forEach((listener) => listener(snapshot()));
+            return true;
+        },
+        close: () => state.closed++,
+        handleKeydown(event) {
+            if(event.key === 'Escape')
+                state.closed++;
+            else if(event.key === 'ArrowLeft')
+                this.move(-1);
+            else if(event.key === 'ArrowRight')
+                this.move(1);
+        },
+        dispose: () => listeners.clear()
+    };
+    states.set(host, state);
+    host.mount = mountComponent(StoryViewer, host.target, {controller});
+    window.__foldersStoriesArchiveVueE2E = state;
+    return state;
 }
 export function mountArchivedE2E() {
     const host = createHost('archived-e2e-host');

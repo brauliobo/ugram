@@ -33,6 +33,7 @@ import {createAppSettingsContract} from '@lib/appSettingsContract';
 import {toastNew} from '@components/toast';
 import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
 import {AppAdminRecentActionsTab, AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
+import {openStoriesViewer} from '@components/stories/storyViewerMount';
 export {AppGroupStickersTab} from '@components/vueTabs/groupStickersNavigation';
 import {
     AppUserPermissionsTab,
@@ -1760,12 +1761,13 @@ function createMyStoriesTabBridge(tab) {
 function createMyStoriesNavigation(tab) {
     return {
         openArchive: (payload) => tab.slider.createTab(AppMyStoriesTab).open(Object.assign(Object.assign(Object.assign({}, getMyStoriesInitArgs()), payload), { isArchive: true })),
-        openStory: ({ peerId, stories, index, count, target }) => import('@components/stories/viewer').then(({ createStoriesViewer }) => createStoriesViewer({
-            peers: [{ peerId, stories, index, count }],
-            index: 0,
-            splitByDays: true,
-            target: () => target
-        })),
+        openStory: ({peerId, stories, index, target}) => openStoriesViewer({
+            peerId,
+            stories,
+            index,
+            target,
+            middleware: tab.middlewareHelper.get()
+        }),
         getArchiveCaption: (chatId) => __awaiter(this, void 0, void 0, function* () {
             return (yield tab.managers.appChatsManager.isBroadcast(chatId)) ?
                 'ProfileStoriesArchiveChannelHint' :

@@ -87,6 +87,22 @@ test('Vue My Stories shows known empty and retryable error states', async ({ pag
     await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.destroy());
     expect(runtimeErrors).toEqual([]);
 });
+test('native story viewer exposes accessible navigation, keyboard controls, and cleanup', async ({ page, runtimeErrors }) => {
+    await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
+    await mount(page, 'mountStoryViewerE2E');
+    await expect(page.getByTestId('story-viewer')).toBeVisible();
+    await expect(page.getByTestId('story-viewer-media')).toContainText('story media');
+    await expect(page.getByTestId('story-viewer-next')).toBeEnabled();
+    await expect(page.getByTestId('story-viewer-previous')).toBeEnabled();
+    await page.getByTestId('story-viewer-next').click();
+    await expect(page.getByTestId('story-viewer-counter')).toContainText('3 / 3');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('story-viewer-counter')).toContainText('2 / 3');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.closed)).toBe(1);
+    await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.destroy());
+    expect(runtimeErrors).toEqual([]);
+});
 test('migrated archive tab switches filters and exposes accessible archive actions', async ({ page, runtimeErrors }) => {
     await page.goto('/?vueSmoke=1', { waitUntil: 'domcontentloaded' });
     await mount(page, 'mountArchivedE2E');
