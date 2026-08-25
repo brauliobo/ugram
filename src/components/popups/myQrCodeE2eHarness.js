@@ -142,7 +142,6 @@ export function mountMyQrCodeE2E() {
         },
         themePickerComponent: ThemePickerFixture
       });
-      return popup;
     },
     destroy() {
       popup?.forceHide();

@@ -43,7 +43,7 @@ export function mountPopupBatch2E2E() {
       showCreateContactPopup({...common, testId: 'fixture-contact'});
     },
     showCountries(limit = 2) {
-      return showPickCountryPopup({
+      showPickCountryPopup({
         ...common,
         initial: [],
         limit,

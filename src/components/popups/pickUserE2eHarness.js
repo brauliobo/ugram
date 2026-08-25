@@ -111,6 +111,7 @@ export function mountPickUserE2E() {
         footer: customFooter ? {controller: footerController, type: 'forward-message'} : undefined,
         footerButtonProps: multi ? {langKey: 'Send'} : {},
         onBack() {},
+        selectedCount: selected ? 1 : 0,
         selectionVersion,
         showFooter: multi || customFooter,
         tabsContainer: selector?.tabsContainer,
@@ -151,7 +152,6 @@ export function mountPickUserE2E() {
       });
       popup.addEventListener('close', () => closeCount++);
       popup.show(false);
-      return popup;
     },
     snapshot() {
       return {calls: [...calls], closeCount};

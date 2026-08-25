@@ -4,6 +4,7 @@ import {getIconContent} from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
+import {isPickUserNavigationKey, movePickUserSelection} from '@components/popups/pickUserModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 
 const props = defineProps({
@@ -27,6 +28,9 @@ const legacyTabs = ref();
 let observer;
 let unsubscribe;
 let previousMode;
+
+const selectedCount = computed(() => picker ? snapshot.value.selected.length :
+  props.popupProps.selectedCount || 0);
 
 const title = computed(() => {
   languageVersion.value;
@@ -71,7 +75,30 @@ function enhanceLegacyRows() {
   }
 }
 
+function navigationRows() {
+  if(picker) {
+    const selector = snapshot.value.mode === 'topics' ?
+      '.popup-forward-topic' : '.popup-forward-recipient';
+    return [...document.querySelectorAll(selector)];
+  }
+  return visibleLegacyRows();
+}
+
+function moveFocus(event) {
+  const rows = navigationRows();
+  if(!rows.length) return;
+  const current = rows.indexOf(document.activeElement);
+  const next = movePickUserSelection(current, event.key, rows.length);
+  if(next < 0) return;
+  event.preventDefault();
+  rows[next].focus({preventScroll: true});
+}
+
 function handleKeydown(event) {
+  if(isPickUserNavigationKey(event.key)) {
+    moveFocus(event);
+    return;
+  }
   if(event.key === 'Escape') {
     if(props.popupProps.clearSearch?.()) {
       event.preventDefault();
@@ -209,7 +236,7 @@ onBeforeUnmount(() => {
     button.popup-footer-button.btn-primary(
       v-else=""
       type="button"
-      :disabled="popupProps.busy || !snapshot.selected.length"
+      :disabled="popupProps.busy || !selectedCount"
       @click="controller.runDefaultAction($event)"
     ) {{ footerLabel() }}
 </template>

@@ -40,7 +40,6 @@ export function mountGenericPopupsE2E() {
       title: 'Confirmation'
     });
     popup.show(false);
-    return popup;
   }
 
   const state = {
@@ -48,7 +47,7 @@ export function mountGenericPopupsE2E() {
     launcher,
     showConfirmation,
     showMute() {
-      return new PopupMute(42, undefined, undefined, {
+      new PopupMute(42, undefined, undefined, {
         animateApp: false,
         managers,
         navigation: false,
@@ -57,7 +56,7 @@ export function mountGenericPopupsE2E() {
       });
     },
     showSendNow() {
-      return new PopupSendNow(42, [7, 8], () => calls.push('send:confirm'), {
+      new PopupSendNow(42, [7, 8], () => calls.push('send:confirm'), {
         animateApp: false,
         managers,
         navigation: false,
