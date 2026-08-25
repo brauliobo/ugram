@@ -1,4 +1,4 @@
-import { setReservedStars } from '@stores/stars';
+import {setReservedStars} from '@stores/stars';
 function createValueSignal(initialValue) {
     let value = initialValue;
     const read = () => value;
