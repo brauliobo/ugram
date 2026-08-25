@@ -1,217 +1,216 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import '@helpers/peerIdPolyfill';
 import ListenerSetterClass from '@helpers/listenerSetter';
-import { getMiddleware } from '@helpers/middleware';
-import { mountVue } from '@/vue';
+import {getMiddleware} from '@helpers/middleware';
+import apiManagerProxy from '@lib/apiManagerProxy';
+import rootScope from '@lib/rootScope';
+import {reconcilePeer} from '@stores/peers';
+import {mountVue} from '@/vue';
 import SharedFolderTab from '@components/vueTabs/SharedFolderTab.vue';
-import { createSharedFolderTabProps } from '@components/vueTabs/sharedFolderModel';
-function group(id, eligible) {
-    return {
-        _: 'channel',
-        id,
-        access_hash: id,
-        title: eligible ? 'Eligible Group' : 'Read-only Channel',
-        photo: { _: 'chatPhotoEmpty' },
-        date: 1,
-        pFlags: { megagroup: true },
-        usernames: eligible ? [{ _: 'username', username: 'eligible', pFlags: { active: true } }] : [],
-        admin_rights: eligible ? { _: 'chatAdminRights', pFlags: { invite_links: true } } : undefined
-    };
+import {createSharedFolderTabProps} from '@components/vueTabs/sharedFolderModel';
+
+function group(id, title, options = {}) {
+  return {
+    _: 'channel',
+    id,
+    access_hash: id,
+    title,
+    photo: {_: 'chatPhotoEmpty'},
+    date: 1,
+    participants_count: options.participantsCount,
+    pFlags: {megagroup: !options.broadcast, broadcast: options.broadcast},
+    usernames: options.eligible ? [{_: 'username', username: `group${id}`, pFlags: {active: true}}] : [],
+    admin_rights: options.eligible ? {_: 'chatAdminRights', pFlags: {invite_links: true}} : undefined
+  };
 }
-function createFilter() {
-    return {
-        _: 'dialogFilterChatlist',
-        id: 7,
-        title: { _: 'textWithEntities', text: 'E2E shared folder', entities: [] },
-        include_peers: [],
-        exclude_peers: [],
-        pinned_peers: [],
-        pFlags: {},
-        includePeerIds: [-202, -303, -404]
-    };
+
+function user(id, title, bot = false) {
+  return {
+    _: 'user',
+    id,
+    access_hash: id,
+    first_name: title,
+    photo: {_: 'userProfilePhotoEmpty'},
+    pFlags: {bot}
+  };
 }
-function createInvite(peers) {
-    return {
-        _: 'exportedChatlistInvite',
-        title: 'E2E shared folder',
-        url: 'https://t.me/+e2e',
-        peers
-    };
+
+function createFilter(title = 'E2E shared folder', includePeerIds = [-202, -303, -404, -505, 606, 707]) {
+  return {
+    _: 'dialogFilterChatlist',
+    id: 7,
+    title: {_: 'textWithEntities', text: title, entities: []},
+    include_peers: [],
+    exclude_peers: [],
+    pinned_peers: [],
+    pFlags: {},
+    includePeerIds,
+    excludePeerIds: [-808]
+  };
 }
-function channelPeer(id) {
-    return { _: 'peerChannel', channel_id: id };
+
+function createInvite(peerIds = [-202]) {
+  return {
+    _: 'exportedChatlistInvite',
+    title: 'E2E shared folder',
+    url: 'https://t.me/+e2e',
+    peers: peerIds.map((peerId) => ({_: 'peerChannel', channel_id: Math.abs(peerId)}))
+  };
 }
-export function mountSharedFolderE2E() {
-    const eligible = group(202, true);
-    const added = group(404, true);
-    const unshareable = group(303, false);
-    const peers = new Map([
-        [-202, eligible],
-        [-404, added],
-        [-303, unshareable]
-    ]);
-    const filter = createFilter();
-    const invite = createInvite([channelPeer(202)]);
-    const host = document.createElement('div');
-    const target = document.createElement('div');
-    const header = document.createElement('div');
-    const content = document.createElement('div');
-    const title = document.createElement('div');
-    const listenerSetter = new ListenerSetterClass();
-    const middlewareHelper = getMiddleware();
-    host.className = 'shared-folder-e2e-host';
-    host.append(target, header, content, title);
-    document.body.append(host);
-    let currentSelector;
-    let mount;
-    const state = {
-        deleted: 0,
-        closed: 0,
-        destroy() {
-            mount === null || mount === void 0 ? void 0 : mount.unmount();
-            mount = undefined;
-            listenerSetter.removeAll();
-            middlewareHelper.destroy();
-            host.remove();
-            delete window.__sharedFolderVueE2E;
+
+function installPeer(peerId, peer, previousPeers) {
+  previousPeers.set(peerId, apiManagerProxy.mirrors.peers[peerId]);
+  apiManagerProxy.mirrors.peers[peerId] = peer;
+  reconcilePeer(peerId, peer);
+}
+
+export function mountSharedFolderE2E(options = {}) {
+  const peers = new Map([
+    [-202, group(202, 'Eligible Group', {eligible: true, participantsCount: 12})],
+    [-303, group(303, 'Read-only Group')],
+    [-404, group(404, 'Added Group', {eligible: true, participantsCount: 34})],
+    [-505, group(505, 'Read-only Channel', {broadcast: true})],
+    [606, user(606, 'Private Person')],
+    [707, user(707, 'Helper Bot', true)],
+    [-808, group(808, 'Excluded Group', {eligible: true})],
+    [-909, group(909, 'Updated Group', {eligible: true, participantsCount: 56})]
+  ]);
+  const previousPeers = new Map();
+  peers.forEach((peer, peerId) => installPeer(peerId, peer, previousPeers));
+
+  const filter = createFilter();
+  const invite = options.noInvite ? undefined : createInvite();
+  const host = document.createElement('div');
+  const target = document.createElement('div');
+  const header = document.createElement('div');
+  const content = document.createElement('div');
+  const title = document.createElement('div');
+  const listenerSetter = new ListenerSetterClass();
+  const middlewareHelper = getMiddleware();
+  host.className = 'shared-folder-e2e-host';
+  host.append(header, target, content, title);
+  document.body.append(host);
+
+  let mount;
+  const state = {
+    closed: 0,
+    copied: [],
+    deleted: 0,
+    deleteEvents: 0,
+    destroyed: false,
+    edited: 0,
+    failNextDelete: false,
+    failNextLoad: !!options.failInitialLoad,
+    failNextSave: false,
+    guard: undefined,
+    loadCalls: 0,
+    notifications: [],
+    reportedErrors: [],
+    saveCalls: 0,
+    saved: undefined,
+    confirmCalls: 0,
+    confirmResult: true,
+    updateFilter() {
+      rootScope.dispatchEventSingle('filter_update', createFilter('Updated folder', [-202, -909]));
+    },
+    async confirmClose() {
+      return state.guard?.();
+    },
+    destroy() {
+      mount?.unmount();
+      mount = undefined;
+      listenerSetter.removeAll();
+      middlewareHelper.destroy();
+      previousPeers.forEach((peer, peerId) => {
+        if(peer === undefined) delete apiManagerProxy.mirrors.peers[peerId];
+        else apiManagerProxy.mirrors.peers[peerId] = peer;
+        reconcilePeer(peerId, peer);
+      });
+      host.remove();
+      state.destroyed = true;
+      delete window.__sharedFolderVueE2E;
+    }
+  };
+
+  const managers = {
+    appPeersManager: {
+      async getPeer(peerId) {
+        state.loadCalls++;
+        if(state.failNextLoad) {
+          state.failNextLoad = false;
+          throw new Error('deterministic load failure');
         }
-    };
-    const selectorFactory = (options) => {
-        const container = document.createElement('div');
-        const list = document.createElement('div');
-        const selected = new Set();
-        container.className = 'selector shared-folder-selector';
-        list.className = 'chatlist';
-        container.append(list);
-        options.appendTo.append(container);
-        const selector = {
-            list,
-            scrollable: {
-                attachBorderListeners: () => { },
-                prepend: (...nodes) => list.prepend(...nodes)
-            },
-            selected,
-            checkbox(checked = false) {
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.checked = checked;
-                return checkbox;
-            },
-            addInitial(values) {
-                values.forEach((value) => selected.add(value));
-            },
-            add({ key }) {
-                selected.add(key);
-                state.selected = [...selected];
-                options.onChange();
-                return true;
-            },
-            remove(key) {
-                selected.delete(key);
-                state.selected = [...selected];
-                options.onChange();
-                return true;
-            },
-            renderResultsFunc(peerIds) {
-                return options.renderResultsFunc(peerIds);
-            },
-            destroy() {
-                container.remove();
-            }
-        };
-        currentSelector = selector;
-        return selector;
-    };
-    const bridge = {
-        createSelector: selectorFactory,
-        renderDialog(_a) {
-            return __awaiter(this, arguments, void 0, function* ({ peerId, container, selected, checkbox }) {
-                const peer = peers.get(peerId);
-                const row = document.createElement('div');
-                row.className = 'row chatlist-chat';
-                row.dataset.peerId = String(peerId);
-                row.dataset.testid = `shared-peer-${String(peerId)}`;
-                row.textContent = 'title' in peer ? peer.title : 'Private chat';
-                checkbox.dataset.testid = `shared-peer-checkbox-${String(peerId)}`;
-                checkbox.checked = selected;
-                checkbox.addEventListener('change', () => {
-                    if (checkbox.checked)
-                        currentSelector.add({ key: peerId });
-                    else
-                        currentSelector.remove(peerId);
-                });
-                row.prepend(checkbox);
-                container.append(row);
-                return { container: row, subtitle: row };
-            });
-        },
-        createInviteLink({ onDelete }) {
-            const section = document.createElement('div');
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.testid = 'shared-folder-delete-link';
-            button.textContent = 'Delete link';
-            button.addEventListener('click', () => void onDelete());
-            section.append(button);
-            return section;
-        },
-        renderFolderTitle: (title) => document.createTextNode(title.text),
-        renderChatMembers: () => document.createTextNode('Members'),
-        rejectSelection: (element) => element.classList.add('rejected')
-    };
-    const managers = {
-        appPeersManager: {
-            getPeer: (peerId) => __awaiter(this, void 0, void 0, function* () { return peers.get(peerId); })
-        },
-        filtersStorage: {
-            editExportedInvite: (_id, _url, peerIds) => __awaiter(this, void 0, void 0, function* () {
-                state.saved = peerIds;
-                return Object.assign(Object.assign({}, invite), { peers: peerIds.map((peerId) => channelPeer(Math.abs(peerId))) });
-            }),
-            deleteExportedInvite: () => __awaiter(this, void 0, void 0, function* () {
-                state.deleted++;
-                return true;
-            })
+        return peers.get(peerId);
+      }
+    },
+    appProfileManager: {
+      async getCachedFullChat(chatId) {
+        return {_: 'channelFull', id: chatId, participants_count: peers.get(-chatId)?.participants_count, pFlags: {}};
+      }
+    },
+    filtersStorage: {
+      async editExportedInvite(_id, _url, peerIds) {
+        state.saveCalls++;
+        if(state.failNextSave) {
+          state.failNextSave = false;
+          throw new Error('deterministic save failure');
         }
-    };
-    const tab = {
-        header,
-        close: () => {
-            state.closed++;
-            return true;
-        },
-        setConfirmationGuard: (guard) => {
-            state.guard = guard;
-        },
-        container: host,
-        content,
-        title,
-        listenerSetter,
-        middleware: middlewareHelper.get(),
-        managers: managers,
-        scrollable: { container: host }
-    };
-    mount = mountVue({
-        component: SharedFolderTab,
-        target,
-        props: createSharedFolderTabProps({
-            tab,
-            payload: { filter, chatlistInvite: invite },
-            managers,
-            bridge,
-            loadAnimation: () => __awaiter(this, void 0, void 0, function* () { return undefined; }),
-            onDelete: () => { },
-            onEdit: () => { }
-        })
-    });
-    window.__sharedFolderVueE2E = state;
-    return state;
+        state.saved = peerIds.slice();
+        return createInvite(peerIds);
+      },
+      async deleteExportedInvite() {
+        if(state.failNextDelete) {
+          state.failNextDelete = false;
+          throw new Error('deterministic delete failure');
+        }
+        state.deleted++;
+        return true;
+      }
+    }
+  };
+  const actions = {
+    copyLink(url) {
+      state.copied.push(url);
+    },
+    notify(langPackKey) {
+      state.notifications.push(langPackKey);
+    },
+    reportError(context, error) {
+      state.reportedErrors.push({context, message: error.message});
+    },
+    async confirmUnsaved() {
+      state.confirmCalls++;
+      return state.confirmResult;
+    }
+  };
+  const tab = {
+    header,
+    close: () => {
+      state.closed++;
+      return true;
+    },
+    setConfirmationGuard: (guard) => {
+      state.guard = guard;
+    },
+    container: host,
+    content,
+    title,
+    listenerSetter,
+    middleware: middlewareHelper.get()
+  };
+
+  mount = mountVue({
+    component: SharedFolderTab,
+    target,
+    props: createSharedFolderTabProps({
+      tab,
+      payload: {filter, chatlistInvite: invite},
+      managers,
+      actions,
+      loadAnimation: async() => undefined,
+      onDelete: () => state.deleteEvents++,
+      onEdit: () => state.edited++
+    })
+  });
+  window.__sharedFolderVueE2E = state;
+  return state;
 }

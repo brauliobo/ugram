@@ -1277,35 +1277,29 @@ export const AppSharedFolderTab = scaffoldVueTabEventable({
     title: 'SharedFolder.Edit.Title',
     getComponentModule: () => import('../vueTabs/SharedFolderTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { createSharedFolderLegacyBridge } = yield import('@components/vueTabs/sharedFolderBridge');
-            const tab = {
-                header: this.header,
-                close: () => this.close(),
-                setConfirmationGuard: (guard) => {
-                    this.isConfirmationNeededOnClose = guard;
-                },
-                container: this.container,
-                content: this.content,
-                title: this.title,
-                listenerSetter: this.listenerSetter,
-                middleware: this.middlewareHelper.get(),
-                managers: this.managers,
-                scrollable: this.scrollable
-            };
-            const managers = {
+        const tab = {
+            header: this.header,
+            close: () => this.close(),
+            setConfirmationGuard: (guard) => {
+                this.isConfirmationNeededOnClose = guard;
+            },
+            container: this.container,
+            content: this.content,
+            title: this.title,
+            listenerSetter: this.listenerSetter,
+            middleware: this.middlewareHelper.get()
+        };
+        return {
+            tab,
+            payload,
+            managers: {
                 appPeersManager: this.managers.appPeersManager,
+                appProfileManager: this.managers.appProfileManager,
                 filtersStorage: this.managers.filtersStorage
-            };
-            return {
-                tab,
-                payload,
-                managers,
-                bridge: createSharedFolderLegacyBridge({ tab, managers }),
-                onDelete: () => this.eventListener.dispatchEvent('delete'),
-                onEdit: (chatlistInvite) => this.eventListener.dispatchEvent('edit', chatlistInvite)
-            };
-        });
+            },
+            onDelete: () => this.eventListener.dispatchEvent('delete'),
+            onEdit: (chatlistInvite) => this.eventListener.dispatchEvent('edit', chatlistInvite)
+        };
     }
 });
 export const AppGroupPermissionsTab = AppGroupPermissionsVueTab;

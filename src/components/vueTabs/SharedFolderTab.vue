@@ -1,275 +1,366 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import {createSharedFolderController} from '@components/vueTabs/sharedFolderModel';
+import {getIconContent} from '@components/icon';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import FolderTitle from '@/vue/folders/FolderTitle.vue';
+import SharedFolderPeerRow from '@components/vueTabs/SharedFolderPeerRow.vue';
+import {createSharedFolderActions} from '@components/vueTabs/sharedFolderActions';
+import {createSharedFolderController, SharedFolderRejection} from '@components/vueTabs/sharedFolderModel';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    managers: {type: Object, required: true},
-    bridge: {type: Object, required: true},
-    loadAnimation: {type: Function, required: false},
-    onDelete: {type: Function, required: true},
-    onEdit: {type: Function, required: true}
+  tab: {type: Object, required: true},
+  payload: {type: Object, required: true},
+  managers: {type: Object, required: true},
+  actions: {type: Object, required: false},
+  loadAnimation: {type: Function, required: false},
+  onDelete: {type: Function, required: true},
+  onEdit: {type: Function, required: true}
 });
+
 const lifecycle = createAdapterLifecycle();
-const i18nAdapter = createI18nAdapter();
+const i18n = createI18nAdapter();
+const actions = {...createSharedFolderActions(), ...props.actions};
 const languageVersion = ref(0);
-const snapshot = shallowRef();
-const selectorHost = ref();
-const caption = ref();
 const stickerContainer = ref();
-const descriptionTitle = ref();
+const snapshot = shallowRef({
+  filter: props.payload.filter,
+  chatlistInvite: props.payload.chatlistInvite,
+  rows: [],
+  selectedPeerIds: [],
+  titleText: props.payload.filter.title.text,
+  selectedCount: 0,
+  isDirty: false,
+  isLoading: true,
+  isSaving: false,
+  isDeleting: false,
+  loadError: undefined,
+  actionError: undefined
+});
 const isReady = ref(false);
-let selector;
+const peerRows = new Map();
+let animationCleanup;
+
 const controller = createSharedFolderController({
-    payload: props.payload,
-    managers: props.managers,
-    onDelete: props.onDelete,
-    onEdit: props.onEdit
+  payload: props.payload,
+  managers: props.managers,
+  onDelete: props.onDelete,
+  onEdit: props.onEdit
 });
 lifecycle.onDispose(controller.subscribe((nextSnapshot) => {
-    snapshot.value = nextSnapshot;
+  snapshot.value = nextSnapshot;
 }));
-let animationCleanup;
-const renderedPeers = new Map();
-function defaultAnimationLoader(container) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const animationData = yield lottieLoader.loadAnimationFromURLManually('Folders_Shared');
-        if(lifecycle.disposed)
-            return;
-        const player = yield animationData({
-            container,
-            loop: false,
-            autoplay: true,
-            width: 86,
-            height: 86
-        });
-        yield lottieLoader.waitForFirstFrame(player);
-        return () => player.remove();
-    });
-}
+
 function t(key, args) {
-    languageVersion.value;
-    return i18nAdapter.t(key, args);
+  languageVersion.value;
+  return i18n.t(key, args);
 }
-const isDirty = computed(() => { var _a; return !!((_a = snapshot.value) === null || _a === void 0 ? void 0 : _a.isDirty); });
-const isBusy = computed(() => { var _a, _b; return !!((_a = snapshot.value) === null || _a === void 0 ? void 0 : _a.isSaving) || !!((_b = snapshot.value) === null || _b === void 0 ? void 0 : _b.isDeleting); });
+
+const isBusy = computed(() => snapshot.value.isSaving || snapshot.value.isDeleting);
 const description = computed(() => {
-    const current = snapshot.value;
-    if(!current)
-        return '';
-    if(!current.chatlistInvite)
-        return t('SharedFolder.NoChats');
-    return t('SharedFolder.Edit.Description', [current.titleText, t('Chats', [current.selectedCount])]);
+  if(!snapshot.value.chatlistInvite) return t('SharedFolder.NoChats');
+  return t('SharedFolder.Edit.Description', [snapshot.value.titleText, t('Chats', [snapshot.value.selectedCount])]);
 });
 const chatsTitle = computed(() => {
-    languageVersion.value;
-    const current = snapshot.value;
-    if(!current || !current.chatlistInvite)
-        return i18nAdapter.t('SharedFolder.NoChats.Title');
-    return i18nAdapter.t('ChatsSelected', [current.selectedCount]);
+  if(!snapshot.value.chatlistInvite) return t('SharedFolder.NoChats.Title');
+  return t('ChatsSelected', [snapshot.value.selectedCount]);
 });
-function peerKey(peerId) {
-    return String(peerId);
+const visibleError = computed(() => snapshot.value.loadError || snapshot.value.actionError);
+
+async function defaultAnimationLoader(container) {
+  const animationData = await lottieLoader.loadAnimationFromURLManually('Folders_Shared');
+  if(lifecycle.disposed) return undefined;
+  const player = await animationData({
+    container,
+    loop: false,
+    autoplay: true,
+    width: 86,
+    height: 86
+  });
+  await lottieLoader.waitForFirstFrame(player);
+  return () => player.remove();
 }
-function updateSelection() {
-    controller.setSelection([...selector.selected]);
+
+function setPeerRow(peerId, value) {
+  if(value) peerRows.set(String(peerId), value);
+  else peerRows.delete(String(peerId));
 }
-function renderPeer(peerId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const peer = yield controller.getPeer(peerId);
-        if(lifecycle.disposed)
-            return;
-        const key = peerKey(peerId);
-        const rendered = yield props.bridge.renderDialog({
-            peerId,
-            container: selector.list,
-            middleware: props.tab.middleware,
-            selected: selector.selected.has(peerId),
-            checkbox: selector.checkbox(selector.selected.has(peerId))
-        });
-        renderedPeers.set(key, {container: rendered.container, peer});
-        const canSelect = controller.canSelectPeer(peer);
-        if(!canSelect)
-            rendered.container.classList.add('cant-select');
-        let subtitle;
-        if(peer._ === 'user') {
-            subtitle = document.createTextNode(t(peer.pFlags.bot ? 'SharedFolder.Cant.ShareBots' : 'SharedFolder.Cant.ShareUsers'));
-        }
-        else if(!canSelect) {
-            subtitle = document.createTextNode(t('SharedFolder.Cant.Share'));
-        }
-        else {
-            subtitle = yield props.bridge.renderChatMembers(peer, props.tab.managers);
-        }
-        if(!lifecycle.disposed)
-            rendered.subtitle.append(subtitle);
-    });
+
+function rejectionKey(rejection) {
+  if(rejection === SharedFolderRejection.private || rejection === SharedFolderRejection.bot) return 'SharedFolder.Toast.NoPrivate';
+  if(rejection === SharedFolderRejection.channel) return 'SharedFolder.Toast.NoAdminChannel';
+  if(rejection === SharedFolderRejection.group) return 'SharedFolder.Toast.NoAdminGroup';
 }
-function renderPeers(peerIds) {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield Promise.all(peerIds.map(renderPeer));
-    });
+
+function togglePeer(row) {
+  if(isBusy.value) return;
+  const result = controller.togglePeer(row.peerId);
+  if(result.changed) return;
+  peerRows.get(String(row.peerId))?.reject();
+  const langPackKey = rejectionKey(result.rejection);
+  if(langPackKey) actions.notify(langPackKey);
 }
-function installSelectionRules() {
-    const add = selector.add.bind(selector);
-    selector.add = (options) => {
-        var _a, _b;
-        const peer = (_a = renderedPeers.get(peerKey(options.key))) === null || _a === void 0 ? void 0 : _a.peer;
-        const element = (_b = renderedPeers.get(peerKey(options.key))) === null || _b === void 0 ? void 0 : _b.container;
-        if(peer && element && !controller.canSelectPeer(peer)) {
-            props.bridge.rejectSelection(element, peer);
-            return false;
-        }
-        return add(options);
-    };
-    const remove = selector.remove.bind(selector);
-    selector.remove = (key) => {
-        var _a;
-        if(selector.selected.size <= 1) {
-            const element = (_a = renderedPeers.get(peerKey(key))) === null || _a === void 0 ? void 0 : _a.container;
-            if(element)
-                props.bridge.rejectSelection(element, renderedPeers.get(peerKey(key)).peer);
-            return false;
-        }
-        return remove(key);
-    };
+
+function copyLink() {
+  actions.copyLink(snapshot.value.chatlistInvite.url);
 }
-function confirmUnsaved() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!controller.isConfirmationNeeded())
-            return;
-        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-        try {
-            yield confirmationPopup({
-                descriptionLangKey: 'BotWebViewChangesMayNotBeSaved',
-                button: {
-                    isDanger: true,
-                    langKey: 'BotWebViewCloseAnyway'
-                }
-            });
-            return true;
-        }
-        catch(_a) {
-            return false;
-        }
-    });
+
+async function deleteLink() {
+  if(isBusy.value) return;
+  try {
+    if(await controller.deleteInvite()) props.tab.close();
+  } catch(error) {
+    actions.notify('Error.AnError');
+    actions.reportError('shared folder delete error', error);
+  }
 }
-function save() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!isDirty.value || isBusy.value)
-            return;
-        try {
-            yield controller.save();
-            props.tab.close();
-        }
-        catch(error) {
-            console.error('shared folder edit error', error);
-        }
-    });
+
+async function save() {
+  if(!snapshot.value.isDirty || isBusy.value) return;
+  try {
+    if(await controller.save()) props.tab.close();
+  } catch(error) {
+    actions.notify('Error.AnError');
+    actions.reportError('shared folder edit error', error);
+  }
 }
-function initialize() {
-    return __awaiter(this, void 0, void 0, function* () {
-        snapshot.value = controller.getSnapshot();
-        selector = props.bridge.createSelector({
-            appendTo: selectorHost.value,
-            middleware: props.tab.middleware,
-            managers: props.tab.managers,
-            onChange: updateSelection,
-            renderResultsFunc: renderPeers,
-            sectionName: document.createElement('span'),
-            sectionCaption: 'SharedFolder.Edit.Subtitle'
-        });
-        selector.scrollable.attachBorderListeners(props.tab.container);
-        selector.addInitial(snapshot.value.selectedPeerIds);
-        installSelectionRules();
-        const peerIds = snapshot.value.peerIdsToRender;
-        const peers = yield Promise.all(peerIds.map((peerId) => controller.getPeer(peerId)));
-        const rankedPeerIds = peerIds
-            .map((peerId, index) => ({peerId, peer: peers[index]}))
-            .sort((left, right) => Number(controller.canSelectPeer(right.peer)) - Number(controller.canSelectPeer(left.peer)))
-            .map(({peerId}) => peerId);
-        yield selector.renderResultsFunc(rankedPeerIds);
-        if(lifecycle.disposed)
-            return;
-        if(caption.value && stickerContainer.value) {
-            if(snapshot.value.chatlistInvite) {
-                const inviteSection = props.bridge.createInviteLink({
-                    url: snapshot.value.chatlistInvite.url,
-                    listenerSetter: props.tab.listenerSetter,
-                    onDelete: () => __awaiter(this, void 0, void 0, function* () {
-                        yield controller.deleteInvite();
-                        props.tab.close();
-                    })
-                });
-                selector.scrollable.prepend(stickerContainer.value, caption.value, inviteSection);
-            }
-            else {
-                selector.scrollable.prepend(stickerContainer.value, caption.value);
-            }
-        }
-        if(descriptionTitle.value) {
-            const titleNode = yield props.bridge.renderFolderTitle(snapshot.value.filter.title, props.tab.middleware);
-            if(!lifecycle.disposed)
-                descriptionTitle.value.replaceChildren(titleNode);
-        }
-        if(stickerContainer.value) {
-            animationCleanup = yield (props.loadAnimation || defaultAnimationLoader)(stickerContainer.value);
-        }
-        isReady.value = true;
-    });
+
+function retryLoad() {
+  void controller.load();
 }
-i18nAdapter.subscribe(() => {
-    languageVersion.value++;
+
+async function confirmUnsaved() {
+  if(!controller.isConfirmationNeeded()) return undefined;
+  return actions.confirmUnsaved();
+}
+
+async function initialize() {
+  const animationPromise = stickerContainer.value ?
+    (props.loadAnimation || defaultAnimationLoader)(stickerContainer.value) :
+    undefined;
+  await controller.load();
+  if(lifecycle.disposed) return;
+  isReady.value = true;
+  try {
+    animationCleanup = await animationPromise;
+  } catch(error) {
+    if(!lifecycle.disposed) console.error('shared folder animation error', error);
+  }
+}
+
+i18n.subscribe(() => {
+  languageVersion.value++;
 }, lifecycle);
+
 onMounted(() => {
-    props.tab.container.classList.add('edit-folder-container', 'shared-folder-container');
-    props.tab.setConfirmationGuard(confirmUnsaved);
-    props.tab.listenerSetter.add(rootScope)('filter_update', (filter) => {
-        if(filter._ === 'dialogFilterChatlist')
-            controller.updateFilter(filter);
-    });
-    void initialize().catch((error) => console.error('shared folder initialization error', error));
+  props.tab.container.classList.add('edit-folder-container', 'shared-folder-container');
+  props.tab.setConfirmationGuard(confirmUnsaved);
+  props.tab.listenerSetter.add(rootScope)('filter_update', (filter) => {
+    if(filter._ === 'dialogFilterChatlist') void controller.updateFilter(filter);
+  });
+  void initialize();
 });
+
 onBeforeUnmount(() => {
-    props.tab.setConfirmationGuard(undefined);
-    selector === null || selector === void 0 ? void 0 : selector.destroy();
-    animationCleanup === null || animationCleanup === void 0 ? void 0 : animationCleanup();
-    controller.dispose();
-    lifecycle.dispose();
-    props.tab.container.classList.remove('edit-folder-container', 'shared-folder-container');
+  props.tab.setConfirmationGuard(undefined);
+  animationCleanup?.();
+  controller.dispose();
+  lifecycle.dispose();
+  props.tab.container.classList.remove('edit-folder-container', 'shared-folder-container');
 });
 </script>
 
 <template lang="pug">
-div.shared-folder-tab(data-testid="shared-folder-tab" :data-ready="isReady" :data-dirty="isDirty")
+.shared-folder-tab(
+  data-testid="shared-folder-tab"
+  :data-ready="isReady"
+  :data-dirty="snapshot.isDirty"
+  :aria-busy="snapshot.isLoading || isBusy"
+)
   Teleport(:to="props.tab.header")
     button.btn-icon.btn-confirm.blue(
-      v-if="props.payload.chatlistInvite"
+      v-if="snapshot.chatlistInvite"
       type="button"
       data-testid="shared-folder-confirm"
-      :class="{'hide': !isDirty}"
+      :class="{hide: !snapshot.isDirty}"
       :disabled="isBusy"
-      aria-label="Save shared folder"
+      :aria-label="t('Save')"
       @click="save"
     )
       span.tgico.tgico-check {{ getIconContent('check') }}
-  div.shared-folder-sticker(ref="stickerContainer" data-testid="shared-folder-sticker")
-  div.caption(ref="caption" data-testid="shared-folder-description")
-    span(v-if="props.payload.chatlistInvite") {{ description }}
-    span(v-else) {{ description }}
-    span.shared-folder-title(ref="descriptionTitle" aria-hidden="true")
-  div.shared-folder-selector-host(ref="selectorHost" data-testid="shared-folder-selector")
-  div.shared-folder-section-title(data-testid="shared-folder-chats-title") {{ chatsTitle }}
+
+  .sticker-container(ref="stickerContainer" data-testid="shared-folder-sticker" aria-hidden="true")
+
+  .shared-folder-heading
+    h2.shared-folder-title(data-testid="shared-folder-title")
+      FolderTitle(:title="snapshot.filter.title" :middleware="props.tab.middleware")
+    p.caption(data-testid="shared-folder-description") {{ description }}
+
+  section.sidebar-left-section-container.shared-folder-link-section(
+    v-if="snapshot.chatlistInvite"
+    data-testid="shared-folder-invite-link"
+    :aria-label="t('InviteLink')"
+  )
+    .sidebar-left-section
+      .sidebar-left-section-content
+        .shared-folder-link-card
+          button.shared-folder-copy-link(
+            type="button"
+            data-testid="shared-folder-copy-link"
+            :aria-label="t('CopyLink')"
+            @click="copyLink"
+          ) {{ snapshot.chatlistInvite.url.replace(/^https?:\/\//, '') }}
+          button.btn-icon(
+            type="button"
+            data-testid="shared-folder-copy-link-icon"
+            :aria-label="t('CopyLink')"
+            @click="copyLink"
+          )
+            span.tgico.tgico-copy(aria-hidden="true") {{ getIconContent('copy') }}
+          button.btn-icon.danger(
+            type="button"
+            data-testid="shared-folder-delete-link"
+            :disabled="isBusy"
+            :aria-label="t('DeleteLink')"
+            @click="deleteLink"
+          )
+            span.tgico.tgico-delete(aria-hidden="true") {{ getIconContent('delete') }}
+
+  section.shared-folder-selector(data-testid="shared-folder-selector" :aria-labelledby="'shared-folder-chats-title'")
+    h3.sidebar-left-section-name#shared-folder-chats-title(data-testid="shared-folder-chats-title") {{ chatsTitle }}
+    p.sidebar-left-section-caption {{ t('SharedFolder.Edit.Subtitle') }}
+
+    .shared-folder-status(v-if="snapshot.isLoading" role="status" data-testid="shared-folder-loading") {{ t('Loading') }}
+    .shared-folder-status.error(v-else-if="snapshot.loadError" role="alert" data-testid="shared-folder-load-error")
+      span {{ t('Error.AnError') }}
+      button.btn-primary.btn-transparent.primary(type="button" data-testid="shared-folder-retry" @click="retryLoad") {{ t('Retry') }}
+    .shared-folder-peer-list(v-else role="group")
+      SharedFolderPeerRow(
+        v-for="row in snapshot.rows"
+        :key="String(row.peerId)"
+        :ref="(value) => setPeerRow(row.peerId, value)"
+        :row="row"
+        :middleware="props.tab.middleware"
+        @toggle="togglePeer"
+      )
+
+  p.shared-folder-action-error(
+    v-if="snapshot.actionError"
+    role="alert"
+    data-testid="shared-folder-action-error"
+  ) {{ t('Error.AnError') }}
 </template>
+
+<style scoped>
+.shared-folder-tab {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 42rem;
+  padding: .5rem 1rem 2rem;
+  width: 100%;
+}
+
+.shared-folder-heading {
+  margin: 0 auto 1.125rem;
+  max-width: 24rem;
+  text-align: center;
+}
+
+.shared-folder-title {
+  color: var(--primary-text-color);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-leading);
+  margin: 0 0 .375rem;
+}
+
+.shared-folder-heading .caption {
+  margin: 0;
+  max-width: none;
+}
+
+.shared-folder-link-section {
+  margin-bottom: 1.25rem;
+}
+
+.shared-folder-link-card {
+  align-items: center;
+  background: var(--background-color);
+  border-radius: var(--border-radius);
+  display: flex;
+  min-height: 3rem;
+  padding-inline: 1rem .25rem;
+  width: 100%;
+}
+
+.shared-folder-copy-link {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-folder-link-card .btn-icon {
+  flex: 0 0 auto;
+}
+
+.shared-folder-selector {
+  min-width: 0;
+}
+
+.shared-folder-selector .sidebar-left-section-name,
+.shared-folder-selector .sidebar-left-section-caption {
+  padding-inline: .75rem;
+}
+
+.shared-folder-peer-list {
+  overflow: hidden;
+}
+
+.shared-folder-status,
+.shared-folder-action-error {
+  color: var(--secondary-text-color);
+  padding: 1.5rem .75rem;
+  text-align: center;
+}
+
+.shared-folder-status.error,
+.shared-folder-action-error {
+  color: var(--danger-color);
+}
+
+.shared-folder-status.error .btn-primary {
+  display: block;
+  margin: .5rem auto 0;
+}
+
+@media (max-width: 600px) {
+  .shared-folder-tab {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .shared-folder-heading,
+  .shared-folder-link-section,
+  .shared-folder-selector > :not(.shared-folder-peer-list) {
+    margin-inline: 1rem;
+  }
+
+  .shared-folder-link-section {
+    width: auto;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1024px) {
+  .shared-folder-tab {
+    max-width: 36rem;
+    padding-inline: 1.5rem;
+  }
+}
+</style>

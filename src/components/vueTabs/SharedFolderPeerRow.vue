@@ -1,0 +1,109 @@
+<script setup>
+import {computed, onBeforeUnmount, ref} from 'vue';
+import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
+import shake from '@helpers/dom/shake';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
+import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
+
+const props = defineProps({
+  middleware: {type: [Function, Object], required: true},
+  row: {type: Object, required: true}
+});
+const emit = defineEmits(['toggle']);
+const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const languageVersion = ref(0);
+const root = ref();
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
+}
+
+const subtitle = computed(() => {
+  const {canSelect, participantsCount, peer} = props.row;
+  if(peer?._ === 'user') return t(peer.pFlags?.bot ? 'SharedFolder.Cant.ShareBots' : 'SharedFolder.Cant.ShareUsers');
+  if(!canSelect) return t('SharedFolder.Cant.Share');
+  return t(peer.pFlags?.broadcast ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(participantsCount)]);
+});
+
+function reject() {
+  if(!root.value) return;
+  root.value.classList.add('is-rejected');
+  shake(root.value);
+  window.setTimeout(() => root.value?.classList.remove('is-rejected'), 500);
+}
+
+defineExpose({reject});
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+onBeforeUnmount(() => lifecycle.dispose());
+</script>
+
+<template lang="pug">
+button.shared-folder-peer.row.row-with-padding.hover-effect(
+  ref="root"
+  type="button"
+  role="checkbox"
+  :class="{'cant-select': !row.canSelect, 'is-selected': row.selected}"
+  :aria-checked="row.selected"
+  :aria-disabled="!row.canSelect"
+  :aria-describedby="`shared-folder-peer-status-${row.peerId}`"
+  :data-testid="`shared-peer-${row.peerId}`"
+  @click="emit('toggle', row)"
+)
+  .row-media.row-media-abitbigger
+    SessionAvatar(:peer-id="row.peerId" :size="42" :middleware="middleware")
+  .row-row
+    .row-title
+      SessionPeerTitle(:peer-id="row.peerId")
+    .row-subtitle(:id="`shared-folder-peer-status-${row.peerId}`") {{ subtitle }}
+  span.shared-folder-peer-checkbox(aria-hidden="true")
+    span.tgico.tgico-check(v-if="row.selected") {{ getIconContent('check') }}
+</template>
+
+<style scoped>
+.shared-folder-peer {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--primary-text-color);
+  cursor: pointer;
+  display: flex;
+  min-height: 64px;
+  text-align: start;
+  width: 100%;
+}
+
+.shared-folder-peer.cant-select {
+  color: var(--secondary-text-color);
+}
+
+.shared-folder-peer-checkbox {
+  align-items: center;
+  border: 2px solid var(--secondary-text-color);
+  border-radius: 50%;
+  display: flex;
+  flex: 0 0 22px;
+  height: 22px;
+  justify-content: center;
+  margin-inline-start: 12px;
+  width: 22px;
+}
+
+.is-selected .shared-folder-peer-checkbox {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+}
+
+.shared-folder-peer-checkbox .tgico {
+  font-size: 14px;
+}
+
+.is-rejected {
+  outline: 2px solid var(--danger-color);
+  outline-offset: -2px;
+}
+</style>
