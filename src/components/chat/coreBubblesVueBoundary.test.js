@@ -172,6 +172,10 @@ describe('native Vue chat bubble shells', () => {
     expect(existsSync(resolve(sourceRoot, 'components/chat/bubbles/starGiftOffer.jsx'))).toBe(false);
     expect(checklistSources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|\.jsx['"]|invokeApi/);
     expect(existsSync(resolve(sourceRoot, 'components/chat/bubbles/checklist.jsx'))).toBe(false);
+    expect(bubbles).toContain('createRichMessageBubble({');
+    expect(bubbles).not.toMatch(/renderComponent\(\{[\s\S]{0,160}RichMessageBubble/);
+    expect(read('./bubbles/richMessage.js')).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|\.jsx['"]|renderComponent/);
+    expect(existsSync(resolve(sourceRoot, 'components/chat/bubbles/richMessage.jsx'))).toBe(false);
     expect(bubbles).toContain('textController: textController.accessor');
     expect(bubbles).not.toMatch(/\bcreate(?:Root|Effect|Signal)\(/);
     expect(bubbles).not.toContain('createRoot((dispose) => {\n                    middleware.onDestroy(dispose);\n                    WebPageBox');

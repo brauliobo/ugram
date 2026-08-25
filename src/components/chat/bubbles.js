@@ -239,7 +239,7 @@ import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
 import { linkToPollOption } from './bubbleParts/pollMessageContent/pollToOptionLink';
 import { getSimulatedEvent } from '@helpers/dom/dispatchEvent';
 import { richMessageToPage } from '@lib/richMessage';
-import { RichMessageBubble } from '@components/chat/bubbles/richMessage';
+import {createRichMessageBubble} from '@components/chat/bubbles/richMessage';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import mountChatBubbleList from '@components/chat/bubbleListVue';
@@ -6511,18 +6511,16 @@ export default class ChatBubbles {
                 }
             }
             if (richMessagePage) {
-                const container = document.createElement('div');
-                renderComponent({
-                    element: container,
-                    Component: RichMessageBubble,
-                    props: {
-                        message: message,
-                        richMessage,
-                        page: richMessagePage,
-                        scrollToElement: (element) => this.scrollToBubble(element, 'start')
-                    },
+                const container = createRichMessageBubble({
+                    animationGroup: this.chat.animationGroup,
+                    lazyLoadQueue: this.lazyLoadQueue,
+                    loadPromises,
+                    managers: this.managers,
+                    message,
                     middleware,
-                    HotReloadGuard: SolidJSHotReloadGuardProvider
+                    page: richMessagePage,
+                    richMessage,
+                    scrollToElement: element => this.scrollToBubble(element, 'start')
                 });
                 messageDiv.append(container);
                 isMessageEmpty = false;

@@ -62,6 +62,7 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import clamp from '@helpers/number/clamp';
 import windowSize from '@helpers/windowSize';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
+import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 function BrowserHeaderTipSvg(props) {
     return (<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" class={classNames(styles.BrowserHeaderSelectorTail, props.left ? styles.left : styles.right)}>
       <path fill-rule="evenodd" clip-rule="evenodd" d="M16 16V0C16 8.83656 8.83656 16 0 16H16Z" fill="var(--surface-color)"/>
@@ -768,6 +769,7 @@ function Loader(props) {
     </>);
 }
 export function openInstantViewInAppBrowser({webPageId: _webPageId, cachedPage, HotReloadGuardProvider, anchor}) {
+    HotReloadGuardProvider || (HotReloadGuardProvider = SolidJSHotReloadGuardProvider);
     if(!cachedPage && anchor) {
         lastContext[0].page.setAnchor(anchor);
         return;
