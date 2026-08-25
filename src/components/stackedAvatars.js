@@ -1,6 +1,4 @@
-import { getMiddleware } from '@helpers/middleware';
 import { avatarNew } from '@components/avatarNew';
-import { createEffect, on, onCleanup } from 'solid-js';
 const CLASS_NAME = 'stacked-avatars';
 const AVATAR_CLASS_NAME = CLASS_NAME + '-avatar';
 const AVATAR_CONTAINER_CLASS_NAME = AVATAR_CLASS_NAME + '-container';
@@ -57,17 +55,4 @@ export default class StackedAvatars {
         });
         return Promise.all(loadPromises);
     }
-}
-export function StackedAvatarsTsx(props) {
-    const middleware = getMiddleware();
-    const stackedAvatars = new StackedAvatars({
-        avatarSize: props.avatarSize,
-        lazyLoadQueue: props.lazyLoadQueue,
-        middleware: middleware.get()
-    });
-    onCleanup(() => middleware.destroy());
-    createEffect(on(() => props.peerIds, (peerIds) => {
-        stackedAvatars.render(peerIds);
-    }));
-    return stackedAvatars.container;
 }

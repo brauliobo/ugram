@@ -16,7 +16,7 @@ import Row from '@components/rowTsx';
 import birthdayStyles from '@components/sidebarLeft/birthdaySuggestions.module.scss';
 import {PendingSuggestion, SimpleSuggestion} from '@components/sidebarLeft/pendingSuggestionItem';
 import suggestionStyles from '@components/sidebarLeft/pendingSuggestion.module.scss';
-import {StackedAvatarsTsx} from '@components/stackedAvatars';
+import {StackedAvatarsTsx} from '@components/stackedAvatarsTsx';
 import {toastNew} from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import {IS_PREVIEW} from '@config/debug';

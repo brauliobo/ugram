@@ -199,7 +199,7 @@ import { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
 import { StarGiftBubble, UniqueStarGiftWebPageBox } from '@components/chat/bubbles/starGift';
 import {createPremiumGiftBubble} from '@components/chat/bubbles/premiumGiftNative';
-import { UnknownUserBubble } from '@components/chat/bubbles/unknownUser';
+import {createUnknownUserBubble} from '@components/chat/bubbles/unknownUser';
 import { generateTail, getGuestChatViaFromId, getMid, isGuestChatMessage, isMessage, isMessageForVerificationBot, isVerificationBot } from '@components/chat/utils';
 import mountChecklistBubble from '@components/chat/checklistBubbleVue';
 import { getRestrictionReason } from '@helpers/restrictions';
@@ -9775,18 +9775,13 @@ export default class ChatBubbles {
                     bubble.classList.add('unknown-user-bubble');
                     const content = bubble.querySelector('.bubble-content');
                     content.replaceChildren();
-                    renderComponent({
-                        element: content,
-                        Component: UnknownUserBubble,
-                        props: {
-                            peerId: this.peerId,
-                            user,
-                            userFull,
-                            peerSettings: this.peerSettings
-                        },
+                    content.append(createUnknownUserBubble({
                         middleware,
-                        HotReloadGuard: SolidJSHotReloadGuardProvider
-                    });
+                        peerId: this.peerId,
+                        peerSettings: this.peerSettings,
+                        user,
+                        userFull
+                    }));
                     this.chatInner.prepend(bubble);
                     this.emptyPlaceholderBubble = bubble;
                     return result;
