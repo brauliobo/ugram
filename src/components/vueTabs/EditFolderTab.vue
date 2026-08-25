@@ -1,13 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var _a;
+<script setup>var _a;
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
@@ -87,11 +78,9 @@ function validationToast(error) {
     else if(error === 'excluded')
         toastNew({langPackKey: 'SharedFolder.Toast.NoExcluded'});
 }
-function showChatlistLimit() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: showLimitPopup} = yield import('@components/popups/limit');
-        showLimitPopup('chatlistInvites');
-    });
+async function showChatlistLimit() {
+    const {default: showLimitPopup} = await import('@components/popups/limit');
+    showLimitPopup('chatlistInvites');
 }
 function updateTitleFromInput() {
     if(nameInput)
@@ -107,79 +96,69 @@ function openIncluded(type) {
 function openSharedFolder(invite) {
     void props.navigation.openSharedFolder(snapshot.value.filter, invite);
 }
-function save() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const saved = yield controller.save();
-        if(!saved)
-            validationToast(snapshot.value.validationError);
-        else
-            props.tab.close();
-    });
-}
-function deleteFolder() {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield controller.deleteFolder();
+async function save() {
+    const saved = await controller.save();
+    if(!saved)
+        validationToast(snapshot.value.validationError);
+    else
         props.tab.close();
-    });
 }
-function createInvite() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(snapshot.value.invites.length >= snapshot.value.inviteLimit) {
+async function deleteFolder() {
+    await controller.deleteFolder();
+    props.tab.close();
+}
+async function createInvite() {
+    if(snapshot.value.invites.length >= snapshot.value.inviteLimit) {
+        void showChatlistLimit();
+        return;
+    }
+    const invite = await controller.createInvite();
+    if(!invite) {
+        if(snapshot.value.validationError === undefined && snapshot.value.invites.length >= snapshot.value.inviteLimit) {
             void showChatlistLimit();
-            return;
         }
-        const invite = yield controller.createInvite();
-        if(!invite) {
-            if(snapshot.value.validationError === undefined && snapshot.value.invites.length >= snapshot.value.inviteLimit) {
-                void showChatlistLimit();
-            }
-            else {
-                validationToast(snapshot.value.validationError);
-            }
-            return;
+        else {
+            validationToast(snapshot.value.validationError);
         }
-        openSharedFolder(invite);
-    });
+        return;
+    }
+    openSharedFolder(invite);
 }
-function deleteInvite(invite) {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield controller.deleteInvite(invite);
-    });
+async function deleteInvite(invite) {
+    await controller.deleteInvite(invite);
 }
-function initialize() {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield controller.load();
-        if(lifecycle.disposed)
-            return;
-        yield nextTick();
-        if(nameInputHost.value) {
-            const {InputFieldEmoji} = yield import('@components/inputFieldEmoji');
-            nameInput = new InputFieldEmoji({label: 'FilterNameHint', maxLength: 12});
-            nameInput.container.classList.add('input-wrapper', 'folder-name-field');
-            nameInput.setRichOriginalValue(controller.getSnapshot().filter.title);
-            nameInput.input.dataset.testid = 'edit-folder-name';
-            nameInput.input.setAttribute('aria-label', t('FilterNameHint'));
-            nameInput.input.addEventListener('input', updateTitleFromInput);
-            nameInputHost.value.append(nameInput.container);
-        }
-        if(!stickerContainer.value)
-            return;
-        try {
-            animationCleanup = yield mountLegacyAnimation({
-                animationData: props.payload.animationData,
-                container: stickerContainer.value,
-                isDisposed: () => lifecycle.disposed,
-                loop: false,
-                autoplay: false,
-                width: 86,
-                height: 86
-            });
-        }
-        catch(error) {
-            if(!lifecycle.disposed)
-                console.error('edit folder animation error', error);
-        }
-    });
+async function initialize() {
+    await controller.load();
+    if(lifecycle.disposed)
+        return;
+    await nextTick();
+    if(nameInputHost.value) {
+        const {InputFieldEmoji} = await import('@components/inputFieldEmoji');
+        nameInput = new InputFieldEmoji({label: 'FilterNameHint', maxLength: 12});
+        nameInput.container.classList.add('input-wrapper', 'folder-name-field');
+        nameInput.setRichOriginalValue(controller.getSnapshot().filter.title);
+        nameInput.input.dataset.testid = 'edit-folder-name';
+        nameInput.input.setAttribute('aria-label', t('FilterNameHint'));
+        nameInput.input.addEventListener('input', updateTitleFromInput);
+        nameInputHost.value.append(nameInput.container);
+    }
+    if(!stickerContainer.value)
+        return;
+    try {
+        animationCleanup = await mountLegacyAnimation({
+            animationData: props.payload.animationData,
+            container: stickerContainer.value,
+            isDisposed: () => lifecycle.disposed,
+            loop: false,
+            autoplay: false,
+            width: 86,
+            height: 86
+        });
+    }
+    catch(error) {
+        if(!lifecycle.disposed)
+            console.error('edit folder animation error', error);
+    }
 }
 watch(() => [snapshot.value.isReady, snapshot.value.isNew, languageVersion.value], () => {
     if(!snapshot.value.isReady)

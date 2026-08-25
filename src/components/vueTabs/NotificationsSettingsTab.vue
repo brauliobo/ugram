@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
 import {SETTINGS_INIT} from '@config/state';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
@@ -110,65 +101,57 @@ function handleNotificationRowClick(event) {
     event.preventDefault();
     void requestNotificationPermission();
 }
-function requestNotificationPermission() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!IS_NOTIFICATION_SUPPORTED) {
-            toastNew({langPackKey: 'Notifications.Restricted'});
-            return;
+async function requestNotificationPermission() {
+    if(!IS_NOTIFICATION_SUPPORTED) {
+        toastNew({langPackKey: 'Notifications.Restricted'});
+        return;
+    }
+    try {
+        const nextPermission = await Notification.requestPermission();
+        permission.value = nextPermission;
+        if(nextPermission === 'granted') {
+            await uiNotificationsManager.onPushConditionsChange();
         }
-        try {
-            const nextPermission = yield Notification.requestPermission();
-            permission.value = nextPermission;
-            if(nextPermission === 'granted') {
-                yield uiNotificationsManager.onPushConditionsChange();
-            }
-            else {
-                toastNew({langPackKey: 'Notifications.Restricted'});
-            }
-        }
-        catch(_a) {
+        else {
             toastNew({langPackKey: 'Notifications.Restricted'});
         }
-    });
+    }
+    catch(_a) {
+        toastNew({langPackKey: 'Notifications.Restricted'});
+    }
 }
-function syncNotifyDraft(inputKey, settingsValue) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const token = ++notifyLoadTokens[inputKey];
-        const muted = yield notificationsManager.isMuted(settingsValue);
-        if(lifecycle.disposed || token !== notifyLoadTokens[inputKey])
-            return;
-        notifyDrafts[inputKey] = createNotificationDraft(settingsValue, muted);
-        notifyLoaded[inputKey] = true;
-    });
+async function syncNotifyDraft(inputKey, settingsValue) {
+    const token = ++notifyLoadTokens[inputKey];
+    const muted = await notificationsManager.isMuted(settingsValue);
+    if(lifecycle.disposed || token !== notifyLoadTokens[inputKey])
+        return;
+    notifyDrafts[inputKey] = createNotificationDraft(settingsValue, muted);
+    notifyLoaded[inputKey] = true;
 }
-function loadNotifySettings(inputKey) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const settingsValue = yield notificationsManager.getNotifySettings(createInputNotifyPeer(inputKey));
-        if(lifecycle.disposed)
-            return;
-        if(!notifySettings.value[inputKey]) {
-            notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: settingsValue});
-        }
-        if(inputKey === 'inputNotifyUsers' && !storiesSettings.value) {
-            storiesSettings.value = settingsValue;
-            Object.assign(storiesDraft, createStoriesDraft(settingsValue));
-            storiesLoaded.value = true;
-        }
-        yield syncNotifyDraft(inputKey, notifySettings.value[inputKey] || settingsValue);
-    });
+async function loadNotifySettings(inputKey) {
+    const settingsValue = await notificationsManager.getNotifySettings(createInputNotifyPeer(inputKey));
+    if(lifecycle.disposed)
+        return;
+    if(!notifySettings.value[inputKey]) {
+        notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: settingsValue});
+    }
+    if(inputKey === 'inputNotifyUsers' && !storiesSettings.value) {
+        storiesSettings.value = settingsValue;
+        Object.assign(storiesDraft, createStoriesDraft(settingsValue));
+        storiesLoaded.value = true;
+    }
+    await syncNotifyDraft(inputKey, notifySettings.value[inputKey] || settingsValue);
 }
-function saveNotifySettings(inputKey) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const settingsValue = notifySettings.value[inputKey];
-        if(!settingsValue || !notifyLoaded[inputKey])
-            return;
-        const muted = yield notificationsManager.isMuted(settingsValue);
-        if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[inputKey], muted))
-            return;
-        const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[inputKey]);
-        notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'})});
-        void notificationsManager.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
-    });
+async function saveNotifySettings(inputKey) {
+    const settingsValue = notifySettings.value[inputKey];
+    if(!settingsValue || !notifyLoaded[inputKey])
+        return;
+    const muted = await notificationsManager.isMuted(settingsValue);
+    if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[inputKey], muted))
+        return;
+    const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[inputKey]);
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'})});
+    void notificationsManager.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
 }
 function syncStoriesDraft(settingsValue) {
     storiesSettings.value = settingsValue;
@@ -226,22 +209,18 @@ function setReactionSource(category, event) {
         reactionsStories.value = value;
     saveReactionsSettings();
 }
-function loadReactionsSettings() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const settingsValue = yield notificationsManager.getReactionsNotifySettings();
-        if(!lifecycle.disposed)
-            syncReactions(settingsValue);
-    });
+async function loadReactionsSettings() {
+    const settingsValue = await notificationsManager.getReactionsNotifySettings();
+    if(!lifecycle.disposed)
+        syncReactions(settingsValue);
 }
-function loadContactSetting() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const enabled = yield notificationsManager.getContactSignUpNotification();
-        if(lifecycle.disposed)
-            return;
-        contactJoined.value = enabled;
-        initialContactJoined.value = enabled;
-        contactLoaded.value = true;
-    });
+async function loadContactSetting() {
+    const enabled = await notificationsManager.getContactSignUpNotification();
+    if(lifecycle.disposed)
+        return;
+    contactJoined.value = enabled;
+    initialContactJoined.value = enabled;
+    contactLoaded.value = true;
 }
 function saveContactSetting() {
     if(contactLoaded.value && contactJoined.value !== initialContactJoined.value) {

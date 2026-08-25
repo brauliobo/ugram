@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
@@ -86,13 +77,11 @@ function setTextSizeFromEvent(event) {
     const input = event.currentTarget;
     setSetting(['messagesTextSize'], input.valueAsNumber);
 }
-function setThemeVariant(value) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const persistence = settingsAdapter.setPath(['theme'], value);
-        settings.value = settingsAdapter.getSnapshot();
-        yield persistence;
-        rootScope.dispatchEvent('theme_change');
-    });
+async function setThemeVariant(value) {
+    const persistence = settingsAdapter.setPath(['theme'], value);
+    settings.value = settingsAdapter.getSnapshot();
+    await persistence;
+    rootScope.dispatchEvent('theme_change');
 }
 function timePreview(format) {
     return formatTimePreview(now.value, format);

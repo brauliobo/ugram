@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var _a;
+<script setup vapor>var _a;
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import I18n from '@lib/langPack';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
@@ -48,44 +39,40 @@ function subtitle(passkey) {
         return created;
     return created + ' • ' + t('Privacy.Passkey.LastUsage', [new Date(passkey.last_usage_date * 1000).toLocaleString()]);
 }
-function remove(passkey) {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const confirmDelete = props.confirmDelete || (yield import('@components/confirmationPopup')).default;
-            yield confirmDelete({
-                titleLangKey: 'Passkey.Deletion.Title',
-                descriptionLangKey: 'Passkey.Deletion.Text',
-                button: {langKey: 'Delete', isDanger: true}
-            });
-        }
-        catch(_a) {
-            return;
-        }
-        if(!disposed)
-            yield passkeysController.delete(passkey.id);
-    });
+async function remove(passkey) {
+    try {
+        const confirmDelete = props.confirmDelete || (await import('@components/confirmationPopup')).default;
+        await confirmDelete({
+            titleLangKey: 'Passkey.Deletion.Title',
+            descriptionLangKey: 'Passkey.Deletion.Text',
+            button: {langKey: 'Delete', isDanger: true}
+        });
+    }
+    catch(_a) {
+        return;
+    }
+    if(!disposed)
+        await passkeysController.delete(passkey.id);
 }
 function openCreationPopup() {
     if(!disposed)
         props.openPasskeyDetails?.({controller: passkeysController});
 }
-function create() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            yield passkeysController.register();
-        }
-        catch(_a) { }
-    });
+async function create() {
+    try {
+        await passkeysController.register();
+    }
+    catch(_a) { }
 }
-onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
+onMounted(async() => {
     i18nAdapter.subscribe(() => {
         languageVersion.value++;
         renderCaption();
     }, lifecycle);
     renderCaption();
     if(!snapshot.value.loaded)
-        yield passkeysController.load();
-}));
+        await passkeysController.load();
+});
 onBeforeUnmount(() => {
     disposed = true;
     lifecycle.dispose();

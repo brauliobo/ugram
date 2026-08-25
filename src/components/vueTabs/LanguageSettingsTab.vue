@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import I18n, {join} from '@lib/langPack';
 import {pickLanguage} from '@components/chat/translation';
 import PopupPremium from '@components/popups/premium';
@@ -82,34 +73,30 @@ function onPremiumOnlyRowClick(event) {
         showPremium();
     }
 }
-function openDoNotTranslatePicker() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const languages = yield pickLanguage(true, doNotTranslateLanguages.value);
-            setTranslationSetting('doNotTranslate', languages);
-        }
-        catch(_a) {
-            // Closing the picker is a normal cancellation.
-        }
-    });
+async function openDoNotTranslatePicker() {
+    try {
+        const languages = await pickLanguage(true, doNotTranslateLanguages.value);
+        setTranslationSetting('doNotTranslate', languages);
+    }
+    catch(_a) {
+        // Closing the picker is a normal cancellation.
+    }
 }
-function selectLanguage(code) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(loadingLanguageCode.value) {
-            return;
-        }
-        languageLoadError.value = false;
-        loadingLanguageCode.value = code;
-        try {
-            yield I18n.getLangPackAndApply(code, true);
-        }
-        catch(_a) {
-            languageLoadError.value = true;
-        }
-        finally {
-            loadingLanguageCode.value = '';
-        }
-    });
+async function selectLanguage(code) {
+    if(loadingLanguageCode.value) {
+        return;
+    }
+    languageLoadError.value = false;
+    loadingLanguageCode.value = code;
+    try {
+        await I18n.getLangPackAndApply(code, true);
+    }
+    catch(_a) {
+        languageLoadError.value = true;
+    }
+    finally {
+        loadingLanguageCode.value = '';
+    }
 }
 </script>
 
