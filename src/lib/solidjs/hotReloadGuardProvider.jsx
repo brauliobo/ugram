@@ -66,8 +66,8 @@ import uiNotificationsManager from '@lib/uiNotificationsManager';
 import {useAppSettings} from '@helpers/solid/appSettings';
 import {useAppConfig} from '@stores/appState';
 import usePremium from '@stores/premium';
-export default function SolidJSHotReloadGuardProvider(props) {
-    return (<SolidJSHotReloadGuardContext.Provider value={{
+export function createHotReloadGuardValue() {
+    return {
             HotReloadGuard: SolidJSHotReloadGuardProvider,
             rootScope,
             appSidebarLeft,
@@ -147,7 +147,11 @@ export default function SolidJSHotReloadGuardProvider(props) {
             showSharingPickerPopup,
             PaidMessagesInterceptor,
             CommunityLinkSection
-        }}>
-      {props.children}
-    </SolidJSHotReloadGuardContext.Provider>);
+    };
+}
+export default function SolidJSHotReloadGuardProvider(props) {
+    return SolidJSHotReloadGuardContext.Provider({
+        value: createHotReloadGuardValue(),
+        children: props.children
+    });
 }

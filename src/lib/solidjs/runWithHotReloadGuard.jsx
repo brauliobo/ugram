@@ -1,16 +1,8 @@
-import {createRoot} from 'solid-js';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
+import {createHotReloadGuardValue} from '@lib/solidjs/hotReloadGuardProvider';
+import {withHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 /**
- * If your function creates and returns computations (e.g. signals, effects, etc.), make sure it is wrapped in a `createRoot` call.
+ * Runs a synchronous callback with the shared compatibility value in scope.
  */
 export function runWithHotReloadGuard(fn) {
-    let result;
-    const dispose = createRoot((dispose) => {
-        (<SolidJSHotReloadGuardProvider>
-        {void (result = fn())}
-      </SolidJSHotReloadGuardProvider>);
-        return dispose;
-    });
-    dispose();
-    return result;
+    return withHotReloadGuard(createHotReloadGuardValue(), fn);
 }
