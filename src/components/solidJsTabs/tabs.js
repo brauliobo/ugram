@@ -852,21 +852,25 @@ export const AppActiveWebSessionsTab = scaffoldVueTabEventable({
 });
 export const AppAutoDownloadPhotoTab = scaffoldVueTab({
     title: 'AutoDownloadPhotos',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/AutoDownloadSettingsTab.vue'),
     getComponentProps: () => ({ kind: 'photo' })
 });
 export const AppAutoDownloadVideoTab = scaffoldVueTab({
     title: 'AutoDownloadVideos',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/AutoDownloadSettingsTab.vue'),
     getComponentProps: () => ({ kind: 'video' })
 });
 export const AppAutoDownloadFileTab = scaffoldVueTab({
     title: 'AutoDownloadFiles',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/AutoDownloadSettingsTab.vue'),
     getComponentProps: () => ({ kind: 'file' })
 });
 export const AppDataAndStorageTab = scaffoldVueTab({
     title: 'DataSettings',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/DataStorageTab.vue'),
     getComponentProps: function () {
         const tab = {

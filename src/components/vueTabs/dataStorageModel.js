@@ -1,4 +1,4 @@
-import { SETTINGS_INIT } from '@config/state';
+import {SETTINGS_INIT} from '@config/state';
 import formatBytes from '@helpers/formatBytes';
 import deepEqual from '@helpers/object/deepEqual';
 export const AUTO_DOWNLOAD_FOR_KEYS = {
@@ -12,8 +12,8 @@ export function getAutoDownloadSummary(settings, sizeMax) {
     const enabledKeys = peerKeys
         .filter((key) => settings[key])
         .map((key) => AUTO_DOWNLOAD_FOR_KEYS[key]);
-    if (!enabledKeys.length || sizeMax === 0) {
-        return { key: 'AutoDownloadOff', peerKeys: [] };
+    if(!enabledKeys.length || sizeMax === 0) {
+        return {key: 'AutoDownloadOff', peerKeys: []};
     }
     const isAll = enabledKeys.length === peerKeys.length;
     return {
@@ -29,7 +29,7 @@ export function isAutomaticMediaDownloadEnabled(settings) {
 }
 export function setAutomaticMediaDownloadEnabled(settings, enabled) {
     const next = structuredClone(settings);
-    if (enabled) {
+    if(enabled) {
         delete next.pFlags.disabled;
     }
     else {

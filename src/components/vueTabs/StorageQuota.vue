@@ -1,12 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef} from 'vue';
 import {DURATION_LANG_KEYS} from '@components/wrappers/wrapDuration';
 import {getIconContent} from '@components/icon';
@@ -17,10 +9,14 @@ import {cacheTimeOptions, formatCacheSize, getCacheSizeOptions, getInitialCacheS
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {createStorageQuotaController} from '@/vue/settings/storageQuotaController';
 const props = defineProps({
-    controlsRef: {type: Function, required: false}
+    controlsRef: {type: Function, required: false},
+    settingsAdapter: {type: Object, default: undefined},
+    i18nAdapter: {type: Object, default: undefined},
+    controller: {type: Object, default: undefined},
+    confirm: {type: Function, default: undefined}
 });
-const settingsAdapter = createAppSettingsAdapter();
-const i18nAdapter = createI18nAdapter();
+const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
@@ -43,16 +39,18 @@ function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
 }
-const controller = createStorageQuotaController({
-    confirm: (args) => __awaiter(void 0, void 0, void 0, function* () {
+const controller = props.controller || createStorageQuotaController({
+    confirm: async(args) => {
+        if(props.confirm)
+            return props.confirm(args);
         try {
-            yield confirmationPopup(Object.assign(Object.assign({}, args), {button: {langKey: 'StorageQuota.Clear'}}));
+            await confirmationPopup({...args, button: {langKey: 'StorageQuota.Clear'}});
             return true;
         }
-        catch(_a) {
+        catch{
             return false;
         }
-    }),
+    },
     clearCacheStoragesByNames: (names) => apiManagerProxy.clearCacheStoragesByNames(names)
 });
 const unsubscribeQuota = controller.subscribe((nextState) => {
@@ -90,55 +88,46 @@ function setCacheTimeIndex(event) {
 function setCacheSizeIndex(event) {
     cacheSizeIdx.value = event.currentTarget.valueAsNumber;
 }
-function saveCacheSettings() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        const cacheTTL = (_a = cacheTimeOptions[cacheTimeIdx.value]) === null || _a === void 0 ? void 0 : _a.value;
+async function saveCacheSettings() {
+        const cacheTTL = cacheTimeOptions[cacheTimeIdx.value]?.value;
         const cacheSize = cacheSizeOptions[cacheSizeIdx.value];
-        yield Promise.all([
+        await Promise.all([
             cacheTTL !== undefined && cacheTTL !== settings.value.cacheTTL ? settingsAdapter.set('cacheTTL', cacheTTL) : Promise.resolve(),
             cacheSize !== undefined && cacheSize !== settings.value.cacheSize ? settingsAdapter.set('cacheSize', cacheSize) : Promise.resolve()
         ]);
-    });
 }
-function clearCachedFiles() {
-    return __awaiter(this, void 0, void 0, function* () {
+async function clearCachedFiles() {
         if(pending.cachedFiles)
             return;
         pending.cachedFiles = true;
         try {
-            yield controller.clearCachedFiles();
+            await controller.clearCachedFiles();
         }
         finally {
             pending.cachedFiles = false;
         }
-    });
 }
-function clearCachedStreamChunks() {
-    return __awaiter(this, void 0, void 0, function* () {
+async function clearCachedStreamChunks() {
         if(pending.streamChunks)
             return;
         pending.streamChunks = true;
         try {
-            yield controller.clearCachedVideoStreamChunks();
+            await controller.clearCachedVideoStreamChunks();
         }
         finally {
             pending.streamChunks = false;
         }
-    });
 }
-function clearAllCachedData() {
-    return __awaiter(this, void 0, void 0, function* () {
+async function clearAllCachedData() {
         if(pending.all)
             return;
         pending.all = true;
         try {
-            yield controller.clearAllCachedData();
+            await controller.clearAllCachedData();
         }
         finally {
             pending.all = false;
         }
-    });
 }
 onMounted(() => {
     var _a;

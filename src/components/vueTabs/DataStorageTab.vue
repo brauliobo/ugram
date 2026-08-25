@@ -1,12 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup vapor>
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import confirmationPopup from '@components/confirmationPopup';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
@@ -15,10 +7,15 @@ import {formatAutoDownloadSize, getAutoDownloadSummary, hasAutoDownloadChanges, 
 import {SETTINGS_INIT} from '@config/state';
 const props = defineProps({
     tab: {type: Object, required: true},
-    openAutoDownload: {type: Function, required: true}
+    openAutoDownload: {type: Function, required: true},
+    settingsAdapter: {type: Object, default: undefined},
+    i18nAdapter: {type: Object, default: undefined},
+    storageQuotaController: {type: Object, default: undefined},
+    confirmReset: {type: Function, default: undefined},
+    confirmClear: {type: Function, default: undefined}
 });
-const settingsAdapter = createAppSettingsAdapter();
-const i18nAdapter = createI18nAdapter();
+const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
@@ -65,24 +62,28 @@ function openAutoDownloadTab(kind) {
         return;
     props.openAutoDownload(kind);
 }
-function resetAutomaticMediaDownload() {
-    return __awaiter(this, void 0, void 0, function* () {
+async function resetAutomaticMediaDownload() {
+    if(props.confirmReset) {
+        if(!await props.confirmReset())
+            return;
+    }
+    else {
         try {
-            yield confirmationPopup({
+            await confirmationPopup({
                 titleLangKey: 'ResetAutomaticMediaDownloadAlertTitle',
                 descriptionLangKey: 'ResetAutomaticMediaDownloadAlert',
                 button: {langKey: 'Reset'}
             });
         }
-        catch(_a) {
+        catch{
             return;
         }
-        yield Promise.all([
-            settingsAdapter.setPath(['autoDownload'], structuredClone(SETTINGS_INIT.autoDownload)),
-            settingsAdapter.setPath(['autoDownloadNew'], structuredClone(SETTINGS_INIT.autoDownloadNew))
-        ]);
-        settings.value = settingsAdapter.getSnapshot();
-    });
+    }
+    await Promise.all([
+        settingsAdapter.setPath(['autoDownload'], structuredClone(SETTINGS_INIT.autoDownload)),
+        settingsAdapter.setPath(['autoDownloadNew'], structuredClone(SETTINGS_INIT.autoDownloadNew))
+    ]);
+    settings.value = settingsAdapter.getSnapshot();
 }
 </script>
 
@@ -118,5 +119,10 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
             | {{ t('ResetAutomaticMediaDownload') }}
         .sidebar-left-section-caption {{ t('AutoDownloadAudioInfo') }}
 
-  StorageQuota
+  StorageQuota(
+    :confirm="confirmClear"
+    :controller="storageQuotaController"
+    :i18n-adapter="i18nAdapter"
+    :settings-adapter="settingsAdapter"
+  )
 </template>

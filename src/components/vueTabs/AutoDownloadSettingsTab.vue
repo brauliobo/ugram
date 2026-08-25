@@ -1,14 +1,17 @@
-<script setup>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import debounce from '@helpers/schedulers/debounce';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {formatAutoDownloadSize} from '@components/vueTabs/dataStorageModel';
 import {AUTO_DOWNLOAD_KIND_TITLES, AUTO_DOWNLOAD_PEER_OPTIONS, getAutoDownloadFileSize, getAutoDownloadFileSizeProgress, setAutoDownloadPeerType} from '@components/vueTabs/autoDownloadModel';
 const props = defineProps({
-    kind: {type: String, required: true}
+    kind: {type: String, required: true},
+    settingsAdapter: {type: Object, default: undefined},
+    i18nAdapter: {type: Object, default: undefined}
 });
 const kind = props.kind;
-const settingsAdapter = createAppSettingsAdapter();
-const i18nAdapter = createI18nAdapter();
+const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
