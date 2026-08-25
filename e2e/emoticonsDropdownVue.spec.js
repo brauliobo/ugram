@@ -1,0 +1,72 @@
+import {expect, test} from './fixtures';
+
+async function mount(page) {
+  await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
+  await page.evaluate(async(modulePath) => {
+    const {mountEmoticonsDropdownE2E} = await import(modulePath);
+    mountEmoticonsDropdownE2E();
+  }, '/src/components/emoticonsDropdown/emoticonsDropdownE2eHarness.js');
+}
+
+test('switches, persists, and reselects tabs while enforcing send rights', async({page, runtimeErrors}) => {
+  await mount(page);
+  await page.getByTestId('emoticons-tab-stickers').click();
+  await expect(page.getByTestId('emoticons-tab-stickers')).toHaveClass(/active/);
+  await page.evaluate(() => window.__emoticonsDropdownE2E.setPanelScroll(1, 80));
+  await page.getByTestId('emoticons-tab-stickers').click();
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.calls)).toContain('reselect:1');
+
+  await page.getByTestId('emoticons-tab-emoji').click();
+  await page.evaluate(() => window.__emoticonsDropdownE2E.deny('send_gifs'));
+  await page.getByTestId('emoticons-tab-gifs').click();
+  await expect(page.getByTestId('emoticons-tab-emoji')).toHaveClass(/active/);
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.calls)).toContain('denied:send_gifs');
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('routes search and delete and preserves lifecycle focus and overlay state', async({page, runtimeErrors}) => {
+  await mount(page);
+  const composer = page.getByTestId('emoticons-composer');
+  await composer.focus();
+  await page.evaluate(() => window.__emoticonsDropdownE2E.open());
+  await expect(page.getByTestId('emoticons-dropdown')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.savedFocusTestId)).toBe('emoticons-composer');
+  await expect(page.locator('.emoticons-dropdown-e2e-host')).toHaveAttribute('data-overlay-active', 'true');
+
+  await page.getByTestId('emoticons-delete').click();
+  await expect(composer).toHaveValue('hello');
+  await page.getByTestId('emoticons-tab-stickers').click();
+  await page.getByTestId('emoticons-search').click();
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.calls)).toContain('search:1');
+
+  await page.evaluate(() => window.__emoticonsDropdownE2E.close());
+  await expect(page.getByTestId('emoticons-dropdown')).toBeHidden();
+  await expect(page.locator('.emoticons-dropdown-e2e-host')).toHaveAttribute('data-overlay-active', 'false');
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('mirrors shell actions in RTL', async({page, runtimeErrors}) => {
+  await mount(page);
+  await page.evaluate(() => {
+    window.__emoticonsDropdownE2E.setRtl(true);
+    document.querySelector('[data-testid="emoticons-search"]').classList.remove('hide');
+    document.querySelector('[data-testid="emoticons-delete"]').classList.remove('hide');
+  });
+  const search = await page.getByTestId('emoticons-search').boundingBox();
+  const deletion = await page.getByTestId('emoticons-delete').boundingBox();
+  expect(search.x).toBeGreaterThan(deletion.x);
+  expect(runtimeErrors).toEqual([]);
+});
+
+for(const viewport of [{name: 'phone', width: 390, height: 844}, {name: 'tablet', width: 820, height: 1180}]) {
+  test(`keeps the dropdown inside ${viewport.name} geometry`, async({page, runtimeErrors}) => {
+    await page.setViewportSize(viewport);
+    await mount(page);
+    const box = await page.getByTestId('emoticons-dropdown').boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    expect(runtimeErrors).toEqual([]);
+  });
+}

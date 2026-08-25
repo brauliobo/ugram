@@ -11,10 +11,12 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
-import { horizontalMenu } from '@components/horizontalMenu';
+import TransitionSlider from '@components/transition';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import appSidebarRight from '@components/sidebarRight';
 import StickyIntersector from '@components/stickyIntersector';
+import EmoticonsDropdownShell from '@components/emoticonsDropdown/EmoticonsDropdown.vue';
+import EmoticonsDropdownController, {EMOJI_TEXT_COLOR} from '@components/emoticonsDropdown/emoticonsDropdownController';
 import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import GifsTab from '@components/emoticonsDropdown/tabs/gifs';
 import StickersTab from '@components/emoticonsDropdown/tabs/stickers';
@@ -28,7 +30,7 @@ import whichChild from '@helpers/dom/whichChild';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import DropdownHover from '@helpers/dropdownHover';
 import { IS_APPLE_MOBILE } from '@environment/userAgent';
-import { attachClickEvent, simulateClickEvent } from '@helpers/dom/clickEvent';
+import { attachClickEvent } from '@helpers/dom/clickEvent';
 import overlayCounter from '@helpers/overlayCounter';
 import { getAppWindow, getOverlayRoot } from '@helpers/appWindow';
 import noop from '@helpers/noop';
@@ -40,8 +42,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import { toastNew } from '@components/toast';
 import { POSTING_NOT_ALLOWED_MAP } from '@components/chat/input';
 import safeAssign from '@helpers/object/safeAssign';
-import ButtonIcon from '@components/buttonIcon';
-import { createSignal } from 'solid-js';
+import { mountVue } from '@/vue';
 export const EMOTICONSSTICKERGROUP = 'emoticons-dropdown';
 const easing = BezierEasing(0.42, 0.0, 0.58, 1.0);
 const scrollOptions = {
@@ -49,77 +50,38 @@ const scrollOptions = {
     transitionFunction: easing,
     maxDistance: 150
 };
-const renderEmojiDropdownElement = () => {
-    const div = document.createElement('div');
-    div.innerHTML =
-        `<div class="emoji-dropdown" style="display: none;">
-      <div class="emoji-container">
-        <div class="tabs-container"></div>
-      </div>
-      <div class="emoji-tabs menu-horizontal-div emoticons-menu no-stripe"></div>
-    </div>`;
-    const a = [
-        ['search justify-self-start', 'search', -1],
-        ['emoji', 'smile', 0],
-        ['stickers', 'stickers_face', 1],
-        ['gifs', 'gifs', 2],
-        ['delete justify-self-end', 'deleteleft', -1]
-    ];
-    const d = div.firstElementChild;
-    d.lastElementChild.append(...a.map(([className, icon, tabId]) => {
-        const button = ButtonIcon(`${icon} menu-horizontal-div-item emoji-tabs-${className}`, { noRipple: true });
-        button.dataset.tab = '' + tabId;
-        return button;
-    }));
-    return d;
-};
-export const EMOJI_TEXT_COLOR = 'primary-text-color';
+export {EMOJI_TEXT_COLOR};
 export class EmoticonsDropdown extends DropdownHover {
     constructor(options = {}) {
+        const shellController = new EmoticonsDropdownController({isStandalone: !!options.tabsToRender});
+        const vueHost = document.createElement('div');
+        vueHost.dataset.vueMountOwner = 'emoticons-dropdown';
+        const vueMount = mountVue({
+            component: EmoticonsDropdownShell,
+            target: vueHost,
+            props: {controller: shellController}
+        });
         super({
-            element: renderEmojiDropdownElement(),
+            element: shellController.getElements().element,
             ignoreOutClickClassName: 'input-message-input'
         });
+        this.shellController = shellController;
+        this.vueHost = vueHost;
+        this.vueMount = vueMount;
         this.lazyLoadQueue = new LazyLoadQueue(1);
-        this.tabId = -1;
         this.tabsToRender = [];
-        this.onSelectTabClick = (id) => {
-            var _a, _b;
-            if (this.tabId === id) {
-                const { tab } = this;
-                this.scrollTo(tab, tab.scrollable.container);
-                return;
-            }
-            const rights = Object.assign(Object.assign({}, (this.getTab(StickersTab) && { [this.getTab(StickersTab).tabId]: 'send_stickers' })), (this.getTab(GifsTab) && { [this.getTab(GifsTab).tabId]: 'send_gifs' }));
-            const action = rights[id];
-            if (action && !this.rights[action]) {
-                toastNew({ langPackKey: POSTING_NOT_ALLOWED_MAP[action] });
-                return false;
-            }
-            animationIntersector.checkAnimations(true, this.animationGroup);
-            this.tabId = id;
-            this.searchButton.classList.toggle('hide', this.tabId === ((_a = this.getTab(EmojiTab)) === null || _a === void 0 ? void 0 : _a.tabId));
-            this.deleteBtn.classList.toggle('hide', this.tabId !== ((_b = this.getTab(EmojiTab)) === null || _b === void 0 ? void 0 : _b.tabId));
-        };
         this.checkRights = () => __awaiter(this, void 0, void 0, function* () {
             var _a;
             (_a = this.managers) !== null && _a !== void 0 ? _a : (this.managers = rootScope.managers);
             const { peerId, threadId } = this.chatInput.chat;
-            const actions = Object.keys(this.rights);
-            const rights = yield Promise.all(actions.map((action) => {
+            yield this.shellController.refreshRights((action) => {
                 return this.managers.appMessagesManager.canSendToPeer(peerId, threadId, action);
-            }));
-            actions.forEach((action, idx) => {
-                this.rights[action] = rights[idx];
-            });
+            }, {reconcile: false});
             if (this.init) {
                 return;
             }
+            this.shellController.reconcileRights();
             const emojiTab = this.getTab(EmojiTab);
-            const active = this.tabsEl.querySelector('.active');
-            if (active && whichChild(active) !== ((emojiTab === null || emojiTab === void 0 ? void 0 : emojiTab.tabId) + 1) && (!this.rights['send_stickers'] || !this.rights['send_gifs'])) {
-                this.selectTab(emojiTab.tabId, false);
-            }
             emojiTab === null || emojiTab === void 0 ? void 0 : emojiTab.toggleCustomCategory();
         });
         this.onMediaClick = (e_1, ...args_1) => __awaiter(this, [e_1, ...args_1], void 0, function* (e, clearDraft = false, silent, ignoreNoPremium) {
@@ -132,82 +94,148 @@ export class EmoticonsDropdown extends DropdownHover {
             return this.sendDocId({ document: docId, clearDraft, silent, target, ignoreNoPremium });
         });
         safeAssign(this, options);
-        [this.textColor, this._setTextColor] = createSignal(EMOJI_TEXT_COLOR);
+        this.textColor = () => this.shellController.getTextColor();
         this.listenerSetter = new ListenerSetter();
         this.isStandalone = !!(options === null || options === void 0 ? void 0 : options.tabsToRender);
         this.element.classList.toggle('is-standalone', this.isStandalone);
         this.animationGroup = options.animationGroup || EMOTICONSSTICKERGROUP;
-        this.rights = {
-            send_gifs: this.isStandalone || undefined,
-            send_stickers: this.isStandalone || undefined
-        };
-        this.addEventListener('open', () => __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (IS_TOUCH_SUPPORTED) {
-                // this.chatInput.saveScroll();
-                if (blurActiveElement()) {
-                    // * commented to fix dynamic height of the dropdown (like limited reactions menu)
-                    // await pause(100);
+        this.configureShellController(options);
+        this.addEventListener('open', () => this.shellController.beginOpen());
+        this.addEventListener('opened', () => this.shellController.finishOpen());
+        this.addEventListener('openAfterLayout', () => this.shellController.afterOpenLayout());
+        this.addEventListener('close', () => this.shellController.beginClose());
+        this.addEventListener('closed', () => this.shellController.finishClose());
+    }
+    configureShellController(options) {
+        this.shellController.setCallbacks({
+            onBeforeSelect: () => animationIntersector.checkAnimations(true, this.animationGroup),
+            onClose: () => {
+                var _a;
+                this.lazyLoadQueue.lock();
+                animationIntersector.lockIntersectionGroup(this.animationGroup);
+                animationIntersector.checkAnimations(true, this.animationGroup);
+                const tab = this.tab;
+                (_a = tab.onClose) === null || _a === void 0 ? void 0 : _a.call(tab);
+            },
+            onClosed: () => {
+                var _a;
+                animationIntersector.unlockIntersectionGroup(this.animationGroup);
+                this.lazyLoadQueue.unlock();
+                this.lazyLoadQueue.refresh();
+                this.savedRange = undefined;
+                const tab = this.tab;
+                (_a = tab.onClosed) === null || _a === void 0 ? void 0 : _a.call(tab);
+            },
+            onDelete: (event) => this.deleteBackward(event),
+            onDenied: (action) => toastNew({langPackKey: POSTING_NOT_ALLOWED_MAP[action]}),
+            onOpen: () => __awaiter(this, void 0, void 0, function* () {
+                var _a;
+                if (IS_TOUCH_SUPPORTED) {
+                    blurActiveElement();
+                }
+                if (options.getOpenPosition) {
+                    const rect = options.getOpenPosition();
+                    this.element.style.setProperty('--top', rect.top + 'px');
+                    this.element.style.setProperty('--left', rect.left + 'px');
+                }
+                if (options.customParentElement) {
+                    const customParent = options.customParentElement;
+                    const parent = typeof (customParent) === 'function' ? customParent() : customParent;
+                    parent.append(this.element);
+                }
+                else if (this.element.parentElement !== this.chatInput.chatInput) {
+                    this.chatInput.chatInput.append(this.element);
+                }
+                this.savedRange = this.getGoodRange();
+                this.lazyLoadQueue.lock();
+                animationIntersector.lockIntersectionGroup(this.animationGroup);
+                const tab = this.tab;
+                (_a = tab.onOpen) === null || _a === void 0 ? void 0 : _a.call(tab);
+            }),
+            onOpenAfterLayout: () => {
+                if (options.getOpenPosition) {
+                    this.element.style.setProperty('--width', this.element.offsetWidth + 'px');
+                }
+            },
+            onOpened: () => {
+                var _a;
+                animationIntersector.unlockIntersectionGroup(this.animationGroup);
+                this.lazyLoadQueue.unlockAndRefresh();
+                const tab = this.tab;
+                (_a = tab.onOpened) === null || _a === void 0 ? void 0 : _a.call(tab);
+            },
+            onPeerChanged: () => {
+                this.tabsToRender.forEach((tab) => { var _a; return (_a = tab.onPeerChanged) === null || _a === void 0 ? void 0 : _a.call(tab); });
+                if (this._chatInput || this.isStandalone) {
+                    return;
+                }
+                this.checkRights();
+            },
+            onPeerChanging: () => {
+                if (this._chatInput || this.isStandalone) {
+                    return;
+                }
+                this.toggle(false);
+            },
+            onReselect: () => {
+                const {tab} = this;
+                this.scrollTo(tab, tab.scrollable.container);
+            },
+            onSearch: (tabId) => {
+                const stickersTab = this.getTab(StickersTab);
+                const SidebarTab = tabId === (stickersTab === null || stickersTab === void 0 ? void 0 : stickersTab.tabId) ? AppStickersTab : AppGifsTab;
+                if (!appSidebarRight.isTabExists(SidebarTab)) {
+                    appSidebarRight.createTab(SidebarTab).open();
+                }
+            },
+            onSelect: (id, animate) => this.selectTabTransition(id, animate)
+        });
+    }
+    deleteBackward(e) {
+        cancelEvent(e);
+        const input = this.chatInput.messageInput;
+        let range = RichInputHandler.getInstance().getSavedRange(input);
+        if (!range) {
+            range = input.ownerDocument.createRange();
+            range.setStartAfter(input.lastChild);
+        }
+        const newRange = range.cloneRange();
+        if (range.collapsed) {
+            const {node, offset} = getCaretPosF(input, range.endContainer, range.endOffset);
+            let newStartNode;
+            if (offset) {
+                newStartNode = node;
+            }
+            else {
+                newStartNode = node.previousSibling;
+                if (!newStartNode) {
+                    return;
+                }
+                while (newStartNode.nodeType === newStartNode.TEXT_NODE && !newStartNode.nodeValue && (newStartNode = newStartNode.previousSibling)) {
+                }
+                if (newStartNode.nodeType === newStartNode.ELEMENT_NODE && !newStartNode.isContentEditable) {
+                    return;
                 }
             }
-            if (options.getOpenPosition) {
-                const rect = options.getOpenPosition();
-                this.element.style.setProperty('--top', rect.top + 'px');
-                this.element.style.setProperty('--left', rect.left + 'px');
-            } /*  else if(options.customAnchorElement) {
-              const anchorRect = options.customAnchorElement.getBoundingClientRect();
-              const offset = 64;
-              this.element.style.left = anchorRect.left + 'px' as string;
-              this.element.style.bottom = anchorRect.top + offset + 'px' as string;
-            } */
-            if (options.customParentElement) {
-                const c = options.customParentElement;
-                const parent = typeof (c) === 'function' ? c() : c;
-                parent.append(this.element);
+            if (newStartNode.nodeType === newStartNode.ELEMENT_NODE && newStartNode.tagName === 'IMG') {
+                newRange.selectNode(newStartNode);
             }
-            else if (this.element.parentElement !== this.chatInput.chatInput) {
-                this.chatInput.chatInput.append(this.element);
+            else {
+                const text = [...newStartNode.textContent];
+                let t;
+                if (offset) {
+                    let length = 0;
+                    t = text.find((text) => (length += text.length, length >= offset));
+                }
+                else {
+                    t = text.pop() || '';
+                }
+                const newOffset = offset ? offset - t.length : newStartNode.textContent.length - t.length;
+                newRange.setStart(newStartNode, newOffset);
             }
-            this.savedRange = this.getGoodRange();
-            this.lazyLoadQueue.lock();
-            // this.lazyLoadQueue.unlock();
-            animationIntersector.lockIntersectionGroup(this.animationGroup);
-            const tab = this.tab;
-            (_a = tab.onOpen) === null || _a === void 0 ? void 0 : _a.call(tab);
-        }));
-        this.addEventListener('opened', () => {
-            var _a;
-            animationIntersector.unlockIntersectionGroup(this.animationGroup);
-            this.lazyLoadQueue.unlockAndRefresh();
-            // this.container.classList.remove('disable-hover');
-            const tab = this.tab;
-            (_a = tab.onOpened) === null || _a === void 0 ? void 0 : _a.call(tab);
-        });
-        this.addEventListener('openAfterLayout', () => {
-            if (options.getOpenPosition) {
-                this.element.style.setProperty('--width', this.element.offsetWidth + 'px');
-            }
-        });
-        this.addEventListener('close', () => {
-            var _a;
-            this.lazyLoadQueue.lock();
-            // нужно залочить группу и выключить стикеры
-            animationIntersector.lockIntersectionGroup(this.animationGroup);
-            animationIntersector.checkAnimations(true, this.animationGroup);
-            const tab = this.tab;
-            (_a = tab.onClose) === null || _a === void 0 ? void 0 : _a.call(tab);
-        });
-        this.addEventListener('closed', () => {
-            var _a;
-            // теперь можно убрать visible, чтобы они не включились после фокуса
-            animationIntersector.unlockIntersectionGroup(this.animationGroup);
-            this.lazyLoadQueue.unlock();
-            this.lazyLoadQueue.refresh();
-            // this.container.classList.remove('disable-hover');
-            this.savedRange = undefined;
-            const tab = this.tab;
-            (_a = tab.onClosed) === null || _a === void 0 ? void 0 : _a.call(tab);
-        });
+        }
+        newRange.deleteContents();
+        this.chatInput.messageInputField.simulateInputEvent();
     }
     canUseEmoji(emoji, showToast) {
         var _a;
@@ -216,6 +244,12 @@ export class EmoticonsDropdown extends DropdownHover {
     }
     get tab() {
         return this.tabs[this.tabId];
+    }
+    get tabId() {
+        return this.shellController.getSnapshot().activeTabId;
+    }
+    get rights() {
+        return this.shellController.getRights();
     }
     get chatInput() {
         return this._chatInput || appImManager.chat.input;
@@ -231,7 +265,7 @@ export class EmoticonsDropdown extends DropdownHover {
         return { root: this.getElement() };
     }
     setTextColor(textColor = EMOJI_TEXT_COLOR) {
-        this._setTextColor(textColor);
+        this.shellController.setTextColor(textColor);
         // this.getTab(EmojiTab)?.setTextColor(textColor);
     }
     getTab(instance) {
@@ -253,87 +287,37 @@ export class EmoticonsDropdown extends DropdownHover {
             tab.tabId = idx;
             this.tabs[idx] = tab;
         });
-        this.container = this.element.querySelector('.emoji-container .tabs-container');
+        const shellElements = this.shellController.getElements();
+        this.container = shellElements.container;
         this.container.prepend(...this.tabsToRender.map((tab) => tab.container));
-        this.tabsEl = this.element.querySelector('.emoji-tabs');
-        this.selectTab = horizontalMenu(this.tabsEl, this.container, this.onSelectTabClick, () => {
-            var _a;
-            const { tab } = this;
-            (_a = tab.init) === null || _a === void 0 ? void 0 : _a.call(tab);
-            animationIntersector.checkAnimations(false, this.animationGroup);
-        });
-        this.searchButton = this.element.querySelector('.emoji-tabs-search');
-        this.listenerSetter.add(this.searchButton)('click', () => {
-            var _a;
-            if (this.tabId === ((_a = this.getTab(StickersTab)) === null || _a === void 0 ? void 0 : _a.tabId)) {
-                if (!appSidebarRight.isTabExists(AppStickersTab)) {
-                    appSidebarRight.createTab(AppStickersTab).open();
-                }
-            }
-            else {
-                if (!appSidebarRight.isTabExists(AppGifsTab)) {
-                    appSidebarRight.createTab(AppGifsTab).open();
-                }
+        this.tabsEl = shellElements.tabs;
+        this.searchButton = shellElements.searchButton;
+        this.deleteBtn = shellElements.deleteButton;
+        this.selectTabTransition = TransitionSlider({
+            content: this.container,
+            type: 'tabs',
+            listenerSetter: this.listenerSetter,
+            onTransitionEnd: () => {
+                var _a;
+                const {tab} = this;
+                (_a = tab.init) === null || _a === void 0 ? void 0 : _a.call(tab);
+                animationIntersector.checkAnimations(false, this.animationGroup);
             }
         });
-        this.deleteBtn = this.element.querySelector('.emoji-tabs-delete');
-        attachClickEvent(this.deleteBtn, (e) => {
-            cancelEvent(e);
-            const input = this.chatInput.messageInput;
-            // RichInputHandler.getInstance().makeFocused(this.chatInput.messageInput);
-            let range = RichInputHandler.getInstance().getSavedRange(input);
-            if (!range) {
-                range = input.ownerDocument.createRange();
-                range.setStartAfter(input.lastChild);
-            }
-            const newRange = range.cloneRange();
-            // if(range.endOffset === range.startOffset && range.endContainer === range.startContainer) {
-            if (range.collapsed) {
-                const { node, offset } = getCaretPosF(input, range.endContainer, range.endOffset);
-                let newStartNode;
-                if (offset) {
-                    newStartNode = node;
-                }
-                else {
-                    newStartNode = node.previousSibling;
-                    if (!newStartNode) {
-                        return;
-                    }
-                    while (newStartNode.nodeType === newStartNode.TEXT_NODE && !newStartNode.nodeValue && (newStartNode = newStartNode.previousSibling)) {
-                    }
-                    if (newStartNode.nodeType === newStartNode.ELEMENT_NODE && !newStartNode.isContentEditable) {
-                        return;
-                    }
-                }
-                if (newStartNode.nodeType === newStartNode.ELEMENT_NODE && newStartNode.tagName === 'IMG') {
-                    newRange.selectNode(newStartNode);
-                }
-                else {
-                    const text = [...newStartNode.textContent];
-                    let t;
-                    if (offset) {
-                        let length = 0;
-                        t = text.find((text) => (length += text.length, length >= offset));
-                    }
-                    else {
-                        t = text.pop() || '';
-                    }
-                    const newOffset = offset ? offset - t.length : newStartNode.textContent.length - t.length;
-                    newRange.setStart(newStartNode, newOffset);
-                }
-            }
-            newRange.deleteContents();
-            this.chatInput.messageInputField.simulateInputEvent();
-        }, { listenerSetter: this.listenerSetter });
         const HIDE_EMOJI_TAB = IS_APPLE_MOBILE && false;
         const INIT_TAB_ID = (_d = (_b = (_a = (HIDE_EMOJI_TAB ? this.getTab(StickersTab) : this.getTab(EmojiTab))) === null || _a === void 0 ? void 0 : _a.tabId) !== null && _b !== void 0 ? _b : (_c = this.tabsToRender[0]) === null || _c === void 0 ? void 0 : _c.tabId) !== null && _d !== void 0 ? _d : 0;
-        if (HIDE_EMOJI_TAB) {
-            this.tabsEl.children[1].classList.add('hide');
-        }
-        simulateClickEvent(this.tabsEl.children[INIT_TAB_ID + 1]);
-        if (this.tabsToRender.length <= 1) {
-            this.tabsEl.classList.add('hide');
-        }
+        const emojiTab = this.getTab(EmojiTab);
+        const stickersTab = this.getTab(StickersTab);
+        const gifsTab = this.getTab(GifsTab);
+        this.shellController.configureTabs({
+            emojiTabId: emojiTab === null || emojiTab === void 0 ? void 0 : emojiTab.tabId,
+            gifsTabId: gifsTab === null || gifsTab === void 0 ? void 0 : gifsTab.tabId,
+            hideEmojiTab: HIDE_EMOJI_TAB,
+            stickersTabId: stickersTab === null || stickersTab === void 0 ? void 0 : stickersTab.tabId,
+            tabsCount: this.tabsToRender.length
+        });
+        this.selectTab = (id, animate = true) => this.shellController.requestTab(id, animate);
+        this.selectTab(INIT_TAB_ID, false);
         (_f = (_e = this.tabs[INIT_TAB_ID]).init) === null || _f === void 0 ? void 0 : _f.call(_e); // onTransitionEnd не вызовется, т.к. это первая открытая вкладка
         if (!IS_TOUCH_SUPPORTED) {
             let lastMouseMoveEvent, mouseMoveTarget;
@@ -358,24 +342,9 @@ export class EmoticonsDropdown extends DropdownHover {
                 }
             });
         }
-        const onPeerChanging = () => {
-            if (this._chatInput || this.isStandalone) {
-                return;
-            }
-            this.toggle(false);
-        };
-        const onPeerChanged = () => {
-            // tabs track per-chat content (the group's own sticker set), so they are told
-            // about the switch even when the dropdown itself is pinned to one chat input
-            this.tabsToRender.forEach((tab) => { var _a; return (_a = tab.onPeerChanged) === null || _a === void 0 ? void 0 : _a.call(tab); });
-            if (this._chatInput || this.isStandalone) {
-                return;
-            }
-            this.checkRights();
-        };
-        this.listenerSetter.add(appImManager)('peer_changing', onPeerChanging);
-        this.listenerSetter.add(appImManager)('peer_changed', onPeerChanged);
-        onPeerChanged();
+        this.listenerSetter.add(appImManager)('peer_changing', () => this.shellController.peerChanging());
+        this.listenerSetter.add(appImManager)('peer_changed', () => this.shellController.peerChanged());
+        this.shellController.peerChanged();
         const ret = super.init();
         this.init = undefined;
         return ret;
@@ -437,7 +406,8 @@ export class EmoticonsDropdown extends DropdownHover {
         this.cleanup();
         this.listenerSetter.removeAll();
         this.tabsToRender.forEach((tab) => { var _a, _b; return (_b = (_a = tab).destroy) === null || _b === void 0 ? void 0 : _b.call(_a); });
-        this.element.remove();
+        this.vueMount.unmount();
+        this.vueHost.remove();
     }
     hideAndDestroy() {
         return this.toggle(false).then(() => {
