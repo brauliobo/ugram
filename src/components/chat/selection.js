@@ -11,13 +11,8 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import Button from '@components/button';
 import ButtonIcon from '@components/buttonIcon';
 import CheckboxField from '@components/checkboxField';
-import PopupDeleteMessages from '@components/popups/deleteMessages';
-import showForwardPopup from '@components/popups/forward';
-import { showSelectedMessagesReport } from '@components/popups/reportAd';
 import SetTransition from '@components/singleTransition';
 import ListenerSetter from '@helpers/listenerSetter';
-import PopupSendNow from '@components/popups/sendNow';
-import appNavigationController from '@components/appNavigationController';
 import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import { i18n } from '@lib/langPack';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -34,8 +29,6 @@ import findUpAsChild from '@helpers/dom/findUpAsChild';
 import EventListenerBase from '@helpers/eventListenerBase';
 import safeAssign from '@helpers/object/safeAssign';
 import { attachContextMenuListener } from '@helpers/dom/attachContextMenuListener';
-import appImManager from '@lib/appImManager';
-import PopupElement from '@components/popups';
 import flatten from '@helpers/array/flatten';
 import IS_STANDALONE from '@environment/standalone';
 import { expandAlbumSelectionRange, isSameGroupedSelectionUnit, setAlbumItemsSelection } from '@components/chat/selectionRange';
@@ -45,6 +38,25 @@ import isSameMessageSelectionGroup, { getMessageSelectionGroup } from '@componen
 const accumulateMapSet = (map) => {
     return [...map.values()].reduce((acc, v) => acc + v.size, 0);
 };
+const getAppNavigationController = () => {
+    return import('@components/appNavigationController').then(({ default: appNavigationController }) => appNavigationController);
+};
+const createPopup = (loadPopup, ...args) => {
+    return Promise.all([
+        import('@components/popups'),
+        loadPopup()
+    ]).then(([{ default: PopupElement }, { default: Popup }]) => {
+        PopupElement.createPopup(Popup, ...args);
+    });
+};
+const showDeleteMessagesPopup = (...args) => createPopup(() => import('@components/popups/deleteMessages'), ...args);
+const showForwardMessagesPopup = (...args) => {
+    return import('@components/popups/forward').then(({ default: showForwardPopup }) => showForwardPopup(...args));
+};
+const showReportMessagesPopup = (...args) => {
+    return import('@components/popups/reportAd').then(({ showSelectedMessagesReport }) => showSelectedMessagesReport(...args));
+};
+const showSendNowPopup = (...args) => createPopup(() => import('@components/popups/sendNow'), ...args);
 // const MIN_CLICK_MOVE = 32; // minimum bubble height
 export class AppSelection extends EventListenerBase {
     constructor(options) {
@@ -288,7 +300,7 @@ export class AppSelection extends EventListenerBase {
         this.listenerSetter = listenerSetter;
         if (!listenElement) {
             if (this.navigationType) {
-                appNavigationController.removeByType(this.navigationType);
+                getAppNavigationController().then((appNavigationController) => appNavigationController.removeByType(this.navigationType));
             }
             return;
         }
@@ -463,17 +475,19 @@ export class AppSelection extends EventListenerBase {
         const forwards = !!size || forceSelection;
         const toggleResult = (_a = this.onToggleSelection) === null || _a === void 0 ? void 0 : _a.call(this, forwards, !this.doNotAnimate);
         if (!IS_MOBILE_SAFARI) {
-            if (forwards) {
-                appNavigationController.pushItem({
-                    type: this.navigationType,
-                    onPop: () => {
-                        this.cancelSelection();
-                    }
-                });
-            }
-            else {
-                appNavigationController.removeByType(this.navigationType);
-            }
+            getAppNavigationController().then((appNavigationController) => {
+                if (forwards) {
+                    appNavigationController.pushItem({
+                        type: this.navigationType,
+                        onPop: () => {
+                            this.cancelSelection();
+                        }
+                    });
+                }
+                else {
+                    appNavigationController.removeByType(this.navigationType);
+                }
+            });
         }
         if (forceSelection) {
             (toggleResult || Promise.resolve()).then(() => this.updateContainer(forceSelection));
@@ -638,10 +652,12 @@ export class SearchSelection extends AppSelection {
                         const peerId = [...this.selectedMids.keys()][0];
                         const mid = [...this.selectedMids.get(peerId)][0];
                         this.cancelSelection();
-                        appImManager.setInnerPeer({
-                            peerId,
-                            lastMsgId: mid,
-                            threadId: this.searchSuper.mediaTab.type === 'saved' ? this.searchSuper.searchContext.peerId : this.searchSuper.searchContext.threadId
+                        import('@lib/appImManager').then(({ default: appImManager }) => {
+                            appImManager.setInnerPeer({
+                                peerId,
+                                lastMsgId: mid,
+                                threadId: this.searchSuper.mediaTab.type === 'saved' ? this.searchSuper.searchContext.peerId : this.searchSuper.searchContext.threadId
+                            });
                         });
                     }, attachClickOptions);
                     this.selectionForwardBtn = ButtonIcon(`forward ${BASE_CLASS}-forward`);
@@ -650,7 +666,7 @@ export class SearchSelection extends AppSelection {
                         for (const [fromPeerId, mids] of this.selectedMids) {
                             obj[fromPeerId] = Array.from(mids).sort((a, b) => a - b);
                         }
-                        showForwardPopup(obj, () => {
+                        showForwardMessagesPopup(obj, () => {
                             this.cancelSelection();
                         });
                     }, attachClickOptions);
@@ -658,7 +674,7 @@ export class SearchSelection extends AppSelection {
                         this.selectionDeleteBtn = ButtonIcon(`delete danger ${BASE_CLASS}-delete`);
                         attachClickEvent(this.selectionDeleteBtn, () => {
                             const peerId = this.searchSuper.searchContext.peerId;
-                            PopupElement.createPopup(PopupDeleteMessages, peerId, this.getSelectedMids(), ChatType.Chat, () => {
+                            showDeleteMessagesPopup(peerId, this.getSelectedMids(), ChatType.Chat, () => {
                                 this.cancelSelection();
                             });
                         }, attachClickOptions);
@@ -834,7 +850,7 @@ export default class ChatSelection extends AppSelection {
                         if (!mids.length || !data) {
                             return;
                         }
-                        showSelectedMessagesReport(this.chat.peerId, mids, data.option, data.text, () => {
+                        showReportMessagesPopup(this.chat.peerId, mids, data.option, data.text, () => {
                             this.cancelSelection();
                         });
                     }, attachClickOptions);
@@ -853,7 +869,7 @@ export default class ChatSelection extends AppSelection {
                     // Left slot — delete.
                     this.selectionDeleteBtn = ButtonIcon('delete danger selection-container-delete');
                     attachClickEvent(this.selectionDeleteBtn, () => {
-                        PopupElement.createPopup(PopupDeleteMessages, this.chat.peerId, this.getSelectedMids(), this.chat.type, () => {
+                        showDeleteMessagesPopup(this.chat.peerId, this.getSelectedMids(), this.chat.type, () => {
                             this.cancelSelection();
                         });
                     }, attachClickOptions);
@@ -862,7 +878,7 @@ export default class ChatSelection extends AppSelection {
                     if (this.chat.type === ChatType.Scheduled) {
                         rightButton = this.selectionSendNowBtn = ButtonIcon('send2 selection-container-send');
                         attachClickEvent(this.selectionSendNowBtn, () => {
-                            PopupElement.createPopup(PopupSendNow, this.chat.peerId, [...this.selectedMids.get(this.chat.peerId)], () => {
+                            showSendNowPopup(this.chat.peerId, [...this.selectedMids.get(this.chat.peerId)], () => {
                                 this.cancelSelection();
                             });
                         }, attachClickOptions);
@@ -874,7 +890,7 @@ export default class ChatSelection extends AppSelection {
                             for (const [fromPeerId, mids] of this.selectedMids) {
                                 obj[fromPeerId] = Array.from(mids).sort((a, b) => a - b);
                             }
-                            showForwardPopup(obj, () => {
+                            showForwardMessagesPopup(obj, () => {
                                 this.cancelSelection();
                             });
                         }, attachClickOptions);

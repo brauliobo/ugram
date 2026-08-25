@@ -51,6 +51,8 @@
   --messages-line-height: calc(var(--messages-text-size) + .4375rem);
   --messages-secondary-text-size: var(--type-secondary-size);
   --messages-secondary-line-height: var(--type-secondary-leading);
+  --messages-forwarded-text-size: var(--type-caption-size);
+  --messages-forwarded-line-height: var(--type-caption-leading);
   --messages-time-text-size: var(--type-caption-size);
   --messages-time-line-height: var(--type-caption-leading);
   --messages-service-text-size: var(--type-secondary-size);

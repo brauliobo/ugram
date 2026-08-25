@@ -33,7 +33,7 @@ describe('chat typography and forwarded-message layout', () => {
         expect(bubbleSource).toContain('max-width: string.unquote(\'min(var(--max-content-width, 100%), var(--max-width))\')');
     });
     it('keeps handheld sizing and global user preferences intact', () => {
-        expect(bubbleSource).toContain('--max-width: calc(100% - var(--message-handhelds-margin)) !important');
+        expect(bubbleSource).toContain('--max-width: min(calc(100% - var(--message-handhelds-margin)), var(--message-bubble-max-width)) !important');
         expect(baseSource).not.toContain('--messages-text-size:');
         expect(typographySource).toContain('--type-message-size: 1.0625rem;');
         expect(stateSource).toContain('messagesTextSize: 16');
@@ -44,8 +44,12 @@ describe('chat typography and forwarded-message layout', () => {
         expect(bubbleSource).toContain('white-space: nowrap');
     });
     it('keeps forwarded metadata below the primary message hierarchy', () => {
-        expect(bubbleSource).toContain('font-size: var(--messages-secondary-text-size);');
-        expect(bubbleSource).toContain('line-height: var(--messages-secondary-line-height);');
+        expect(typographySource).toContain('--messages-forwarded-text-size: var(--type-caption-size);');
+        expect(typographySource).toContain('--messages-forwarded-line-height: var(--type-caption-leading);');
+        expect(bubbleSource).toContain('font-size: var(--messages-forwarded-text-size);');
+        expect(bubbleSource).toContain('line-height: var(--messages-forwarded-line-height);');
+        expect(bubbleSource).toContain('-webkit-line-clamp: 2;');
+        expect(bubbleSource).toContain('overflow-wrap: anywhere;');
         expect(bubbleSource).toContain('font-size: inherit;');
     });
 });

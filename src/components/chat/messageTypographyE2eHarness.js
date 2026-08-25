@@ -1,5 +1,8 @@
+import {calculateMessageGeometry, getMessageGeometryCssVariables} from '@/ugram/ux/messageGeometry';
+
 const LONG_MESSAGE = 'Forwarded messages keep their readable width when the sender header, nested media, caption, and a long document filename share one bubble.';
 const LONG_FILENAME = 'very-long-forwarded-document-filename-that-must-remain-readable-and-ellipsize-within-the-bubble.pdf';
+const LONG_SOURCE = 'Forwarded from ExtremelyLongBotIdentityWithoutNaturalBreakpointsAndWithAdditionalContext';
 export function mountMessageTypographyE2E() {
     const root = document.createElement('section');
     root.className = 'chat';
@@ -10,6 +13,8 @@ export function mountMessageTypographyE2E() {
     root.style.setProperty('--chat-width', '696px');
     root.style.setProperty('--message-lane-width', '696px');
     root.style.setProperty('--chat-bubbles-padding', '0px');
+    const geometry = calculateMessageGeometry({paneWidth: 696, screen: 'desktop'});
+    Object.entries(getMessageGeometryCssVariables(geometry)).forEach(([name, value]) => root.style.setProperty(name, value));
     const viewport = document.createElement('div');
     viewport.className = 'bubbles-viewport';
     const bubbles = document.createElement('div');
@@ -21,6 +26,7 @@ export function mountMessageTypographyE2E() {
     bubble.dataset.testid = 'forwarded-message-bubble';
     const wrapper = document.createElement('div');
     wrapper.className = 'bubble-content-wrapper';
+    wrapper.dataset.testid = 'forwarded-message-wrapper';
     const content = document.createElement('div');
     content.className = 'bubble-content';
     const name = document.createElement('div');
@@ -28,7 +34,7 @@ export function mountMessageTypographyE2E() {
     name.classList.add('forwarded-header');
     const forwarded = document.createElement('span');
     forwarded.className = 'bubble-name-forwarded';
-    forwarded.textContent = 'Forwarded from Braulio';
+    forwarded.textContent = LONG_SOURCE;
     name.append(forwarded);
     const message = document.createElement('div');
     message.className = 'message';
@@ -60,7 +66,7 @@ export function mountMessageTypographyE2E() {
         const styles = getComputedStyle(message);
         const documentNameStyles = getComputedStyle(documentName);
         return {
-            bubbleWidth: bubble.getBoundingClientRect().width,
+            bubbleWidth: wrapper.getBoundingClientRect().width,
             contentWidth: content.getBoundingClientRect().width,
             fontSize: styles.fontSize,
             lineHeight: styles.lineHeight,
@@ -69,7 +75,9 @@ export function mountMessageTypographyE2E() {
             documentNameOverflow: documentNameStyles.textOverflow,
             documentNameWhiteSpace: documentNameStyles.whiteSpace,
             forwardedFontSize: getComputedStyle(forwarded).fontSize,
-            forwardedLineHeight: getComputedStyle(forwarded).lineHeight
+            forwardedHeight: forwarded.getBoundingClientRect().height,
+            forwardedLineHeight: getComputedStyle(forwarded).lineHeight,
+            forwardedOverflow: forwarded.scrollWidth > forwarded.clientWidth
         };
     };
     window.__messageTypographyE2E = {

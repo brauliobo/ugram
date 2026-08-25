@@ -3,15 +3,15 @@ import {getShellScreen} from '@/ugram/ux/shellGeometry';
 export const DEFAULT_MESSAGE_TEXT_SIZE = 16;
 
 const REGULAR_MESSAGE_GEOMETRY = Object.freeze({
-  bubbleMax: 540,
-  bubbleMin: 200,
-  captionMin: 400,
-  fileMin: 335,
-  gifMax: 400,
-  mediaMax: 540,
+  bubbleMax: 430,
+  bubbleMin: 160,
+  captionMin: 320,
+  fileMin: 320,
+  gifMax: 320,
+  mediaMax: 430,
   mediaMin: 100,
-  roundMax: 300,
-  stickerMax: 280
+  roundMax: 240,
+  stickerMax: 224
 });
 
 export const MESSAGE_GEOMETRY = Object.freeze({

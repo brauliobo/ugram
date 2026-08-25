@@ -4,7 +4,7 @@ import {calculateMessageGeometry, getMessageGeometryCssVariables, getMessageGeom
 
 const LONG_TEXT = 'A long Telegram message should use the readable native-sized bubble while keeping the full history row available for left and right alignment. '.repeat(5);
 
-function makeContent({attachmentWidth, classes = [], text = LONG_TEXT}) {
+function makeContent({attachmentClass = 'media-photo', attachmentHeight = 320, attachmentWidth, classes = [], contentClass, text = LONG_TEXT}) {
   const bubble = document.createElement('article');
   bubble.classList.add('bubble', 'is-group-first', 'is-group-last', ...classes);
   const wrapper = document.createElement('div');
@@ -28,12 +28,19 @@ function makeContent({attachmentWidth, classes = [], text = LONG_TEXT}) {
 
   if(attachmentWidth) {
     const attachment = document.createElement('div');
-    attachment.className = 'attachment media-photo';
+    attachment.className = `attachment ${attachmentClass}`;
     attachment.style.width = `${attachmentWidth}px`;
-    attachment.style.height = '320px';
+    attachment.style.height = `${attachmentHeight}px`;
     attachment.dataset.testid = 'message-attachment';
     content.append(attachment);
     setAttachmentLayoutWidth(wrapper, attachment);
+  }
+
+  if(contentClass) {
+    const block = document.createElement('div');
+    block.className = contentClass;
+    block.textContent = `${contentClass} preview`;
+    content.append(block);
   }
 
   if(text) {
@@ -88,6 +95,16 @@ export function mountMessageGeometryE2E() {
   forwarded.dataset.testid = 'forwarded-media';
   const replied = makeContent({attachmentWidth: 180, classes: ['is-in', 'photo', 'is-reply'], text: LONG_TEXT});
   replied.dataset.testid = 'replied-media';
+  const video = makeContent({attachmentClass: 'media-video', attachmentHeight: 236, attachmentWidth: 420, classes: ['is-out', 'video', 'is-message-empty', 'just-media'], text: ''});
+  video.dataset.testid = 'landscape-video';
+  const audio = makeContent({classes: ['is-in', 'audio-message'], contentClass: 'audio', text: ''});
+  audio.dataset.testid = 'audio-message';
+  const documentMessage = makeContent({classes: ['is-out', 'document-message'], contentClass: 'document', text: ''});
+  documentMessage.dataset.testid = 'document-message';
+  const webpage = makeContent({classes: ['is-in', 'has-webpage'], contentClass: 'webpage', text: LONG_TEXT});
+  webpage.dataset.testid = 'web-preview';
+  const botCard = makeContent({classes: ['is-in', 'poll-message'], contentClass: 'poll', text: 'A bot poll with several answer choices'});
+  botCard.dataset.testid = 'bot-card';
   const service = makeContent({classes: ['service'], text: 'Today'});
   service.dataset.testid = 'service-message';
   const avatar = document.createElement('div');
@@ -105,7 +122,7 @@ export function mountMessageGeometryE2E() {
   share.textContent = '↗';
   outgoing.append(share);
 
-  inner.append(incoming, outgoing, bare, captioned, forwarded, replied, service);
+  inner.append(incoming, outgoing, bare, captioned, forwarded, replied, video, audio, documentMessage, webpage, botCard, service);
   bubbles.append(inner);
   viewport.append(bubbles);
   root.append(viewport);

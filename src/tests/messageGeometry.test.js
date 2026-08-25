@@ -8,14 +8,14 @@ import {
 describe('message geometry policy', () => {
   test('owns the native-scaled desktop and mobile targets', () => {
     expect(MESSAGE_GEOMETRY.desktop).toMatchObject({
-      bubbleMax: 540,
-      bubbleMin: 200,
-      captionMin: 400,
-      fileMin: 335,
-      gifMax: 400,
-      mediaMax: 540,
-      roundMax: 300,
-      stickerMax: 280
+      bubbleMax: 430,
+      bubbleMin: 160,
+      captionMin: 320,
+      fileMin: 320,
+      gifMax: 320,
+      mediaMax: 430,
+      roundMax: 240,
+      stickerMax: 224
     });
     expect(MESSAGE_GEOMETRY.mobile).toMatchObject({
       bubbleMax: 340,
@@ -38,14 +38,14 @@ describe('message geometry policy', () => {
   test('scales typography and geometry from the same authoritative setting', () => {
     const targets = getMessageTargets('desktop', 20);
     expect(targets).toMatchObject({
-      bubbleMax: 675,
-      bubbleMin: 250,
-      captionMin: 500,
-      fileMin: 419,
-      gifMax: 500,
-      mediaMax: 675,
-      roundMax: 375,
-      stickerMax: 350
+      bubbleMax: 538,
+      bubbleMin: 200,
+      captionMin: 400,
+      fileMin: 400,
+      gifMax: 400,
+      mediaMax: 538,
+      roundMax: 300,
+      stickerMax: 280
     });
   });
 

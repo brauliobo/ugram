@@ -212,7 +212,7 @@
   }
 
   @include respond-to(handhelds) {
-    --max-width: calc(100% - var(--message-handhelds-margin)) !important;
+    --max-width: min(calc(100% - var(--message-handhelds-margin)), var(--message-bubble-max-width)) !important;
   }
 
   &.is-gesturing-reply {
@@ -1306,8 +1306,14 @@
     // }
   }
 
+  &.audio-message,
+  &.voice-message,
+  &.document-message,
+  &.has-webpage {
+    --max-content-width: var(--message-bubble-max-width);
+  }
+
   &.audio-message {
-    --max-content-width: string.unquote('min(#{$media-message-max-width}, var(--max-width))');
 
     .audio {
       width: var(--max-content-width);
@@ -1320,8 +1326,6 @@
   }
 
   &.voice-message {
-    --max-content-width: string.unquote('min(#{$media-message-max-width}, var(--max-width))');
-
     // @include respond-to(handhelds) {
     //   --max-content-width: 300px;
     // }
@@ -1432,7 +1436,9 @@
   }
 
   &.document-message {
-    --max-content-width: string.unquote('min(#{$media-message-max-width}, var(--max-width))');
+    .bubble-content-wrapper {
+      width: var(--max-content-width);
+    }
   }
 
   &-call {
@@ -2091,9 +2097,13 @@
 
   &-name-forwarded {
     font-weight: var(--font-weight-normal);
-    font-size: var(--messages-secondary-text-size);
-    line-height: var(--messages-secondary-line-height);
-    white-space: normal;
+    font-size: var(--messages-forwarded-text-size);
+    line-height: var(--messages-forwarded-line-height);
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 
     .peer-title {
       font-weight: var(--font-weight-bold);
@@ -3341,7 +3351,7 @@
   &.photo,
   &.video {
     .bubble-content-wrapper {
-      min-width: string.unquote('min(100%, var(--message-attachment-width, 0px))');
+      min-width: string.unquote('min(100%, var(--message-attachment-width, 0px), var(--message-bubble-max-width))');
     }
 
     &:not(.is-message-empty),
@@ -3660,7 +3670,6 @@
       overflow: hidden;
     }
 
-    .bubble-content-wrapper,
     .bubble-content,
     .message,
     .name,

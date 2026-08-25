@@ -37,13 +37,18 @@ for(const [width, screen] of [[1440, 'desktop'], [768, 'tablet'], [390, 'mobile'
   test(`lays out native message geometry at ${width}px`, async({page, runtimeErrors}) => {
     await mount(page, width);
     const policy = await geometry(page);
-    const [incoming, outgoing, bare, captioned, forwarded, replied, service, attachment] = await Promise.all([
+    const [incoming, outgoing, bare, captioned, forwarded, replied, video, audio, documentMessage, webpage, botCard, service, attachment] = await Promise.all([
       rect(page, 'incoming-long'),
       rect(page, 'outgoing-long'),
       rect(page, 'portrait-bare'),
       rect(page, 'portrait-captioned'),
       rect(page, 'forwarded-media'),
       rect(page, 'replied-media'),
+      rect(page, 'landscape-video'),
+      rect(page, 'audio-message'),
+      rect(page, 'document-message'),
+      rect(page, 'web-preview'),
+      rect(page, 'bot-card'),
       rect(page, 'service-message'),
       rect(page, 'portrait-captioned', '[data-testid="message-attachment"]')
     ]);
@@ -61,6 +66,13 @@ for(const [width, screen] of [[1440, 'desktop'], [768, 'tablet'], [390, 'mobile'
     expect(forwarded.width).toBeGreaterThan(bare.width);
     expect(replied.width).toBeGreaterThan(bare.width);
     expect(attachment.width).toBeCloseTo(180, 0);
+    expect(video.width).toBeCloseTo(Math.min(420, policy.mediaMax), 0);
+    const broadContentMin = policy.screen === 'mobile' ? policy.bubbleMax * 0.8 : 320;
+    for(const value of [audio, documentMessage, webpage]) {
+      expect(value.width).toBeGreaterThanOrEqual(Math.min(broadContentMin, policy.lane.width) - 1);
+      expect(value.width).toBeLessThanOrEqual(policy.bubbleMax + 1);
+    }
+    expect(botCard.width).toBeLessThanOrEqual(policy.bubbleMax + 1);
     const companions = await page.evaluate(() => {
       const bounds = (testId) => {
         const value = document.querySelector(`[data-testid="${testId}"]`).getBoundingClientRect();
@@ -80,6 +92,8 @@ for(const [width, screen] of [[1440, 'desktop'], [768, 'tablet'], [390, 'mobile'
     expect(companions.share.right).toBeLessThanOrEqual(policy.lane.right + 48);
     expect(companions.reactions.left).toBeGreaterThanOrEqual(incoming.left - 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.evaluate(() => window.__messageGeometryE2E.destroy());
+    await expect(page.getByTestId('message-geometry-e2e')).toHaveCount(0);
     expect(runtimeErrors).toEqual([]);
   });
 }
@@ -96,6 +110,8 @@ test('recomputes geometry at every responsive boundary', async({page, runtimeErr
   expect(snapshots.map(({screen}) => screen)).toEqual(['desktop', 'tablet', 'tablet', 'mobile']);
   expect(new Set(snapshots.map(({laneVariable}) => laneVariable)).size).toBe(4);
   expect(snapshots.every(({lane, laneVariable}) => Math.abs(lane.width - laneVariable) <= 1)).toBe(true);
+  await page.evaluate(() => window.__messageGeometryE2E.destroy());
+  await expect(page.getByTestId('message-geometry-e2e')).toHaveCount(0);
   expect(runtimeErrors).toEqual([]);
 });
 
@@ -109,5 +125,48 @@ test('scales message text and geometry from one setting', async({page, runtimeEr
   expect(after.bubbleMax).toBe(Math.round(before.bubbleMax * 1.25));
   expect(after.mediaMax).toBe(Math.round(before.mediaMax * 1.25));
   expect(after.captionMin).toBe(Math.round(before.captionMin * 1.25));
+  await page.evaluate(() => window.__messageGeometryE2E.destroy());
+  await expect(page.getByTestId('message-geometry-e2e')).toHaveCount(0);
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('keeps the forward affordance generic across bot message types', async({page, runtimeErrors}) => {
+  await page.goto('/?vueSmoke=1&test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1', {waitUntil: 'domcontentloaded'});
+  const result = await page.evaluate(async() => {
+    const {shouldRenderForwardButton} = await import('/src/components/chat/forwardButton.js');
+    const {ChatType} = await import('/src/components/chat/chatType.js');
+    const variants = [
+      ['text', {}],
+      ['photo', {media: {_: 'messageMediaPhoto'}}],
+      ['video', {media: {_: 'messageMediaDocument', document: {mime_type: 'video/mp4'}}}],
+      ['audio', {media: {_: 'messageMediaDocument', document: {mime_type: 'audio/mpeg'}}}],
+      ['document', {media: {_: 'messageMediaDocument', document: {mime_type: 'application/pdf'}}}],
+      ['web-preview', {media: {_: 'messageMediaWebPage'}}],
+      ['poll', {media: {_: 'messageMediaPoll'}}],
+      ['game', {media: {_: 'messageMediaGame'}}]
+    ];
+    const supported = variants.map(([name, fields], index) => [name, shouldRenderForwardButton({
+      _: 'message',
+      id: index + 1,
+      mid: index + 1,
+      pFlags: {},
+      ...fields
+    }, ChatType.Chat, true)]);
+    const protectedMessage = shouldRenderForwardButton({_: 'message', id: 100, mid: 100, pFlags: {noforwards: true}}, ChatType.Chat, false);
+    const service = shouldRenderForwardButton({_: 'messageService', id: 101, mid: 101, pFlags: {}}, ChatType.Chat, true);
+    return {protectedMessage, service, supported};
+  });
+  expect(result.supported).toEqual([
+    ['text', true],
+    ['photo', true],
+    ['video', true],
+    ['audio', true],
+    ['document', true],
+    ['web-preview', true],
+    ['poll', true],
+    ['game', true]
+  ]);
+  expect(result.protectedMessage).toBe(false);
+  expect(result.service).toBe(false);
   expect(runtimeErrors).toEqual([]);
 });
