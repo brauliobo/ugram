@@ -1,11 +1,12 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import MessageBubbleShell from '@/vue/chat/messages/MessageBubbleShell.vue';
 
 const REQUIRED_ELEMENTS = ['bubbleContent', 'contentWrapper', 'message', 'service'];
 
 export function mountMessageBubbleShell({bubble, middleware}) {
-  const mountHandle = mountVue({
+  const mountHandle = mountVueRegion({
     component: MessageBubbleShell,
+    mode: VueRegionMode.PURE_VAPOR,
     target: bubble
   });
   if(typeof mountHandle.instance?.getElements !== 'function') {

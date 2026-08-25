@@ -144,6 +144,8 @@ describe('native Vue chat bubble shells', () => {
     expect(sources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|invokeApi/);
     expect(shellSources).not.toContain('__awaiter');
     expect(shellSources).not.toMatch(/\bcreate(?:Vapor)?App\b/);
+    expect(read('./bubbleListVue.js')).toContain('mode: VueRegionMode.PURE_VAPOR');
+    expect(read('./messageBubbleShellVue.js')).toContain('mode: VueRegionMode.PURE_VAPOR');
     expect(read('./messageSummaryButtonVue.js')).toContain('mode: VueRegionMode.PURE_VAPOR');
     expect(bubbles).toContain('mountChatBubbleList()');
     expect(bubbles).toContain('mountMessageBubbleShell({bubble, middleware})');
@@ -156,9 +158,11 @@ describe('native Vue chat bubble shells', () => {
     expect(bubbles).toContain('createStoryMediaController({');
     expect(bubbles).toContain('mountMessageSummaryButton({');
     expect(bubbles).toContain('mountChecklistBubble({');
-    expect(bubbles).not.toContain('ChecklistBubble({');
+    expect(bubbles).not.toContain("from '@components/chat/bubbles/checklist'");
+    expect(bubbles).not.toMatch(/(?:renderComponent|wrapSomeSolid)\(ChecklistBubble/);
     expect(bubbles).toContain('createUnknownUserBubble({');
-    expect(bubbles).not.toContain('UnknownUserBubble');
+    expect(bubbles).not.toContain("from '@components/chat/bubbles/unknownUser.jsx'");
+    expect(bubbles).not.toMatch(/(?:renderComponent|wrapSomeSolid)\(UnknownUserBubble/);
     expect(read('./bubbles/unknownUser.js')).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|\.jsx['"]|renderComponent/);
     expect(existsSync(resolve(sourceRoot, 'components/chat/bubbles/unknownUser.jsx'))).toBe(false);
     expect(bubbles).toContain('createStarGiftOfferBubble({');

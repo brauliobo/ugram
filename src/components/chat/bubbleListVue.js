@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatBubbleList from '@/vue/chat/messages/ChatBubbleList.vue';
 
 const REQUIRED_ELEMENTS = [
@@ -11,8 +11,12 @@ const REQUIRED_ELEMENTS = [
 
 export function mountChatBubbleList() {
   const host = document.createElement('div');
-  const mountHandle = mountVue({
+  host.classList.add('bubbles', 'scrolled-down');
+  host.dataset.testid = 'chat-bubble-list';
+  const mountHandle = mountVueRegion({
     component: ChatBubbleList,
+    mode: VueRegionMode.PURE_VAPOR,
+    props: {container: host},
     target: host
   });
   if(typeof mountHandle.instance?.getElements !== 'function') {
@@ -27,7 +31,7 @@ export function mountChatBubbleList() {
       throw new Error(`Chat bubble list did not expose required element: ${name}`);
     }
   }
-  if(elements.container !== host.firstElementChild) {
+  if(elements.container !== host) {
     mountHandle.unmount();
     throw new Error('Chat bubble list root does not match its mount root');
   }
@@ -39,7 +43,6 @@ export function mountChatBubbleList() {
       if(destroyed) return;
       destroyed = true;
       mountHandle.unmount();
-      elements.container.remove();
       host.remove();
     }
   };

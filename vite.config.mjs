@@ -115,6 +115,7 @@ const ADDITIONAL_ALIASES = {
   '@vendor': resolve(rootDir, 'src/vendor'),
   '@': resolve(rootDir, 'src')
 };
+const VUE_VAPOR_RUNTIME = resolve(rootDir, 'node_modules/vue/dist/vue.runtime-with-vapor.esm-browser.js');
 
 if(USE_OWN_SOLID) {
   console.log('using own solid', SOLID_PATH, 'built', !USE_SOLID_SRC);
@@ -225,7 +226,9 @@ export default defineConfig({
   },
   resolve: {
     // conditions: ['development', 'browser'],
-    alias: USE_OWN_SOLID ? {
+    alias: [
+      {find: /^vue$/, replacement: VUE_VAPOR_RUNTIME},
+      ...Object.entries(USE_OWN_SOLID ? {
       'rxcore': resolve(rootDir, SOLID_PATH, 'web/core'),
       // Vite 8 no longer sniffs aliased package formats. Point directly at the
       // browser builds so Solid's `module` field cannot select server.js.
@@ -236,6 +239,7 @@ export default defineConfig({
       'solid-js/store': resolve(rootDir, SOLID_PATH, 'store/dist', isDEV ? 'dev.js' : 'store.js'),
       'solid-js': resolve(rootDir, SOLID_PATH, 'dist', isDEV ? 'dev.js' : 'solid.js'),
       ...ADDITIONAL_ALIASES
-    } : ADDITIONAL_ALIASES
+      } : ADDITIONAL_ALIASES).map(([find, replacement]) => ({find, replacement}))
+    ]
   }
 });
