@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import rootScope from '@lib/rootScope';
 import deferredPromise from '@helpers/cancellablePromise';
 import { IS_APPLE, IS_SAFARI } from '@environment/userAgent';
@@ -72,13 +63,13 @@ export class AppMediaPlaybackController extends EventListenerBase {
                 setCurrentTime(media, details.seekTime);
             }
         };
-        this.onMediaDocumentLoad = (media) => __awaiter(this, void 0, void 0, function* () {
+        this.onMediaDocumentLoad = async(media) => {
             var _a;
             const details = this.mediaDetails.get(media);
             if (!details) {
                 return;
             }
-            const doc = yield this.managers.appDocsManager.getDoc(details.docId);
+            const doc = await this.managers.appDocsManager.getDoc(details.docId);
             if (this.mediaDetails.get(media) !== details) {
                 return;
             }
@@ -106,7 +97,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
                     delete this.waitingDocumentsForLoad[doc.id];
                 }
             }
-        });
+        };
         this.onPlay = (e) => {
             var _a;
             const media = e.target;
@@ -651,13 +642,12 @@ export class AppMediaPlaybackController extends EventListenerBase {
         // @ts-ignore
         media.safariBuffering = value;
     }
-    setNewMediadata(message_1) {
-        return __awaiter(this, arguments, void 0, function* (message, playingMedia = this.playingMedia) {
+    async setNewMediadata(message_1) {
             var _a, _b;
             if (getAppWindow().document.pictureInPictureElement) {
                 return;
             }
-            yield onMediaLoad(playingMedia, undefined, false); // have to wait for load, otherwise on macOS won't set
+            await onMediaLoad(playingMedia, undefined, false); // have to wait for load, otherwise on macOS won't set
             const doc = getMediaFromMessage(message, true);
             if (!doc)
                 return; // live
@@ -688,7 +678,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
             }
             else if (isVoice) {
                 const peerId = message.fromId || message.peerId;
-                const peerPhoto = yield this.managers.appPeersManager.getPeerPhoto(peerId);
+                const peerPhoto = await this.managers.appPeersManager.getPeerPhoto(peerId);
                 if (peerPhoto) {
                     // const result = this.managers.appAvatarsManager.loadAvatar(peerId, peerPhoto, 'photo_small');
                     // if(result.cached) {
@@ -707,7 +697,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
                     //   });
                     // }
                 }
-                title = yield getPeerTitle({ peerId, plainText: true, onlyFirstName: false });
+                title = await getPeerTitle({ peerId, plainText: true, onlyFirstName: false });
                 artist = I18n.format(doc.type === 'voice' ? 'AttachAudio' : 'AttachRound', true);
             }
             if (!isVoice) {
@@ -749,7 +739,6 @@ export class AppMediaPlaybackController extends EventListenerBase {
                 artwork
             });
             this.setMediaMetadata(metadata);
-        });
     }
     setCurrentMediadata() {
         const { playingMedia } = this;

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import ProgressivePreloader from '@components/preloader';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import mediaSizes, { getAudioWaveformWidth } from '@helpers/mediaSizes';
@@ -128,8 +119,7 @@ export function createWaveformBars(waveform, duration) {
     }
     return { svg, container, availW };
 }
-function wrapVoiceMessage(audioEl) {
-    return __awaiter(this, void 0, void 0, function* () {
+async function wrapVoiceMessage(audioEl) {
         var _a, _b;
         audioEl.classList.add('is-voice');
         const message = audioEl.message;
@@ -302,10 +292,8 @@ function wrapVoiceMessage(audioEl) {
             };
         };
         return onLoad;
-    });
 }
-function wrapAudio(audioEl) {
-    return __awaiter(this, void 0, void 0, function* () {
+async function wrapAudio(audioEl) {
         var _a, _b, _c;
         const withTime = audioEl.withTime;
         const message = audioEl.message;
@@ -326,7 +314,7 @@ function wrapAudio(audioEl) {
                 parts.push(formatBytes(doc.size));
             }
             if (audioEl.showSender) {
-                parts.push(yield wrapSenderToPeer(message));
+                parts.push(await wrapSenderToPeer(message));
             }
             descriptionEl.append(' • ', ...joinElementsWith(parts, ' • '));
         }
@@ -343,7 +331,7 @@ function wrapAudio(audioEl) {
         middleEllipsisEl.dataset.sizeType = audioEl.dataset.sizeType;
         middleEllipsisEl.getSize = audioEl.getSize;
         if (isVoice) {
-            middleEllipsisEl.append(yield wrapSenderToPeer(message));
+            middleEllipsisEl.append(await wrapSenderToPeer(message));
         }
         else {
             setInnerHTML(middleEllipsisEl, wrapEmojiText((_c = audioAttribute === null || audioAttribute === void 0 ? void 0 : audioAttribute.title) !== null && _c !== void 0 ? _c : doc.file_name));
@@ -388,7 +376,6 @@ function wrapAudio(audioEl) {
             };
         };
         return onLoad;
-    });
 }
 function constructDownloadPreloader(tryAgainOnFail = true) {
     const preloader = new ProgressivePreloader({ cancelable: true, tryAgainOnFail });
@@ -441,8 +428,7 @@ export default class AudioElement extends HTMLElement {
         this.showSender = false;
         this.listenerSetter = new ListenerSetter();
     }
-    render() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async render() {
             var _a, _b, _c, _d, _e, _f;
             this.classList.add('audio');
             this.managers = rootScope.managers;
@@ -475,7 +461,7 @@ export default class AudioElement extends HTMLElement {
                 this.classList.add('is-outgoing');
                 this.append(downloadDiv);
             }
-            const onTypeLoad = yield (isVoice || this.shouldWrapAsVoice ? wrapVoiceMessage(this) : wrapAudio(this));
+            const onTypeLoad = await (isVoice || this.shouldWrapAsVoice ? wrapVoiceMessage(this) : wrapAudio(this));
             const audioTimeDiv = this.querySelector('.audio-time');
             audioTimeDiv.textContent = getDurationStr();
             this.middleware.onDestroy(() => this.destroy());
@@ -525,7 +511,7 @@ export default class AudioElement extends HTMLElement {
             };
             if ((_e = doc.thumbs) === null || _e === void 0 ? void 0 : _e.length) {
                 const imgs = [];
-                const wrapped = yield wrapPhoto({
+                const wrapped = await wrapPhoto({
                     photo: doc,
                     message: null,
                     container: toggle,
@@ -657,7 +643,6 @@ export default class AudioElement extends HTMLElement {
                 });
                 // onLoad();
             }
-        });
     }
     onDownloadInit(shouldPlay) {
         if (shouldPlay) {

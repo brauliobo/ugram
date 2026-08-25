@@ -6,15 +6,6 @@
 //
 // `import type ChatInput` is intentionally TYPE-ONLY to avoid a runtime import
 // cycle (ChatInput constructs this class at runtime).
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { getAppWindow, getOverlayRoot } from '@helpers/appWindow';
 import { POSTING_NOT_ALLOWED_MAP } from '../input';
 import { ChatType } from '../chatType';
@@ -235,7 +226,7 @@ export default class ChatRecording {
             // recording is over.
             this.setVoiceRecordingMenuGuard(false);
         };
-        this.recorder.ondataavailable = (typedArray) => __awaiter(this, void 0, void 0, function* () {
+        this.recorder.ondataavailable = async(typedArray) => {
             var _a;
             if (this.releaseMediaPlayback) {
                 this.releaseMediaPlayback();
@@ -258,7 +249,7 @@ export default class ChatRecording {
             const isEphemeral = !!sendingParams.ephemeral;
             this.pinnedEphemeralSendingParams = undefined;
             if (!isEphemeral) {
-                const preparedPaymentResult = yield this.input.paidMessageInterceptor.prepareStarsForPayment(1);
+                const preparedPaymentResult = await this.input.paidMessageInterceptor.prepareStarsForPayment(1);
                 if (preparedPaymentResult === PAYMENT_REJECTED)
                     return;
                 sendingParams.confirmedPaymentResult = preparedPaymentResult;
@@ -272,7 +263,7 @@ export default class ChatRecording {
                     waveform, objectURLBlob: result.blob, clearDraft: true }));
                 this.input.onMessageSent(false, true, isEphemeral);
             });
-        });
+        };
         if (this.videoRecorder) {
             this.videoRecorder.onstop = () => {
                 var _a, _b, _c;
@@ -290,7 +281,7 @@ export default class ChatRecording {
                 setTimeout(() => { var _a; return (_a = this.videoRecorder) === null || _a === void 0 ? void 0 : _a.releaseStream(); }, 300);
                 this.setVoiceRecordingMenuGuard(false);
             };
-            this.videoRecorder.ondataavailable = (blob) => __awaiter(this, void 0, void 0, function* () {
+            this.videoRecorder.ondataavailable = async(blob) => {
                 if (this.releaseMediaPlayback) {
                     this.releaseMediaPlayback();
                     this.releaseMediaPlayback = undefined;
@@ -314,13 +305,13 @@ export default class ChatRecording {
                 const isEphemeral = !!sendingParams.ephemeral;
                 this.pinnedEphemeralSendingParams = undefined;
                 if (!isEphemeral) {
-                    const preparedPaymentResult = yield this.input.paidMessageInterceptor.prepareStarsForPayment(1);
+                    const preparedPaymentResult = await this.input.paidMessageInterceptor.prepareStarsForPayment(1);
                     if (preparedPaymentResult === PAYMENT_REJECTED)
                         return;
                     sendingParams.confirmedPaymentResult = preparedPaymentResult;
                 }
                 const duration = this.getRecordingElapsedMs() / 1000 | 0;
-                const thumb = yield thumbPromise;
+                const thumb = await thumbPromise;
                 // The Blob already carries the recorder's mime type. We hand it to
                 // sendFile with isRoundMessage=true so the documentAttributeVideo flag
                 // gets `round_message=true` (see appMessagesManager.sendFile).
@@ -330,7 +321,7 @@ export default class ChatRecording {
                     // the optimistic message render correctly.
                     width: 400, height: 400, objectURLBlob: blob, thumb, clearDraft: true }));
                 this.input.onMessageSent(false, true, isEphemeral);
-            });
+            };
         }
     }
     getRecordingElapsedMs() {
@@ -624,8 +615,7 @@ export default class ChatRecording {
         // No audio yet — start playback and seek once metadata is available.
         this.startPlaybackFromSnapshot(progress);
     }
-    startPlaybackFromSnapshot(seekProgress) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async startPlaybackFromSnapshot(seekProgress) {
             if (!this.recorder || typeof this.recorder.getSnapshot !== 'function')
                 return;
             const snapshot = this.recorder.getSnapshot();
@@ -634,7 +624,7 @@ export default class ChatRecording {
             // Tear down any prior playback before decoding the fresh snapshot.
             this.stopPlayback();
             try {
-                const { blob } = yield opusDecodeController.decode(snapshot, false);
+                const { blob } = await opusDecodeController.decode(snapshot, false);
                 const url = URL.createObjectURL(blob);
                 this.playbackObjectUrl = url;
             }
@@ -702,7 +692,6 @@ export default class ChatRecording {
                 console.error('[ChatInput] voice playback play() error:', err);
                 this.stopPlayback();
             });
-        });
     }
     formatRecordingTimer(totalMs) {
         const seconds = totalMs / 1000;
@@ -907,28 +896,27 @@ export default class ChatRecording {
             this.isStartingRecording = false;
         });
     }
-    startVoiceRecording() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async startVoiceRecording() {
             var _a;
             const isAnyChat = this.input.chat.peerId.isAnyChat();
             const isEphemeral = this.input.isEphemeralComposerMode();
             const flag = 'send_voices';
-            if (!isEphemeral && isAnyChat && !(yield this.input.chat.canSend(flag))) {
+            if (!isEphemeral && isAnyChat && !(await this.input.chat.canSend(flag))) {
                 toastNew({ langPackKey: POSTING_NOT_ALLOWED_MAP[flag] });
                 return;
             }
-            if (!isEphemeral && (yield this.input.showSlowModeTooltipIfNeeded())) {
+            if (!isEphemeral && (await this.input.showSlowModeTooltipIfNeeded())) {
                 return;
             }
             this.input.chatInput.classList.add('is-locked');
             blurActiveElement();
             let restricted = false;
             if (!isAnyChat) {
-                const userFull = yield this.input.managers.appProfileManager.getProfile(this.input.chat.peerId.toUserId());
+                const userFull = await this.input.managers.appProfileManager.getProfile(this.input.chat.peerId.toUserId());
                 if (userFull === null || userFull === void 0 ? void 0 : userFull.pFlags.voice_messages_forbidden) {
                     toastNew({
                         langPackKey: 'Chat.SendVoice.PrivacyError',
-                        langPackArguments: [yield wrapPeerTitle({ peerId: this.input.chat.peerId })]
+                        langPackArguments: [await wrapPeerTitle({ peerId: this.input.chat.peerId })]
                     });
                     restricted = true;
                 }
@@ -1017,10 +1005,8 @@ export default class ChatRecording {
                 this.setRecording(false);
                 this.input.chatInput.classList.remove('is-locked');
             });
-        });
     }
-    startVideoRecording() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async startVideoRecording() {
             var _a, _b, _c, _d, _e, _f;
             if (!this.videoRecorder)
                 return;
@@ -1029,11 +1015,11 @@ export default class ChatRecording {
             // Round video notes go through the same restriction set as voice (the
             // server-side flag is shared; clients gate on `send_voices`).
             const flag = 'send_voices';
-            if (!isEphemeral && isAnyChat && !(yield this.input.chat.canSend(flag))) {
+            if (!isEphemeral && isAnyChat && !(await this.input.chat.canSend(flag))) {
                 toastNew({ langPackKey: POSTING_NOT_ALLOWED_MAP[flag] });
                 return;
             }
-            if (!isEphemeral && (yield this.input.showSlowModeTooltipIfNeeded())) {
+            if (!isEphemeral && (await this.input.showSlowModeTooltipIfNeeded())) {
                 return;
             }
             this.input.chatInput.classList.add('is-locked');
@@ -1045,7 +1031,7 @@ export default class ChatRecording {
             // in settings takes effect on the next recording.
             this.videoRecorder.setDeviceIds((_a = appSettings.callDevices) === null || _a === void 0 ? void 0 : _a.cameraId, (_b = appSettings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId);
             try {
-                yield this.videoRecorder.start();
+                await this.videoRecorder.start();
             }
             catch (e) {
                 const err = e;
@@ -1125,7 +1111,6 @@ export default class ChatRecording {
             });
             this.recordStartTime = Date.now();
             this.startVideoRecordingTimerLoop();
-        });
     }
     // Opens an AudioContext on the recording stream's audio track and routes it
     // through the same analysers the voice flow uses, feeding the (shared) voice
@@ -1186,14 +1171,13 @@ export default class ChatRecording {
     // Snapshot the current round-preview frame as a JPEG poster for the optimistic
     // message. Must be called while the camera is still live (we keep it alive
     // through the stop fade-out).
-    captureVideoPoster() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async captureVideoPoster() {
             var _a;
             const v = (_a = this.videoRecordingPanel) === null || _a === void 0 ? void 0 : _a.previewVideo;
             if (!v || !v.videoWidth || !v.videoHeight)
                 return undefined;
             try {
-                const poster = yield createPosterFromMedia(v);
+                const poster = await createPosterFromMedia(v);
                 if (!(poster === null || poster === void 0 ? void 0 : poster.blob))
                     return undefined;
                 return { blob: poster.blob, size: poster.size };
@@ -1201,7 +1185,6 @@ export default class ChatRecording {
             catch (e) {
                 return undefined;
             }
-        });
     }
     onVideoPlaybackSeek(progress) {
         var _a;
