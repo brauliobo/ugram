@@ -10,6 +10,7 @@ export default class PopupChooseStory {
     this.options = options;
     this.originalIds = new Set();
     this.finished = false;
+    this.cleaned = false;
     this.storyController = createStoriesProfileController({
       peerId: options.peerId,
       archive: true
@@ -42,9 +43,19 @@ export default class PopupChooseStory {
       testId: 'choose-story-popup'
     });
     this.popup.addEventListener('close', () => {
+      this.cleanup();
       if(!this.finished)
         this.finish(null);
     });
+  }
+
+  cleanup() {
+    if(this.cleaned)
+      return;
+    this.cleaned = true;
+    this.unsubscribeStories?.();
+    this.storyController.dispose();
+    this.selection.cancelSelection();
   }
 
   getResult() {
@@ -100,9 +111,7 @@ export default class PopupChooseStory {
   }
 
   destroy() {
-    this.unsubscribeStories?.();
-    this.storyController.dispose();
-    this.selection.cancelSelection();
+    this.cleanup();
     this.popup.destroy();
   }
 }

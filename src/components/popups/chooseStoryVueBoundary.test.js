@@ -12,6 +12,8 @@ describe('native choose-story popup boundary', () => {
     expect(controller).toContain('createStoriesProfileController');
     expect(controller).toContain('StoriesSelection');
     expect(controller).toContain('getResult');
+    expect(controller).toContain('cleanup()');
+    expect(controller).toContain('storyController.dispose()');
     expect(controller).toContain("dispatchEvent('finish'");
     expect(controller).not.toContain('solid-js');
     expect(controller).not.toContain('PopupElement');
