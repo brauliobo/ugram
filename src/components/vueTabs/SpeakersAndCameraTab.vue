@@ -1,241 +1,108 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch} from 'vue';
-import {mountVue} from '@/vue';
+<script setup>
+import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import useAppSettings from '@/vue/composables/useAppSettings';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
-import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
-import acquireStream from '@lib/calls/helpers/acquireStream';
-import getVideoConstraints from '@lib/calls/helpers/getVideoConstraints';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
-import {createSpeakersCameraState, getDeviceLabel, getDeviceSettingKey, readAcceptCalls, setAcceptCalls, setDeviceId, updateAuthorizationAcceptCalls} from '@components/vueTabs/speakersAndCameraModel';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import SpeakersCameraDevicePicker from '@components/vueTabs/SpeakersCameraDevicePicker.vue';
+import {createSpeakersCameraController} from '@components/vueTabs/speakersAndCameraController';
+import {createSpeakersCameraState, getDeviceSettingKey} from '@components/vueTabs/speakersAndCameraModel';
 import '@components/call/settingsPopup.scss';
+
+const props = defineProps({
+  accountManager: {type: Object, required: false},
+  acquireStream: {type: Function, required: false},
+  applyDeviceToActiveCall: {type: Function, required: false},
+  getVideoConstraints: {type: Function, required: false},
+  i18nAdapter: {type: Object, required: false},
+  mediaDevices: {type: Object, required: false},
+  settingsAdapter: {type: Object, required: false}
+});
+const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
+const accountManager = props.accountManager || createManagerAccess().get('appAccountManager');
+const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
-const settingsAdapter = createAppSettingsAdapter();
-const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
-const accountManager = managerAccess.get('appAccountManager');
-const settings = shallowRef(settingsAdapter.getSnapshot());
 const state = reactive(createSpeakersCameraState(settings.value));
-const devices = ref([]);
-const currentAuth = ref();
-const authLoading = ref(true);
 const languageVersion = ref(0);
-const previewStream = shallowRef();
-const previewError = ref();
 const videoElement = ref();
-const microphoneMeterHost = ref();
-const microphoneMeterOptions = reactive({deviceId: undefined});
-let cameraAcquisition;
-let microphoneMeterMount;
-let cameraStarted = false;
-function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
-}
-function syncSettings(nextSettings) {
-    var _a, _b, _c;
-    settings.value = nextSettings;
-    state.speakerId = ((_a = nextSettings.callDevices) === null || _a === void 0 ? void 0 : _a.speakerId) || '';
-    state.microphoneId = ((_b = nextSettings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId) || '';
-    state.cameraId = ((_c = nextSettings.callDevices) === null || _c === void 0 ? void 0 : _c.cameraId) || '';
-}
-settingsAdapter.subscribe(({settings: nextSettings}) => {
-    syncSettings(nextSettings);
-}, lifecycle);
+const microphoneMeterOptions = reactive({deviceId: state.microphoneId || undefined});
+const controller = createSpeakersCameraController({
+  accountManager,
+  acquireStream: props.acquireStream,
+  applyDeviceToActiveCall: props.applyDeviceToActiveCall || applyDeviceToActiveCall,
+  getVideoConstraints: props.getVideoConstraints,
+  mediaDevices: props.mediaDevices,
+  settingsAdapter,
+  state
+});
+
 i18nAdapter.subscribe(() => {
-    languageVersion.value += 1;
+  languageVersion.value += 1;
 }, lifecycle);
-const speakerLabel = computed(() => getDeviceLabel('audiooutput', state.speakerId, devices.value, t('CallSettings.DeviceDefault')));
-const microphoneLabel = computed(() => getDeviceLabel('audioinput', state.microphoneId, devices.value, t('CallSettings.DeviceDefault')));
-const cameraLabel = computed(() => getDeviceLabel('videoinput', state.cameraId, devices.value, t('CallSettings.DeviceDefault')));
-const isMirrored = computed(() => {
-    var _a;
-    return shouldMirrorVideoTrack((_a = previewStream.value) === null || _a === void 0 ? void 0 : _a.getVideoTracks()[0]);
+
+function t(key) {
+  languageVersion.value;
+  return i18nAdapter.t(key);
+}
+
+const isRTL = computed(() => {
+  languageVersion.value;
+  return i18nAdapter.getSnapshot().isRTL;
 });
-function refreshDevices() {
-    const mediaDevices = navigator.mediaDevices;
-    if(!(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.enumerateDevices)) {
-        devices.value = [];
-        return;
-    }
-    void mediaDevices.enumerateDevices()
-        .then((nextDevices) => {
-        if(!lifecycle.disposed)
-            devices.value = nextDevices;
-    })
-        .catch(() => {
-        if(!lifecycle.disposed)
-            devices.value = [];
-    });
-}
-function persistDevice(kind, deviceId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        Object.assign(state, setDeviceId(state, kind, deviceId));
-        applyDeviceToActiveCall(kind, deviceId);
-        try {
-            yield settingsAdapter.setPath([
-                'callDevices',
-                getDeviceSettingKey(kind)
-            ], deviceId);
-            if(!lifecycle.disposed)
-                syncSettings(settingsAdapter.getSnapshot());
-        }
-        catch(error) {
-            console.error('Failed to persist call device preference', error);
-        }
-    });
-}
-function openDevicePicker(kind) {
-    const config = {
-        speaker: {
-            mediaKind: 'audiooutput',
-            titleLangKey: 'CallSettings.Speakers'
-        },
-        microphone: {
-            mediaKind: 'audioinput',
-            titleLangKey: 'CallSettings.Microphone'
-        },
-        camera: {
-            mediaKind: 'videoinput',
-            titleLangKey: 'CallSettings.Camera'
-        }
-    }[kind];
-    const key = getDeviceSettingKey(kind);
-    showOutputDevicePopup({
-        kind: config.mediaKind,
-        currentId: state[key],
-        titleLangKey: config.titleLangKey,
-        onPick: (deviceId) => {
-            void persistDevice(kind, deviceId);
-        },
-        onStaleCurrentId: () => {
-            void persistDevice(kind, '');
-        }
-    });
-}
-function loadCurrentAuthorization() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const result = yield accountManager.getAuthorizations();
-            const current = result.authorizations.find((authorization) => { var _a; return (_a = authorization.pFlags) === null || _a === void 0 ? void 0 : _a.current; });
-            if(lifecycle.disposed)
-                return;
-            currentAuth.value = current;
-            Object.assign(state, setAcceptCalls(state, readAcceptCalls(current === null || current === void 0 ? void 0 : current.pFlags)));
-        }
-        catch(error) {
-            if(!lifecycle.disposed)
-                console.error('Failed to load current authorization', error);
-        }
-        finally {
-            if(!lifecycle.disposed)
-                authLoading.value = false;
-        }
-    });
-}
-function toggleAcceptCalls(acceptCalls) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const authorization = currentAuth.value;
-        if(!authorization)
-            return;
-        const previous = authorization;
-        Object.assign(state, setAcceptCalls(state, acceptCalls));
-        currentAuth.value = updateAuthorizationAcceptCalls(authorization, acceptCalls);
-        try {
-            yield accountManager.changeAuthorizationSettings(authorization.hash, {callRequestsDisabled: !acceptCalls});
-        }
-        catch(error) {
-            if(lifecycle.disposed)
-                return;
-            currentAuth.value = previous;
-            Object.assign(state, setAcceptCalls(state, readAcceptCalls(previous.pFlags)));
-            console.error('Failed to change accept-calls setting', error);
-        }
-    });
-}
+const defaultDeviceLabel = computed(() => t('CallSettings.DeviceDefault'));
+const speakerLabel = computed(() => controller.getDeviceLabel('speaker', state.speakerId, defaultDeviceLabel.value));
+const microphoneLabel = computed(() => controller.getDeviceLabel('microphone', state.microphoneId, defaultDeviceLabel.value));
+const cameraLabel = computed(() => controller.getDeviceLabel('camera', state.cameraId, defaultDeviceLabel.value));
+const isMirrored = computed(() => shouldMirrorVideoTrack(state.previewStream?.getVideoTracks()[0]));
+const pickerDevices = computed(() => state.pickerKind ? controller.devicesFor(state.pickerKind) : []);
+const pickerCurrentId = computed(() => {
+  return state.pickerKind ? state[getDeviceSettingKey(state.pickerKind)] : '';
+});
+const pickerTitle = computed(() => ({
+  camera: t('CallSettings.CameraSection'),
+  microphone: t('CallSettings.InputSection'),
+  speaker: t('CallSettings.OutputSection')
+})[state.pickerKind] || '');
+
 function getChecked(event) {
-    return event.currentTarget.checked;
+  return event.currentTarget.checked;
 }
-function stopCameraPreview() {
-    cameraAcquisition === null || cameraAcquisition === void 0 ? void 0 : cameraAcquisition.dispose();
-    cameraAcquisition = undefined;
-    previewStream.value = undefined;
-    if(videoElement.value)
-        videoElement.value.srcObject = null;
+
+function deviceAriaLabel(label, value) {
+  return `${label}: ${value}`;
 }
-function startCameraPreview() {
-    return __awaiter(this, void 0, void 0, function* () {
-        stopCameraPreview();
-        previewError.value = undefined;
-        const acquisition = cameraAcquisition = acquireStream({
-            video: getVideoConstraints(state.cameraId)
-        });
-        try {
-            const stream = yield acquisition.promise;
-            if(!stream || lifecycle.disposed)
-                return;
-            previewStream.value = stream;
-        }
-        catch(error) {
-            if(!lifecycle.disposed) {
-                previewError.value = error instanceof Error ? error.message : String(error);
-            }
-        }
-    });
-}
-function mountMicrophoneMeter() {
-    if(!microphoneMeterHost.value)
-        return;
-    microphoneMeterOptions.deviceId = state.microphoneId || undefined;
-    microphoneMeterMount = mountVue({
-        component: MicrophoneLevelMeter,
-        target: microphoneMeterHost.value,
-        props: {options: microphoneMeterOptions}
-    });
-}
-watch(() => state.microphoneId, () => {
-    microphoneMeterOptions.deviceId = state.microphoneId || undefined;
+
+watch(settings, (nextSettings) => controller.syncSettings(nextSettings));
+watch(() => state.microphoneId, (deviceId) => {
+  microphoneMeterOptions.deviceId = deviceId || undefined;
 });
-watch(() => state.cameraId, () => {
-    if(cameraStarted)
-        void startCameraPreview();
-});
-watch(previewStream, (stream) => {
-    if(videoElement.value)
-        videoElement.value.srcObject = stream || null;
-});
+watch(() => state.previewStream, async(stream) => {
+  await nextTick();
+  if(videoElement.value) videoElement.value.srcObject = stream || null;
+}, {immediate: true});
+
 onMounted(() => {
-    var _a;
-    const mediaDevices = navigator.mediaDevices;
-    refreshDevices();
-    (_a = mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.addEventListener) === null || _a === void 0 ? void 0 : _a.call(mediaDevices, 'devicechange', refreshDevices);
-    mountMicrophoneMeter();
-    cameraStarted = true;
-    void startCameraPreview();
-    void loadCurrentAuthorization();
+  void controller.start();
 });
+
 onBeforeUnmount(() => {
-    var _a, _b;
-    cameraStarted = false;
-    (_b = (_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.removeEventListener) === null || _b === void 0 ? void 0 : _b.call(_a, 'devicechange', refreshDevices);
-    stopCameraPreview();
-    microphoneMeterMount === null || microphoneMeterMount === void 0 ? void 0 : microphoneMeterMount.unmount();
-    microphoneMeterMount = undefined;
-    lifecycle.dispose();
+  controller.dispose();
+  lifecycle.dispose();
+  if(videoElement.value) videoElement.value.srcObject = null;
 });
 </script>
 
 <template lang="pug">
-div.speakers-camera-settings(data-testid="speakers-camera-settings" :aria-busy="authLoading")
+div.speakers-camera-settings(
+  data-testid="speakers-camera-settings"
+  :aria-busy="state.authLoading || state.devicesLoading"
+  :dir="isRTL ? 'rtl' : 'ltr'"
+)
+  .speakers-camera-alert(v-if="state.devicesError" role="alert" data-testid="speakers-camera-devices-error")
+    span {{ state.devicesError }}
+    button.btn-primary.btn-transparent(type="button" @click="controller.refreshDevices()") {{ t('Community.Retry') }}
+
   .sidebar-left-section-container(data-testid="speakers-camera-output-section")
     .sidebar-left
       .sidebar-left-section
@@ -244,7 +111,8 @@ div.speakers-camera-settings(data-testid="speakers-camera-settings" :aria-busy="
           button.row.no-subtitle.row-clickable.hover-effect(
             type="button"
             data-testid="speakers-camera-output"
-            @click="openDevicePicker('speaker')"
+            :aria-label="deviceAriaLabel(t('CallSettings.OutputDevice'), speakerLabel)"
+            @click="controller.openPicker('speaker')"
           )
             .row-title-row.row-row
               .row-title {{ t('CallSettings.OutputDevice') }}
@@ -258,12 +126,14 @@ div.speakers-camera-settings(data-testid="speakers-camera-settings" :aria-busy="
           button.row.no-subtitle.row-clickable.hover-effect(
             type="button"
             data-testid="speakers-camera-microphone"
-            @click="openDevicePicker('microphone')"
+            :aria-label="deviceAriaLabel(t('CallSettings.InputDevice'), microphoneLabel)"
+            @click="controller.openPicker('microphone')"
           )
             .row-title-row.row-row
               .row-title {{ t('CallSettings.InputDevice') }}
               .row-title.row-title-right.row-title-right-secondary {{ microphoneLabel }}
-          .speakers-and-camera-meter-wrap(ref="microphoneMeterHost" data-testid="speakers-camera-meter")
+          .speakers-and-camera-meter-wrap(data-testid="speakers-camera-meter")
+            MicrophoneLevelMeter(:options="microphoneMeterOptions")
 
   .sidebar-left-section-container(data-testid="speakers-camera-camera-section")
     .sidebar-left
@@ -273,12 +143,17 @@ div.speakers-camera-settings(data-testid="speakers-camera-settings" :aria-busy="
           button.row.no-subtitle.row-clickable.hover-effect(
             type="button"
             data-testid="speakers-camera-camera"
-            @click="openDevicePicker('camera')"
+            :aria-label="deviceAriaLabel(t('CallSettings.Camera'), cameraLabel)"
+            @click="controller.openPicker('camera')"
           )
             .row-title-row.row-row
               .row-title {{ t('CallSettings.Camera') }}
               .row-title.row-title-right.row-title-right-secondary {{ cameraLabel }}
-          .speakers-and-camera-preview(v-if="!previewError" data-testid="speakers-camera-preview")
+          .speakers-camera-preview-status(v-if="state.previewLoading" role="status" data-testid="speakers-camera-preview-loading") {{ t('Loading') }}
+          .speakers-camera-preview-status.speakers-camera-preview-error(v-else-if="state.previewError" role="alert" data-testid="speakers-camera-preview-error")
+            span {{ state.previewError }}
+            button.btn-primary.btn-transparent(type="button" @click="controller.startCameraPreview()") {{ t('Community.Retry') }}
+          .speakers-and-camera-preview(v-else="" data-testid="speakers-camera-preview")
             video.speakers-and-camera-preview-video(
               ref="videoElement"
               :class="{'call-video-mirror': isMirrored}"
@@ -287,7 +162,7 @@ div.speakers-camera-settings(data-testid="speakers-camera-settings" :aria-busy="
               muted
             )
 
-  .sidebar-left-section-container(v-if="currentAuth" data-testid="speakers-camera-accept-section")
+  .sidebar-left-section-container(v-if="state.currentAuthorization" data-testid="speakers-camera-accept-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
@@ -295,15 +170,103 @@ div.speakers-camera-settings(data-testid="speakers-camera-settings" :aria-busy="
             .row-title-row.row-row
               .row-title {{ t('CallSettings.AcceptCalls') }}
               .row-title.row-title-right
-                label.checkbox-field.checkbox-field-toggle
+                .checkbox-field.checkbox-field-toggle
                   input.checkbox-field-input(
                     type="checkbox"
                     data-testid="speakers-camera-accept-calls"
                     :checked="state.acceptCalls"
+                    :disabled="state.acceptCallsSaving"
                     :aria-label="t('CallSettings.AcceptCalls')"
-                    @change="toggleAcceptCalls(getChecked($event))"
+                    @change="controller.toggleAcceptCalls(getChecked($event))"
                   )
                   .checkbox-toggle
                     .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('CallSettings.AcceptCalls.Caption') }}
+
+  .speakers-camera-alert(v-if="state.authError" role="alert" data-testid="speakers-camera-auth-error")
+    span {{ state.authError }}
+    button.btn-primary.btn-transparent(v-if="!state.currentAuthorization" type="button" @click="controller.loadAuthorization()") {{ t('Community.Retry') }}
+  .speakers-camera-alert(v-if="state.deviceSaveError" role="alert" data-testid="speakers-camera-save-error") {{ state.deviceSaveError }}
+
+  SpeakersCameraDevicePicker(
+    :open="Boolean(state.pickerKind)"
+    :title="pickerTitle"
+    :devices="pickerDevices"
+    :current-id="pickerCurrentId"
+    :loading="state.devicesLoading"
+    :error="state.devicesError"
+    :rtl="isRTL"
+    :default-label="defaultDeviceLabel"
+    :empty-label="t('CallSettings.NoDevices')"
+    :retry-label="t('Community.Retry')"
+    :close-label="t('Close')"
+    :loading-label="t('Loading')"
+    @close="controller.closePicker()"
+    @retry="controller.refreshDevices()"
+    @select="controller.selectPickerDevice($event)"
+  )
 </template>
+
+<style scoped lang="scss">
+.speakers-camera-settings {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .75rem;
+  padding: .75rem .75rem 1.5rem;
+}
+
+.speakers-camera-settings > .sidebar-left-section-container {
+  overflow: hidden;
+  margin: 0;
+  border-radius: 1rem;
+}
+
+.speakers-camera-settings .sidebar-left-section-content {
+  min-width: 0;
+}
+
+.speakers-camera-settings .row-title-right-secondary {
+  max-width: min(52%, 15rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.speakers-camera-preview-status,
+.speakers-camera-alert {
+  display: grid;
+  min-height: 4.5rem;
+  align-items: center;
+  gap: .5rem;
+  padding: 1rem;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+
+.speakers-camera-alert {
+  border-radius: 1rem;
+  background: var(--surface-color);
+}
+
+.speakers-camera-preview-error,
+.speakers-camera-alert[role='alert'] {
+  color: var(--danger-color);
+}
+
+@media (max-width: 560px) {
+  .speakers-camera-settings {
+    gap: .625rem;
+    padding: .625rem .5rem 1rem;
+  }
+
+  .speakers-camera-settings .row-title-row {
+    min-width: 0;
+    gap: .5rem;
+  }
+
+  .speakers-camera-settings .row-title-right-secondary {
+    max-width: 48%;
+  }
+}
+</style>
