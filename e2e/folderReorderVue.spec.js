@@ -36,16 +36,46 @@ test.describe('folder reorder desktop rail', () => {
         expect(runtimeErrors).toEqual([]);
     });
 
+    test('updates native emoji, unread badges, and removes the rail cleanly', async({page, runtimeErrors}) => {
+        await openHarness(page);
+        const item = page.getByTestId('folder-item-2');
+        await expect(item.locator('.folders-sidebar__folder-item-native-emoji')).toHaveText('🧭');
+        await expect(item.locator('.identity-glyph')).toHaveText('2');
+
+        await page.evaluate(() => window.__folderReorderE2E.setItem(2, {
+            emojiIcon: '📁',
+            name: 'Updated folder',
+            notifications: {count: 9, muted: true}
+        }));
+        await expect(item.locator('.folders-sidebar__folder-item-native-emoji')).toHaveText('📁');
+        await expect(item.locator('.folders-sidebar__folder-item-name')).toHaveText('Updated folder');
+        await expect(item.locator('.folders-sidebar__folder-item-badge')).toHaveClass(/badge-gray/);
+        await expect(item.locator('.identity-glyph')).toHaveText('9');
+
+        await page.evaluate(() => window.__folderReorderE2E.unmountRail());
+        await expect(page.getByTestId('folders-sidebar-list')).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => window.__folderReorderE2E.getLifecycle())).toEqual({mounts: 0, unmounts: 1});
+        await page.evaluate(() => window.__folderReorderE2E.mountRail());
+        await expect(page.getByTestId('folders-sidebar-list')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.__folderReorderE2E.getLifecycle())).toEqual({mounts: 1, unmounts: 1});
+        await expect(page.getByTestId('folder-item-2').locator('.folders-sidebar__folder-item-native-emoji')).toHaveText('📁');
+        expect(runtimeErrors).toEqual([]);
+    });
+
     test('supports keyboard pickup, movement, cancellation, and the All Chats lock', async({page, runtimeErrors}) => {
         await openHarness(page);
         await expect(page.getByTestId('folder-item-0').locator('.folder-reorder-handle')).toHaveCount(0);
         const handle = page.getByTestId('folder-item-3').locator('.folder-reorder-handle');
         await handle.focus();
         await page.keyboard.press('Space');
+        await expect(handle).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('.folder-reorder-announcement')).toContainText('Picked up Folder 3');
         await page.keyboard.press('ArrowUp');
         await expect(page.getByTestId('folder-order-reflection')).toHaveText('0,3,2,4');
+        await expect(handle).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(page.getByTestId('folder-order-reflection')).toHaveText('0,2,3,4');
+        await expect(handle).toHaveAttribute('aria-pressed', 'false');
         expect(await page.evaluate(() => window.__folderReorderE2E.getState())).toEqual({order: [0, 2, 3, 4], writes: 0});
         await handle.focus();
         await page.keyboard.press('Space');
@@ -76,9 +106,50 @@ test.describe('folder reorder desktop rail', () => {
         expect(alignment.x).toBeLessThanOrEqual(.5);
         expect(runtimeErrors).toEqual([]);
     });
+
+    test('centers native emoji in the same optical icon box', async({page, runtimeErrors}) => {
+        await openHarness(page);
+        const alignment = await page.getByTestId('folder-item-2').evaluate((item) => {
+            const activation = item.querySelector('.folders-sidebar__folder-activation');
+            const icon = item.querySelector('.folders-sidebar__folder-item-animated-icon');
+            const activationRect = activation.getBoundingClientRect();
+            const iconRect = icon.getBoundingClientRect();
+            return {
+                icon: {height: iconRect.height, width: iconRect.width},
+                x: Math.abs((activationRect.left + activationRect.width / 2) - (iconRect.left + iconRect.width / 2))
+            };
+        });
+        expect(alignment.icon).toEqual({height: 30, width: 30});
+        expect(alignment.x).toBeLessThanOrEqual(.5);
+        expect(runtimeErrors).toEqual([]);
+    });
+
+    test('mirrors rail placement and logical badge alignment in RTL', async({page, runtimeErrors}) => {
+        await openHarness(page);
+        await page.evaluate(() => document.documentElement.dir = 'rtl');
+        const geometry = await page.getByTestId('folder-reorder-harness').evaluate((root) => {
+            const rail = root.querySelector('.folders-sidebar').getBoundingClientRect();
+            const item = root.querySelector('[data-testid="folder-item-2"]').getBoundingClientRect();
+            const badge = root.querySelector('[data-testid="folder-item-2"] .folders-sidebar__folder-item-badge').getBoundingClientRect();
+            return {
+                badgeIsAtInlineEnd: badge.left + badge.width / 2 < item.left + item.width / 2,
+                viewportEndGap: window.innerWidth - rail.right
+            };
+        });
+        expect(geometry.badgeIsAtInlineEnd).toBe(true);
+        expect(geometry.viewportEndGap).toBeCloseTo(8, 0);
+        expect(runtimeErrors).toEqual([]);
+    });
 });
 
 test.describe('responsive folder order reflection', () => {
+    test('mounts at the first desktop pixel above the shared boundary', async({page, runtimeErrors}) => {
+        await page.setViewportSize({width: 926, height: 800});
+        await openHarness(page);
+        await expect(page.getByTestId('folders-sidebar-list')).toBeVisible();
+        expect(runtimeErrors).toEqual([]);
+    });
+
     for(const width of [925, 600]) {
         test(`does not mount rail listeners at ${width}px and retains order reflection`, async({page, runtimeErrors}) => {
             await page.setViewportSize({width, height: 800});

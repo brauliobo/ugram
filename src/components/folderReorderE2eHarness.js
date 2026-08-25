@@ -12,6 +12,7 @@ function makeItem(id) {
         id,
         name: id === 0 ? 'All Chats' : `Folder ${id}`,
         chatsCount: 1,
+        emojiIcon: id === 2 ? '🧭' : undefined,
         notifications: {count: id, muted: false}
     };
 }
@@ -35,10 +36,6 @@ export function mountFolderReorderE2eHarness() {
     root.append(sidebar, reflected);
     document.body.append(root);
 
-    const state = {
-        hasGradient: false,
-        isDarkPattern: false
-    };
     const source = createObservableSnapshot({
         selectedFolderId: 0,
         folderItems: readOrder().map(makeItem),
@@ -48,6 +45,8 @@ export function mountFolderReorderE2eHarness() {
     });
     const foldersAdapter = createFoldersAdapter(source);
     let mountHandle;
+    let mounts = 0;
+    let unmounts = 0;
     let writes = 0;
     const updateOrder = (order) => {
         source.setSnapshot((snapshot) => {
@@ -63,7 +62,6 @@ export function mountFolderReorderE2eHarness() {
             target: sidebar,
             props: {
                 foldersAdapter,
-                state,
                 onFolderClick: (id) => source.setSnapshot((snapshot) => ({...snapshot, selectedFolderId: id})),
                 onFolderOrderPreview: updateOrder,
                 onFolderOrderCommit: (order) => {
@@ -73,8 +71,8 @@ export function mountFolderReorderE2eHarness() {
                 },
                 onAddFolders: () => undefined,
                 onOpenFolders: () => undefined,
-                onMounted: () => undefined,
-                onUnmounted: () => undefined
+                onMounted: () => mounts++,
+                onUnmounted: () => unmounts++
             }
         });
     };
@@ -91,6 +89,12 @@ export function mountFolderReorderE2eHarness() {
         getState() {
             return {order: source.getSnapshot().folderItems.map(({id}) => id), writes};
         },
+        getLifecycle() {
+            return {mounts, unmounts};
+        },
+        mountRail() {
+            mount();
+        },
         remount() {
             mountHandle.unmount();
             updateOrder(readOrder());
@@ -98,8 +102,19 @@ export function mountFolderReorderE2eHarness() {
         },
         reset() {
             localStorage.removeItem(STORAGE_KEY);
+            mounts = 0;
+            unmounts = 0;
             writes = 0;
             updateOrder(DEFAULT_ORDER);
+        },
+        setItem(id, patch) {
+            source.setSnapshot((snapshot) => ({
+                ...snapshot,
+                folderItems: snapshot.folderItems.map((item) => item.id === id ? {...item, ...patch} : item)
+            }));
+        },
+        unmountRail() {
+            mountHandle.unmount();
         }
     };
 
