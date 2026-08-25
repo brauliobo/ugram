@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import getStream from '@lib/calls/helpers/getStream';
 import stopTrack from '@lib/calls/helpers/stopTrack';
 // `getStream` (getUserMedia under it) CAN'T be cancelled: by the time the
@@ -27,10 +18,10 @@ import stopTrack from '@lib/calls/helpers/stopTrack';
 export default function acquireStream(constraints, muted) {
     let disposed = false;
     let acquired;
-    const promise = (() => __awaiter(this, void 0, void 0, function* () {
+    const promise = (async () => {
         let stream;
         try {
-            stream = yield getStream(constraints, muted);
+            stream = await getStream(constraints, muted);
         }
         catch (err) {
             // The owner already walked away — its error handler is gone, so swallow
@@ -48,7 +39,7 @@ export default function acquireStream(constraints, muted) {
         }
         acquired = stream;
         return stream;
-    }))();
+    })();
     const dispose = () => {
         disposed = true;
         if (acquired) {

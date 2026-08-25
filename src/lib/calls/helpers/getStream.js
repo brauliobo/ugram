@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 var __rest = (this && this.__rest) || function (s, e) {
     var t = {};
     for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
@@ -66,55 +57,53 @@ function applyMuted(stream, muted) {
 // `muted` is only honoured if explicitly provided — leaving it `undefined`
 // means "don't touch track enabled flags" (callers that don't care about
 // muted state can skip the second argument).
-export default function getStream(constraints, muted) {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b, _c;
-        try {
-            return applyMuted(yield navigator.mediaDevices.getUserMedia(constraints), muted);
-        }
-        catch (err) {
-            if (!isMissingDeviceError(err))
-                throw err;
-            const audio = stripDeviceId(constraints.audio);
-            const video = stripDeviceId(constraints.video);
-            // Nothing to fall back FROM — propagate the original error so the caller
-            // surfaces it (this is a real "no device at all" condition, not a stale
-            // persisted choice).
-            if (!audio.stripped && !video.stripped)
-                throw err;
-            log.warn('saved device id is stale, attempting fallback', { audioHadDeviceId: audio.stripped, videoHadDeviceId: video.stripped, error: err === null || err === void 0 ? void 0 : err.name });
-            // Both had deviceId — try keeping audio first; if that succeeds, the
-            // camera was the only stale device and the mic preference survives.
-            if (audio.stripped && video.stripped) {
-                try {
-                    const stream = yield navigator.mediaDevices.getUserMedia({
-                        audio: constraints.audio,
-                        video: video.value
-                    });
-                    if ((_a = appSettings.callDevices) === null || _a === void 0 ? void 0 : _a.cameraId) {
-                        setAppSettings('callDevices', 'cameraId', '');
-                    }
-                    log('camera device was stale; kept microphone, cleared cameraId');
-                    return applyMuted(stream, muted);
+export default async function getStream(constraints, muted) {
+    var _a, _b, _c;
+    try {
+        return applyMuted(await navigator.mediaDevices.getUserMedia(constraints), muted);
+    }
+    catch (err) {
+        if (!isMissingDeviceError(err))
+            throw err;
+        const audio = stripDeviceId(constraints.audio);
+        const video = stripDeviceId(constraints.video);
+        // Nothing to fall back FROM — propagate the original error so the caller
+        // surfaces it (this is a real "no device at all" condition, not a stale
+        // persisted choice).
+        if (!audio.stripped && !video.stripped)
+            throw err;
+        log.warn('saved device id is stale, attempting fallback', { audioHadDeviceId: audio.stripped, videoHadDeviceId: video.stripped, error: err === null || err === void 0 ? void 0 : err.name });
+        // Both had deviceId — try keeping audio first; if that succeeds, the
+        // camera was the only stale device and the mic preference survives.
+        if (audio.stripped && video.stripped) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: constraints.audio,
+                    video: video.value
+                });
+                if ((_a = appSettings.callDevices) === null || _a === void 0 ? void 0 : _a.cameraId) {
+                    setAppSettings('callDevices', 'cameraId', '');
                 }
-                catch (err2) {
-                    if (!isMissingDeviceError(err2))
-                        throw err2;
-                    // audio.deviceId was also bad — fall through to the dual-clear path.
-                }
+                log('camera device was stale; kept microphone, cleared cameraId');
+                return applyMuted(stream, muted);
             }
-            if (audio.stripped && ((_b = appSettings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId)) {
-                setAppSettings('callDevices', 'microphoneId', '');
+            catch (err2) {
+                if (!isMissingDeviceError(err2))
+                    throw err2;
+                // audio.deviceId was also bad — fall through to the dual-clear path.
             }
-            if (video.stripped && ((_c = appSettings.callDevices) === null || _c === void 0 ? void 0 : _c.cameraId)) {
-                setAppSettings('callDevices', 'cameraId', '');
-            }
-            log.warn('clearing stale device id(s), retrying on OS defaults', { clearedMicrophone: audio.stripped, clearedCamera: video.stripped });
-            return applyMuted(yield navigator.mediaDevices.getUserMedia({
-                audio: audio.value,
-                video: video.value
-            }), muted);
         }
-    });
+        if (audio.stripped && ((_b = appSettings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId)) {
+            setAppSettings('callDevices', 'microphoneId', '');
+        }
+        if (video.stripped && ((_c = appSettings.callDevices) === null || _c === void 0 ? void 0 : _c.cameraId)) {
+            setAppSettings('callDevices', 'cameraId', '');
+        }
+        log.warn('clearing stale device id(s), retrying on OS defaults', { clearedMicrophone: audio.stripped, clearedCamera: video.stripped });
+        return applyMuted(await navigator.mediaDevices.getUserMedia({
+            audio: audio.value,
+            video: video.value
+        }), muted);
+    }
 }
 window.getStream = getStream;

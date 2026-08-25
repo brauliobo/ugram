@@ -4,15 +4,6 @@
  * here are `this`-free; everything that touches CallInstance state lives in
  * callInstance.ts.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 var _a, _b;
 import { appSettings } from '@stores/appSettings';
 import getStream from '@lib/calls/helpers/getStream';
@@ -112,47 +103,43 @@ function buildIceServerUrl(protocol, host, port) {
     const formattedHost = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
     return `${protocol}:${formattedHost}:${port}`;
 }
-export function addIceCandidate(log, connection, candidate) {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            yield connection.addIceCandidate(candidate);
-        }
-        catch (error) {
-            log.warn('failed to add ICE candidate', {
-                candidate,
-                remoteSdpSummary: getRemoteSdpSummary(connection),
-                errorName: error instanceof Error ? error.name : undefined,
-                errorMessage: error instanceof Error ? error.message : String(error)
-            });
-        }
-    });
+export async function addIceCandidate(log, connection, candidate) {
+    try {
+        await connection.addIceCandidate(candidate);
+    }
+    catch (error) {
+        log.warn('failed to add ICE candidate', {
+            candidate,
+            remoteSdpSummary: getRemoteSdpSummary(connection),
+            errorName: error instanceof Error ? error.name : undefined,
+            errorMessage: error instanceof Error ? error.message : String(error)
+        });
+    }
 }
-export function tryAddCandidate(log, connection, candidate) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const sdpString = normalizeCandidateComponent(candidate.sdpString);
-        if (!sdpString) {
+export async function tryAddCandidate(log, connection, candidate) {
+    const sdpString = normalizeCandidateComponent(candidate.sdpString);
+    if (!sdpString) {
+        return;
+    }
+    const rtcCandidate = {
+        candidate: sdpString,
+        sdpMid: candidate.sdpMid,
+        sdpMLineIndex: candidate.sdpMLineIndex,
+        usernameFragment: getCandidateUfrag(candidate)
+    };
+    if (!rtcCandidate.sdpMid &&
+        (rtcCandidate.sdpMLineIndex === undefined || rtcCandidate.sdpMLineIndex === null)) {
+        const fallbackMLineIndex = getLegacyCandidateMLineIndex(connection);
+        if (fallbackMLineIndex === undefined) {
+            log('drop ICE candidate without media id', {
+                candidate: rtcCandidate,
+                remoteSdpSummary: getRemoteSdpSummary(connection)
+            });
             return;
         }
-        const rtcCandidate = {
-            candidate: sdpString,
-            sdpMid: candidate.sdpMid,
-            sdpMLineIndex: candidate.sdpMLineIndex,
-            usernameFragment: getCandidateUfrag(candidate)
-        };
-        if (!rtcCandidate.sdpMid &&
-            (rtcCandidate.sdpMLineIndex === undefined || rtcCandidate.sdpMLineIndex === null)) {
-            const fallbackMLineIndex = getLegacyCandidateMLineIndex(connection);
-            if (fallbackMLineIndex === undefined) {
-                log('drop ICE candidate without media id', {
-                    candidate: rtcCandidate,
-                    remoteSdpSummary: getRemoteSdpSummary(connection)
-                });
-                return;
-            }
-            rtcCandidate.sdpMLineIndex = fallbackMLineIndex;
-        }
-        yield addIceCandidate(log, connection, rtcCandidate);
-    });
+        rtcCandidate.sdpMLineIndex = fallbackMLineIndex;
+    }
+    await addIceCandidate(log, connection, rtcCandidate);
 }
 export function getCandidateUfrag(candidate) {
     return candidate.ufrag || candidate.usernameFragment || undefined;

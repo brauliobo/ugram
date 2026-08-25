@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import cryptoWorker from '@lib/crypto/cryptoMessagePort';
 import bigInt from 'big-integer';
 function readBigIntFromBytesBE(bytes) {
@@ -72,21 +63,19 @@ const emojis = [
     '0030-20e3', '1f51f', '2757', '2753', '2665', '2666', '1f4af', '1f517',
     '1f531', '1f534', '1f535', '1f536', '1f537'
 ];
-export default function getEmojisFingerprint(key, g_a) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const arr = key.concat(g_a);
-        const hash = yield cryptoWorker.invokeCrypto('sha256', arr);
-        const result = [];
-        const emojisLength = emojis.length;
-        const kPartSize = 8;
-        for (let partOffset = 0; partOffset != hash.length; partOffset += kPartSize) {
-            const bytes = hash.slice(partOffset, partOffset + kPartSize);
-            const value = readBigIntFromBytesBE(bytes);
-            const index = value.mod(emojisLength).toJSNumber();
-            // const emoji = emojiFromCodePoints(emojis[index]);
-            const codePoints = emojis[index];
-            result.push(codePoints);
-        }
-        return result;
-    });
+export default async function getEmojisFingerprint(key, g_a) {
+    const arr = key.concat(g_a);
+    const hash = await cryptoWorker.invokeCrypto('sha256', arr);
+    const result = [];
+    const emojisLength = emojis.length;
+    const kPartSize = 8;
+    for (let partOffset = 0; partOffset != hash.length; partOffset += kPartSize) {
+        const bytes = hash.slice(partOffset, partOffset + kPartSize);
+        const value = readBigIntFromBytesBE(bytes);
+        const index = value.mod(emojisLength).toJSNumber();
+        // const emoji = emojiFromCodePoints(emojis[index]);
+        const codePoints = emojis[index];
+        result.push(codePoints);
+    }
+    return result;
 }
