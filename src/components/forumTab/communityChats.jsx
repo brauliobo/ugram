@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {createEffect, createMemo, createSignal, For, onMount, Show} from 'solid-js';
 import {Portal} from 'solid-js/web';
 import {unwrap} from 'solid-js/store';
@@ -76,13 +67,13 @@ export default function CommunityChats(props) {
     const [isTogglingAsOne, setIsTogglingAsOne] = createSignal(false);
     const [loadFailed, setLoadFailed] = createSignal(false);
     const [loadingFull, setLoadingFull] = createSignal(false);
-    const loadFull = () => __awaiter(this, void 0, void 0, function* () {
+    const loadFull = async() => {
         if(loadingFull()) {
             return;
         }
         setLoadingFull(true);
         try {
-            yield props.tab.managers.appProfileManager.getChatFull(communityId);
+            await props.tab.managers.appProfileManager.getChatFull(communityId);
             setLoadFailed(false);
         }
         catch(error) {
@@ -92,7 +83,7 @@ export default function CommunityChats(props) {
         finally {
             setLoadingFull(false);
         }
-    });
+    };
     onMount(() => {
         void loadFull();
     });
@@ -222,18 +213,18 @@ export default function CommunityChats(props) {
             visible: item.linked.visible
         });
     };
-    const toggleAsOne = (collapsed) => __awaiter(this, void 0, void 0, function* () {
+    const toggleAsOne = async(collapsed) => {
         if(isTogglingAsOne()) {
             return;
         }
         setIsTogglingAsOne(true);
         try {
-            yield props.tab.toggleAsOne(collapsed);
+            await props.tab.toggleAsOne(collapsed);
         }
         finally {
             setIsTogglingAsOne(false);
         }
-    });
+    };
     return (<>
       <Portal mount={props.tab.headerAvatar}>
         <CommunityAvatar community={community()} title={(_a = community()) === null || _a === void 0 ? void 0 : _a.title} size={32}/>

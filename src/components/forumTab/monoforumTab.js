@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import middlewarePromise from '@helpers/middlewarePromise';
 import namedPromises from '@helpers/namedPromises';
 import appDialogsManager from '@lib/appDialogsManager';
@@ -65,37 +56,33 @@ export class MonoforumTab extends ForumTab {
             setUnread: true
         });
     }
-    asyncInit() {
+    async asyncInit() {
         const _super = Object.create(null, {
             asyncInit: { get: () => super.asyncInit }
         });
-        return __awaiter(this, void 0, void 0, function* () {
-            yield _super.asyncInit.call(this);
-            const middleware = this.middlewareHelper.get();
-            const peerId = this.peerId;
-            const wrapPromiseWithMiddleware = middlewarePromise(middleware);
-            try {
-                const { peerTitle, dialogs } = yield wrapPromiseWithMiddleware(namedPromises({
-                    peerTitle: wrapPeerTitle({
-                        peerId,
-                        withIcons: true,
-                        dialog: true,
-                        wrapOptions: { middleware }
-                    }),
-                    dialogs: this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: peerId, limit: 1 })
-                }));
-                this.title.append(peerTitle);
-                this.subtitle.append(this.dialogsCountI18nEl = i18n('ChannelDirectMessages.ThreadsCount', [dialogs ? dialogs.count + '' : '~']));
-            }
-            catch (_a) { }
-        });
+        await _super.asyncInit.call(this);
+        const middleware = this.middlewareHelper.get();
+        const peerId = this.peerId;
+        const wrapPromiseWithMiddleware = middlewarePromise(middleware);
+        try {
+            const { peerTitle, dialogs } = await wrapPromiseWithMiddleware(namedPromises({
+                peerTitle: wrapPeerTitle({
+                    peerId,
+                    withIcons: true,
+                    dialog: true,
+                    wrapOptions: { middleware }
+                }),
+                dialogs: this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: peerId, limit: 1 })
+            }));
+            this.title.append(peerTitle);
+            this.subtitle.append(this.dialogsCountI18nEl = i18n('ChannelDirectMessages.ThreadsCount', [dialogs ? dialogs.count + '' : '~']));
+        }
+        catch (_a) { }
     }
-    updateDialogsCount() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.dialogsCountI18nEl)
-                return;
-            const { count } = yield this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit: 1 });
-            this.dialogsCountI18nEl.replaceWith(i18n('ChannelDirectMessages.ThreadsCount', [count + '']));
-        });
+    async updateDialogsCount() {
+        if (!this.dialogsCountI18nEl)
+            return;
+        const { count } = await this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit: 1 });
+        this.dialogsCountI18nEl.replaceWith(i18n('ChannelDirectMessages.ThreadsCount', [count + '']));
     }
 }

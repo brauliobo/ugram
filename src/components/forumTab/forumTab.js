@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import handleTabSwipe from '@helpers/dom/handleTabSwipe';
@@ -55,21 +46,19 @@ export class ForumTab extends SliderSuperTabEventable {
             };
         };
     }
-    toggle(value) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.triggerAsyncInit) {
-                yield this.triggerAsyncInit();
-            }
-            SetTransition({
-                element: this.container,
-                className: 'is-visible',
-                forwards: value,
-                duration: 300,
-                onTransitionEnd: !value ? () => {
-                    this.onCloseAfterTimeout();
-                } : undefined,
-                useRafs: this.firstTime ? (this.firstTime = undefined, 2) : undefined
-            });
+    async toggle(value) {
+        if (this.triggerAsyncInit) {
+            await this.triggerAsyncInit();
+        }
+        SetTransition({
+            element: this.container,
+            className: 'is-visible',
+            forwards: value,
+            duration: 300,
+            onTransitionEnd: !value ? () => {
+                this.onCloseAfterTimeout();
+            } : undefined,
+            useRafs: this.firstTime ? (this.firstTime = undefined, 2) : undefined
         });
     }
     syncInit() {
@@ -79,19 +68,15 @@ export class ForumTab extends SliderSuperTabEventable {
             }
         });
     }
-    asyncInit() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            (_a = this.xd) === null || _a === void 0 ? void 0 : _a.onChatsScroll();
-        });
+    async asyncInit() {
+        var _a;
+        (_a = this.xd) === null || _a === void 0 ? void 0 : _a.onChatsScroll();
     }
-    onSearchClick() {
-        return __awaiter(this, void 0, void 0, function* () {
-            appSidebarLeft.closeEverythingInside();
-            if (liteMode.isAvailable('animations'))
-                yield pause(400);
-            appSidebarLeft.initSearch().openWithPeerId(this.peerId);
-        });
+    async onSearchClick() {
+        appSidebarLeft.closeEverythingInside();
+        if (liteMode.isAvailable('animations'))
+            await pause(400);
+        appSidebarLeft.initSearch().openWithPeerId(this.peerId);
     }
     init(options) {
         safeAssign(this, options);
@@ -135,11 +120,9 @@ export class ForumTab extends SliderSuperTabEventable {
         this.rows.before(avatar);
         return this.headerAvatar = avatar;
     }
-    triggerAsyncInit() {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.triggerAsyncInit = undefined;
-            return this.asyncInit();
-        });
+    async triggerAsyncInit() {
+        this.triggerAsyncInit = undefined;
+        return this.asyncInit();
     }
     onCloseAfterTimeout() {
         var _a;

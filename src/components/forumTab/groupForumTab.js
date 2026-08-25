@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import appDialogsManager from '@lib/appDialogsManager';
 import appImManager from '@lib/appImManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -26,13 +17,13 @@ import InputSearch from '@components/inputSearch';
 export class GroupForumTab extends ForumTab {
     constructor() {
         super(...arguments);
-        this.viewAsMessages = () => __awaiter(this, void 0, void 0, function* () {
+        this.viewAsMessages = async() => {
             const chat = appImManager.chat;
             const peerId = this.peerId;
             this._close();
-            yield this.managers.appChatsManager.toggleViewForumAsMessages(peerId.toChatId(), true);
+            await this.managers.appChatsManager.toggleViewForumAsMessages(peerId.toChatId(), true);
             appImManager[(chat === null || chat === void 0 ? void 0 : chat.peerId) === peerId ? 'setPeer' : 'setInnerPeer'](this.getOptionsForMessages());
-        });
+        };
     }
     syncInit() {
         super.syncInit();
@@ -107,7 +98,7 @@ export class GroupForumTab extends ForumTab {
                         });
                     },
                     separator: true,
-                    verify: () => __awaiter(this, void 0, void 0, function* () { return !!(yield this.managers.appMessagesManager.getDialogOnly(this.peerId)); })
+                    verify: async() => { return !!(await this.managers.appMessagesManager.getDialogOnly(this.peerId)); }
                 }]
         });
         this.listenerSetter.add(rootScope)('history_reload', (peerId) => {
@@ -127,43 +118,41 @@ export class GroupForumTab extends ForumTab {
         });
         this.header.append(btnMenu);
     }
-    asyncInit() {
+    async asyncInit() {
         const _super = Object.create(null, {
             asyncInit: { get: () => super.asyncInit }
         });
-        return __awaiter(this, void 0, void 0, function* () {
-            yield _super.asyncInit.call(this);
-            const middleware = this.middlewareHelper.get();
-            const peerId = this.peerId;
-            this.managers.apiUpdatesManager.subscribeToChannelUpdates(this.peerId.toChatId());
-            middleware.onDestroy(() => {
-                this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(this.peerId.toChatId());
-            });
-            const peerTitlePromise = wrapPeerTitle({
-                peerId,
-                dialog: true,
-                wrapOptions: { middleware }
-            });
-            const setStatusPromise = appImManager.setPeerStatus({
-                peerId,
-                element: this.subtitle,
-                needClear: true,
-                useWhitespace: false,
-                middleware,
-                noTyping: true
-            });
-            return Promise.all([
-                peerTitlePromise,
-                setStatusPromise
-            ]).then(([peerTitle, setStatus
-            // _
-            ]) => {
-                if (!middleware()) {
-                    return;
-                }
-                this.title.append(peerTitle);
-                setStatus === null || setStatus === void 0 ? void 0 : setStatus();
-            });
+        await _super.asyncInit.call(this);
+        const middleware = this.middlewareHelper.get();
+        const peerId = this.peerId;
+        this.managers.apiUpdatesManager.subscribeToChannelUpdates(this.peerId.toChatId());
+        middleware.onDestroy(() => {
+            this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(this.peerId.toChatId());
+        });
+        const peerTitlePromise = wrapPeerTitle({
+            peerId,
+            dialog: true,
+            wrapOptions: { middleware }
+        });
+        const setStatusPromise = appImManager.setPeerStatus({
+            peerId,
+            element: this.subtitle,
+            needClear: true,
+            useWhitespace: false,
+            middleware,
+            noTyping: true
+        });
+        return Promise.all([
+            peerTitlePromise,
+            setStatusPromise
+        ]).then(([peerTitle, setStatus
+        // _
+        ]) => {
+            if (!middleware()) {
+                return;
+            }
+            this.title.append(peerTitle);
+            setStatus === null || setStatus === void 0 ? void 0 : setStatus();
         });
     }
     getOptionsForMessages() {
