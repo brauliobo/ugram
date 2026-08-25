@@ -36,8 +36,8 @@ describe('chat preview Vue boundary', () => {
     expect(component).toContain('createChatPreviewSession');
     expect(component).not.toMatch(/solid-js|PopupElement|document\.createElement/);
     expect(session.match(/new Chat\(/g)).toHaveLength(1);
-    expect(background).toContain("import {ChatBackground} from '@components/chat/bubbles/chatBackground'");
-    expect(background.match(/render\(/g)).toHaveLength(1);
+    expect(background).toContain("import {createChatBackground} from '@components/chat/bubbles/chatBackground'");
+    expect(background).not.toMatch(/solid-js|render\(/);
   });
 
   it('keeps raw MTProto calls and generated output out of the transitive popup boundary', () => {

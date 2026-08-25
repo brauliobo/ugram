@@ -1,6 +1,4 @@
-import {createSignal} from 'solid-js';
-import {render} from 'solid-js/web';
-import {ChatBackground} from '@components/chat/bubbles/chatBackground';
+import {createChatBackground} from '@components/chat/bubbles/chatBackground';
 import {resolveChatPreviewBackground} from '@components/popups/chatPreviewModel';
 import themeController from '@helpers/themeController';
 import rootScope from '@lib/rootScope';
@@ -9,21 +7,15 @@ import {getFullPeerAccessor} from '@stores/fullPeers';
 
 export default function mountChatPreviewBackground({chat, element, peerId}) {
   const fullPeer = getFullPeerAccessor(peerId);
-  const [background, setBackground] = createSignal({});
-  const props = {
-    get theme() {
-      return background().theme;
-    },
-    get wallPaper() {
-      return background().wallPaper;
-    },
+  const background = createChatBackground({
     height: 540,
     onHighlightColor(hsla) {
       themeController.applyHighlightingColor({element: chat.container, hsla});
     },
     transition: 'auto',
     width: 432
-  };
+  });
+  element.append(background.element);
 
   function resolve() {
     return resolveChatPreviewBackground(fullPeer.getSnapshot(), getAppState().accountThemes);
@@ -34,7 +26,7 @@ export default function mountChatPreviewBackground({chat, element, peerId}) {
     chat.currentTheme = next.theme;
     chat.applyContainerTheme();
     const renderTheme = next.theme || themeController.getTheme();
-    setBackground({
+    void background.update({
       ...next,
       theme: forceTheme ? {...renderTheme} : renderTheme
     });
@@ -47,12 +39,11 @@ export default function mountChatPreviewBackground({chat, element, peerId}) {
   const refreshTheme = () => refresh(true);
   rootScope.addEventListener('theme_changed', refreshTheme);
   refresh();
-  const disposeRender = render(() => ChatBackground(props), element);
 
   return () => {
     unsubscribePeer();
     unsubscribeState();
     rootScope.removeEventListener('theme_changed', refreshTheme);
-    disposeRender();
+    background.destroy();
   };
 }
