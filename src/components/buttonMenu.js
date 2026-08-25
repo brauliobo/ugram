@@ -1,8 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function(resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
+        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
         function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -10,69 +10,69 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import flatten from '@helpers/array/flatten';
 import contextMenuController from '@helpers/contextMenuController';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
-import { _i18n, i18n } from '@lib/langPack';
+import {_i18n, i18n} from '@lib/langPack';
 import CheckboxField from '@components/checkboxField';
-import { IS_MOBILE } from '@environment/userAgent';
+import {IS_MOBILE} from '@environment/userAgent';
 import ripple from '@components/ripple';
 import Icon from '@components/icon';
 import RadioForm from '@components/radioForm';
 import wrapAttachBotIcon from '@components/wrappers/attachBotIcon';
-import { createRoot } from 'solid-js';
-import { AvatarNew } from '@components/avatarNew';
-import { putPreloader } from '@components/putPreloader';
+import {avatarNew} from '@components/avatarNew';
+import {putPreloader} from '@components/putPreloader';
+import {getMiddleware} from '@helpers/middleware';
 export function setButtonMenuItemLoading(options, loading, element = options.element) {
     const iconElement = element === null || element === void 0 ? void 0 : element.querySelector('.btn-menu-item-icon:not(.btn-menu-item-icon-right)');
-    if (!element || !iconElement) {
+    if(!element || !iconElement) {
         return;
     }
     element.classList.toggle('is-loading', loading);
     const preloader = iconElement.querySelector('.btn-menu-item-preloader');
-    if (loading && !preloader) {
+    if(loading && !preloader) {
         const newPreloader = putPreloader(undefined, true);
         newPreloader.classList.add('btn-menu-item-preloader');
         iconElement.append(newPreloader);
     }
-    else if (!loading) {
+    else if(!loading) {
         preloader === null || preloader === void 0 ? void 0 : preloader.remove();
     }
 }
 export function ButtonMenuItem(options) {
-    if (options.element)
+    if(options.element)
         return [options.separator, options.element].filter(Boolean);
-    const { icon, iconDoc, iconElement, avatarInfo, className, text, onClick, checkboxField, noCheckboxClickListener, emptyIcon } = options;
+    const {icon, iconDoc, iconElement, avatarInfo, className, text, onClick, checkboxField, noCheckboxClickListener, emptyIcon} = options;
     const el = document.createElement('div');
     const iconSplitted = icon === null || icon === void 0 ? void 0 : icon.split(' ');
     el.className = 'btn-menu-item rp-overflow' +
         ((iconSplitted === null || iconSplitted === void 0 ? void 0 : iconSplitted.length) > 1 ? ' ' + iconSplitted.slice(1).join(' ') : '') +
         (className ? ' ' + className : '') +
         (options.danger ? ' danger' : '');
-    if (IS_MOBILE) {
+    if(IS_MOBILE) {
         ripple(el);
     }
-    if (iconElement) {
+    if(iconElement) {
         iconElement.classList.add('btn-menu-item-icon');
         el.append(iconElement);
     }
-    else if (iconSplitted) {
+    else if(iconSplitted) {
         el.append(Icon(iconSplitted[0], 'btn-menu-item-icon'));
     }
-    else if (emptyIcon) {
+    else if(emptyIcon) {
         const iconPlaceholder = document.createElement('span');
         iconPlaceholder.classList.add('btn-menu-item-icon');
         el.append(iconPlaceholder);
     }
     let textElement = options.textElement;
-    if (!textElement) {
+    if(!textElement) {
         textElement = options.textElement = text ? i18n(text, options.textArgs) : document.createElement('span');
-        if (options.regularText) {
+        if(options.regularText) {
             setInnerHTML(textElement, options.regularText);
             textElement.dir = '';
         }
     }
-    if (iconDoc) {
+    if(iconDoc) {
         const iconElement = document.createElement('span');
         iconElement.classList.add('btn-menu-item-icon');
         el.append(iconElement);
@@ -85,20 +85,20 @@ export function ButtonMenuItem(options) {
             strokeWidth: () => isMobile() ? .625 : .375
         });
     }
-    if (avatarInfo) {
-        const avatar = createRoot((dispose) => {
-            options.dispose = dispose;
-            return AvatarNew(Object.assign({ size: /* avatarInfo.active ? 22 :  */ 24 }, avatarInfo));
-        });
-        avatar.node.classList.add('btn-menu-item-icon', 'is-external', 'btn-menu-item-avatar');
-        if (avatarInfo.active) {
-            avatar.node.classList.add('active');
+    if(avatarInfo) {
+        const middleware = getMiddleware();
+        options.dispose = () => middleware.destroy();
+        const avatar = avatarNew(Object.assign({size: /* avatarInfo.active ? 22 :  */ 24}, avatarInfo, {middleware}));
+        const avatarElement = avatar.element || avatar.node;
+        avatarElement.classList.add('btn-menu-item-icon', 'is-external', 'btn-menu-item-avatar');
+        if(avatarInfo.active) {
+            avatarElement.classList.add('active');
         }
-        el.append(avatar.node);
+        el.append(avatarElement);
     }
     textElement.classList.add('btn-menu-item-text');
     el.append(textElement);
-    if (options.new) {
+    if(options.new) {
         const badge = document.createElement('span');
         badge.classList.add('btn-menu-item-badge');
         _i18n(badge, 'New');
@@ -110,7 +110,7 @@ export function ButtonMenuItem(options) {
         var _a;
         cancelEvent(e);
         const menu = findUpClassName(e.target, 'btn-menu');
-        if (menu && !menu.classList.contains('active')) {
+        if(menu && !menu.classList.contains('active')) {
             return;
         }
         // let closed = false;
@@ -123,54 +123,54 @@ export function ButtonMenuItem(options) {
         //   await pause(125);
         // }
         onClick(e);
-        if (((_a = options.checkForClose) === null || _a === void 0 ? void 0 : _a.call(options)) === false) {
+        if(((_a = options.checkForClose) === null || _a === void 0 ? void 0 : _a.call(options)) === false) {
             return;
         }
-        if (!keepOpen /*  && !closed */) {
+        if(!keepOpen /*  && !closed */) {
             contextMenuController.close();
         }
-        if (checkboxField && !noCheckboxClickListener /*  && result !== false */) {
+        if(checkboxField && !noCheckboxClickListener /*  && result !== false */) {
             checkboxField.checked = checkboxField.input.type === 'radio' ? true : !checkboxField.checked;
         }
     } /*  : onClick */, options.options);
-    if (checkboxField) {
+    if(checkboxField) {
         el.append(checkboxField.label);
         el.classList.add('has-checkbox');
     }
-    if (options.separator === true || options.separatorDown) {
+    if(options.separator === true || options.separatorDown) {
         options.separator = document.createElement('hr');
     }
-    if (options.secondary) {
+    if(options.secondary) {
         el.classList.add('is-secondary');
         options.multiline = true;
     }
-    if (options.multiline) {
+    if(options.multiline) {
         el.classList.add('is-multiline');
     }
-    if (options.inner) {
+    if(options.inner) {
         el.append(Icon('next', 'btn-menu-item-icon', 'btn-menu-item-icon-right'));
         el.classList.add('has-inner');
         el.inner = options.inner;
     }
     const ret = [options.element = el];
-    if (options.separator) {
+    if(options.separator) {
         ret[options.separatorDown ? 'push' : 'unshift'](options.separator);
     }
     return ret.filter(Boolean);
 }
-export function ButtonMenuSync({ listenerSetter, buttons, radioGroups }) {
+export function ButtonMenuSync({listenerSetter, buttons, radioGroups}) {
     const el = document.createElement('div');
     el.classList.add('btn-menu');
-    if (radioGroups) {
+    if(radioGroups) {
         buttons.forEach((b) => {
             var _a;
-            if (!b.radioGroup) {
+            if(!b.radioGroup) {
                 return;
             }
             (_a = b.checkboxField) !== null && _a !== void 0 ? _a : (b.checkboxField = new CheckboxField());
         });
     }
-    if (listenerSetter) {
+    if(listenerSetter) {
         buttons.forEach((b) => {
             var _a;
             ((_a = b.options) !== null && _a !== void 0 ? _a : (b.options = {})).listenerSetter = listenerSetter;
@@ -178,7 +178,7 @@ export function ButtonMenuSync({ listenerSetter, buttons, radioGroups }) {
     }
     const items = buttons.map(ButtonMenuItem);
     el.append(...flatten(items));
-    if (radioGroups) {
+    if(radioGroups) {
         radioGroups.forEach((group) => {
             const elements = buttons.filter((button) => button.radioGroup === group.name);
             const hr = document.createElement('hr');
@@ -203,7 +203,7 @@ export function ButtonMenuSync({ listenerSetter, buttons, radioGroups }) {
 export default function ButtonMenu(options) {
     return __awaiter(this, void 0, void 0, function* () {
         const el = ButtonMenuSync(options);
-        yield Promise.all(options.buttons.map(({ loadPromise }) => loadPromise));
+        yield Promise.all(options.buttons.map(({loadPromise}) => loadPromise));
         return el;
     });
 }
