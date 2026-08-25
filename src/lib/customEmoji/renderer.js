@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import animationIntersector from '@components/animationIntersector';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import wrapSticker, { videosCache } from '@components/wrappers/sticker';
@@ -509,25 +500,23 @@ export class CustomEmojiRendererElement extends HTMLElement {
             }
         }
     }
-    wrapPaidReactionEmoji(element) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const size = this.size;
-            const player = yield lottieLoader.loadAnimationAsAsset({
-                container: element,
-                width: size.width,
-                height: size.height,
-                loop: true,
-                autoplay: CUSTOM_EMOJI_INSTANT_PLAY,
-                sync: true
-            }, 'StarReaction');
-            return {
-                width: size.width,
-                height: size.height,
-                downloaded: true,
-                load: () => Promise.resolve(player),
-                render: undefined
-            };
-        });
+    async wrapPaidReactionEmoji(element) {
+        const size = this.size;
+        const player = await lottieLoader.loadAnimationAsAsset({
+            container: element,
+            width: size.width,
+            height: size.height,
+            loop: true,
+            autoplay: CUSTOM_EMOJI_INSTANT_PLAY,
+            sync: true
+        }, 'StarReaction');
+        return {
+            width: size.width,
+            height: size.height,
+            downloaded: true,
+            load: () => Promise.resolve(player),
+            render: undefined
+        };
     }
     wrap({ doc, isPaidReactionEmoji, addCustomEmojis, usingOwnQueue, lazyLoadQueue, onlyThumb, withThumb, loadPromises }) {
         var _a;
@@ -843,8 +832,8 @@ export class CustomEmojiRendererElement extends HTMLElement {
                         return [];
                     return docs.filter(Boolean).map((doc) => this.wrap(Object.assign(Object.assign({}, wrapOptions), { doc })));
                 });
-            const loadFromPromises = (_promises) => __awaiter(this, void 0, void 0, function* () {
-                const arr = yield Promise.all(_promises);
+            const loadFromPromises = async(_promises) => {
+                const arr = await Promise.all(_promises);
                 const promises = arr.map(({ load, onRender, elements }) => {
                     if (!load) {
                         return;
@@ -866,7 +855,7 @@ export class CustomEmojiRendererElement extends HTMLElement {
                     });
                 });
                 return Promise.all(promises.filter(Boolean));
-            });
+            };
             const load = () => {
                 if (!middleware())
                     return;
