@@ -3,11 +3,13 @@ import {
   formatPlaybackSpeed,
   getAdjacentPlaybackSpeed,
   normalizePlaybackSpeed,
+  PLAYBACK_SPEED_DEFAULT,
   PLAYBACK_SPEEDS
 } from './playbackSpeedPolicy';
 
 describe('playback speed policy', () => {
   it('uses all exact tdesktop presets', () => {
+    expect(PLAYBACK_SPEED_DEFAULT).toBe(1);
     expect(PLAYBACK_SPEEDS.map(({value}) => value)).toEqual([.5, 1, 1.2, 1.5, 1.7, 2]);
   });
 

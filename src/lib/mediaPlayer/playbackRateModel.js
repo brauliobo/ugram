@@ -1,7 +1,7 @@
-import {getAdjacentPlaybackSpeed, normalizePlaybackSpeed} from '@components/playbackSpeedPolicy';
+import {getAdjacentPlaybackSpeed, normalizePlaybackSpeed, PLAYBACK_SPEED_DEFAULT} from '@components/playbackSpeedPolicy';
 
 export function createPlaybackRateModel(controller) {
-  let value = controller.playbackRate || 1;
+  let value = controller.playbackRate || PLAYBACK_SPEED_DEFAULT;
   let disposed = false;
   const listeners = new Set();
   const notify = () => {
@@ -9,7 +9,7 @@ export function createPlaybackRateModel(controller) {
     listeners.forEach((listener) => listener(value));
   };
   const onPlaybackParams = () => {
-    value = controller.playbackRate || 1;
+    value = controller.playbackRate || PLAYBACK_SPEED_DEFAULT;
     notify();
   };
   controller.addEventListener('playbackParams', onPlaybackParams);

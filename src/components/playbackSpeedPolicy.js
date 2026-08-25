@@ -3,6 +3,7 @@ import clamp from '@helpers/number/clamp';
 export const PLAYBACK_SPEED_MIN = .5;
 export const PLAYBACK_SPEED_MAX = 2.5;
 export const PLAYBACK_SPEED_STEP = .1;
+export const PLAYBACK_SPEED_DEFAULT = 1;
 export const PLAYBACK_SPEEDS = [
   {value: .5, label: 'Slow'},
   {value: 1, label: 'Normal'},

@@ -10,6 +10,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {
     getAdjacentPlaybackSpeed,
     normalizePlaybackSpeed,
+    PLAYBACK_SPEED_DEFAULT,
     PLAYBACK_SPEED_MAX,
     PLAYBACK_SPEED_MIN
 } from '@components/playbackSpeedPolicy';
@@ -23,7 +24,7 @@ const emptyState = {
     playIcon: 'play',
     repeatIcon: 'audio_repeat',
     repeatActive: false,
-    playbackRate: 1,
+    playbackRate: PLAYBACK_SPEED_DEFAULT,
     playbackRateActive: false,
     volume: 1,
     volumeMax: 1,
@@ -130,10 +131,10 @@ export function createChatAudioModel(options) {
         updateLoadState();
     };
     const updatePlaybackParams = (params) => {
-        const playbackRate = params.playbackRate || 1;
+        const playbackRate = params.playbackRate || PLAYBACK_SPEED_DEFAULT;
         update({
             playbackRate,
-            playbackRateActive: playbackRate !== 1,
+            playbackRateActive: playbackRate !== PLAYBACK_SPEED_DEFAULT,
             repeatIcon: params.loop ? 'audio_repeat_single' : 'audio_repeat',
             repeatActive: !!(params.loop || params.round),
             volume: playbackController.getGlobalSliderVolume(),
