@@ -31,6 +31,9 @@ export function mountTranslationPlate(model, onVisibilityChange) {
         isVisible: () => !hidden.value,
         destroy() {
             model.dispose();
+            if(container.parentNode !== host) {
+                host.append(container);
+            }
             mountHandle.unmount();
             host.remove();
         },
