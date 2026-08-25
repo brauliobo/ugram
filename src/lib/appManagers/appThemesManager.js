@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { AppManager } from '@appManagers/manager';
 export default class AppThemesManager extends AppManager {
     after() {
@@ -88,23 +79,21 @@ export default class AppThemesManager extends AppManager {
             });
         });
     }
-    getThemes() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const state = yield this.appStateManager.getState();
-            const oldAccountThemes = state.accountThemes;
-            return this.apiManager.invokeApiSingleProcess({
-                method: 'account.getThemes',
-                params: { format: 'macos', hash: (_a = oldAccountThemes === null || oldAccountThemes === void 0 ? void 0 : oldAccountThemes.hash) !== null && _a !== void 0 ? _a : 0 },
-                processResult: (accountThemes) => __awaiter(this, void 0, void 0, function* () {
-                    if (accountThemes._ === 'account.themesNotModified') {
-                        return oldAccountThemes.themes;
-                    }
-                    this.saveAccountThemes(accountThemes);
-                    yield this.appStateManager.pushToState('accountThemes', accountThemes);
-                    return accountThemes.themes;
-                })
-            });
+    async getThemes() {
+        var _a;
+        const state = await this.appStateManager.getState();
+        const oldAccountThemes = state.accountThemes;
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'account.getThemes',
+            params: { format: 'macos', hash: (_a = oldAccountThemes === null || oldAccountThemes === void 0 ? void 0 : oldAccountThemes.hash) !== null && _a !== void 0 ? _a : 0 },
+            processResult: async(accountThemes) => {
+                if (accountThemes._ === 'account.themesNotModified') {
+                    return oldAccountThemes.themes;
+                }
+                this.saveAccountThemes(accountThemes);
+                await this.appStateManager.pushToState('accountThemes', accountThemes);
+                return accountThemes.themes;
+            }
         });
     }
     getWallPapers() {

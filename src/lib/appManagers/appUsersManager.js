@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import filterUnique from '@helpers/array/filterUnique';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -1142,34 +1133,30 @@ export class AppUsersManager extends AppManager {
             });
         });
     }
-    getPaidMessagesRevenue(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ userId, parentPeerId }) {
-            const revenue = yield this.apiManager.invokeApi('account.getPaidMessagesRevenue', {
-                user_id: this.getUserInput(userId),
-                parent_peer: parentPeerId ? this.appPeersManager.getInputPeerById(parentPeerId) : undefined
-            });
-            return +revenue.stars_amount;
+    async getPaidMessagesRevenue({ userId, parentPeerId }) {
+        const revenue = await this.apiManager.invokeApi('account.getPaidMessagesRevenue', {
+            user_id: this.getUserInput(userId),
+            parent_peer: parentPeerId ? this.appPeersManager.getInputPeerById(parentPeerId) : undefined
         });
+        return +revenue.stars_amount;
     }
-    toggleNoPaidMessagesException(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ userId, refundCharged, requirePayment, parentPeerId }) {
-            const result = yield this.apiManager.invokeApi('account.toggleNoPaidMessagesException', {
-                user_id: this.getUserInput(userId),
-                refund_charged: refundCharged,
-                require_payment: requirePayment,
-                parent_peer: parentPeerId ? this.appPeersManager.getInputPeerById(parentPeerId) : undefined
-            });
-            if (parentPeerId) {
-                this.apiUpdatesManager.processLocalUpdate({
-                    _: 'updateMonoForumNoPaidException',
-                    channel_id: parentPeerId.toChatId(),
-                    pFlags: !requirePayment ? {
-                        exception: true
-                    } : {},
-                    saved_peer_id: this.appPeersManager.getOutputPeer(userId.toPeerId())
-                });
-            }
-            return result;
+    async toggleNoPaidMessagesException({ userId, refundCharged, requirePayment, parentPeerId }) {
+        const result = await this.apiManager.invokeApi('account.toggleNoPaidMessagesException', {
+            user_id: this.getUserInput(userId),
+            refund_charged: refundCharged,
+            require_payment: requirePayment,
+            parent_peer: parentPeerId ? this.appPeersManager.getInputPeerById(parentPeerId) : undefined
         });
+        if (parentPeerId) {
+            this.apiUpdatesManager.processLocalUpdate({
+                _: 'updateMonoForumNoPaidException',
+                channel_id: parentPeerId.toChatId(),
+                pFlags: !requirePayment ? {
+                    exception: true
+                } : {},
+                saved_peer_id: this.appPeersManager.getOutputPeer(userId.toPeerId())
+            });
+        }
+        return result;
     }
 }

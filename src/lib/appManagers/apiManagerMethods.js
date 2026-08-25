@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import ctx from '@environment/ctx';
 import callbackify from '@helpers/callbackify';
 import { ignoreRestrictionReasons } from '@helpers/restrictions';
@@ -22,10 +13,10 @@ export default class ApiManagerMethods extends AppManager {
         this.afterMessageIdTemp = 0;
     }
     after() {
-        this.rootScope.addEventListener('managers_ready', () => __awaiter(this, void 0, void 0, function* () {
-            const appConfig = yield promise;
+        this.rootScope.addEventListener('managers_ready', async() => {
+            const appConfig = await promise;
             this.applyAppConfig(appConfig, false);
-        }), { once: true });
+        }, { once: true });
         const promise = this.appStateManager.getState().then((state) => {
             return state.appConfig;
         });
@@ -253,12 +244,12 @@ export default class ApiManagerMethods extends AppManager {
             params: {
                 hash: ((_a = this.appConfig) === null || _a === void 0 ? void 0 : _a.hash) || 0
             },
-            processResult: (helpAppConfig) => __awaiter(this, void 0, void 0, function* () {
+            processResult: async(helpAppConfig) => {
                 this.requestedAppConfig = true;
                 const config = helpAppConfig.config || this.appConfig;
                 config.hash = helpAppConfig.hash || config.hash;
                 return this.applyAppConfig(config, true);
-            }),
+            },
             options: { overwrite }
         });
     }

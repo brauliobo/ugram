@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import randomize from '@helpers/array/randomize';
 import { AppManager } from '@appManagers/manager';
 export class PasswordManager extends AppManager {
@@ -86,14 +77,12 @@ export class PasswordManager extends AppManager {
     requestRecovery(options = {}) {
         return this.apiManager.invokeApi('auth.requestPasswordRecovery', {}, options);
     }
-    confirmPasswordResetEmail(code) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const res = yield this.apiManager.invokeApi('auth.recoverPassword', { code });
-            if (res._ === 'auth.authorization') {
-                this.apiManager.setUser(res.user);
-            }
-            return res;
-        });
+    async confirmPasswordResetEmail(code) {
+        const res = await this.apiManager.invokeApi('auth.recoverPassword', { code });
+        if (res._ === 'auth.authorization') {
+            this.apiManager.setUser(res.user);
+        }
+        return res;
     }
     resendPasswordEmail() {
         return this.apiManager.invokeApi('account.resendPasswordEmail');

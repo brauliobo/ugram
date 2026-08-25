@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import tsNow from '@helpers/tsNow';
 import SearchIndex from '@lib/searchIndex';
 import { AppManager } from '@appManagers/manager';
@@ -407,30 +398,26 @@ export class AppProfileManager extends AppManager {
             }
         });
     }
-    hasBussinesIntro(id, override) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const profile = yield this.getProfile(id, override);
-            const intro = profile === null || profile === void 0 ? void 0 : profile.business_intro;
-            return intro && (intro.title || intro.description || intro.sticker);
-        });
+    async hasBussinesIntro(id, override) {
+        const profile = await this.getProfile(id, override);
+        const intro = profile === null || profile === void 0 ? void 0 : profile.business_intro;
+        return intro && (intro.title || intro.description || intro.sticker);
     }
-    getSavedMusic(userId_1) {
-        return __awaiter(this, arguments, void 0, function* (userId, offset = 0, limit = 50) {
-            const result = yield this.apiManager.invokeApi('users.getSavedMusic', {
-                id: this.appUsersManager.getUserInput(userId),
-                offset,
-                limit,
-                hash: 0
-            });
-            if (result._ === 'users.savedMusicNotModified') {
-                return { count: result.count, documents: [] };
-            }
-            const referenceContext = { type: 'savedMusic', userId };
-            const documents = result.documents
-                .map((doc) => this.appDocsManager.saveDoc(doc, referenceContext))
-                .filter(Boolean);
-            return { count: result.count, documents };
+    async getSavedMusic(userId, offset = 0, limit = 50) {
+        const result = await this.apiManager.invokeApi('users.getSavedMusic', {
+            id: this.appUsersManager.getUserInput(userId),
+            offset,
+            limit,
+            hash: 0
         });
+        if (result._ === 'users.savedMusicNotModified') {
+            return { count: result.count, documents: [] };
+        }
+        const referenceContext = { type: 'savedMusic', userId };
+        const documents = result.documents
+            .map((doc) => this.appDocsManager.saveDoc(doc, referenceContext))
+            .filter(Boolean);
+        return { count: result.count, documents };
     }
     getProfileByPeerId(peerId, override) {
         if (this.appPeersManager.isAnyChat(peerId))
@@ -583,31 +570,29 @@ export class AppProfileManager extends AppManager {
         const result = this.isUserBlocked(userId);
         return result instanceof Promise ? undefined : result;
     }
-    getFullPhoto(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const profile = yield this.getProfileByPeerId(peerId);
-            switch (profile._) {
-                case 'userFull': {
-                    // The shown avatar may be the public (fallback) or personal photo when
-                    // the main profile_photo isn't visible (e.g. a contact whose only visible
-                    // photo is their public one — profile_photo is then empty). Return the
-                    // photo that matches the currently-displayed avatar so the viewer opens
-                    // it, instead of always returning the (possibly empty) profile_photo.
-                    const candidates = [
-                        profile.profile_photo,
-                        profile.fallback_photo,
-                        profile.personal_photo
-                    ].filter((photo) => (photo === null || photo === void 0 ? void 0 : photo._) === 'photo');
-                    const shownId = (_a = this.appPeersManager.getPeerPhoto(peerId)) === null || _a === void 0 ? void 0 : _a.photo_id;
-                    return (shownId && candidates.find((photo) => photo.id === shownId)) || candidates[0];
-                }
-                case 'channelFull':
-                case 'chatFull':
-                case 'communityFull':
-                    return profile.chat_photo;
+    async getFullPhoto(peerId) {
+        var _a;
+        const profile = await this.getProfileByPeerId(peerId);
+        switch (profile._) {
+            case 'userFull': {
+                // The shown avatar may be the public (fallback) or personal photo when
+                // the main profile_photo isn't visible (e.g. a contact whose only visible
+                // photo is their public one — profile_photo is then empty). Return the
+                // photo that matches the currently-displayed avatar so the viewer opens
+                // it, instead of always returning the (possibly empty) profile_photo.
+                const candidates = [
+                    profile.profile_photo,
+                    profile.fallback_photo,
+                    profile.personal_photo
+                ].filter((photo) => (photo === null || photo === void 0 ? void 0 : photo._) === 'photo');
+                const shownId = (_a = this.appPeersManager.getPeerPhoto(peerId)) === null || _a === void 0 ? void 0 : _a.photo_id;
+                return (shownId && candidates.find((photo) => photo.id === shownId)) || candidates[0];
             }
-        });
+            case 'channelFull':
+            case 'chatFull':
+            case 'communityFull':
+                return profile.chat_photo;
+        }
     }
     getChatFull(id, override) {
         if (this.appChatsManager.isCommunity(id)) {
@@ -659,26 +644,24 @@ export class AppProfileManager extends AppManager {
             }
         });
     }
-    getChatInviteLink(id, force) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const chatFull = yield this.getChatFull(id);
-            if (chatFull._ === 'communityFull') {
-                throw makeError('CHANNEL_INVALID');
+    async getChatInviteLink(id, force) {
+        const chatFull = await this.getChatFull(id);
+        if (chatFull._ === 'communityFull') {
+            throw makeError('CHANNEL_INVALID');
+        }
+        if (!force &&
+            chatFull.exported_invite &&
+            chatFull.exported_invite._ == 'chatInviteExported') {
+            return chatFull.exported_invite.link;
+        }
+        return this.apiManager.invokeApi('messages.exportChatInvite', {
+            peer: this.appPeersManager.getInputPeerById(id.toPeerId(true))
+        }).then((exportedInvite) => {
+            const cachedFullChat = this.chatsFull[id];
+            if (cachedFullChat && cachedFullChat._ !== 'communityFull') {
+                cachedFullChat.exported_invite = exportedInvite;
             }
-            if (!force &&
-                chatFull.exported_invite &&
-                chatFull.exported_invite._ == 'chatInviteExported') {
-                return chatFull.exported_invite.link;
-            }
-            return this.apiManager.invokeApi('messages.exportChatInvite', {
-                peer: this.appPeersManager.getInputPeerById(id.toPeerId(true))
-            }).then((exportedInvite) => {
-                const cachedFullChat = this.chatsFull[id];
-                if (cachedFullChat && cachedFullChat._ !== 'communityFull') {
-                    cachedFullChat.exported_invite = exportedInvite;
-                }
-                return exportedInvite.link;
-            });
+            return exportedInvite.link;
         });
     }
     filterParticipantsByQuery(participants, q) {

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import convertInputKeyToKey from '@helpers/string/convertInputKeyToKey';
 import { AppManager } from '@appManagers/manager';
 import App from '@config/app';
@@ -107,41 +98,31 @@ export class AppPrivacyManager extends AppManager {
             overwrite
         });
     }
-    setContentSettings(settings) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.apiManager.invokeApi('account.setContentSettings', settings);
-            yield this.apiManager.getAppConfig(true);
-            yield this.getContentSettings(true);
-        });
+    async setContentSettings(settings) {
+        await this.apiManager.invokeApi('account.setContentSettings', settings);
+        await this.apiManager.getAppConfig(true);
+        await this.getContentSettings(true);
     }
-    notifyAgeVerified() {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.appStateManager.pushToState('ageVerification', {
-                date: new Date().toISOString(),
-                layer: Schema.layer,
-                clientVersion: App.versionFull
-            });
-            yield this.setContentSettings({ sensitive_enabled: true });
+    async notifyAgeVerified() {
+        await this.appStateManager.pushToState('ageVerification', {
+            date: new Date().toISOString(),
+            layer: Schema.layer,
+            clientVersion: App.versionFull
         });
+        await this.setContentSettings({ sensitive_enabled: true });
     }
-    getDefaultAutoDeletePeriod() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const result = yield this.apiManager.invokeApi('messages.getDefaultHistoryTTL');
-            return result.period;
-        });
+    async getDefaultAutoDeletePeriod() {
+        const result = await this.apiManager.invokeApi('messages.getDefaultHistoryTTL');
+        return result.period;
     }
-    setDefaultAutoDeletePeriod(period) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return this.apiManager.invokeApi('messages.setDefaultHistoryTTL', { period });
-        });
+    async setDefaultAutoDeletePeriod(period) {
+        return this.apiManager.invokeApi('messages.setDefaultHistoryTTL', { period });
     }
-    setAutoDeletePeriodFor(peerId, period) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const updates = yield this.apiManager.invokeApi('messages.setHistoryTTL', {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                period
-            });
-            this.apiUpdatesManager.processUpdateMessage(updates);
+    async setAutoDeletePeriodFor(peerId, period) {
+        const updates = await this.apiManager.invokeApi('messages.setHistoryTTL', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            period
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
     }
 }

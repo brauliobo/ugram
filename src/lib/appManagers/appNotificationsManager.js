@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import tsNow from '@helpers/tsNow';
 import { MUTE_UNTIL } from '@appManagers/constants';
 import throttle from '@helpers/schedulers/throttle';
@@ -238,19 +229,17 @@ export class AppNotificationsManager extends AppManager {
     }
     // * whether a reaction to our own story from this peer should be notified about,
     // * and whether it may reveal who reacted with what
-    getStoryReactionNotifySettings(fromPeerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const settings = yield this.getReactionsNotifySettings();
-            const from = settings === null || settings === void 0 ? void 0 : settings.stories_notify_from;
-            if (!from) {
-                return;
-            }
-            if (from._ === 'reactionNotificationsFromContacts' &&
-                !(fromPeerId.isUser() && this.appUsersManager.isContact(fromPeerId.toUserId()))) {
-                return;
-            }
-            return { showPreview: settings.show_previews };
-        });
+    async getStoryReactionNotifySettings(fromPeerId) {
+        const settings = await this.getReactionsNotifySettings();
+        const from = settings === null || settings === void 0 ? void 0 : settings.stories_notify_from;
+        if (!from) {
+            return;
+        }
+        if (from._ === 'reactionNotificationsFromContacts' &&
+            !(fromPeerId.isUser() && this.appUsersManager.isContact(fromPeerId.toUserId()))) {
+            return;
+        }
+        return { showPreview: settings.show_previews };
     }
     setReactionsNotifySettings(settings) {
         this.reactionsNotifySettings = settings;
@@ -378,35 +367,31 @@ export class AppNotificationsManager extends AppManager {
     }
     // * isPeerStoriesMuted reads the cache synchronously; warm it up first so a
     // * not-yet-loaded peer doesn't read as unmuted
-    getPeerStoriesMuted(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield Promise.all([
-                this.getNotifyPeerTypeSettings(),
-                this.getNotifySettings({ _: 'inputNotifyPeer', peer: this.appPeersManager.getInputPeerById(peerId) })
-            ]);
-            return this.isPeerStoriesMuted(peerId);
-        });
+    async getPeerStoriesMuted(peerId) {
+        await Promise.all([
+            this.getNotifyPeerTypeSettings(),
+            this.getNotifySettings({ _: 'inputNotifyPeer', peer: this.appPeersManager.getInputPeerById(peerId) })
+        ]);
+        return this.isPeerStoriesMuted(peerId);
     }
     // * picks the single tab that should render a local notification for this peer,
     // * mirroring how message notifications are routed (see notifyAboutMessage)
-    getNotificationTab(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const settings = yield commonStateStorage.get('settings', false);
-            let tabs = appTabsManager.getTabs();
-            if (!settings.notifyAllAccounts)
-                tabs = tabs.filter((tab) => tab.state.accountNumber === this.getAccountNumber());
-            tabs.sort((a, b) => a.state.idleStartTime - b.state.idleStartTime);
-            let tab = tabs.find((tab) => {
-                const { chatPeerIds, accountNumber } = tab.state;
-                return accountNumber === this.getAccountNumber() && chatPeerIds[chatPeerIds.length - 1] === peerId;
-            });
-            if (!tab) {
-                tab = tabs.find((tab) => tab.state.accountNumber === this.getAccountNumber());
-            }
-            if (!tab && tabs.length) {
-                tab = !tabs[0].state.idleStartTime ? tabs[0] : tabs[tabs.length - 1];
-            }
-            return tab;
+    async getNotificationTab(peerId) {
+        const settings = await commonStateStorage.get('settings', false);
+        let tabs = appTabsManager.getTabs();
+        if (!settings.notifyAllAccounts)
+            tabs = tabs.filter((tab) => tab.state.accountNumber === this.getAccountNumber());
+        tabs.sort((a, b) => a.state.idleStartTime - b.state.idleStartTime);
+        let tab = tabs.find((tab) => {
+            const { chatPeerIds, accountNumber } = tab.state;
+            return accountNumber === this.getAccountNumber() && chatPeerIds[chatPeerIds.length - 1] === peerId;
         });
+        if (!tab) {
+            tab = tabs.find((tab) => tab.state.accountNumber === this.getAccountNumber());
+        }
+        if (!tab && tabs.length) {
+            tab = !tabs[0].state.idleStartTime ? tabs[0] : tabs[tabs.length - 1];
+        }
+        return tab;
     }
 }

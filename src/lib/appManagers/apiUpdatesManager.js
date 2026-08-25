@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { LogTypes } from '@lib/logger';
 import assumeType from '@helpers/assumeType';
 import App from '@config/app';
@@ -636,7 +627,7 @@ class ApiUpdatesManager {
             this.setProxy();
             // });
             if (newVersion) {
-                this.updatesState.syncLoading.then(() => __awaiter(this, void 0, void 0, function* () {
+                this.updatesState.syncLoading.then(async() => {
                     const strs = {
                         en: 'was updated to version',
                         ru: 'обновлён до версии'
@@ -664,13 +655,13 @@ class ApiUpdatesManager {
                     const languages = filterUnique([this.networkerFactory.language, 'en']);
                     for (const language of languages) {
                         try {
-                            yield getChangelog(language);
+                            await getChangelog(language);
                             break;
                         }
                         catch (err) {
                         }
                     }
-                }));
+                });
             }
         });
     }
