@@ -23,8 +23,11 @@ describe('native Vue folder rail source boundary', () => {
   it('mounts the rail through Vue and keeps its helpers framework-neutral', () => {
     const mount = ownedFiles.find(({file}) => file === 'index.js').source;
     const itemModel = ownedFiles.find(({file}) => file === 'folderItemModel.js').source;
-    expect(mount).toContain("import {mountVue} from '@/vue'");
+    expect(mount).toContain("import {mountVueRegion, VueRegionMode} from '@/vue'");
+    expect(mount).toContain('mountVueRegion({');
     expect(mount).toContain('component: FoldersSidebar');
+    expect(mount).toContain('mode: VueRegionMode.PURE_VAPOR');
+    expect(mount).not.toMatch(/\bmountVue\s*\(|createApp|vaporInteropPlugin/);
     expect(itemModel).not.toMatch(/from ['"](?:vue|solid-js)/);
   });
 });
