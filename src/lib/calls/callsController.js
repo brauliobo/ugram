@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import getCallAudioAsset from '@components/call/getAudioAsset';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import IS_CALL_SUPPORTED from '@environment/callSupport';
@@ -34,100 +25,100 @@ export class CallsController extends EventListenerBase {
         this.tempId = 0;
         this.instances = new Map();
         this.sortedInstances = [];
-        rootScope.addEventListener('call_update', (call) => __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            let instance = this.instances.get(call.id);
-            if (instance) {
-                instance.setPhoneCall(call);
+        rootScope.addEventListener('call_update', async(call) => {
+        var _a, _b;
+        let instance = this.instances.get(call.id);
+        if (instance) {
+            instance.setPhoneCall(call);
+        }
+        switch (call._) {
+            case 'phoneCallDiscarded': {
+                if (instance) {
+                    // Server-initiated migration to a conference call: the 1-on-1
+                    // is being ended specifically so both parties can rejoin via
+                    // the new GroupCall. Hand off via the conference path (which
+                    // suppresses the "call ended" audio + preserves duration/emoji)
+                    // instead of the normal hangUp. Gated until the SFU exposes a
+                    // multi-mid layout to browser clients — see
+                    // docs/conf-call-browser-recv-blocker.md.
+                    if (((_a = call.reason) === null || _a === void 0 ? void 0 : _a._) === 'phoneCallDiscardReasonMigrateConferenceCall' && IS_CONFERENCE_CALL_SUPPORTED) {
+                        this.migrateToConference(instance);
+                        break;
+                    }
+                    instance.hangUp(call.reason, true);
+                }
+                break;
             }
-            switch (call._) {
-                case 'phoneCallDiscarded': {
-                    if (instance) {
-                        // Server-initiated migration to a conference call: the 1-on-1
-                        // is being ended specifically so both parties can rejoin via
-                        // the new GroupCall. Hand off via the conference path (which
-                        // suppresses the "call ended" audio + preserves duration/emoji)
-                        // instead of the normal hangUp. Gated until the SFU exposes a
-                        // multi-mid layout to browser clients — see
-                        // docs/conf-call-browser-recv-blocker.md.
-                        if (((_a = call.reason) === null || _a === void 0 ? void 0 : _a._) === 'phoneCallDiscardReasonMigrateConferenceCall' && IS_CONFERENCE_CALL_SUPPORTED) {
-                            this.migrateToConference(instance);
-                            break;
-                        }
-                        instance.hangUp(call.reason, true);
-                    }
-                    break;
+            case 'phoneCallAccepted': {
+                if (instance) {
+                    /* if(!this.verifyProtocolCompatibility(call.protocol)) {
+                      instance.hangUp('phoneCallDiscardReasonDisconnect');
+                      rootScope.dispatchEvent('call_incompatible', instance.interlocutorUserId);
+                      break;
+                    } */
+                    instance.confirmCall();
                 }
-                case 'phoneCallAccepted': {
-                    if (instance) {
-                        /* if(!this.verifyProtocolCompatibility(call.protocol)) {
-                          instance.hangUp('phoneCallDiscardReasonDisconnect');
-                          rootScope.dispatchEvent('call_incompatible', instance.interlocutorUserId);
-                          break;
-                        } */
-                        instance.confirmCall();
-                    }
-                    break;
-                }
-                case 'phoneCallRequested': {
-                    if (!instance) {
-                        /* if(!this.verifyProtocolCompatibility(call.protocol)) {
-                          rootScope.dispatchEvent('call_incompatible', call.admin_id);
-                          break;
-                        } */
-                        instance = this.createCallInstance({
-                            isOutgoing: false,
-                            interlocutorUserId: call.admin_id
-                        });
-                        instance.overrideConnectionState(CALL_STATE.PENDING);
-                        instance.setPhoneCall(call);
-                        instance.setHangUpTimeout(CALL_REQUEST_TIMEOUT, 'phoneCallDiscardReasonMissed');
-                    }
-                    break;
-                }
-                case 'phoneCall': {
-                    // `dh.g_a` is what getEmojisFingerprint hashes into the emoji SAS — the only
-                    // human-verifiable MITM defence of the call — so a server-relayed value must
-                    // never land there before it is checked against the commitment, and a failed
-                    // check has to be fatal instead of leaving a poisoned value behind.
-                    // `dh.g_a` being set already means there is nothing to accept (the caller
-                    // generated its own), and the in-flight flag closes the window that the two
-                    // awaits below open for a second, forged update.
-                    if (!instance || instance.encryptionKey || ((_b = instance.dh) === null || _b === void 0 ? void 0 : _b.g_a) || instance.isVerifyingPeerG_a) {
-                        break;
-                    }
-                    instance.isVerifyingPeerG_a = true;
-                    const dh = instance.dh;
-                    const g_a = call.g_a_or_b;
-                    const g_a_hash = yield apiManagerProxy.invokeCrypto('sha256', g_a);
-                    if (!bytesCmpConstTime(dh.g_a_hash, g_a_hash)) {
-                        this.log.error('Incorrect g_a_hash', dh.g_a_hash, g_a_hash);
-                        instance.hangUp('phoneCallDiscardReasonDisconnect');
-                        break;
-                    }
-                    let key, key_fingerprint;
-                    try {
-                        ({ key, key_fingerprint } = yield this.managers.appCallsManager.computeKey(g_a, dh.b, dh.p));
-                    }
-                    catch (err) {
-                        this.log.error('computeKey failed (invalid DH public value)', err, g_a, dh);
-                        instance.hangUp('phoneCallDiscardReasonDisconnect');
-                        break;
-                    }
-                    if (call.key_fingerprint !== key_fingerprint) {
-                        this.log.error('Incorrect key fingerprint', call.key_fingerprint, key_fingerprint, g_a, dh);
-                        instance.hangUp('phoneCallDiscardReasonDisconnect');
-                        break;
-                    }
-                    // Authenticated against both the commitment and the key fingerprint — only
-                    // now may it drive the SAS.
-                    instance.dh.g_a = g_a;
-                    instance.encryptionKey = key;
-                    instance.joinCall();
-                    break;
-                }
+                break;
             }
-        }));
+            case 'phoneCallRequested': {
+                if (!instance) {
+                    /* if(!this.verifyProtocolCompatibility(call.protocol)) {
+                      rootScope.dispatchEvent('call_incompatible', call.admin_id);
+                      break;
+                    } */
+                    instance = this.createCallInstance({
+                        isOutgoing: false,
+                        interlocutorUserId: call.admin_id
+                    });
+                    instance.overrideConnectionState(CALL_STATE.PENDING);
+                    instance.setPhoneCall(call);
+                    instance.setHangUpTimeout(CALL_REQUEST_TIMEOUT, 'phoneCallDiscardReasonMissed');
+                }
+                break;
+            }
+            case 'phoneCall': {
+                // `dh.g_a` is what getEmojisFingerprint hashes into the emoji SAS — the only
+                // human-verifiable MITM defence of the call — so a server-relayed value must
+                // never land there before it is checked against the commitment, and a failed
+                // check has to be fatal instead of leaving a poisoned value behind.
+                // `dh.g_a` being set already means there is nothing to accept (the caller
+                // generated its own), and the in-flight flag closes the window that the two
+                // awaits below open for a second, forged update.
+                if (!instance || instance.encryptionKey || ((_b = instance.dh) === null || _b === void 0 ? void 0 : _b.g_a) || instance.isVerifyingPeerG_a) {
+                    break;
+                }
+                instance.isVerifyingPeerG_a = true;
+                const dh = instance.dh;
+                const g_a = call.g_a_or_b;
+                const g_a_hash = await apiManagerProxy.invokeCrypto('sha256', g_a);
+                if (!bytesCmpConstTime(dh.g_a_hash, g_a_hash)) {
+                    this.log.error('Incorrect g_a_hash', dh.g_a_hash, g_a_hash);
+                    instance.hangUp('phoneCallDiscardReasonDisconnect');
+                    break;
+                }
+                let key, key_fingerprint;
+                try {
+                    ({ key, key_fingerprint } = await this.managers.appCallsManager.computeKey(g_a, dh.b, dh.p));
+                }
+                catch (err) {
+                    this.log.error('computeKey failed (invalid DH public value)', err, g_a, dh);
+                    instance.hangUp('phoneCallDiscardReasonDisconnect');
+                    break;
+                }
+                if (call.key_fingerprint !== key_fingerprint) {
+                    this.log.error('Incorrect key fingerprint', call.key_fingerprint, key_fingerprint, g_a, dh);
+                    instance.hangUp('phoneCallDiscardReasonDisconnect');
+                    break;
+                }
+                // Authenticated against both the commitment and the key fingerprint — only
+                // now may it drive the SAS.
+                instance.dh.g_a = g_a;
+                instance.encryptionKey = key;
+                instance.joinCall();
+                break;
+            }
+        }
+    });
         rootScope.addEventListener('call_signaling', ({ callId, data }) => {
             const instance = this.instances.get(callId);
             if ((instance === null || instance === void 0 ? void 0 : instance.id) !== callId) {
@@ -210,42 +201,40 @@ export class CallsController extends EventListenerBase {
         });
         return call;
     }
-    startCallInternal(userId, isVideo) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.log('p2pStartCallInternal', userId, isVideo);
-            const fullInfo = yield this.managers.appProfileManager.getProfile(userId);
-            if (!fullInfo)
-                return;
-            const { video_calls_available } = fullInfo.pFlags;
-            const call = this.createCallInstance({
-                isOutgoing: true,
-                interlocutorUserId: userId
-            });
-            call.overrideConnectionState(CALL_STATE.REQUESTING);
-            call.setPhoneCall({
-                _: 'phoneCallWaiting',
-                access_hash: '',
-                admin_id: NULL_PEER_ID,
-                date: tsNow(true),
-                id: --this.tempId,
-                participant_id: userId,
-                protocol: call.protocol,
-                pFlags: {
-                    video: isVideo || undefined
-                }
-            });
-            // return;
-            this.managers.appCallsManager.generateDh().then((dh) => __awaiter(this, void 0, void 0, function* () {
-                call.dh = dh;
-                return this.managers.appCallsManager.requestCall(userId, call.protocol, call.dh.g_a_hash, isVideo && video_calls_available);
-            })).then((phoneCall) => {
-                call.overrideConnectionState(CALL_STATE.PENDING);
-                call.setPhoneCall(phoneCall);
-                call.setHangUpTimeout(CALL_REQUEST_TIMEOUT, 'phoneCallDiscardReasonHangup');
-            }).catch((err) => {
-                this.log.error('outgoing call DH/setup error', err);
-                call.hangUp('phoneCallDiscardReasonHangup');
-            });
+    async startCallInternal(userId, isVideo) {
+        this.log('p2pStartCallInternal', userId, isVideo);
+        const fullInfo = await this.managers.appProfileManager.getProfile(userId);
+        if (!fullInfo)
+            return;
+        const { video_calls_available } = fullInfo.pFlags;
+        const call = this.createCallInstance({
+            isOutgoing: true,
+            interlocutorUserId: userId
+        });
+        call.overrideConnectionState(CALL_STATE.REQUESTING);
+        call.setPhoneCall({
+            _: 'phoneCallWaiting',
+            access_hash: '',
+            admin_id: NULL_PEER_ID,
+            date: tsNow(true),
+            id: --this.tempId,
+            participant_id: userId,
+            protocol: call.protocol,
+            pFlags: {
+                video: isVideo || undefined
+            }
+        });
+        // return;
+        this.managers.appCallsManager.generateDh().then(async(dh) => {
+            call.dh = dh;
+            return this.managers.appCallsManager.requestCall(userId, call.protocol, call.dh.g_a_hash, isVideo && video_calls_available);
+        }).then((phoneCall) => {
+            call.overrideConnectionState(CALL_STATE.PENDING);
+            call.setPhoneCall(phoneCall);
+            call.setHangUpTimeout(CALL_REQUEST_TIMEOUT, 'phoneCallDiscardReasonHangup');
+        }).catch((err) => {
+            this.log.error('outgoing call DH/setup error', err);
+            call.hangUp('phoneCallDiscardReasonHangup');
         });
     }
     migrateToConference(instance) {

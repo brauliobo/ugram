@@ -13,15 +13,6 @@
  *                   a Pruned stub with the right hash is indistinguishable
  *                   from the expanded subtree it stands in for.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { sha256 } from './crypto';
 import { BitString } from './bitString';
 import { TLReader, TLWriter } from './tl';
@@ -43,37 +34,29 @@ export class TrieNode {
         return this.data.type;
     }
     // ===== Factories =====
-    static empty() {
-        return __awaiter(this, void 0, void 0, function* () {
-            return new TrieNode(yield computeHash({ type: TrieNodeType.Empty }), { type: TrieNodeType.Empty });
-        });
+    static async empty() {
+        return new TrieNode(await computeHash({ type: TrieNodeType.Empty }), { type: TrieNodeType.Empty });
     }
-    static leaf(keySuffix, value) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const data = { type: TrieNodeType.Leaf, keySuffix, value };
-            return new TrieNode(yield computeHash(data), data);
-        });
+    static async leaf(keySuffix, value) {
+        const data = { type: TrieNodeType.Leaf, keySuffix, value };
+        return new TrieNode(await computeHash(data), data);
     }
-    static inner(prefix, left, right) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const data = { type: TrieNodeType.Inner, prefix, left, right };
-            return new TrieNode(yield computeHash(data), data);
-        });
+    static async inner(prefix, left, right) {
+        const data = { type: TrieNodeType.Inner, prefix, left, right };
+        return new TrieNode(await computeHash(data), data);
     }
     static pruned(hash) {
         return new TrieNode(new Uint8Array(hash), { type: TrieNodeType.Pruned });
     }
     // ===== Wire format (network) =====
     // Recursively deserialize a (possibly pruned) tree.
-    static fetchFromNetwork(data) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const reader = new TLReader(data);
-            const node = yield parseNetwork(reader);
-            if (!reader.eof()) {
-                throw new Error(`TrieNode.fetchFromNetwork: trailing bytes (${reader.remaining()})`);
-            }
-            return node;
-        });
+    static async fetchFromNetwork(data) {
+        const reader = new TLReader(data);
+        const node = await parseNetwork(reader);
+        if (!reader.eof()) {
+            throw new Error(`TrieNode.fetchFromNetwork: trailing bytes (${reader.remaining()})`);
+        }
+        return node;
     }
     storeNetwork(writer) {
         writer.int32(this.data.type);
@@ -97,53 +80,49 @@ export class TrieNode {
         return writer.finish();
     }
 }
-function parseNetwork(reader) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const type = reader.int32();
-        if (type === TrieNodeType.Empty) {
-            return TrieNode.empty();
-        }
-        if (type === TrieNodeType.Leaf) {
-            const keySuffix = BitString.parse(reader);
-            const value = reader.bytes();
-            // Copy: bytes() returns a subarray view of the reader buffer.
-            return TrieNode.leaf(keySuffix, new Uint8Array(value));
-        }
-        if (type === TrieNodeType.Inner) {
-            const prefix = BitString.parse(reader);
-            const left = yield parseNetwork(reader);
-            const right = yield parseNetwork(reader);
-            return TrieNode.inner(prefix, left, right);
-        }
-        if (type === TrieNodeType.Pruned) {
-            return TrieNode.pruned(reader.int256());
-        }
-        throw new Error(`TrieNode.fetchFromNetwork: unknown type ${type}`);
-    });
+async function parseNetwork(reader) {
+    const type = reader.int32();
+    if (type === TrieNodeType.Empty) {
+        return TrieNode.empty();
+    }
+    if (type === TrieNodeType.Leaf) {
+        const keySuffix = BitString.parse(reader);
+        const value = reader.bytes();
+        // Copy: bytes() returns a subarray view of the reader buffer.
+        return TrieNode.leaf(keySuffix, new Uint8Array(value));
+    }
+    if (type === TrieNodeType.Inner) {
+        const prefix = BitString.parse(reader);
+        const left = await parseNetwork(reader);
+        const right = await parseNetwork(reader);
+        return TrieNode.inner(prefix, left, right);
+    }
+    if (type === TrieNodeType.Pruned) {
+        return TrieNode.pruned(reader.int256());
+    }
+    throw new Error(`TrieNode.fetchFromNetwork: unknown type ${type}`);
 }
 // "Hash" serialization — inner nodes substitute children for their hashes.
 // SHA-256 of this byte sequence == node.hash.
-function computeHash(data) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const writer = new TLWriter();
-        writer.int32(data.type);
-        if (data.type === TrieNodeType.Leaf) {
-            data.keySuffix.store(writer);
-            writer.bytes(data.value);
-        }
-        else if (data.type === TrieNodeType.Inner) {
-            data.prefix.store(writer);
-            writer.raw(data.left.hash);
-            writer.raw(data.right.hash);
-        }
-        else if (data.type === TrieNodeType.Pruned) {
-            // Should never happen — Pruned nodes copy their hash verbatim from the
-            // wire and never recompute via this path.
-            throw new Error('computeHash: Pruned node has no canonical hash input');
-        }
-        // Empty hashes just the type bytes.
-        return sha256(writer.finish());
-    });
+async function computeHash(data) {
+    const writer = new TLWriter();
+    writer.int32(data.type);
+    if (data.type === TrieNodeType.Leaf) {
+        data.keySuffix.store(writer);
+        writer.bytes(data.value);
+    }
+    else if (data.type === TrieNodeType.Inner) {
+        data.prefix.store(writer);
+        writer.raw(data.left.hash);
+        writer.raw(data.right.hash);
+    }
+    else if (data.type === TrieNodeType.Pruned) {
+        // Should never happen — Pruned nodes copy their hash verbatim from the
+        // wire and never recompute via this path.
+        throw new Error('computeHash: Pruned node has no canonical hash input');
+    }
+    // Empty hashes just the type bytes.
+    return sha256(writer.finish());
 }
 // ===== Lookup =====
 //

@@ -9,15 +9,6 @@
  * Spec: src/lib/calls/e2e/notes/blockchain.md + Encryption.md.
  * Reference: tdlib/tde2e/td/e2e/Blockchain.{cpp,h}.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { bytesToHex, computeSharedSecret, constantTimeEqual, ed25519GenerateKeyPair, ed25519Verify, randomBytes, sha256 } from './crypto';
 import { encryptData, encryptHeader } from './messageEncryption';
 import { PERM_ADD_USERS, PERM_REMOVE_USERS, serializeBlock, serializeBlockForSigning } from './tlTypes';
@@ -55,10 +46,8 @@ export function createInitialState() {
 // Compute the canonical block hash: SHA256 of the TL-serialized block with
 // the real signature in place (NOT zeroed — that's the input to ED25519
 // verify; the hash uses the actual signature bytes).
-export function computeBlockHash(block) {
-    return __awaiter(this, void 0, void 0, function* () {
-        return sha256(serializeBlock(block));
-    });
+export async function computeBlockHash(block) {
+    return sha256(serializeBlock(block));
 }
 // Extract permission bitmask from a participant entry.
 function participantPermissions(p) {
@@ -218,159 +207,157 @@ function validateSharedKey(sharedKey, gs) {
 //   4. Apply changes, enforcing per-change authorization against the signer's
 //      permissions in the PRIOR group state
 //   5. State proof matches the post-application state + structural validation
-export function applyBlock(state, block) {
-    return __awaiter(this, void 0, void 0, function* () {
-        // 1. Height
-        const expectedHeight = state.height + 1;
-        if (block.height !== expectedHeight) {
-            throw new BlockchainError('HEIGHT_MISMATCH', `block height ${block.height} != expected ${expectedHeight}`);
-        }
-        // 2. Previous block hash
-        if (!constantTimeEqual(block.prevBlockHash, state.lastBlockHash)) {
-            throw new BlockchainError('PREVIOUS_BLOCK_HASH_MISMATCH', `expected ${bytesToHex(state.lastBlockHash)}, got ${bytesToHex(block.prevBlockHash)}`);
-        }
-        // 3. Signature — first we need to know who signed.
-        // For the zero block the signer is in block.signaturePublicKey OR in the
-        // SetGroupState change of this very block (chicken-and-egg). The spec's
-        // workaround: zero-block predecessor has external_permissions = ALL and
-        // the signer's key must appear either in block.signaturePublicKey or be
-        // recoverable from the first SetGroupState change.
-        let signerPubKey;
-        if (state.height === HEIGHT_BEFORE_ZERO) {
-            // Zero block: signer must be explicit (signaturePublicKey set), OR derive
-            // from the new group state in changes.
-            if (block.signaturePublicKey) {
-                signerPubKey = block.signaturePublicKey;
-            }
-            else {
-                const setGroup = block.changes.find((c) => c.kind === 'setGroupState');
-                if (!setGroup || setGroup.kind !== 'setGroupState' || !setGroup.groupState.participants[0]) {
-                    throw new BlockchainError('UNKNOWN_SIGNER', 'zero block: cannot resolve signer (no signaturePublicKey and no participants in SetGroupState)');
-                }
-                signerPubKey = setGroup.groupState.participants[0].publicKey;
-            }
+export async function applyBlock(state, block) {
+    // 1. Height
+    const expectedHeight = state.height + 1;
+    if (block.height !== expectedHeight) {
+        throw new BlockchainError('HEIGHT_MISMATCH', `block height ${block.height} != expected ${expectedHeight}`);
+    }
+    // 2. Previous block hash
+    if (!constantTimeEqual(block.prevBlockHash, state.lastBlockHash)) {
+        throw new BlockchainError('PREVIOUS_BLOCK_HASH_MISMATCH', `expected ${bytesToHex(state.lastBlockHash)}, got ${bytesToHex(block.prevBlockHash)}`);
+    }
+    // 3. Signature — first we need to know who signed.
+    // For the zero block the signer is in block.signaturePublicKey OR in the
+    // SetGroupState change of this very block (chicken-and-egg). The spec's
+    // workaround: zero-block predecessor has external_permissions = ALL and
+    // the signer's key must appear either in block.signaturePublicKey or be
+    // recoverable from the first SetGroupState change.
+    let signerPubKey;
+    if (state.height === HEIGHT_BEFORE_ZERO) {
+        // Zero block: signer must be explicit (signaturePublicKey set), OR derive
+        // from the new group state in changes.
+        if (block.signaturePublicKey) {
+            signerPubKey = block.signaturePublicKey;
         }
         else {
-            signerPubKey = resolveSignerPublicKey(block, state.groupState);
+            const setGroup = block.changes.find((c) => c.kind === 'setGroupState');
+            if (!setGroup || setGroup.kind !== 'setGroupState' || !setGroup.groupState.participants[0]) {
+                throw new BlockchainError('UNKNOWN_SIGNER', 'zero block: cannot resolve signer (no signaturePublicKey and no participants in SetGroupState)');
+            }
+            signerPubKey = setGroup.groupState.participants[0].publicKey;
         }
-        const toVerify = serializeBlockForSigning(block);
-        if (!ed25519Verify(signerPubKey, toVerify, block.signature)) {
-            throw new BlockchainError('INVALID_SIGNATURE', 'Ed25519 verify failed');
-        }
-        // 4. Apply changes — enforcing per-change authorization derived from the
-        // PRIOR group state (tdlib State::apply_change). For the zero block the
-        // predecessor is an ephemeral all-permissions state with no participants.
-        let groupState = block.height === 0 ?
-            zeroBlockPredecessorGroupState() :
-            state.groupState;
-        let sharedKey = block.height === 0 ? undefined : state.sharedKey;
-        let kvHash = state.kvHash;
-        let kvHashDirty = false;
-        let hasSetValue = false;
-        let hasGroupStateChange = false;
-        let hasSharedKeyChange = false;
-        for (const change of block.changes) {
-            switch (change.kind) {
-                case 'noop':
-                    break;
-                case 'setValue':
-                    // We don't maintain the full kv trie — flag that the state-proof
-                    // kv_hash MUST be present and is the only thing we can verify against.
-                    // Like tdlib with validate_state_hash=false, SetValue carries no
-                    // client-side permission check.
-                    hasSetValue = true;
-                    kvHashDirty = true;
-                    break;
-                case 'setGroupState': {
-                    hasGroupStateChange = true;
-                    validateGroupState(change.groupState);
-                    authorizeSetGroupState(groupState, change.groupState, getSignerPermissions(groupState, signerPubKey));
-                    groupState = change.groupState;
-                    // SetGroupState implicitly clears the shared key; tdlib requires
-                    // may_change_shared_key on the NEW state for that clear.
-                    if (!mayChangeSharedKey(getSignerPermissions(groupState, signerPubKey))) {
-                        throw new BlockchainError('NO_PERMISSIONS', 'signer cannot clear shared key');
-                    }
-                    sharedKey = undefined;
-                    break;
+    }
+    else {
+        signerPubKey = resolveSignerPublicKey(block, state.groupState);
+    }
+    const toVerify = serializeBlockForSigning(block);
+    if (!ed25519Verify(signerPubKey, toVerify, block.signature)) {
+        throw new BlockchainError('INVALID_SIGNATURE', 'Ed25519 verify failed');
+    }
+    // 4. Apply changes — enforcing per-change authorization derived from the
+    // PRIOR group state (tdlib State::apply_change). For the zero block the
+    // predecessor is an ephemeral all-permissions state with no participants.
+    let groupState = block.height === 0 ?
+        zeroBlockPredecessorGroupState() :
+        state.groupState;
+    let sharedKey = block.height === 0 ? undefined : state.sharedKey;
+    let kvHash = state.kvHash;
+    let kvHashDirty = false;
+    let hasSetValue = false;
+    let hasGroupStateChange = false;
+    let hasSharedKeyChange = false;
+    for (const change of block.changes) {
+        switch (change.kind) {
+            case 'noop':
+                break;
+            case 'setValue':
+                // We don't maintain the full kv trie — flag that the state-proof
+                // kv_hash MUST be present and is the only thing we can verify against.
+                // Like tdlib with validate_state_hash=false, SetValue carries no
+                // client-side permission check.
+                hasSetValue = true;
+                kvHashDirty = true;
+                break;
+            case 'setGroupState': {
+                hasGroupStateChange = true;
+                validateGroupState(change.groupState);
+                authorizeSetGroupState(groupState, change.groupState, getSignerPermissions(groupState, signerPubKey));
+                groupState = change.groupState;
+                // SetGroupState implicitly clears the shared key; tdlib requires
+                // may_change_shared_key on the NEW state for that clear.
+                if (!mayChangeSharedKey(getSignerPermissions(groupState, signerPubKey))) {
+                    throw new BlockchainError('NO_PERMISSIONS', 'signer cannot clear shared key');
                 }
-                case 'setSharedKey': {
-                    hasSharedKeyChange = true;
-                    if (sharedKey !== undefined) {
-                        throw new BlockchainError('NO_PERMISSIONS', 'shared key already set (clear via setGroupState first)');
-                    }
-                    if (!mayChangeSharedKey(getSignerPermissions(groupState, signerPubKey))) {
-                        throw new BlockchainError('NO_PERMISSIONS', 'signer cannot set shared key');
-                    }
-                    validateSharedKey(change.sharedKey, groupState);
-                    sharedKey = change.sharedKey;
-                    break;
+                sharedKey = undefined;
+                break;
+            }
+            case 'setSharedKey': {
+                hasSharedKeyChange = true;
+                if (sharedKey !== undefined) {
+                    throw new BlockchainError('NO_PERMISSIONS', 'shared key already set (clear via setGroupState first)');
                 }
+                if (!mayChangeSharedKey(getSignerPermissions(groupState, signerPubKey))) {
+                    throw new BlockchainError('NO_PERMISSIONS', 'signer cannot set shared key');
+                }
+                validateSharedKey(change.sharedKey, groupState);
+                sharedKey = change.sharedKey;
+                break;
             }
         }
-        // 5. State proof validation. The proof carries kv_hash + (optionally)
-        //   group_state + shared_key. The optionals are OMITTED when they're
-        //   derivable from this block's changes — per blockchain.md.
-        const proof = block.stateProof;
-        // KV hash: when SetValue changes occurred, we trust the proof's kv_hash
-        // and adopt it. Without dirty kv, the proof's hash must match prior state.
-        if (kvHashDirty) {
-            kvHash = new Uint8Array(proof.kvHash);
+    }
+    // 5. State proof validation. The proof carries kv_hash + (optionally)
+    //   group_state + shared_key. The optionals are OMITTED when they're
+    //   derivable from this block's changes — per blockchain.md.
+    const proof = block.stateProof;
+    // KV hash: when SetValue changes occurred, we trust the proof's kv_hash
+    // and adopt it. Without dirty kv, the proof's hash must match prior state.
+    if (kvHashDirty) {
+        kvHash = new Uint8Array(proof.kvHash);
+    }
+    else if (!constantTimeEqual(proof.kvHash, kvHash)) {
+        throw new BlockchainError('INVALID_STATE_PROOF', 'state-proof kv_hash diverges from prior state with no SetValue changes');
+    }
+    // Group-state proof field (tdlib validate_state): MUST be omitted when a
+    // SetGroupState change rebuilt it, MUST be present (and match) otherwise. A
+    // malicious server that ships a redundant or mismatched group_state is
+    // rejected here, not silently tolerated.
+    if (hasGroupStateChange) {
+        if (proof.groupState !== undefined) {
+            throw new BlockchainError('INVALID_STATE_PROOF', 'group_state must be omitted from the proof when the block changes it');
         }
-        else if (!constantTimeEqual(proof.kvHash, kvHash)) {
-            throw new BlockchainError('INVALID_STATE_PROOF', 'state-proof kv_hash diverges from prior state with no SetValue changes');
+    }
+    else if (proof.groupState === undefined) {
+        throw new BlockchainError('INVALID_STATE_PROOF', 'group_state must be present in the proof when the block does not change it');
+    }
+    else if (!groupStatesEqual(proof.groupState, groupState)) {
+        throw new BlockchainError('INVALID_STATE_PROOF', 'state-proof group_state does not match post-application group_state');
+    }
+    // Shared-key proof field: omitted when a SetGroupState (clears it) or
+    // SetSharedKey change is present; otherwise present and matching. tweb models
+    // "no shared key" as undefined where tdlib uses an always-present empty
+    // sentinel, so when the unchanged state genuinely has no key there is nothing
+    // to carry and an omitted field is correct.
+    const sharedKeyMustBeOmitted = hasGroupStateChange || hasSharedKeyChange;
+    if (sharedKeyMustBeOmitted) {
+        if (proof.sharedKey !== undefined) {
+            throw new BlockchainError('INVALID_STATE_PROOF', 'shared_key must be omitted from the proof when the block changes it');
         }
-        // Group-state proof field (tdlib validate_state): MUST be omitted when a
-        // SetGroupState change rebuilt it, MUST be present (and match) otherwise. A
-        // malicious server that ships a redundant or mismatched group_state is
-        // rejected here, not silently tolerated.
-        if (hasGroupStateChange) {
-            if (proof.groupState !== undefined) {
-                throw new BlockchainError('INVALID_STATE_PROOF', 'group_state must be omitted from the proof when the block changes it');
-            }
+    }
+    else if (proof.sharedKey !== undefined) {
+        if (!sharedKey || !sharedKeysEqual(proof.sharedKey, sharedKey)) {
+            throw new BlockchainError('INVALID_STATE_PROOF', 'state-proof shared_key does not match post-application shared_key');
         }
-        else if (proof.groupState === undefined) {
-            throw new BlockchainError('INVALID_STATE_PROOF', 'group_state must be present in the proof when the block does not change it');
-        }
-        else if (!groupStatesEqual(proof.groupState, groupState)) {
-            throw new BlockchainError('INVALID_STATE_PROOF', 'state-proof group_state does not match post-application group_state');
-        }
-        // Shared-key proof field: omitted when a SetGroupState (clears it) or
-        // SetSharedKey change is present; otherwise present and matching. tweb models
-        // "no shared key" as undefined where tdlib uses an always-present empty
-        // sentinel, so when the unchanged state genuinely has no key there is nothing
-        // to carry and an omitted field is correct.
-        const sharedKeyMustBeOmitted = hasGroupStateChange || hasSharedKeyChange;
-        if (sharedKeyMustBeOmitted) {
-            if (proof.sharedKey !== undefined) {
-                throw new BlockchainError('INVALID_STATE_PROOF', 'shared_key must be omitted from the proof when the block changes it');
-            }
-        }
-        else if (proof.sharedKey !== undefined) {
-            if (!sharedKey || !sharedKeysEqual(proof.sharedKey, sharedKey)) {
-                throw new BlockchainError('INVALID_STATE_PROOF', 'state-proof shared_key does not match post-application shared_key');
-            }
-        }
-        else if (sharedKey !== undefined) {
-            throw new BlockchainError('INVALID_STATE_PROOF', 'shared_key must be present in the proof when the block does not change it');
-        }
-        // tdlib validate_state: a block must carry at least one SetValue or
-        // SetGroupState change, and the resulting state must be structurally valid.
-        if (!hasGroupStateChange && !hasSetValue) {
-            throw new BlockchainError('NO_CHANGES', 'block has neither a SetValue nor a SetGroupState change');
-        }
-        validateGroupState(groupState);
-        validateSharedKey(sharedKey, groupState);
-        // Produce post-application state.
-        const newLastBlockHash = yield computeBlockHash(block);
-        return {
-            height: block.height,
-            lastBlockHash: newLastBlockHash,
-            groupState,
-            sharedKey,
-            kvHash
-        };
-    });
+    }
+    else if (sharedKey !== undefined) {
+        throw new BlockchainError('INVALID_STATE_PROOF', 'shared_key must be present in the proof when the block does not change it');
+    }
+    // tdlib validate_state: a block must carry at least one SetValue or
+    // SetGroupState change, and the resulting state must be structurally valid.
+    if (!hasGroupStateChange && !hasSetValue) {
+        throw new BlockchainError('NO_CHANGES', 'block has neither a SetValue nor a SetGroupState change');
+    }
+    validateGroupState(groupState);
+    validateSharedKey(sharedKey, groupState);
+    // Produce post-application state.
+    const newLastBlockHash = await computeBlockHash(block);
+    return {
+        height: block.height,
+        lastBlockHash: newLastBlockHash,
+        groupState,
+        sharedKey,
+        kvHash
+    };
 }
 // ===== Structural equality helpers =====
 function groupStatesEqual(a, b) {
@@ -423,82 +410,78 @@ export { participantPermissions, findParticipant };
 // Applies the block's changes to the empty-ephemeral state, then lets the
 // state proof override any fields it carries (the proof omits them only when
 // they're derivable from the changes themselves).
-export function hydrateStateFromBlock(block) {
-    return __awaiter(this, void 0, void 0, function* () {
-        // tdlib create_from_block rejects a negative height; without this a server
-        // could seed state.height < 0 and skew every subsequent height check.
-        if (block.height < 0) {
-            throw new BlockchainError('HEIGHT_MISMATCH', `negative block height ${block.height}`);
+export async function hydrateStateFromBlock(block) {
+    // tdlib create_from_block rejects a negative height; without this a server
+    // could seed state.height < 0 and skew every subsequent height check.
+    if (block.height < 0) {
+        throw new BlockchainError('HEIGHT_MISMATCH', `negative block height ${block.height}`);
+    }
+    let groupState = block.height === 0 ?
+        zeroBlockPredecessorGroupState() :
+        { participants: [], externalPermissions: 0 };
+    let sharedKey;
+    for (const change of block.changes) {
+        if (change.kind === 'setGroupState') {
+            groupState = change.groupState;
+            sharedKey = undefined;
         }
-        let groupState = block.height === 0 ?
-            zeroBlockPredecessorGroupState() :
-            { participants: [], externalPermissions: 0 };
-        let sharedKey;
-        for (const change of block.changes) {
-            if (change.kind === 'setGroupState') {
-                groupState = change.groupState;
-                sharedKey = undefined;
-            }
-            else if (change.kind === 'setSharedKey') {
-                sharedKey = change.sharedKey;
-            }
+        else if (change.kind === 'setSharedKey') {
+            sharedKey = change.sharedKey;
         }
-        if (block.stateProof.groupState)
-            groupState = block.stateProof.groupState;
-        if (block.stateProof.sharedKey)
-            sharedKey = block.stateProof.sharedKey;
-        // Structural validation (tdlib create_from_block → validate_state). We can't
-        // run per-change authorization here — hydration has no prior chain to derive
-        // the signer's permissions from — so a hydrated tip is only as trustworthy as
-        // the blocks subsequently applied on top of it (which ARE authorized) and the
-        // emoji-fingerprint check; see notes/blockchain.md.
-        validateGroupState(groupState);
-        validateSharedKey(sharedKey, groupState);
-        const blockHash = yield computeBlockHash(block);
-        return {
-            height: block.height,
-            lastBlockHash: blockHash,
-            groupState,
-            sharedKey,
-            kvHash: new Uint8Array(block.stateProof.kvHash)
-        };
-    });
+    }
+    if (block.stateProof.groupState)
+        groupState = block.stateProof.groupState;
+    if (block.stateProof.sharedKey)
+        sharedKey = block.stateProof.sharedKey;
+    // Structural validation (tdlib create_from_block → validate_state). We can't
+    // run per-change authorization here — hydration has no prior chain to derive
+    // the signer's permissions from — so a hydrated tip is only as trustworthy as
+    // the blocks subsequently applied on top of it (which ARE authorized) and the
+    // emoji-fingerprint check; see notes/blockchain.md.
+    validateGroupState(groupState);
+    validateSharedKey(sharedKey, groupState);
+    const blockHash = await computeBlockHash(block);
+    return {
+        height: block.height,
+        lastBlockHash: blockHash,
+        groupState,
+        sharedKey,
+        kvHash: new Uint8Array(block.stateProof.kvHash)
+    };
 }
 // Produce the [SetGroupState, SetSharedKey] change pair that establishes a
 // new group + freshly minted shared key encrypted to every participant.
 // The raw 32-byte secret is returned for the caller's own records (the
 // initiator already knows it; everyone else recovers it via ECDH).
-export function buildChangesForNewState(groupState) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (groupState.participants.length === 0) {
-            throw new Error('buildChangesForNewState: group must have at least one participant');
-        }
-        const ephemeral = ed25519GenerateKeyPair();
-        const rawGroupSharedKey = randomBytes(32);
-        const oneTimeSecret = randomBytes(32);
-        const { output: encryptedSharedKey } = yield encryptData(rawGroupSharedKey, oneTimeSecret);
-        const destUserIds = [];
-        const destHeaders = [];
-        for (const p of groupState.participants) {
-            const sharedSecret = yield computeSharedSecret(ephemeral.secretKey, p.publicKey);
-            const header = yield encryptHeader(oneTimeSecret, encryptedSharedKey, sharedSecret);
-            destUserIds.push(p.userId);
-            destHeaders.push(header);
-        }
-        const sharedKey = {
-            ek: ephemeral.publicKey,
-            encryptedSharedKey,
-            destUserIds,
-            destHeaders
-        };
-        return {
-            changes: [
-                { kind: 'setGroupState', groupState },
-                { kind: 'setSharedKey', sharedKey }
-            ],
-            rawGroupSharedKey
-        };
-    });
+export async function buildChangesForNewState(groupState) {
+    if (groupState.participants.length === 0) {
+        throw new Error('buildChangesForNewState: group must have at least one participant');
+    }
+    const ephemeral = ed25519GenerateKeyPair();
+    const rawGroupSharedKey = randomBytes(32);
+    const oneTimeSecret = randomBytes(32);
+    const { output: encryptedSharedKey } = await encryptData(rawGroupSharedKey, oneTimeSecret);
+    const destUserIds = [];
+    const destHeaders = [];
+    for (const p of groupState.participants) {
+        const sharedSecret = await computeSharedSecret(ephemeral.secretKey, p.publicKey);
+        const header = await encryptHeader(oneTimeSecret, encryptedSharedKey, sharedSecret);
+        destUserIds.push(p.userId);
+        destHeaders.push(header);
+    }
+    const sharedKey = {
+        ek: ephemeral.publicKey,
+        encryptedSharedKey,
+        destUserIds,
+        destHeaders
+    };
+    return {
+        changes: [
+            { kind: 'setGroupState', groupState },
+            { kind: 'setSharedKey', sharedKey }
+        ],
+        rawGroupSharedKey
+    };
 }
 // Build a signed block on top of `state`. Wraps the apply-then-prove flow:
 // compute the post-state, build a state proof that omits redundancy, sign.
@@ -508,52 +491,50 @@ export function buildChangesForNewState(groupState) {
 // from everyone else). The signer is recorded explicitly via the block's
 // signature_public_key field — easier than relying on group_state[0] when we're
 // the zero-block author.
-export function buildBlock(state, changes, privateKey) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (state.height === 0x7fffffff) {
-            throw new BlockchainError('HEIGHT_MISMATCH', 'cannot exceed int32 max height');
+export async function buildBlock(state, changes, privateKey) {
+    if (state.height === 0x7fffffff) {
+        throw new BlockchainError('HEIGHT_MISMATCH', 'cannot exceed int32 max height');
+    }
+    const height = state.height + 1;
+    let groupState = height === 0 ?
+        zeroBlockPredecessorGroupState() :
+        state.groupState;
+    let sharedKey = state.sharedKey;
+    let hasSetGroupState = false;
+    let hasSetSharedKey = false;
+    for (const change of changes) {
+        switch (change.kind) {
+            case 'noop':
+            case 'setValue':
+                break;
+            case 'setGroupState':
+                groupState = change.groupState;
+                sharedKey = undefined;
+                hasSetGroupState = true;
+                break;
+            case 'setSharedKey':
+                sharedKey = change.sharedKey;
+                hasSetSharedKey = true;
+                break;
         }
-        const height = state.height + 1;
-        let groupState = height === 0 ?
-            zeroBlockPredecessorGroupState() :
-            state.groupState;
-        let sharedKey = state.sharedKey;
-        let hasSetGroupState = false;
-        let hasSetSharedKey = false;
-        for (const change of changes) {
-            switch (change.kind) {
-                case 'noop':
-                case 'setValue':
-                    break;
-                case 'setGroupState':
-                    groupState = change.groupState;
-                    sharedKey = undefined;
-                    hasSetGroupState = true;
-                    break;
-                case 'setSharedKey':
-                    sharedKey = change.sharedKey;
-                    hasSetSharedKey = true;
-                    break;
-            }
-        }
-        // State proof omits group_state when it's already derivable from a
-        // SetGroupState change (and that change also clears the shared_key, so we
-        // omit sharedKey too in that case). SetSharedKey alone omits sharedKey.
-        const stateProof = {
-            kvHash: new Uint8Array(state.kvHash),
-            groupState: hasSetGroupState ? undefined : groupState,
-            sharedKey: (hasSetGroupState || hasSetSharedKey) ? undefined : sharedKey
-        };
-        const unsigned = {
-            signature: new Uint8Array(64),
-            prevBlockHash: new Uint8Array(state.lastBlockHash),
-            changes,
-            height,
-            stateProof,
-            signaturePublicKey: new Uint8Array(privateKey.publicKeyBytes)
-        };
-        const toSign = serializeBlockForSigning(unsigned);
-        const signature = privateKey.sign(toSign);
-        return Object.assign(Object.assign({}, unsigned), { signature });
-    });
+    }
+    // State proof omits group_state when it's already derivable from a
+    // SetGroupState change (and that change also clears the shared_key, so we
+    // omit sharedKey too in that case). SetSharedKey alone omits sharedKey.
+    const stateProof = {
+        kvHash: new Uint8Array(state.kvHash),
+        groupState: hasSetGroupState ? undefined : groupState,
+        sharedKey: (hasSetGroupState || hasSetSharedKey) ? undefined : sharedKey
+    };
+    const unsigned = {
+        signature: new Uint8Array(64),
+        prevBlockHash: new Uint8Array(state.lastBlockHash),
+        changes,
+        height,
+        stateProof,
+        signaturePublicKey: new Uint8Array(privateKey.publicKeyBytes)
+    };
+    const toSign = serializeBlockForSigning(unsigned);
+    const signature = privateKey.sign(toSign);
+    return Object.assign(Object.assign({}, unsigned), { signature });
 }

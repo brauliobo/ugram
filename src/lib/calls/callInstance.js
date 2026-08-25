@@ -6,15 +6,6 @@
  * its state lives in `this.p2p` (created in joinPhoneCall, cleared in
  * stopPhoneCall; `!this.p2p` means the engine has not been started / is stopped).
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { gunzipSync, gzipSync } from 'fflate';
 import ctx from '@environment/ctx';
 import assumeType from '@helpers/assumeType';
@@ -70,119 +61,115 @@ export default class CallInstance extends CallInstanceBase {
     // `stopPhoneCall` nulls `this.p2p`. Without this guard the next line
     // would dereference the cleared p2p, throw, and leave `newStream` LIVE —
     // camera LED stays on after the call ends.
-    setInputVideoDeviceId(deviceId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d;
-            if (!this.p2p || !this.isSharingVideo)
-                return;
-            const sender = this.p2p.senders.video;
-            if (!sender)
-                return;
-            let newStream;
-            try {
-                newStream = yield getStream({
-                    video: deviceId ? { deviceId: { exact: deviceId } } : true
-                });
-            }
-            catch (err) {
-                (_b = (_a = this.log) === null || _a === void 0 ? void 0 : _a.warn) === null || _b === void 0 ? void 0 : _b.call(_a, 'setInputVideoDeviceId getUserMedia failed', err);
-                return;
-            }
-            if (!this.p2p || this.isClosing) {
-                newStream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            const newTrack = newStream.getVideoTracks()[0];
-            const oldStream = this.p2p.streams.ownVideo;
-            const oldTrack = oldStream === null || oldStream === void 0 ? void 0 : oldStream.getVideoTracks()[0];
-            if (!newTrack || !oldTrack) {
-                newStream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            try {
-                yield sender.replaceTrack(newTrack);
-            }
-            catch (err) {
-                (_d = (_c = this.log) === null || _c === void 0 ? void 0 : _c.warn) === null || _d === void 0 ? void 0 : _d.call(_c, 'setInputVideoDeviceId replaceTrack failed', err);
-                newStream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            // The `replaceTrack` itself was async — re-check after it resolves.
-            if (!this.p2p || this.isClosing) {
-                newStream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            // Stop the OLD getUserMedia stream so the camera light goes out — but
-            // not the reused black/silence fallbacks the engine keeps around.
-            if (oldStream && oldStream !== this.p2p.blackVideo && oldStream !== this.p2p.blackPresentation) {
-                oldStream.getTracks().forEach((t) => t.stop());
-            }
-            this.p2p.streams.ownVideo = newStream;
-            // Re-point the local <video> the popup is showing at the new stream so
-            // the user sees the swap immediately. getVideoElement('input') normally
-            // updates srcObject lazily on mediaState changes; doing it inline avoids
-            // the next render gap.
-            const inputEl = this.videoElements.get('input');
-            if (inputEl) {
-                inputEl.srcObject = newStream;
-            }
-            this.updateStreams();
-            this.sendLocalMediaState();
-        });
+    async setInputVideoDeviceId(deviceId) {
+        var _a, _b, _c, _d;
+        if (!this.p2p || !this.isSharingVideo)
+            return;
+        const sender = this.p2p.senders.video;
+        if (!sender)
+            return;
+        let newStream;
+        try {
+            newStream = await getStream({
+                video: deviceId ? { deviceId: { exact: deviceId } } : true
+            });
+        }
+        catch (err) {
+            (_b = (_a = this.log) === null || _a === void 0 ? void 0 : _a.warn) === null || _b === void 0 ? void 0 : _b.call(_a, 'setInputVideoDeviceId getUserMedia failed', err);
+            return;
+        }
+        if (!this.p2p || this.isClosing) {
+            newStream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        const newTrack = newStream.getVideoTracks()[0];
+        const oldStream = this.p2p.streams.ownVideo;
+        const oldTrack = oldStream === null || oldStream === void 0 ? void 0 : oldStream.getVideoTracks()[0];
+        if (!newTrack || !oldTrack) {
+            newStream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        try {
+            await sender.replaceTrack(newTrack);
+        }
+        catch (err) {
+            (_d = (_c = this.log) === null || _c === void 0 ? void 0 : _c.warn) === null || _d === void 0 ? void 0 : _d.call(_c, 'setInputVideoDeviceId replaceTrack failed', err);
+            newStream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        // The `replaceTrack` itself was async — re-check after it resolves.
+        if (!this.p2p || this.isClosing) {
+            newStream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        // Stop the OLD getUserMedia stream so the camera light goes out — but
+        // not the reused black/silence fallbacks the engine keeps around.
+        if (oldStream && oldStream !== this.p2p.blackVideo && oldStream !== this.p2p.blackPresentation) {
+            oldStream.getTracks().forEach((t) => t.stop());
+        }
+        this.p2p.streams.ownVideo = newStream;
+        // Re-point the local <video> the popup is showing at the new stream so
+        // the user sees the swap immediately. getVideoElement('input') normally
+        // updates srcObject lazily on mediaState changes; doing it inline avoids
+        // the next render gap.
+        const inputEl = this.videoElements.get('input');
+        if (inputEl) {
+            inputEl.srcObject = newStream;
+        }
+        this.updateStreams();
+        this.sendLocalMediaState();
     }
     // Mirrors setInputVideoDeviceId for the microphone. The base impl uses
     // streamManager.replaceInputAudio which the P2P engine ignores; we need
     // to swap the real sender track and update `p2p.streams.ownAudio`. Same
     // `!this.p2p` guard after each await — without it a hang-up during the
     // device picker resolution leaks the just-acquired mic stream.
-    setInputAudioDeviceId(deviceId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d;
-            if (!this.p2p || this.isMuted)
-                return;
-            const sender = this.p2p.senders.audio;
-            if (!sender)
-                return;
-            let newStream;
-            try {
-                newStream = yield getStream({
-                    audio: deviceId ? { deviceId: { exact: deviceId } } : true
-                });
-            }
-            catch (err) {
-                (_b = (_a = this.log) === null || _a === void 0 ? void 0 : _a.warn) === null || _b === void 0 ? void 0 : _b.call(_a, 'setInputAudioDeviceId getUserMedia failed', err);
-                return;
-            }
-            if (!this.p2p || this.isClosing) {
-                newStream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            const newTrack = newStream.getAudioTracks()[0];
-            const oldStream = this.p2p.streams.ownAudio;
-            const oldTrack = oldStream === null || oldStream === void 0 ? void 0 : oldStream.getAudioTracks()[0];
-            if (!newTrack || !oldTrack) {
-                newStream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            try {
-                yield sender.replaceTrack(newTrack);
-            }
-            catch (err) {
-                (_d = (_c = this.log) === null || _c === void 0 ? void 0 : _c.warn) === null || _d === void 0 ? void 0 : _d.call(_c, 'setInputAudioDeviceId replaceTrack failed', err);
-                newStream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            if (!this.p2p || this.isClosing) {
-                newStream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            if (oldStream && oldStream !== this.p2p.silence) {
-                oldStream.getTracks().forEach((t) => t.stop());
-            }
-            this.p2p.streams.ownAudio = newStream;
-            this.updateStreams();
-            this.sendLocalMediaState();
-        });
+    async setInputAudioDeviceId(deviceId) {
+        var _a, _b, _c, _d;
+        if (!this.p2p || this.isMuted)
+            return;
+        const sender = this.p2p.senders.audio;
+        if (!sender)
+            return;
+        let newStream;
+        try {
+            newStream = await getStream({
+                audio: deviceId ? { deviceId: { exact: deviceId } } : true
+            });
+        }
+        catch (err) {
+            (_b = (_a = this.log) === null || _a === void 0 ? void 0 : _a.warn) === null || _b === void 0 ? void 0 : _b.call(_a, 'setInputAudioDeviceId getUserMedia failed', err);
+            return;
+        }
+        if (!this.p2p || this.isClosing) {
+            newStream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        const newTrack = newStream.getAudioTracks()[0];
+        const oldStream = this.p2p.streams.ownAudio;
+        const oldTrack = oldStream === null || oldStream === void 0 ? void 0 : oldStream.getAudioTracks()[0];
+        if (!newTrack || !oldTrack) {
+            newStream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        try {
+            await sender.replaceTrack(newTrack);
+        }
+        catch (err) {
+            (_d = (_c = this.log) === null || _c === void 0 ? void 0 : _c.warn) === null || _d === void 0 ? void 0 : _d.call(_c, 'setInputAudioDeviceId replaceTrack failed', err);
+            newStream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        if (!this.p2p || this.isClosing) {
+            newStream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        if (oldStream && oldStream !== this.p2p.silence) {
+            oldStream.getTracks().forEach((t) => t.stop());
+        }
+        this.p2p.streams.ownAudio = newStream;
+        this.updateStreams();
+        this.sendLocalMediaState();
     }
     constructor(options) {
         super();
@@ -338,61 +325,57 @@ export default class CallInstance extends CallInstanceBase {
             this.dispatchEvent('id', id, prevId);
         }
     }
-    acceptCall() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const canAccept = (_a = (yield Promise.all(this.dispatchResultableEvent('acceptCallOverride')))[0]) !== null && _a !== void 0 ? _a : true;
-            if (this.isClosing || !canAccept) {
-                return;
-            }
-            this.overrideConnectionState(CALL_STATE.EXCHANGING_KEYS);
-            const call = this.call;
-            const g_a_hash = call.g_a_hash;
-            this.managers.appCallsManager.generateDh().then((dh) => __awaiter(this, void 0, void 0, function* () {
-                this.dh = {
-                    g_a_hash,
-                    b: dh.a,
-                    g_b: dh.g_a,
-                    g_b_hash: dh.g_a_hash,
-                    p: dh.p
-                };
-                return this.managers.apiManager.invokeApi('phone.acceptCall', {
-                    peer: yield this.managers.appCallsManager.getCallInput(this.id),
-                    protocol: this.protocol,
-                    g_b: this.dh.g_b
-                });
-            })).then((phonePhoneCall) => __awaiter(this, void 0, void 0, function* () {
-                yield this.managers.appCallsManager.savePhonePhoneCall(phonePhoneCall);
-            })).catch((err) => {
-                this.log.error('accept call error', err);
-                this.hangUp('phoneCallDiscardReasonHangup');
+    async acceptCall() {
+        var _a;
+        const canAccept = (_a = (await Promise.all(this.dispatchResultableEvent('acceptCallOverride')))[0]) !== null && _a !== void 0 ? _a : true;
+        if (this.isClosing || !canAccept) {
+            return;
+        }
+        this.overrideConnectionState(CALL_STATE.EXCHANGING_KEYS);
+        const call = this.call;
+        const g_a_hash = call.g_a_hash;
+        this.managers.appCallsManager.generateDh().then(async(dh) => {
+            this.dh = {
+                g_a_hash,
+                b: dh.a,
+                g_b: dh.g_a,
+                g_b_hash: dh.g_a_hash,
+                p: dh.p
+            };
+            return this.managers.apiManager.invokeApi('phone.acceptCall', {
+                peer: await this.managers.appCallsManager.getCallInput(this.id),
+                protocol: this.protocol,
+                g_b: this.dh.g_b
             });
+        }).then(async(phonePhoneCall) => {
+            await this.managers.appCallsManager.savePhonePhoneCall(phonePhoneCall);
+        }).catch((err) => {
+            this.log.error('accept call error', err);
+            this.hangUp('phoneCallDiscardReasonHangup');
         });
     }
-    confirmCall() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { protocol, id, call } = this;
-            const dh = this.dh;
-            this.overrideConnectionState(CALL_STATE.EXCHANGING_KEYS);
-            try {
-                // g_b is the peer value relayed by the server; computeKey rejects a
-                // degenerate/out-of-range one before it can force the call key.
-                const { key, key_fingerprint } = yield this.managers.appCallsManager.computeKey(call.g_b, dh.a, dh.p);
-                const phonePhoneCall = yield this.managers.apiManager.invokeApi('phone.confirmCall', {
-                    peer: yield this.managers.appCallsManager.getCallInput(id),
-                    protocol: protocol,
-                    g_a: dh.g_a,
-                    key_fingerprint: key_fingerprint
-                });
-                this.encryptionKey = key;
-                yield this.managers.appCallsManager.savePhonePhoneCall(phonePhoneCall);
-                this.joinCall();
-            }
-            catch (err) {
-                this.log.error('confirmCall error', err);
-                this.hangUp('phoneCallDiscardReasonHangup');
-            }
-        });
+    async confirmCall() {
+        const { protocol, id, call } = this;
+        const dh = this.dh;
+        this.overrideConnectionState(CALL_STATE.EXCHANGING_KEYS);
+        try {
+            // g_b is the peer value relayed by the server; computeKey rejects a
+            // degenerate/out-of-range one before it can force the call key.
+            const { key, key_fingerprint } = await this.managers.appCallsManager.computeKey(call.g_b, dh.a, dh.p);
+            const phonePhoneCall = await this.managers.apiManager.invokeApi('phone.confirmCall', {
+                peer: await this.managers.appCallsManager.getCallInput(id),
+                protocol: protocol,
+                g_a: dh.g_a,
+                key_fingerprint: key_fingerprint
+            });
+            this.encryptionKey = key;
+            await this.managers.appCallsManager.savePhonePhoneCall(phonePhoneCall);
+            this.joinCall();
+        }
+        catch (err) {
+            this.log.error('confirmCall error', err);
+            this.hangUp('phoneCallDiscardReasonHangup');
+        }
     }
     joinCall() {
         if (this.joined) {
@@ -426,44 +409,38 @@ export default class CallInstance extends CallInstanceBase {
         this.overrideConnectionState();
         this.processDecryptQueue();
     }
-    sendCallSignalingData(data) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const json = JSON.stringify(data);
-            // 13.0.0 (v3): gzip the JSON payload inside the encrypted packet.
-            const gzipped = gzipSync(new TextEncoder().encode(json));
-            const { bytes } = yield this.encryptor.encryptRawPacket(gzipped);
-            this.log('sendCallSignalingData', this.id, json);
-            if (this.sctp) {
-                // wrap the encrypted blob in an SCTP DATA packet (or an INIT during handshake)
-                const packet = this.sctp.wrapPayload(ByteBuf.wrap(bytes));
-                if (packet) {
-                    yield this.sendSignalingRaw(packet);
-                }
-                yield this.drainSctp();
+    async sendCallSignalingData(data) {
+        const json = JSON.stringify(data);
+        // 13.0.0 (v3): gzip the JSON payload inside the encrypted packet.
+        const gzipped = gzipSync(new TextEncoder().encode(json));
+        const { bytes } = await this.encryptor.encryptRawPacket(gzipped);
+        this.log('sendCallSignalingData', this.id, json);
+        if (this.sctp) {
+            // wrap the encrypted blob in an SCTP DATA packet (or an INIT during handshake)
+            const packet = this.sctp.wrapPayload(ByteBuf.wrap(bytes));
+            if (packet) {
+                await this.sendSignalingRaw(packet);
             }
-            else {
-                yield this.sendSignalingRaw(bytes);
-            }
-        });
+            await this.drainSctp();
+        }
+        else {
+            await this.sendSignalingRaw(bytes);
+        }
     }
-    sendSignalingRaw(packet) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.managers.apiManager.invokeApi('phone.sendSignalingData', {
-                peer: yield this.managers.appCallsManager.getCallInput(this.id),
-                data: packet instanceof Uint8Array ? packet : new Uint8Array(packet)
-            });
+    async sendSignalingRaw(packet) {
+        await this.managers.apiManager.invokeApi('phone.sendSignalingData', {
+            peer: await this.managers.appCallsManager.getCallInput(this.id),
+            data: packet instanceof Uint8Array ? packet : new Uint8Array(packet)
         });
     }
     // Flush SCTP control packets (INIT/COOKIE/SACK/heartbeat) produced as a side effect.
-    drainSctp() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.sctp) {
-                return;
-            }
-            for (const packet of this.sctp.drainPackets()) {
-                yield this.sendSignalingRaw(packet);
-            }
-        });
+    async drainSctp() {
+        if (!this.sctp) {
+            return;
+        }
+        for (const packet of this.sctp.drainPackets()) {
+            await this.sendSignalingRaw(packet);
+        }
     }
     getCustomParam(key) {
         var _a, _b;
@@ -530,71 +507,67 @@ export default class CallInstance extends CallInstanceBase {
             this.dispatchEvent('mediaState', this.getMediaState('input'));
         });
     }
-    hangUp(discardReason, discardedByOtherParty) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.isClosing) {
-                return;
-            }
-            discardReason = typeof (discardReason) === 'string' ? { _: discardReason } : discardReason;
-            assumeType(discardReason);
-            this.discardReason = discardReason;
-            this.log('hangUp', discardReason);
-            const hasVideo = this.isSharingVideo || this.isSharingScreen;
-            this.overrideConnectionState(CALL_STATE.CLOSED);
-            try {
-                this.stopPhoneCall();
-            }
-            catch (err) {
-                this.log.error('stopPhoneCall error', err);
-            }
-            if (discardReason && !discardedByOtherParty) {
-                yield this.managers.appCallsManager.discardCall(this.id, this.duration, discardReason, hasVideo);
-            }
-        });
+    async hangUp(discardReason, discardedByOtherParty) {
+        if (this.isClosing) {
+            return;
+        }
+        discardReason = typeof (discardReason) === 'string' ? { _: discardReason } : discardReason;
+        assumeType(discardReason);
+        this.discardReason = discardReason;
+        this.log('hangUp', discardReason);
+        const hasVideo = this.isSharingVideo || this.isSharingScreen;
+        this.overrideConnectionState(CALL_STATE.CLOSED);
+        try {
+            this.stopPhoneCall();
+        }
+        catch (err) {
+            this.log.error('stopPhoneCall error', err);
+        }
+        if (discardReason && !discardedByOtherParty) {
+            await this.managers.appCallsManager.discardCall(this.id, this.duration, discardReason, hasVideo);
+        }
     }
-    processDecryptQueue() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { encryptor } = this;
-            if (!encryptor) {
-                this.log.warn('got encrypted signaling data before the encryption key');
-                return;
-            }
-            const length = this.decryptQueue.length;
-            if (!length) {
-                return;
-            }
-            const queue = this.decryptQueue.slice();
-            this.decryptQueue.length = 0;
-            for (const data of queue) {
-                // a v3 packet may be SCTP-wrapped and carry several encrypted payloads
-                const incoming = ByteBuf.wrap(data);
-                const bodies = this.sctp && isSctpPacket(incoming) ? this.sctp.receive(incoming) : [incoming];
-                for (const body of bodies) {
-                    const decryptedData = yield encryptor.decryptRawPacket(body);
-                    if (!decryptedData) {
-                        continue;
-                    }
-                    // 13.0.0 (v3): the payload is gzipped (magic 1f 8b); older protocols send it raw
-                    const payload = decryptedData[0] === 0x1F && decryptedData[1] === 0x8B ?
-                        gunzipSync(decryptedData) : decryptedData;
-                    const str = new TextDecoder().decode(payload);
-                    let signalingData;
-                    try {
-                        signalingData = JSON.parse(str);
-                    }
-                    catch (err) {
-                        this.log.error('wrong signaling data', str);
-                        this.hangUp('phoneCallDiscardReasonDisconnect');
-                        callsController.dispatchEvent('incompatible', this.interlocutorUserId);
-                        continue;
-                    }
-                    this.log('[update] updateNewCallSignalingData', signalingData);
-                    this.processSignalingMessage(signalingData);
+    async processDecryptQueue() {
+        const { encryptor } = this;
+        if (!encryptor) {
+            this.log.warn('got encrypted signaling data before the encryption key');
+            return;
+        }
+        const length = this.decryptQueue.length;
+        if (!length) {
+            return;
+        }
+        const queue = this.decryptQueue.slice();
+        this.decryptQueue.length = 0;
+        for (const data of queue) {
+            // a v3 packet may be SCTP-wrapped and carry several encrypted payloads
+            const incoming = ByteBuf.wrap(data);
+            const bodies = this.sctp && isSctpPacket(incoming) ? this.sctp.receive(incoming) : [incoming];
+            for (const body of bodies) {
+                const decryptedData = await encryptor.decryptRawPacket(body);
+                if (!decryptedData) {
+                    continue;
                 }
+                // 13.0.0 (v3): the payload is gzipped (magic 1f 8b); older protocols send it raw
+                const payload = decryptedData[0] === 0x1F && decryptedData[1] === 0x8B ?
+                    gunzipSync(decryptedData) : decryptedData;
+                const str = new TextDecoder().decode(payload);
+                let signalingData;
+                try {
+                    signalingData = JSON.parse(str);
+                }
+                catch (err) {
+                    this.log.error('wrong signaling data', str);
+                    this.hangUp('phoneCallDiscardReasonDisconnect');
+                    callsController.dispatchEvent('incompatible', this.interlocutorUserId);
+                    continue;
+                }
+                this.log('[update] updateNewCallSignalingData', signalingData);
+                this.processSignalingMessage(signalingData);
             }
-            // SCTP receive() may have produced SACK/ACK packets that must go back to the peer
-            yield this.drainSctp();
-        });
+        }
+        // SCTP receive() may have produced SACK/ACK packets that must go back to the peer
+        await this.drainSctp();
     }
     onUpdatePhoneCallSignalingData(data) {
         this.decryptQueue.push(data);
@@ -674,347 +647,341 @@ export default class CallInstance extends CallInstanceBase {
             return this.p2p.blackVideo;
         return this.p2p.blackPresentation;
     }
-    switchCameraInput() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.p2p || !this.p2p.facingMode) {
+    async switchCameraInput() {
+        if (!this.p2p || !this.p2p.facingMode) {
+            return;
+        }
+        const sender = this.getSender('video');
+        if (!sender) {
+            this.log('switch camera skipped: missing sender');
+            return;
+        }
+        const nextFacingMode = this.p2p.facingMode === 'environment' ? 'user' : 'environment';
+        let newStream;
+        try {
+            newStream = await getUserStream('video', nextFacingMode);
+            const newTrack = getStreamTrack(newStream);
+            if (!newTrack) {
+                stopStream(newStream);
                 return;
             }
-            const sender = this.getSender('video');
-            if (!sender) {
-                this.log('switch camera skipped: missing sender');
-                return;
-            }
-            const nextFacingMode = this.p2p.facingMode === 'environment' ? 'user' : 'environment';
-            let newStream;
-            try {
-                newStream = yield getUserStream('video', nextFacingMode);
+            const oldStream = this.p2p.streams.ownVideo;
+            await sender.replaceTrack(newTrack);
+            this.p2p.facingMode = nextFacingMode;
+            this.p2p.streams.ownVideo = newStream;
+            stopStream(oldStream, this.p2p.blackVideo);
+            this.updateStreams();
+            this.sendLocalMediaState();
+        }
+        catch (_a) {
+            stopStream(newStream);
+            this.log('switch camera failed');
+            // Ignore camera switch failures; the previous track stays active.
+        }
+    }
+    async toggleStream(streamType, value = undefined) {
+        if (!this.p2p)
+            return;
+        const stream = this.getOwnStream(streamType);
+        const track = getStreamTrack(stream);
+        const sender = this.getSender(streamType);
+        if (!track || (streamType === 'audio' && !sender)) {
+            this.log('toggle skipped: missing track or sender', {
+                streamType,
+                track: summarizeTrack(track),
+                hasSender: Boolean(sender)
+            });
+            return;
+        }
+        const shouldEnable = value === undefined ? !track.enabled : value;
+        try {
+            let hasChanged = false;
+            let shouldRenegotiate = false;
+            if (shouldEnable && !track.enabled) {
+                const facingMode = streamType === 'video' ? this.p2p.facingMode || 'user' : undefined;
+                const newStream = await getUserStream(streamType, facingMode);
                 const newTrack = getStreamTrack(newStream);
                 if (!newTrack) {
                     stopStream(newStream);
                     return;
                 }
-                const oldStream = this.p2p.streams.ownVideo;
-                yield sender.replaceTrack(newTrack);
-                this.p2p.facingMode = nextFacingMode;
-                this.p2p.streams.ownVideo = newStream;
-                stopStream(oldStream, this.p2p.blackVideo);
-                this.updateStreams();
-                this.sendLocalMediaState();
+                try {
+                    newTrack.onended = () => {
+                        void this.toggleStream(streamType, false);
+                    };
+                    let transceiver = this.getTransceiver(streamType);
+                    const shouldCreateVideoTransceiver = streamType !== 'audio' &&
+                        (!sender || !transceiver || transceiver.currentDirection === 'stopped');
+                    if (shouldCreateVideoTransceiver) {
+                        transceiver = this.p2p.connection.addTransceiver(newTrack, {
+                            direction: 'sendrecv',
+                            streams: [newStream]
+                        });
+                        this.setLocalVideoTransceiver(streamType, transceiver);
+                        shouldRenegotiate = true;
+                    }
+                    else {
+                        await sender.replaceTrack(newTrack);
+                    }
+                    if (transceiver && streamType !== 'audio') {
+                        shouldRenegotiate || (shouldRenegotiate = !transceiver.mid || transceiver.currentDirection === 'inactive');
+                        transceiver.direction = 'sendrecv';
+                    }
+                    this.setOwnStream(streamType, newStream);
+                }
+                catch (err) {
+                    stopStream(newStream);
+                    throw err;
+                }
+                hasChanged = true;
+                if (streamType === 'video') {
+                    this.p2p.facingMode = facingMode;
+                    this.p2p.isUpdatingExclusiveVideo = true;
+                    await this.toggleStream('presentation', false);
+                    this.p2p.isUpdatingExclusiveVideo = false;
+                }
+                else if (streamType === 'presentation') {
+                    this.p2p.isUpdatingExclusiveVideo = true;
+                    await this.toggleStream('video', false);
+                    this.p2p.isUpdatingExclusiveVideo = false;
+                }
             }
-            catch (_a) {
-                stopStream(newStream);
-                this.log('switch camera failed');
-                // Ignore camera switch failures; the previous track stays active.
+            else if (!shouldEnable && track.enabled) {
+                const fallback = this.getFallbackStream(streamType);
+                const fallbackTrack = getStreamTrack(fallback);
+                if (!fallback || !fallbackTrack) {
+                    return;
+                }
+                if (!sender) {
+                    return;
+                }
+                try {
+                    await sender.replaceTrack(fallbackTrack);
+                }
+                catch (err) {
+                    this.log('toggle failed replacing stream with fallback', {
+                        error: err instanceof Error ? err.message : String(err),
+                        streamType
+                    });
+                    return;
+                }
+                stopStream(stream, fallback);
+                this.setOwnStream(streamType, fallback);
+                hasChanged = true;
             }
-        });
+            if (!hasChanged) {
+                return;
+            }
+            this.updateStreams();
+            this.sendLocalMediaState();
+            shouldRenegotiate = shouldRenegotiate &&
+                !this.p2p.isStarting &&
+                !this.p2p.isUpdatingExclusiveVideo &&
+                (streamType === 'video' || streamType === 'presentation');
+            if (shouldRenegotiate) {
+                void this.sendOffer();
+            }
+        }
+        catch (err) {
+            this.log('toggle failed', {
+                streamType,
+                shouldEnable,
+                error: err instanceof Error ? {
+                    name: err.name,
+                    message: err.message
+                } : String(err)
+            });
+            // Ignore media device failures; the current sender track stays active.
+        }
     }
-    toggleStream(streamType_1) {
-        return __awaiter(this, arguments, void 0, function* (streamType, value = undefined) {
+    async joinPhoneCall(connections, shouldStartVideo, isP2p) {
+        const { isOutgoing } = this;
+        const conn = new RTCPeerConnection({
+            iceServers: buildIceServers(connections, isP2p),
+            iceTransportPolicy: isP2p ? 'all' : 'relay',
+            bundlePolicy: 'max-bundle',
+            rtcpMuxPolicy: 'require',
+            iceCandidatePoolSize: ICE_CANDIDATE_POOL_SIZE
+        });
+        const audioContext = new AudioContext();
+        const silentStream = silence(audioContext);
+        const blackVideo = black({ width: 640, height: 480 });
+        const blackPresentation = black({ width: 640, height: 480 });
+        const audioTrack = getStreamTrack(silentStream);
+        if (!audioTrack) {
+            throw Error('Failed creating phone call placeholder tracks');
+        }
+        const audioTransceiver = conn.addTransceiver(audioTrack, {
+            direction: 'sendrecv',
+            streams: [silentStream]
+        });
+        const dataChannel = isOutgoing ? conn.createDataChannel('data', {
+            id: DATA_CHANNEL_ID
+        }) : undefined;
+        const audio = new Audio();
+        audio.autoplay = true;
+        this.log('join', {
+            isOutgoing,
+            shouldStartVideo,
+            iceTransportPolicy: isP2p ? 'all' : 'relay',
+            iceServers: connections.map((connection) => {
+                return {
+                    isTurn: connection.isTurn,
+                    isStun: connection.isStun,
+                    port: connection.port
+                };
+            })
+        });
+        this.p2p = {
+            audio,
+            audioContext,
+            connection: conn,
+            isStarting: true,
+            handledRemoteExchangeIds: new Set(),
+            pendingCandidates: [],
+            appliedRemoteExchangeIds: new Set(),
+            streams: {
+                ownVideo: blackVideo,
+                ownAudio: silentStream,
+                ownPresentation: blackPresentation
+            },
+            remoteMediaState: {
+                isBatteryLow: false,
+                screencastState: 'inactive',
+                videoState: 'inactive',
+                videoRotation: 0,
+                isMuted: true
+            },
+            blackVideo,
+            blackPresentation,
+            silence: silentStream,
+            dataChannel,
+            transceivers: {
+                audio: audioTransceiver
+            },
+            senders: {
+                audio: audioTransceiver.sender
+            },
+            exchangeId: Math.floor(Math.random() * 0xFFFFFFFF)
+        };
+        conn.onicecandidate = (event) => {
+            var _a;
+            if (!event.candidate || !this.p2p) {
+                return;
+            }
+            const serializedCandidate = event.candidate.toJSON();
+            const sdpString = normalizeCandidateComponent(serializedCandidate.candidate);
+            if (!sdpString) {
+                return;
+            }
+            this.sendCallSignalingData({
+                '@type': 'Candidates',
+                'exchangeId': this.p2p.pendingLocalExchangeId || this.p2p.localCandidateExchangeId,
+                'ufrag': serializedCandidate.usernameFragment || undefined,
+                'candidates': [{
+                        sdpString,
+                        sdpMid: serializedCandidate.sdpMid || undefined,
+                        sdpMLineIndex: (_a = serializedCandidate.sdpMLineIndex) !== null && _a !== void 0 ? _a : undefined,
+                        usernameFragment: serializedCandidate.usernameFragment || undefined
+                    }]
+            });
+        };
+        conn.onconnectionstatechange = () => {
+            this.log('connection state changed', {
+                connectionState: conn.connectionState,
+                iceConnectionState: conn.iceConnectionState,
+                signalingState: conn.signalingState
+            });
+            this.onUpdate({
+                '@type': 'updatePhoneCallConnectionState',
+                'connectionState': conn.connectionState
+            });
+        };
+        conn.ontrack = (event) => {
             if (!this.p2p)
                 return;
-            const stream = this.getOwnStream(streamType);
-            const track = getStreamTrack(stream);
-            const sender = this.getSender(streamType);
-            if (!track || (streamType === 'audio' && !sender)) {
-                this.log('toggle skipped: missing track or sender', {
-                    streamType,
-                    track: summarizeTrack(track),
-                    hasSender: Boolean(sender)
-                });
-                return;
-            }
-            const shouldEnable = value === undefined ? !track.enabled : value;
-            try {
-                let hasChanged = false;
-                let shouldRenegotiate = false;
-                if (shouldEnable && !track.enabled) {
-                    const facingMode = streamType === 'video' ? this.p2p.facingMode || 'user' : undefined;
-                    const newStream = yield getUserStream(streamType, facingMode);
-                    const newTrack = getStreamTrack(newStream);
-                    if (!newTrack) {
-                        stopStream(newStream);
-                        return;
-                    }
-                    try {
-                        newTrack.onended = () => {
-                            void this.toggleStream(streamType, false);
-                        };
-                        let transceiver = this.getTransceiver(streamType);
-                        const shouldCreateVideoTransceiver = streamType !== 'audio' &&
-                            (!sender || !transceiver || transceiver.currentDirection === 'stopped');
-                        if (shouldCreateVideoTransceiver) {
-                            transceiver = this.p2p.connection.addTransceiver(newTrack, {
-                                direction: 'sendrecv',
-                                streams: [newStream]
-                            });
-                            this.setLocalVideoTransceiver(streamType, transceiver);
-                            shouldRenegotiate = true;
-                        }
-                        else {
-                            yield sender.replaceTrack(newTrack);
-                        }
-                        if (transceiver && streamType !== 'audio') {
-                            shouldRenegotiate || (shouldRenegotiate = !transceiver.mid || transceiver.currentDirection === 'inactive');
-                            transceiver.direction = 'sendrecv';
-                        }
-                        this.setOwnStream(streamType, newStream);
-                    }
-                    catch (err) {
-                        stopStream(newStream);
-                        throw err;
-                    }
-                    hasChanged = true;
-                    if (streamType === 'video') {
-                        this.p2p.facingMode = facingMode;
-                        this.p2p.isUpdatingExclusiveVideo = true;
-                        yield this.toggleStream('presentation', false);
-                        this.p2p.isUpdatingExclusiveVideo = false;
-                    }
-                    else if (streamType === 'presentation') {
-                        this.p2p.isUpdatingExclusiveVideo = true;
-                        yield this.toggleStream('video', false);
-                        this.p2p.isUpdatingExclusiveVideo = false;
-                    }
-                }
-                else if (!shouldEnable && track.enabled) {
-                    const fallback = this.getFallbackStream(streamType);
-                    const fallbackTrack = getStreamTrack(fallback);
-                    if (!fallback || !fallbackTrack) {
-                        return;
-                    }
-                    if (!sender) {
-                        return;
-                    }
-                    try {
-                        yield sender.replaceTrack(fallbackTrack);
-                    }
-                    catch (err) {
-                        this.log('toggle failed replacing stream with fallback', {
-                            error: err instanceof Error ? err.message : String(err),
-                            streamType
-                        });
-                        return;
-                    }
-                    stopStream(stream, fallback);
-                    this.setOwnStream(streamType, fallback);
-                    hasChanged = true;
-                }
-                if (!hasChanged) {
-                    return;
-                }
-                this.updateStreams();
-                this.sendLocalMediaState();
-                shouldRenegotiate = shouldRenegotiate &&
-                    !this.p2p.isStarting &&
-                    !this.p2p.isUpdatingExclusiveVideo &&
-                    (streamType === 'video' || streamType === 'presentation');
-                if (shouldRenegotiate) {
-                    void this.sendOffer();
-                }
-            }
-            catch (err) {
-                this.log('toggle failed', {
-                    streamType,
-                    shouldEnable,
-                    error: err instanceof Error ? {
-                        name: err.name,
-                        message: err.message
-                    } : String(err)
-                });
-                // Ignore media device failures; the current sender track stays active.
-            }
-        });
-    }
-    joinPhoneCall(connections, shouldStartVideo, isP2p) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { isOutgoing } = this;
-            const conn = new RTCPeerConnection({
-                iceServers: buildIceServers(connections, isP2p),
-                iceTransportPolicy: isP2p ? 'all' : 'relay',
-                bundlePolicy: 'max-bundle',
-                rtcpMuxPolicy: 'require',
-                iceCandidatePoolSize: ICE_CANDIDATE_POOL_SIZE
-            });
-            const audioContext = new AudioContext();
-            const silentStream = silence(audioContext);
-            const blackVideo = black({ width: 640, height: 480 });
-            const blackPresentation = black({ width: 640, height: 480 });
-            const audioTrack = getStreamTrack(silentStream);
-            if (!audioTrack) {
-                throw Error('Failed creating phone call placeholder tracks');
-            }
-            const audioTransceiver = conn.addTransceiver(audioTrack, {
-                direction: 'sendrecv',
-                streams: [silentStream]
-            });
-            const dataChannel = isOutgoing ? conn.createDataChannel('data', {
-                id: DATA_CHANNEL_ID
-            }) : undefined;
-            const audio = new Audio();
-            audio.autoplay = true;
-            this.log('join', {
-                isOutgoing,
-                shouldStartVideo,
-                iceTransportPolicy: isP2p ? 'all' : 'relay',
-                iceServers: connections.map((connection) => {
-                    return {
-                        isTurn: connection.isTurn,
-                        isStun: connection.isStun,
-                        port: connection.port
-                    };
-                })
-            });
-            this.p2p = {
-                audio,
-                audioContext,
-                connection: conn,
-                isStarting: true,
-                handledRemoteExchangeIds: new Set(),
-                pendingCandidates: [],
-                appliedRemoteExchangeIds: new Set(),
-                streams: {
-                    ownVideo: blackVideo,
-                    ownAudio: silentStream,
-                    ownPresentation: blackPresentation
-                },
-                remoteMediaState: {
-                    isBatteryLow: false,
-                    screencastState: 'inactive',
-                    videoState: 'inactive',
-                    videoRotation: 0,
-                    isMuted: true
-                },
-                blackVideo,
-                blackPresentation,
-                silence: silentStream,
-                dataChannel,
-                transceivers: {
-                    audio: audioTransceiver
-                },
-                senders: {
-                    audio: audioTransceiver.sender
-                },
-                exchangeId: Math.floor(Math.random() * 0xFFFFFFFF)
-            };
-            conn.onicecandidate = (event) => {
-                var _a;
-                if (!event.candidate || !this.p2p) {
-                    return;
-                }
-                const serializedCandidate = event.candidate.toJSON();
-                const sdpString = normalizeCandidateComponent(serializedCandidate.candidate);
-                if (!sdpString) {
-                    return;
-                }
-                this.sendCallSignalingData({
-                    '@type': 'Candidates',
-                    'exchangeId': this.p2p.pendingLocalExchangeId || this.p2p.localCandidateExchangeId,
-                    'ufrag': serializedCandidate.usernameFragment || undefined,
-                    'candidates': [{
-                            sdpString,
-                            sdpMid: serializedCandidate.sdpMid || undefined,
-                            sdpMLineIndex: (_a = serializedCandidate.sdpMLineIndex) !== null && _a !== void 0 ? _a : undefined,
-                            usernameFragment: serializedCandidate.usernameFragment || undefined
-                        }]
-                });
-            };
-            conn.onconnectionstatechange = () => {
-                this.log('connection state changed', {
-                    connectionState: conn.connectionState,
-                    iceConnectionState: conn.iceConnectionState,
-                    signalingState: conn.signalingState
-                });
+            if (conn.iceConnectionState === 'connected' || conn.iceConnectionState === 'completed') {
                 this.onUpdate({
                     '@type': 'updatePhoneCallConnectionState',
-                    'connectionState': conn.connectionState
+                    'connectionState': 'connected'
                 });
-            };
-            conn.ontrack = (event) => {
-                if (!this.p2p)
-                    return;
-                if (conn.iceConnectionState === 'connected' || conn.iceConnectionState === 'completed') {
-                    this.onUpdate({
-                        '@type': 'updatePhoneCallConnectionState',
-                        'connectionState': 'connected'
-                    });
+            }
+            const stream = event.streams[0] || new MediaStream([event.track]);
+            if (event.track.kind === 'audio') {
+                if (event.transceiver !== this.p2p.transceivers.audio) {
+                    this.p2p.transceivers.remoteAudio = event.transceiver;
                 }
-                const stream = event.streams[0] || new MediaStream([event.track]);
-                if (event.track.kind === 'audio') {
-                    if (event.transceiver !== this.p2p.transceivers.audio) {
-                        this.p2p.transceivers.remoteAudio = event.transceiver;
-                    }
+                this.p2p.audio.srcObject = stream;
+                this.p2p.audio.muted = false;
+                this.p2p.audio.setAttribute('playsinline', 'true');
+                this.p2p.audio.play().catch((err) => {
+                    this.log('audio playback failed', {
+                        error: err instanceof Error ? err.message : String(err)
+                    });
+                });
+                event.track.onunmute = () => {
+                    if (!this.p2p)
+                        return;
                     this.p2p.audio.srcObject = stream;
-                    this.p2p.audio.muted = false;
-                    this.p2p.audio.setAttribute('playsinline', 'true');
                     this.p2p.audio.play().catch((err) => {
-                        this.log('audio playback failed', {
+                        this.log('audio playback after unmute failed', {
                             error: err instanceof Error ? err.message : String(err)
                         });
                     });
-                    event.track.onunmute = () => {
-                        if (!this.p2p)
-                            return;
-                        this.p2p.audio.srcObject = stream;
-                        this.p2p.audio.play().catch((err) => {
-                            this.log('audio playback after unmute failed', {
-                                error: err instanceof Error ? err.message : String(err)
-                            });
-                        });
-                    };
-                    this.p2p.streams.audio = stream;
-                }
-                else if (event.transceiver === this.p2p.transceivers.remoteVideo || this.isRemoteContentTransceiver(event.transceiver, false)) {
-                    this.p2p.transceivers.remoteVideo = event.transceiver;
-                    this.p2p.remoteMediaState.videoState = 'active';
-                    this.p2p.streams.video = stream;
-                }
-                else if (event.transceiver === this.p2p.transceivers.remotePresentation ||
-                    this.isRemoteContentTransceiver(event.transceiver, true)) {
-                    this.p2p.transceivers.remotePresentation = event.transceiver;
-                    this.p2p.remoteMediaState.screencastState = 'active';
-                    this.p2p.streams.presentation = stream;
-                }
-                else {
-                    this.log('remote video track ignored: unknown transceiver', {
-                        track: summarizeTrack(event.track),
-                        mid: event.transceiver.mid
-                    });
-                }
-                this.updateStreams();
-            };
-            conn.oniceconnectionstatechange = () => {
-                if (conn.iceConnectionState === 'connected' || conn.iceConnectionState === 'completed') {
-                    this.onUpdate({
-                        '@type': 'updatePhoneCallConnectionState',
-                        'connectionState': 'connected'
-                    });
-                }
-                if (!this.p2p || !isOutgoing || conn.iceConnectionState !== 'failed') {
-                    return;
-                }
-                this.log('ICE restart requested');
-                conn.restartIce();
-                void this.sendOffer();
-            };
-            conn.ondatachannel = (event) => {
-                if (event.channel.label === 'data') {
-                    this.attachDataChannel(event.channel);
-                }
-            };
-            if (dataChannel) {
-                this.attachDataChannel(dataChannel);
+                };
+                this.p2p.streams.audio = stream;
             }
-            yield this.toggleStream('audio', true);
-            if (shouldStartVideo) {
-                yield this.toggleStream('video', true);
+            else if (event.transceiver === this.p2p.transceivers.remoteVideo || this.isRemoteContentTransceiver(event.transceiver, false)) {
+                this.p2p.transceivers.remoteVideo = event.transceiver;
+                this.p2p.remoteMediaState.videoState = 'active';
+                this.p2p.streams.video = stream;
             }
-            if (this.p2p) {
-                this.p2p.isStarting = false;
+            else if (event.transceiver === this.p2p.transceivers.remotePresentation ||
+                this.isRemoteContentTransceiver(event.transceiver, true)) {
+                this.p2p.transceivers.remotePresentation = event.transceiver;
+                this.p2p.remoteMediaState.screencastState = 'active';
+                this.p2p.streams.presentation = stream;
             }
-            if (isOutgoing) {
-                yield this.sendOffer();
+            else {
+                this.log('remote video track ignored: unknown transceiver', {
+                    track: summarizeTrack(event.track),
+                    mid: event.transceiver.mid
+                });
             }
-        });
+            this.updateStreams();
+        };
+        conn.oniceconnectionstatechange = () => {
+            if (conn.iceConnectionState === 'connected' || conn.iceConnectionState === 'completed') {
+                this.onUpdate({
+                    '@type': 'updatePhoneCallConnectionState',
+                    'connectionState': 'connected'
+                });
+            }
+            if (!this.p2p || !isOutgoing || conn.iceConnectionState !== 'failed') {
+                return;
+            }
+            this.log('ICE restart requested');
+            conn.restartIce();
+            void this.sendOffer();
+        };
+        conn.ondatachannel = (event) => {
+            if (event.channel.label === 'data') {
+                this.attachDataChannel(event.channel);
+            }
+        };
+        if (dataChannel) {
+            this.attachDataChannel(dataChannel);
+        }
+        await this.toggleStream('audio', true);
+        if (shouldStartVideo) {
+            await this.toggleStream('video', true);
+        }
+        if (this.p2p) {
+            this.p2p.isStarting = false;
+        }
+        if (isOutgoing) {
+            await this.sendOffer();
+        }
     }
     stopPhoneCall() {
         var _a;
@@ -1180,181 +1147,177 @@ export default class CallInstance extends CallInstanceBase {
             contents
         });
     }
-    sendOffer() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.p2p || this.p2p.isMakingOffer || this.p2p.connection.signalingState === 'closed') {
+    async sendOffer() {
+        if (!this.p2p || this.p2p.isMakingOffer || this.p2p.connection.signalingState === 'closed') {
+            return;
+        }
+        const { connection } = this.p2p;
+        this.p2p.isMakingOffer = true;
+        this.log('create offer', {
+            signalingState: connection.signalingState,
+            transceivers: this.summarizeTransceivers()
+        });
+        try {
+            const offer = await connection.createOffer();
+            if (!this.p2p) {
                 return;
             }
-            const { connection } = this.p2p;
-            this.p2p.isMakingOffer = true;
-            this.log('create offer', {
-                signalingState: connection.signalingState,
-                transceivers: this.summarizeTransceivers()
+            const exchangeId = String(++this.p2p.exchangeId);
+            this.p2p.localCandidateExchangeId = exchangeId;
+            await connection.setLocalDescription(offer);
+            this.sendLocalDescription(connection.localDescription || undefined, exchangeId);
+        }
+        catch (_a) {
+            this.log('create offer failed', {
+                signalingState: connection.signalingState
             });
-            try {
-                const offer = yield connection.createOffer();
-                if (!this.p2p) {
-                    return;
-                }
-                const exchangeId = String(++this.p2p.exchangeId);
-                this.p2p.localCandidateExchangeId = exchangeId;
-                yield connection.setLocalDescription(offer);
-                this.sendLocalDescription(connection.localDescription || undefined, exchangeId);
+            // Negotiation errors are recovered by the next signaling exchange or hang-up.
+        }
+        finally {
+            if (this.p2p) {
+                this.p2p.isMakingOffer = false;
             }
-            catch (_a) {
-                this.log('create offer failed', {
+        }
+    }
+    async applyRemoteNegotiation() {
+        var _a, _b, _c;
+        if (!this.p2p || !this.p2p.remoteSetup || !((_a = this.p2p.pendingRemoteNegotiation) === null || _a === void 0 ? void 0 : _a.contents.length)) {
+            return;
+        }
+        if (this.p2p.isApplyingRemoteNegotiation) {
+            this.log('remote negotiation already applying', {
+                exchangeId: this.p2p.pendingRemoteNegotiation.exchangeId
+            });
+            return;
+        }
+        const { connection, remoteSetup, pendingLocalExchangeId, pendingRemoteNegotiation } = this.p2p;
+        const isAnswer = pendingRemoteNegotiation.exchangeId === pendingLocalExchangeId;
+        if (isAnswer && connection.signalingState !== 'have-local-offer') {
+            this.log('apply logical remote answer', {
+                exchangeId: pendingRemoteNegotiation.exchangeId,
+                signalingState: connection.signalingState,
+                contents: summarizeContents(pendingRemoteNegotiation.contents)
+            });
+            this.p2p.pendingLocalExchangeId = undefined;
+            this.p2p.pendingLocalContentMids = undefined;
+            this.p2p.handledRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
+            this.p2p.pendingRemoteNegotiation = undefined;
+            return;
+        }
+        if (!isAnswer) {
+            this.prepareTransceiversForRemoteOffer(pendingRemoteNegotiation.contents);
+            this.p2p.pendingRemoteContentMids = this.buildRemoteContentMids(pendingRemoteNegotiation.contents);
+        }
+        const sdp = this.buildRemoteSdp(remoteSetup, pendingRemoteNegotiation.contents, isAnswer);
+        this.log('apply remote negotiation', {
+            exchangeId: pendingRemoteNegotiation.exchangeId,
+            type: isAnswer ? 'answer' : 'offer',
+            signalingState: connection.signalingState,
+            contents: summarizeContents(pendingRemoteNegotiation.contents),
+            sdp: summarizeSdp(sdp),
+            transceivers: this.summarizeTransceivers()
+        });
+        this.p2p.isApplyingRemoteNegotiation = true;
+        try {
+            if (!isAnswer && connection.signalingState === 'have-local-offer' && !this.isOutgoing) {
+                this.log('rollback local offer for remote offer glare', {
+                    exchangeId: pendingRemoteNegotiation.exchangeId
+                });
+                await connection.setLocalDescription({ type: 'rollback' });
+                this.p2p.pendingLocalExchangeId = undefined;
+            }
+            if (isAnswer && connection.signalingState !== 'have-local-offer') {
+                this.log('ignore remote answer in wrong signaling state', {
+                    exchangeId: pendingRemoteNegotiation.exchangeId,
                     signalingState: connection.signalingState
                 });
-                // Negotiation errors are recovered by the next signaling exchange or hang-up.
-            }
-            finally {
-                if (this.p2p) {
-                    this.p2p.isMakingOffer = false;
-                }
-            }
-        });
-    }
-    applyRemoteNegotiation() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
-            if (!this.p2p || !this.p2p.remoteSetup || !((_a = this.p2p.pendingRemoteNegotiation) === null || _a === void 0 ? void 0 : _a.contents.length)) {
                 return;
             }
-            if (this.p2p.isApplyingRemoteNegotiation) {
-                this.log('remote negotiation already applying', {
-                    exchangeId: this.p2p.pendingRemoteNegotiation.exchangeId
-                });
-                return;
-            }
-            const { connection, remoteSetup, pendingLocalExchangeId, pendingRemoteNegotiation } = this.p2p;
-            const isAnswer = pendingRemoteNegotiation.exchangeId === pendingLocalExchangeId;
-            if (isAnswer && connection.signalingState !== 'have-local-offer') {
-                this.log('apply logical remote answer', {
+            if (!isAnswer && connection.signalingState !== 'stable') {
+                this.log('ignore remote offer in wrong signaling state', {
                     exchangeId: pendingRemoteNegotiation.exchangeId,
-                    signalingState: connection.signalingState,
-                    contents: summarizeContents(pendingRemoteNegotiation.contents)
+                    signalingState: connection.signalingState
                 });
-                this.p2p.pendingLocalExchangeId = undefined;
-                this.p2p.pendingLocalContentMids = undefined;
-                this.p2p.handledRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
-                this.p2p.pendingRemoteNegotiation = undefined;
                 return;
             }
             if (!isAnswer) {
-                this.prepareTransceiversForRemoteOffer(pendingRemoteNegotiation.contents);
-                this.p2p.pendingRemoteContentMids = this.buildRemoteContentMids(pendingRemoteNegotiation.contents);
-            }
-            const sdp = this.buildRemoteSdp(remoteSetup, pendingRemoteNegotiation.contents, isAnswer);
-            this.log('apply remote negotiation', {
-                exchangeId: pendingRemoteNegotiation.exchangeId,
-                type: isAnswer ? 'answer' : 'offer',
-                signalingState: connection.signalingState,
-                contents: summarizeContents(pendingRemoteNegotiation.contents),
-                sdp: summarizeSdp(sdp),
-                transceivers: this.summarizeTransceivers()
-            });
-            this.p2p.isApplyingRemoteNegotiation = true;
-            try {
-                if (!isAnswer && connection.signalingState === 'have-local-offer' && !this.isOutgoing) {
-                    this.log('rollback local offer for remote offer glare', {
-                        exchangeId: pendingRemoteNegotiation.exchangeId
-                    });
-                    yield connection.setLocalDescription({ type: 'rollback' });
-                    this.p2p.pendingLocalExchangeId = undefined;
-                }
-                if (isAnswer && connection.signalingState !== 'have-local-offer') {
-                    this.log('ignore remote answer in wrong signaling state', {
-                        exchangeId: pendingRemoteNegotiation.exchangeId,
-                        signalingState: connection.signalingState
-                    });
-                    return;
-                }
-                if (!isAnswer && connection.signalingState !== 'stable') {
-                    this.log('ignore remote offer in wrong signaling state', {
-                        exchangeId: pendingRemoteNegotiation.exchangeId,
-                        signalingState: connection.signalingState
-                    });
-                    return;
-                }
-                if (!isAnswer) {
-                    this.log('prepared transceivers for remote offer', {
-                        exchangeId: pendingRemoteNegotiation.exchangeId,
-                        transceivers: this.summarizeTransceivers()
-                    });
-                }
-                if (isAnswer) {
-                    validateRemoteAnswerSdp(this.log, (_b = connection.localDescription) === null || _b === void 0 ? void 0 : _b.sdp, sdp);
-                }
-                yield connection.setRemoteDescription({ type: isAnswer ? 'answer' : 'offer', sdp });
-                this.p2p.appliedRemoteExchangeId = pendingRemoteNegotiation.exchangeId;
-                this.p2p.appliedRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
-                this.p2p.appliedRemoteUfrag = remoteSetup.ufrag;
-                this.log('remote description applied', {
+                this.log('prepared transceivers for remote offer', {
                     exchangeId: pendingRemoteNegotiation.exchangeId,
-                    type: isAnswer ? 'answer' : 'offer',
-                    ufrag: remoteSetup.ufrag,
-                    signalingState: connection.signalingState,
                     transceivers: this.summarizeTransceivers()
                 });
-                if (!isAnswer) {
-                    this.updateRemoteMediaStateFromOffer(pendingRemoteNegotiation.contents);
-                    yield this.bindLocalAudioToSharedRemoteOffer();
+            }
+            if (isAnswer) {
+                validateRemoteAnswerSdp(this.log, (_b = connection.localDescription) === null || _b === void 0 ? void 0 : _b.sdp, sdp);
+            }
+            await connection.setRemoteDescription({ type: isAnswer ? 'answer' : 'offer', sdp });
+            this.p2p.appliedRemoteExchangeId = pendingRemoteNegotiation.exchangeId;
+            this.p2p.appliedRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
+            this.p2p.appliedRemoteUfrag = remoteSetup.ufrag;
+            this.log('remote description applied', {
+                exchangeId: pendingRemoteNegotiation.exchangeId,
+                type: isAnswer ? 'answer' : 'offer',
+                ufrag: remoteSetup.ufrag,
+                signalingState: connection.signalingState,
+                transceivers: this.summarizeTransceivers()
+            });
+            if (!isAnswer) {
+                this.updateRemoteMediaStateFromOffer(pendingRemoteNegotiation.contents);
+                await this.bindLocalAudioToSharedRemoteOffer();
+            }
+            await this.commitPendingIceCandidates();
+            if (isAnswer) {
+                this.p2p.pendingLocalExchangeId = undefined;
+                this.p2p.pendingLocalContentMids = undefined;
+            }
+            else {
+                const answer = await connection.createAnswer();
+                if (!this.p2p) {
+                    return;
                 }
-                yield this.commitPendingIceCandidates();
-                if (isAnswer) {
-                    this.p2p.pendingLocalExchangeId = undefined;
-                    this.p2p.pendingLocalContentMids = undefined;
-                }
-                else {
-                    const answer = yield connection.createAnswer();
-                    if (!this.p2p) {
-                        return;
-                    }
-                    this.p2p.localCandidateExchangeId = pendingRemoteNegotiation.exchangeId;
-                    yield connection.setLocalDescription(answer);
-                    const localDescription = connection.localDescription || undefined;
-                    const contents = (localDescription === null || localDescription === void 0 ? void 0 : localDescription.sdp) ?
-                        this.parseAnswerContents(localDescription.sdp, pendingRemoteNegotiation.contents, this.getMediaMids()) : [];
-                    this.updateRemoteMediaStateFromOffer(contents);
-                    this.log('send local answer negotiation', {
+                this.p2p.localCandidateExchangeId = pendingRemoteNegotiation.exchangeId;
+                await connection.setLocalDescription(answer);
+                const localDescription = connection.localDescription || undefined;
+                const contents = (localDescription === null || localDescription === void 0 ? void 0 : localDescription.sdp) ?
+                    this.parseAnswerContents(localDescription.sdp, pendingRemoteNegotiation.contents, this.getMediaMids()) : [];
+                this.updateRemoteMediaStateFromOffer(contents);
+                this.log('send local answer negotiation', {
+                    exchangeId: pendingRemoteNegotiation.exchangeId,
+                    contents: summarizeContents(contents),
+                    sdp: (localDescription === null || localDescription === void 0 ? void 0 : localDescription.sdp) ? summarizeSdp(localDescription.sdp) : undefined,
+                    transceivers: this.summarizeTransceivers()
+                });
+                this.sendLocalSetup(localDescription);
+                this.sendCallSignalingData({
+                    '@type': 'NegotiateChannels',
+                    'exchangeId': pendingRemoteNegotiation.exchangeId,
+                    contents
+                });
+                if (this.shouldSendLocalOfferAfterRemoteAnswer()) {
+                    this.log('send local media offer after remote answer', {
                         exchangeId: pendingRemoteNegotiation.exchangeId,
-                        contents: summarizeContents(contents),
-                        sdp: (localDescription === null || localDescription === void 0 ? void 0 : localDescription.sdp) ? summarizeSdp(localDescription.sdp) : undefined,
                         transceivers: this.summarizeTransceivers()
                     });
-                    this.sendLocalSetup(localDescription);
-                    this.sendCallSignalingData({
-                        '@type': 'NegotiateChannels',
-                        'exchangeId': pendingRemoteNegotiation.exchangeId,
-                        contents
-                    });
-                    if (this.shouldSendLocalOfferAfterRemoteAnswer()) {
-                        this.log('send local media offer after remote answer', {
-                            exchangeId: pendingRemoteNegotiation.exchangeId,
-                            transceivers: this.summarizeTransceivers()
-                        });
-                        this.sendLocalMediaOffer();
-                    }
-                }
-                this.p2p.handledRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
-            }
-            finally {
-                if (this.p2p) {
-                    if (((_c = this.p2p.pendingRemoteNegotiation) === null || _c === void 0 ? void 0 : _c.exchangeId) === pendingRemoteNegotiation.exchangeId) {
-                        this.p2p.pendingRemoteNegotiation = undefined;
-                        this.p2p.pendingRemoteContentMids = undefined;
-                    }
-                    this.p2p.isApplyingRemoteNegotiation = false;
-                    if (!this.p2p.pendingLocalExchangeId && !this.p2p.pendingRemoteNegotiation && this.p2p.queuedRemoteNegotiation) {
-                        this.p2p.pendingRemoteNegotiation = this.p2p.queuedRemoteNegotiation;
-                        this.p2p.queuedRemoteNegotiation = undefined;
-                    }
-                    if (this.p2p.pendingRemoteNegotiation) {
-                        void this.applyRemoteNegotiation();
-                    }
+                    this.sendLocalMediaOffer();
                 }
             }
-        });
+            this.p2p.handledRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
+        }
+        finally {
+            if (this.p2p) {
+                if (((_c = this.p2p.pendingRemoteNegotiation) === null || _c === void 0 ? void 0 : _c.exchangeId) === pendingRemoteNegotiation.exchangeId) {
+                    this.p2p.pendingRemoteNegotiation = undefined;
+                    this.p2p.pendingRemoteContentMids = undefined;
+                }
+                this.p2p.isApplyingRemoteNegotiation = false;
+                if (!this.p2p.pendingLocalExchangeId && !this.p2p.pendingRemoteNegotiation && this.p2p.queuedRemoteNegotiation) {
+                    this.p2p.pendingRemoteNegotiation = this.p2p.queuedRemoteNegotiation;
+                    this.p2p.queuedRemoteNegotiation = undefined;
+                }
+                if (this.p2p.pendingRemoteNegotiation) {
+                    void this.applyRemoteNegotiation();
+                }
+            }
+        }
     }
     sendLocalSetup(description) {
         if (!this.p2p || !(description === null || description === void 0 ? void 0 : description.sdp))
@@ -1464,32 +1427,30 @@ export default class CallInstance extends CallInstanceBase {
             ((_b = getStreamTrack(this.p2p.streams.ownVideo)) === null || _b === void 0 ? void 0 : _b.enabled) ||
             ((_c = getStreamTrack(this.p2p.streams.ownPresentation)) === null || _c === void 0 ? void 0 : _c.enabled));
     }
-    bindLocalAudioToSharedRemoteOffer() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.p2p || this.p2p.transceivers.audio.mid) {
-                return;
-            }
-            const audioTrack = this.p2p.senders.audio.track;
-            if (!(audioTrack === null || audioTrack === void 0 ? void 0 : audioTrack.enabled)) {
-                return;
-            }
-            const audioMid = this.getMediaMids().audio;
-            const transceiver = this.p2p.connection.getTransceivers().find((item) => {
-                return item.mid === audioMid && item.receiver.track.kind === 'audio';
-            });
-            if (!transceiver || transceiver === this.p2p.transceivers.audio) {
-                return;
-            }
-            yield transceiver.sender.replaceTrack(audioTrack);
-            transceiver.direction = 'sendrecv';
-            this.p2p.transceivers.audio = transceiver;
-            this.p2p.senders.audio = transceiver.sender;
-            this.p2p.transceivers.remoteAudio = undefined;
-            this.log('bound local audio to shared remote offer transceiver', {
-                mid: transceiver.mid,
-                track: summarizeTrack(audioTrack),
-                transceivers: this.summarizeTransceivers()
-            });
+    async bindLocalAudioToSharedRemoteOffer() {
+        if (!this.p2p || this.p2p.transceivers.audio.mid) {
+            return;
+        }
+        const audioTrack = this.p2p.senders.audio.track;
+        if (!(audioTrack === null || audioTrack === void 0 ? void 0 : audioTrack.enabled)) {
+            return;
+        }
+        const audioMid = this.getMediaMids().audio;
+        const transceiver = this.p2p.connection.getTransceivers().find((item) => {
+            return item.mid === audioMid && item.receiver.track.kind === 'audio';
+        });
+        if (!transceiver || transceiver === this.p2p.transceivers.audio) {
+            return;
+        }
+        await transceiver.sender.replaceTrack(audioTrack);
+        transceiver.direction = 'sendrecv';
+        this.p2p.transceivers.audio = transceiver;
+        this.p2p.senders.audio = transceiver.sender;
+        this.p2p.transceivers.remoteAudio = undefined;
+        this.log('bound local audio to shared remote offer transceiver', {
+            mid: transceiver.mid,
+            track: summarizeTrack(audioTrack),
+            transceivers: this.summarizeTransceivers()
         });
     }
     buildRemoteSdp(setup, contents, isAnswer) {
@@ -1654,108 +1615,104 @@ export default class CallInstance extends CallInstanceBase {
             };
         });
     }
-    processSignalingMessage(message) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            if (!this.p2p || !message)
-                return;
-            switch (message['@type']) {
-                case 'MediaState': {
-                    const videoState = message.videoState === 'inactive' && hasLiveTrack(this.p2p.streams.video) ?
-                        'active' : message.videoState;
-                    const screencastState = message.screencastState === 'inactive' && hasLiveTrack(this.p2p.streams.presentation) ?
-                        'active' : message.screencastState;
-                    this.p2p.remoteMediaState = {
-                        isMuted: message.muted,
-                        isBatteryLow: message.lowBattery,
-                        videoState,
-                        videoRotation: message.videoRotation,
-                        screencastState
-                    };
-                    this.updateStreams();
-                    break;
-                }
-                case 'Candidates': {
-                    this.log('received ICE candidates', {
-                        exchangeId: message.exchangeId,
-                        ufrag: message.ufrag,
-                        pendingRemoteExchangeId: (_a = this.p2p.pendingRemoteNegotiation) === null || _a === void 0 ? void 0 : _a.exchangeId,
-                        remoteDescriptionMids: getRemoteDescriptionMids(this.p2p.connection),
-                        count: message.candidates.length
-                    });
-                    this.p2p.pendingCandidates.push(...message.candidates.map((candidate) => {
-                        return Object.assign(Object.assign({}, candidate), { exchangeId: message.exchangeId, ufrag: message.ufrag || candidate.usernameFragment });
-                    }));
-                    yield this.commitPendingIceCandidates();
-                    break;
-                }
-                case 'InitialSetup': {
-                    this.p2p.remoteSetup = message;
-                    yield this.applyRemoteNegotiation();
-                    break;
-                }
-                case 'NegotiateChannels': {
-                    if (this.p2p.handledRemoteExchangeIds.has(message.exchangeId)) {
-                        this.log('ignore duplicate remote negotiation', {
-                            exchangeId: message.exchangeId
-                        });
-                        return;
-                    }
-                    if (this.p2p.isApplyingRemoteNegotiation && ((_b = this.p2p.pendingRemoteNegotiation) === null || _b === void 0 ? void 0 : _b.exchangeId) === message.exchangeId) {
-                        this.log('ignore in-flight duplicate remote negotiation', {
-                            exchangeId: message.exchangeId
-                        });
-                        return;
-                    }
-                    if (this.p2p.pendingLocalExchangeId && message.exchangeId !== this.p2p.pendingLocalExchangeId) {
-                        if (this.isOutgoing) {
-                            this.p2p.queuedRemoteNegotiation = message;
-                            this.log('queue remote offer until local answer is applied', {
-                                exchangeId: message.exchangeId,
-                                pendingLocalExchangeId: this.p2p.pendingLocalExchangeId
-                            });
-                            return;
-                        }
-                        this.p2p.pendingLocalExchangeId = undefined;
-                    }
-                    this.p2p.pendingRemoteNegotiation = message;
-                    yield this.applyRemoteNegotiation();
-                    break;
-                }
+    async processSignalingMessage(message) {
+        var _a, _b;
+        if (!this.p2p || !message)
+            return;
+        switch (message['@type']) {
+            case 'MediaState': {
+                const videoState = message.videoState === 'inactive' && hasLiveTrack(this.p2p.streams.video) ?
+                    'active' : message.videoState;
+                const screencastState = message.screencastState === 'inactive' && hasLiveTrack(this.p2p.streams.presentation) ?
+                    'active' : message.screencastState;
+                this.p2p.remoteMediaState = {
+                    isMuted: message.muted,
+                    isBatteryLow: message.lowBattery,
+                    videoState,
+                    videoRotation: message.videoRotation,
+                    screencastState
+                };
+                this.updateStreams();
+                break;
             }
-        });
-    }
-    commitPendingIceCandidates() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.p2p || !this.p2p.pendingCandidates.length) {
-                return;
-            }
-            const { connection, pendingCandidates } = this.p2p;
-            const candidatesToAdd = [];
-            const queuedCandidates = [];
-            pendingCandidates.forEach((candidate) => {
-                var _a, _b, _c;
-                const decision = this.getCandidateCommitDecision(candidate);
-                this.log('ICE candidate routing', {
-                    decision,
-                    exchangeId: candidate.exchangeId,
-                    ufrag: getCandidateUfrag(candidate),
-                    pendingRemoteExchangeId: (_b = (_a = this.p2p) === null || _a === void 0 ? void 0 : _a.pendingRemoteNegotiation) === null || _b === void 0 ? void 0 : _b.exchangeId,
-                    appliedRemoteExchangeId: (_c = this.p2p) === null || _c === void 0 ? void 0 : _c.appliedRemoteExchangeId,
-                    remoteDescriptionMids: getRemoteDescriptionMids(connection)
+            case 'Candidates': {
+                this.log('received ICE candidates', {
+                    exchangeId: message.exchangeId,
+                    ufrag: message.ufrag,
+                    pendingRemoteExchangeId: (_a = this.p2p.pendingRemoteNegotiation) === null || _a === void 0 ? void 0 : _a.exchangeId,
+                    remoteDescriptionMids: getRemoteDescriptionMids(this.p2p.connection),
+                    count: message.candidates.length
                 });
-                if (decision === 'add') {
-                    candidatesToAdd.push(candidate);
+                this.p2p.pendingCandidates.push(...message.candidates.map((candidate) => {
+                    return Object.assign(Object.assign({}, candidate), { exchangeId: message.exchangeId, ufrag: message.ufrag || candidate.usernameFragment });
+                }));
+                await this.commitPendingIceCandidates();
+                break;
+            }
+            case 'InitialSetup': {
+                this.p2p.remoteSetup = message;
+                await this.applyRemoteNegotiation();
+                break;
+            }
+            case 'NegotiateChannels': {
+                if (this.p2p.handledRemoteExchangeIds.has(message.exchangeId)) {
+                    this.log('ignore duplicate remote negotiation', {
+                        exchangeId: message.exchangeId
+                    });
+                    return;
                 }
-                else if (decision === 'queue') {
-                    queuedCandidates.push(candidate);
+                if (this.p2p.isApplyingRemoteNegotiation && ((_b = this.p2p.pendingRemoteNegotiation) === null || _b === void 0 ? void 0 : _b.exchangeId) === message.exchangeId) {
+                    this.log('ignore in-flight duplicate remote negotiation', {
+                        exchangeId: message.exchangeId
+                    });
+                    return;
                 }
+                if (this.p2p.pendingLocalExchangeId && message.exchangeId !== this.p2p.pendingLocalExchangeId) {
+                    if (this.isOutgoing) {
+                        this.p2p.queuedRemoteNegotiation = message;
+                        this.log('queue remote offer until local answer is applied', {
+                            exchangeId: message.exchangeId,
+                            pendingLocalExchangeId: this.p2p.pendingLocalExchangeId
+                        });
+                        return;
+                    }
+                    this.p2p.pendingLocalExchangeId = undefined;
+                }
+                this.p2p.pendingRemoteNegotiation = message;
+                await this.applyRemoteNegotiation();
+                break;
+            }
+        }
+    }
+    async commitPendingIceCandidates() {
+        if (!this.p2p || !this.p2p.pendingCandidates.length) {
+            return;
+        }
+        const { connection, pendingCandidates } = this.p2p;
+        const candidatesToAdd = [];
+        const queuedCandidates = [];
+        pendingCandidates.forEach((candidate) => {
+            var _a, _b, _c;
+            const decision = this.getCandidateCommitDecision(candidate);
+            this.log('ICE candidate routing', {
+                decision,
+                exchangeId: candidate.exchangeId,
+                ufrag: getCandidateUfrag(candidate),
+                pendingRemoteExchangeId: (_b = (_a = this.p2p) === null || _a === void 0 ? void 0 : _a.pendingRemoteNegotiation) === null || _b === void 0 ? void 0 : _b.exchangeId,
+                appliedRemoteExchangeId: (_c = this.p2p) === null || _c === void 0 ? void 0 : _c.appliedRemoteExchangeId,
+                remoteDescriptionMids: getRemoteDescriptionMids(connection)
             });
-            this.p2p.pendingCandidates = queuedCandidates;
-            yield Promise.all(candidatesToAdd.map((candidate) => {
-                return tryAddCandidate(this.log, connection, candidate);
-            }));
+            if (decision === 'add') {
+                candidatesToAdd.push(candidate);
+            }
+            else if (decision === 'queue') {
+                queuedCandidates.push(candidate);
+            }
         });
+        this.p2p.pendingCandidates = queuedCandidates;
+        await Promise.all(candidatesToAdd.map((candidate) => {
+            return tryAddCandidate(this.log, connection, candidate);
+        }));
     }
     getCandidateCommitDecision(candidate) {
         var _a, _b, _c;

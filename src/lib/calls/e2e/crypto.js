@@ -8,15 +8,6 @@
  *
  * Spec: src/lib/calls/e2e/notes/messageEncryption.md (KDF + AES-CBC state derivation).
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import aesjs from 'aes-js';
 import sodium from 'libsodium-wrappers';
 import subtle from '@lib/crypto/subtle';
@@ -32,31 +23,23 @@ export function randomBytes(size) {
     return out;
 }
 // ===== Hash =====
-export function sha256(data) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const digest = yield subtle.digest('SHA-256', data);
-        return new Uint8Array(digest);
-    });
+export async function sha256(data) {
+    const digest = await subtle.digest('SHA-256', data);
+    return new Uint8Array(digest);
 }
 // ===== HMAC =====
-function hmacImport(key, hash) {
-    return __awaiter(this, void 0, void 0, function* () {
-        return subtle.importKey('raw', key, { name: 'HMAC', hash }, false, ['sign']);
-    });
+async function hmacImport(key, hash) {
+    return subtle.importKey('raw', key, { name: 'HMAC', hash }, false, ['sign']);
 }
-export function hmacSha256(key, data) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const k = yield hmacImport(key, 'SHA-256');
-        const mac = yield subtle.sign('HMAC', k, data);
-        return new Uint8Array(mac);
-    });
+export async function hmacSha256(key, data) {
+    const k = await hmacImport(key, 'SHA-256');
+    const mac = await subtle.sign('HMAC', k, data);
+    return new Uint8Array(mac);
 }
-export function hmacSha512(key, data) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const k = yield hmacImport(key, 'SHA-512');
-        const mac = yield subtle.sign('HMAC', k, data);
-        return new Uint8Array(mac);
-    });
+export async function hmacSha512(key, data) {
+    const k = await hmacImport(key, 'SHA-512');
+    const mac = await subtle.sign('HMAC', k, data);
+    return new Uint8Array(mac);
 }
 // ===== AES-CBC (raw, no padding) =====
 //
@@ -164,23 +147,19 @@ const SHARED_SECRET_DOMAIN_TAG = (() => {
 })();
 // Compute a TdE2E-compliant shared secret from two Ed25519 keys (ours + peer).
 // Equivalent to `PrivateKey::compute_shared_secret` in tdlib.
-export function computeSharedSecret(ourEd25519Sk, theirEd25519Pk) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const raw = ecdhFromEd25519(ourEd25519Sk, theirEd25519Pk);
-        const mixed = yield hmacSha512(SHARED_SECRET_DOMAIN_TAG, raw);
-        return mixed.subarray(0, 32);
-    });
+export async function computeSharedSecret(ourEd25519Sk, theirEd25519Pk) {
+    const raw = ecdhFromEd25519(ourEd25519Sk, theirEd25519Pk);
+    const mixed = await hmacSha512(SHARED_SECRET_DOMAIN_TAG, raw);
+    return mixed.subarray(0, 32);
 }
 // Variant where the peer's key is already an X25519 (Curve25519) public key.
 // Used when the SharedKey.ek field carries an X25519 pub directly (test
 // scenarios; real TdE2E stores Ed25519 in ek).
-export function computeSharedSecretWithCurve25519(ourEd25519Sk, theirCurve25519Pk) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const ourCurveSk = ed25519SkToCurve25519(ourEd25519Sk);
-        const raw = x25519Ecdh(ourCurveSk, theirCurve25519Pk);
-        const mixed = yield hmacSha512(SHARED_SECRET_DOMAIN_TAG, raw);
-        return mixed.subarray(0, 32);
-    });
+export async function computeSharedSecretWithCurve25519(ourEd25519Sk, theirCurve25519Pk) {
+    const ourCurveSk = ed25519SkToCurve25519(ourEd25519Sk);
+    const raw = x25519Ecdh(ourCurveSk, theirCurve25519Pk);
+    const mixed = await hmacSha512(SHARED_SECRET_DOMAIN_TAG, raw);
+    return mixed.subarray(0, 32);
 }
 // ===== Small byte utilities =====
 export function concatBytes(...parts) {

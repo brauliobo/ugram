@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { IS_SAFARI } from '@environment/userAgent';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import safeAssign from '@helpers/object/safeAssign';
@@ -218,95 +209,91 @@ export default class GroupCallInstance extends CallInstanceBase {
     // legacy voice chats (gated on `this.e2e`) and while closed. The heavy
     // lifting (fresh fetch, leave reconciliation, count) lives in the manager;
     // here we just guard against overlapping runs and a torn-down call.
-    refreshConferenceParticipants() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.e2e || this.refreshingConferenceParticipants)
-                return;
-            if (this.connectionState === 'closed')
-                return;
-            this.refreshingConferenceParticipants = true;
+    async refreshConferenceParticipants() {
+        if (!this.e2e || this.refreshingConferenceParticipants)
+            return;
+        if (this.connectionState === 'closed')
+            return;
+        this.refreshingConferenceParticipants = true;
+        try {
+            // `false` => the manager bailed (no cached groupCall), so the roster sync
+            // isn't actually running. Only stamp the watchdog clock on a real fetch.
+            const fetched = await this.managers.appGroupCallsManager.refreshConferenceParticipants(this.id);
+            if (fetched) {
+                this.lastParticipantsRefreshAt = Date.now();
+            }
+        }
+        catch (err) {
+            this.log.warn('refreshConferenceParticipants', err);
+        }
+        finally {
+            this.refreshingConferenceParticipants = false;
+        }
+    }
+    async pollE2eChain() {
+        if (!this.e2e)
+            return;
+        // Lazy-hydrate `groupCall` for invitee paths (slug / inviteMessage join):
+        // the join response carries `updateGroupCall` with the real id+access_hash
+        // and the manager caches it, but the instance's own `groupCall` reference
+        // wasn't set during joinConferenceCommon (we didn't have the id yet).
+        // Pull from the cache here once it lands.
+        if (!this.groupCall) {
+            const cached = await this.managers.appGroupCallsManager
+                .getGroupCall(this.id)
+                .catch(() => undefined);
+            if (cached && cached._ === 'groupCall') {
+                this.groupCall = cached;
+                // For invitee/slug joins the real groupCall (with participants_count,
+                // title, …) only lands here, AFTER the topbar/popup first rendered off
+                // an undefined ref (showing the "1" fallback count). The hydration
+                // itself fires no event, so nudge a re-render — otherwise the count
+                // stays frozen at 1 until the next unrelated state/participant change.
+                this.dispatchEvent('state', this.state);
+            }
+        }
+        const input = this.toInputGroupCall();
+        if (!input) {
+            // The silent stall the watchdog exists for. Trace it on transition.
+            this.notePollBail(this.groupCall ? 'groupCall discarded' : 'groupCall missing');
+            return;
+        }
+        this.notePollBail('');
+        // We've reached the polling stage — stamp the watchdog clock at issue time
+        // (not completion) so a slow response doesn't look like a stall.
+        this.lastChainPollAt = Date.now();
+        // Poll both subchains in parallel. Each returns the slice from
+        // `offset` onward; we advance `offset` by the number of blocks returned.
+        await Promise.all([0, 1].map(async(sub) => {
+            var _a;
+            const subChainId = sub;
             try {
-                // `false` => the manager bailed (no cached groupCall), so the roster sync
-                // isn't actually running. Only stamp the watchdog clock on a real fetch.
-                const fetched = yield this.managers.appGroupCallsManager.refreshConferenceParticipants(this.id);
-                if (fetched) {
-                    this.lastParticipantsRefreshAt = Date.now();
+                const updates = await this.managers.appCallsManager.getGroupCallChainBlocks(input, subChainId, this.e2eChainOffsets[subChainId], 
+                // limit must be > 0 — server doesn't auto-pick a default. Pull a
+                // generous window so we catch any backlog from a brief disconnect
+                // but small enough to stay cheap.
+                16);
+                if (updates._ !== 'updates' && updates._ !== 'updatesCombined')
+                    return;
+                for (const u of updates.updates) {
+                    if (u._ !== 'updateGroupCallChainBlocks')
+                        continue;
+                    if (u.sub_chain_id !== subChainId)
+                        continue;
+                    if ((_a = u.blocks) === null || _a === void 0 ? void 0 : _a.length) {
+                        await this.deliverE2eChainBlocks(subChainId, u.blocks);
+                    }
+                    if (typeof u.next_offset === 'number') {
+                        this.e2eChainOffsets[subChainId] = u.next_offset;
+                    }
                 }
             }
             catch (err) {
-                this.log.warn('refreshConferenceParticipants', err);
+                // Transient errors are expected (network blips, brief auth churn).
+                // Log and let the next tick retry.
+                this.log.warn('pollE2eChain: subchain', subChainId, err);
             }
-            finally {
-                this.refreshingConferenceParticipants = false;
-            }
-        });
-    }
-    pollE2eChain() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.e2e)
-                return;
-            // Lazy-hydrate `groupCall` for invitee paths (slug / inviteMessage join):
-            // the join response carries `updateGroupCall` with the real id+access_hash
-            // and the manager caches it, but the instance's own `groupCall` reference
-            // wasn't set during joinConferenceCommon (we didn't have the id yet).
-            // Pull from the cache here once it lands.
-            if (!this.groupCall) {
-                const cached = yield this.managers.appGroupCallsManager
-                    .getGroupCall(this.id)
-                    .catch(() => undefined);
-                if (cached && cached._ === 'groupCall') {
-                    this.groupCall = cached;
-                    // For invitee/slug joins the real groupCall (with participants_count,
-                    // title, …) only lands here, AFTER the topbar/popup first rendered off
-                    // an undefined ref (showing the "1" fallback count). The hydration
-                    // itself fires no event, so nudge a re-render — otherwise the count
-                    // stays frozen at 1 until the next unrelated state/participant change.
-                    this.dispatchEvent('state', this.state);
-                }
-            }
-            const input = this.toInputGroupCall();
-            if (!input) {
-                // The silent stall the watchdog exists for. Trace it on transition.
-                this.notePollBail(this.groupCall ? 'groupCall discarded' : 'groupCall missing');
-                return;
-            }
-            this.notePollBail('');
-            // We've reached the polling stage — stamp the watchdog clock at issue time
-            // (not completion) so a slow response doesn't look like a stall.
-            this.lastChainPollAt = Date.now();
-            // Poll both subchains in parallel. Each returns the slice from
-            // `offset` onward; we advance `offset` by the number of blocks returned.
-            yield Promise.all([0, 1].map((sub) => __awaiter(this, void 0, void 0, function* () {
-                var _a;
-                const subChainId = sub;
-                try {
-                    const updates = yield this.managers.appCallsManager.getGroupCallChainBlocks(input, subChainId, this.e2eChainOffsets[subChainId], 
-                    // limit must be > 0 — server doesn't auto-pick a default. Pull a
-                    // generous window so we catch any backlog from a brief disconnect
-                    // but small enough to stay cheap.
-                    16);
-                    if (updates._ !== 'updates' && updates._ !== 'updatesCombined')
-                        return;
-                    for (const u of updates.updates) {
-                        if (u._ !== 'updateGroupCallChainBlocks')
-                            continue;
-                        if (u.sub_chain_id !== subChainId)
-                            continue;
-                        if ((_a = u.blocks) === null || _a === void 0 ? void 0 : _a.length) {
-                            yield this.deliverE2eChainBlocks(subChainId, u.blocks);
-                        }
-                        if (typeof u.next_offset === 'number') {
-                            this.e2eChainOffsets[subChainId] = u.next_offset;
-                        }
-                    }
-                }
-                catch (err) {
-                    // Transient errors are expected (network blips, brief auth churn).
-                    // Log and let the next tick retry.
-                    this.log.warn('pollE2eChain: subchain', subChainId, err);
-                }
-            })));
-        });
+        }));
     }
     // Transition-logged bail tracing for pollE2eChain — logs once when the chain
     // poll starts (or stops) being unable to reach the server, not every tick.
@@ -371,86 +358,80 @@ export default class GroupCallInstance extends CallInstanceBase {
     // re-kick them. Re-seeds the manager cache from our own copy first, because
     // once the manager loses the call `getGroupCallInput` throws and getGroupCallFull
     // can't bootstrap. Guarded against overlapping runs.
-    recoverConferenceSync() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.recoveringConferenceSync)
-                return;
-            this.recoveringConferenceSync = true;
-            try {
-                if (this.groupCall && this.groupCall._ === 'groupCall') {
-                    yield this.managers.appGroupCallsManager.saveGroupCall(this.groupCall)
-                        .catch((err) => this.log.warn('recoverConferenceSync: saveGroupCall', err));
-                }
-                const fresh = yield this.managers.appGroupCallsManager.getGroupCallFull(this.id, true)
-                    .catch((err) => {
-                    this.log.warn('recoverConferenceSync: getGroupCallFull failed', err);
-                    return undefined;
-                });
-                if (fresh && fresh._ === 'groupCall') {
-                    this.groupCall = fresh;
-                }
-                // Re-kick both pollers now that the cache should be warm. They stamp the
-                // watchdog clocks themselves on success, quieting the next tick.
-                yield Promise.all([this.pollE2eChain(), this.refreshConferenceParticipants()]);
+    async recoverConferenceSync() {
+        if (this.recoveringConferenceSync)
+            return;
+        this.recoveringConferenceSync = true;
+        try {
+            if (this.groupCall && this.groupCall._ === 'groupCall') {
+                await this.managers.appGroupCallsManager.saveGroupCall(this.groupCall)
+                    .catch((err) => this.log.warn('recoverConferenceSync: saveGroupCall', err));
             }
-            finally {
-                this.recoveringConferenceSync = false;
+            const fresh = await this.managers.appGroupCallsManager.getGroupCallFull(this.id, true)
+                .catch((err) => {
+                this.log.warn('recoverConferenceSync: getGroupCallFull failed', err);
+                return undefined;
+            });
+            if (fresh && fresh._ === 'groupCall') {
+                this.groupCall = fresh;
             }
-        });
+            // Re-kick both pollers now that the cache should be warm. They stamp the
+            // watchdog clocks themselves on success, quieting the next tick.
+            await Promise.all([this.pollE2eChain(), this.refreshConferenceParticipants()]);
+        }
+        finally {
+            this.recoveringConferenceSync = false;
+        }
     }
-    flushE2eOutbound() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.e2e)
-                return;
-            const input = this.toInputGroupCall();
-            if (!input)
-                return;
-            let messages;
+    async flushE2eOutbound() {
+        if (!this.e2e)
+            return;
+        const input = this.toInputGroupCall();
+        if (!input)
+            return;
+        let messages;
+        try {
+            messages = await this.e2e.pullOutbound();
+        }
+        catch (err) {
+            this.log.error('flushE2eOutbound: pullOutbound failed', err);
+            return;
+        }
+        for (const bytes of messages) {
             try {
-                messages = yield this.e2e.pullOutbound();
+                await this.managers.appCallsManager.sendConferenceCallBroadcast(input, bytes);
             }
             catch (err) {
-                this.log.error('flushE2eOutbound: pullOutbound failed', err);
-                return;
+                this.log.error('flushE2eOutbound: sendConferenceCallBroadcast failed', err);
             }
-            for (const bytes of messages) {
+        }
+    }
+    async deliverE2eChainBlocks(subChainId, blocks) {
+        if (!this.e2e)
+            return;
+        if (subChainId === 0) {
+            for (const block of blocks) {
                 try {
-                    yield this.managers.appCallsManager.sendConferenceCallBroadcast(input, bytes);
+                    await this.e2e.applyBlock({ serverBlock: block });
                 }
                 catch (err) {
-                    this.log.error('flushE2eOutbound: sendConferenceCallBroadcast failed', err);
+                    this.log.error('deliverE2eChainBlocks: applyBlock failed', err);
                 }
             }
-        });
-    }
-    deliverE2eChainBlocks(subChainId, blocks) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.e2e)
-                return;
-            if (subChainId === 0) {
-                for (const block of blocks) {
-                    try {
-                        yield this.e2e.applyBlock({ serverBlock: block });
-                    }
-                    catch (err) {
-                        this.log.error('deliverE2eChainBlocks: applyBlock failed', err);
-                    }
+        }
+        else if (subChainId === 1) {
+            for (const b of blocks) {
+                try {
+                    await this.e2e.receiveInbound({ serverMessage: b });
+                }
+                catch (err) {
+                    this.log.error('deliverE2eChainBlocks: receiveInbound failed', err);
                 }
             }
-            else if (subChainId === 1) {
-                for (const b of blocks) {
-                    try {
-                        yield this.e2e.receiveInbound({ serverMessage: b });
-                    }
-                    catch (err) {
-                        this.log.error('deliverE2eChainBlocks: receiveInbound failed', err);
-                    }
-                }
-            }
-            else {
-                this.log.warn('deliverE2eChainBlocks: unknown sub_chain_id', subChainId);
-            }
-        });
+        }
+        else {
+            this.log.warn('deliverE2eChainBlocks: unknown sub_chain_id', subChainId);
+        }
     }
     // Attach a recv transform to ONE receiver. Used by the pre-emptive
     // `addTransceiver` path in groupCallsController — receivers must have
@@ -580,22 +561,18 @@ export default class GroupCallInstance extends CallInstanceBase {
         this.pinnedSources.length = 0;
         this.dispatchPinnedThrottled();
     }
-    getParticipantByPeerId(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return NULL_PEER_ID === peerId ? this.participant : (yield this.participants).get(peerId);
-        });
+    async getParticipantByPeerId(peerId) {
+        return NULL_PEER_ID === peerId ? this.participant : (await this.participants).get(peerId);
     }
     toggleMuted() {
         return this.requestAudioSource(true).then(() => this.changeUserMuted(NULL_PEER_ID));
     }
-    changeUserMuted(peerId, muted) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const participant = yield this.getParticipantByPeerId(peerId);
-            if (NULL_PEER_ID === peerId && participant.pFlags.can_self_unmute) {
-                muted = muted === undefined ? !participant.pFlags.muted : muted;
-            }
-            return this.editParticipant(participant, { muted });
-        });
+    async changeUserMuted(peerId, muted) {
+        const participant = await this.getParticipantByPeerId(peerId);
+        if (NULL_PEER_ID === peerId && participant.pFlags.can_self_unmute) {
+            muted = muted === undefined ? !participant.pFlags.muted : muted;
+        }
+        return this.editParticipant(participant, { muted });
     }
     getElement(endpoint) {
         return super.getElement(endpoint);
@@ -623,43 +600,41 @@ export default class GroupCallInstance extends CallInstanceBase {
     changeRaiseHand(raise) {
         return this.editParticipant(this.participant, { raiseHand: raise });
     }
-    startScreenSharingInternal() {
-        return __awaiter(this, void 0, void 0, function* () {
-            try {
-                const type = 'presentation';
-                const stream = yield getScreenStream(getScreenConstraints());
-                // The screen-picker can stay open for seconds; the user can hang up
-                // before it resolves. hangUp() already walked this.connections and never
-                // saw the presentation connection (it didn't exist yet), so building it
-                // now would leave the screen capture live forever — release and bail.
-                if (this.isClosing) {
-                    stream.getTracks().forEach((t) => stopTrack(t));
-                    return;
+    async startScreenSharingInternal() {
+        try {
+            const type = 'presentation';
+            const stream = await getScreenStream(getScreenConstraints());
+            // The screen-picker can stay open for seconds; the user can hang up
+            // before it resolves. hangUp() already walked this.connections and never
+            // saw the presentation connection (it didn't exist yet), so building it
+            // now would leave the screen capture live forever — release and bail.
+            if (this.isClosing) {
+                stream.getTracks().forEach((t) => stopTrack(t));
+                return;
+            }
+            const streamManager = new StreamManager();
+            const connectionInstance = this.createConnectionInstance({
+                streamManager,
+                type,
+                options: {
+                    type
                 }
-                const streamManager = new StreamManager();
-                const connectionInstance = this.createConnectionInstance({
-                    streamManager,
-                    type,
-                    options: {
-                        type
-                    }
-                });
-                const connection = connectionInstance.createPeerConnection();
-                connection.addEventListener('negotiationneeded', () => {
-                    connectionInstance.negotiate();
-                });
-                stream.getVideoTracks()[0].addEventListener('ended', () => {
-                    if (this.connections.presentation) { // maybe user has stopped screensharing through browser's ui
-                        this.stopScreenSharing();
-                    }
-                }, { once: true });
-                connectionInstance.createDescription();
-                connectionInstance.addInputVideoStream(stream);
-            }
-            catch (err) {
-                this.log.error('start screen sharing error', err);
-            }
-        });
+            });
+            const connection = connectionInstance.createPeerConnection();
+            connection.addEventListener('negotiationneeded', () => {
+                connectionInstance.negotiate();
+            });
+            stream.getVideoTracks()[0].addEventListener('ended', () => {
+                if (this.connections.presentation) { // maybe user has stopped screensharing through browser's ui
+                    this.stopScreenSharing();
+                }
+            }, { once: true });
+            connectionInstance.createDescription();
+            connectionInstance.addInputVideoStream(stream);
+        }
+        catch (err) {
+            this.log.error('start screen sharing error', err);
+        }
     }
     startScreenSharing() {
         var _a;
@@ -687,31 +662,29 @@ export default class GroupCallInstance extends CallInstanceBase {
             return this.startScreenSharing();
         }
     }
-    startVideoSharingInternal() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const constraints = {
-                video: getVideoConstraints()
-            };
-            try {
-                const stream = yield getStream(constraints, false);
-                // The call can be hung up during the `getUserMedia` window. After that
-                // cleanup() has already run streamManager.stop(), so adding this stream
-                // would leak the camera (LED stuck on) — release it instead.
-                if (this.isClosing) {
-                    stream.getTracks().forEach((t) => stopTrack(t));
-                    return;
-                }
-                const connectionInstance = this.connections.main;
-                connectionInstance.addInputVideoStream(stream);
-                yield this.editParticipant(this.participant, {
-                    videoPaused: false,
-                    videoStopped: false
-                });
+    async startVideoSharingInternal() {
+        const constraints = {
+            video: getVideoConstraints()
+        };
+        try {
+            const stream = await getStream(constraints, false);
+            // The call can be hung up during the `getUserMedia` window. After that
+            // cleanup() has already run streamManager.stop(), so adding this stream
+            // would leak the camera (LED stuck on) — release it instead.
+            if (this.isClosing) {
+                stream.getTracks().forEach((t) => stopTrack(t));
+                return;
             }
-            catch (err) {
-                this.log.error('startVideoSharing error', err, constraints);
-            }
-        });
+            const connectionInstance = this.connections.main;
+            connectionInstance.addInputVideoStream(stream);
+            await this.editParticipant(this.participant, {
+                videoPaused: false,
+                videoStopped: false
+            });
+        }
+        catch (err) {
+            this.log.error('startVideoSharing error', err, constraints);
+        }
     }
     startVideoSharing() {
         var _a;
@@ -719,34 +692,32 @@ export default class GroupCallInstance extends CallInstanceBase {
             this.startVideoSharingPromise = undefined;
         }));
     }
-    stopVideoSharing() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const connectionInstance = this.connections.main;
-            const track = connectionInstance.streamManager.inputStream.getVideoTracks()[0];
-            if (!track) {
-                return;
-            }
-            stopTrack(track);
-            // `stopTrack` only flips `readyState` to "ended"; the StreamItem and the
-            // track stay in `streamManager` until the asynchronous `ended` event
-            // listener fires later. We do it synchronously here so that:
-            //   1. `isSharingVideo` (which reads streamManager.items) flips to
-            //      `false` immediately — without this, a fast follow-up
-            //      toggleVideoSharing() click reads stale `true` and ends up calling
-            //      stopVideoSharing() again instead of startVideoSharing(), and the
-            //      toggle "does nothing".
-            //   2. `appendToConference` below iterates `inputStream.getTracks()` to
-            //      pick a replacement; if the stopped track is still listed, it
-            //      replaces senders with the stopped track instead of `undefined`
-            //      (the "clear sender" comment) — and remote sees a frozen frame
-            //      until the next negotiation. Removing it makes `findIndex` return
-            //      -1, so `appendToConference` correctly clears the sender.
-            // The async `ended` listener still fires later; removeTrack is idempotent.
-            connectionInstance.streamManager.removeTrack(track);
-            connectionInstance.streamManager.appendToConference(connectionInstance.description); // clear sender track
-            yield this.editParticipant(this.participant, {
-                videoStopped: true
-            });
+    async stopVideoSharing() {
+        const connectionInstance = this.connections.main;
+        const track = connectionInstance.streamManager.inputStream.getVideoTracks()[0];
+        if (!track) {
+            return;
+        }
+        stopTrack(track);
+        // `stopTrack` only flips `readyState` to "ended"; the StreamItem and the
+        // track stay in `streamManager` until the asynchronous `ended` event
+        // listener fires later. We do it synchronously here so that:
+        //   1. `isSharingVideo` (which reads streamManager.items) flips to
+        //      `false` immediately — without this, a fast follow-up
+        //      toggleVideoSharing() click reads stale `true` and ends up calling
+        //      stopVideoSharing() again instead of startVideoSharing(), and the
+        //      toggle "does nothing".
+        //   2. `appendToConference` below iterates `inputStream.getTracks()` to
+        //      pick a replacement; if the stopped track is still listed, it
+        //      replaces senders with the stopped track instead of `undefined`
+        //      (the "clear sender" comment) — and remote sees a frozen frame
+        //      until the next negotiation. Removing it makes `findIndex` return
+        //      -1, so `appendToConference` correctly clears the sender.
+        // The async `ended` listener still fires later; removeTrack is idempotent.
+        connectionInstance.streamManager.removeTrack(track);
+        connectionInstance.streamManager.appendToConference(connectionInstance.description); // clear sender track
+        await this.editParticipant(this.participant, {
+            videoStopped: true
         });
     }
     toggleVideoSharing() {
@@ -775,27 +746,25 @@ export default class GroupCallInstance extends CallInstanceBase {
             }
         }
     }
-    hangUp() {
-        return __awaiter(this, arguments, void 0, function* (discard = false, rejoin = false, isDiscarded = false) {
-            for (const type in this.connections) {
-                const connection = this.connections[type];
-                connection.closeConnectionAndStream(!rejoin);
+    async hangUp(discard = false, rejoin = false, isDiscarded = false) {
+        for (const type in this.connections) {
+            const connection = this.connections[type];
+            connection.closeConnectionAndStream(!rejoin);
+        }
+        this.dispatchEvent('state', this.state);
+        if (isDiscarded) {
+            return;
+        }
+        if (!rejoin) {
+            let d;
+            try {
+                d = discard || ( /* this.joined ?  */this.connections.main.sources.audio.source /*  : undefined */);
             }
-            this.dispatchEvent('state', this.state);
-            if (isDiscarded) {
-                return;
+            catch (err) {
+                d = 0;
             }
-            if (!rejoin) {
-                let d;
-                try {
-                    d = discard || ( /* this.joined ?  */this.connections.main.sources.audio.source /*  : undefined */);
-                }
-                catch (err) {
-                    d = 0;
-                }
-                this.managers.appGroupCallsManager.hangUp(this.id, d);
-            }
-        });
+            this.managers.appGroupCallsManager.hangUp(this.id, d);
+        }
     }
     tryAddTrack(options) {
         const { description } = this;
@@ -810,93 +779,91 @@ export default class GroupCallInstance extends CallInstanceBase {
         }
         return source;
     }
-    editParticipant(participant, options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!Object.keys(options).length) {
+    async editParticipant(participant, options) {
+        if (!Object.keys(options).length) {
+            return;
+        }
+        // let processUpdate = true;
+        if (participant) {
+            // const {currentGroupCall} = this;
+            // const isCurrentCall = currentGroupCall?.id === groupCallId;
+            const isCurrentCall = true;
+            const isUpdatingMeInCurrentCall = isCurrentCall && participant.pFlags.self;
+            if (isUpdatingMeInCurrentCall) {
+                if (options.muted !== undefined && !this.isSharingAudio) {
+                    delete options.muted;
+                    if (!Object.keys(options).length) {
+                        return;
+                    }
+                }
+            }
+            // if(isCurrentCall) {
+            const muted = options.muted;
+            if (muted !== undefined) {
+                /* const isAdmin = appChatsManager.hasRights(currentGroupCall.chatId, 'manage_call');
+                  if(isAdmin) {
+                    if(muted) {
+                      participant.pFlags.muted = true;
+                      delete participant.pFlags.can_self_unmute;
+                    } else {
+                      participant.pFlags.can_self_unmute = true;
+                    }
+                  } else  */ if (participant.pFlags.self) {
+                    if (muted) {
+                        participant.pFlags.muted = true;
+                    }
+                    else if (participant.pFlags.can_self_unmute) {
+                        delete participant.pFlags.muted;
+                    }
+                } /*  else {
+                    if(muted) {
+                      participant.pFlags.muted_by_you = true;
+                    } else {
+                      delete participant.pFlags.muted_by_you;
+                    }
+                  } */
+            }
+            // }
+            /* const a: [keyof GroupCallParticipant['pFlags'], keyof typeof options][] = [
+              ['muted', 'muted']
+            ];
+      
+            a.forEach(([key, optionKey]) => {
+              const value = options[optionKey];
+              if(value === undefined) {
                 return;
+              }
+      
+              if(value) {
+                participant.pFlags[key] = true;
+              } else {
+                delete participant.pFlags[key];
+              }
+            }); */
+            if (options.raiseHand !== undefined) {
+                if (options.raiseHand)
+                    participant.raise_hand_rating = '1';
+                else
+                    delete participant.raise_hand_rating;
             }
-            // let processUpdate = true;
-            if (participant) {
-                // const {currentGroupCall} = this;
-                // const isCurrentCall = currentGroupCall?.id === groupCallId;
-                const isCurrentCall = true;
-                const isUpdatingMeInCurrentCall = isCurrentCall && participant.pFlags.self;
-                if (isUpdatingMeInCurrentCall) {
-                    if (options.muted !== undefined && !this.isSharingAudio) {
-                        delete options.muted;
-                        if (!Object.keys(options).length) {
-                            return;
-                        }
-                    }
-                }
-                // if(isCurrentCall) {
-                const muted = options.muted;
-                if (muted !== undefined) {
-                    /* const isAdmin = appChatsManager.hasRights(currentGroupCall.chatId, 'manage_call');
-                      if(isAdmin) {
-                        if(muted) {
-                          participant.pFlags.muted = true;
-                          delete participant.pFlags.can_self_unmute;
-                        } else {
-                          participant.pFlags.can_self_unmute = true;
-                        }
-                      } else  */ if (participant.pFlags.self) {
-                        if (muted) {
-                            participant.pFlags.muted = true;
-                        }
-                        else if (participant.pFlags.can_self_unmute) {
-                            delete participant.pFlags.muted;
-                        }
-                    } /*  else {
-                        if(muted) {
-                          participant.pFlags.muted_by_you = true;
-                        } else {
-                          delete participant.pFlags.muted_by_you;
-                        }
-                      } */
-                }
-                // }
-                /* const a: [keyof GroupCallParticipant['pFlags'], keyof typeof options][] = [
-                  ['muted', 'muted']
-                ];
-          
-                a.forEach(([key, optionKey]) => {
-                  const value = options[optionKey];
-                  if(value === undefined) {
-                    return;
-                  }
-          
-                  if(value) {
-                    participant.pFlags[key] = true;
-                  } else {
-                    delete participant.pFlags[key];
-                  }
-                }); */
-                if (options.raiseHand !== undefined) {
-                    if (options.raiseHand)
-                        participant.raise_hand_rating = '1';
+            if (isUpdatingMeInCurrentCall) {
+                if (options.videoStopped !== undefined) {
+                    if (options.videoStopped)
+                        delete participant.video;
                     else
-                        delete participant.raise_hand_rating;
+                        participant.video = generateSelfVideo(this.connections.main.sources.video);
                 }
-                if (isUpdatingMeInCurrentCall) {
-                    if (options.videoStopped !== undefined) {
-                        if (options.videoStopped)
-                            delete participant.video;
-                        else
-                            participant.video = generateSelfVideo(this.connections.main.sources.video);
-                    }
-                    if (!participant.pFlags.muted && participant.pFlags.can_self_unmute) {
-                        this.setMuted(false);
-                    }
-                    this.dispatchEvent('state', this.state);
+                if (!participant.pFlags.muted && participant.pFlags.can_self_unmute) {
+                    this.setMuted(false);
                 }
-                // rootScope.dispatchEvent('group_call_participant', {groupCallId, participant});
-                /* if(participant.pFlags.self) {
-                  processUpdate = false;
-                } */
+                this.dispatchEvent('state', this.state);
             }
-            return this.managers.appGroupCallsManager.editParticipant(this.id, participant, options);
-        });
+            // rootScope.dispatchEvent('group_call_participant', {groupCallId, participant});
+            /* if(participant.pFlags.self) {
+              processUpdate = false;
+            } */
+        }
+        return this.managers.appGroupCallsManager.editParticipant(this.id, participant, options);
     }
     onParticipantUpdate(participant, doNotDispatchParticipantUpdate) {
         var _a;

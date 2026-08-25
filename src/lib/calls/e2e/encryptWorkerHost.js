@@ -10,15 +10,6 @@
  * The host never sees the call's private key bytes after handing the seed
  * over to the worker — keep that property as the worker integration matures.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import EventListenerBase from '@helpers/eventListenerBase';
 // Vite's `?worker` suffix bundles encryptWorker.ts into a CLASSIC worker
 // (IIFE). RTCRtpScriptTransform delivery to receivers (recv direction) is
@@ -90,29 +81,27 @@ export class EncryptWorkerHost extends EventListenerBase {
         return this.invoke('getStatus');
     }
     // Send `destroy` to the worker (wiping the key) then terminate it.
-    terminate() {
+    async terminate() {
         const _super = Object.create(null, {
             cleanup: { get: () => super.cleanup }
         });
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.destroyed)
-                return;
-            this.destroyed = true;
-            try {
-                yield this.invoke('destroy');
-            }
-            catch (_a) {
-                // Best-effort — even if the destroy RPC fails, we still terminate.
-            }
-            this.worker.removeEventListener('message', this.onMessage);
-            this.worker.removeEventListener('error', this.onError);
-            this.worker.terminate();
-            for (const { reject } of this.pending.values()) {
-                reject(new Error('Worker terminated'));
-            }
-            this.pending.clear();
-            _super.cleanup.call(this);
-        });
+        if (this.destroyed)
+            return;
+        this.destroyed = true;
+        try {
+            await this.invoke('destroy');
+        }
+        catch (_a) {
+            // Best-effort — even if the destroy RPC fails, we still terminate.
+        }
+        this.worker.removeEventListener('message', this.onMessage);
+        this.worker.removeEventListener('error', this.onError);
+        this.worker.terminate();
+        for (const { reject } of this.pending.values()) {
+            reject(new Error('Worker terminated'));
+        }
+        this.pending.clear();
+        _super.cleanup.call(this);
     }
     // Construct an `RTCRtpScriptTransform` attached to this worker. The caller
     // assigns the returned transform to an `RTCRtpSender.transform` (for the

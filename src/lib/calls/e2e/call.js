@@ -18,15 +18,6 @@
  *   signature           (64B Ed25519 over magic2 || large_msg_id)
  *   trailer             (LE uint32 = unencrypted_prefix length)
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { applyBlock, buildBlock, buildChangesForNewState, computeBlockHash, createInitialState, hydrateStateFromBlock } from './blockchain';
 import { concatBytes, constantTimeEqual, ed25519Verify, hmacSha512, int32LeToBytes, randomBytes } from './crypto';
 import { VerificationChain } from './emoji';
@@ -75,89 +66,85 @@ export function groupStateVersion(groupState) {
         version = Math.min(version, p.version);
     return Math.max(0, Math.min(255, version));
 }
-export function deriveGroupSharedKey(ourUserId_1, ourPrivateKey_1, sharedKey_1, blockHash_1) {
-    return __awaiter(this, arguments, void 0, function* (ourUserId, ourPrivateKey, sharedKey, blockHash, v1OrLater = true) {
-        const myIndex = sharedKey.destUserIds.findIndex((id) => id === ourUserId);
-        if (myIndex === -1) {
-            throw new Error(`our user_id ${ourUserId} not in shared-key recipients`);
-        }
-        const ourHeader = sharedKey.destHeaders[myIndex];
-        if (ourHeader.length !== 32) {
-            throw new Error(`destHeader[${myIndex}] must be 32 bytes, got ${ourHeader.length}`);
-        }
-        // ECDH: our Ed25519 private × `ek` (also Ed25519 — tdlib stores the
-        // sender's ephemeral Ed25519 public key in this field; both sides convert
-        // to Curve25519 internally and run X25519 + HMAC mixing).
-        const sharedSecret = yield ourPrivateKey.ecdh(new PublicKey(sharedKey.ek));
-        // decrypt_header(our_header, encryptedSharedKey, sharedSecret) -> one_time_secret
-        const oneTimeSecret = yield decryptHeader(ourHeader, sharedKey.encryptedSharedKey, sharedSecret);
-        // decrypt_data(encryptedSharedKey, one_time_secret) -> raw_group_shared_key
-        const { output: rawGroupSharedKey } = yield decryptData(sharedKey.encryptedSharedKey, oneTimeSecret);
-        if (rawGroupSharedKey.length !== 32) {
-            throw new Error(`raw_group_shared_key must be 32 bytes, got ${rawGroupSharedKey.length}`);
-        }
-        if (!v1OrLater)
-            return rawGroupSharedKey;
-        // v1+: group_shared_key = HMAC-SHA512(raw, block_hash)[0:32]
-        const mixed = yield hmacSha512(rawGroupSharedKey, blockHash);
-        return mixed.subarray(0, 32);
-    });
+export async function deriveGroupSharedKey(ourUserId, ourPrivateKey, sharedKey, blockHash, v1OrLater = true) {
+    const myIndex = sharedKey.destUserIds.findIndex((id) => id === ourUserId);
+    if (myIndex === -1) {
+        throw new Error(`our user_id ${ourUserId} not in shared-key recipients`);
+    }
+    const ourHeader = sharedKey.destHeaders[myIndex];
+    if (ourHeader.length !== 32) {
+        throw new Error(`destHeader[${myIndex}] must be 32 bytes, got ${ourHeader.length}`);
+    }
+    // ECDH: our Ed25519 private × `ek` (also Ed25519 — tdlib stores the
+    // sender's ephemeral Ed25519 public key in this field; both sides convert
+    // to Curve25519 internally and run X25519 + HMAC mixing).
+    const sharedSecret = await ourPrivateKey.ecdh(new PublicKey(sharedKey.ek));
+    // decrypt_header(our_header, encryptedSharedKey, sharedSecret) -> one_time_secret
+    const oneTimeSecret = await decryptHeader(ourHeader, sharedKey.encryptedSharedKey, sharedSecret);
+    // decrypt_data(encryptedSharedKey, one_time_secret) -> raw_group_shared_key
+    const { output: rawGroupSharedKey } = await decryptData(sharedKey.encryptedSharedKey, oneTimeSecret);
+    if (rawGroupSharedKey.length !== 32) {
+        throw new Error(`raw_group_shared_key must be 32 bytes, got ${rawGroupSharedKey.length}`);
+    }
+    if (!v1OrLater)
+        return rawGroupSharedKey;
+    // v1+: group_shared_key = HMAC-SHA512(raw, block_hash)[0:32]
+    const mixed = await hmacSha512(rawGroupSharedKey, blockHash);
+    return mixed.subarray(0, 32);
 }
-export function encryptPacket(opts) {
-    return __awaiter(this, void 0, void 0, function* () {
-        validateChannelId(opts.channelId);
-        if (opts.epochs.length === 0)
-            throw new Error('encryptPacket: no active epochs');
-        if (opts.epochs.length > MAX_ACTIVE_EPOCHS) {
-            throw new Error(`encryptPacket: too many epochs (${opts.epochs.length})`);
-        }
-        if (opts.unencryptedPrefixLength > opts.data.length) {
-            throw new Error('encryptPacket: unencrypted prefix exceeds data');
-        }
-        if (opts.unencryptedPrefixLength >= (1 << 16)) {
-            throw new Error('encryptPacket: unencrypted prefix too large for trailer encoding');
-        }
-        if (opts.seqno < 0 || opts.seqno > 0xffffffff) {
-            throw new Error(`encryptPacket: invalid seqno ${opts.seqno}`);
-        }
-        const unencryptedPrefix = opts.data.subarray(0, opts.unencryptedPrefixLength);
-        const plaintext = opts.data.subarray(opts.unencryptedPrefixLength);
-        // header_a = int32(epochs_n) || epoch_hash[0] || ... || epoch_hash[N-1]
-        const headerAWriter = new TLWriter();
-        headerAWriter.int32(opts.epochs.length);
-        for (const e of opts.epochs)
-            headerAWriter.raw(e.epochHash);
-        const headerA = headerAWriter.finish();
-        // payload = LE_int32(channel_id) || LE_uint32(seqno) || plaintext
-        const payloadWriter = new TLWriter();
-        payloadWriter.int32(opts.channelId);
-        payloadWriter.uint32(opts.seqno);
-        payloadWriter.raw(plaintext);
-        const payload = payloadWriter.finish();
-        // One-time secret: random per packet, encrypts the payload, then itself
-        // encrypted per-epoch so receivers with any active epoch can recover it.
-        const oneTimeSecret = opts.oneTimeSecret || randomBytes(32);
-        const extraData = concatBytes(magicBytes(MAGIC_CALL_PACKET), headerA, unencryptedPrefix);
-        const { output: encryptedPayload, largeMsgId } = yield encryptData(payload, oneTimeSecret, extraData);
-        // Sign with our Ed25519 private — over (magic2 || large_msg_id), NOT over
-        // the encrypted bytes (see notes/call.md gotcha #3).
-        const toSign = concatBytes(magicBytes(MAGIC_CALL_PACKET_LARGE_MSG_ID), largeMsgId);
-        const signature = opts.privateKey.sign(toSign);
-        const encryptedPacket = concatBytes(encryptedPayload, signature);
-        // Per-epoch encrypted_header: encrypt the one-time secret with each
-        // epoch's group_shared_key. Receiver finds the matching epoch by hash.
-        const headerBParts = [];
-        for (const epoch of opts.epochs) {
-            const enc = yield encryptHeader(oneTimeSecret, encryptedPacket, epoch.groupSharedKey);
-            if (enc.length !== 32)
-                throw new Error(`encryptHeader produced ${enc.length} bytes, expected 32`);
-            headerBParts.push(enc);
-        }
-        const headerB = concatBytes(...headerBParts);
-        // Trailer: 4-byte LE uint32 of unencrypted_prefix length.
-        const trailer = int32LeToBytes(opts.unencryptedPrefixLength);
-        return concatBytes(unencryptedPrefix, headerA, headerB, encryptedPacket, trailer);
-    });
+export async function encryptPacket(opts) {
+    validateChannelId(opts.channelId);
+    if (opts.epochs.length === 0)
+        throw new Error('encryptPacket: no active epochs');
+    if (opts.epochs.length > MAX_ACTIVE_EPOCHS) {
+        throw new Error(`encryptPacket: too many epochs (${opts.epochs.length})`);
+    }
+    if (opts.unencryptedPrefixLength > opts.data.length) {
+        throw new Error('encryptPacket: unencrypted prefix exceeds data');
+    }
+    if (opts.unencryptedPrefixLength >= (1 << 16)) {
+        throw new Error('encryptPacket: unencrypted prefix too large for trailer encoding');
+    }
+    if (opts.seqno < 0 || opts.seqno > 0xffffffff) {
+        throw new Error(`encryptPacket: invalid seqno ${opts.seqno}`);
+    }
+    const unencryptedPrefix = opts.data.subarray(0, opts.unencryptedPrefixLength);
+    const plaintext = opts.data.subarray(opts.unencryptedPrefixLength);
+    // header_a = int32(epochs_n) || epoch_hash[0] || ... || epoch_hash[N-1]
+    const headerAWriter = new TLWriter();
+    headerAWriter.int32(opts.epochs.length);
+    for (const e of opts.epochs)
+        headerAWriter.raw(e.epochHash);
+    const headerA = headerAWriter.finish();
+    // payload = LE_int32(channel_id) || LE_uint32(seqno) || plaintext
+    const payloadWriter = new TLWriter();
+    payloadWriter.int32(opts.channelId);
+    payloadWriter.uint32(opts.seqno);
+    payloadWriter.raw(plaintext);
+    const payload = payloadWriter.finish();
+    // One-time secret: random per packet, encrypts the payload, then itself
+    // encrypted per-epoch so receivers with any active epoch can recover it.
+    const oneTimeSecret = opts.oneTimeSecret || randomBytes(32);
+    const extraData = concatBytes(magicBytes(MAGIC_CALL_PACKET), headerA, unencryptedPrefix);
+    const { output: encryptedPayload, largeMsgId } = await encryptData(payload, oneTimeSecret, extraData);
+    // Sign with our Ed25519 private — over (magic2 || large_msg_id), NOT over
+    // the encrypted bytes (see notes/call.md gotcha #3).
+    const toSign = concatBytes(magicBytes(MAGIC_CALL_PACKET_LARGE_MSG_ID), largeMsgId);
+    const signature = opts.privateKey.sign(toSign);
+    const encryptedPacket = concatBytes(encryptedPayload, signature);
+    // Per-epoch encrypted_header: encrypt the one-time secret with each
+    // epoch's group_shared_key. Receiver finds the matching epoch by hash.
+    const headerBParts = [];
+    for (const epoch of opts.epochs) {
+        const enc = await encryptHeader(oneTimeSecret, encryptedPacket, epoch.groupSharedKey);
+        if (enc.length !== 32)
+            throw new Error(`encryptHeader produced ${enc.length} bytes, expected 32`);
+        headerBParts.push(enc);
+    }
+    const headerB = concatBytes(...headerBParts);
+    // Trailer: 4-byte LE uint32 of unencrypted_prefix length.
+    const trailer = int32LeToBytes(opts.unencryptedPrefixLength);
+    return concatBytes(unencryptedPrefix, headerA, headerB, encryptedPacket, trailer);
 }
 export class ReplayState {
     constructor() {
@@ -234,49 +221,43 @@ export class E2eCall {
     // and applies `serverToLocal` only on chain updates coming back from the
     // server. Confirmed via tdesktop MTP log capture: outbound `block` starts
     // with `B6 3D 9A 63` (local), not `B7 3D 9A 63` (server).
-    static createZeroBlock(privateKey, groupState) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { changes } = yield buildChangesForNewState(groupState);
-            const block = yield buildBlock(createInitialState(), changes, privateKey);
-            return serializeBlock(block);
-        });
+    static async createZeroBlock(privateKey, groupState) {
+        const { changes } = await buildChangesForNewState(groupState);
+        const block = await buildBlock(createInitialState(), changes, privateKey);
+        return serializeBlock(block);
     }
     // Build a self-add block referencing a server-relayed previous block.
     // Used when joining an existing call: hydrate the prior state from the
     // server's last block, then emit a new block that adds `self` to the group.
     // Returns LOCAL-format bytes (see createZeroBlock).
-    static createSelfAddBlock(privateKey, previousBlockServer, self) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const previousBlock = decodeBlock(new TLReader(serverToLocal(previousBlockServer)));
-            const priorState = yield hydrateStateFromBlock(previousBlock);
-            const remaining = priorState.groupState.participants.filter((p) => p.userId !== self.userId);
-            const newGroupState = {
-                participants: [...remaining, self],
-                externalPermissions: priorState.groupState.externalPermissions
-            };
-            const { changes } = yield buildChangesForNewState(newGroupState);
-            const block = yield buildBlock(priorState, changes, privateKey);
-            return serializeBlock(block);
-        });
+    static async createSelfAddBlock(privateKey, previousBlockServer, self) {
+        const previousBlock = decodeBlock(new TLReader(serverToLocal(previousBlockServer)));
+        const priorState = await hydrateStateFromBlock(previousBlock);
+        const remaining = priorState.groupState.participants.filter((p) => p.userId !== self.userId);
+        const newGroupState = {
+            participants: [...remaining, self],
+            externalPermissions: priorState.groupState.externalPermissions
+        };
+        const { changes } = await buildChangesForNewState(newGroupState);
+        const block = await buildBlock(priorState, changes, privateKey);
+        return serializeBlock(block);
     }
     // Hydrate a Call instance from the server's latest block. The caller must
     // already be a participant in that block's group_state.
-    static create(userId_1, privateKey_1, lastBlockServer_1) {
-        return __awaiter(this, arguments, void 0, function* (userId, privateKey, lastBlockServer, now = () => Date.now()) {
-            const lastBlock = decodeBlock(new TLReader(serverToLocal(lastBlockServer)));
-            const state = yield hydrateStateFromBlock(lastBlock);
-            const participant = state.groupState.participants.find((p) => constantTimeEqual(p.publicKey, privateKey.publicKeyBytes));
-            if (!participant) {
-                throw new CallError('NOT_PARTICIPANT', 'our public key is not in group_state');
-            }
-            if (participant.userId !== userId) {
-                throw new CallError('WRONG_USER_ID', `participant user_id ${participant.userId} != our ${userId}`);
-            }
-            const call = new E2eCall(userId, privateKey, state, now);
-            yield call.updateGroupSharedKey();
-            yield call.startVerification();
-            return call;
-        });
+    static async create(userId, privateKey, lastBlockServer, now = () => Date.now()) {
+        const lastBlock = decodeBlock(new TLReader(serverToLocal(lastBlockServer)));
+        const state = await hydrateStateFromBlock(lastBlock);
+        const participant = state.groupState.participants.find((p) => constantTimeEqual(p.publicKey, privateKey.publicKeyBytes));
+        if (!participant) {
+            throw new CallError('NOT_PARTICIPANT', 'our public key is not in group_state');
+        }
+        if (participant.userId !== userId) {
+            throw new CallError('WRONG_USER_ID', `participant user_id ${participant.userId} != our ${userId}`);
+        }
+        const call = new E2eCall(userId, privateKey, state, now);
+        await call.updateGroupSharedKey();
+        await call.startVerification();
+        return call;
     }
     // ===== State queries =====
     getHeight() {
@@ -306,85 +287,77 @@ export class E2eCall {
     // exact chain tip (hash match), instead of letting `applyBlock` reject them
     // as a fatal HEIGHT_MISMATCH that would drop us from the call. A genuine
     // forward gap (height > our height + 1) still fails the call.
-    applyBlockBytes(serverBlock) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.checkStatus();
-            try {
-                const block = decodeBlock(new TLReader(serverToLocal(serverBlock)));
-                // Strictly below our tip → already applied. This is the case the
-                // tip-only hash check below misses for the OLDER blocks of a replayed
-                // batch (only the newest block of the batch is the chain tip).
-                if (block.height < this.state.height) {
-                    return;
-                }
-                const blockHash = yield computeBlockHash(block);
-                if (constantTimeEqual(blockHash, this.state.lastBlockHash)) {
-                    // Re-delivery of our current chain tip (height === ours). No-op.
-                    return;
-                }
-                this.state = yield applyBlock(this.state, block);
-                yield this.updateGroupSharedKey();
-                yield this.startVerification();
+    async applyBlockBytes(serverBlock) {
+        this.checkStatus();
+        try {
+            const block = decodeBlock(new TLReader(serverToLocal(serverBlock)));
+            // Strictly below our tip → already applied. This is the case the
+            // tip-only hash check below misses for the OLDER blocks of a replayed
+            // batch (only the newest block of the batch is the chain tip).
+            if (block.height < this.state.height) {
+                return;
             }
-            catch (e) {
-                this.status = e;
-                throw e;
+            const blockHash = await computeBlockHash(block);
+            if (constantTimeEqual(blockHash, this.state.lastBlockHash)) {
+                // Re-delivery of our current chain tip (height === ours). No-op.
+                return;
             }
-        });
+            this.state = await applyBlock(this.state, block);
+            await this.updateGroupSharedKey();
+            await this.startVerification();
+        }
+        catch (e) {
+            this.status = e;
+            throw e;
+        }
     }
     // Build a LOCAL-format block that swaps the group_state. Caller relays
     // the bytes to the server, which then echoes back to all participants
     // (including us) via applyBlockBytes.
-    buildChangeStateBlock(newGroupState) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.checkStatus();
-            const { changes } = yield buildChangesForNewState(newGroupState);
-            const block = yield buildBlock(this.state, changes, this.privateKey);
-            return serializeBlock(block);
-        });
+    async buildChangeStateBlock(newGroupState) {
+        this.checkStatus();
+        const { changes } = await buildChangesForNewState(newGroupState);
+        const block = await buildBlock(this.state, changes, this.privateKey);
+        return serializeBlock(block);
     }
     // ===== Packet ops =====
-    encrypt(channelId, data, unencryptedPrefixLength) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            this.checkStatus();
-            this.sync();
-            if (this.epochs.length === 0) {
-                throw new CallError('NO_EPOCHS', 'no active epochs');
-            }
-            const prev = (_a = this.seqnoByChannel.get(channelId)) !== null && _a !== void 0 ? _a : 0;
-            if (prev === 0xffffffff) {
-                throw new CallError('SEQNO_OVERFLOW', `seqno overflow on channel ${channelId}`);
-            }
-            const seqno = prev + 1;
-            this.seqnoByChannel.set(channelId, seqno);
-            return encryptPacket({
-                channelId,
-                data,
-                unencryptedPrefixLength,
-                epochs: this.epochs,
-                privateKey: this.privateKey,
-                seqno
-            });
+    async encrypt(channelId, data, unencryptedPrefixLength) {
+        var _a;
+        this.checkStatus();
+        this.sync();
+        if (this.epochs.length === 0) {
+            throw new CallError('NO_EPOCHS', 'no active epochs');
+        }
+        const prev = (_a = this.seqnoByChannel.get(channelId)) !== null && _a !== void 0 ? _a : 0;
+        if (prev === 0xffffffff) {
+            throw new CallError('SEQNO_OVERFLOW', `seqno overflow on channel ${channelId}`);
+        }
+        const seqno = prev + 1;
+        this.seqnoByChannel.set(channelId, seqno);
+        return encryptPacket({
+            channelId,
+            data,
+            unencryptedPrefixLength,
+            epochs: this.epochs,
+            privateKey: this.privateKey,
+            seqno
         });
     }
-    decrypt(fromUserId, channelId, packet) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.checkStatus();
-            this.sync();
-            if (fromUserId === this.userId) {
-                throw new CallError('SELF_PACKET', 'packet encrypted by us');
-            }
-            void channelId; // currently informational; sender's channel_id wins
-            const decoded = yield decryptPacket({
-                packet,
-                fromUserId,
-                selfUserId: this.userId,
-                epochs: this.epochs,
-                replayState: this.replayState
-            });
-            return decoded.data;
+    async decrypt(fromUserId, channelId, packet) {
+        this.checkStatus();
+        this.sync();
+        if (fromUserId === this.userId) {
+            throw new CallError('SELF_PACKET', 'packet encrypted by us');
+        }
+        void channelId; // currently informational; sender's channel_id wins
+        const decoded = await decryptPacket({
+            packet,
+            fromUserId,
+            selfUserId: this.userId,
+            epochs: this.epochs,
+            replayState: this.replayState
         });
+        return decoded.data;
     }
     // ===== Verification ops =====
     getVerificationState() {
@@ -403,21 +376,19 @@ export class E2eCall {
     }
     // Accept an inbound emoji broadcast (server-format). Failure is non-fatal
     // (we log + swallow per tdlib semantics).
-    receiveInbound(serverMessage) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.checkStatus();
-            if (!this.verification)
-                return;
-            let broadcast;
-            try {
-                broadcast = decodeGroupBroadcast(new TLReader(serverToLocal(serverMessage)));
-            }
-            catch (_a) {
-                // Malformed — log + don't fail the call (tdlib logs; we drop silently).
-                return;
-            }
-            yield this.deliverBroadcast(broadcast);
-        });
+    async receiveInbound(serverMessage) {
+        this.checkStatus();
+        if (!this.verification)
+            return;
+        let broadcast;
+        try {
+            broadcast = decodeGroupBroadcast(new TLReader(serverToLocal(serverMessage)));
+        }
+        catch (_a) {
+            // Malformed — log + don't fail the call (tdlib logs; we drop silently).
+            return;
+        }
+        await this.deliverBroadcast(broadcast);
     }
     // Route a decoded broadcast to the current verification round, or buffer it
     // when it belongs to a block we haven't applied yet. The SFU delivers chain
@@ -426,23 +397,21 @@ export class E2eCall {
     // in delayed_broadcasts_ and replays them via on_new_main_block; without it a
     // reorder permanently drops the commit and the emoji fingerprint never
     // completes — silently denying the user the MITM backstop.
-    deliverBroadcast(broadcast) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.verification)
-                return;
-            if (broadcast.chainHeight > this.verification.height) {
-                this.bufferDelayedBroadcast(broadcast);
-                return;
-            }
-            // Current-or-stale height: the verification chain validates height + hash
-            // itself and drops stale ones.
-            try {
-                yield this.verification.receive(broadcast);
-            }
-            catch (_a) {
-                // log + swallow
-            }
-        });
+    async deliverBroadcast(broadcast) {
+        if (!this.verification)
+            return;
+        if (broadcast.chainHeight > this.verification.height) {
+            this.bufferDelayedBroadcast(broadcast);
+            return;
+        }
+        // Current-or-stale height: the verification chain validates height + hash
+        // itself and drops stale ones.
+        try {
+            await this.verification.receive(broadcast);
+        }
+        catch (_a) {
+            // log + swallow
+        }
     }
     bufferDelayedBroadcast(broadcast) {
         if (!this.verification)
@@ -464,93 +433,87 @@ export class E2eCall {
     }
     // After the chain advances to a new tip, replay buffered broadcasts for that
     // height and discard everything now stale.
-    drainDelayedBroadcasts() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.verification)
-                return;
-            const currentHeight = this.verification.height;
-            for (const height of [...this.delayedBroadcasts.keys()]) {
-                if (height > currentHeight)
-                    continue; // still in the future — keep waiting
-                const list = this.delayedBroadcasts.get(height);
-                this.delayedBroadcasts.delete(height);
-                if (height !== currentHeight)
-                    continue; // strictly past → drop
-                for (const b of list) {
-                    try {
-                        yield this.verification.receive(b);
-                    }
-                    catch (_a) {
-                        // log + swallow
-                    }
+    async drainDelayedBroadcasts() {
+        if (!this.verification)
+            return;
+        const currentHeight = this.verification.height;
+        for (const height of [...this.delayedBroadcasts.keys()]) {
+            if (height > currentHeight)
+                continue; // still in the future — keep waiting
+            const list = this.delayedBroadcasts.get(height);
+            this.delayedBroadcasts.delete(height);
+            if (height !== currentHeight)
+                continue; // strictly past → drop
+            for (const b of list) {
+                try {
+                    await this.verification.receive(b);
+                }
+                catch (_a) {
+                    // log + swallow
                 }
             }
-        });
+        }
     }
     // ===== Internal =====
     checkStatus() {
         if (this.status)
             throw this.status;
     }
-    startVerification() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const participants = this.state.groupState.participants.map((p) => ({
-                userId: p.userId,
-                publicKey: new PublicKey(p.publicKey)
-            }));
-            this.verification = yield VerificationChain.start(this.state.height, this.state.lastBlockHash, { userId: this.userId, publicKey: new PublicKey(this.privateKey.publicKeyBytes) }, this.privateKey, participants);
-            // Replay any commits/reveals that arrived before this block did.
-            yield this.drainDelayedBroadcasts();
-        });
+    async startVerification() {
+        const participants = this.state.groupState.participants.map((p) => ({
+            userId: p.userId,
+            publicKey: new PublicKey(p.publicKey)
+        }));
+        this.verification = await VerificationChain.start(this.state.height, this.state.lastBlockHash, { userId: this.userId, publicKey: new PublicKey(this.privateKey.publicKeyBytes) }, this.privateKey, participants);
+        // Replay any commits/reveals that arrived before this block did.
+        await this.drainDelayedBroadcasts();
     }
     // Refresh the shared key after a state change. Adds a new epoch, schedules
     // any previously-active epoch for delayed eviction, and runs sync().
-    updateGroupSharedKey() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.state.sharedKey) {
-                throw new CallError('NO_SHARED_KEY', 'state has no shared_key after applyBlock');
+    async updateGroupSharedKey() {
+        if (!this.state.sharedKey) {
+            throw new CallError('NO_SHARED_KEY', 'state has no shared_key after applyBlock');
+        }
+        // tdlib add_shared_key re-verifies on EVERY new epoch that our key still
+        // maps to our user_id in the (possibly server-rewritten) group_state — not
+        // just once at create().
+        const self = this.state.groupState.participants.find((p) => constantTimeEqual(p.publicKey, this.privateKey.publicKeyBytes));
+        if (!self) {
+            throw new CallError('NOT_PARTICIPANT', 'our public key is not in group_state');
+        }
+        if (self.userId !== this.userId) {
+            throw new CallError('WRONG_USER_ID', `participant user_id ${self.userId} != our ${this.userId}`);
+        }
+        if (this.epochs.length > 0) {
+            const last = this.epochs[this.epochs.length - 1];
+            if (this.state.height > last.height) {
+                this.epochsToForget.push({
+                    epochHash: last.epochHash,
+                    forgetAt: this.now() + FORGET_EPOCH_DELAY_MS
+                });
             }
-            // tdlib add_shared_key re-verifies on EVERY new epoch that our key still
-            // maps to our user_id in the (possibly server-rewritten) group_state — not
-            // just once at create().
-            const self = this.state.groupState.participants.find((p) => constantTimeEqual(p.publicKey, this.privateKey.publicKeyBytes));
-            if (!self) {
-                throw new CallError('NOT_PARTICIPANT', 'our public key is not in group_state');
-            }
-            if (self.userId !== this.userId) {
-                throw new CallError('WRONG_USER_ID', `participant user_id ${self.userId} != our ${this.userId}`);
-            }
-            if (this.epochs.length > 0) {
-                const last = this.epochs[this.epochs.length - 1];
-                if (this.state.height > last.height) {
-                    this.epochsToForget.push({
-                        epochHash: last.epochHash,
-                        forgetAt: this.now() + FORGET_EPOCH_DELAY_MS
-                    });
-                }
-            }
-            // Gate the v1+ HMAC mixing on the group-state version, exactly like tdlib
-            // (Call.cpp:727 `if (group_state->version() >= 1)`). Every real call runs
-            // at group-state version 0 — official clients build participants with
-            // version 0 (e2e_api.cpp), and so do we (groupCallsController) — so the mix
-            // must be SKIPPED or our epoch secret diverges from the other clients' and
-            // every inbound frame fails its MAC. Hardcoding `true` here was the bug: it
-            // was self-consistent for tweb↔tweb (both mixed) but incompatible with the
-            // official iOS/Desktop/Android clients (which don't mix at version 0).
-            const v1OrLater = groupStateVersion(this.state.groupState) >= 1;
-            const groupSharedKey = yield deriveGroupSharedKey(this.userId, this.privateKey, this.state.sharedKey, this.state.lastBlockHash, v1OrLater);
-            const participantKeys = new Map();
-            for (const p of this.state.groupState.participants) {
-                participantKeys.set(p.userId.toString(), new PublicKey(p.publicKey));
-            }
-            this.epochs.push({
-                height: this.state.height,
-                epochHash: new Uint8Array(this.state.lastBlockHash),
-                groupSharedKey,
-                participantKeysByUserId: participantKeys
-            });
-            this.sync();
+        }
+        // Gate the v1+ HMAC mixing on the group-state version, exactly like tdlib
+        // (Call.cpp:727 `if (group_state->version() >= 1)`). Every real call runs
+        // at group-state version 0 — official clients build participants with
+        // version 0 (e2e_api.cpp), and so do we (groupCallsController) — so the mix
+        // must be SKIPPED or our epoch secret diverges from the other clients' and
+        // every inbound frame fails its MAC. Hardcoding `true` here was the bug: it
+        // was self-consistent for tweb↔tweb (both mixed) but incompatible with the
+        // official iOS/Desktop/Android clients (which don't mix at version 0).
+        const v1OrLater = groupStateVersion(this.state.groupState) >= 1;
+        const groupSharedKey = await deriveGroupSharedKey(this.userId, this.privateKey, this.state.sharedKey, this.state.lastBlockHash, v1OrLater);
+        const participantKeys = new Map();
+        for (const p of this.state.groupState.participants) {
+            participantKeys.set(p.userId.toString(), new PublicKey(p.publicKey));
+        }
+        this.epochs.push({
+            height: this.state.height,
+            epochHash: new Uint8Array(this.state.lastBlockHash),
+            groupSharedKey,
+            participantKeysByUserId: participantKeys
         });
+        this.sync();
     }
     // Garbage-collect expired/excess epochs. Called before every encrypt or
     // decrypt (mirrors `CallEncryption::sync` in tdlib).
@@ -566,98 +529,96 @@ export class E2eCall {
 // `computeBlockHash` is re-exported so consumers can verify what they got
 // back from `createZeroBlock` (e.g. for test assertions).
 export { computeBlockHash };
-export function decryptPacket(opts) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (opts.packet.length < 4)
-            throw new Error('decryptPacket: too short');
-        // Co-located with the crypto (tdlib does this inside CallEncryption::decrypt):
-        // never decrypt a packet whose claimed sender is us.
-        if (opts.selfUserId !== undefined && opts.fromUserId === opts.selfUserId) {
-            throw new CallError('SELF_PACKET', 'packet encrypted by us');
+export async function decryptPacket(opts) {
+    if (opts.packet.length < 4)
+        throw new Error('decryptPacket: too short');
+    // Co-located with the crypto (tdlib does this inside CallEncryption::decrypt):
+    // never decrypt a packet whose claimed sender is us.
+    if (opts.selfUserId !== undefined && opts.fromUserId === opts.selfUserId) {
+        throw new CallError('SELF_PACKET', 'packet encrypted by us');
+    }
+    // Trailer (last 4 bytes) tells us the unencrypted prefix length.
+    const trailerReader = new TLReader(opts.packet.subarray(opts.packet.length - 4));
+    const unencryptedPrefixLength = trailerReader.uint32();
+    if (unencryptedPrefixLength >= (1 << 16)) {
+        throw new Error('decryptPacket: invalid unencrypted prefix length');
+    }
+    const bodyEnd = opts.packet.length - 4;
+    if (unencryptedPrefixLength > bodyEnd) {
+        throw new Error('decryptPacket: prefix length exceeds body');
+    }
+    const unencryptedPrefix = opts.packet.subarray(0, unencryptedPrefixLength);
+    const encryptedDataStart = unencryptedPrefixLength;
+    const encryptedData = opts.packet.subarray(encryptedDataStart, bodyEnd);
+    const r = new TLReader(encryptedData);
+    const head = r.uint32();
+    const epochsN = head & 0xff;
+    const version = (head >>> 8) & 0xff;
+    const reserved = head >>> 16;
+    if (version !== 0)
+        throw new Error(`decryptPacket: unsupported version ${version}`);
+    if (reserved !== 0)
+        throw new Error('decryptPacket: head reserved bits non-zero');
+    if (epochsN > MAX_ACTIVE_EPOCHS)
+        throw new Error('decryptPacket: too many epochs');
+    const epochHashes = [];
+    for (let i = 0; i < epochsN; i++)
+        epochHashes.push(new Uint8Array(r.raw(32)));
+    // Everything before header_b (i.e. the head + epoch_hashes) participates
+    // in the encrypt_data extra-data.
+    const headerA = encryptedData.subarray(0, 4 + epochsN * 32);
+    const encryptedHeaders = [];
+    for (let i = 0; i < epochsN; i++)
+        encryptedHeaders.push(new Uint8Array(r.raw(32)));
+    // encrypted_packet = encrypted_payload || signature (signature = last 64B)
+    const remaining = encryptedData.subarray(r.position());
+    if (remaining.length < 64)
+        throw new Error('decryptPacket: not enough bytes for signature');
+    const encryptedPacket = remaining; // includes signature
+    // Find an epoch we know.
+    let chosenEpoch;
+    let oneTimeSecret;
+    for (let i = 0; i < epochsN; i++) {
+        const epoch = opts.epochs.find((e) => constantTimeEqual(e.epochHash, epochHashes[i]));
+        if (!epoch)
+            continue;
+        try {
+            oneTimeSecret = await decryptHeader(encryptedHeaders[i], encryptedPacket, epoch.groupSharedKey);
+            chosenEpoch = epoch;
+            break;
         }
-        // Trailer (last 4 bytes) tells us the unencrypted prefix length.
-        const trailerReader = new TLReader(opts.packet.subarray(opts.packet.length - 4));
-        const unencryptedPrefixLength = trailerReader.uint32();
-        if (unencryptedPrefixLength >= (1 << 16)) {
-            throw new Error('decryptPacket: invalid unencrypted prefix length');
+        catch (_a) {
+            continue;
         }
-        const bodyEnd = opts.packet.length - 4;
-        if (unencryptedPrefixLength > bodyEnd) {
-            throw new Error('decryptPacket: prefix length exceeds body');
-        }
-        const unencryptedPrefix = opts.packet.subarray(0, unencryptedPrefixLength);
-        const encryptedDataStart = unencryptedPrefixLength;
-        const encryptedData = opts.packet.subarray(encryptedDataStart, bodyEnd);
-        const r = new TLReader(encryptedData);
-        const head = r.uint32();
-        const epochsN = head & 0xff;
-        const version = (head >>> 8) & 0xff;
-        const reserved = head >>> 16;
-        if (version !== 0)
-            throw new Error(`decryptPacket: unsupported version ${version}`);
-        if (reserved !== 0)
-            throw new Error('decryptPacket: head reserved bits non-zero');
-        if (epochsN > MAX_ACTIVE_EPOCHS)
-            throw new Error('decryptPacket: too many epochs');
-        const epochHashes = [];
-        for (let i = 0; i < epochsN; i++)
-            epochHashes.push(new Uint8Array(r.raw(32)));
-        // Everything before header_b (i.e. the head + epoch_hashes) participates
-        // in the encrypt_data extra-data.
-        const headerA = encryptedData.subarray(0, 4 + epochsN * 32);
-        const encryptedHeaders = [];
-        for (let i = 0; i < epochsN; i++)
-            encryptedHeaders.push(new Uint8Array(r.raw(32)));
-        // encrypted_packet = encrypted_payload || signature (signature = last 64B)
-        const remaining = encryptedData.subarray(r.position());
-        if (remaining.length < 64)
-            throw new Error('decryptPacket: not enough bytes for signature');
-        const encryptedPacket = remaining; // includes signature
-        // Find an epoch we know.
-        let chosenEpoch;
-        let oneTimeSecret;
-        for (let i = 0; i < epochsN; i++) {
-            const epoch = opts.epochs.find((e) => constantTimeEqual(e.epochHash, epochHashes[i]));
-            if (!epoch)
-                continue;
-            try {
-                oneTimeSecret = yield decryptHeader(encryptedHeaders[i], encryptedPacket, epoch.groupSharedKey);
-                chosenEpoch = epoch;
-                break;
-            }
-            catch (_a) {
-                continue;
-            }
-        }
-        if (!chosenEpoch || !oneTimeSecret) {
-            throw new Error('decryptPacket: no matching active epoch');
-        }
-        // Strip signature, decrypt body.
-        const encryptedPayload = encryptedPacket.subarray(0, encryptedPacket.length - 64);
-        const signature = encryptedPacket.subarray(encryptedPacket.length - 64);
-        const extraData = concatBytes(magicBytes(MAGIC_CALL_PACKET), headerA, unencryptedPrefix);
-        const { output: payload, largeMsgId } = yield decryptData(encryptedPayload, oneTimeSecret, extraData);
-        // Verify Ed25519 signature against the sender's public key.
-        const senderPub = chosenEpoch.participantKeysByUserId.get(opts.fromUserId.toString());
-        if (!senderPub)
-            throw new Error(`decryptPacket: unknown sender user_id ${opts.fromUserId}`);
-        const toVerify = concatBytes(magicBytes(MAGIC_CALL_PACKET_LARGE_MSG_ID), largeMsgId);
-        if (!ed25519Verify(senderPub.bytes, toVerify, signature)) {
-            throw new Error('decryptPacket: signature verification failed');
-        }
-        // Parse channel_id + seqno + plaintext from the decrypted payload.
-        const pr = new TLReader(payload);
-        const channelId = pr.int32();
-        const seqno = pr.uint32();
-        validateChannelId(channelId);
-        const plaintext = payload.subarray(pr.position());
-        if (opts.replayState)
-            opts.replayState.checkAndMark(senderPub, channelId, seqno);
-        return {
-            data: concatBytes(unencryptedPrefix, plaintext),
-            channelId,
-            seqno,
-            epochHash: chosenEpoch.epochHash
-        };
-    });
+    }
+    if (!chosenEpoch || !oneTimeSecret) {
+        throw new Error('decryptPacket: no matching active epoch');
+    }
+    // Strip signature, decrypt body.
+    const encryptedPayload = encryptedPacket.subarray(0, encryptedPacket.length - 64);
+    const signature = encryptedPacket.subarray(encryptedPacket.length - 64);
+    const extraData = concatBytes(magicBytes(MAGIC_CALL_PACKET), headerA, unencryptedPrefix);
+    const { output: payload, largeMsgId } = await decryptData(encryptedPayload, oneTimeSecret, extraData);
+    // Verify Ed25519 signature against the sender's public key.
+    const senderPub = chosenEpoch.participantKeysByUserId.get(opts.fromUserId.toString());
+    if (!senderPub)
+        throw new Error(`decryptPacket: unknown sender user_id ${opts.fromUserId}`);
+    const toVerify = concatBytes(magicBytes(MAGIC_CALL_PACKET_LARGE_MSG_ID), largeMsgId);
+    if (!ed25519Verify(senderPub.bytes, toVerify, signature)) {
+        throw new Error('decryptPacket: signature verification failed');
+    }
+    // Parse channel_id + seqno + plaintext from the decrypted payload.
+    const pr = new TLReader(payload);
+    const channelId = pr.int32();
+    const seqno = pr.uint32();
+    validateChannelId(channelId);
+    const plaintext = payload.subarray(pr.position());
+    if (opts.replayState)
+        opts.replayState.checkAndMark(senderPub, channelId, seqno);
+    return {
+        data: concatBytes(unencryptedPrefix, plaintext),
+        channelId,
+        seqno,
+        epochHash: chosenEpoch.epochHash
+    };
 }

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import safePlay from '@helpers/dom/safePlay';
 import EventListenerBase from '@helpers/eventListenerBase';
 import getAudioConstraints from '@lib/calls/helpers/getAudioConstraints';
@@ -212,39 +203,37 @@ export default class CallInstanceBase extends EventListenerBase {
     // bound to the old track. The next negotiation cycle picks up the new
     // track via streamManager.appendToConference; sender.replaceTrack avoids
     // a renegotiation for the common case.
-    setInputAudioDeviceId(deviceId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
-            if (!this.isSharingAudio)
-                return; // no active mic yet — settings will be honoured by the next acquisition path
-            let newStream;
-            try {
-                newStream = yield getStream({
-                    audio: getAudioConstraints(deviceId)
-                });
-            }
-            catch (err) {
-                (_b = (_a = this.log) === null || _a === void 0 ? void 0 : _a.error) === null || _b === void 0 ? void 0 : _b.call(_a, 'setInputAudioDeviceId getUserMedia failed', err);
-                return;
-            }
-            // The user can end the call during the ~200ms `getUserMedia` window.
-            // If that happens, cleanup() already ran and won't run again — releasing
-            // the just-acquired stream here is the only way to free the mic / let
-            // the OS indicator turn off.
-            if (this.isClosing) {
-                newStream.getTracks().forEach((t) => stopTrack(t));
-                return;
-            }
-            const newTrack = newStream.getAudioTracks()[0];
-            const oldTrack = this.streamManager.inputStream.getAudioTracks()[0];
-            if (!newTrack || !oldTrack) {
-                newStream.getTracks().forEach((t) => stopTrack(t));
-                return;
-            }
-            this.streamManager.replaceInputAudio(newStream, oldTrack);
-            (_c = this.replaceSenderTrack) === null || _c === void 0 ? void 0 : _c.call(this, 'audio', oldTrack, newTrack);
-            stopTrack(oldTrack);
-        });
+    async setInputAudioDeviceId(deviceId) {
+        var _a, _b, _c;
+        if (!this.isSharingAudio)
+            return; // no active mic yet — settings will be honoured by the next acquisition path
+        let newStream;
+        try {
+            newStream = await getStream({
+                audio: getAudioConstraints(deviceId)
+            });
+        }
+        catch (err) {
+            (_b = (_a = this.log) === null || _a === void 0 ? void 0 : _a.error) === null || _b === void 0 ? void 0 : _b.call(_a, 'setInputAudioDeviceId getUserMedia failed', err);
+            return;
+        }
+        // The user can end the call during the ~200ms `getUserMedia` window.
+        // If that happens, cleanup() already ran and won't run again — releasing
+        // the just-acquired stream here is the only way to free the mic / let
+        // the OS indicator turn off.
+        if (this.isClosing) {
+            newStream.getTracks().forEach((t) => stopTrack(t));
+            return;
+        }
+        const newTrack = newStream.getAudioTracks()[0];
+        const oldTrack = this.streamManager.inputStream.getAudioTracks()[0];
+        if (!newTrack || !oldTrack) {
+            newStream.getTracks().forEach((t) => stopTrack(t));
+            return;
+        }
+        this.streamManager.replaceInputAudio(newStream, oldTrack);
+        (_c = this.replaceSenderTrack) === null || _c === void 0 ? void 0 : _c.call(this, 'audio', oldTrack, newTrack);
+        stopTrack(oldTrack);
     }
     // Find every locally-owned <video> whose `srcObject` is the *source*
     // stream that originally carried `oldTrack` and: (1) splice the new track
@@ -292,55 +281,53 @@ export default class CallInstanceBase extends EventListenerBase {
     // Mid-call camera swap. Mirrors setInputAudioDeviceId, sans the
     // streamManager.replaceInputAudio (which is audio-only) — for video we
     // mutate the inputStream directly.
-    setInputVideoDeviceId(deviceId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
-            if (!this.isSharingVideo)
-                return;
-            let newStream;
-            try {
-                newStream = yield getStream({
-                    video: getVideoConstraints(deviceId)
-                });
-            }
-            catch (err) {
-                (_b = (_a = this.log) === null || _a === void 0 ? void 0 : _a.error) === null || _b === void 0 ? void 0 : _b.call(_a, 'setInputVideoDeviceId getUserMedia failed', err);
-                return;
-            }
-            // Hang-up race: the user can end the call during the (~200ms)
-            // `getUserMedia` resolution. After that point cleanup has already run,
-            // and the freshly-acquired stream would otherwise stay LIVE forever —
-            // the macOS camera indicator stays on. Release it here.
-            if (this.isClosing) {
-                newStream.getTracks().forEach((t) => stopTrack(t));
-                return;
-            }
-            const newTrack = newStream.getVideoTracks()[0];
-            const oldTrack = this.streamManager.inputStream.getVideoTracks()[0];
-            if (!newTrack || !oldTrack) {
-                newStream.getTracks().forEach((t) => stopTrack(t));
-                return;
-            }
-            // Go through streamManager's APIs — they keep `items` and `inputStream`
-            // in sync. Direct `inputStream.removeTrack/addTrack` was wrong: it
-            // mutated the MediaStream but left the items list untouched, so the
-            // subsequent async `ended` listener (fired by `stopTrack(oldTrack)`)
-            // removed only the OLD item without anyone pushing a NEW one ⇒ items
-            // ended up missing video entirely while inputStream still carried it,
-            // and `isSharingVideo` (which reads items) lied with `false`, blocking
-            // every follow-up swap with an early return.
-            this.streamManager.removeTrack(oldTrack);
-            this.streamManager.addTrack(newStream, newTrack, 'input');
-            // Swap the track inside the *source* stream the <video> elements are
-            // actually pointing at. `streamManager.inputStream` is a SEPARATE
-            // MediaStream from the one returned by the original `getUserMedia` —
-            // mutating only inputStream leaves the local previews stuck on the
-            // dead old track. This is the fix that makes the popup tiles
-            // re-render with the new camera.
-            this.swapLocalVideoTrack(oldTrack, newTrack);
-            (_c = this.replaceSenderTrack) === null || _c === void 0 ? void 0 : _c.call(this, 'video', oldTrack, newTrack);
-            stopTrack(oldTrack);
-        });
+    async setInputVideoDeviceId(deviceId) {
+        var _a, _b, _c;
+        if (!this.isSharingVideo)
+            return;
+        let newStream;
+        try {
+            newStream = await getStream({
+                video: getVideoConstraints(deviceId)
+            });
+        }
+        catch (err) {
+            (_b = (_a = this.log) === null || _a === void 0 ? void 0 : _a.error) === null || _b === void 0 ? void 0 : _b.call(_a, 'setInputVideoDeviceId getUserMedia failed', err);
+            return;
+        }
+        // Hang-up race: the user can end the call during the (~200ms)
+        // `getUserMedia` resolution. After that point cleanup has already run,
+        // and the freshly-acquired stream would otherwise stay LIVE forever —
+        // the macOS camera indicator stays on. Release it here.
+        if (this.isClosing) {
+            newStream.getTracks().forEach((t) => stopTrack(t));
+            return;
+        }
+        const newTrack = newStream.getVideoTracks()[0];
+        const oldTrack = this.streamManager.inputStream.getVideoTracks()[0];
+        if (!newTrack || !oldTrack) {
+            newStream.getTracks().forEach((t) => stopTrack(t));
+            return;
+        }
+        // Go through streamManager's APIs — they keep `items` and `inputStream`
+        // in sync. Direct `inputStream.removeTrack/addTrack` was wrong: it
+        // mutated the MediaStream but left the items list untouched, so the
+        // subsequent async `ended` listener (fired by `stopTrack(oldTrack)`)
+        // removed only the OLD item without anyone pushing a NEW one ⇒ items
+        // ended up missing video entirely while inputStream still carried it,
+        // and `isSharingVideo` (which reads items) lied with `false`, blocking
+        // every follow-up swap with an early return.
+        this.streamManager.removeTrack(oldTrack);
+        this.streamManager.addTrack(newStream, newTrack, 'input');
+        // Swap the track inside the *source* stream the <video> elements are
+        // actually pointing at. `streamManager.inputStream` is a SEPARATE
+        // MediaStream from the one returned by the original `getUserMedia` —
+        // mutating only inputStream leaves the local previews stuck on the
+        // dead old track. This is the fix that makes the popup tiles
+        // re-render with the new camera.
+        this.swapLocalVideoTrack(oldTrack, newTrack);
+        (_c = this.replaceSenderTrack) === null || _c === void 0 ? void 0 : _c.call(this, 'video', oldTrack, newTrack);
+        stopTrack(oldTrack);
     }
     onInputStream(stream) {
         if (!this.isClosing) {
