@@ -130,7 +130,7 @@ export default defineConfig({
     // }),
     process.env.VITEST || process.env.TWEB_PREVIEW ? undefined : devChecks(rootDir),
     vuePlugin({
-    compiler: vueCompilerSfc,
+      compiler: vueCompilerSfc,
       features: {
         vapor: true
       }
