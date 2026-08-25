@@ -137,6 +137,7 @@ describe('native Vue chat bubble shells', () => {
     expect(bubbles).toContain('createStoryMediaController({');
     expect(bubbles).toContain('mountMessageSummaryButton({');
     expect(bubbles).toContain('textController: textController.accessor');
+    expect(bubbles).not.toMatch(/\bcreate(?:Root|Effect|Signal)\(/);
     expect(bubbles).not.toContain('createRoot((dispose) => {\n                    middleware.onDestroy(dispose);\n                    WebPageBox');
   });
 

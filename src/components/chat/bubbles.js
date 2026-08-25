@@ -132,7 +132,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import getSelectedText from '@helpers/dom/getSelectedText';
 import { createStoriesViewerWithPeer } from '@components/stories/viewer';
-import { createRoot, createEffect, createSignal, batch } from 'solid-js';
+import { batch } from 'solid-js';
 import { StoryPreview } from '@components/stories/preview';
 import {createStoryMediaController} from '@components/stories/storyMediaController';
 import wrapReply from '@components/wrappers/reply';
@@ -7600,19 +7600,18 @@ export default class ChatBubbles {
                             bubble.classList.add('poll-message');
                             break;
                         }
-                        // const messageSignal = createSignal(message);
                     }
                     case 'messageMediaToDo': {
                         context.mediaRequiresMessageDiv = true;
                         const content = document.createElement('div');
                         content.classList.add('checklist-content');
-                        const messageSignal = createSignal(message);
-                        this.updateLocalOnEdit.set(bubble, msg => messageSignal[1](msg));
+                        const messageController = createValueController(message);
+                        this.updateLocalOnEdit.set(bubble, msg => messageController.set(msg));
                         middleware.onClean(() => {
                             this.updateLocalOnEdit.delete(bubble);
                         });
                         this.wrapSomeSolid(() => ChecklistBubble({
-                            get message() { return messageSignal[0](); },
+                            get message() { return messageController.accessor(); },
                             chat: this.chat,
                             out: our,
                             richTextOptions: getRichTextOptions()
