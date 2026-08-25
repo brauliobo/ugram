@@ -110,19 +110,23 @@ describe('full peers store', () => {
     const hook = fs.readFileSync(path.resolve('src/hooks/useFullPeer.js'), 'utf8');
     const consumers = [
       'src/components/chat/chat.js',
-      'src/components/chat/topbarGroupCall/container.jsx',
+      'src/components/chat/topbarGroupCall/controller.js',
       'src/components/chat/topbarLive/container.jsx',
-      'src/components/peerProfile.jsx'
+      'src/components/profile/peerProfileController.js'
     ].map((file) => fs.readFileSync(path.resolve(file), 'utf8'));
     const nativePreview = fs.readFileSync(path.resolve('src/components/popups/chatPreviewBackground.js'), 'utf8');
     expect(source).toContain("from '@helpers/observableSnapshot'");
     expect(source).not.toMatch(/solid-js|@helpers\/solid/);
     expect(source).not.toMatch(/await .*getProfile/);
     expect(hook).toContain("from '@helpers/solid/useObservableSnapshot'");
-    consumers.forEach((consumer) => {
-      expect(consumer).toContain("from '@hooks/useFullPeer'");
-      expect(consumer).not.toContain("from '@stores/fullPeers'");
-    });
+    expect(consumers[0]).toContain("from '@hooks/useFullPeer'");
+    expect(consumers[0]).not.toContain("from '@stores/fullPeers'");
+    expect(consumers[1]).toContain("from '@stores/fullPeers'");
+    expect(consumers[1]).not.toContain("from '@hooks/useFullPeer'");
+    expect(consumers[2]).toContain("from '@hooks/useFullPeer'");
+    expect(consumers[2]).not.toContain("from '@stores/fullPeers'");
+    expect(consumers[3]).toContain("from '@stores/fullPeers'");
+    expect(consumers[3]).not.toContain("from '@hooks/useFullPeer'");
     expect(nativePreview).toContain("from '@stores/fullPeers'");
     expect(nativePreview).not.toContain("from '@hooks/useFullPeer'");
     expect(consumers[0]).not.toContain('appProfileManager.getProfileByPeerId');

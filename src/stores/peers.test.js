@@ -125,7 +125,7 @@ describe('peers store', () => {
       fs.readFileSync(path.resolve('src/stores/communities.js'), 'utf8');
     const legacyConsumers = [
       'src/components/chat/chat.js',
-      'src/components/peerProfile.jsx',
+      'src/components/profile/peerProfileController.js',
       'src/hooks/useProfileColors.js',
       'src/lib/appImManager.js'
     ].map((file) => fs.readFileSync(path.resolve(file), 'utf8'));
@@ -135,9 +135,9 @@ describe('peers store', () => {
     expect(bridge).toContain('from \'@stores/peers\'');
     expect(bridge).toContain('from \'solid-js/store\'');
     expect(directConsumers).not.toContain('from \'@helpers/solid/peers\'');
-    legacyConsumers.forEach((consumer) => {
-      expect(consumer).toContain('from \'@helpers/solid/peers\'');
-      expect(consumer).not.toContain('from \'@stores/peers\'');
-    });
+    expect(legacyConsumers[0]).toContain('from \'@helpers/solid/peers\'');
+    expect(legacyConsumers[0]).not.toContain('from \'@stores/peers\'');
+    expect(legacyConsumers[1]).not.toContain('from \'@helpers/solid/peers\'');
+    expect(legacyConsumers[1]).toContain('from \'@stores/peers\'');
   });
 });

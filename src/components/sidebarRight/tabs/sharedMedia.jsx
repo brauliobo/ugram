@@ -7,7 +7,6 @@ var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, gen
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import {createRoot} from 'solid-js';
 import rootScope from '@lib/rootScope';
 import AppSearchSuper from '@components/appSearchSuper';
 import {getSharedMediaFilters, getSharedMediaInputFilter} from '@components/sharedMediaFilters';
@@ -18,7 +17,9 @@ import ButtonIcon from '@components/buttonIcon';
 import I18n, {i18n} from '@lib/langPack';
 import ButtonCorner from '@components/buttonCorner';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
-import {renderPeerProfile} from '@components/peerProfile';
+import {createPeerProfileMount} from '@components/profile/peerProfileMount';
+import showShareContactPicker from '@components/profile/shareContact';
+import {showPeerReport} from '@components/popups/reportAd';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import liteMode from '@helpers/liteMode';
 import addChatUsers from '@components/addChatUsers';
@@ -44,7 +45,7 @@ const MEDIA_COUNTER_LANG_KEYS = {
 };
 const SharedMedia = () => {
     const [tab] = useSuperTab();
-    const {HotReloadGuard, apiManagerProxy, appImManager} = useHotReloadGuard();
+    const {apiManagerProxy, appImManager, appSidebarRight, showBirthdayPopup} = useHotReloadGuard();
     let hideButtonMenu = false;
     let updateButtonMenuVisibility = () => { };
     const getHistoryStorage = (peerId, threadId) => {
@@ -163,9 +164,27 @@ const SharedMedia = () => {
             toggleEditBtn(true),
             changeTitleKey(),
             (() => {
-                !tab.noProfile && createRoot((dispose) => {
-                    tab.middlewareHelper.onDestroy(dispose);
-                    tab.scrollable.append(renderPeerProfile({
+                if(!tab.noProfile) {
+                    const openEditContact = () => {
+                        const editTab = appSidebarRight.createTab(AppEditContactTab);
+                        editTab.open(tab.peerId);
+                        appSidebarRight.toggleSidebar(true);
+                    };
+                    const profileMount = createPeerProfileMount({
+                        actions: {
+                            addContact: openEditContact,
+                            birthday: () => showBirthdayPopup({suggestForPeer: tab.peerId}),
+                            call: () => appImManager.callUser(tab.peerId.toUserId(), 'voice'),
+                            edit: openEditContact,
+                            message: () => appImManager.setInnerPeer({peerId: tab.peerId}),
+                            report: () => showPeerReport(tab.peerId),
+                            share: () => showShareContactPicker({
+                                appImManager,
+                                contactPeerId: tab.peerId,
+                                managers: tab.managers
+                            })
+                        },
+                        middlewareHelper: tab.middlewareHelper,
                         peerId: tab.peerId,
                         threadId: tab.threadId,
                         isDialog: true,
@@ -175,8 +194,9 @@ const SharedMedia = () => {
                         onPinnedGiftsChange: (gifts) => {
                             tab.searchSuper.setPinnedGifts(gifts);
                         }
-                    }, HotReloadGuard));
-                });
+                    });
+                    tab.scrollable.append(profileMount.element);
+                }
                 // * keep same layout
                 if(tab.noProfile) {
                     tab.container.classList.add('profile-container');

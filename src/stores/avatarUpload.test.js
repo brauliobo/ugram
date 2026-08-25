@@ -125,19 +125,12 @@ describe('avatar upload store', () => {
 
   it('keeps store ownership framework neutral and the consumer lifecycle explicit', () => {
     const storeSource = fs.readFileSync(path.join(process.cwd(), 'src/stores/avatarUpload.js'), 'utf8');
-    const consumerSource = fs.readFileSync(path.join(process.cwd(), 'src/components/peerProfileAvatars.js'), 'utf8');
-    const watchSource = consumerSource.slice(
-      consumerSource.indexOf('watchAvatarUpload()'),
-      consumerSource.indexOf('showUploadProgress(promise)')
-    );
+    const consumerSource = fs.readFileSync(path.join(process.cwd(), 'src/components/profile/PeerProfileAvatar.vue'), 'utf8');
 
     expect(storeSource).toContain('from \'@helpers/observableSnapshot\'');
     expect(storeSource).not.toContain('from \'solid-js\'');
     expect(storeSource).not.toContain('from \'vue\'');
-    expect(watchSource).toContain('avatarUploads.subscribe(syncUploadProgress)');
-    expect(watchSource).toContain('middleware.onDestroy');
-    expect(watchSource).toContain('unsubscribe()');
-    expect(watchSource).not.toContain('createEffect');
-    expect(watchSource).not.toContain('createRoot');
+    expect(consumerSource).toContain('createSessionAvatarController');
+    expect(consumerSource).not.toMatch(/solid-js|avatarUploads|createRoot/);
   });
 });

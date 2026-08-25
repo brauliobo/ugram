@@ -15,7 +15,6 @@ import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import {InputFieldTsx} from '@components/inputFieldTsx';
 import PasswordMonkey from '@components/monkeys/password';
 import PasswordInputField from '@components/passwordInputField';
-import PeerProfileAvatars from '@components/peerProfileAvatars';
 import {PeerTitleTsx} from '@components/peerTitleTsx';
 import PopupElement from '@components/popups';
 import showBirthdayPopup, {saveMyBirthday} from '@components/popups/birthday';
@@ -106,7 +105,6 @@ export default function SolidJSHotReloadGuardProvider(props) {
             wrapGeo,
             wrapAdaptiveCustomEmoji,
             confirmationPopup,
-            PeerProfileAvatars,
             showStarsRatingPopup,
             toast,
             toastNew,
