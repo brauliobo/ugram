@@ -100,7 +100,6 @@ describe('media editor export session', () => {
       './renderToImage.js',
       './renderToVideoGIF.js',
       './spawnAnimatedPreview.js',
-      './types.js',
       './videoStickerFrameByFrameRenderer.js'
     ].map(path => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
 
