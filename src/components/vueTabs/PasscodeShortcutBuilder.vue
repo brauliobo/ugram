@@ -21,6 +21,9 @@ div(:class="styles.Container")
       v-for="(key, index) in shortcutKeys"
       :key="key"
       type="button"
+      :aria-pressed="props.value.includes(key)"
+      :aria-label="content(key)"
+      :data-testid="'passcode-shortcut-key-' + key"
       :class="[styles.KeyButton, index === 0 && styles.KeyButtonFirst, index === shortcutKeys.length - 1 && styles.KeyButtonLast, props.value.includes(key) && styles.selected]"
       @click="emit('change', toggleShortcutKey(props.value, key))"
     )

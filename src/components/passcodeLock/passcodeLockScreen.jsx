@@ -18,7 +18,7 @@ import throttle from '@helpers/schedulers/throttle';
 import AccountController from '@lib/accounts/accountController';
 import commonStateStorage from '@lib/commonStateStorage';
 import {i18n} from '@lib/langPack';
-import {usePasscodeActions} from '@lib/passcode/actions';
+import {usePasscodeActions} from '@lib/passcode/usePasscodeActions';
 import {MAX_PASSCODE_LENGTH} from '@lib/passcode/constants';
 import {useLockScreenHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import ripple from '@components/ripple';

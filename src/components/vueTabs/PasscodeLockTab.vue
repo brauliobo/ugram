@@ -1,142 +1,191 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {IS_MOBILE} from '@environment/userAgent';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import {createPasscodeLockController} from '@components/vueTabs/passcodeLockModel';
+import {createPasscodeLockController, PasscodeMismatchError} from '@components/vueTabs/passcodeLockModel';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import PasscodeInlineSelect from '@components/vueTabs/PasscodeInlineSelect.vue';
 import PasscodeShortcutBuilder from '@components/vueTabs/PasscodeShortcutBuilder.vue';
 import styles from '@components/sidebarLeft/tabs/passcodeLock/mainTab.module.scss';
 import commonStyles from '@components/sidebarLeft/tabs/passcodeLock/common.module.scss';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    passcodeActions: {type: Object, required: true},
-    managers: {type: Object, required: false},
-    settingsAdapter: {type: null, required: false}
+  actions: {type: Object, required: true},
+  confirmDisable: {type: Function, required: false},
+  managers: {type: Object, required: false},
+  settingsAdapter: {type: null, required: false},
+  tab: {type: Object, required: true}
 });
 const managerAccess = props.managers ? undefined : createManagerAccess();
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const controller = createPasscodeLockController({
-    managers: props.managers || {appStateManager: managerAccess.get('appStateManager')},
-    settingsAdapter
+  managers: props.managers || {appStateManager: managerAccess.get('appStateManager')},
+  settingsAdapter
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const state = shallowRef(controller.getState());
-const isDisabling = ref(false);
+const actionError = ref(false);
+const busyAction = ref();
 const isSelectOpen = ref(false);
 const autoLockRow = ref();
+let pendingAction;
+
 const options = computed(() => [
-    {value: 0, label: t('PasscodeLock.Disabled')},
-    {value: 1, label: t('MinutesShort', [1])},
-    {value: 5, label: t('MinutesShort', [5])},
-    {value: 10, label: t('MinutesShort', [10])},
-    {value: 15, label: t('MinutesShort', [15])},
-    {value: 30, label: t('MinutesShort', [30])}
+  {value: 0, label: t('PasscodeLock.Disabled')},
+  {value: 1, label: t('MinutesShort', [1])},
+  {value: 5, label: t('MinutesShort', [5])},
+  {value: 10, label: t('MinutesShort', [10])},
+  {value: 15, label: t('MinutesShort', [15])},
+  {value: 30, label: t('MinutesShort', [30])}
 ]);
 const canShowShortcut = computed(() => !IS_MOBILE && state.value.status === 'ready');
-const showSetContent = computed(() => state.value.enabled || isDisabling.value);
+const showSetContent = computed(() => state.value.enabled || busyAction.value === 'disable');
+
 function t(key, args) {
-    languageVersion.value;
-    return i18nAdapter.t(key, args);
+  languageVersion.value;
+  return i18nAdapter.t(key, args);
 }
+
+function setCloseGuard(promise) {
+  pendingAction = promise;
+  props.tab.setConfirmationGuard?.(() => pendingAction);
+}
+
+async function runAction(name, action) {
+  if(busyAction.value) return false;
+  actionError.value = false;
+  busyAction.value = name;
+  const promise = Promise.resolve().then(action);
+  setCloseGuard(promise);
+  try {
+    await promise;
+    return true;
+  } catch(error) {
+    console.error(`passcode ${name} error`, error);
+    actionError.value = true;
+    return false;
+  } finally {
+    if(!lifecycle.disposed) busyAction.value = undefined;
+    pendingAction = undefined;
+    props.tab.setConfirmationGuard?.(undefined);
+  }
+}
+
+function openPasscodeFlow({actionName, action, firstTitle, secondTitle, hint}) {
+  if(busyAction.value) return;
+  let firstPasscode = '';
+  props.tab.openEnterPassword({
+    async onSubmit(passcode) {
+      firstPasscode = passcode;
+      props.tab.openEnterPassword({
+        async onSubmit(nextPasscode, finalTab) {
+          if(nextPasscode !== firstPasscode) throw new PasscodeMismatchError();
+          const completed = await runAction(actionName, () => action(nextPasscode));
+          nextPasscode = '';
+          firstPasscode = '';
+          if(!completed) throw new Error(`Passcode ${actionName} failed`);
+          finalTab.finishEnterPassword();
+          finalTab.close();
+          props.tab.showHint(hint);
+        },
+        buttonText: 'PasscodeLock.SetPasscode',
+        inputLabel: 'PasscodeLock.ReEnterPasscode'
+      }, secondTitle);
+    },
+    buttonText: 'PasscodeLock.Next',
+    inputLabel: 'PasscodeLock.EnterAPasscode'
+  }, firstTitle);
+}
+
 function openEnablePasscode() {
-    const firstStep = {
-        onSubmit: (passcode, otherTab) => {
-            props.tab.openEnterPassword({
-                onSubmit: (nextPasscode, finalTab, actions) => __awaiter(this, void 0, void 0, function* () {
-                    if(nextPasscode !== passcode)
-                        throw {};
-                    yield actions.enablePasscode(nextPasscode);
-                    nextPasscode = '';
-                    props.tab.finishEnterPassword(otherTab);
-                    otherTab.close();
-                    props.tab.showHint('PasscodeLock.PasscodeHasBeenSet');
-                }),
-                buttonText: 'PasscodeLock.SetPasscode',
-                inputLabel: 'PasscodeLock.ReEnterPasscode'
-            });
-            passcode = '';
-        },
-        buttonText: 'PasscodeLock.Next',
-        inputLabel: 'PasscodeLock.EnterAPasscode'
-    };
-    props.tab.openEnterPassword(firstStep);
+  openPasscodeFlow({
+    actionName: 'enable',
+    action: props.actions.enablePasscode,
+    firstTitle: undefined,
+    secondTitle: undefined,
+    hint: 'PasscodeLock.PasscodeHasBeenSet'
+  });
 }
+
 function openChangePasscode() {
-    props.tab.openEnterPassword({
-        onSubmit: (passcode, otherTab) => {
-            props.tab.openEnterPassword({
-                onSubmit: (nextPasscode, finalTab, actions) => __awaiter(this, void 0, void 0, function* () {
-                    if(nextPasscode !== passcode)
-                        throw {};
-                    yield actions.changePasscode(nextPasscode);
-                    nextPasscode = '';
-                    props.tab.finishEnterPassword(otherTab);
-                    otherTab.close();
-                    props.tab.showHint('PasscodeLock.PasscodeHasBeenChanged');
-                }),
-                buttonText: 'PasscodeLock.SetPasscode',
-                inputLabel: 'PasscodeLock.ReEnterPasscode'
-            }, 'PasscodeLock.ReEnterPasscode');
-            passcode = '';
-        },
-        buttonText: 'PasscodeLock.Next',
-        inputLabel: 'PasscodeLock.EnterAPasscode'
-    }, 'PasscodeLock.EnterANewPasscode');
+  openPasscodeFlow({
+    actionName: 'change',
+    action: props.actions.changePasscode,
+    firstTitle: 'PasscodeLock.EnterANewPasscode',
+    secondTitle: 'PasscodeLock.ReEnterPasscode',
+    hint: 'PasscodeLock.PasscodeHasBeenChanged'
+  });
 }
-function disablePasscode() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-        if(lifecycle.disposed)
-            return;
-        try {
-            yield confirmationPopup({
-                title: t('PasscodeLock.TurnOff.Title'),
-                description: t('PasscodeLock.TurnOff.Description'),
-                button: {langKey: 'PasscodeLock.TurnOff', isDanger: true}
-            });
-        }
-        catch(_a) {
-            return;
-        }
-        isDisabling.value = true;
-        const actions = yield props.passcodeActions.ready;
-        yield actions.disablePasscode();
-        props.tab.close();
-        props.tab.showHint('PasscodeLock.PasscodeHasBeenDisabled', props.tab.getPrivacyTab());
+
+async function requestDisableConfirmation() {
+  if(props.confirmDisable) return props.confirmDisable();
+  const {default: confirmationPopup} = await import('@components/confirmationPopup');
+  try {
+    await confirmationPopup({
+      title: t('PasscodeLock.TurnOff.Title'),
+      description: t('PasscodeLock.TurnOff.Description'),
+      button: {langKey: 'PasscodeLock.TurnOff', isDanger: true}
     });
+    return true;
+  } catch{
+    return false;
+  }
 }
+
+async function disablePasscode() {
+  if(busyAction.value || !await requestDisableConfirmation() || lifecycle.disposed) return;
+  const disabled = await runAction('disable', () => props.actions.disablePasscode());
+  if(!disabled || lifecycle.disposed) return;
+  props.tab.close();
+  props.tab.showHint('PasscodeLock.PasscodeHasBeenDisabled', props.tab.getPrivacyTab());
+}
+
+async function saveSetting(name, save) {
+  if(busyAction.value) return;
+  actionError.value = false;
+  try {
+    await save();
+  } catch(error) {
+    console.error(`passcode ${name} error`, error);
+    actionError.value = true;
+  }
+}
+
 function setShortcut(value) {
-    void controller.setLockShortcut(value);
+  void saveSetting('shortcut', () => controller.setLockShortcut(value));
 }
+
+function toggleShortcut() {
+  void saveSetting('shortcut toggle', () => controller.setLockShortcutEnabled(!state.value.lockShortcutEnabled));
+}
+
 function setLockShortcutEnabled(event) {
-    controller.setLockShortcutEnabled(event.currentTarget.checked);
+  void saveSetting('shortcut toggle', () => controller.setLockShortcutEnabled(event.currentTarget.checked));
 }
+
 onMounted(() => {
-    controller.subscribe((nextState) => state.value = nextState);
-    i18nAdapter.subscribe(() => ++languageVersion.value, lifecycle);
-    void controller.load();
+  lifecycle.onDispose(controller.subscribe((nextState) => state.value = nextState));
+  i18nAdapter.subscribe(() => ++languageVersion.value, lifecycle);
+  void controller.load();
 });
+
 onBeforeUnmount(() => {
-    controller.dispose();
-    lifecycle.dispose();
-    props.passcodeActions.dispose();
+  pendingAction = undefined;
+  props.tab.setConfirmationGuard?.(undefined);
+  controller.dispose();
+  lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.passcode-lock-settings(data-testid="passcode-lock-settings")
-  template(v-if="state.status === 'ready' && !showSetContent")
+div.passcode-lock-settings(data-testid="passcode-lock-settings" :aria-busy="state.status === 'loading' || !!busyAction")
+  .sidebar-left-section-container(v-if="state.status === 'loading'" data-testid="passcode-lock-loading")
+    .sidebar-left-section-caption.sidebar-left-section-content {{ t('Loading') }}
+  .sidebar-left-section-container(v-else-if="state.status === 'error'" data-testid="passcode-lock-load-error" role="alert")
+    .sidebar-left-section-caption.sidebar-left-section-content {{ t('Error.AnError') }}
+  template(v-else-if="!showSetContent")
     .sidebar-left-section-container
       .sidebar-left
         .sidebar-left-section
@@ -145,10 +194,10 @@ div.passcode-lock-settings(data-testid="passcode-lock-settings")
             .passcode-description(:class="styles.MainDescription") {{ t('PasscodeLock.Description') }}
             .passcode-space(style="height: .5rem")
             .additional-padding(:class="commonStyles.AdditionalPadding")
-              button.btn-primary.btn-color-primary.btn-large(type="button" data-testid="passcode-lock-turn-on" @click="openEnablePasscode") {{ t('PasscodeLock.TurnOn') }}
+              button.btn-primary.btn-color-primary.btn-large(type="button" data-testid="passcode-lock-turn-on" :disabled="!!busyAction" @click="openEnablePasscode") {{ t('PasscodeLock.TurnOn') }}
             .passcode-space(style="height: 1rem")
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('PasscodeLock.Notice') }}
-  template(v-else-if="state.status === 'ready'")
+  template(v-else)
     .sidebar-left-section-container(:class="styles.FirstSection" data-testid="passcode-lock-enabled")
       .sidebar-left
         .sidebar-left-section
@@ -158,11 +207,11 @@ div.passcode-lock-settings(data-testid="passcode-lock-settings")
             .passcode-caption {{ t('PasscodeLock.Notice') }}
             PasscodeLottie(name="UtyanPasscode")
             .passcode-space(style="height: 1.125rem")
-            .row.row-clickable.hover-effect(data-testid="passcode-lock-turn-off" @click="disablePasscode")
+            button.row.row-clickable.hover-effect(type="button" data-testid="passcode-lock-turn-off" :disabled="!!busyAction" @click="disablePasscode")
               .row-icon.tgico.lockoff
               .row-title-row.row-row
                 .row-title {{ t('PasscodeLock.TurnOff.Title') }}
-            .row.row-clickable.hover-effect(data-testid="passcode-lock-change" @click="openChangePasscode")
+            button.row.row-clickable.hover-effect(type="button" data-testid="passcode-lock-change" :disabled="!!busyAction" @click="openChangePasscode")
               .row-icon.tgico.key
               .row-title-row.row-row
                 .row-title {{ t('PasscodeLock.ChangePasscode') }}
@@ -171,12 +220,12 @@ div.passcode-lock-settings(data-testid="passcode-lock-settings")
       .sidebar-left
         .sidebar-left-section
           .sidebar-left-section-content
-            .row.row-grid.row-clickable.hover-effect(:class="styles.Row" ref="autoLockRow" data-testid="passcode-lock-auto-lock" @click="isSelectOpen = true")
+            button.row.row-grid.row-clickable.hover-effect(:class="styles.Row" ref="autoLockRow" type="button" data-testid="passcode-lock-auto-lock" :disabled="!!busyAction" @click="isSelectOpen = true")
               .row-title-row.row-row
                 .row-title {{ t('PasscodeLock.AutoLock') }}
               .row-right
-                PasscodeInlineSelect(:value="state.autoLockTimeoutMins" :options="options" :is-open="isSelectOpen" :parent="autoLockRow" @close="isSelectOpen = false" @change="controller.setAutoLockTimeout($event)")
-            .row.row-grid.row-clickable.hover-effect(v-if="canShowShortcut" data-testid="passcode-lock-shortcut-toggle" @click="controller.setLockShortcutEnabled(!state.lockShortcutEnabled)")
+                PasscodeInlineSelect(:value="state.autoLockTimeoutMins" :options="options" :is-open="isSelectOpen" :parent="autoLockRow" @close="isSelectOpen = false" @change="saveSetting('auto lock', () => controller.setAutoLockTimeout($event))")
+            .row.row-grid.row-clickable.hover-effect(v-if="canShowShortcut" role="button" tabindex="0" data-testid="passcode-lock-shortcut-toggle" @click="toggleShortcut" @keydown.enter="toggleShortcut" @keydown.space.prevent="toggleShortcut")
               .row-title-row.row-row
                 .row-title {{ t('PasscodeLock.EnableLockShortcut') }}
               .row-right
@@ -186,4 +235,5 @@ div.passcode-lock-settings(data-testid="passcode-lock-settings")
                     .checkbox-toggle-circle
             div(:class="[styles.ShortcutBuilderRow, !state.lockShortcutEnabled && styles.collapsed]" data-testid="passcode-lock-shortcut-builder")
               PasscodeShortcutBuilder(:value="state.lockShortcut" target-key="L" @change="setShortcut")
+  .sidebar-left-section-caption.sidebar-left-section-content(v-if="actionError" role="alert" data-testid="passcode-lock-action-error") {{ t('Error.AnError') }}
 </template>

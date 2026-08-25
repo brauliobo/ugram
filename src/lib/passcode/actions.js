@@ -8,11 +8,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import bytesCmpConstTime from '@helpers/bytes/bytesCmpConstTime';
-import { setAppSettings } from '@stores/appSettings';
 import AccountController from '@lib/accounts/accountController';
 import commonStateStorage from '@lib/commonStateStorage';
 import CacheStorageController from '@lib/files/cacheStorage';
-import { useLockScreenHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import { createEncryptionArtifactsForPasscode, deriveEncryptionKey, hashPasscode } from '@lib/passcode/utils';
@@ -144,8 +142,4 @@ export function createPasscodeActions({ rootScope, apiManagerProxy, setAppSettin
         changePasscode,
         unlockWithPasscode
     };
-}
-export function usePasscodeActions() {
-    const { rootScope, apiManagerProxy } = useLockScreenHotReloadGuard();
-    return createPasscodeActions({ rootScope, apiManagerProxy, setAppSettings });
 }

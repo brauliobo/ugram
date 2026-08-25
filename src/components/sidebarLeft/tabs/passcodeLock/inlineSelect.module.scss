@@ -47,6 +47,7 @@
   position: relative;
   height: 40px;
   overflow: hidden;
+  border: 0;
 
   font-size: 16px;
   font-weight: 400;
@@ -57,6 +58,8 @@
   padding-inline: 0.75rem;
 
   color: var(--primary-text-color);
+  background: transparent;
+  font-family: inherit;
 
   cursor: pointer;
 

@@ -22,7 +22,7 @@ import useHasFoldersSidebar from '@helpers/solid/foldersSidebar';
 import { getChatInviteLinksInitArgs } from '@components/sidebarRight/tabs/chatInviteLinkShared';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import { deleteFolder as deleteEditFolder, getEditFolderInitArgs } from '@components/sidebarLeft/tabs/editFolderShared';
-import { createPasscodeActionsBridge } from '@components/vueTabs/passcodeActionsBridge';
+import {createPasscodeActions} from '@lib/passcode/actions';
 import { setQuizHint } from '@components/quizHint';
 import { createArchivedAdapter } from '@components/vueTabs/archivedAdapter';
 import { mountLegacyAnimation } from '@components/vueTabs/legacyAnimation';
@@ -40,7 +40,7 @@ export const AppPasscodeLockTab = scaffoldVueTab({
     title: 'PasscodeLock.Title',
     getComponentModule: () => import('../vueTabs/PasscodeLockTab.vue'),
     getComponentProps: function () {
-        const actions = createPasscodeActionsBridge();
+        const actions = createPasscodeActions({rootScope, apiManagerProxy, setAppSettings});
         const owner = this;
         const makeHint = (title, target = owner) => setQuizHint({
             appendTo: target.scrollable.container,
@@ -53,16 +53,16 @@ export const AppPasscodeLockTab = scaffoldVueTab({
         const tab = {
             container: this.container,
             close: () => this.close(),
+            setConfirmationGuard: (guard) => {
+                this.isConfirmationNeededOnClose = guard;
+            },
             openEnterPassword: (payload, title) => {
                 void this.slider.createTab(AppPasscodeEnterPasswordTab).open(payload, title);
-            },
-            finishEnterPassword: (tab) => {
-                tab.slider.sliceTabsUntilTab(AppPasscodeLockTab, tab);
             },
             showHint: makeHint,
             getPrivacyTab: () => this.slider.getTab(AppPrivacyAndSecurityTab)
         };
-        return { tab, passcodeActions: actions };
+        return {tab, actions};
     },
     onOpenAfterTimeout: function () {
         return __awaiter(this, void 0, void 0, function* () {
@@ -76,8 +76,16 @@ export const AppPasscodeEnterPasswordTab = scaffoldVueTab({
     getComponentModule: () => import('../vueTabs/PasscodeEnterPasswordTab.vue'),
     getComponentProps: function () {
         return {
-            tab: this,
-            passcodeActions: createPasscodeActionsBridge()
+            tab: {
+                payload: this.payload,
+                close: () => this.close(),
+                finishEnterPassword: () => {
+                    this.slider.sliceTabsUntilTab(AppPasscodeLockTab, this);
+                },
+                setConfirmationGuard: (guard) => {
+                    this.isConfirmationNeededOnClose = guard;
+                }
+            }
         };
     }
 });

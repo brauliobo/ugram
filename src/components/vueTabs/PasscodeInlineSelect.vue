@@ -63,10 +63,15 @@ div(:class="styles.Value" ref="valueHost") {{ options.find((option) => option.va
 Teleport(to="body")
   .overlay(v-if="isOpen" :class="styles.Overlay" @click.stop="emit('close')" @mousemove="isOutside($event) && emit('close')")
     .select-clip(:class="styles.SelectClip")
-      .select(:class="styles.Select" ref="selectHost")
-        .option(
+      .select(:class="styles.Select" ref="selectHost" role="listbox" :aria-label="options.find((option) => option.value === value)?.label")
+        button.option(
           v-for="option in options"
           :key="option.value"
+          type="button"
+          role="option"
+          :aria-selected="option.value === value"
+          :data-value="option.value"
+          data-testid="passcode-auto-lock-option"
           :class="[styles.Option, option.value === value && styles.selected]"
           @click.stop="emit('change', option.value); emit('close')"
         ) {{ option.label }}
