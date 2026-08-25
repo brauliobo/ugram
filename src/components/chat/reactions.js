@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import forEachReverse from '@helpers/array/forEachReverse';
 import callbackifyAll from '@helpers/callbackifyAll';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
@@ -320,21 +311,19 @@ export default class ReactionsElement extends HTMLElement {
             }
         }
     }
-    handleChangedResults(changedResults, waitPromise, withDelay) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield getHeavyAnimationPromise();
-            // ! temp
-            if (this.context.peerId !== appImManager.chat.peerId)
-                return;
-            if (withDelay) {
-                waitPromise = (waitPromise || Promise.resolve()).then(() => pause(150));
-            }
-            changedResults.forEach((reactionCount) => {
-                const reactionElement = this.sorted.find((reactionElement) => {
-                    return reactionsEqual(reactionElement.reactionCount.reaction, reactionCount.reaction);
-                });
-                reactionElement === null || reactionElement === void 0 ? void 0 : reactionElement.fireAroundAnimation(waitPromise);
+    async handleChangedResults(changedResults, waitPromise, withDelay) {
+        await getHeavyAnimationPromise();
+        // ! temp
+        if (this.context.peerId !== appImManager.chat.peerId)
+            return;
+        if (withDelay) {
+            waitPromise = (waitPromise || Promise.resolve()).then(() => pause(150));
+        }
+        changedResults.forEach((reactionCount) => {
+            const reactionElement = this.sorted.find((reactionElement) => {
+                return reactionsEqual(reactionElement.reactionCount.reaction, reactionCount.reaction);
             });
+            reactionElement === null || reactionElement === void 0 ? void 0 : reactionElement.fireAroundAnimation(waitPromise);
         });
     }
 }

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import callbackify from '@helpers/callbackify';
 import formatNumber from '@helpers/number/formatNumber';
 import getImageFromStrippedThumb from '@helpers/getImageFromStrippedThumb';
@@ -496,19 +487,19 @@ function prepareGenericEffect(managers = rootScope.managers) {
         return;
     }
     preparingGenericEffect = true;
-    Promise.resolve(getGenericEffect(managers)).then((doc) => __awaiter(this, void 0, void 0, function* () {
+    Promise.resolve(getGenericEffect(managers)).then(async(doc) => {
         if (!doc) {
             return;
         }
-        const [blob] = yield Promise.all([
+        const [blob] = await Promise.all([
             appDownloadManager.downloadMedia({ media: doc }),
             // * marks the cache context so the doc is considered loaded everywhere
             appDownloadManager.downloadMediaURL({ media: doc }).then(noop, noop)
         ]);
         const players = [];
         let cancelled = false;
-        const makePlayer = (width, loop) => __awaiter(this, void 0, void 0, function* () {
-            const player = yield lottieLoader.loadAnimationWorker({
+        const makePlayer = async(width, loop) => {
+            const player = await lottieLoader.loadAnimationWorker({
                 container: document.createElement('div'),
                 animationData: blob,
                 autoplay: false,
@@ -525,15 +516,15 @@ function prepareGenericEffect(managers = rootScope.managers) {
                 throw new Error('generic reaction effect preparation cancelled');
             }
             players.push(player);
-            yield lottieLoader.waitForFirstFrame(player);
+            await lottieLoader.waitForFirstFrame(player);
             if (cancelled || !player.hasRenderedFirstFrame) {
                 player.remove();
                 throw new Error('generic reaction effect did not render its first frame');
             }
             return player;
-        });
+        };
         try {
-            const [around, flight] = yield Promise.all([
+            const [around, flight] = await Promise.all([
                 makePlayer(GENERIC_EFFECT_SIZE, false),
                 makePlayer(GENERIC_EFFECT_STICKER_SIZE, true)
             ]);
@@ -544,7 +535,7 @@ function prepareGenericEffect(managers = rootScope.managers) {
             players.forEach((player) => player.remove());
             throw err;
         }
-    })).catch(noop).finally(() => {
+    }).catch(noop).finally(() => {
         preparingGenericEffect = false;
     });
 }
