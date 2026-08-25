@@ -67,6 +67,10 @@ export default function CommunityChats(props) {
     const [isTogglingAsOne, setIsTogglingAsOne] = createSignal(false);
     const [loadFailed, setLoadFailed] = createSignal(false);
     const [loadingFull, setLoadingFull] = createSignal(false);
+    const [retryButton, setRetryButton] = createSignal();
+    createEffect(() => {
+        retryButton()?.toggleAttribute('disabled', loadingFull());
+    });
     const loadFull = async() => {
         if(loadingFull()) {
             return;
@@ -244,7 +248,7 @@ export default function CommunityChats(props) {
             <Section>
               <div class={styles.LoadError} role="alert">
                 {i18n('Error.AnError')}
-                <Button class={styles.LoadErrorButton} primaryTransparent disabled={loadingFull()} text="Community.Retry" onClick={loadFull}/>
+                <Button ref={setRetryButton} class={styles.LoadErrorButton} primaryTransparent disabled={loadingFull()} text="Community.Retry" onClick={loadFull}/>
               </div>
             </Section>
           </Show>}>

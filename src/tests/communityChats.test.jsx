@@ -366,6 +366,9 @@ describe('CommunityChats', () => {
             return button.textContent === 'Community.Retry';
         });
         expect(retry).toBeDefined();
+        yield vi.waitFor(() => {
+            expect(retry.disabled).toBe(false);
+        });
         retry.click();
         yield vi.waitFor(() => {
             expect(mocks.getChatFull).toHaveBeenCalledTimes(2);
