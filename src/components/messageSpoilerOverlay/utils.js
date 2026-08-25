@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { animate } from '@helpers/animation';
 import deferredPromise from '@helpers/cancellablePromise';
 import { unwrapEasing } from '@helpers/easings';
@@ -65,8 +56,7 @@ export function getParticleColor() {
 }
 const resizeLog = logger('resize-paint');
 // The element is not immediately the size we need after the resize callback was triggered, so we need to wait until the changes are applied in the DOM
-export function waitResizeToBePainted(resizeEntry) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function waitResizeToBePainted(resizeEntry) {
         const deferred = deferredPromise();
         let attempts = 0;
         let skip = -1;
@@ -85,7 +75,6 @@ export function waitResizeToBePainted(resizeEntry) {
             return attempts++ < RESIZE_PAINT_CHECK_ATTEMPTS || deferred.reject();
         });
         return deferred;
-    });
 }
 function parseRgba(rgba) {
     var _a;

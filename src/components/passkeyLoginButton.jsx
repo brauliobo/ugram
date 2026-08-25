@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {createSignal, onMount} from 'solid-js';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import AccountController from '@lib/accounts/accountController';
@@ -38,11 +29,11 @@ export default function PasskeyLoginButton(props = {}) {
             setVisible(true);
         });
     };
-    const onClick = () => __awaiter(this, void 0, void 0, function* () {
+    const onClick = async () => {
         setSubmitting(true);
         try {
-            const userIds = yield AccountController.getUserIds();
-            const credential = yield navigator.credentials.get({
+            const userIds = await AccountController.getUserIds();
+            const credential = await navigator.credentials.get({
                 publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(passkeyOptionJSON).publicKey)
             });
             const inputPasskeyCredential = getInputPasskeyCredential(credential);
@@ -53,8 +44,8 @@ export default function PasskeyLoginButton(props = {}) {
                 changeAccount(existingIndex + 1);
                 return;
             }
-            yield rootScope.managers.apiManager.setBaseDcId(dcId);
-            yield rootScope.managers.appAccountManager.finishPasskeyLogin(inputPasskeyCredential, passkeyInitDcId === dcId ? undefined : passkeyInitDcId);
+            await rootScope.managers.apiManager.setBaseDcId(dcId);
+            await rootScope.managers.appAccountManager.finishPasskeyLogin(inputPasskeyCredential, passkeyInitDcId === dcId ? undefined : passkeyInitDcId);
             import('../pages/bootstrapIm').then((m) => m.bootstrapIm());
         }
         catch(err) {
@@ -68,10 +59,10 @@ export default function PasskeyLoginButton(props = {}) {
             else {
                 toastNew({langPackKey: 'Login.Passkey.Error'});
             }
-            yield fetchPasskeyOption(true);
+            await fetchPasskeyOption(true);
             setSubmitting(false);
         }
-    });
+    };
     onMount(() => {
         fetchPasskeyOption();
     });
