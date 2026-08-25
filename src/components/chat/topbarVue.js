@@ -39,6 +39,17 @@ export function mountChatTopbarShell(options) {
         return;
       }
       destroyed = true;
+      // Vue owns the vnode tree, so restore nodes moved by the chat shell before
+      // unmounting. This keeps cleanup deterministic for PiP/preview hosts too.
+      if(elements.chatUtils.parentNode === null) {
+        elements.chatInfoContainer.append(elements.chatUtils);
+      }
+      if(elements.floatingPlatesWrapper.parentNode === null) {
+        elements.container.append(elements.floatingPlatesWrapper);
+      }
+      if(elements.container.parentNode !== host) {
+        host.append(elements.container);
+      }
       mountHandle.unmount();
       host.remove();
     }

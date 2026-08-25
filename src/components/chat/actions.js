@@ -2,7 +2,7 @@ import {i18n} from '@lib/langPack';
 import callbackify from '@helpers/callbackify';
 import ripple from '@components/ripple';
 import confirmationPopup from '@components/confirmationPopup';
-import {createNativeTopbarPlate, createNativeTopbarCloseButton} from '@components/chat/topbarPlateNative';
+import {createNativeTopbarPlate, createNativeTopbarCloseButton} from '@components/chat/topbarPlate';
 
 const LANG_KEY_MAP = {
   add_contact: 'AddContact',
