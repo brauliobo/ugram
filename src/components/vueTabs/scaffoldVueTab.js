@@ -7,9 +7,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import {mountVue, mountVueRegion, VueRegionMode} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import { SliderSuperTab } from '@components/slider';
-export function scaffoldVueTab({ title, getComponentModule, getComponentProps, onOpenAfterTimeout, onClose, onCloseAfterTimeout, vapor = false }) {
+export function scaffoldVueTab({ title, getComponentModule, getComponentProps, onOpenAfterTimeout, onClose, onCloseAfterTimeout, vapor = true }) {
     return class extends SliderSuperTab {
         init(payload, overrideTitle) {
             return __awaiter(this, void 0, void 0, function* () {
@@ -28,7 +28,10 @@ export function scaffoldVueTab({ title, getComponentModule, getComponentProps, o
                     component: Component,
                     target: host
                 };
-                this.mountHandle = vapor ? mountVueRegion({...mountOptions, mode: VueRegionMode.PURE_VAPOR}) : mountVue(mountOptions);
+                this.mountHandle = mountVueRegion({
+                    ...mountOptions,
+                    mode: vapor ? VueRegionMode.PURE_VAPOR : VueRegionMode.VAPOR_WITH_VDOM
+                });
                 this.scrollable.append(host);
             });
         }

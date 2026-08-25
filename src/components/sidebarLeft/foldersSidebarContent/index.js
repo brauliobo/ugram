@@ -5,7 +5,7 @@ import rootScope from '@lib/rootScope';
 import appSidebarLeft from '@components/sidebarLeft';
 import {AppChatFoldersTab, AppEditFolderTab} from '@components/solidJsTabs/tabs';
 import {foldersSource} from '@stores/folders';
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import FoldersSidebar from '@components/sidebarLeft/foldersSidebarContent/FoldersSidebar.vue';
 
 const log = logger('FoldersSidebarContent', LogTypes.Debug);
@@ -54,9 +54,10 @@ export function renderFoldersSidebarContent(parentEl, middleware) {
       tab.open(AppChatFoldersTab.getInitArgs()).finally(() => openingChatFolders = false);
     });
   };
-  const mountHandle = mountVue({
+  const mountHandle = mountVueRegion({
     component: FoldersSidebar,
     target: foldersSidebar,
+    mode: VueRegionMode.PURE_VAPOR,
     props: {
       onFolderClick,
       onFolderOrderPreview: applyFolderOrder,

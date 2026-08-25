@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {REAL_FOLDERS} from '@appManagers/constants';

@@ -8,13 +8,14 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 const mocks = vi.hoisted(() => ({
-    mountVue: vi.fn(),
     mountVueRegion: vi.fn()
 }));
 vi.mock('@/vue', () => ({
-    mountVue: mocks.mountVue,
     mountVueRegion: mocks.mountVueRegion,
-    VueRegionMode: {PURE_VAPOR: 'pure-vapor'}
+    VueRegionMode: {
+        PURE_VAPOR: 'pure-vapor',
+        VAPOR_WITH_VDOM: 'vapor-with-vdom'
+    }
 }));
 vi.mock('@components/slider', () => ({
     SliderSuperTab: class {
@@ -34,10 +35,9 @@ import { scaffoldVueTab } from '@components/vueTabs/scaffoldVueTab';
 describe('scaffoldVueTab', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mocks.mountVue.mockReturnValue({ unmount: vi.fn() });
         mocks.mountVueRegion.mockReturnValue({ unmount: vi.fn() });
     });
-    it('mounts into a dedicated host and unmounts during slider destruction', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('mounts the default route contract as pure Vapor and unmounts during slider destruction', () => __awaiter(void 0, void 0, void 0, function* () {
         const component = {};
         const Tab = scaffoldVueTab({
             title: 'Ugram.Settings.Title',
@@ -50,31 +50,31 @@ describe('scaffoldVueTab', () => {
         const host = append.mock.calls[0][0];
         expect(host.className).toBe('vue-tab-host');
         expect(host.dataset.vueTabHost).toBe('true');
-        expect(mocks.mountVue).toHaveBeenCalledWith({
+        expect(mocks.mountVueRegion).toHaveBeenCalledWith({
             component,
-            target: host
+            target: host,
+            mode: 'pure-vapor'
         });
         expect(testTab.titleKey).toBe('Ugram.Settings.Title');
-        const { unmount } = mocks.mountVue.mock.results[0].value;
+        const { unmount } = mocks.mountVueRegion.mock.results[0].value;
         tab.onCloseAfterTimeout();
         tab.onCloseAfterTimeout();
         expect(unmount).toHaveBeenCalledOnce();
         expect(testTab.afterCloseCalls).toBe(2);
     }));
-    it('mounts pure Vapor tabs without enabling the VDOM compatibility bridge', async() => {
+    it('keeps an explicitly legacy route on the isolated VDOM compatibility mode', async() => {
         const component = {};
         const Tab = scaffoldVueTab({
             getComponentModule: async() => ({default: component}),
             title: 'PrivacySettings.VoiceCalls',
-            vapor: true
+            vapor: false
         });
         const tab = new Tab(undefined, true);
         await tab.init(undefined);
         expect(mocks.mountVueRegion).toHaveBeenCalledWith({
             component,
             target: tab.scrollable.append.mock.calls[0][0],
-            mode: 'pure-vapor'
+            mode: 'vapor-with-vdom'
         });
-        expect(mocks.mountVue).not.toHaveBeenCalled();
     });
 });

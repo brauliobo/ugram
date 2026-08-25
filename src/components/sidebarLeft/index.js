@@ -7,7 +7,6 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEffect, createRoot, on } from 'solid-js';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import { createSearchGroup } from '@components/searchGroup';
@@ -93,12 +92,19 @@ import createLockButton from '@components/sidebarLeft/lockButton';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';
 import ChatTypeMenu from '@components/chatTypeMenu';
 import EmptySearchPlaceholder from '@components/emptySearchPlaceholder';
-import useHasFoldersSidebar, { useIsSidebarCollapsed, useHasOpenLeftTabs, useIsLeftSearchActive, useFoldersSidebarShown } from '@helpers/solid/foldersSidebar';
+import useHasFoldersSidebar, { useIsSidebarCollapsed, useHasOpenLeftTabs, useIsLeftSearchActive, useFoldersSidebarShown } from '@stores/foldersSidebar';
 import isObject from '@helpers/object/isObject';
-import { useAppSettings } from '@helpers/solid/appSettings';
+import { useAppSettings } from '@stores/appSettings';
 import { useCollapsedCommunityDialogsKey } from '@stores/communities';
 import { openEmojiStatusPicker } from '@components/sidebarLeft/emojiStatusPicker';
 export const LEFT_COLUMN_ACTIVE_CLASSNAME = 'is-left-column-shown';
+
+function subscribeAccessor(accessor, listener) {
+    const update = () => listener(accessor());
+    update();
+    return accessor.subscribe(update);
+}
+
 export class AppSidebarLeft extends SidebarSlider {
     get isSearchActive() {
         return useIsLeftSearchActive()[0]();
@@ -274,12 +280,10 @@ export class AppSidebarLeft extends SidebarSlider {
                 void updateArchivedCount().catch(noop);
             }
         });
-        createRoot(() => {
-            const projectionKey = useCollapsedCommunityDialogsKey();
-            createEffect(on(projectionKey, () => {
-                void updateArchivedCount().catch(noop);
-            }));
-        });
+        this.sidebarSubscriptions ||= [];
+        this.sidebarSubscriptions.push(subscribeAccessor(useCollapsedCommunityDialogsKey(), () => {
+            void updateArchivedCount().catch(noop);
+        }));
         let statusMiddlewareHelper, fireOnNew;
         const premiumMiddlewareHelper = this.getMiddleware().create();
         const statusBtnIcon = ButtonIcon(' sidebar-emoji-status', { noRipple: true });
@@ -414,17 +418,18 @@ export class AppSidebarLeft extends SidebarSlider {
         // signals that decide whether the icon-only search affordance should
         // be shown. The CSS only reads that class, no body/parent-selector
         // cascades.
-        createRoot(() => {
-            const [hasFoldersSidebar] = useHasFoldersSidebar();
-            const [isCollapsed] = useIsSidebarCollapsed();
-            const [hasOpenLeftTabs] = useHasOpenLeftTabs();
-            createEffect(() => {
-                const visible = hasFoldersSidebar() &&
-                    isCollapsed() &&
-                    !hasOpenLeftTabs();
-                this.searchTriggerWhenCollapsed.classList.toggle('is-visible', visible);
-            });
-        });
+        const [hasFoldersSidebar] = useHasFoldersSidebar();
+        const [isCollapsed] = useIsSidebarCollapsed();
+        const [hasOpenLeftTabs] = useHasOpenLeftTabs();
+        const updateSearchTriggerVisibility = () => {
+            const visible = hasFoldersSidebar() && isCollapsed() && !hasOpenLeftTabs();
+            this.searchTriggerWhenCollapsed.classList.toggle('is-visible', visible);
+        };
+        this.sidebarSubscriptions.push(
+            subscribeAccessor(hasFoldersSidebar, updateSearchTriggerVisibility),
+            subscribeAccessor(isCollapsed, updateSearchTriggerVisibility),
+            subscribeAccessor(hasOpenLeftTabs, updateSearchTriggerVisibility)
+        );
         // The burger element has two visual states: the three-line menu icon (a
         // click on it opens the burger menu) and the back arrow (a click on it
         // closes the open search). Three classes encode that state — toolsBtn /
@@ -440,17 +445,19 @@ export class AppSidebarLeft extends SidebarSlider {
         // value, not the raw useHasFoldersSidebar preference — below 925px the panel
         // is hidden (its menu trigger with it), so the burger MUST fall back to the
         // menu icon. Without the panel shown, back state follows search activity.
-        createRoot(() => {
-            const [foldersSidebarShown] = useFoldersSidebarShown();
-            const [isLeftSearchActive] = useIsLeftSearchActive();
-            const animatedMenuIcon = this.buttonsContainer.firstElementChild;
-            createEffect(() => {
-                const showBack = foldersSidebarShown() || isLeftSearchActive();
-                this.toolsBtn.classList.toggle('is-visible', !showBack);
-                this.backBtn.classList.toggle('is-visible', showBack);
-                animatedMenuIcon.classList.toggle('state-back', showBack);
-            });
-        });
+        const [foldersSidebarShown] = useFoldersSidebarShown();
+        const [isLeftSearchActive] = useIsLeftSearchActive();
+        const animatedMenuIcon = this.buttonsContainer.firstElementChild;
+        const updateNavigationButtons = () => {
+            const showBack = foldersSidebarShown() || isLeftSearchActive();
+            this.toolsBtn.classList.toggle('is-visible', !showBack);
+            this.backBtn.classList.toggle('is-visible', showBack);
+            animatedMenuIcon.classList.toggle('state-back', showBack);
+        };
+        this.sidebarSubscriptions.push(
+            subscribeAccessor(foldersSidebarShown, updateNavigationButtons),
+            subscribeAccessor(isLeftSearchActive, updateNavigationButtons)
+        );
         const sidebarOverlay = document.querySelector('.sidebar-left-overlay');
         sidebarOverlay.addEventListener('click', () => {
             this.closeEverythingInside();

@@ -1,4 +1,4 @@
-<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import appDialogsManager from '@lib/appDialogsManager';
 import InputSearchElement from '@components/inputSearch';
 import SortedUserList from '@components/sortedUserList';

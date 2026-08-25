@@ -13,9 +13,9 @@ import appDialogsManager from '@lib/appDialogsManager';
 import { i18n } from '@lib/langPack';
 import { scaffoldVueTab } from '@components/vueTabs/scaffoldVueTab';
 import { scaffoldVueTabEventable } from '@components/vueTabs/scaffoldVueTabEventable';
-import { SuperTabProvider } from '@components/solidJsTabs/superTabProvider';
+import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
 import rootScope from '@lib/rootScope';
-import useHasFoldersSidebar from '@helpers/solid/foldersSidebar';
+import useHasFoldersSidebar from '@stores/foldersSidebar';
 import { getChatInviteLinksInitArgs } from '@components/sidebarRight/tabs/chatInviteLinkShared';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import { deleteFolder as deleteEditFolder, getEditFolderInitArgs } from '@components/sidebarLeft/tabs/editFolderShared';
@@ -84,7 +84,7 @@ export const AppPasscodeLockTab = scaffoldVueTab({
     onOpenAfterTimeout: function () {
         return __awaiter(this, void 0, void 0, function* () {
             // Remove the previous enter password tab
-            this.slider.sliceTabsUntilTab(SuperTabProvider.allTabs.AppPrivacyAndSecurityTab, this);
+            this.slider.sliceTabsUntilTab(tabRegistry.AppPrivacyAndSecurityTab, this);
         });
     }
 });
@@ -524,6 +524,7 @@ export const AppStickersAndEmojiTab = scaffoldVueTab({
 });
 export const AppContactsTab = scaffoldVueTab({
     title: 'Contacts',
+    vapor: true,
     getComponentModule: () => import('../sidebarLeft/tabs/contacts.vue'),
     getComponentProps: function () {
         return {
@@ -599,6 +600,7 @@ export const AppBlockedUsersTab = scaffoldVueTab({
 });
 export const AppNewChannelTab = scaffoldVueTab({
     title: 'NewChannel',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/NewChannelTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -637,6 +639,7 @@ export const AppBackgroundColorTab = scaffoldVueTab({
 });
 export const AppNewGroupTab = scaffoldVueTab({
     title: 'NewGroup',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/NewGroupTab.vue'),
     getComponentProps: function (payload) {
         return {
