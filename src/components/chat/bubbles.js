@@ -240,6 +240,7 @@ import { linkToPollOption } from './bubbleParts/pollMessageContent/pollToOptionL
 import { getSimulatedEvent } from '@helpers/dom/dispatchEvent';
 import { richMessageToPage } from '@lib/richMessage';
 import {createRichMessageBubble} from '@components/chat/bubbles/richMessage';
+import {createPollMessageContent} from '@components/chat/bubbleParts/pollMessageContent/pollMessageContentNative';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import mountChatBubbleList from '@components/chat/bubbleListVue';
@@ -7557,10 +7558,9 @@ export default class ChatBubbles {
                         if (message._ === 'message') {
                             context.mediaRequiresMessageDiv = true;
                             context.messageMessage = totalEntities = undefined;
-                            const { PollMessageContent } = yield import('./bubbleParts/pollMessageContent');
                             const container = document.createElement('div');
                             container.classList.add('poll-message-content');
-                            const propsMutable = createMutable({
+                            const pollController = createPollMessageContent({
                                 element: container,
                                 isOutgoing: isOut,
                                 isRegularSurface: ![ChatType.Logs, ChatType.Static, ChatType.Scheduled].includes(this.chat.type),
@@ -7574,29 +7574,11 @@ export default class ChatBubbles {
                                 animationGroup: this.chat.animationGroup,
                                 canSend: (rights) => this.chat.canSend(rights),
                                 loadPromises,
+                                middleware,
                                 controls: context.pollMessageContentControls = {},
                                 uploadingFileNames: yield this.managers.appPollsManager.getUploadingFileNamesForPoll(context.messageMedia.poll.id)
                             });
-                            renderComponent({
-                                element: container,
-                                Component: PollMessageContent,
-                                props: propsMutable,
-                                middleware,
-                                HotReloadGuard: SolidJSHotReloadGuardProvider
-                            });
-                            this.updateLocalOnEdit.set(bubble, msg => {
-                                batch(() => {
-                                    var _a;
-                                    if (((_a = msg.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll')
-                                        return;
-                                    Object.assign(propsMutable, {
-                                        message: msg,
-                                        poll: msg.media.poll,
-                                        results: msg.media.results,
-                                        media: msg.media
-                                    });
-                                });
-                            });
+                            this.updateLocalOnEdit.set(bubble, msg => pollController.update(msg));
                             middleware.onDestroy(() => {
                                 this.updateLocalOnEdit.delete(bubble);
                             });
