@@ -642,7 +642,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
         // @ts-ignore
         media.safariBuffering = value;
     }
-    async setNewMediadata(message_1) {
+    async setNewMediadata(message) {
             var _a, _b;
             if (getAppWindow().document.pictureInPictureElement) {
                 return;

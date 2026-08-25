@@ -1161,7 +1161,7 @@ export default class PopupNewMedia extends PopupElement {
                         this.hideActiveActionsMenu();
                     });
                 }
-                function putEditedImage(blob_1) {
+                function putEditedImage(blob) {
                     return (async(blob, saveObjectURL = false) => {
                         const url = params.objectURLs.create(blob);
                         if (saveObjectURL)

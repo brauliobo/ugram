@@ -2000,7 +2000,7 @@ class ChatInput {
             helperToo && this.clearHelper();
         }
     }
-    async setDraft(draft_1) {
+    async setDraft(draft) {
             if ((!force && draft && !isInputEmpty(this.messageInput)) ||
                 PEER_EXCEPTIONS.has(this.chat.type)) {
                 return false;

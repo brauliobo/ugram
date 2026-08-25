@@ -8628,7 +8628,7 @@ export default class ChatBubbles {
             scrollSaver
         };
     }
-    async performHistoryResult(historyResult_1, reverse_1) {
+    async performHistoryResult(historyResult, reverse) {
         var _a;
         const log = false || true ? this.log.bindPrefix('perform-' + (Math.random() * 1000 | 0)) : undefined;
         log === null || log === void 0 ? void 0 : log('start', this.chatInner.parentElement, historyResult);
@@ -9422,7 +9422,7 @@ export default class ChatBubbles {
         const mid = id;
         return { id, mid };
     }
-    async generateLocalFirstMessage(service_1, fill_1) {
+    async generateLocalFirstMessage(service, fill) {
         const { id, mid } = this.generateLocalMessageId(addOffset);
         let message = {
             _: service ? 'messageService' : 'message',
@@ -9509,7 +9509,7 @@ export default class ChatBubbles {
         this.deleteViewportSlice(slice);
         // scrollSaver.restore();
     }
-    async setLoaded(side_1, value_1) {
+    async setLoaded(side, value) {
         const willChange = this.scrollable.loadedAll[side] !== value;
         if (!willChange) {
             return;

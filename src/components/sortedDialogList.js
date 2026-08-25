@@ -180,7 +180,7 @@ export default class SortedDialogList {
         this.virtualList.addItems(items);
         this.updateTotalCount();
     }
-    async add(key_1) {
+    async add(key) {
             const item = await this.createItemForKey(key);
             if(!canFinish()) {
                 return;
@@ -246,7 +246,7 @@ export default class SortedDialogList {
     getSortedItems() {
         return this.virtualList.sortedItems();
     }
-    async update(key_1) {
+    async update(key) {
             const index = await this.getIndexForKey(key);
             if(!canFinish()) {
                 return;
