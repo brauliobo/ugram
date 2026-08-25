@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import ButtonMenu from '@components/buttonMenu';
 import PopupDeleteMessages from '@components/popups/deleteMessages';
@@ -233,7 +224,7 @@ export default class ChatContextMenu {
             if (pollOptionElement) {
                 pollOptionIdx = +pollOptionElement.dataset.pollOptionIdx;
             }
-            const prepareForMessage = () => __awaiter(this, void 0, void 0, function* () {
+            const prepareForMessage = async() => {
                 var _a, _b, _c, _d, _e;
                 const isSponsored = this.isSponsored = mid < 0;
                 this.isSelectable = this.chat.selection.canSelectBubble(bubble);
@@ -259,7 +250,7 @@ export default class ChatContextMenu {
                     this.isTextFromMultipleMessagesSelected = false;
                 }
                 this.sponsoredMessage = isSponsored ? bubble.message.sponsoredMessage : undefined;
-                const mids = avatar ? [] : yield this.chat.getMidsByMid(this.messagePeerId, mid);
+                const mids = avatar ? [] : await this.chat.getMidsByMid(this.messagePeerId, mid);
                 // * если открыть контекстное меню для альбома не по бабблу, и последний элемент не выбран, чтобы показать остальные пункты
                 if (this.chat.selection.isSelecting && !contentWrapper && mid) {
                     if (isSponsored) {
@@ -287,17 +278,17 @@ export default class ChatContextMenu {
                 this.isLegacy = this.messagePeerId && this.messagePeerId !== this.peerId;
                 this.isSelected = this.chat.selection.isMidSelected(this.messagePeerId, this.mid);
                 this.message = avatar ? undefined : bubble.message || this.chat.getMessageByPeer(this.messagePeerId, this.mid);
-                this.groupedMessages = ((_b = this.message) === null || _b === void 0 ? void 0 : _b.grouped_id) ? yield this.managers.appMessagesManager.getMessagesByGroupedId(this.message.grouped_id) : undefined;
+                this.groupedMessages = ((_b = this.message) === null || _b === void 0 ? void 0 : _b.grouped_id) ? await this.managers.appMessagesManager.getMessagesByGroupedId(this.message.grouped_id) : undefined;
                 if (!groupedItem && this.groupedMessages)
                     this.message = getMainGroupedMessage(this.groupedMessages);
                 this.mainMessage = this.groupedMessages ? getMainGroupedMessage(this.groupedMessages) : this.message;
-                this.selectedMessages = this.chat.selection.isSelecting && !avatar ? yield this.chat.selection.getSelectedMessages() : undefined;
-                this.noForwards = this.message && !isSponsored && !(yield Promise.all((this.selectedMessages || [this.message]).map((message) => this.managers.appMessagesManager.canForward(message)))).every(Boolean);
+                this.selectedMessages = this.chat.selection.isSelecting && !avatar ? await this.chat.selection.getSelectedMessages() : undefined;
+                this.noForwards = this.message && !isSponsored && !(await Promise.all((this.selectedMessages || [this.message]).map((message) => this.managers.appMessagesManager.canForward(message)))).every(Boolean);
                 this.viewerPeerId = undefined;
                 this.canOpenReactedList = undefined;
-                this.linkToMessage = yield this.getUrlToMessage();
-                this.selectedMessagesText = yield this.getSelectedMessagesText();
-                this.messageLanguage = yield this.getMessageLanguage();
+                this.linkToMessage = await this.getUrlToMessage();
+                this.selectedMessagesText = await this.getSelectedMessagesText();
+                this.messageLanguage = await this.getMessageLanguage();
                 this.bubble = findUpClassName(e.target, 'bubble');
                 if (checklistItemId) {
                     const media = this.message.media;
@@ -317,27 +308,27 @@ export default class ChatContextMenu {
                 else {
                     this.pollAnswer = undefined;
                 }
-            });
-            const prepareForLog = () => __awaiter(this, void 0, void 0, function* () {
+            };
+            const prepareForLog = async() => {
                 const log = this.chat.bubbles.logsByBubble.get(bubble);
                 try {
-                    const entry = yield this.chat.bubbles.resolveAdminLog({
+                    const entry = await this.chat.bubbles.resolveAdminLog({
                         log,
                         noJsx: true
                     });
-                    this.selectedMessagesText = yield entry.getCopyText();
+                    this.selectedMessagesText = await entry.getCopyText();
                     this.messageFromLog = entry.type === 'default' ? entry.message : undefined;
                 }
                 catch (_a) { }
-            });
-            const openMenu = () => __awaiter(this, void 0, void 0, function* () {
+            };
+            const openMenu = async() => {
                 if (this.chat.type === ChatType.Logs) {
-                    yield prepareForLog();
+                    await prepareForLog();
                 }
                 else {
-                    yield prepareForMessage();
+                    await prepareForMessage();
                 }
-                const initResult = yield this.init();
+                const initResult = await this.init();
                 if (!initResult) {
                     return;
                 }
@@ -370,13 +361,13 @@ export default class ChatContextMenu {
                     }, 300);
                 });
                 reactionsCallbacks === null || reactionsCallbacks === void 0 ? void 0 : reactionsCallbacks.onAfterInit();
-            });
+            };
             openMenu();
         };
-        this.createChecklistItemSubmenu = (_a) => __awaiter(this, [_a], void 0, function* ({ middleware }) {
+        this.createChecklistItemSubmenu = async({ middleware }) => {
             const { item, completion } = this.checklistItem;
             const message = this.message;
-            const canEdit = yield this.managers.appMessagesManager.canEditMessage(message, 'text');
+            const canEdit = await this.managers.appMessagesManager.canEditMessage(message, 'text');
             const buttons = [
                 {
                     icon: 'check',
@@ -421,24 +412,24 @@ export default class ChatContextMenu {
                     verify: () => canEdit,
                     separator: true,
                     danger: true,
-                    onClick: () => __awaiter(this, void 0, void 0, function* () {
-                        yield this.managers.appMessagesManager.editMessage(message, message.message, {
+                    onClick: async() => {
+                        await this.managers.appMessagesManager.editMessage(message, message.message, {
                             newMedia: {
                                 _: 'inputMediaTodo',
                                 todo: Object.assign(Object.assign({}, message.media.todo), { list: message.media.todo.list.filter((v) => v.id !== item.id) })
                             }
                         });
-                    })
+                    }
                 }
             ];
-            const filteredButtons = yield filterAsync(buttons, (button) => { var _a, _b; return (_b = (_a = button.verify) === null || _a === void 0 ? void 0 : _a.call(button)) !== null && _b !== void 0 ? _b : true; });
+            const filteredButtons = await filterAsync(buttons, (button) => { var _a, _b; return (_b = (_a = button.verify) === null || _a === void 0 ? void 0 : _a.call(button)) !== null && _b !== void 0 ? _b : true; });
             if (!middleware())
                 return;
             return ButtonMenu({
                 buttons: filteredButtons
             });
-        });
-        this.createPollAnswerSubmenu = (_a) => __awaiter(this, [_a], void 0, function* ({ middleware }) {
+        };
+        this.createPollAnswerSubmenu = async({ middleware }) => {
             var _b;
             const pollAnswer = (_b = this.pollAnswer) === null || _b === void 0 ? void 0 : _b.value;
             const message = this.message;
@@ -446,7 +437,7 @@ export default class ChatContextMenu {
                 !message.pFlags.is_outgoing &&
                 !!this.chat.input.messageInput &&
                 this.chat.type !== ChatType.Scheduled &&
-                (this.chat.bubbles.canForward(message) || (yield this.chat.canSend()));
+                (this.chat.bubbles.canForward(message) || (await this.chat.canSend()));
             const canCopyLink = !!this.linkToMessage;
             const buttons = [
                 {
@@ -474,42 +465,42 @@ export default class ChatContextMenu {
                     }
                 }
             ];
-            const filteredButtons = yield filterAsync(buttons, (button) => { var _a, _b; return (_b = (_a = button.verify) === null || _a === void 0 ? void 0 : _a.call(button)) !== null && _b !== void 0 ? _b : true; });
+            const filteredButtons = await filterAsync(buttons, (button) => { var _a, _b; return (_b = (_a = button.verify) === null || _a === void 0 ? void 0 : _a.call(button)) !== null && _b !== void 0 ? _b : true; });
             if (!middleware())
                 return;
             return ButtonMenu({
                 buttons: filteredButtons
             });
-        });
-        this.onSendScheduledClick = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onSendScheduledClick = async() => {
             if (this.chat.selection.isSelecting) {
                 simulateClickEvent(this.chat.selection.selectionSendNowBtn);
             }
             else {
-                PopupElement.createPopup(PopupSendNow, this.peerId, yield this.chat.getMidsByMid(this.messagePeerId, this.mid));
+                PopupElement.createPopup(PopupSendNow, this.peerId, await this.chat.getMidsByMid(this.messagePeerId, this.mid));
             }
-        });
-        this.onReplyClick = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onReplyClick = async() => {
             const { peerId, message } = this;
             const replyTo = this.chat.input.getChatInputReplyToFromMessage(message);
-            if (!(yield this.chat.canSend())) {
+            if (!(await this.chat.canSend())) {
                 replyTo.replyToPeerId = peerId;
                 this.chat.input.createReplyPicker(replyTo);
                 return;
             }
             this.chat.input.initMessageReply(replyTo);
-        });
-        this.onReplyToPollOptionClick = (pollAnswer) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onReplyToPollOptionClick = async(pollAnswer) => {
             const { peerId, message } = this;
             const replyTo = this.chat.input.getChatInputReplyToFromMessage(message);
             replyTo.replyToPollOption = pollAnswer.option;
-            if (!(yield this.chat.canSend())) {
+            if (!(await this.chat.canSend())) {
                 replyTo.replyToPeerId = peerId;
                 this.chat.input.createReplyPicker(replyTo);
                 return;
             }
             this.chat.input.initMessageReply(replyTo);
-        });
+        };
         this.onFaveStickerClick = (unfave) => {
             const document = this.message.media.document;
             const docId = document.id;
@@ -536,7 +527,7 @@ export default class ChatContextMenu {
             }
             this.chat.input.initMessageEditing(this.isTargetAGroupedItem ? this.mid : message.mid);
         };
-        this.onEditFactCheckClick = () => __awaiter(this, void 0, void 0, function* () {
+        this.onEditFactCheckClick = async() => {
             const { mainMessage: message } = this;
             const factCheck = message.factcheck;
             const buttonTextElement = new I18n.IntlElement({ key: 'Done' });
@@ -560,7 +551,7 @@ export default class ChatContextMenu {
                 inputField.setValueSilently(wrapDraftText(factCheck.text.text, { entities: factCheck.text.entities }));
             }
             try {
-                yield confirmationPopup({
+                await confirmationPopup({
                     titleLangKey: 'FactCheckDialog',
                     inputField,
                     button: buttonOptions,
@@ -580,8 +571,8 @@ export default class ChatContextMenu {
                     langPackKey: text ? 'FactCheckEdited' : 'FactCheckDeleted'
                 });
             });
-        });
-        this.onCopyClick = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onCopyClick = async() => {
             if (isSelectionEmpty()) {
                 const { text, html } = this.selectedMessagesText;
                 copyTextToClipboard(text, html);
@@ -590,7 +581,7 @@ export default class ChatContextMenu {
                 getAppWindow().document.execCommand('copy');
                 // cancelSelection();
             }
-        });
+        };
         this.onCopyMediaClick = () => {
             copyMessageMediaWithFeedback({
                 message: this.message,
@@ -620,7 +611,7 @@ export default class ChatContextMenu {
         this.onStopPoll = () => {
             this.managers.appPollsManager.stopPoll(this.message);
         };
-        this.onAddTaskClick = () => __awaiter(this, void 0, void 0, function* () {
+        this.onAddTaskClick = async() => {
             if (!rootScope.premium) {
                 PopupPremium.show();
                 return;
@@ -630,19 +621,19 @@ export default class ChatContextMenu {
                 editMessage: this.message,
                 appending: true
             });
-        });
-        this.onForwardClick = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onForwardClick = async() => {
             if (this.chat.selection.isSelecting) {
                 simulateClickEvent(this.chat.selection.selectionForwardBtn);
             }
             else {
                 const peerId = this.messagePeerId;
-                const mids = this.isTargetAGroupedItem ? [this.mid] : yield this.chat.getMidsByMid(peerId, this.mid);
+                const mids = this.isTargetAGroupedItem ? [this.mid] : await this.chat.getMidsByMid(peerId, this.mid);
                 showForwardPopup({
                     [peerId]: mids
                 });
             }
-        });
+        };
         this.onUgramHistoryClick = () => {
             showUgramMessageHistoryPopup({
                 managers: this.managers,
@@ -650,32 +641,32 @@ export default class ChatContextMenu {
                 mid: this.isTargetAGroupedItem ? this.mid : this.message.mid
             });
         };
-        this.onCopyMessageShotClick = () => __awaiter(this, void 0, void 0, function* () {
+        this.onCopyMessageShotClick = async() => {
             try {
-                yield copyMessageShot(this.bubble);
+                await copyMessageShot(this.bubble);
                 toastNew({ langPackKey: 'Ugram.MessageShot.Copied' });
             }
             catch (error) {
                 toastNew({ langPackKey: 'Ugram.MessageShot.Failed' });
                 return false;
             }
-        });
-        this.onSaveMessageShotClick = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onSaveMessageShotClick = async() => {
             try {
-                yield downloadMessageShot(this.bubble, buildMessageShotFilename(this.messagePeerId, this.isTargetAGroupedItem ? this.mid : this.message.mid));
+                await downloadMessageShot(this.bubble, buildMessageShotFilename(this.messagePeerId, this.isTargetAGroupedItem ? this.mid : this.message.mid));
             }
             catch (error) {
                 toastNew({ langPackKey: 'Ugram.MessageShot.Failed' });
                 return false;
             }
-        });
+        };
         this.onSelectClick = () => {
             this.chat.selection.toggleByElement(findUpClassName(this.target, 'grouped-item') || findUpClassName(this.target, 'bubble'));
         };
         this.onClearSelectionClick = () => {
             this.chat.selection.cancelSelection();
         };
-        this.onDeleteClick = () => __awaiter(this, void 0, void 0, function* () {
+        this.onDeleteClick = async() => {
             if (this.chat.selection.isSelecting) {
                 simulateClickEvent(this.chat.selection.selectionDeleteBtn);
                 return;
@@ -685,14 +676,14 @@ export default class ChatContextMenu {
             // if(TEST_BUBBLES_DELETION) {
             //   return this.chat.bubbles.deleteMessagesByIds(await this.chat.getMidsByMid(mid), true);
             // }
-            PopupElement.createPopup(PopupDeleteMessages, peerId, this.isTargetAGroupedItem ? [mid] : yield this.chat.getMidsByMid(peerId, mid), this.chat.type);
-        });
-        this.onQuoteClick = () => __awaiter(this, void 0, void 0, function* () {
+            PopupElement.createPopup(PopupDeleteMessages, peerId, this.isTargetAGroupedItem ? [mid] : await this.chat.getMidsByMid(peerId, mid), this.chat.type);
+        };
+        this.onQuoteClick = async() => {
             var _a;
             const messageWithText = this.getMessageWithText();
             const { peerId } = messageWithText;
             let { text: value, entities = [], offset: startIndex } = this.getQuotedText();
-            const appConfig = yield this.managers.apiManager.getAppConfig();
+            const appConfig = await this.managers.apiManager.getAppConfig();
             let maxLength = (_a = appConfig.quote_length_max) !== null && _a !== void 0 ? _a : 1024;
             const whitespaceLength = value.length - value.trimEnd().length;
             if (whitespaceLength) { // * fix whitespace
@@ -715,23 +706,23 @@ export default class ChatContextMenu {
                 offset: startIndex
             };
             const replyTo = this.chat.input.getChatInputReplyToFromMessage(messageWithText, quote);
-            if (!(yield this.chat.canSend())) {
+            if (!(await this.chat.canSend())) {
                 replyTo.replyToPeerId = peerId;
                 this.chat.input.createReplyPicker(replyTo);
                 return;
             }
             this.chat.input.initMessageReply(replyTo);
-        });
+        };
         this.onStatisticsClick = () => {
             this.chat.topbar.appSidebarRight.createTab(AppStatisticsTab).open(this.messagePeerId.toChatId(), this.mid);
             this.chat.topbar.appSidebarRight.toggleSidebar(true);
         };
-        this.canViewMessageStatistics = () => __awaiter(this, void 0, void 0, function* () {
-            return (yield this.managers.appPeersManager.isBroadcast(this.messagePeerId)) &&
-                (yield this.managers.appProfileManager.canViewStatistics(this.messagePeerId)) &&
+        this.canViewMessageStatistics = async() => {
+            return (await this.managers.appPeersManager.isBroadcast(this.messagePeerId)) &&
+                (await this.managers.appProfileManager.canViewStatistics(this.messagePeerId)) &&
                 !this.message.pFlags.is_outgoing;
-        });
-        this.getPollVoteRestrictionsText = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.getPollVoteRestrictionsText = async() => {
             var _a, _b;
             const media = ((_a = this.message) === null || _a === void 0 ? void 0 : _a._) === 'message' && this.message.media;
             if (!media || media._ !== 'messageMediaPoll' || media.poll.pFlags.closed)
@@ -745,8 +736,8 @@ export default class ChatContextMenu {
             };
             if (poll.pFlags.subscribers_only) {
                 const sourcePeerId = getPollVoteRestrictionPeerId(this.message);
-                const isBroadcast = sourcePeerId.isAnyChat() && (yield this.managers.appPeersManager.isBroadcast(sourcePeerId));
-                const peerName = isBroadcast ? yield getPeerTitle({
+                const isBroadcast = sourcePeerId.isAnyChat() && (await this.managers.appPeersManager.isBroadcast(sourcePeerId));
+                const peerName = isBroadcast ? await getPeerTitle({
                     peerId: sourcePeerId,
                     plainText: true,
                     managers: this.managers,
@@ -758,7 +749,7 @@ export default class ChatContextMenu {
                 appendRestriction(getPollVoteRestrictionText(poll, 'countries'));
             }
             return result.childNodes.length ? result : undefined;
-        });
+        };
         this.canViewPollStatistics = () => {
             return canViewPollStatisticsForMessage(this.message, ![ChatType.Logs, ChatType.Static, ChatType.Scheduled].includes(this.chat.type));
         };
@@ -878,78 +869,76 @@ export default class ChatContextMenu {
             }
         });
     }
-    openReactionContextMenu(reactionElement, reactionsElement) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.cleanup();
-            const middleware = this.middleware.get();
-            const reactionListenerSetter = new ListenerSetter();
-            const context = reactionsElement.getContext();
-            const appDocument = getAppWindow().document;
-            let pending = true;
-            const cancelPending = () => {
-                if (pending && middleware()) {
-                    this.middleware.clean();
-                }
-            };
-            const removePendingListeners = () => {
-                appDocument.removeEventListener('pointerdown', cancelPending, true);
-                appDocument.removeEventListener('keydown', cancelPending, true);
-            };
-            appDocument.addEventListener('pointerdown', cancelPending, { capture: true, once: true });
-            appDocument.addEventListener('keydown', cancelPending, { capture: true, once: true });
-            middleware.onClean(removePendingListeners);
-            reactionListenerSetter.add(rootScope)('history_delete', ({ peerId, msgs }) => {
-                if (peerId !== context.peerId || !msgs.has(context.mid)) {
-                    return;
-                }
-                if (pending) {
-                    this.middleware.clean();
-                }
-                else {
-                    contextMenuController.close();
-                }
-            });
-            let result;
-            try {
-                result = yield createReactionContextMenu({
-                    chat: this.chat,
-                    managers: this.managers,
-                    reactionElement,
-                    reactionsElement,
-                    middleware,
-                    listenerSetter: reactionListenerSetter
-                });
-            }
-            catch (err) {
-                reactionListenerSetter.removeAll();
-                if (middleware()) {
-                    this.middleware.clean();
-                }
-                return;
-            }
-            finally {
-                pending = false;
-                removePendingListeners();
-            }
-            if (!middleware() || !result || contextMenuController.isOpened()) {
-                result === null || result === void 0 ? void 0 : result.destroy();
-                reactionListenerSetter.removeAll();
-                return;
-            }
-            const { element, destroy } = result;
-            this.element = element;
-            element.id = 'reaction-contextmenu';
-            getOverlayRoot().append(element);
-            const bubble = reactionElement.closest('.bubble');
-            const alignment = (bubble === null || bubble === void 0 ? void 0 : bubble.classList.contains('is-in')) ? 'start' : 'end';
-            positionFloatingMenu(reactionElement.getBoundingClientRect(), element, `top-${alignment}`, [0, 8]);
-            contextMenuController.openBtnMenu(element, () => {
-                this.element = undefined;
-                reactionListenerSetter.removeAll();
+    async openReactionContextMenu(reactionElement, reactionsElement) {
+        this.cleanup();
+        const middleware = this.middleware.get();
+        const reactionListenerSetter = new ListenerSetter();
+        const context = reactionsElement.getContext();
+        const appDocument = getAppWindow().document;
+        let pending = true;
+        const cancelPending = () => {
+            if (pending && middleware()) {
                 this.middleware.clean();
-                setTimeout(destroy, 300);
-            }, reactionElement);
+            }
+        };
+        const removePendingListeners = () => {
+            appDocument.removeEventListener('pointerdown', cancelPending, true);
+            appDocument.removeEventListener('keydown', cancelPending, true);
+        };
+        appDocument.addEventListener('pointerdown', cancelPending, { capture: true, once: true });
+        appDocument.addEventListener('keydown', cancelPending, { capture: true, once: true });
+        middleware.onClean(removePendingListeners);
+        reactionListenerSetter.add(rootScope)('history_delete', ({ peerId, msgs }) => {
+            if (peerId !== context.peerId || !msgs.has(context.mid)) {
+                return;
+            }
+            if (pending) {
+                this.middleware.clean();
+            }
+            else {
+                contextMenuController.close();
+            }
         });
+        let result;
+        try {
+            result = await createReactionContextMenu({
+                chat: this.chat,
+                managers: this.managers,
+                reactionElement,
+                reactionsElement,
+                middleware,
+                listenerSetter: reactionListenerSetter
+            });
+        }
+        catch (err) {
+            reactionListenerSetter.removeAll();
+            if (middleware()) {
+                this.middleware.clean();
+            }
+            return;
+        }
+        finally {
+            pending = false;
+            removePendingListeners();
+        }
+        if (!middleware() || !result || contextMenuController.isOpened()) {
+            result === null || result === void 0 ? void 0 : result.destroy();
+            reactionListenerSetter.removeAll();
+            return;
+        }
+        const { element, destroy } = result;
+        this.element = element;
+        element.id = 'reaction-contextmenu';
+        getOverlayRoot().append(element);
+        const bubble = reactionElement.closest('.bubble');
+        const alignment = (bubble === null || bubble === void 0 ? void 0 : bubble.classList.contains('is-in')) ? 'start' : 'end';
+        positionFloatingMenu(reactionElement.getBoundingClientRect(), element, `top-${alignment}`, [0, 8]);
+        contextMenuController.openBtnMenu(element, () => {
+            this.element = undefined;
+            reactionListenerSetter.removeAll();
+            this.middleware.clean();
+            setTimeout(destroy, 300);
+        }, reactionElement);
     }
     highlightPollAnswer() {
         var _a, _b;
@@ -973,24 +962,22 @@ export default class ChatContextMenu {
         this.cleanup();
         this.attachListenerSetter.removeAll();
     }
-    filterButtons(buttons) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return filterAsync(buttons, (button) => __awaiter(this, void 0, void 0, function* () {
-                let good;
-                if ((this.isSponsored && !button.isSponsored) || (!this.isSponsored && button.isSponsored)) {
-                    return false;
-                }
-                // if((appImManager.chatSelection.isSelecting && !button.withSelection) || (button.withSelection && !appImManager.chatSelection.isSelecting)) {
-                if (this.chat.selection.isSelecting && !button.withSelection) {
-                    good = false;
-                }
-                else {
-                    good = this.isOverBubble || IS_TOUCH_SUPPORTED || true ?
-                        yield button.verify() :
-                        button.notDirect && (yield button.verify()) && button.notDirect();
-                }
-                return !!good;
-            }));
+    async filterButtons(buttons) {
+        return filterAsync(buttons, async(button) => {
+            let good;
+            if ((this.isSponsored && !button.isSponsored) || (!this.isSponsored && button.isSponsored)) {
+                return false;
+            }
+            // if((appImManager.chatSelection.isSelecting && !button.withSelection) || (button.withSelection && !appImManager.chatSelection.isSelecting)) {
+            if (this.chat.selection.isSelecting && !button.withSelection) {
+                good = false;
+            }
+            else {
+                good = this.isOverBubble || IS_TOUCH_SUPPORTED || true ?
+                    await button.verify() :
+                    button.notDirect && (await button.verify()) && button.notDirect();
+            }
+            return !!good;
         });
     }
     setButtons() {
@@ -1031,13 +1018,13 @@ export default class ChatContextMenu {
                 }, {
                     icon: 'tag_name',
                     text: renameTitle,
-                    onClick: () => __awaiter(this, void 0, void 0, function* () {
+                    onClick: async() => {
                         const inputField = new InputField({
                             maxLength: 12,
                             label: 'SavedTagLabelPlaceholder'
                         });
                         tagTitle && inputField.setOriginalValue(tagTitle);
-                        yield confirmationPopup({
+                        await confirmationPopup({
                             titleLangKey: renameTitle,
                             descriptionLangKey: 'SavedTagLabelTagText',
                             button: {
@@ -1046,7 +1033,7 @@ export default class ChatContextMenu {
                             inputField
                         });
                         this.managers.appReactionsManager.updateSavedReactionTag(reactionCount.reaction, inputField.value);
-                    }),
+                    },
                     verify: () => true
                 }, {
                     icon: 'tag_crossed',
@@ -1114,19 +1101,19 @@ export default class ChatContextMenu {
             const isGif = (doc === null || doc === void 0 ? void 0 : doc.type) === 'gif';
             return isGif;
         })();
-        const verifyFavoriteSticker = (toAdd) => __awaiter(this, void 0, void 0, function* () {
+        const verifyFavoriteSticker = async(toAdd) => {
             var _a;
             const doc = (_a = this.message.media) === null || _a === void 0 ? void 0 : _a.document;
             if (!(doc === null || doc === void 0 ? void 0 : doc.sticker) && !isGif) {
                 return false;
             }
-            const favedStickers = yield (isGif ? this.managers.acknowledged.appGifsManager.getGifs() : this.managers.acknowledged.appStickersManager.getFavedStickersStickers());
+            const favedStickers = await (isGif ? this.managers.acknowledged.appGifsManager.getGifs() : this.managers.acknowledged.appStickersManager.getFavedStickersStickers());
             if (!favedStickers.cached) {
                 return false;
             }
-            const found = (yield favedStickers.result).some((_doc) => _doc.id === doc.id);
+            const found = (await favedStickers.result).some((_doc) => _doc.id === doc.id);
             return toAdd ? !found : found;
-        });
+        };
         const self = this;
         const pollVoteRestrictionsButton = {
             onClick: noop,
@@ -1134,13 +1121,13 @@ export default class ChatContextMenu {
             secondary: true,
             separatorDown: true,
             className: 'is-static',
-            verify: () => __awaiter(this, void 0, void 0, function* () {
-                const textElement = yield this.getPollVoteRestrictionsText();
+            verify: async() => {
+                const textElement = await this.getPollVoteRestrictionsText();
                 if (!textElement)
                     return false;
                 pollVoteRestrictionsButton.textElement = textElement;
                 return true;
-            })
+            }
         };
         this.buttons = [pollVoteRestrictionsButton, {
                 // secondary: true,
@@ -1209,7 +1196,7 @@ export default class ChatContextMenu {
                 icon: 'message_quote',
                 text: 'Quote',
                 onClick: this.onQuoteClick,
-                verify: () => /* await this.chat.canSend() && */ __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     return !isEphemeralMessage(this.message) &&
                         !this.message.pFlags.is_outgoing &&
                         !!this.chat.input.messageInput &&
@@ -1222,12 +1209,12 @@ export default class ChatContextMenu {
                             const { date } = getMarkupInSelection(['date'], true);
                             return !date.elements[0] || isNodeFullyInsideRange(getAppWindow().getSelection().getRangeAt(0), date.elements[0].firstChild);
                         })();
-                })
+                }
             }, {
                 icon: 'reply',
                 text: 'Reply',
                 onClick: this.onReplyClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     return !this.isLegacy &&
                         !(isEphemeralMessage(this.message) && this.message.pFlags.out) &&
                         // await this.chat.canSend() &&
@@ -1235,7 +1222,7 @@ export default class ChatContextMenu {
                         !!this.chat.input.messageInput &&
                         this.chat.type !== ChatType.Scheduled &&
                         (this.chat.bubbles.canForward(this.message) || this.chat.canSend());
-                }) /* ,
+                } /* ,
               cancelEvent: true */
             }, {
                 icon: 'bubblereply',
@@ -1287,24 +1274,24 @@ export default class ChatContextMenu {
                 icon: 'edit',
                 text: 'Edit',
                 onClick: this.onEditClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     var _a, _b, _c;
-                    return (yield this.managers.appMessagesManager.canEditMessage(this.message, 'text')) &&
+                    return (await this.managers.appMessagesManager.canEditMessage(this.message, 'text')) &&
                         !!this.chat.input.messageInput ||
                         (this.message._ === 'message' && ((_a = this.message.pFlags) === null || _a === void 0 ? void 0 : _a.out) && this.message.suggested_post && !((_b = this.message.suggested_post.pFlags) === null || _b === void 0 ? void 0 : _b.accepted) && !((_c = this.message.suggested_post.pFlags) === null || _c === void 0 ? void 0 : _c.rejected));
-                })
+                }
             }, {
                 icon: 'plusround',
                 text: 'ChecklistAddTasks',
                 onClick: this.onAddTaskClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     var _a;
                     if (this.message._ !== 'message' || ((_a = this.message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaToDo')
                         return false;
                     if (this.message.pFlags.is_outgoing)
                         return false;
                     return this.message.pFlags.out || this.message.media.todo.pFlags.others_can_append;
-                }) /* ,
+                } /* ,
                 cancelEvent: true */
             }, {
                 icon: 'factcheck',
@@ -1354,7 +1341,7 @@ export default class ChatContextMenu {
                 icon: 'copy',
                 text: 'Message.Context.Selection.Copy',
                 onClick: this.onCopyClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     var _a;
                     if (!this.isSelected ||
                         (this.noForwards && !((_a = this.selectedMessages) === null || _a === void 0 ? void 0 : _a.every(isEphemeralMessage)))) {
@@ -1363,14 +1350,14 @@ export default class ChatContextMenu {
                     for (const [peerId, mids] of this.chat.selection.selectedMids) {
                         const storageKey = `${peerId}_${this.chat.type === ChatType.Scheduled ? 'scheduled' : 'history'}`;
                         for (const mid of mids) {
-                            const message = (yield this.managers.appMessagesManager.getMessageFromStorage(storageKey, mid));
+                            const message = (await this.managers.appMessagesManager.getMessageFromStorage(storageKey, mid));
                             if (!!message.message) {
                                 return true;
                             }
                         }
                     }
                     return false;
-                }),
+                },
                 notDirect: () => true,
                 withSelection: true
             }, {
@@ -1398,7 +1385,7 @@ export default class ChatContextMenu {
             }, {
                 icon: 'premium_translate',
                 text: 'TranslateMessage',
-                onClick: () => __awaiter(this, void 0, void 0, function* () {
+                onClick: async() => {
                     var _a;
                     // save values as they're removed immediately (while the promise is awaited)
                     const peerId = this.peerId;
@@ -1415,9 +1402,9 @@ export default class ChatContextMenu {
                             textWithEntities = { _: 'textWithEntities', text, entities };
                         }
                         if ((message === null || message === void 0 ? void 0 : message._) === 'message' && ((_a = message.media) === null || _a === void 0 ? void 0 : _a._) === 'messageMediaPoll') {
-                            textWithEntities = yield this.getPollTextWithEntities(message);
+                            textWithEntities = await this.getPollTextWithEntities(message);
                         }
-                        const { openTranslatePopup } = yield import('@components/popups/translate');
+                        const { openTranslatePopup } = await import('@components/popups/translate');
                         openTranslatePopup({
                             peerId: textWithEntities ? peerId : message.peerId,
                             textWithEntities,
@@ -1425,44 +1412,44 @@ export default class ChatContextMenu {
                             detectedLanguage: messageLanguage
                         });
                     }
-                }),
+                },
                 verify: () => !!this.messageLanguage
             }, {
                 icon: 'link',
                 text: 'MessageContext.CopyMessageLink1',
                 onClick: this.onCopyLinkClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     return !isEphemeralMessage(this.message) &&
                         !this.isLegacy &&
-                        (yield this.managers.appPeersManager.isChannel(this.peerId)) &&
+                        (await this.managers.appPeersManager.isChannel(this.peerId)) &&
                         !this.chat.isMonoforum &&
                         !this.message.pFlags.is_outgoing;
-                })
+                }
             }, {
                 icon: 'pin',
                 text: 'Message.Context.Pin',
                 onClick: this.onPinClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     return !isEphemeralMessage(this.message) &&
                         !this.isLegacy &&
                         !this.chat.isMonoforum &&
                         !this.message.pFlags.is_outgoing &&
                         this.message._ !== 'messageService' &&
                         !this.message.pFlags.pinned &&
-                        (yield this.managers.appPeersManager.canPinMessage(this.message.peerId)) &&
+                        (await this.managers.appPeersManager.canPinMessage(this.message.peerId)) &&
                         this.chat.type !== ChatType.Scheduled &&
                         !useIsFrozen();
-                })
+                }
             }, {
                 icon: 'unpin',
                 text: 'Message.Context.Unpin',
                 onClick: this.onUnpinClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     return !isEphemeralMessage(this.message) &&
                         this.message.pFlags.pinned &&
-                        (yield this.managers.appPeersManager.canPinMessage(this.message.peerId)) &&
+                        (await this.managers.appPeersManager.canPinMessage(this.message.peerId)) &&
                         !useIsFrozen();
-                })
+                }
             }, {
                 icon: 'download',
                 text: 'MediaViewer.Context.Download',
@@ -1484,14 +1471,14 @@ export default class ChatContextMenu {
                 icon: 'stop',
                 text: 'Chat.Poll.Stop',
                 onClick: this.onStopPoll,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: async() => {
                     var _a;
                     const poll = (_a = this.message.media) === null || _a === void 0 ? void 0 : _a.poll;
-                    return (yield this.managers.appMessagesManager.canEditMessage(this.message, 'poll')) &&
+                    return (await this.managers.appMessagesManager.canEditMessage(this.message, 'poll')) &&
                         poll &&
                         !poll.pFlags.closed &&
                         !this.message.pFlags.is_outgoing;
-                }) /* ,
+                } /* ,
                 cancelEvent: true */
             }, {
                 icon: 'statistics',
@@ -1502,7 +1489,7 @@ export default class ChatContextMenu {
                 icon: 'statistics',
                 text: 'PollStats.View',
                 onClick: this.onPollStatisticsClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () { return this.canViewPollStatistics() && !(yield this.canViewMessageStatistics()); })
+                verify: async() => { return this.canViewPollStatistics() && !(await this.canViewMessageStatistics()); }
             }, {
                 icon: 'forward',
                 text: 'Forward',
@@ -1609,7 +1596,7 @@ export default class ChatContextMenu {
                     return content;
                 },
                 onClick: this.onDeleteClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () { return this.managers.appMessagesManager.canDeleteMessage(this.message); })
+                verify: async() => { return this.managers.appMessagesManager.canDeleteMessage(this.message); }
             }, {
                 regularText: i18n('Ephemeral.About'),
                 className: 'ephemeral-context-about',
@@ -1698,341 +1685,333 @@ export default class ChatContextMenu {
     getUniqueCustomEmojisFromMessage() {
         return getUniqueCustomEmojisFromMessage(this.getMessageWithText());
     }
-    init() {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.cleanup();
-            this.setButtons();
-            const filteredButtons = yield this.filterButtons(this.buttons);
-            if (!filteredButtons.length) {
-                return;
-            }
-            const element = this.element = yield ButtonMenu({
-                buttons: filteredButtons,
-                listenerSetter: this.listenerSetter
-            });
-            element.id = 'bubble-contextmenu';
-            element.classList.add('contextmenu');
-            const viewsButton = filteredButtons.find((button) => button.localName === 'views');
-            if (viewsButton && this.peerId.isUser()) {
-                viewsButton.element.prepend(Icon('checks', 'btn-menu-item-icon'));
-                const loader = document.createElement('div');
-                loader.classList.add('btn-menu-item-loader', 'shimmer');
-                viewsButton.textElement.append(loader);
-                // viewsButton.element.classList.add('is-smaller');
-                viewsButton.element.after(document.createElement('hr'));
-                const delimiter = viewsButton.element.nextElementSibling;
-                const middleware = this.middleware.get();
-                this.managers.appMessagesManager.getOutboxReadDate(this.message.peerId, this.message.mid).then((outboxReadDate) => {
-                    if (!middleware()) {
-                        return;
-                    }
-                    this.canViewReadTime = true;
-                    // loader.replaceWith(i18n('PmRead'), ' ', formatFullSentTime(outboxReadDate.date, false, false));
-                    // loader.replaceWith(i18n('Chat.ContextMenu.Read'), ' ', formatFullSentTime(outboxReadDate.date, false, false));
-                    loader.replaceWith(formatFullSentTime(outboxReadDate.date, true, false));
-                }, (err) => {
-                    if (!middleware()) {
-                        return;
-                    }
-                    if (err.type !== 'YOUR_PRIVACY_RESTRICTED') {
-                        delimiter.remove();
-                        viewsButton.element.remove();
-                        return;
-                    }
-                    this.canViewReadTime = false;
-                    const when = i18n('PmReadShowWhen');
-                    when.classList.add('show-when');
-                    loader.replaceWith(i18n('Chat.ContextMenu.Read'), ' ', when);
-                });
-            }
-            else if (viewsButton) {
-                const reactions = this.message.reactions;
-                const recentReactions = reactions === null || reactions === void 0 ? void 0 : reactions.recent_reactions;
-                const isViewingReactions = !!(recentReactions === null || recentReactions === void 0 ? void 0 : recentReactions.length);
-                const participantsCount = (yield this.managers.appMessagesManager.canViewMessageReadParticipants(this.message)) ?
-                    (yield this.managers.appPeersManager.getPeer(this.peerId)).participants_count :
-                    undefined;
-                const reactedLength = reactions ? reactions.results.reduce((acc, r) => acc + r.count, 0) : undefined;
-                viewsButton.element.prepend(Icon(isViewingReactions ? 'reactions' : 'checks', 'btn-menu-item-icon'));
-                const i18nElem = new I18n.IntlElement({
-                    key: isViewingReactions ? (participantsCount === undefined ? 'Chat.Context.ReactedFast' : 'Chat.Context.Reacted') : 'NobodyViewed',
-                    args: isViewingReactions ? (participantsCount === undefined ? [reactedLength] : [participantsCount, participantsCount]) : undefined,
-                    element: viewsButton.textElement
-                });
-                let fakeText;
-                if (isViewingReactions) {
-                    if (participantsCount === undefined) {
-                        fakeText = i18n('Chat.Context.ReactedFast', [reactedLength]);
-                    }
-                    else {
-                        fakeText = i18n(recentReactions.length === participantsCount ? 'Chat.Context.ReactedFast' : 'Chat.Context.Reacted', [recentReactions.length, participantsCount]);
-                    }
-                }
-                else {
-                    fakeText = i18n('Loading');
-                }
-                fakeText.classList.add('btn-menu-item-text-fake');
-                viewsButton.element.append(fakeText);
-                const AVATAR_SIZE = 22;
-                const MAX_AVATARS = 3;
-                const PADDING_PER_AVATAR = 1.125;
-                i18nElem.element.style.visibility = 'hidden';
-                i18nElem.element.style.paddingRight = isViewingReactions ? PADDING_PER_AVATAR * Math.min(MAX_AVATARS, recentReactions.length) + 'rem' : '1rem';
-                const middleware = this.middleware.get();
-                this.managers.appMessagesManager.getMessageReactionsListAndReadParticipants(this.message).then((result) => {
-                    if (!middleware()) {
-                        return;
-                    }
-                    fakeText === null || fakeText === void 0 ? void 0 : fakeText.remove();
-                    const reactions = result.combined;
-                    const reactedLength = participantsCount === undefined ?
-                        result.reactionsCount :
-                        (isViewingReactions ?
-                            reactions.filter((reaction) => reaction.reaction).length :
-                            reactions.length);
-                    let fakeElem;
-                    if (reactions.length === 1) {
-                        fakeElem = new PeerTitle({
-                            peerId: reactions[0].peerId,
-                            onlyFirstName: true,
-                            dialog: false
-                        }).element;
-                        if (!isViewingReactions || result.readParticipantDates.length <= 1) {
-                            this.viewerPeerId = reactions[0].peerId;
-                        }
-                    }
-                    else if (isViewingReactions) {
-                        const isFull = reactedLength === reactions.length || participantsCount === undefined;
-                        fakeElem = i18n(isFull ? 'Chat.Context.ReactedFast' : 'Chat.Context.Reacted', isFull ? [reactedLength] : [reactedLength, reactions.length]);
-                    }
-                    else {
-                        if (!reactions.length) {
-                            i18nElem.element.style.visibility = '';
-                        }
-                        else {
-                            fakeElem = i18n('MessageSeen', [reactions.length]);
-                        }
-                    }
-                    if (fakeElem) {
-                        fakeElem.style.paddingRight = PADDING_PER_AVATAR * Math.min(MAX_AVATARS, reactedLength) + 'rem';
-                        fakeElem.classList.add('btn-menu-item-text-fake');
-                        viewsButton.element.append(fakeElem);
-                    }
-                    if (reactions.length) {
-                        const avatars = new StackedAvatars({ avatarSize: AVATAR_SIZE, middleware });
-                        avatars.render(recentReactions ? recentReactions.map((r) => getPeerId(r.peer_id)) : reactions.map((reaction) => reaction.peerId));
-                        viewsButton.element.append(avatars.container);
-                        // if(reactions.length > 1) {
-                        // if(isViewingReactions) {
-                        this.canOpenReactedList = true;
-                        // }
-                    }
-                });
-            }
-            let menuPadding;
-            let reactionsMenu;
-            let reactionsMenuPosition;
-            if (this.chat.type !== ChatType.Logs &&
-                this.message &&
-                (this.message._ === 'message' || (this.message._ === 'messageService' && this.message.pFlags.reactions_are_possible)) &&
-                !this.chat.selection.isSelecting &&
-                !this.message.pFlags.is_outgoing &&
-                !(this.message._ === 'message' && this.message.pFlags.is_scheduled) &&
-                !this.message.pFlags.local &&
-                !isEphemeralMessage(this.message) &&
-                !this.reactionElement) {
-                const reactions = this.message.reactions;
-                const tags = this.message.peerId === rootScope.myId && (!reactions || reactions.pFlags.reactions_as_tags);
-                const reactionsMessage = this.message._ === 'message' ?
-                    yield this.managers.appMessagesManager.getGroupsFirstMessage(this.message) :
-                    this.message;
-                reactionsMenuPosition = (IS_APPLE || IS_TOUCH_SUPPORTED) || true /*  && false */ ? 'horizontal' : 'vertical';
-                reactionsMenu = this.reactionsMenu = new ChatReactionsMenu({
-                    managers: this.managers,
-                    type: reactionsMenuPosition,
-                    middleware: this.middleware.get(),
-                    onFinish: (reaction) => __awaiter(this, void 0, void 0, function* () {
-                        contextMenuController.close();
-                        reaction = yield reaction;
-                        if (!reaction) {
-                            return;
-                        }
-                        if (reaction._ === 'reactionPaid') {
-                            PopupElement.createPopup(PopupStarReaction, reactionsMessage.peerId, reactionsMessage.mid, this.chat);
-                            return;
-                        }
-                        if (!rootScope.premium && tags) {
-                            PopupPremium.show({ feature: 'saved_tags' });
-                            return;
-                        }
-                        this.chat.sendReaction({ message: reactionsMessage, reaction });
-                    }),
-                    getOpenPosition: (hasMenu) => ChatContextMenu.getReactionsOpenPosition(reactionsMenu, hasMenu),
-                    isTags: tags
-                });
-                yield reactionsMenu.init(reactionsMessage);
-                // element.prepend(reactionsMenu.widthContainer);
-                menuPadding = ChatContextMenu.getReactionsMenuPadding(reactionsMenuPosition);
-            }
-            const emojisButton = filteredButtons.find((button) => button.localName === 'emojis');
-            if (emojisButton) {
-                emojisButton.element.classList.add('is-multiline');
-                emojisButton.element.parentElement.insertBefore(document.createElement('hr'), emojisButton.element);
-                const setPadding = () => {
-                    menuPadding !== null && menuPadding !== void 0 ? menuPadding : (menuPadding = {});
-                    menuPadding.bottom = 24;
-                };
-                const docIds = this.reactionElement ?
-                    [this.reactionElement.reactionCount.reaction.document_id] :
-                    this.getUniqueCustomEmojisFromMessage();
-                const inputsPromise = this.emojiInputsPromise = deferredPromise();
-                yield this.managers.appEmojiManager.getCachedCustomEmojiDocuments(docIds).then((docs) => __awaiter(this, void 0, void 0, function* () {
-                    const p = (docs) => __awaiter(this, void 0, void 0, function* () {
-                        const s = new Map();
-                        docs.forEach((doc) => {
-                            if (!doc || s.has(doc.stickerSetInput.id)) {
-                                return;
-                            }
-                            s.set(doc.stickerSetInput.id, doc.stickerSetInput);
-                        });
-                        const inputs = [...s.values()];
-                        inputsPromise.resolve(inputs);
-                        if (s.size === 1) {
-                            const result = yield this.managers.acknowledged.appStickersManager.getStickerSet(inputs[0]);
-                            const promise = result.result.then((set) => {
-                                const el = i18n(this.isTag ? 'Reaction.Tag.From' : (this.reactionElement ? 'MessageContainsReactionPack' : 'MessageContainsEmojiPack'), [wrapEmojiText(set.set.title)]);
-                                replaceContent(emojisButton.textElement, el);
-                            });
-                            return result.cached ? promise : (setPadding(), undefined);
-                        }
-                        replaceContent(emojisButton.textElement, i18n('MessageContainsEmojiPacks', [s.size]));
-                    });
-                    if (docs.some((doc) => !doc)) {
-                        setPadding();
-                        this.managers.appEmojiManager.getCustomEmojiDocuments(docIds).then(p);
-                    }
-                    else {
-                        return p(docs);
-                    }
-                }));
-                // emojisButton.element.append(i18n('Loading'));
-            }
-            // Mount into the active window's body so a context menu opened while the client is popped out
-            // lands in the Document PiP window (positionMenu + contextMenuController then follow its realm).
-            getOverlayRoot().append(element);
-            this.buttons.forEach((button) => { var _a; return (_a = button.onOpen) === null || _a === void 0 ? void 0 : _a.call(button); });
-            return {
-                element,
-                cleanup: () => {
-                    this.cleanup();
-                    reactionsMenu && reactionsMenu.cleanup();
-                },
-                destroy: () => {
-                    element.remove();
-                    this.buttons.forEach((button) => { var _a; return (_a = button.onClose) === null || _a === void 0 ? void 0 : _a.call(button); });
-                    reactionsMenu && reactionsMenu.widthContainer.remove();
-                },
-                menuPadding,
-                reactionsMenu,
-                reactionsMenuPosition
-            };
+    async init() {
+        this.cleanup();
+        this.setButtons();
+        const filteredButtons = await this.filterButtons(this.buttons);
+        if (!filteredButtons.length) {
+            return;
+        }
+        const element = this.element = await ButtonMenu({
+            buttons: filteredButtons,
+            listenerSetter: this.listenerSetter
         });
-    }
-    getUrlToMessage() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (!this.message || this.messagePeerId.isUser()) {
-                return;
-            }
-            let threadMessage;
-            const { peerId, mid } = this.message;
-            const threadId = this.chat.threadId;
-            if (this.chat.type === ChatType.Discussion) {
-                threadMessage = (yield this.managers.appMessagesManager.getMessageByPeer(peerId, threadId));
-            }
-            const isDiscussionFromChannel = !!(((_a = threadMessage === null || threadMessage === void 0 ? void 0 : threadMessage.fwd_from) === null || _a === void 0 ? void 0 : _a.channel_post) && threadMessage.fwd_from.saved_from_msg_id);
-            const username = yield this.managers.appPeersManager.getPeerUsername(isDiscussionFromChannel ? threadMessage.fromId : peerId);
-            const msgId = getServerMessageId(mid);
-            let url = 'https://t.me/';
-            if (username) {
-                url += username;
-                if (isDiscussionFromChannel)
-                    url += `/${getServerMessageId(threadMessage.fwd_from.channel_post)}?comment=${msgId}`;
-                else if (threadId)
-                    url += `/${getServerMessageId(threadId)}/${msgId}`;
-                else
-                    url += '/' + msgId;
-            }
-            else {
-                url += 'c/' + peerId.toChatId();
-                if (threadMessage)
-                    url += `/${msgId}?thread=${getServerMessageId(threadMessage.mid)}`;
-                else if (threadId)
-                    url += `/${getServerMessageId(threadId)}/${msgId}`;
-                else
-                    url += '/' + msgId;
-            }
-            return { url, isPrivate: !username };
-        });
-    }
-    getSelectedMessagesText() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.avatarPeerId || !isSelectionEmpty()) {
-                return;
-            }
-            let rawMessages;
-            if (this.isSponsored) {
-                rawMessages = [this.sponsoredMessage];
-            }
-            else if (!this.chat.selection.isSelecting) {
-                const message = this.getMessageWithText();
-                if (!message) {
+        element.id = 'bubble-contextmenu';
+        element.classList.add('contextmenu');
+        const viewsButton = filteredButtons.find((button) => button.localName === 'views');
+        if (viewsButton && this.peerId.isUser()) {
+            viewsButton.element.prepend(Icon('checks', 'btn-menu-item-icon'));
+            const loader = document.createElement('div');
+            loader.classList.add('btn-menu-item-loader', 'shimmer');
+            viewsButton.textElement.append(loader);
+            // viewsButton.element.classList.add('is-smaller');
+            viewsButton.element.after(document.createElement('hr'));
+            const delimiter = viewsButton.element.nextElementSibling;
+            const middleware = this.middleware.get();
+            this.managers.appMessagesManager.getOutboxReadDate(this.message.peerId, this.message.mid).then((outboxReadDate) => {
+                if (!middleware()) {
                     return;
                 }
-                rawMessages = [message];
+                this.canViewReadTime = true;
+                // loader.replaceWith(i18n('PmRead'), ' ', formatFullSentTime(outboxReadDate.date, false, false));
+                // loader.replaceWith(i18n('Chat.ContextMenu.Read'), ' ', formatFullSentTime(outboxReadDate.date, false, false));
+                loader.replaceWith(formatFullSentTime(outboxReadDate.date, true, false));
+            }, (err) => {
+                if (!middleware()) {
+                    return;
+                }
+                if (err.type !== 'YOUR_PRIVACY_RESTRICTED') {
+                    delimiter.remove();
+                    viewsButton.element.remove();
+                    return;
+                }
+                this.canViewReadTime = false;
+                const when = i18n('PmReadShowWhen');
+                when.classList.add('show-when');
+                loader.replaceWith(i18n('Chat.ContextMenu.Read'), ' ', when);
+            });
+        }
+        else if (viewsButton) {
+            const reactions = this.message.reactions;
+            const recentReactions = reactions === null || reactions === void 0 ? void 0 : reactions.recent_reactions;
+            const isViewingReactions = !!(recentReactions === null || recentReactions === void 0 ? void 0 : recentReactions.length);
+            const participantsCount = (await this.managers.appMessagesManager.canViewMessageReadParticipants(this.message)) ?
+                (await this.managers.appPeersManager.getPeer(this.peerId)).participants_count :
+                undefined;
+            const reactedLength = reactions ? reactions.results.reduce((acc, r) => acc + r.count, 0) : undefined;
+            viewsButton.element.prepend(Icon(isViewingReactions ? 'reactions' : 'checks', 'btn-menu-item-icon'));
+            const i18nElem = new I18n.IntlElement({
+                key: isViewingReactions ? (participantsCount === undefined ? 'Chat.Context.ReactedFast' : 'Chat.Context.Reacted') : 'NobodyViewed',
+                args: isViewingReactions ? (participantsCount === undefined ? [reactedLength] : [participantsCount, participantsCount]) : undefined,
+                element: viewsButton.textElement
+            });
+            let fakeText;
+            if (isViewingReactions) {
+                if (participantsCount === undefined) {
+                    fakeText = i18n('Chat.Context.ReactedFast', [reactedLength]);
+                }
+                else {
+                    fakeText = i18n(recentReactions.length === participantsCount ? 'Chat.Context.ReactedFast' : 'Chat.Context.Reacted', [recentReactions.length, participantsCount]);
+                }
             }
             else {
-                // read selected messages from their own (scheduled vs history) storage; re-fetching by a
-                // bare id resolves against history/global and can pull a same-id message from another peer
-                // (e.g. copying in Scheduled would grab a message from a different chat)
-                rawMessages = (yield this.chat.selection.getSelectedMessages());
+                fakeText = i18n('Loading');
             }
-            // sort by send time so the copied text follows the chronological order, not the selection order (#357)
-            const messages = rawMessages.filter((message) => message === null || message === void 0 ? void 0 : message.message)
-                .sort((a, b) => a.date - b.date || a.mid - b.mid);
-            const meta = messages.length > 1 ? yield Promise.all(messages.map((message) => __awaiter(this, void 0, void 0, function* () {
-                const peerTitle = yield getPeerTitle({
-                    peerId: message.fromId,
-                    plainText: true
-                });
-                const date = getFullDate(new Date(message.date * 1000), {
-                    noSeconds: true,
-                    monthAsNumber: true,
-                    timeJoiner: ' ',
-                    leadingZero: true
-                });
-                return peerTitle + ', [' + date + ']';
-            }))) : [];
-            return prepareTextWithEntitiesForCopying(messages.map((message) => {
-                return {
-                    text: message.message,
-                    entities: message.totalEntities || message.entities
+            fakeText.classList.add('btn-menu-item-text-fake');
+            viewsButton.element.append(fakeText);
+            const AVATAR_SIZE = 22;
+            const MAX_AVATARS = 3;
+            const PADDING_PER_AVATAR = 1.125;
+            i18nElem.element.style.visibility = 'hidden';
+            i18nElem.element.style.paddingRight = isViewingReactions ? PADDING_PER_AVATAR * Math.min(MAX_AVATARS, recentReactions.length) + 'rem' : '1rem';
+            const middleware = this.middleware.get();
+            this.managers.appMessagesManager.getMessageReactionsListAndReadParticipants(this.message).then((result) => {
+                if (!middleware()) {
+                    return;
+                }
+                fakeText === null || fakeText === void 0 ? void 0 : fakeText.remove();
+                const reactions = result.combined;
+                const reactedLength = participantsCount === undefined ?
+                    result.reactionsCount :
+                    (isViewingReactions ?
+                        reactions.filter((reaction) => reaction.reaction).length :
+                        reactions.length);
+                let fakeElem;
+                if (reactions.length === 1) {
+                    fakeElem = new PeerTitle({
+                        peerId: reactions[0].peerId,
+                        onlyFirstName: true,
+                        dialog: false
+                    }).element;
+                    if (!isViewingReactions || result.readParticipantDates.length <= 1) {
+                        this.viewerPeerId = reactions[0].peerId;
+                    }
+                }
+                else if (isViewingReactions) {
+                    const isFull = reactedLength === reactions.length || participantsCount === undefined;
+                    fakeElem = i18n(isFull ? 'Chat.Context.ReactedFast' : 'Chat.Context.Reacted', isFull ? [reactedLength] : [reactedLength, reactions.length]);
+                }
+                else {
+                    if (!reactions.length) {
+                        i18nElem.element.style.visibility = '';
+                    }
+                    else {
+                        fakeElem = i18n('MessageSeen', [reactions.length]);
+                    }
+                }
+                if (fakeElem) {
+                    fakeElem.style.paddingRight = PADDING_PER_AVATAR * Math.min(MAX_AVATARS, reactedLength) + 'rem';
+                    fakeElem.classList.add('btn-menu-item-text-fake');
+                    viewsButton.element.append(fakeElem);
+                }
+                if (reactions.length) {
+                    const avatars = new StackedAvatars({ avatarSize: AVATAR_SIZE, middleware });
+                    avatars.render(recentReactions ? recentReactions.map((r) => getPeerId(r.peer_id)) : reactions.map((reaction) => reaction.peerId));
+                    viewsButton.element.append(avatars.container);
+                    // if(reactions.length > 1) {
+                    // if(isViewingReactions) {
+                    this.canOpenReactedList = true;
+                    // }
+                }
+            });
+        }
+        let menuPadding;
+        let reactionsMenu;
+        let reactionsMenuPosition;
+        if (this.chat.type !== ChatType.Logs &&
+            this.message &&
+            (this.message._ === 'message' || (this.message._ === 'messageService' && this.message.pFlags.reactions_are_possible)) &&
+            !this.chat.selection.isSelecting &&
+            !this.message.pFlags.is_outgoing &&
+            !(this.message._ === 'message' && this.message.pFlags.is_scheduled) &&
+            !this.message.pFlags.local &&
+            !isEphemeralMessage(this.message) &&
+            !this.reactionElement) {
+            const reactions = this.message.reactions;
+            const tags = this.message.peerId === rootScope.myId && (!reactions || reactions.pFlags.reactions_as_tags);
+            const reactionsMessage = this.message._ === 'message' ?
+                await this.managers.appMessagesManager.getGroupsFirstMessage(this.message) :
+                this.message;
+            reactionsMenuPosition = (IS_APPLE || IS_TOUCH_SUPPORTED) || true /*  && false */ ? 'horizontal' : 'vertical';
+            reactionsMenu = this.reactionsMenu = new ChatReactionsMenu({
+                managers: this.managers,
+                type: reactionsMenuPosition,
+                middleware: this.middleware.get(),
+                onFinish: async(reaction) => {
+                    contextMenuController.close();
+                    reaction = await reaction;
+                    if (!reaction) {
+                        return;
+                    }
+                    if (reaction._ === 'reactionPaid') {
+                        PopupElement.createPopup(PopupStarReaction, reactionsMessage.peerId, reactionsMessage.mid, this.chat);
+                        return;
+                    }
+                    if (!rootScope.premium && tags) {
+                        PopupPremium.show({ feature: 'saved_tags' });
+                        return;
+                    }
+                    this.chat.sendReaction({ message: reactionsMessage, reaction });
+                },
+                getOpenPosition: (hasMenu) => ChatContextMenu.getReactionsOpenPosition(reactionsMenu, hasMenu),
+                isTags: tags
+            });
+            await reactionsMenu.init(reactionsMessage);
+            // element.prepend(reactionsMenu.widthContainer);
+            menuPadding = ChatContextMenu.getReactionsMenuPadding(reactionsMenuPosition);
+        }
+        const emojisButton = filteredButtons.find((button) => button.localName === 'emojis');
+        if (emojisButton) {
+            emojisButton.element.classList.add('is-multiline');
+            emojisButton.element.parentElement.insertBefore(document.createElement('hr'), emojisButton.element);
+            const setPadding = () => {
+                menuPadding !== null && menuPadding !== void 0 ? menuPadding : (menuPadding = {});
+                menuPadding.bottom = 24;
+            };
+            const docIds = this.reactionElement ?
+                [this.reactionElement.reactionCount.reaction.document_id] :
+                this.getUniqueCustomEmojisFromMessage();
+            const inputsPromise = this.emojiInputsPromise = deferredPromise();
+            await this.managers.appEmojiManager.getCachedCustomEmojiDocuments(docIds).then(async(docs) => {
+                const p = async(docs) => {
+                    const s = new Map();
+                    docs.forEach((doc) => {
+                        if (!doc || s.has(doc.stickerSetInput.id)) {
+                            return;
+                        }
+                        s.set(doc.stickerSetInput.id, doc.stickerSetInput);
+                    });
+                    const inputs = [...s.values()];
+                    inputsPromise.resolve(inputs);
+                    if (s.size === 1) {
+                        const result = await this.managers.acknowledged.appStickersManager.getStickerSet(inputs[0]);
+                        const promise = result.result.then((set) => {
+                            const el = i18n(this.isTag ? 'Reaction.Tag.From' : (this.reactionElement ? 'MessageContainsReactionPack' : 'MessageContainsEmojiPack'), [wrapEmojiText(set.set.title)]);
+                            replaceContent(emojisButton.textElement, el);
+                        });
+                        return result.cached ? promise : (setPadding(), undefined);
+                    }
+                    replaceContent(emojisButton.textElement, i18n('MessageContainsEmojiPacks', [s.size]));
                 };
-            }), meta);
-        });
+                if (docs.some((doc) => !doc)) {
+                    setPadding();
+                    this.managers.appEmojiManager.getCustomEmojiDocuments(docIds).then(p);
+                }
+                else {
+                    return p(docs);
+                }
+            });
+            // emojisButton.element.append(i18n('Loading'));
+        }
+        // Mount into the active window's body so a context menu opened while the client is popped out
+        // lands in the Document PiP window (positionMenu + contextMenuController then follow its realm).
+        getOverlayRoot().append(element);
+        this.buttons.forEach((button) => { var _a; return (_a = button.onOpen) === null || _a === void 0 ? void 0 : _a.call(button); });
+        return {
+            element,
+            cleanup: () => {
+                this.cleanup();
+                reactionsMenu && reactionsMenu.cleanup();
+            },
+            destroy: () => {
+                element.remove();
+                this.buttons.forEach((button) => { var _a; return (_a = button.onClose) === null || _a === void 0 ? void 0 : _a.call(button); });
+                reactionsMenu && reactionsMenu.widthContainer.remove();
+            },
+            menuPadding,
+            reactionsMenu,
+            reactionsMenuPosition
+        };
+    }
+    async getUrlToMessage() {
+        var _a;
+        if (!this.message || this.messagePeerId.isUser()) {
+            return;
+        }
+        let threadMessage;
+        const { peerId, mid } = this.message;
+        const threadId = this.chat.threadId;
+        if (this.chat.type === ChatType.Discussion) {
+            threadMessage = (await this.managers.appMessagesManager.getMessageByPeer(peerId, threadId));
+        }
+        const isDiscussionFromChannel = !!(((_a = threadMessage === null || threadMessage === void 0 ? void 0 : threadMessage.fwd_from) === null || _a === void 0 ? void 0 : _a.channel_post) && threadMessage.fwd_from.saved_from_msg_id);
+        const username = await this.managers.appPeersManager.getPeerUsername(isDiscussionFromChannel ? threadMessage.fromId : peerId);
+        const msgId = getServerMessageId(mid);
+        let url = 'https://t.me/';
+        if (username) {
+            url += username;
+            if (isDiscussionFromChannel)
+                url += `/${getServerMessageId(threadMessage.fwd_from.channel_post)}?comment=${msgId}`;
+            else if (threadId)
+                url += `/${getServerMessageId(threadId)}/${msgId}`;
+            else
+                url += '/' + msgId;
+        }
+        else {
+            url += 'c/' + peerId.toChatId();
+            if (threadMessage)
+                url += `/${msgId}?thread=${getServerMessageId(threadMessage.mid)}`;
+            else if (threadId)
+                url += `/${getServerMessageId(threadId)}/${msgId}`;
+            else
+                url += '/' + msgId;
+        }
+        return { url, isPrivate: !username };
+    }
+    async getSelectedMessagesText() {
+        if (this.avatarPeerId || !isSelectionEmpty()) {
+            return;
+        }
+        let rawMessages;
+        if (this.isSponsored) {
+            rawMessages = [this.sponsoredMessage];
+        }
+        else if (!this.chat.selection.isSelecting) {
+            const message = this.getMessageWithText();
+            if (!message) {
+                return;
+            }
+            rawMessages = [message];
+        }
+        else {
+            // read selected messages from their own (scheduled vs history) storage; re-fetching by a
+            // bare id resolves against history/global and can pull a same-id message from another peer
+            // (e.g. copying in Scheduled would grab a message from a different chat)
+            rawMessages = (await this.chat.selection.getSelectedMessages());
+        }
+        // sort by send time so the copied text follows the chronological order, not the selection order (#357)
+        const messages = rawMessages.filter((message) => message === null || message === void 0 ? void 0 : message.message)
+            .sort((a, b) => a.date - b.date || a.mid - b.mid);
+        const meta = messages.length > 1 ? await Promise.all(messages.map(async(message) => {
+            const peerTitle = await getPeerTitle({
+                peerId: message.fromId,
+                plainText: true
+            });
+            const date = getFullDate(new Date(message.date * 1000), {
+                noSeconds: true,
+                monthAsNumber: true,
+                timeJoiner: ' ',
+                leadingZero: true
+            });
+            return peerTitle + ', [' + date + ']';
+        })) : [];
+        return prepareTextWithEntitiesForCopying(messages.map((message) => {
+            return {
+                text: message.message,
+                entities: message.totalEntities || message.entities
+            };
+        }), meta);
     }
     getQuotedText() {
         return getRichSelection(this.target);
     }
-    handleRepay() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!('repayRequest' in this.message) || !this.message.repayRequest)
-                return;
-            const preparedPaymentResult = yield this.chat.input.paidMessageInterceptor.prepareStarsForPayment(this.message.repayRequest.messageCount);
-            if (preparedPaymentResult === PAYMENT_REJECTED)
-                return;
-            this.managers.appMessagesManager.confirmRepayRequest(this.message.repayRequest.id, preparedPaymentResult);
-        });
+    async handleRepay() {
+        if (!('repayRequest' in this.message) || !this.message.repayRequest)
+            return;
+        const preparedPaymentResult = await this.chat.input.paidMessageInterceptor.prepareStarsForPayment(this.message.repayRequest.messageCount);
+        if (preparedPaymentResult === PAYMENT_REJECTED)
+            return;
+        this.managers.appMessagesManager.confirmRepayRequest(this.message.repayRequest.id, preparedPaymentResult);
     }
     static onDownloadClick(messages, noForwards, container) {
         if (Array.isArray(messages)) {
@@ -2129,66 +2108,62 @@ export default class ChatContextMenu {
             }
         };
     }
-    getMessageLanguage() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            if (this.chat.appConfig.freeze_since_date || this.selectedMessages || !this.message)
+    async getMessageLanguage() {
+        var _a, _b;
+        if (this.chat.appConfig.freeze_since_date || this.selectedMessages || !this.message)
+            return;
+        if (this.message._ === 'message' && ((_a = this.message.media) === null || _a === void 0 ? void 0 : _a._) === 'messageMediaPoll') {
+            const text = (_b = (await this.getPollTextWithEntities(this.message))) === null || _b === void 0 ? void 0 : _b.text;
+            if (!text)
                 return;
-            if (this.message._ === 'message' && ((_a = this.message.media) === null || _a === void 0 ? void 0 : _a._) === 'messageMediaPoll') {
-                const text = (_b = (yield this.getPollTextWithEntities(this.message))) === null || _b === void 0 ? void 0 : _b.text;
-                if (!text)
-                    return;
-                return detectLanguageForTranslation(text);
-            }
-            return detectLanguageForTranslation(this.message.message);
-        });
+            return detectLanguageForTranslation(text);
+        }
+        return detectLanguageForTranslation(this.message.message);
     }
-    getPollTextWithEntities(message) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            if ((message === null || message === void 0 ? void 0 : message._) !== 'message' || ((_a = message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll')
-                return;
-            const listDotText = '🔘 ';
-            const listDotEntities = parseEntities(listDotText);
-            const listDot = { _: 'textWithEntities', text: listDotText, entities: listDotEntities };
-            const lineBreakText = '\n';
-            const lineBreakEntities = parseEntities(lineBreakText);
-            const lineBreak = { _: 'textWithEntities', text: lineBreakText, entities: lineBreakEntities };
-            // Note: poll_update doesn't modify the message, so we're getting the poll and results separately
-            const { poll, results } = yield this.managers.appPollsManager.getPoll(message.media.poll.id);
-            if (!poll)
-                return;
-            let answers = poll.answers.filter(answer => answer._ === 'pollAnswer');
-            if (shouldShufflePollOptions(poll)) {
-                answers = shufflePollOptions({
-                    options: answers,
-                    userId: rootScope.myId,
-                    pollId: poll.id
-                });
-            }
-            const parts = [
+    async getPollTextWithEntities(message) {
+        var _a, _b;
+        if ((message === null || message === void 0 ? void 0 : message._) !== 'message' || ((_a = message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll')
+            return;
+        const listDotText = '🔘 ';
+        const listDotEntities = parseEntities(listDotText);
+        const listDot = { _: 'textWithEntities', text: listDotText, entities: listDotEntities };
+        const lineBreakText = '\n';
+        const lineBreakEntities = parseEntities(lineBreakText);
+        const lineBreak = { _: 'textWithEntities', text: lineBreakText, entities: lineBreakEntities };
+        // Note: poll_update doesn't modify the message, so we're getting the poll and results separately
+        const { poll, results } = await this.managers.appPollsManager.getPoll(message.media.poll.id);
+        if (!poll)
+            return;
+        let answers = poll.answers.filter(answer => answer._ === 'pollAnswer');
+        if (shouldShufflePollOptions(poll)) {
+            answers = shufflePollOptions({
+                options: answers,
+                userId: rootScope.myId,
+                pollId: poll.id
+            });
+        }
+        const parts = [
+            {
+                _: 'textWithEntities',
+                text: message.message,
+                entities: message.entities
+            },
+            lineBreak,
+            poll.question,
+            lineBreak,
+            ...answers.filter(answer => answer._ === 'pollAnswer').map(answer => concatTextsWithEntities([
+                listDot,
+                answer.text,
+                lineBreak
+            ])),
+            ...((results === null || results === void 0 ? void 0 : results.solution) ? [
                 {
                     _: 'textWithEntities',
-                    text: message.message,
-                    entities: message.entities
-                },
-                lineBreak,
-                poll.question,
-                lineBreak,
-                ...answers.filter(answer => answer._ === 'pollAnswer').map(answer => concatTextsWithEntities([
-                    listDot,
-                    answer.text,
-                    lineBreak
-                ])),
-                ...((results === null || results === void 0 ? void 0 : results.solution) ? [
-                    {
-                        _: 'textWithEntities',
-                        text: results.solution,
-                        entities: (_b = results.solution_entities) !== null && _b !== void 0 ? _b : []
-                    }
-                ] : [])
-            ];
-            return concatTextsWithEntities(parts);
-        });
+                    text: results.solution,
+                    entities: (_b = results.solution_entities) !== null && _b !== void 0 ? _b : []
+                }
+            ] : [])
+        ];
+        return concatTextsWithEntities(parts);
     }
 }
