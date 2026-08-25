@@ -107,7 +107,10 @@ export default class Chat extends EventListenerBase {
         this.chatPaddingBottom = createValueSignal(0);
         this.recomputePaddings();
         this.sharedMediaTabs = [];
-        this.stars = useStars();
+        this.stars = () => {
+            this.starsAccessor ||= useStars();
+            return this.starsAccessor();
+        };
         this.appState = getAppState();
         this.appSettings = appSettings;
         this.setAppSettings = setAppSettings;

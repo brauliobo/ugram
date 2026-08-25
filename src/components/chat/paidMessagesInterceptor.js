@@ -32,6 +32,7 @@ class PaidMessagesInterceptor {
         this.pendingUndoableMessage.dispose();
     }
     static get starsBalance() {
+        this.rawStars || (this.rawStars = useStars());
         return +this.rawStars();
     }
     /**
@@ -148,7 +149,7 @@ class PaidMessagesInterceptor {
         }, SEND_PAID_WITH_STARS_DELAY);
     }
 }
-PaidMessagesInterceptor.rawStars = useStars();
+PaidMessagesInterceptor.rawStars = undefined;
 /**
  * Mininum required params to make the message(s) undoable
  *
