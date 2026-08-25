@@ -13,6 +13,7 @@ let unmountSavedAvatar;
 let unmountShell;
 let unmountFolderReorder;
 let unmountIdentityGeometry;
+let unmountChatComposer;
 export function mountVueCoexistenceSmoke() {
     return __awaiter(this, void 0, void 0, function* () {
         if (!new URLSearchParams(location.search).has('vueSmoke')) {
@@ -44,6 +45,10 @@ export function mountVueCoexistenceSmoke() {
             const {mountIdentityGeometryE2eHarness} = yield import('@components/identityGeometryE2eHarness');
             unmountIdentityGeometry = mountIdentityGeometryE2eHarness();
         }
+        if(new URLSearchParams(location.search).has('composerSmoke')) {
+            const {mountChatComposerE2eHarness} = yield import('@components/chat/chatComposerE2eHarness');
+            unmountChatComposer = mountChatComposerE2eHarness();
+        }
         window.addEventListener('beforeunload', () => {
             mountHandle === null || mountHandle === void 0 ? void 0 : mountHandle.unmount();
             mountHandle = undefined;
@@ -55,6 +60,8 @@ export function mountVueCoexistenceSmoke() {
             unmountFolderReorder = undefined;
             unmountIdentityGeometry === null || unmountIdentityGeometry === void 0 ? void 0 : unmountIdentityGeometry();
             unmountIdentityGeometry = undefined;
+            unmountChatComposer === null || unmountChatComposer === void 0 ? void 0 : unmountChatComposer();
+            unmountChatComposer = undefined;
         }, { once: true });
     });
 }

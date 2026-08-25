@@ -24,7 +24,7 @@ import PopupSendGift from '@components/popups/sendGift';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import ListenerSetter from '@helpers/listenerSetter';
-import Button, { replaceButtonIcon } from '@components/button';
+import Button from '@components/button';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
 import SendMenu from '@components/chat/sendContextMenu';
 import rootScope from '@lib/rootScope';
@@ -121,7 +121,7 @@ import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import showTooltip from '@components/tooltip';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import { createEffect, createRoot, createSignal } from 'solid-js';
+import { createEffect, createRoot, createSignal, onCleanup } from 'solid-js';
 import SelectedEffect from '@components/chat/selectedEffect';
 import windowSize from '@helpers/windowSize';
 import mediaSizes from '@helpers/mediaSizes';
@@ -144,7 +144,7 @@ import { setPeerColorToElement } from '@components/peerColors';
 import getMainGroupedMessage from '@lib/appManagers/utils/messages/getMainGroupedMessage';
 import appDownloadManager from '@lib/appDownloadManager';
 import { renderImageFromUrlPromise } from '@helpers/dom/renderImageFromUrl';
-import AttachMenuButton from './attachMenuButton';
+import mountChatComposerControls from './composerControlsVue';
 import pause from '@helpers/schedulers/pause';
 import onMediaLoad from '@helpers/onMediaLoad';
 import createVideo from '@helpers/dom/createVideo';
@@ -156,6 +156,7 @@ import { getMiddleware } from '@helpers/middleware';
 import { createAutoDeleteIcon } from '@components/autoDeleteIcon';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
 import createChatInputState from './inputState';
+import { useAiEditorButton } from './inputState/useAiEditorButton';
 import { runWithHotReloadGuard } from '@lib/solidjs/runWithHotReloadGuard';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import resolveEphemeralCommand from '@appManagers/utils/bots/resolveEphemeralCommand';
@@ -295,12 +296,7 @@ class ChatInput {
             if (!this.btnToggleEmoticons) {
                 return;
             }
-            if (!IS_TOUCH_SUPPORTED) {
-                this.btnToggleEmoticons.classList.toggle('active', open);
-            }
-            else {
-                replaceButtonIcon(this.btnToggleEmoticons, open ? 'keyboard' : 'smile');
-            }
+            this.composerControls.setEmojiOpen(open);
         };
         this.onEmoticonsOpen = () => {
             this.onEmoticonsToggle(true);
@@ -678,6 +674,7 @@ class ChatInput {
             this.paidMessageInterceptor.dispose();
         });
         this.inputState = runWithHotReloadGuard(() => createChatInputState(this));
+        this.constructInputStateAi();
         if (HOT_CHAT_INPUTS) {
             HOT_CHAT_INPUTS.push(this);
             (_a = this.getMiddleware()) === null || _a === void 0 ? void 0 : _a.onDestroy(() => {
@@ -694,6 +691,42 @@ class ChatInput {
         const carried = Object.assign({}, this.inputState.store);
         this.inputState.dispose();
         this.inputState = runWithHotReloadGuard(() => create(this, carried));
+        this.constructInputStateAi();
+    }
+    constructInputStateAi() {
+        var _a;
+        (_a = this.inputStateAiDispose) === null || _a === void 0 ? void 0 : _a.call(this);
+        this.inputStateAiDispose = createRoot((dispose) => {
+            var _a;
+            (_a = this.getMiddleware()) === null || _a === void 0 ? void 0 : _a.onDestroy(dispose);
+            const [version, setVersion] = createSignal(0);
+            const unsubscribe = this.inputState.subscribe(() => setVersion((value) => value + 1));
+            onCleanup(unsubscribe);
+            useAiEditorButton({
+                forceHidden: () => {
+                    version();
+                    return this.inputState.store.messageCount !== 1;
+                },
+                instance: this,
+                container: () => {
+                    version();
+                    if (this.inputState.store.inputMessageContainerInited)
+                        return this.inputMessageContainer;
+                },
+                inputField: () => this.messageInputField,
+                onApply: (text) => {
+                    const node = wrapDraftText(text.text, {
+                        entities: text.entities,
+                        middleware: this.getMiddleware(),
+                        wrappingForPeerId: this.chat.peerId
+                    });
+                    this.setInputValue(node, false, true);
+                },
+                appendTo: () => this.newMessageWrapper,
+                canSend: true
+            });
+            return dispose;
+        });
     }
     freezeFocused(focused) {
         if (this.freezedFocused === focused) {
@@ -1075,15 +1108,21 @@ class ChatInput {
                 this.constructWebPageElements();
             }
         }
-        this.newMessageWrapper = document.createElement('div');
-        this.newMessageWrapper.classList.add('new-message-wrapper', 'rows-wrapper-row');
+        this.composerControls = mountChatComposerControls({
+            showEmoji: !this.excludeParts.emoticons,
+            noRipple: this.noRipple
+        });
+        this.getMiddleware().onDestroy(() => this.composerControls.unmount());
+        this.newMessageWrapper = this.composerControls.root;
+        this.attachMenu = this.composerControls.attach;
+        this.btnToggleEmoticons = this.composerControls.emoji;
+        this.btnSendContainer = this.composerControls.sendContainer;
+        this.btnSend = this.composerControls.send;
         if (REPLY_IN_TOPIC) {
             this.replyInTopicOverlay = document.createElement('div');
             this.replyInTopicOverlay.classList.add('reply-in-topic-overlay', 'hide');
             this.replyInTopicOverlay.append(i18n('Chat.Input.ReplyToAnswer'));
         }
-        if (!this.excludeParts.emoticons)
-            this.btnToggleEmoticons = this.createButtonIcon('smile toggle-emoticons', { noRipple: true });
         this.btnSendGift = this.createButtonIcon('gift toggle-send-gift float hide', { noRipple: true });
         attachClickEvent(this.btnSendGift, () => {
             PopupElement.createPopup(PopupSendGift, { peerId: this.chat.peerId });
@@ -1261,7 +1300,6 @@ class ChatInput {
                 verify: () => !this.editMsgId && !this.chat.isMonoforum && !this.ephemeralComposer
             }];
         const attachMenuButtons = this.attachMenuButtons.slice();
-        this.attachMenu = new AttachMenuButton;
         ButtonMenuToggle({
             container: this.attachMenu,
             buttonOptions: { noRipple: true },
@@ -1328,18 +1366,17 @@ class ChatInput {
         this.fileInput.type = 'file';
         this.fileInput.multiple = true;
         this.fileInput.style.display = 'none';
-        this.newMessageWrapper.append(...[
+        this.composerControls.content.append(...[
             this.botCommandsToggle,
-            this.attachMenu,
             this.inputMessageContainer,
             this.btnScheduled,
             this.btnToggleReplyMarkup,
             this.btnSuggestPost,
             this.btnAutoDeletePeriod,
             this.btnSendGift,
-            this.btnToggleEmoticons,
             this.fileInput
         ].filter(Boolean));
+        this.inputState.refresh();
         if ((_a = this.replyElements) === null || _a === void 0 ? void 0 : _a.container)
             this.rowsWrapper.append(this.replyElements.container);
         this.autocompleteHelperController = new AutocompleteHelperController();
@@ -1353,23 +1390,9 @@ class ChatInput {
             this.commandsHelper = new CommandsHelper(this.rowsWrapper, this.autocompleteHelperController, this, this.managers);
         this.mentionsHelper = new MentionsHelper(this.rowsWrapper, this.autocompleteHelperController, this, this.managers);
         this.inlineHelper = new InlineHelper(this.rowsWrapper, this.autocompleteHelperController, this.chat, this.managers);
-        this.rowsWrapper.append(this.newMessageWrapper);
+        this.rowsWrapper.append(this.composerControls.host);
         this.btnCancelRecord = this.createButtonIcon('binfilled btn-circle btn-record-cancel chat-input-secondary-button chat-secondary-button');
-        this.btnSendContainer = document.createElement('div');
-        this.btnSendContainer.classList.add('btn-send-container');
-        this.btnSend = this.createButtonIcon();
-        this.btnSend.classList.add('btn-circle', 'btn-send', 'animated-button-icon');
-        const icons = [
-            ['logo', 'send'],
-            ['schedule', 'schedule'],
-            ['check', 'edit'],
-            ['microphone_filled', 'record'],
-            ['recordround', 'record-video'],
-            ['forward_filled', 'forward']
-        ];
-        this.btnSend.append(...icons.map(([name, type]) => Icon(name, 'animated-button-icon-icon', 'btn-send-icon-' + type)));
         this.addStarsBadge();
-        this.btnSendContainer.append(this.btnSend);
         createRoot((dispose) => {
             this.chat.destroyMiddlewareHelper.onDestroy(dispose);
             const [effect, setEffect] = createSignal();
@@ -1427,9 +1450,7 @@ class ChatInput {
             effect: this.effect,
             onEffect: this.setEffect
         });
-        // Move the morphing send/record button into the input row as the last button.
         // btnCancelRecord is built above but intentionally not appended to the DOM.
-        this.newMessageWrapper.append(this.btnSendContainer);
         this.inputContainer.append(...[this.btnReaction].filter(Boolean));
         // The voice + round-video recording panels are constructed and mounted by
         // ChatRecording (built in constructRecorder below): the voice panel is
@@ -3404,9 +3425,7 @@ class ChatInput {
             icon = this.chat.type === ChatType.Scheduled ? 'schedule' : 'send';
         else
             icon = this.recordingController.getActiveRecordingMediaType() === 'video' ? 'record-video' : 'record';
-        ['send', 'record', 'record-video', 'edit', 'schedule', 'forward'].forEach((i) => {
-            this.btnSend.classList.toggle(i, icon === i);
-        });
+        this.composerControls.setSendMode(icon);
         this.inputState.set({
             hasSendButton: icon === 'send',
             forwarding: accumulate(Object.values(this.forwarding || {}).map(messages => messages.length), 0)
@@ -4351,7 +4370,7 @@ class ChatInput {
                     (_a = downloadPromise.cancel) === null || _a === void 0 ? void 0 : _a.call(downloadPromise);
                     if (!wasLoading)
                         return;
-                    this.attachMenu.feedProps({
+                    this.composerControls.setAttachmentState({
                         isLoading: false,
                         loadingProgress: undefined,
                         onCancel: undefined
@@ -4360,14 +4379,14 @@ class ChatInput {
                 downloadPromise.addNotifyListener((details) => {
                     if (!middleware())
                         return;
-                    this.attachMenu.feedProps({
+                    this.composerControls.setAttachmentState({
                         loadingProgress: Math.max(minProgress, details.done / details.total) || minProgress
                     });
                 });
                 // Late start in case the media is cached
                 timeout = self.setTimeout(() => {
                     wasLoading = true;
-                    this.attachMenu.feedProps({
+                    this.composerControls.setAttachmentState({
                         isLoading: true,
                         loadingProgress: minProgress,
                         onCancel: () => {
@@ -4380,7 +4399,7 @@ class ChatInput {
             finally {
                 self.clearTimeout(timeout);
                 if (wasLoading) {
-                    this.attachMenu.feedProps({
+                    this.composerControls.setAttachmentState({
                         loadingProgress: 1
                     });
                     yield pause(150); // wait for the loading animation to animate to full

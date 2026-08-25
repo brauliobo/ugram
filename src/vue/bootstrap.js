@@ -7,9 +7,10 @@ function assertEmptyTarget(target) {
 export function mountVue(options) {
     assertEmptyTarget(options.target);
     const app = createApp(options.component, options.props);
-    app.mount(options.target);
+    const instance = app.mount(options.target);
     return {
         app,
+        instance,
         unmount() {
             app.unmount();
         }
