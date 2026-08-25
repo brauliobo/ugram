@@ -119,7 +119,8 @@ describe('native Vue chat bubble shells', () => {
     const sources = shellSources + [
       './bubbleStateControllers.js',
       '../translatableMessage.js',
-      '../stories/storyMediaController.js'
+      '../stories/storyMediaController.js',
+      '../wrappers/webPage.js'
     ].map(read).join('\n');
     const bubbles = read('./bubbles.js');
 
@@ -135,6 +136,8 @@ describe('native Vue chat bubble shells', () => {
     expect(bubbles).toContain('bindMessageForwardability({');
     expect(bubbles).toContain('createStoryMediaController({');
     expect(bubbles).toContain('mountMessageSummaryButton({');
+    expect(bubbles).toContain('textController: textController.accessor');
+    expect(bubbles).not.toContain('createRoot((dispose) => {\n                    middleware.onDestroy(dispose);\n                    WebPageBox');
   });
 
   it('keeps the native admin-log render graph transitively free of Solid and JSX', () => {

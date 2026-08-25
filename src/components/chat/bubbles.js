@@ -239,7 +239,7 @@ import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessag
 import mountChatBubbleList from '@components/chat/bubbleListVue';
 import mountMessageBubbleShell from '@components/chat/messageBubbleShellVue';
 import mountMessageSummaryButton from '@components/chat/messageSummaryButtonVue';
-import {bindMessageForwardability, computeMessageForwardability, createBooleanController} from '@components/chat/bubbleStateControllers';
+import {bindMessageForwardability, computeMessageForwardability, createBooleanController, createValueController} from '@components/chat/bubbleStateControllers';
 import { CommunityChangedServiceBubble } from '@components/chat/bubbles/communityChanged';
 export const USER_REACTIONS_INLINE = false;
 export const TEST_BUBBLES_DELETION = false;
@@ -6703,65 +6703,53 @@ export default class ChatBubbles {
             }
             let factCheckBox;
             if (factCheck) {
-                createRoot((dispose) => {
-                    middleware.onDestroy(dispose);
-                    const getCountry = () => I18n.countriesList.find((country) => country.iso2 === factCheck.country);
-                    const getCountryName = () => {
-                        const country = getCountry();
-                        return country.name || country.default_name;
-                    };
-                    const [textWithEntities, setTextWithEntities] = createSignal();
-                    const onFactCheck = (factCheck) => {
-                        setTextWithEntities(factCheck.text);
-                    };
-                    if (!factCheck.text) {
-                        this.managers.appMessagesManager.getFactCheck(message.peerId, message.mid)
-                            .then((factCheck) => {
-                            this.modifyBubble(() => {
-                                onFactCheck(factCheck);
-                            });
+                const country = I18n.countriesList.find(value => value.iso2 === factCheck.country);
+                const countryName = country.name || country.default_name;
+                const textController = createValueController(factCheck.text);
+                if (!factCheck.text) {
+                    this.managers.appMessagesManager.getFactCheck(message.peerId, message.mid)
+                        .then(result => {
+                            this.modifyBubble(() => textController.set(result.text));
                         });
-                    }
-                    else {
-                        onFactCheck(factCheck);
-                    }
-                    WebPageBox({
-                        footer: {
-                            content: i18n('FactCheckFooter', [getCountryName()]),
-                            text: true
-                        },
-                        name: {
-                            content: i18n('FactCheck'),
-                            tip: {
-                                content: i18n('FactCheckWhat'),
-                                onClick: (e) => {
-                                    showTooltip({
-                                        element: e.target,
-                                        container: this.container,
-                                        vertical: 'top',
-                                        textElement: i18n('FactCheckToast', [getCountryName()])
-                                    });
-                                }
+                }
+                WebPageBox({
+                    footer: {
+                        content: i18n('FactCheckFooter', [countryName]),
+                        text: true
+                    },
+                    name: {
+                        content: i18n('FactCheck'),
+                        tip: {
+                            content: i18n('FactCheckWhat'),
+                            onClick: (e) => {
+                                showTooltip({
+                                    element: e.target,
+                                    container: this.container,
+                                    vertical: 'top',
+                                    textElement: i18n('FactCheckToast', [countryName])
+                                });
                             }
-                        },
-                        get text() {
-                            if (!textWithEntities()) {
-                                return i18n('Loading');
-                            }
-                            const { text, entities } = wrapTextWithEntities(textWithEntities());
-                            return wrapRichText(text, { entities });
-                        },
-                        ref: (box) => {
-                            factCheckBox = box;
-                            if (timeSpan) {
-                                timeSpan.before(box);
-                            }
-                            else {
-                                messageDiv.append(box);
-                            }
-                        },
-                        minContent: true
-                    });
+                        }
+                    },
+                    textController: textController.accessor,
+                    renderText: textWithEntities => {
+                        if (!textWithEntities) {
+                            return i18n('Loading');
+                        }
+                        const { text, entities } = wrapTextWithEntities(textWithEntities);
+                        return wrapRichText(text, { entities });
+                    },
+                    middleware,
+                    ref: (box) => {
+                        factCheckBox = box;
+                        if (timeSpan) {
+                            timeSpan.before(box);
+                        }
+                        else {
+                            messageDiv.append(box);
+                        }
+                    },
+                    minContent: true
                 });
                 const box = document.createElement('div');
                 box.classList.add('bubble-fact-check', 'quote-like', 'quote-like-hoverable');
@@ -7202,37 +7190,38 @@ export default class ChatBubbles {
                         if (preview) {
                             props.media.position = invertMedia || isSquare ? 'top' : 'bottom';
                         }
-                        createRoot((dispose) => {
-                            middleware.onDestroy(dispose);
-                            WebPageBox(Object.assign(Object.assign({}, props), { ref: (box) => {
-                                    boxRefs.forEach((ref) => ref(box));
-                                    if (factCheckBox && !invertMedia) {
-                                        factCheckBox.before(box);
+                        WebPageBox(Object.assign(Object.assign({}, props), {
+                            middleware,
+                            ref: (box) => {
+                                boxRefs.forEach((ref) => ref(box));
+                                if (factCheckBox && !invertMedia) {
+                                    factCheckBox.before(box);
+                                }
+                                else if (timeSpan) {
+                                    if (invertMedia) {
+                                        timeSpan.parentElement.prepend(box);
+                                        box.parentElement.classList.add('mt-bigger');
                                     }
-                                    else if (timeSpan) {
-                                        if (invertMedia) {
-                                            timeSpan.parentElement.prepend(box);
-                                            box.parentElement.classList.add('mt-bigger');
-                                        }
-                                        else
-                                            timeSpan.before(box);
-                                    }
-                                    else {
-                                        messageDiv.append(box);
-                                    }
-                                    // * peer-color background-emoji pattern behind the box (like replies/quotes).
-                                    // out-messages render with the out palette (no index pattern); sponsored carry their
-                                    // own color override that isn't on the cached peer, so skip them.
-                                    if (!isOut && !isSponsored) {
-                                        wrapPeerColorPattern({
-                                            peerId: message.fwdFromId || message.fromId,
-                                            container: box,
-                                            middleware,
-                                            canvasClassName: 'webpage-background-canvas'
-                                        });
-                                    }
-                                }, clickable: true }));
-                        });
+                                    else
+                                        timeSpan.before(box);
+                                }
+                                else {
+                                    messageDiv.append(box);
+                                }
+                                // * peer-color background-emoji pattern behind the box (like replies/quotes).
+                                // out-messages render with the out palette (no index pattern); sponsored carry their
+                                // own color override that isn't on the cached peer, so skip them.
+                                if (!isOut && !isSponsored) {
+                                    wrapPeerColorPattern({
+                                        peerId: message.fwdFromId || message.fromId,
+                                        container: box,
+                                        middleware,
+                                        canvasClassName: 'webpage-background-canvas'
+                                    });
+                                }
+                            },
+                            clickable: true
+                        }));
                         break;
                     }
                     case 'messageMediaGame': {
@@ -7323,29 +7312,30 @@ export default class ChatBubbles {
                         props.footer = {
                             content: i18n('Bot.Game.Play')
                         };
-                        createRoot((dispose) => {
-                            middleware.onDestroy(dispose);
-                            WebPageBox(Object.assign(Object.assign({}, props), { ref: (box) => {
-                                    this.webPageClickCallbacks.set(box, (e) => {
-                                        cancelEvent(e);
-                                        // After an inline send confirms, the bubble's data-mid is
-                                        // patched in place but the closure's `message` still has the
-                                        // temp mid — re-read from the DOM so we hit the server mid.
-                                        const currentMid = +bubble.dataset.mid;
-                                        const captured = message;
-                                        const target = (currentMid && currentMid !== captured.mid ?
-                                            this.chat.getMessageByPeer(captured.peerId, currentMid) :
-                                            undefined) || captured;
-                                        this.chat.appImManager.playGame(target);
-                                    });
-                                    if (timeSpan) {
-                                        timeSpan.before(box);
-                                    }
-                                    else {
-                                        messageDiv.append(box);
-                                    }
-                                }, clickable: true }));
-                        });
+                        WebPageBox(Object.assign(Object.assign({}, props), {
+                            middleware,
+                            ref: (box) => {
+                                this.webPageClickCallbacks.set(box, (e) => {
+                                    cancelEvent(e);
+                                    // After an inline send confirms, the bubble's data-mid is
+                                    // patched in place but the closure's `message` still has the
+                                    // temp mid — re-read from the DOM so we hit the server mid.
+                                    const currentMid = +bubble.dataset.mid;
+                                    const captured = message;
+                                    const target = (currentMid && currentMid !== captured.mid ?
+                                        this.chat.getMessageByPeer(captured.peerId, currentMid) :
+                                        undefined) || captured;
+                                    this.chat.appImManager.playGame(target);
+                                });
+                                if (timeSpan) {
+                                    timeSpan.before(box);
+                                }
+                                else {
+                                    messageDiv.append(box);
+                                }
+                            },
+                            clickable: true
+                        }));
                         break;
                     }
                     case 'messageMediaDocument': {
