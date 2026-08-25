@@ -1,29 +1,148 @@
-<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
-import {avatarNew} from '@components/avatarNew';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {getIconContent} from '@components/icon';
+import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
+
 const props = defineProps({
-    peerId: {type: Number, required: true},
-    size: {type: Number, required: true},
-    middleware: {type: [Function, Object], required: true}
+  controllerFactory: {type: Function, required: false},
+  meAsNotes: {type: Boolean, default: false},
+  middleware: {type: [Function, Object], required: true},
+  peerId: {type: Number, required: true},
+  savedMessages: {type: Boolean, default: false},
+  size: {type: Number, required: true},
+  withVideo: {type: Boolean, default: false}
 });
-const host = ref();
-let middlewareHelper;
+
+const emit = defineEmits(['error']);
+const video = ref();
+const createController = props.controllerFactory || createSessionAvatarController;
+const controller = createController({
+  meAsNotes: props.meAsNotes,
+  middleware: props.middleware,
+  peerId: props.peerId,
+  savedMessages: props.savedMessages,
+  size: props.size,
+  withVideo: props.withVideo
+});
+const snapshot = ref(controller.getSnapshot());
+let unsubscribe;
+
+const rootClasses = computed(() => ({
+  'avatar-relative': !!snapshot.value.imageUrl || !!snapshot.value.videoUrl,
+  'has-avatar-media': !!snapshot.value.imageUrl || !!snapshot.value.videoUrl,
+  'is-forum': snapshot.value.forum,
+  'is-monoforum': snapshot.value.monoforum
+}));
+const rootStyle = computed(() => ({
+  '--multiplier': String(54 / props.size),
+  '--size': `${props.size}px`
+}));
+const iconContent = computed(() => snapshot.value.icon ? getIconContent(snapshot.value.icon) : '');
+
+function handleImageError(event) {
+  const error = new Error('Avatar image failed to render');
+  controller.imageFailed(error);
+  emit('error', error, event);
+}
+
+function handleVideoError(event) {
+  const error = new Error('Avatar video failed to play');
+  controller.videoFailed(error);
+  emit('error', error, event);
+}
+
+function startVideo() {
+  if(!video.value)
+    return;
+  if(snapshot.value.videoStartTs > 0)
+    video.value.currentTime = Math.min(snapshot.value.videoStartTs, video.value.duration || snapshot.value.videoStartTs);
+  void video.value.play().catch(() => {});
+}
+
 onMounted(() => {
-    if(!host.value)
-        return;
-    middlewareHelper = props.middleware.create();
-    const avatar = avatarNew({
-        middleware: middlewareHelper.get(),
-        peerId: props.peerId,
-        size: props.size
-    });
-    host.value.append(avatar.node);
+  unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+  void controller.refresh();
 });
+
+watch(() => [props.peerId, props.size, props.savedMessages, props.meAsNotes, props.withVideo], () => {
+  void controller.update({
+    meAsNotes: props.meAsNotes,
+    peerId: props.peerId,
+    savedMessages: props.savedMessages,
+    size: props.size,
+    withVideo: props.withVideo
+  });
+});
+
 onBeforeUnmount(() => {
-    middlewareHelper === null || middlewareHelper === void 0 ? void 0 : middlewareHelper.destroy();
-    middlewareHelper = undefined;
+  unsubscribe?.();
+  unsubscribe = undefined;
+  controller.dispose();
 });
 </script>
 
 <template lang="pug">
-div.session-avatar(ref="host")
+div.session-avatar.avatar.avatar-like.identity-circle.avatar-gradient(
+  :aria-busy="snapshot.loading"
+  :aria-label="snapshot.label"
+  :class="[rootClasses, `avatar-${size}`]"
+  :data-color="snapshot.color"
+  :data-peer-id="peerId"
+  :data-photo-state="snapshot.error ? 'error' : snapshot.hasPhoto ? 'image' : 'fallback'"
+  :style="rootStyle"
+  role="img"
+)
+  span.avatar-icon.identity-circle__content.tgico(
+    v-if="snapshot.icon"
+    :class="`avatar-icon-${snapshot.icon}`"
+    aria-hidden="true"
+  ) {{ iconContent }}
+  span.avatar-abbreviation.identity-circle__content(v-else-if="!snapshot.hasPhoto" aria-hidden="true") {{ snapshot.initials }}
+  img.avatar-photo.identity-circle__fill(
+    v-if="snapshot.imageUrl && !snapshot.imageError"
+    :src="snapshot.imageUrl"
+    alt=""
+    decoding="async"
+    @error="handleImageError"
+  )
+  video.avatar-photo.avatar-video.identity-circle__fill(
+    v-if="snapshot.videoUrl"
+    ref="video"
+    :src="snapshot.videoUrl"
+    autoplay
+    disableremoteplayback
+    loop
+    muted
+    playsinline
+    preload="auto"
+    @canplay="startVideo"
+    @error="handleVideoError"
+    @loadedmetadata="startVideo"
+  )
+  span.avatar-star.tgico.star(v-if="snapshot.subscribed" aria-hidden="true") {{ getIconContent('star') }}
 </template>
+
+<style scoped>
+.session-avatar {
+  flex: 0 0 var(--size);
+  overflow: hidden;
+}
+
+.session-avatar.avatar-relative {
+  position: relative;
+}
+
+.avatar-video {
+  z-index: 1;
+}
+
+.avatar-star {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-color);
+  color: #fff;
+  font-size: calc(var(--size) * .24);
+  line-height: 1;
+}
+</style>
