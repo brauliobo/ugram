@@ -1558,9 +1558,12 @@ export class AppSidebarLeft extends SidebarSlider {
         this.createTab(AppPrivacyBirthdayTab).open();
     }
 }
-const appSidebarLeft = new AppSidebarLeft();
-setAppSidebarLeft(appSidebarLeft);
-MOUNT_CLASS_TO.appSidebarLeft = appSidebarLeft;
+const sidebarElement = document.getElementById('column-left');
+const appSidebarLeft = sidebarElement ? new AppSidebarLeft() : undefined;
+if(appSidebarLeft) {
+    setAppSidebarLeft(appSidebarLeft);
+    MOUNT_CLASS_TO.appSidebarLeft = appSidebarLeft;
+}
 export default appSidebarLeft;
 function getVersionLink() {
     const btnMenuFooter = document.createElement('a');

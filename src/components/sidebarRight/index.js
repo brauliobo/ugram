@@ -117,7 +117,10 @@ export class AppSidebarRight extends SidebarSlider {
         return animationPromise;
     }
 }
-const appSidebarRight = new AppSidebarRight();
-setAppSidebarRight(appSidebarRight);
-MOUNT_CLASS_TO.appSidebarRight = appSidebarRight;
+const sidebarElement = document.getElementById('column-right');
+const appSidebarRight = sidebarElement ? new AppSidebarRight() : undefined;
+if(appSidebarRight) {
+    setAppSidebarRight(appSidebarRight);
+    MOUNT_CLASS_TO.appSidebarRight = appSidebarRight;
+}
 export default appSidebarRight;
