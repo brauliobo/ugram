@@ -44,7 +44,7 @@ export async function bootstrapIm() {
   if(pageChatsEl) pageChatsEl.style.display = '';
   blurActiveElement();
 
-  const [dialogsManager, recorder] = await Promise.all([
+  const [loadedDialogsManager, recorder] = await Promise.all([
     services.loadDialogsManager(),
     services.loadRecorder(),
     services.loadFonts(),
@@ -52,6 +52,7 @@ export async function bootstrapIm() {
   ]);
 
   if(recorder) window.Recorder = recorder.default;
+  const dialogsManager = loadedDialogsManager.default || loadedDialogsManager;
   dialogsManager.start();
 
   // Keep `has-auth-pages` for one committed frame so the chat shell skips its

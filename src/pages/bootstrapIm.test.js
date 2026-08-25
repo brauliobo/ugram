@@ -45,4 +45,32 @@ describe('authenticated application handoff', () => {
     expect(scheduleAuthDisposal).toHaveBeenCalledOnce();
     expect(disposeActiveAuthFlow).toHaveBeenCalledOnce();
   });
+
+  it('keeps auth mounted until the dialogs handoff completes for module-shaped loaders', async() => {
+    const persistSignedInState = vi.fn().mockResolvedValue(undefined);
+    const start = vi.fn();
+    let dispose;
+    const {bootstrapIm, setBootstrapImTestServices} = await import('@/pages/bootstrapIm');
+
+    setBootstrapImTestServices({
+      persistSignedInState,
+      loadDialogsManager: vi.fn().mockResolvedValue({default: {start}}),
+      loadFonts: vi.fn().mockResolvedValue(undefined),
+      loadRecorder: vi.fn().mockResolvedValue(null),
+      loadVideoFrameCallback: vi.fn().mockResolvedValue(undefined),
+      scheduleAuthDisposal: vi.fn((callback) => {
+        dispose = callback;
+      })
+    });
+
+    await bootstrapIm();
+
+    expect(start).toHaveBeenCalledOnce();
+    expect(dispose).toBeTypeOf('function');
+    expect(disposeActiveAuthFlow).not.toHaveBeenCalled();
+
+    dispose();
+
+    expect(disposeActiveAuthFlow).toHaveBeenCalledOnce();
+  });
 });
