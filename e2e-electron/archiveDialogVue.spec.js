@@ -1,7 +1,8 @@
-import {_electron as electronLauncher, expect, test} from '@playwright/test';
+import {expect, test} from '@playwright/test';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {launchElectron} from './launch.js';
 
 const APP_URL = 'http://127.0.0.1:8102/?vueSmoke=1&shellSmoke=1&test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1';
 
@@ -17,7 +18,7 @@ function getElectronEnvironment() {
 
 test('Electron mounts and cleans the native archive dialog', async() => {
   const userDataDirectory = await mkdtemp(path.join(tmpdir(), 'ugram-electron-archive-'));
-  const electronApp = await electronLauncher.launch({
+  const electronApp = await launchElectron({
     args: ['.', `--user-data-dir=${userDataDirectory}`],
     env: getElectronEnvironment()
   });

@@ -5,6 +5,7 @@ import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
+import {getElectronLaunchArgs} from '../electron/displayBackend.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_PATH = path.join(ROOT, 'tmp', 'electron-dev.json');
@@ -81,9 +82,13 @@ async function waitForServer(url) {
 }
 
 function spawnChild(command, args, extraEnv) {
+  const environment = {...process.env, ...extraEnv};
+
+  delete environment.ELECTRON_RUN_AS_NODE;
+
   return spawn(command, args, {
     cwd:   ROOT,
-    env:   {...process.env, ...extraEnv},
+    env:   environment,
     stdio: 'inherit'
   });
 }
@@ -126,7 +131,7 @@ async function main() {
   await writeState({port, vitePid: vite.pid});
   await waitForServer(url);
 
-  const electron = spawnChild('pnpm', ['exec', 'electron', '.'], {
+  const electron = spawnChild('pnpm', ['exec', 'electron', ...getElectronLaunchArgs(['.'])], {
     ELECTRON_DEV_SERVER_URL: url,
     UGRAM_ELECTRON_DEV_CONTROL: CONTROL_ENABLED ? '1' : '0'
   });

@@ -1,8 +1,9 @@
-import {_electron as electronLauncher, expect, test} from '@playwright/test';
+import {expect, test} from '@playwright/test';
 import {mkdtemp, readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import WebSocket from 'ws';
+import {launchElectron} from './launch.js';
 
 const BASE_URL = 'http://127.0.0.1:8101/';
 
@@ -45,7 +46,7 @@ function sendControlMessage(socket, message) {
 }
 
 test('uses native macOS controls and integrated custom controls elsewhere', async() => {
-  const electronApp = await electronLauncher.launch({
+  const electronApp = await launchElectron({
     args: ['.'],
     env: getElectronEnvironment({
       ELECTRON_DEV_SERVER_URL: BASE_URL,
@@ -110,7 +111,7 @@ test('uses native macOS controls and integrated custom controls elsewhere', asyn
 test('starts the authenticated development control only when explicitly enabled', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'ugram-electron-e2e-'));
   const metadataPath = path.join(directory, 'control.json');
-  const electronApp = await electronLauncher.launch({
+  const electronApp = await launchElectron({
     args: ['.'],
     env: getElectronEnvironment({
       ELECTRON_DEV_SERVER_URL: BASE_URL,

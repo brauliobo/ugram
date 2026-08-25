@@ -1,7 +1,8 @@
-import {_electron as electronLauncher, expect, test} from '@playwright/test';
+import {expect, test} from '@playwright/test';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {launchElectron} from './launch.js';
 
 const APP_URL = 'http://127.0.0.1:8102/?test=1&authCard=signUp&noWorker=1&noServiceWorker=1&noMultipleTransports=1';
 const BOOTSTRAP_URL = 'http://127.0.0.1:8102/e2e-electron/windowControls.html';
@@ -18,7 +19,7 @@ function getElectronEnvironment() {
 
 test('cold-starts pure Vapor auth and hands a successful sign-in to chat without mutating credentials', async() => {
   const userDataDirectory = await mkdtemp(path.join(tmpdir(), 'ugram-electron-auth-vapor-'));
-  const electronApp = await electronLauncher.launch({
+  const electronApp = await launchElectron({
     args: ['.', `--user-data-dir=${userDataDirectory}`],
     env: getElectronEnvironment()
   });

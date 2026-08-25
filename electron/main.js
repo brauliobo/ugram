@@ -4,6 +4,7 @@ const {pathToFileURL} = require('node:url');
 
 const {app, BrowserWindow, ipcMain, net, protocol, shell} = require('electron');
 const {startDevControl} = require('./devControl');
+const {configureDisplayBackend} = require('./displayBackend');
 const {
   getMacOSTitlebarDragRegionStyle,
   getMainWindowOptions,
@@ -17,6 +18,8 @@ const LOAD_FROM_DIST = process.env.ELECTRON_LOAD_DIST === '1';
 const DEV_CONTROL_ENABLED = process.env.UGRAM_ELECTRON_DEV_CONTROL === '1';
 const DEV_CONTROL_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
   path.join(__dirname, '..', 'tmp', 'electron-dev-control.json');
+
+configureDisplayBackend(app.commandLine);
 
 protocol.registerSchemesAsPrivileged([{
   scheme:     APP_PROTOCOL,
