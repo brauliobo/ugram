@@ -42,11 +42,24 @@ describe('shared primitive DOM contracts', () => {
     expect(Number.parseFloat(circle.style.strokeDashoffset)).toBeCloseTo(circumference / 2);
   });
 
+  it('keeps scroll, tabs, and loading primitives mountable without Solid', async() => {
+    HTMLCanvasElement.prototype.getContext = () => ({})
+    HTMLCanvasElement.prototype.toDataURL = () => 'data:image/webp;base64,';
+    const {default: Scrollable} = await import('@components/scrollable2');
+    const {default: LoadingDialogSkeleton} = await import('@components/loadingDialogSkeleton');
+    const scroll = Scrollable({axis: 'x', children: document.createElement('span')});
+    const skeleton = LoadingDialogSkeleton({seed: 1, size: 'small'});
+
+    expect(scroll.classList.contains('scrollable-x')).toBe(true);
+    expect(skeleton.classList.contains('loading-dialog-skeleton')).toBe(true);
+  });
+
   it('keeps the migrated primitive sources free of Solid and JSX ownership', () => {
     const sources = [
       './buttonTsx.js', './buttonIconTsx.js', './iconTsx.js', './ripple.js',
       './rippleElement.js', './rippleTsx.js', './staticCheckbox.js', './section.js',
-      './space.js', './progressRing.js', './remainingTime.js'
+      './space.js', './progressRing.js', './remainingTime.js', './scrollable2.js',
+      './tabs.js', './chipTabs.js', './loadingDialogSkeleton.js', './emptyPlaceholder.js'
     ].map(read).join('\n');
     expect(sources).not.toMatch(/solid-js|solid-js\/web|@helpers\/solid|\.jsx/);
   });
