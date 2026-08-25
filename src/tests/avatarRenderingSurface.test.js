@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-const avatarSource = readFileSync(resolve(process.cwd(), 'src/components/avatarNew.jsx'), 'utf8');
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const avatarSource = readFileSync(resolve(process.cwd(), 'src/components/avatarNew.js'), 'utf8');
 const avatarStyleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_avatar.scss'), 'utf8');
 const identityStyleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_identityGeometry.scss'), 'utf8');
 describe('avatar rendering surface', () => {
@@ -11,7 +11,7 @@ describe('avatar rendering surface', () => {
         expect(avatarStyleSource).toContain('border-radius: inherit !important;');
     });
     it('centers generated initials without changing special icon geometry', () => {
-        expect(avatarSource).toContain('class="avatar-abbreviation identity-circle__content"');
+        expect(avatarSource).toContain('className = \'avatar-abbreviation identity-circle__content\'');
         expect(identityStyleSource).toContain('.identity-circle__content');
         expect(identityStyleSource).toContain('align-items: center;');
         expect(identityStyleSource).toContain('justify-content: center;');
@@ -23,7 +23,7 @@ describe('avatar rendering surface', () => {
             avatarStyleSource.indexOf('&-saved {'),
             avatarStyleSource.indexOf('&-reply_filled {')
         );
-        expect(avatarSource).toContain("Icon(icon(), 'avatar-icon', 'identity-circle__content'");
+        expect(avatarSource).toContain('Icon(icon, \'avatar-icon\', \'identity-circle__content\'');
         expect(identityStyleSource).toContain('transform: translate(-50%, -50%);');
         expect(savedRule).toContain('width: 100%;');
         expect(savedRule).toContain('height: 100%;');

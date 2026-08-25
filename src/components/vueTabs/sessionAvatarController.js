@@ -116,7 +116,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     }
 
-    const peer = avatarProxy.getPeer(options.peerId);
+    const peer = options.peer || avatarProxy.getPeer(options.peerId);
     const label = getPeerName(peer) || 'Avatar';
     if(options.peerId?.isUser() && peer?.pFlags?.deleted) {
       publish({color: 'archive', icon: 'deletedaccount', label, loading: false});
