@@ -1,0 +1,140 @@
+.popup {
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.header button {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.subtitle {
+  margin: 1rem 0 0;
+  color: var(--secondary-text-color);
+}
+
+.section {
+  margin-top: 1.25rem;
+}
+
+.section h3 {
+  margin: 0 0 .75rem;
+  font-size: 1rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: .75rem;
+}
+
+.card,
+.preview {
+  display: grid;
+  gap: .3rem;
+  align-content: start;
+  min-width: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--secondary-bg-color);
+  color: var(--text-color);
+  text-align: center;
+}
+
+.card {
+  cursor: pointer;
+}
+
+.card:hover {
+  background: var(--surface-color-hover, rgba(127, 127, 127, .18));
+}
+
+.cardIcon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto .25rem;
+  border-radius: 50%;
+  background: var(--primary-color);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.card strong,
+.card small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card small,
+.preview small {
+  color: var(--secondary-text-color);
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  color: var(--secondary-text-color);
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.preview {
+  justify-self: center;
+  min-width: 12rem;
+}
+
+.field,
+.toggle {
+  display: grid;
+  gap: .5rem;
+}
+
+.field span,
+.toggle span {
+  color: var(--secondary-text-color);
+  font-size: .9rem;
+}
+
+.field textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: .75rem;
+  border: 1px solid var(--border-color, rgba(127, 127, 127, .35));
+  border-radius: .75rem;
+  background: var(--secondary-bg-color);
+  color: var(--text-color);
+  font: inherit;
+  resize: vertical;
+}
+
+.toggle {
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-items: center;
+}
+
+.form button:last-child {
+  min-height: 3rem;
+}
