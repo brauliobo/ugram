@@ -1,80 +1,318 @@
-<script setup>import {onBeforeUnmount, onMounted} from 'vue';
-import {attachClickEvent} from '@helpers/dom/clickEvent';
-import AppSearch from '@components/appSearch';
-import {createSearchGroup} from '@components/searchGroup';
-import ButtonIcon from '@components/buttonIcon';
-import InputSearch from '@components/inputSearch';
-import showDatePickerPopup from '@components/popups/datePicker';
+<script setup>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
-import {getPrivateSearchQuery, getPrivateSearchThreadId} from '@components/vueTabs/privateSearchModel';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import PrivateSearchMessageRow from '@components/vueTabs/PrivateSearchMessageRow.vue';
+import {createPrivateSearchActions} from '@components/vueTabs/privateSearchActions';
+import {
+  createPrivateSearchController,
+  getPrivateSearchQuery,
+  getPrivateSearchResultId,
+  getPrivateSearchThreadId
+} from '@components/vueTabs/privateSearchModel';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    searchFactory: {type: Function, required: false},
-    openSidebar: {type: Function, required: false}
+  actions: {type: Object, required: false},
+  avatarControllerFactory: {type: Function, required: false},
+  debounceMs: {type: Number, required: false},
+  managers: {type: Object, required: false},
+  peersAdapter: {type: Object, required: false},
+  payload: {type: Object, required: true},
+  tab: {type: Object, required: true}
 });
-let inputSearch;
-let appSearch;
-let dateButton;
+const lifecycle = createAdapterLifecycle();
+const i18n = createI18nAdapter();
+const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
+const messagesManager = props.managers?.messagesManager || managerAccess.get('appMessagesManager');
+const actions = props.actions || createPrivateSearchActions();
+const middleware = props.tab.middleware || props.tab.middlewareHelper.get();
+const input = ref();
+const resultsContainer = ref();
+const languageVersion = ref(0);
+const selectedIndex = ref(-1);
+const snapshot = ref({
+  count: 0,
+  done: false,
+  error: undefined,
+  loading: false,
+  loadingMore: false,
+  query: getPrivateSearchQuery(props.payload),
+  results: []
+});
+let controller;
+let unsubscribe;
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
+}
+
+const statusText = computed(() => {
+  if(snapshot.value.loading)
+    return t('Loading');
+  if(snapshot.value.error)
+    return t('Error.AnError');
+  if(!snapshot.value.query.trim())
+    return t('Chat.Search.PrivateSearch');
+  return t(
+    snapshot.value.count ? 'Chat.Search.MessagesFound' : 'Chat.Search.NoMessagesFound',
+    snapshot.value.count ? [snapshot.value.count] : undefined
+  );
+});
+const activeDescendant = computed(() => {
+  const row = snapshot.value.results[selectedIndex.value];
+  return row ? getPrivateSearchResultId(row) : undefined;
+});
+
+function setQuery(event) {
+  selectedIndex.value = -1;
+  controller.setQuery(event.target.value);
+}
+
+function openResult(row) {
+  void actions.openMessage(row, snapshot.value.query);
+}
+
+async function focusSelected() {
+  await nextTick();
+  const row = snapshot.value.results[selectedIndex.value];
+  if(!row)
+    return;
+  document.getElementById(getPrivateSearchResultId(row))?.scrollIntoView({block: 'nearest'});
+}
+
+function onSearchKeydown(event) {
+  const count = snapshot.value.results.length;
+  if(event.key === 'ArrowDown' && count) {
+    event.preventDefault();
+    selectedIndex.value = (selectedIndex.value + 1 + count) % count;
+    void focusSelected();
+  }
+  else if(event.key === 'ArrowUp' && count) {
+    event.preventDefault();
+    selectedIndex.value = selectedIndex.value <= 0 ? count - 1 : selectedIndex.value - 1;
+    void focusSelected();
+  }
+  else if(event.key === 'Enter' && selectedIndex.value >= 0) {
+    event.preventDefault();
+    openResult(snapshot.value.results[selectedIndex.value]);
+  }
+  else if(event.key === 'Escape') {
+    event.preventDefault();
+    if(snapshot.value.query) {
+      selectedIndex.value = -1;
+      controller.setQuery('');
+    }
+    else {
+      props.tab.close();
+    }
+  }
+}
+
+function onScroll(event) {
+  const element = event.currentTarget;
+  if(element.scrollHeight - element.scrollTop - element.clientHeight < 160)
+    void controller.loadMore();
+}
+
+function pickDate() {
+  if(props.payload.onDatePick)
+    actions.openDatePicker(props.payload.onDatePick);
+}
+
+function initialize() {
+  controller = createPrivateSearchController({
+    messagesManager,
+    peerId: props.payload.peerId,
+    threadId: getPrivateSearchThreadId(props.payload),
+    query: getPrivateSearchQuery(props.payload),
+    debounceMs: props.debounceMs,
+    fromSavedDialog: props.payload.peerId === rootScope.myId && !!getPrivateSearchThreadId(props.payload),
+    resolveMessage: (peerId, mid) => messagesManager.getMessageByPeer(peerId, mid),
+    onError: (error) => console.error('private search error', error)
+  });
+  unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+  controller.start();
+}
+
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+watch(() => snapshot.value.results.length, (length) => {
+  if(selectedIndex.value >= length)
+    selectedIndex.value = length - 1;
+});
 onMounted(() => {
-    const query = getPrivateSearchQuery(props.payload);
-    const threadId = getPrivateSearchThreadId(props.payload);
-    const peerId = props.payload.peerId;
-    props.tab.container.id = 'search-private-container';
-    props.tab.container.classList.add('chatlist-container');
-    inputSearch = new InputSearch({placeholder: 'Search'});
-    props.tab.title.replaceWith(inputSearch.container);
-    dateButton = ButtonIcon('calendar sidebar-header-right');
-    dateButton.dataset.testid = 'private-search-date';
-    props.tab.header.append(dateButton);
-    if(props.payload.onDatePick) {
-        attachClickEvent(dateButton, () => {
-            showDatePickerPopup({initDate: new Date(), onPick: props.payload.onDatePick});
-        }, {listenerSetter: props.tab.listenerSetter});
-    }
-    else {
-        dateButton.classList.add('hide');
-    }
-    const searchContainer = document.createElement('div');
-    searchContainer.className = 'chatlist-container';
-    searchContainer.dataset.testid = 'private-search-tab';
-    const scrollableContainer = props.tab.scrollable.container;
-    if(scrollableContainer)
-        scrollableContainer.replaceWith(searchContainer);
-    else
-        props.tab.container.append(searchContainer);
-    appSearch = props.searchFactory ?
-        props.searchFactory(searchContainer, inputSearch, props.tab.middleware) :
-        new AppSearch(searchContainer, inputSearch, {
-            messages: createSearchGroup({
-                name: 'Chat.Search.PrivateSearch',
-                type: 'messages',
-                middleware: props.tab.middleware
-            })
-        }, props.tab.middleware, undefined, undefined, !!(peerId === rootScope.myId && threadId));
-    if(query)
-        inputSearch.inputField.setValueSilently(query);
-    appSearch.beginSearch(peerId, threadId, query);
-    if(props.openSidebar) {
-        void props.openSidebar();
-    }
-    else {
-        void import('@components/sidebarRight').then(({default: appSidebarRight}) => {
-            appSidebarRight.toggleSidebar(true);
-        });
-    }
+  props.tab.container.id = 'search-private-container';
+  props.tab.container.classList.add('private-search-container');
+  initialize();
+  void actions.openSidebar();
+  void nextTick(() => input.value?.focus());
 });
 onBeforeUnmount(() => {
-    appSearch === null || appSearch === void 0 ? void 0 : appSearch.reset();
-    const searchContainer = props.tab.container.querySelector('[data-testid="private-search-tab"]');
-    searchContainer === null || searchContainer === void 0 ? void 0 : searchContainer.remove();
-    dateButton === null || dateButton === void 0 ? void 0 : dateButton.remove();
-    inputSearch === null || inputSearch === void 0 ? void 0 : inputSearch.container.remove();
-    props.tab.container.classList.remove('chatlist-container');
-    props.tab.container.removeAttribute('id');
+  unsubscribe?.();
+  unsubscribe = undefined;
+  controller?.dispose();
+  controller = undefined;
+  props.tab.container.classList.remove('private-search-container');
+  props.tab.container.removeAttribute('id');
+  lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.private-search-tab
+.private-search-tab(data-testid="private-search-tab")
+  Teleport(:to="props.tab.title")
+    .private-search-header-field
+      span.tgico.private-search-icon(aria-hidden="true") {{ getIconContent('search') }}
+      input.private-search-input(
+        ref="input"
+        type="search"
+        autocomplete="off"
+        enterkeyhint="search"
+        data-testid="private-search-input"
+        :value="snapshot.query"
+        :placeholder="t('Search')"
+        :aria-label="t('Search')"
+        :aria-activedescendant="activeDescendant"
+        aria-controls="private-search-results"
+        aria-autocomplete="list"
+        @input="setQuery"
+        @keydown="onSearchKeydown"
+      )
+      button.private-search-clear(
+        v-if="snapshot.query"
+        type="button"
+        data-testid="private-search-clear"
+        :aria-label="t('Clear')"
+        @click="controller.setQuery('')"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+  Teleport(:to="props.tab.header")
+    button.sidebar-header-right.private-search-date(
+      v-if="payload.onDatePick"
+      type="button"
+      data-testid="private-search-date"
+      :aria-label="t('Calendar')"
+      @click="pickDate"
+    )
+      span.tgico(aria-hidden="true") {{ getIconContent('calendar') }}
+  .private-search-scroll(ref="resultsContainer" @scroll.passive="onScroll")
+    .private-search-status(role="status" aria-live="polite") {{ statusText }}
+    .private-search-results(
+      id="private-search-results"
+      role="listbox"
+      :aria-busy="snapshot.loading || snapshot.loadingMore"
+      :aria-label="t('Chat.Search.PrivateSearch')"
+    )
+      PrivateSearchMessageRow(
+        v-for="(row, index) in snapshot.results"
+        :key="row.id"
+        :row="row"
+        :query="snapshot.query"
+        :selected="selectedIndex === index"
+        :middleware="middleware"
+        :avatar-controller-factory="avatarControllerFactory"
+        :peers-adapter="peersAdapter"
+        @open="openResult"
+      )
+    button.private-search-retry.btn-primary(
+      v-if="snapshot.error"
+      type="button"
+      data-testid="private-search-retry"
+      @click="controller.retry()"
+    ) {{ t('Retry') }}
+    .private-search-progress(v-if="snapshot.loadingMore" role="status") {{ t('Loading') }}
 </template>
+
+<style scoped>
+.private-search-tab,
+.private-search-scroll {
+  min-height: 100%;
+}
+
+.private-search-tab {
+  display: grid;
+}
+
+.private-search-header-field {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 2.5rem;
+  align-items: center;
+  gap: .625rem;
+  padding-inline: .875rem;
+  border-radius: 1.25rem;
+  background: var(--surface-color, rgba(127, 127, 127, .12));
+}
+
+.private-search-icon,
+.private-search-clear {
+  flex: 0 0 auto;
+  color: var(--secondary-text-color);
+}
+
+.private-search-input {
+  min-width: 0;
+  flex: 1 1 auto;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--primary-text-color);
+  font: inherit;
+}
+
+.private-search-clear,
+.private-search-date {
+  display: grid;
+  border: 0;
+  background: transparent;
+  place-items: center;
+}
+
+.private-search-clear {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}
+
+.private-search-date {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--secondary-text-color);
+}
+
+.private-search-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .625rem;
+}
+
+.private-search-status,
+.private-search-progress {
+  padding: .625rem .75rem;
+  color: var(--secondary-text-color);
+  font-size: var(--font-size-14, .875rem);
+}
+
+.private-search-results {
+  display: grid;
+  gap: .25rem;
+}
+
+.private-search-retry {
+  display: block;
+  margin: 1rem auto;
+}
+
+@media (max-width: 600px) {
+  .private-search-scroll {
+    padding-inline: .5rem;
+  }
+
+  .private-search-header-field {
+    height: 2.75rem;
+  }
+}
+</style>
