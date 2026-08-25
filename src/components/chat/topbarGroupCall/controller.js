@@ -1,0 +1,104 @@
+import ListenerSetter from '@helpers/listenerSetter';
+import {getFullPeerAccessor} from '@stores/fullPeers';
+import {getChatAccessor} from '@stores/peers';
+import groupCallsController from '@lib/calls/groupCallsController';
+import GROUP_CALL_STATE from '@lib/calls/groupCallState';
+
+const PREVIEW_AVATARS_COUNT = 3;
+
+export function createChatGroupCallPlateController(options) {
+  const listeners = new ListenerSetter();
+  let fullPeerUnsubscribe;
+  let peerUnsubscribe;
+  let peerId;
+  let requestVersion = 0;
+  let snapshot = {hidden: true, participantPeerIds: [], participantsCount: 0, title: ''};
+  const subscribers = new Set();
+
+  const publish = (patch) => {
+    const next = {...snapshot, ...patch};
+    if(next.hidden === snapshot.hidden &&
+      next.participantsCount === snapshot.participantsCount &&
+      next.title === snapshot.title &&
+      next.participantPeerIds.length === snapshot.participantPeerIds.length &&
+      next.participantPeerIds.every((id, index) => id === snapshot.participantPeerIds[index])) return;
+    snapshot = next;
+    subscribers.forEach((subscriber) => subscriber(snapshot));
+  };
+
+  const clearPeerSubscriptions = () => {
+    fullPeerUnsubscribe?.();
+    peerUnsubscribe?.();
+    fullPeerUnsubscribe = peerUnsubscribe = undefined;
+  };
+
+  const refresh = async() => {
+    const currentPeerId = peerId;
+    const version = ++requestVersion;
+    if(!currentPeerId) {
+      publish({hidden: true, participantPeerIds: [], participantsCount: 0, title: ''});
+      return;
+    }
+
+    const chat = getChatAccessor(currentPeerId.toChatId()).getSnapshot();
+    const fullPeer = getFullPeerAccessor(currentPeerId).getSnapshot();
+    const callId = fullPeer?.call?.id;
+    const active = !!(chat?.pFlags?.call_active && chat.pFlags.call_not_empty && callId !== undefined);
+    if(!active) {
+      publish({hidden: true, participantPeerIds: [], participantsCount: 0, title: ''});
+      return;
+    }
+
+    const preview = await options.managers.appGroupCallsManager.getGroupCallPreview(callId, PREVIEW_AVATARS_COUNT);
+    if(version !== requestVersion || currentPeerId !== peerId) return;
+    const call = preview.call;
+    const current = groupCallsController.groupCall;
+    const visible = call?._ === 'groupCall' && !call.pFlags.rtmp_stream && current?.chatId !== currentPeerId.toChatId();
+    publish({
+      hidden: !visible,
+      participantPeerIds: visible ? preview.peerIds || [] : [],
+      participantsCount: visible ? call.participants_count : 0,
+      title: visible ? call.title || '' : ''
+    });
+  };
+
+  const setPeerId = (nextPeerId) => {
+    if(peerId === nextPeerId) return;
+    clearPeerSubscriptions();
+    peerId = nextPeerId;
+    ++requestVersion;
+    if(!peerId) {
+      void refresh();
+      return;
+    }
+    peerUnsubscribe = getChatAccessor(peerId.toChatId()).subscribe(() => void refresh());
+    fullPeerUnsubscribe = getFullPeerAccessor(peerId).subscribe(() => void refresh());
+    void refresh();
+  };
+
+  listeners.add(groupCallsController)('instance', () => void refresh());
+  listeners.add(options.eventSource)('group_call_update', (call) => {
+    const fullPeer = peerId && getFullPeerAccessor(peerId).getSnapshot();
+    if(fullPeer?.call && String(fullPeer.call.id) === String(call.id)) void refresh();
+  });
+  listeners.add(options.eventSource)('group_call_participant', () => void refresh());
+
+  return {
+    dispose() {
+      ++requestVersion;
+      clearPeerSubscriptions();
+      listeners.removeAll();
+      subscribers.clear();
+    },
+    getSnapshot: () => snapshot,
+    setPeerId,
+    subscribe(subscriber) {
+      subscribers.add(subscriber);
+      return () => subscribers.delete(subscriber);
+    }
+  };
+}
+
+export function normalizeCurrentGroupCall(instance) {
+  return instance?.state === GROUP_CALL_STATE.CLOSED ? undefined : instance;
+}
