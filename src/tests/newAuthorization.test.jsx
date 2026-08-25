@@ -79,8 +79,10 @@ vi.mock('@lib/langPack', () => {
         let index = 0;
         return ((_a = strings[key]) !== null && _a !== void 0 ? _a : key).replace(/%s/g, () => { var _a; return '' + ((_a = args[index++]) !== null && _a !== void 0 ? _a : ''); });
     };
+    const I18n = {format: (key, _plain, args) => format(key, args)};
     return {
-        I18n: {format: (key, _plain, args) => format(key, args)},
+        default: I18n,
+        I18n,
         i18n: (key, args) => document.createTextNode(format(key, args))
     };
 });
