@@ -7,6 +7,7 @@ import getPeerId from '@appManagers/utils/peers/getPeerId';
 import CommunityPendingRequestRow from '@components/vueTabs/CommunityPendingRequestRow.vue';
 import {createCommunityPendingRequestsController} from '@components/vueTabs/communityManagementModel';
 import showCommunityPendingRequestUndo from '@components/communities/communityPendingRequestUndo';
+import showCommunityRequestError from '@components/communities/communityPendingRequestError';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import {isCommunityRequestPrivate} from '@components/communities/communityRequestNavigation';
 import showCommunityPrivateChat from '@components/popups/communityPrivateChat';
@@ -82,7 +83,6 @@ async function confirmAll(reject, count) {
 }
 
 async function showError(error, request) {
-  const {showCommunityRequestError} = await import('@components/communities/communityPendingRequest');
   await showCommunityRequestError({
     error,
     managers: props.tab.managers,

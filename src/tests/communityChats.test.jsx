@@ -90,8 +90,10 @@ vi.mock('@components/communities/communityPendingRequest', () => ({
         stage: vi.fn(),
         flush: vi.fn(),
         stagedPeerIds: () => new Set()
-    }),
-    showCommunityRequestError: vi.fn()
+    })
+}));
+vi.mock('@components/communities/communityPendingRequestError', () => ({
+    default: vi.fn()
 }));
 import CommunityChats from '@components/forumTab/communityChats';
 let dispose;

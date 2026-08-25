@@ -33,8 +33,10 @@ vi.mock('@components/communities/communityPendingRequest', () => ({
     CommunityPendingRequestRow: (props) => (<div data-testid="request-row">
       <button data-testid="stage-add" onClick={() => props.onApply(props.request, false)}/>
       <button data-testid="stage-decline" onClick={() => props.onApply(props.request, true)}/>
-    </div>),
-    showCommunityRequestError: mocks.showCommunityRequestError
+    </div>)
+}));
+vi.mock('@components/communities/communityPendingRequestError', () => ({
+    default: mocks.showCommunityRequestError
 }));
 vi.mock('@components/communities/communityPendingRequestActions', () => ({
     default: vi.fn((options) => {

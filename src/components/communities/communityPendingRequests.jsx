@@ -10,7 +10,8 @@ var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, gen
 import {createEffect, createMemo, createSignal, For, onCleanup, Show} from 'solid-js';
 import {Portal} from 'solid-js/web';
 import Button from '@components/buttonTsx';
-import {CommunityPendingRequestRow, showCommunityRequestError} from '@components/communities/communityPendingRequest';
+import {CommunityPendingRequestRow} from '@components/communities/communityPendingRequest';
+import showCommunityRequestError from '@components/communities/communityPendingRequestError';
 import createCommunityPendingRequestActions from '@components/communities/communityPendingRequestActions';
 import confirmationPopup from '@components/confirmationPopup';
 import Section from '@components/section';
