@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { formatDate } from '@helpers/date';
 import { makeDateFromTimestamp } from '@helpers/date/makeDateFromTimestamp';
 import formatDuration from '@helpers/formatDuration';
@@ -73,65 +64,53 @@ export function getMessageTextForCopy(message) {
         entities: message.entities
     });
 }
-export function createSimpleServiceCopyText(timestamp, peerId, formatText) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const dateText = getDateTextForCopy(timestamp);
-        const peerTitle = yield getPeerTitle({ peerId, plainText: true });
-        const text = formatText(peerTitle);
-        return { text: `${text} [${dateText}]` };
-    });
+export async function createSimpleServiceCopyText(timestamp, peerId, formatText) {
+    const dateText = getDateTextForCopy(timestamp);
+    const peerTitle = await getPeerTitle({ peerId, plainText: true });
+    const text = formatText(peerTitle);
+    return { text: `${text} [${dateText}]` };
 }
-export function createMessageCopyText(timestamp, peerId, message, formatText) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const dateText = getDateTextForCopy(timestamp);
-        const peerTitle = yield getPeerTitle({ peerId, plainText: true });
-        const text = formatText(peerTitle);
-        const msg = getMessageTextForCopy(message);
-        return {
-            text: `${text} [${dateText}]\n${msg.text}`,
-            html: `${text} [${dateText}]<br/>${msg.html}`
-        };
-    });
+export async function createMessageCopyText(timestamp, peerId, message, formatText) {
+    const dateText = getDateTextForCopy(timestamp);
+    const peerTitle = await getPeerTitle({ peerId, plainText: true });
+    const text = formatText(peerTitle);
+    const msg = getMessageTextForCopy(message);
+    return {
+        text: `${text} [${dateText}]\n${msg.text}`,
+        html: `${text} [${dateText}]<br/>${msg.html}`
+    };
 }
-export function createPreviousValueCopyText(timestamp, peerId, formatMainText, newValue, prevValue, formatPreviousLabel) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const dateText = getDateTextForCopy(timestamp);
-        const peerTitle = yield getPeerTitle({ peerId, plainText: true });
-        const mainText = formatMainText(peerTitle);
-        const previousLabel = formatPreviousLabel();
-        return {
-            text: `${mainText} [${dateText}]\n${newValue}\n\n${previousLabel}:\n${prevValue}`
-        };
-    });
+export async function createPreviousValueCopyText(timestamp, peerId, formatMainText, newValue, prevValue, formatPreviousLabel) {
+    const dateText = getDateTextForCopy(timestamp);
+    const peerTitle = await getPeerTitle({ peerId, plainText: true });
+    const mainText = formatMainText(peerTitle);
+    const previousLabel = formatPreviousLabel();
+    return {
+        text: `${mainText} [${dateText}]\n${newValue}\n\n${previousLabel}:\n${prevValue}`
+    };
 }
-export function createMultiLineCopyText(timestamp, peerId, buildLines) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const dateText = getDateTextForCopy(timestamp);
-        const peerTitle = yield getPeerTitle({ peerId, plainText: true });
-        const lines = buildLines(peerTitle, dateText);
-        return { text: lines.join('\n') };
-    });
+export async function createMultiLineCopyText(timestamp, peerId, buildLines) {
+    const dateText = getDateTextForCopy(timestamp);
+    const peerTitle = await getPeerTitle({ peerId, plainText: true });
+    const lines = buildLines(peerTitle, dateText);
+    return { text: lines.join('\n') };
 }
-export function createMessageWithPreviousCopyText(timestamp, peerId, newMessage, prevMessage, formatMainText, formatPreviousLabel) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const dateText = getDateTextForCopy(timestamp);
-        const peerTitle = yield getPeerTitle({ peerId, plainText: true });
-        const mainText = formatMainText(peerTitle);
-        const newMsg = getMessageTextForCopy(newMessage);
-        const prevMsg = getMessageTextForCopy(prevMessage);
-        const previousLabel = formatPreviousLabel();
-        return {
-            text: `${mainText} [${dateText}]\n${newMsg.text}\n\n${previousLabel}:\n${prevMsg.text}`,
-            html: `${mainText} [${dateText}]<br/>${newMsg.html}<br/><br/>${previousLabel}:<br/>${prevMsg.html}`
-        };
-    });
+export async function createMessageWithPreviousCopyText(timestamp, peerId, newMessage, prevMessage, formatMainText, formatPreviousLabel) {
+    const dateText = getDateTextForCopy(timestamp);
+    const peerTitle = await getPeerTitle({ peerId, plainText: true });
+    const mainText = formatMainText(peerTitle);
+    const newMsg = getMessageTextForCopy(newMessage);
+    const prevMsg = getMessageTextForCopy(prevMessage);
+    const previousLabel = formatPreviousLabel();
+    return {
+        text: `${mainText} [${dateText}]\n${newMsg.text}\n\n${previousLabel}:\n${prevMsg.text}`,
+        html: `${mainText} [${dateText}]<br/>${newMsg.html}<br/><br/>${previousLabel}:<br/>${prevMsg.html}`
+    };
 }
-export function createTwoPeerCopyText(timestamp, peerId, secondPeerId, formatText) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const dateText = getDateTextForCopy(timestamp);
-        const peerTitle = yield getPeerTitle({ peerId, plainText: true });
-        const secondPeerTitle = yield getPeerTitle({ peerId: secondPeerId, plainText: true });
-        const text = formatText(peerTitle, secondPeerTitle);
-        return { text: `${text} [${dateText}]` };
-    });
+export async function createTwoPeerCopyText(timestamp, peerId, secondPeerId, formatText) {
+    const dateText = getDateTextForCopy(timestamp);
+    const peerTitle = await getPeerTitle({ peerId, plainText: true });
+    const secondPeerTitle = await getPeerTitle({ peerId: secondPeerId, plainText: true });
+    const text = formatText(peerTitle, secondPeerTitle);
+    return { text: `${text} [${dateText}]` };
 }

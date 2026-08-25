@@ -14,7 +14,6 @@ import { getGuestChatViaFromId, getMid, isMessage, isMessageForVerificationBot }
 import { canHaveSuggestedPostReplyMarkup } from '@components/chat/bubbleParts/suggestedPostReplyMarkup';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import ChatThreadSeparator from '@components/chat/bubbleParts/chatThreadSeparator';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import compareBubbleTimelineMessages from '@components/chat/compareBubbleTimelineMessages';
 import filterReplyMarkupRows from '@components/chat/bubbleParts/filterReplyMarkupRows';
@@ -391,7 +390,6 @@ export default class BubbleGroups {
                 return;
             }
             bubbleAddons.chatThreadSeparator = new ChatThreadSeparator;
-            bubbleAddons.chatThreadSeparator.HotReloadGuard = SolidJSHotReloadGuardProvider;
             bubbleAddons.chatThreadSeparator.feedProps({
                 chat: this.chat,
                 bubbles: this.chat.bubbles,

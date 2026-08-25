@@ -1,47 +1,13 @@
 import {existsSync, readFileSync} from 'node:fs';
-import {dirname, extname, resolve} from 'node:path';
+import {dirname, resolve} from 'node:path';
 import {compileTemplate, parse} from '@vue/compiler-sfc';
 import {mountChatBubbleList} from '@components/chat/bubbleListVue';
 import {mountMessageBubbleShell} from '@components/chat/messageBubbleShellVue';
+import {collectSourceGraph} from '@/tests/helpers/sourceGraph';
 import {describe, expect, it, vi} from 'vitest';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sourceRoot = resolve(dirname(new URL(import.meta.url).pathname), '../..');
-const aliases = {
-  '@appManagers/': 'lib/appManagers/',
-  '@components/': 'components/',
-  '@helpers/': 'helpers/',
-  '@lib/': 'lib/'
-};
-
-function resolveSourceImport(owner, specifier) {
-  let base;
-  if(specifier.startsWith('.')) base = resolve(dirname(owner), specifier);
-  else {
-    const alias = Object.keys(aliases).find(value => specifier.startsWith(value));
-    if(!alias) return;
-    base = resolve(sourceRoot, aliases[alias], specifier.slice(alias.length));
-  }
-  const candidates = extname(base) ? [base] : [base + '.js', base + '.jsx', resolve(base, 'index.js'), resolve(base, 'index.jsx')];
-  return candidates.find(existsSync);
-}
-
-function collectSourceGraph(entry, boundary) {
-  const pending = [entry];
-  const visited = new Map();
-  while(pending.length) {
-    const file = pending.pop();
-    if(visited.has(file)) continue;
-    const source = readFileSync(file, 'utf8');
-    visited.set(file, source);
-    for(const match of source.matchAll(/(?:from\s+|import\s*\()(['"])([^'"]+)\1/g)) {
-      const dependency = resolveSourceImport(file, match[2]);
-      if(dependency?.startsWith(boundary)) pending.push(dependency);
-    }
-  }
-  return visited;
-}
-
 function compileVue(path) {
   const parsed = parse(read(path), {filename: path});
   expect(parsed.errors).toEqual([]);
@@ -184,7 +150,7 @@ describe('native Vue chat bubble shells', () => {
   it('keeps the native admin-log render graph transitively free of Solid and JSX', () => {
     const entry = resolve(sourceRoot, 'components/chat/bubbleParts/adminLogsResolver/index.js');
     const boundary = resolve(sourceRoot, 'components/chat/bubbleParts/adminLogsResolver');
-    const graph = collectSourceGraph(entry, boundary);
+    const graph = collectSourceGraph(sourceRoot, entry, boundary);
     const violations = [];
 
     for(const [file, source] of graph) {

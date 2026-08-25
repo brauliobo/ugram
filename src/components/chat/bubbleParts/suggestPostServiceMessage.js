@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import PeerTitle from '@components/peerTitle';
@@ -25,7 +16,7 @@ export default function addSuggestedPostServiceMessage({ bubble, message, peerId
     const suggestedPost = message._ === 'message' && message.suggested_post;
     if (!suggestedPost)
         return;
-    return (() => __awaiter(this, void 0, void 0, function* () {
+    return (async () => {
         bubble.classList.add('has-fake-service', 'is-forced-rounded');
         const fakeServiceMessage = document.createElement('div');
         fakeServiceMessage.classList.add('service-msg');
@@ -34,7 +25,7 @@ export default function addSuggestedPostServiceMessage({ bubble, message, peerId
             peerTitle = new PeerTitle;
             loadPromises.push(peerTitle.update({ peerId: message.fromId, onlyFirstName: canManageDirectMessages, limitSymbols: 20 }));
         }
-        const { default: SuggestedPostActionContent } = yield import('./suggestedPostActionContent');
+        const { default: SuggestedPostActionContent } = await import('./suggestedPostActionContent');
         const content = new SuggestedPostActionContent;
         content.feedProps({
             message,
@@ -43,5 +34,5 @@ export default function addSuggestedPostServiceMessage({ bubble, message, peerId
         });
         fakeServiceMessage.append(content);
         bubble.prepend(fakeServiceMessage);
-    }))();
+    })();
 }

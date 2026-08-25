@@ -1,0 +1,75 @@
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {i18n} from '@lib/langPack';
+import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@appManagers/constants';
+import rootScope from '@lib/rootScope';
+import ripple from '@components/ripple';
+import PeerTitle from '@components/peerTitle';
+import {createNativeSpace} from '@components/chat/bubbleParts/nativeDom';
+import {createPublishTimeField} from '@components/chat/suggestPostPopup/publishTimeFieldNative';
+import styles from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/styles.module.scss';
+import {formatSuggestedPostCommission, getFormattedCommission} from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/useFormattedCommission';
+
+function createPeerTitle(peerId) {
+  const title = new PeerTitle();
+  void title.update({peerId});
+  return title.element;
+}
+
+export default function SuggestedPostAcceptWithTimePopupContent() {
+  const element = document.createElement('div');
+  let props = {};
+  let publishTimestamp;
+  let isFinishing = false;
+  let commission = formatSuggestedPostCommission();
+  const description = document.createElement('div');
+  description.className = styles.Description;
+  const updateDescription = () => {
+    description.replaceChildren(props.offeredStars ? i18n('SuggestedPosts.AcceptOfferDescription.ForAdminPaid', [
+      createPeerTitle(props.message.fromId),
+      i18n('Stars', [numberThousandSplitterForStars(props.offeredStars * commission.commission)]),
+      commission.formattedCommission,
+      String(SUGGESTED_POST_WAIT_FOR_REWARD_HOURS)
+    ]) : i18n('SuggestedPosts.AcceptOfferDescription.ForAdmin', [createPeerTitle(props.message.fromId)]));
+  };
+  const render = () => {
+    const publishTime = createPublishTimeField({
+      noTimeLangKey: 'SuggestedPosts.PublishingTime.PublishNow',
+      onChange: (value) => publishTimestamp = value
+    });
+    const button = document.createElement('button');
+    updateDescription();
+    button.className = 'btn-primary btn-color-primary btn-large';
+    button.type = 'button';
+    button.append(i18n('SuggestedPosts.Accept'));
+    ripple(button);
+    button.addEventListener('click', () => {
+      if(isFinishing)
+        return;
+      isFinishing = true;
+      rootScope.managers.monoforumDialogsStorage.toggleSuggestedPostApproval({
+        messageId: props.message.mid,
+        parentPeerId: props.peerId,
+        scheduleTimestamp: publishTimestamp
+      });
+      props.onFinish();
+    });
+    element.replaceChildren(
+      createNativeSpace('0.5rem'),
+      description,
+      createNativeSpace('1.5rem'),
+      publishTime.element,
+      createNativeSpace('2rem'),
+      button,
+      createNativeSpace('0.5rem')
+    );
+  };
+  element.feedProps = (nextProps) => {
+    props = {...props, ...nextProps};
+    render();
+    void getFormattedCommission().then((value) => {
+      commission = value;
+      updateDescription();
+    });
+  };
+  return element;
+}

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {makeDateFromTimestamp} from '@helpers/date/makeDateFromTimestamp';
 import {getDirection} from '@helpers/dom/setInnerHTML';
 import formatDuration from '@helpers/formatDuration';
@@ -156,12 +147,12 @@ function makeDurationToggleServiceEntry(enabledKey, disabledKey, duration, peerI
     return {
         type: 'service',
         renderContent: renderNode(i18n(key, args)),
-        getCopyText: () => __awaiter(this, void 0, void 0, function* () {
+        getCopyText: async () => {
             const dateText = getDateTextForCopy(event.date);
-            const peerTitle = yield getPeerTitle({peerId, plainText: true});
+            const peerTitle = await getPeerTitle({peerId, plainText: true});
             const textArgs = duration ? [peerTitle, formatDurationAsText(duration)] : [peerTitle];
             return {text: `${I18n.format(key, true, textArgs)} [${dateText}]`};
-        })
+        }
     };
 }
 
@@ -282,12 +273,12 @@ function resolveRegular(args) {
         return {
             type: 'regular', bubbleClass: defaultBubbleClass,
             nativeContent: [makeChangesContent({...args, heading, added: changes.isBanned ? [] : changes.added, removed: changes.isBanned ? [] : changes.removed})],
-            getCopyText: () => __awaiter(this, void 0, void 0, function* () {
+            getCopyText: async () => {
                 const date = getDateTextForCopy(event.date);
-                const participant = yield getPeerTitle({peerId: changes.participantPeerId, plainText: true});
-                const admin = yield getPeerTitle({peerId, plainText: true});
+                const participant = await getPeerTitle({peerId: changes.participantPeerId, plainText: true});
+                const admin = await getPeerTitle({peerId, plainText: true});
                 return {text: [ `${admin} [${date}]`, I18n.format(changes.isBanned ? 'AdminLog.ParticipantBanned' : 'AdminLog.ParticipantPermissionsToggled', true, [participant]), ...changes.added.map(value => `+ ${value}`), ...changes.removed.map(value => `- ${value}`) ].join('\n')};
-            })
+            }
         };
     }
     if(action._ === 'channelAdminLogEventActionParticipantToggleAdmin') {

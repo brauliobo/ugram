@@ -1,7 +1,7 @@
 import PopupElement from '@components/popups';
 import SuggestedPostAcceptWithTimePopupContent from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/content';
 export default class SuggestedPostAcceptWithTimePopup extends PopupElement {
-    constructor({ peerId, message, offeredStars, HotReloadGuard }) {
+    constructor({ peerId, message, offeredStars }) {
         super('suggested-post-popup', {
             overlayClosable: true,
             closable: true,
@@ -9,7 +9,6 @@ export default class SuggestedPostAcceptWithTimePopup extends PopupElement {
             title: 'SuggestedPosts.AcceptOffer'
         });
         const content = new SuggestedPostAcceptWithTimePopupContent;
-        content.HotReloadGuard = HotReloadGuard;
         content.feedProps({
             peerId,
             message,

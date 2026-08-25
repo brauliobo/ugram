@@ -1,0 +1,84 @@
+import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {i18n} from '@lib/langPack';
+import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@appManagers/constants';
+import rootScope from '@lib/rootScope';
+import confirmationPopup from '@components/confirmationPopup';
+import Icon from '@components/icon';
+import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import SuggestedPostAcceptWithTimePopup from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup';
+import {getFormattedCommission} from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/useFormattedCommission';
+import SuggestedPostRejectPopup from '@components/chat/bubbleParts/suggestedPostRejectPopup';
+
+export default function SuggestedPostReplyMarkupContent() {
+  const element = document.createElement('div');
+  let props = {};
+  const onAcceptClick = async() => {
+    const canManageDirectMessages = await rootScope.managers.appPeersManager.canManageDirectMessages(props.message.peerId);
+    const stars = props.message.suggested_post?.price?._ === 'starsAmount' && +props.message.suggested_post.price.amount || undefined;
+    let scheduleDate = props.message.suggested_post?.schedule_date || undefined;
+    if(scheduleDate * 1000 < Date.now())
+      scheduleDate = undefined;
+    if(canManageDirectMessages && !scheduleDate) {
+      new SuggestedPostAcceptWithTimePopup({
+        message: props.message,
+        offeredStars: stars,
+        peerId: props.chat.peerId
+      }).show();
+      return;
+    }
+    try {
+      const commission = await getFormattedCommission();
+      await confirmationPopup({
+        button: {langKey: 'SuggestedPosts.Accept'},
+        className: 'suggested-post-popup',
+        descriptionLangArgs: [
+          await wrapPeerTitle({onlyFirstName: true, peerId: props.message.fromId}),
+          ...(canManageDirectMessages && stars ? [
+            i18n('Stars', [numberThousandSplitterForStars((stars * commission.commission).toFixed(2))]),
+            commission.formattedCommission,
+            SUGGESTED_POST_WAIT_FOR_REWARD_HOURS
+          ] : [])
+        ],
+        descriptionLangKey: canManageDirectMessages ?
+          stars ? 'SuggestedPosts.AcceptOfferDescription.ForAdminPaid' : 'SuggestedPosts.AcceptOfferDescription.ForAdmin' :
+          'SuggestedPosts.AcceptOfferDescription.ForSubscriber',
+        titleLangKey: 'SuggestedPosts.AcceptOffer'
+      });
+      await rootScope.managers.monoforumDialogsStorage.toggleSuggestedPostApproval({
+        messageId: props.message.mid,
+        parentPeerId: props.message.peerId
+      });
+    }
+    catch {}
+  };
+  const onRejectClick = () => {
+    new SuggestedPostRejectPopup({
+      messageId: props.message.mid,
+      peerId: props.message.peerId
+    }).show();
+  };
+  const onSuggestChangesClick = () => props.chat.input.initSuggestPostChange(props.message.mid);
+  element.feedProps = (nextProps) => {
+    props = {...props, ...nextProps};
+    const firstRow = ReplyMarkupLayout.Row({children: [
+      ReplyMarkupLayout.Button({
+        children: [Icon('crossround_filled'), i18n('SuggestedPosts.Reject')],
+        onClick: onRejectClick,
+        textClass: 'reply-markup-suggested-action'
+      }),
+      ReplyMarkupLayout.Button({
+        children: [Icon('checkround_filled'), i18n('SuggestedPosts.Accept')],
+        onClick: onAcceptClick,
+        textClass: 'reply-markup-suggested-action'
+      })
+    ]});
+    const secondRow = ReplyMarkupLayout.Row({children: ReplyMarkupLayout.Button({
+      children: [Icon('newchat_filled'), i18n('SuggestedPosts.SuggestChanges')],
+      onClick: onSuggestChangesClick,
+      textClass: 'reply-markup-suggested-action'
+    })});
+    element.replaceChildren(ReplyMarkupLayout({children: [firstRow, secondRow]}));
+  };
+  return element;
+}

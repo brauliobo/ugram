@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { makeMediaSize } from '@helpers/mediaSize';
 import wrapSticker from '@components/wrappers/sticker';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -84,11 +75,11 @@ export default function wrapDice(context) {
         if (!play) {
             return;
         }
-        const getPartReady = (part) => __awaiter(this, void 0, void 0, function* () {
-            const player = yield part.playerPromise;
-            yield lottieLoader.waitForFirstFrame(player);
+        const getPartReady = async (part) => {
+            const player = await part.playerPromise;
+            await lottieLoader.waitForFirstFrame(player);
             return Object.assign(Object.assign({}, part), { player });
-        });
+        };
         const partsReadyPromises = parts.map(getPartReady);
         const readyPromise = Promise.all(partsReadyPromises);
         readyPromise.then((parts) => {
@@ -151,11 +142,11 @@ export default function wrapDice(context) {
         const loopedPlayerPromise = result.then(({ render }) => {
             return render;
         });
-        context.releaseDice = (value) => __awaiter(this, void 0, void 0, function* () {
+        context.releaseDice = async (value) => {
             context.releaseDice = undefined;
-            const doc = yield getDocument(value);
+            const doc = await getDocument(value);
             context.attachmentDiv.dataset.docId = doc.id + '';
-            const player = yield wrapSticker({
+            const player = await wrapSticker({
                 doc,
                 div: document.createElement('div'),
                 middleware: context.middleware,
@@ -164,10 +155,10 @@ export default function wrapDice(context) {
                 withThumb: false,
                 needFadeIn: false
             }).then(({ render }) => render);
-            yield lottieLoader.waitForFirstFrame(player);
+            await lottieLoader.waitForFirstFrame(player);
             if (!context.middleware())
                 return;
-            const loopedPlayer = yield loopedPlayerPromise;
+            const loopedPlayer = await loopedPlayerPromise;
             if (!context.middleware())
                 return;
             loopedPlayer.playToFrame({
@@ -177,6 +168,6 @@ export default function wrapDice(context) {
                     player.play();
                 }
             });
-        });
+        };
     }
 }
