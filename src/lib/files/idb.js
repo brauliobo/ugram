@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import Modes from '@config/modes';
 import makeError from '@helpers/makeError';
 import safeAssign from '@helpers/object/safeAssign';
@@ -136,15 +127,14 @@ export class IDB {
         }).then((db) => this.openDbPromise = db);
     }
     // * can't return promise here since some connections can be opened in other threads and it won't resolve
-    closeDatabase() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.db) {
-                return;
-            }
-            // * overwrite handler to prevent reopening
-            this.db.onclose = () => { };
-            this.db.close();
-        });
+    async closeDatabase() {
+        if (!this.db) {
+            return;
+        }
+        // * overwrite handler to prevent reopening
+        this.db.onclose = () => { };
+        this.db.close();
+
     }
     static create(db) {
         var _a;
@@ -164,20 +154,20 @@ export class IDB {
     /* public static clearObjectStores() {
       const storage = this.STORAGES[0];
       this.closeDatabases(storage);
-  
+
       const names = Array.from(storage.db.objectStoreNames);
       const promises = names.map((name) => storage.clear(name));
       return Promise.all(promises);
     } */
     /* public static deleteDatabase() {
       this.closeDatabases();
-  
+
       const storages = this.STORAGES;
       const dbNames = Array.from(new Set(storages.map((storage) => storage.name)));
       const promises = dbNames.map((dbName) => {
         this.deleteDatabaseByName(dbName);
       });
-  
+
       return Promise.all(promises);
     } */
     /**
@@ -259,66 +249,65 @@ class IDBStorage {
             return isArray ? promises : promises[0];
         }, DEBUG ? 'get: ' + entryName.join(', ') : '', storeName);
     }
-    getObjectStore(mode_1, callback_1, log_1) {
-        return __awaiter(this, arguments, void 0, function* (mode, callback, log, storeName = this.storeName) {
-            let perf;
+    async getObjectStore(mode_1, callback_1, log_1) {
+        let perf;
+        if (log) {
+            perf = performance.now();
+            this.log(log + ': start');
+        }
+        const timeout = setTimeout(() => {
+            this.log.error('transaction not finished', transaction, log);
+        }, 10000);
+        const _db = this.idb.openDatabase();
+        const db = _db instanceof Promise ? await _db : _db;
+        let resolve, reject;
+        const promise = new Promise((a, b) => [resolve, reject] = [a, b]);
+        // * https://developer.chrome.com/blog/indexeddb-durability-mode-now-defaults-to-relaxed
+        const transaction = db.transaction([storeName], mode, { durability: 'relaxed' });
+        const onError = () => {
+            clearTimeout(timeout);
+            reject(transaction.error);
+        };
+        const onComplete = ( /* what: string */) => {
+            clearTimeout(timeout);
             if (log) {
-                perf = performance.now();
-                this.log(log + ': start');
+                this.log(log + ': end', performance.now() - perf /* , what */);
             }
-            const timeout = setTimeout(() => {
-                this.log.error('transaction not finished', transaction, log);
-            }, 10000);
-            const _db = this.idb.openDatabase();
-            const db = _db instanceof Promise ? yield _db : _db;
-            let resolve, reject;
-            const promise = new Promise((a, b) => [resolve, reject] = [a, b]);
-            // * https://developer.chrome.com/blog/indexeddb-durability-mode-now-defaults-to-relaxed
-            const transaction = db.transaction([storeName], mode, { durability: 'relaxed' });
-            const onError = () => {
-                clearTimeout(timeout);
-                reject(transaction.error);
-            };
-            const onComplete = ( /* what: string */) => {
-                clearTimeout(timeout);
-                if (log) {
-                    this.log(log + ': end', performance.now() - perf /* , what */);
-                }
-                const results = requests.map((r) => r.result);
-                resolve(isArray ? results : results[0]);
-                if (log) {
-                    this.log(log + ': resolved', isArray ? results : results[0]);
-                }
-            };
-            transaction.onerror = onError;
-            // * have to wait while clearing or setting something
-            const waitForTransactionComplete = mode === 'readwrite';
-            if (waitForTransactionComplete) {
-                transaction.oncomplete = () => onComplete( /* 'transaction' */);
+            const results = requests.map((r) => r.result);
+            resolve(isArray ? results : results[0]);
+            if (log) {
+                this.log(log + ': resolved', isArray ? results : results[0]);
             }
-            const callbackResult = callback(transaction.objectStore(storeName), onComplete, onError);
-            const isArray = Array.isArray(callbackResult);
-            const requests = isArray ? callbackResult : [].concat(callbackResult);
-            if (waitForTransactionComplete) {
-                return promise;
-            }
-            const length = requests.length;
-            let left = length;
-            const onRequestFinished = () => {
-                if (transaction.error) {
-                    return;
-                }
-                if (!--left) {
-                    onComplete( /* 'requests' */);
-                }
-            };
-            for (let i = 0; i < length; ++i) {
-                const request = requests[i];
-                request.onerror = onError;
-                request.onsuccess = onRequestFinished;
-            }
+        };
+        transaction.onerror = onError;
+        // * have to wait while clearing or setting something
+        const waitForTransactionComplete = mode === 'readwrite';
+        if (waitForTransactionComplete) {
+            transaction.oncomplete = () => onComplete( /* 'transaction' */);
+        }
+        const callbackResult = callback(transaction.objectStore(storeName), onComplete, onError);
+        const isArray = Array.isArray(callbackResult);
+        const requests = isArray ? callbackResult : [].concat(callbackResult);
+        if (waitForTransactionComplete) {
             return promise;
-        });
+        }
+        const length = requests.length;
+        let left = length;
+        const onRequestFinished = () => {
+            if (transaction.error) {
+                return;
+            }
+            if (!--left) {
+                onComplete( /* 'requests' */);
+            }
+        };
+        for (let i = 0; i < length; ++i) {
+            const request = requests[i];
+            request.onerror = onError;
+            request.onsuccess = onRequestFinished;
+        }
+        return promise;
+
     }
     getAll(storeName) {
         return this.getObjectStore('readonly', (objectStore) => objectStore.getAll(), DEBUG ? 'getAll' : '', storeName);
