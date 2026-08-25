@@ -1,8 +1,7 @@
 import { fontInfoMap, getContrastColor } from '@components/mediaEditor/utils';
-export default function drawTextLayer(context, ctx, layer, densityAware = true) {
+export default function drawTextLayer(ctx, layer, pixelRatio, densityAware = true) {
     if (layer.type !== 'text')
         return;
-    const { editorState: { pixelRatio } } = context;
     const renderingInfo = Object.assign({}, layer.textRenderingInfo);
     const scale = layer.scale * (densityAware ? pixelRatio : 1);
     renderingInfo.height *= scale;

@@ -13,6 +13,7 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 export default class LottieStickerFrameByFrameRenderer {
     constructor() {
         this.frameCount = 0;
+        this.destroyed = false;
     }
     init(doc, size) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -20,6 +21,8 @@ export default class LottieStickerFrameByFrameRenderer {
             const blob = yield appDownloadManager.downloadMedia({
                 media: doc
             });
+            if (this.destroyed)
+                return;
             const container = (this.container = document.createElement('div'));
             container.style.width = size + 'px';
             container.style.height = size + 'px';
@@ -38,6 +41,10 @@ export default class LottieStickerFrameByFrameRenderer {
                     noOffscreen: true, // getRenderedFrame() reads animation.canvas[0] synchronously
                     skipFirstFrameRendering: true // renderFrame() drives every frame; avoid a stale automatic frame 0
                 }));
+                if (this.destroyed) {
+                    animation.remove();
+                    return;
+                }
                 animation.addEventListener('enterFrame', () => {
                     var _a;
                     (_a = this.currentDeferredFrame) === null || _a === void 0 ? void 0 : _a.resolve();
@@ -47,6 +54,8 @@ export default class LottieStickerFrameByFrameRenderer {
                     (_a = this.currentDeferredFrame) === null || _a === void 0 ? void 0 : _a.reject(error);
                 });
                 yield animation.loadPromise;
+                if (this.destroyed)
+                    return;
                 if (animation.hasFailed) {
                     throw animation.error;
                 }
@@ -82,7 +91,9 @@ export default class LottieStickerFrameByFrameRenderer {
     }
     destroy() {
         var _a, _b;
-        (_a = this.container) === null || _a === void 0 ? void 0 : _a.remove();
-        (_b = this.animation) === null || _b === void 0 ? void 0 : _b.remove();
+        this.destroyed = true;
+        (_a = this.currentDeferredFrame) === null || _a === void 0 ? void 0 : _a.resolve();
+        (_b = this.container) === null || _b === void 0 ? void 0 : _b.remove();
+        this.animation === null || this.animation === void 0 ? void 0 : this.animation.remove();
     }
 }

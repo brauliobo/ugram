@@ -1,6 +1,6 @@
 import { getSnappedViewportsScale } from '@components/mediaEditor/utils';
-export default function getResultTransform({ context, scaledWidth, scaledHeight, imageWidth, imageHeight, cropOffset }) {
-    const { editorState: { canvasSize }, mediaState: { scale, translation, rotation, flip, currentImageRatio } } = context;
+export default function getResultTransform({ snapshot, scaledWidth, scaledHeight, imageWidth, imageHeight, cropOffset }) {
+    const { editor: { canvasSize }, media: { scale, translation, rotation, flip, currentImageRatio } } = snapshot;
     const initialCanvasWidth = canvasSize[0];
     const initialCanvasHeight = canvasSize[1];
     const imageRatio = imageWidth / imageHeight;
@@ -10,9 +10,9 @@ export default function getResultTransform({ context, scaledWidth, scaledHeight,
         snappedCanvasWidth = scaledHeight * canvasRatio;
     else
         snappedCanvasHeight = scaledWidth / canvasRatio;
-    let toCropScale = getSnappedViewportsScale(imageRatio, cropOffset().width, cropOffset().height, snappedCanvasWidth, snappedCanvasHeight);
+    let toCropScale = getSnappedViewportsScale(imageRatio, cropOffset.width, cropOffset.height, snappedCanvasWidth, snappedCanvasHeight);
     const fromCroppedScale = 1 /
-        getSnappedViewportsScale(currentImageRatio, cropOffset().width, cropOffset().height, snappedCanvasWidth, snappedCanvasHeight);
+        getSnappedViewportsScale(currentImageRatio, cropOffset.width, cropOffset.height, snappedCanvasWidth, snappedCanvasHeight);
     toCropScale *= fromCroppedScale;
     const snappedImageScale = Math.min(snappedCanvasWidth / imageWidth, snappedCanvasHeight / imageHeight);
     const cropTranslation = translation.map((x) => x * fromCroppedScale - x);

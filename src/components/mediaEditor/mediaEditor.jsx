@@ -13,6 +13,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import MainCanvas from '@components/mediaEditor/canvas/mainCanvas';
 import MediaEditorContext, {createContextValue} from '@components/mediaEditor/context';
 import {createFinalResult} from '@components/mediaEditor/finalRender/createFinalResult';
+import {createMediaEditorExportSession} from '@components/mediaEditor/finalRender/exportSession';
 import FinishButton from '@components/mediaEditor/finishButton';
 import '@components/mediaEditor/mediaEditor.scss';
 import Toolbar from '@components/mediaEditor/toolbar';
@@ -21,7 +22,7 @@ import overlayCounter from '@helpers/overlayCounter';
 import {doubleRaf} from '@helpers/schedulers';
 import {withCurrentOwner} from '@helpers/solid/withCurrentOwner';
 import {i18n} from '@lib/langPack';
-import {createEffect, onCleanup, onMount} from 'solid-js';
+import {createEffect, createSignal, onCleanup, onMount} from 'solid-js';
 import {render} from 'solid-js/web';
 export function MediaEditor(props) {
     const contextValue = createContextValue(props);
@@ -96,7 +97,21 @@ export function MediaEditor(props) {
                 if(isFinishing)
                     return;
                 isFinishing = true;
-                const result = yield createFinalResult()
+                const result = yield createFinalResult(createMediaEditorExportSession({
+                    canImageResultInGIF: contextValue.canImageResultInGIF,
+                    createProgress: () => createSignal(0),
+                    dontCreatePreview: contextValue.dontCreatePreview,
+                    editorState: contextValue.editorState,
+                    getMediaBlob: contextValue.getMediaBlob,
+                    hasModifications: contextValue.hasModifications(),
+                    imageQuality: contextValue.imageQuality,
+                    imageType: contextValue.imageType,
+                    isEditingForAvatar: contextValue.isEditingForAvatar,
+                    isVideoAvatarMode: contextValue.isVideoAvatarMode,
+                    mediaSrc: contextValue.mediaSrc,
+                    mediaState: contextValue.mediaState,
+                    mediaType: contextValue.mediaType
+                }))
                     .finally(() => { isFinishing = false; });
                 cleanupOverlayCounter();
                 props.onEditFinish(result);

@@ -1,25 +1,13 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { getOwner, runWithOwner } from 'solid-js';
-import { unwrap } from 'solid-js/store';
-import { createPosterFromMedia } from '@helpers/createPoster';
+import {createPosterFromMedia} from '@helpers/createPoster';
 import noop from '@helpers/noop';
 import detectVideoHasSound from '@helpers/video/detectVideoHasSound';
-import { logger } from '@lib/logger';
-import { adjustmentsConfig } from '@components/mediaEditor/adjustments';
+import {logger} from '@lib/logger';
+import {mediaEditorAdjustmentConfig} from '@components/mediaEditor/adjustmentConfig';
 import BrushPainter from '@components/mediaEditor/canvas/brushPainter';
-import { useCropOffset } from '@components/mediaEditor/canvas/useCropOffset';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
-import { checkIfHasAnimatedStickers, cleanupWebGl, snapToAvailableQuality } from '@components/mediaEditor/utils';
-import { draw } from '@components/mediaEditor/webgl/draw';
-import { initWebGL } from '@components/mediaEditor/webgl/initWebGL';
+import {getMediaEditorCropViewport} from '@components/mediaEditor/canvas/sceneGeometry';
+import {checkIfHasAnimatedStickers, cleanupWebGl, snapToAvailableQuality} from '@components/mediaEditor/utils';
+import {draw} from '@components/mediaEditor/webgl/draw';
+import {initWebGL} from '@components/mediaEditor/webgl/initWebGL';
 import getResultSize from '@components/mediaEditor/finalRender/getResultSize';
 import getResultTransform from '@components/mediaEditor/finalRender/getResultTransform';
 import getScaledLayersAndLines from '@components/mediaEditor/finalRender/getScaledLayersAndLines';
@@ -27,173 +15,167 @@ import renderToActualVideo from '@components/mediaEditor/finalRender/renderToAct
 import renderToImage from '@components/mediaEditor/finalRender/renderToImage';
 import renderToVideoGIF from '@components/mediaEditor/finalRender/renderToVideoGIF';
 import spawnAnimatedPreview from '@components/mediaEditor/finalRender/spawnAnimatedPreview';
+
 const log = logger('MediaEditor.createFinalResult');
-export function createFinalResult() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b, _c, _d;
-        const context = useMediaEditorContext();
-        const { editorState, mediaState, mediaSrc, mediaType, canImageResultInGIF } = context;
-        const { resizableLayers, adjustments } = mediaState;
-        const owner = getOwner();
-        const cropOffset = useCropOffset();
-        const hasAnimatedStickers = checkIfHasAnimatedStickers(resizableLayers) && canImageResultInGIF;
-        const willResultInVideo = hasAnimatedStickers || mediaType === 'video';
-        const videoType = mediaType === 'video' ? 'video' : hasAnimatedStickers ? 'gif' : undefined;
-        const [, maxHeight] = getResultSize({
-            imageWidth: (_a = editorState.renderingPayload) === null || _a === void 0 ? void 0 : _a.media.width,
-            newRatio: mediaState.currentImageRatio,
-            scale: mediaState.scale,
-            videoType,
-            imageRatio: editorState.mediaRatio,
-            cropOffset: cropOffset()
-        });
-        const maxQuality = snapToAvailableQuality(maxHeight);
-        let [scaledWidth, scaledHeight] = getResultSize({
-            imageWidth: (_b = editorState.renderingPayload) === null || _b === void 0 ? void 0 : _b.media.width,
-            newRatio: mediaState.currentImageRatio,
-            scale: mediaState.scale,
-            videoType,
-            imageRatio: editorState.mediaRatio,
-            cropOffset: cropOffset(),
-            quality: willResultInVideo ? Math.min(maxQuality, mediaState.videoQuality) : undefined
-        });
-        // Profile video avatars must stay small (server profile-video size limits +
-        // the avatar is only ever shown tiny). Cap the square output to 800px; the
-        // bitrate is separately capped in renderToActualVideo. h.264 needs even dims.
-        if (context.isVideoAvatarMode && mediaType === 'video') {
-            const AVATAR_VIDEO_MAX = 800;
-            const max = Math.max(scaledWidth, scaledHeight);
-            if (max > AVATAR_VIDEO_MAX) {
-                const k = AVATAR_VIDEO_MAX / max;
-                scaledWidth = Math.round(scaledWidth * k / 2) * 2;
-                scaledHeight = Math.round(scaledHeight * k / 2) * 2;
-            }
-        }
-        // Static profile photos: the server only ever stores/serves profile photos up
-        // to 640px (sizes a/b/c = 160/320/640), so uploading the editor's default
-        // up-to-2560px square is pure wasted bandwidth. Cap to 800px (small margin
-        // over 640); every avatar source (regular / forum / fallback / contact) is
-        // square-cropped here. tdesktop sends source-res, but the server downscales
-        // either way — capping just avoids the needless upload, no quality loss.
-        if (context.isEditingForAvatar && mediaType === 'image') {
-            const AVATAR_PHOTO_MAX = 800;
-            const max = Math.max(scaledWidth, scaledHeight);
-            if (max > AVATAR_PHOTO_MAX) {
-                const k = AVATAR_PHOTO_MAX / max;
-                scaledWidth = Math.round(scaledWidth * k);
-                scaledHeight = Math.round(scaledHeight * k);
-            }
-        }
-        const imageCanvas = document.createElement('canvas');
-        imageCanvas.width = scaledWidth;
-        imageCanvas.height = scaledHeight;
-        const gl = imageCanvas.getContext('webgl', {
-            preserveDrawingBuffer: true
-        });
-        const payload = yield initWebGL({ gl, mediaSrc, mediaType, videoTime: mediaState.videoCropStart, waitToSeek: false });
-        // No modifications to a video: return the original blob and skip the render pipeline.
-        // The animated preview is still produced so the caller can animate it into the target slot.
-        if (mediaType === 'video' && !context.hasModifications()) {
-            const originalBlob = yield context.getMediaBlob();
-            if (!originalBlob)
-                throw new Error('Failed to get original media blob');
-            const videoEl = payload.media.video;
-            const poster = yield createPosterFromMedia(videoEl);
-            const hasSound = yield detectVideoHasSound(videoEl);
-            const previewWidth = videoEl.videoWidth;
-            const previewHeight = videoEl.videoHeight;
-            const animatedPreview = yield spawnAnimatedPreview({
-                context,
-                cropOffset,
-                scaledWidth: previewWidth,
-                scaledHeight: previewHeight,
-                previewBlob: poster.blob
-            });
-            cleanupWebGl(gl);
-            return {
-                preview: poster.blob,
-                getResult: () => ({ blob: originalBlob, hasSound, thumb: poster }),
-                isVideo: true,
-                width: previewWidth,
-                height: previewHeight,
-                originalSize: [previewWidth, previewHeight],
-                editingMediaState: structuredClone(unwrap(mediaState)),
-                animatedPreview
-            };
-        }
-        const finalTransform = getResultTransform({
-            context,
-            scaledWidth,
-            scaledHeight,
-            imageWidth: payload.media.width,
-            imageHeight: payload.media.height,
-            cropOffset
-        });
-        const drawToImageCanvas = () => {
-            draw(gl, payload, Object.assign(Object.assign(Object.assign({}, finalTransform), { imageSize: [payload.media.width, payload.media.height] }), Object.fromEntries(adjustmentsConfig.map(({ key, to100 }) => {
-                const value = adjustments[key];
-                return [key, value / (to100 ? 100 : 50)];
-            }))));
-        };
-        if (mediaType === 'image')
-            drawToImageCanvas();
-        const { scaledLayers, scaledLines } = getScaledLayersAndLines(context, finalTransform, scaledWidth, scaledHeight);
-        const brushCanvas = document.createElement('canvas');
-        brushCanvas.width = scaledWidth;
-        brushCanvas.height = scaledHeight;
-        const brushPainter = new BrushPainter({ targetCanvas: brushCanvas, imageCanvas });
-        brushPainter.saveLastLine();
-        scaledLines.forEach((line) => brushPainter.drawLine(line));
-        const resultCanvas = document.createElement('canvas');
-        resultCanvas.width = scaledWidth;
-        resultCanvas.height = scaledHeight;
-        const ctx = resultCanvas.getContext('2d', { willReadFrequently: true });
-        const renderPromise = (() => {
-            if (mediaType === 'video')
-                return runWithOwner(owner, () => renderToActualVideo({
-                    renderingPayload: payload,
-                    hasAnimatedStickers,
-                    scaledWidth,
-                    scaledHeight,
-                    scaledLayers,
-                    imageCanvasGL: gl,
-                    imageCanvas,
-                    drawToImageCanvas,
-                    resultCanvas,
-                    brushCanvas,
-                    ctx
-                }));
-            if (hasAnimatedStickers)
-                return runWithOwner(owner, () => renderToVideoGIF({
-                    scaledWidth,
-                    scaledHeight,
-                    scaledLayers,
-                    imageCanvas,
-                    resultCanvas,
-                    brushCanvas,
-                    ctx
-                }));
-            return renderToImage({
-                context,
-                scaledLayers,
-                imageCanvas,
-                resultCanvas,
-                brushCanvas,
-                ctx
-            });
-        })();
-        const renderResult = yield renderPromise;
-        const animatedPreview = renderResult.preview ? yield spawnAnimatedPreview({
-            context,
-            cropOffset,
-            scaledWidth,
-            scaledHeight,
-            previewBlob: renderResult.preview
-        }) : undefined;
-        (_d = (_c = Promise.resolve(renderResult.getResult())) === null || _c === void 0 ? void 0 : _c.catch(noop)) === null || _d === void 0 ? void 0 : _d.finally(() => {
-            cleanupWebGl(gl);
-            log('cleaning up webgl');
-        });
-        return Object.assign(Object.assign({}, renderResult), { animatedPreview, width: scaledWidth, height: scaledHeight, originalSize: [payload.media.width, payload.media.height], editingMediaState: structuredClone(unwrap(mediaState)) });
+
+export async function createFinalResult(session) {
+  const {runtime, snapshot} = session;
+  const {editor, media, options} = snapshot;
+  const cropOffset = getMediaEditorCropViewport(editor.canvasSize);
+  const hasAnimatedStickers = checkIfHasAnimatedStickers(media.resizableLayers) && options.canImageResultInGIF;
+  const willResultInVideo = hasAnimatedStickers || options.mediaType === 'video';
+  const videoType = options.mediaType === 'video' ? 'video' : hasAnimatedStickers ? 'gif' : undefined;
+  const [, maxHeight] = getResultSize({
+    cropOffset,
+    imageRatio: editor.mediaRatio,
+    imageWidth: editor.sourceWidth,
+    newRatio: media.currentImageRatio,
+    scale: media.scale,
+    videoType
+  });
+  const maxQuality = snapToAvailableQuality(maxHeight);
+  let [scaledWidth, scaledHeight] = getResultSize({
+    cropOffset,
+    imageRatio: editor.mediaRatio,
+    imageWidth: editor.sourceWidth,
+    newRatio: media.currentImageRatio,
+    quality: willResultInVideo ? Math.min(maxQuality, media.videoQuality) : undefined,
+    scale: media.scale,
+    videoType
+  });
+  if(options.isVideoAvatarMode && options.mediaType === 'video') {
+    [scaledWidth, scaledHeight] = capResultSize(scaledWidth, scaledHeight, 800, true);
+  }
+  if(options.isEditingForAvatar && options.mediaType === 'image') {
+    [scaledWidth, scaledHeight] = capResultSize(scaledWidth, scaledHeight, 800, false);
+  }
+
+  const imageCanvas = document.createElement('canvas');
+  imageCanvas.width = scaledWidth;
+  imageCanvas.height = scaledHeight;
+  const gl = imageCanvas.getContext('webgl', {preserveDrawingBuffer: true});
+  let webGlCleaned = false;
+  const cleanup = () => {
+    if(webGlCleaned) return;
+    webGlCleaned = true;
+    cleanupWebGl(gl);
+    log('cleaning up webgl');
+  };
+  let renderResult;
+  try {
+    const payload = await initWebGL({
+      gl,
+      mediaSrc: runtime.mediaSrc,
+      mediaType: options.mediaType,
+      videoTime: media.videoCropStart,
+      waitToSeek: false
     });
+    if(options.mediaType === 'video' && !session.hasModifications) {
+      const originalBlob = await session.getMediaBlob();
+      if(!originalBlob) throw new Error('Failed to get original media blob');
+      const video = payload.media.video;
+      const poster = await createPosterFromMedia(video);
+      const hasSound = await detectVideoHasSound(video);
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      const animatedPreview = await spawnAnimatedPreview({
+        cropOffset,
+        previewBlob: poster.blob,
+        scaledHeight: height,
+        scaledWidth: width,
+        session
+      });
+      cleanup();
+      return {
+        animatedPreview,
+        editingMediaState: structuredClone(media),
+        getResult: () => ({blob: originalBlob, hasSound, thumb: poster}),
+        height,
+        isVideo: true,
+        originalSize: [width, height],
+        preview: poster.blob,
+        width
+      };
+    }
+
+    const finalTransform = getResultTransform({
+      cropOffset,
+      imageHeight: payload.media.height,
+      imageWidth: payload.media.width,
+      scaledHeight,
+      scaledWidth,
+      snapshot
+    });
+    const drawToImageCanvas = () => draw(gl, payload, {
+      ...finalTransform,
+      ...Object.fromEntries(mediaEditorAdjustmentConfig.map(({key, to100}) => [
+        key,
+        media.adjustments[key] / (to100 ? 100 : 50)
+      ])),
+      imageSize: [payload.media.width, payload.media.height]
+    });
+    if(options.mediaType === 'image') drawToImageCanvas();
+    const {scaledLayers, scaledLines} = getScaledLayersAndLines(snapshot, finalTransform, scaledWidth, scaledHeight);
+    const brushCanvas = document.createElement('canvas');
+    brushCanvas.width = scaledWidth;
+    brushCanvas.height = scaledHeight;
+    const brushPainter = new BrushPainter({targetCanvas: brushCanvas, imageCanvas});
+    brushPainter.saveLastLine();
+    scaledLines.forEach(line => brushPainter.drawLine(line));
+    const resultCanvas = document.createElement('canvas');
+    resultCanvas.width = scaledWidth;
+    resultCanvas.height = scaledHeight;
+    const ctx = resultCanvas.getContext('2d', {willReadFrequently: true});
+    const renderOptions = {
+      brushCanvas,
+      ctx,
+      imageCanvas,
+      resultCanvas,
+      scaledHeight,
+      scaledLayers,
+      scaledWidth,
+      session
+    };
+    if(options.mediaType === 'video') {
+      renderResult = await renderToActualVideo({
+        ...renderOptions,
+        drawToImageCanvas,
+        hasAnimatedStickers,
+        imageCanvasGL: gl,
+        renderingPayload: payload
+      });
+    } else if(hasAnimatedStickers) {
+      renderResult = await renderToVideoGIF(renderOptions);
+    } else {
+      renderResult = await renderToImage(renderOptions);
+    }
+    const animatedPreview = renderResult.preview ? await spawnAnimatedPreview({
+      cropOffset,
+      previewBlob: renderResult.preview,
+      scaledHeight,
+      scaledWidth,
+      session
+    }) : undefined;
+    Promise.resolve(renderResult.getResult()).catch(noop).finally(cleanup);
+    return {
+      ...renderResult,
+      animatedPreview,
+      editingMediaState: structuredClone(media),
+      height: scaledHeight,
+      originalSize: [payload.media.width, payload.media.height],
+      width: scaledWidth
+    };
+  } catch(error) {
+    renderResult?.cancel?.();
+    cleanup();
+    throw error;
+  }
+}
+
+function capResultSize(width, height, maximum, even) {
+  const size = Math.max(width, height);
+  if(size <= maximum) return [width, height];
+  const scale = maximum / size;
+  const snap = value => even ? Math.round(value * scale / 2) * 2 : Math.round(value * scale);
+  return [snap(width), snap(height)];
 }

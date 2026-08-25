@@ -7,7 +7,6 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createSignal, getOwner, runWithOwner } from 'solid-js';
 import { animate } from '@helpers/animation';
 import deferredPromise from '@helpers/cancellablePromise';
 import ListenerSetter from '@helpers/listenerSetter';
@@ -15,40 +14,35 @@ import { MediaSize } from '@helpers/mediaSize';
 import noop from '@helpers/noop';
 import clamp from '@helpers/number/clamp';
 import { logger } from '@lib/logger';
-import { useMediaEditorContext } from '@components/mediaEditor/context';
 import { supportsAudioEncoding } from '@components/mediaEditor/support';
 import { delay, snapToViewport } from '@components/mediaEditor/utils';
 import calcCodecAndBitrate, { BITRATE_TARGET_FPS } from '@components/mediaEditor/finalRender/calcCodecAndBitrate';
 import { FRAMES_PER_SECOND, STICKER_SIZE } from '@components/mediaEditor/finalRender/constants';
 import drawStickerLayer from '@components/mediaEditor/finalRender/drawStickerLayer';
 import drawTextLayer from '@components/mediaEditor/finalRender/drawTextLayer';
+import {createExportLifecycle, EXPORT_CANCELED} from '@components/mediaEditor/finalRender/exportLifecycle';
 import { generateVideoPreview } from '@components/mediaEditor/finalRender/generateVideoPreview';
-import ImageStickerFrameByFrameRenderer from '@components/mediaEditor/finalRender/imageStickerFrameByFrameRenderer';
-import LottieStickerFrameByFrameRenderer from '@components/mediaEditor/finalRender/lottieStickerFrameByFrameRenderer';
-import VideoStickerFrameByFrameRenderer from '@components/mediaEditor/finalRender/videoStickerFrameByFrameRenderer';
-import StickerType from '@config/stickerType';
+import createStickerFrameByFrameRenderer from '@components/mediaEditor/finalRender/createStickerFrameByFrameRenderer';
 const EXPECTED_FPS = 30;
 const VIDEO_COMPARISON_ERROR = 0.0001;
 const THUMBNAIL_MAX_SIZE = 720;
 const log = logger('MediaEditor.createFinalResult.renderToActualVideo');
 export default function renderToActualVideo(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ renderingPayload, hasAnimatedStickers, scaledWidth, scaledHeight, scaledLayers, ctx, imageCanvasGL: gl, imageCanvas, drawToImageCanvas, brushCanvas, resultCanvas }) {
-        const context = useMediaEditorContext();
-        const { editorState: { pixelRatio }, mediaState: { videoCropStart, videoCropLength, videoMuted, videoThumbnailPosition }, getMediaBlob, dontCreatePreview } = context;
+    return __awaiter(this, arguments, void 0, function* ({ renderingPayload, hasAnimatedStickers, scaledWidth, scaledHeight, scaledLayers, ctx, imageCanvasGL: gl, imageCanvas, drawToImageCanvas, brushCanvas, resultCanvas, session }) {
+        const {snapshot: {editor: {pixelRatio}, media: {videoCropStart, videoCropLength, videoMuted, videoThumbnailPosition}, options: {dontCreatePreview, isVideoAvatarMode}}, getMediaBlob} = session;
         const { media: { video } } = renderingPayload;
-        const owner = getOwner();
         // Profile video avatars must stay within the server's spec — ≤30fps and ≤10s
         // (official clients cap there). Without this a high-res 60fps source produces
         // a 60fps file the server rejects, and a >10s source an over-long one. These
         // back up the trim UI's reactive clamp so the produced clip is always valid.
         const AVATAR_MAX_FPS = 30;
         const AVATAR_MAX_DURATION = 10;
-        const minEncodeInterval = context.isVideoAvatarMode ? 1 / AVATAR_MAX_FPS : 0;
+        const minEncodeInterval = isVideoAvatarMode ? 1 / AVATAR_MAX_FPS : 0;
         video.muted = true;
         const startTime = video.duration * videoCropStart;
         const rawEndTime = video.duration * (videoCropStart + videoCropLength);
-        const endTime = context.isVideoAvatarMode ? Math.min(rawEndTime, startTime + AVATAR_MAX_DURATION) : rawEndTime;
-        const creationProgress = createSignal(0);
+        const endTime = isVideoAvatarMode ? Math.min(rawEndTime, startTime + AVATAR_MAX_DURATION) : rawEndTime;
+        const creationProgress = session.createProgress();
         const [progress, setProgress] = creationProgress;
         const renderers = new Map();
         const thumbnailCanvas = document.createElement('canvas');
@@ -59,17 +53,8 @@ export default function renderToActualVideo(_a) {
         // in-loop cover capture must compare against the clip-relative cover time;
         // the out-of-loop fallback seeks the source video to `thumbnailTime` directly.
         const thumbnailTimeInClip = thumbnailTime - startTime;
-        let currentVideoFrameDeferred, encodingPausedDeferred, lastTime = 0, lastEncodedTime = -Infinity, frameCallbackId, drewThumbnail = false, canceled = false, progressRAF = 0;
-        const canceledDeferred = deferredPromise();
-        // swallow the rejection so it never becomes an unhandled rejection if nothing races it
-        canceledDeferred.catch(noop);
-        function throwIfCanceled() {
-            if (canceled)
-                throw ThrowReason.Canceled;
-        }
-        function raceCancel(p) {
-            return Promise.race([p, canceledDeferred]);
-        }
+        let currentVideoFrameDeferred, encodingPausedDeferred, lastTime = 0, lastEncodedTime = -Infinity, frameCallbackId, drewThumbnail = false, progressRAF = 0;
+        const lifecycle = createExportLifecycle();
         const listenerSetter = new ListenerSetter;
         listenerSetter.add(window)('focus', () => {
             var _a;
@@ -95,6 +80,7 @@ export default function renderToActualVideo(_a) {
                     format: new Mp4OutputFormat({ fastStart: 'in-memory' }),
                     target: new BufferTarget()
                 });
+                const removeOutputCleanup = lifecycle.addCleanup(() => output.cancel().catch(noop));
                 const videoSource = new EncodedVideoPacketSource('avc');
                 output.addVideoTrack(videoSource);
                 const audioSource = audioBuffer ? new EncodedAudioPacketSource('opus') : undefined;
@@ -110,11 +96,12 @@ export default function renderToActualVideo(_a) {
                     },
                     error: (e) => console.error(e)
                 });
+                lifecycle.addCleanup(() => encoder.close());
                 const codecAndBitrate = calcCodecAndBitrate(scaledWidth, scaledHeight, BITRATE_TARGET_FPS);
                 // Profile video avatars: clamp the bitrate so a ~10s clip stays under the
                 // server's profile-video size limit (~2MB). The generic editor bitrate
                 // (6-20 Mbps) would produce multi-MB files the server rejects/re-encodes.
-                if (context.isVideoAvatarMode) {
+                if (isVideoAvatarMode) {
                     const AVATAR_MAX_BITRATE = 1.5e6;
                     codecAndBitrate.bitrate = Math.min(codecAndBitrate.bitrate, AVATAR_MAX_BITRATE);
                 }
@@ -124,6 +111,7 @@ export default function renderToActualVideo(_a) {
                     encoder,
                     audioBuffer,
                     addAudioChunk: (chunk, meta) => audioSource.add(EncodedPacket.fromEncodedChunk(chunk), meta),
+                    removeOutputCleanup,
                     waitForVideoPackets: () => videoAddChain
                 };
             });
@@ -139,16 +127,11 @@ export default function renderToActualVideo(_a) {
                     if (!layer.sticker)
                         return;
                     const stickerType = (_a = layer.sticker) === null || _a === void 0 ? void 0 : _a.sticker;
-                    let renderer;
-                    if (stickerType === StickerType.Static)
-                        renderer = new ImageStickerFrameByFrameRenderer();
-                    if (stickerType === StickerType.Lottie)
-                        renderer = new LottieStickerFrameByFrameRenderer();
-                    if (stickerType === StickerType.WebM)
-                        renderer = new VideoStickerFrameByFrameRenderer();
+                    const renderer = createStickerFrameByFrameRenderer(stickerType);
                     if (!renderer)
                         return;
                     renderers.set(layer.id, renderer);
+                    lifecycle.addCleanup(() => renderer.destroy());
                     yield renderer.init(layer.sticker, STICKER_SIZE * layer.scale * pixelRatio);
                 })));
             });
@@ -157,7 +140,6 @@ export default function renderToActualVideo(_a) {
         (function (ThrowReason) {
             ThrowReason[ThrowReason["EncodingPaused"] = 0] = "EncodingPaused";
             ThrowReason[ThrowReason["TimeLoopback"] = 1] = "TimeLoopback";
-            ThrowReason[ThrowReason["Canceled"] = 2] = "Canceled";
         })(ThrowReason || (ThrowReason = {}));
         ;
         function prepareAndRenderFrame(encoder, frameNo) {
@@ -181,8 +163,8 @@ export default function renderToActualVideo(_a) {
                 }
                 catch (e) {
                     video.pause();
-                    if (e === ThrowReason.Canceled || canceled)
-                        throw ThrowReason.Canceled;
+                    if (e === EXPORT_CANCELED || lifecycle.isCanceled())
+                        throw EXPORT_CANCELED;
                     if (e === ThrowReason.EncodingPaused && encodingPausedDeferred) {
                         yield encodingPausedDeferred;
                         log('paused case was playing', lastTime + startTime);
@@ -240,10 +222,10 @@ export default function renderToActualVideo(_a) {
                 ctx.drawImage(brushCanvas, 0, 0);
                 scaledLayers.forEach((layer) => {
                     if (layer.type === 'text')
-                        drawTextLayer(context, ctx, layer);
+                        drawTextLayer(ctx, layer, pixelRatio);
                     if (layer.type === 'sticker' && renderers.has(layer.id)) {
                         const renderer = renderers.get(layer.id);
-                        drawStickerLayer(context, ctx, layer, renderer.getRenderedFrame(), renderer.getRatio());
+                        drawStickerLayer(ctx, layer, renderer.getRenderedFrame(), renderer.getRatio(), pixelRatio);
                     }
                 });
                 if (!appendToMuxer)
@@ -264,65 +246,58 @@ export default function renderToActualVideo(_a) {
             setProgress(currentProgress + delta * speed);
             progressRAF = requestAnimationFrame(() => updateProgress(targetProgress));
         }
-        function cleanup(encoder) {
-            encoder.close();
-            Array.from(renderers.values()).forEach((renderer) => renderer.destroy());
+        lifecycle.addCleanup(() => {
+            var _a;
+            try {
+                (_a = video.cancelVideoFrameCallback) === null || _a === void 0 ? void 0 : _a.call(video, frameCallbackId);
+            }
+            catch (_b) { }
+            try {
+                video.pause();
+            }
+            catch (_c) { }
             listenerSetter.removeAll();
             cancelAnimationFrame(progressRAF);
             video.src = '';
             video.load();
-        }
+        });
         setProgress(0);
-        const preview = dontCreatePreview ? undefined : yield runWithOwner(owner, () => generateVideoPreview({ scaledWidth, scaledHeight }));
+        let preview;
+        try {
+            preview = dontCreatePreview ? undefined : yield generateVideoPreview({ session, scaledWidth, scaledHeight });
+        }
+        catch (error) {
+            lifecycle.cleanup();
+            throw error;
+        }
         const resultPromise = new Promise((resolve, reject) => __awaiter(this, void 0, void 0, function* () {
             let encoder;
+            const cleanupPartial = () => {
+                lifecycle.cleanup();
+            };
             const finishCanceled = () => {
-                var _a;
-                try {
-                    (_a = video.cancelVideoFrameCallback) === null || _a === void 0 ? void 0 : _a.call(video, frameCallbackId);
-                }
-                catch (_b) { }
-                try {
-                    video.pause();
-                }
-                catch (_c) { }
-                if (encoder) {
-                    try {
-                        cleanup(encoder);
-                    }
-                    catch (_d) { }
-                }
-                else {
-                    Array.from(renderers.values()).forEach((renderer) => {
-                        try {
-                            renderer.destroy();
-                        }
-                        catch (_a) { }
-                    });
-                    listenerSetter.removeAll();
-                    cancelAnimationFrame(progressRAF);
-                }
-                reject(ThrowReason.Canceled);
+                cleanupPartial();
+                reject(EXPORT_CANCELED);
             };
             try {
                 const firstFrameSeekDeferred = deferredPromise();
                 video.currentTime = video.duration * videoCropStart;
-                video.addEventListener('seeked', () => void firstFrameSeekDeferred.resolve(), { once: true });
-                const initResults = yield raceCancel(Promise.all([
+                listenerSetter.add(video)('seeked', () => void firstFrameSeekDeferred.resolve(), { once: true });
+                const initResults = yield lifecycle.race(Promise.all([
                     initMuxerAndEncoder(),
                     delay(200),
                     firstFrameSeekDeferred,
                     initStickerRenderers()
                 ]));
-                const { output, encoder: createdEncoder, audioBuffer, addAudioChunk, waitForVideoPackets } = initResults[0];
+                const { output, encoder: createdEncoder, audioBuffer, addAudioChunk, removeOutputCleanup, waitForVideoPackets } = initResults[0];
                 encoder = createdEncoder;
-                throwIfCanceled();
+                lifecycle.throwIfCanceled();
                 let frameNo = 0;
                 let done = false;
                 animate(() => {
                     if (encodingPausedDeferred)
                         return true;
-                    if (canceled) {
+                    if (lifecycle.isCanceled()) {
                         done = true;
                         return false;
                     }
@@ -333,22 +308,22 @@ export default function renderToActualVideo(_a) {
                     return !done;
                 });
                 while (video.currentTime < endTime - VIDEO_COMPARISON_ERROR) {
-                    throwIfCanceled();
+                    lifecycle.throwIfCanceled();
                     try {
                         log('prepareAndRenderFrame', frameNo);
                         if (encodingPausedDeferred) {
                             log('paused case was paused', lastTime + startTime);
-                            yield raceCancel(encodingPausedDeferred);
+                            yield lifecycle.race(encodingPausedDeferred);
                         }
                         yield prepareAndRenderFrame(encoder, frameNo);
                     }
                     catch (e) {
-                        if (e === ThrowReason.Canceled || canceled)
-                            throw ThrowReason.Canceled;
+                        if (e === EXPORT_CANCELED || lifecycle.isCanceled())
+                            throw EXPORT_CANCELED;
                         if (typeof e !== 'number')
                             break;
                         if (e === ThrowReason.EncodingPaused)
-                            yield raceCancel(encodingPausedDeferred);
+                            yield lifecycle.race(encodingPausedDeferred);
                         else if (e === ThrowReason.TimeLoopback)
                             break;
                     }
@@ -358,30 +333,31 @@ export default function renderToActualVideo(_a) {
                 done = true;
                 video.cancelVideoFrameCallback(frameCallbackId);
                 video.pause();
-                throwIfCanceled();
+                lifecycle.throwIfCanceled();
                 // const endrendering = performance.now();
                 if (!drewThumbnail) {
                     const deferred = deferredPromise();
-                    video.addEventListener('seeked', () => {
+                    listenerSetter.add(video)('seeked', () => {
                         deferred.resolve();
                     }, { once: true });
                     video.currentTime = thumbnailTime;
-                    yield raceCancel(Promise.race([deferred, delay(2000)])); // just in case you know
-                    throwIfCanceled();
+                    yield lifecycle.race(Promise.race([deferred, delay(2000)])); // just in case you know
+                    lifecycle.throwIfCanceled();
                     drawToTexture();
                     yield renderFrame({ frameNo: 0, timestamp: 0, appendToMuxer: false, encoder });
                     thumbnailCtx.drawImage(resultCanvas, 0, 0, thumbnailCanvas.width, thumbnailCanvas.height);
                 }
                 if (audioBuffer)
-                    yield raceCancel(encodeAndMuxAudio(audioBuffer, addAudioChunk));
-                throwIfCanceled();
-                yield raceCancel(encoder.flush());
-                throwIfCanceled();
-                yield raceCancel(waitForVideoPackets());
-                throwIfCanceled();
-                yield raceCancel(output.finalize());
-                throwIfCanceled();
-                cleanup(encoder);
+                    yield lifecycle.race(encodeAndMuxAudio(audioBuffer, addAudioChunk));
+                lifecycle.throwIfCanceled();
+                yield lifecycle.race(encoder.flush());
+                lifecycle.throwIfCanceled();
+                yield lifecycle.race(waitForVideoPackets());
+                lifecycle.throwIfCanceled();
+                yield lifecycle.race(output.finalize());
+                lifecycle.throwIfCanceled();
+                removeOutputCleanup();
+                lifecycle.cleanup();
                 const { buffer } = output.target;
                 setProgress(1);
                 const thumbBlob = yield new Promise(resolve => thumbnailCanvas.toBlob(resolve));
@@ -395,10 +371,11 @@ export default function renderToActualVideo(_a) {
                 });
             }
             catch (e) {
-                if (e === ThrowReason.Canceled || canceled) {
+                if (e === EXPORT_CANCELED || lifecycle.isCanceled()) {
                     finishCanceled();
                     return;
                 }
+                cleanupPartial();
                 reject(e);
             }
             // alert(JSON.stringify({
@@ -419,12 +396,11 @@ export default function renderToActualVideo(_a) {
             },
             cancel: () => {
                 var _a;
-                if (canceled)
+                if (lifecycle.isCanceled())
                     return;
-                canceled = true;
                 // unblock anything awaiting these so the pipeline aborts immediately
-                canceledDeferred.reject(ThrowReason.Canceled);
-                currentVideoFrameDeferred === null || currentVideoFrameDeferred === void 0 ? void 0 : currentVideoFrameDeferred.reject(ThrowReason.Canceled);
+                lifecycle.cancel();
+                currentVideoFrameDeferred === null || currentVideoFrameDeferred === void 0 ? void 0 : currentVideoFrameDeferred.reject(EXPORT_CANCELED);
                 (_a = encodingPausedDeferred === null || encodingPausedDeferred === void 0 ? void 0 : encodingPausedDeferred.resolve) === null || _a === void 0 ? void 0 : _a.call(encodingPausedDeferred);
             },
             creationProgress
@@ -448,19 +424,24 @@ export default function renderToActualVideo(_a) {
 function extractAudioFragment(blob, startTime, endTime) {
     return __awaiter(this, void 0, void 0, function* () {
         const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        const arrayBuffer = yield blob.arrayBuffer();
-        const fullAudioBuffer = yield audioContext.decodeAudioData(arrayBuffer);
-        const sampleRate = fullAudioBuffer.sampleRate;
-        const startSample = Math.floor(startTime * sampleRate);
-        const endSample = Math.floor(endTime * sampleRate);
-        const frameCount = endSample - startSample;
-        const numChannels = fullAudioBuffer.numberOfChannels;
-        const fragmentBuffer = audioContext.createBuffer(numChannels, frameCount, sampleRate);
-        for (let ch = 0; ch < numChannels; ch++) {
-            const fullData = fullAudioBuffer.getChannelData(ch);
-            fragmentBuffer.copyToChannel(fullData.subarray(startSample, endSample), ch);
+        try {
+            const arrayBuffer = yield blob.arrayBuffer();
+            const fullAudioBuffer = yield audioContext.decodeAudioData(arrayBuffer);
+            const sampleRate = fullAudioBuffer.sampleRate;
+            const startSample = Math.floor(startTime * sampleRate);
+            const endSample = Math.floor(endTime * sampleRate);
+            const frameCount = endSample - startSample;
+            const numChannels = fullAudioBuffer.numberOfChannels;
+            const fragmentBuffer = audioContext.createBuffer(numChannels, frameCount, sampleRate);
+            for (let ch = 0; ch < numChannels; ch++) {
+                const fullData = fullAudioBuffer.getChannelData(ch);
+                fragmentBuffer.copyToChannel(fullData.subarray(startSample, endSample), ch);
+            }
+            return fragmentBuffer;
         }
-        return fragmentBuffer;
+        finally {
+            yield audioContext.close().catch(noop);
+        }
     });
 }
 function encodeAndMuxAudio(audioBuffer, onChunk) {

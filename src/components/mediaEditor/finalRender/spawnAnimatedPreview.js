@@ -11,8 +11,8 @@ import deferredPromise from '@helpers/cancellablePromise';
 import { ObjectURLScope } from '@helpers/objectUrl';
 import { delay, snapToViewport } from '@components/mediaEditor/utils';
 export default function spawnAnimatedPreview(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ context, cropOffset, scaledWidth, scaledHeight, previewBlob }) {
-        const { editorState: { currentTab, imageCanvas } } = context;
+    return __awaiter(this, arguments, void 0, function* ({ session, cropOffset, scaledWidth, scaledHeight, previewBlob }) {
+        const {runtime: {imageCanvas}, snapshot: {editor: {currentTab}}} = session;
         const isCropping = currentTab === 'crop';
         const bcr = imageCanvas.getBoundingClientRect();
         const animatedImg = new Image();
@@ -20,8 +20,8 @@ export default function spawnAnimatedPreview(_a) {
         const url = objectURLs.create(previewBlob);
         animatedImg.src = url;
         animatedImg.style.position = 'fixed';
-        const left = bcr.left + (isCropping ? cropOffset().left + cropOffset().width / 2 : bcr.width / 2), top = bcr.top + (isCropping ? cropOffset().top + cropOffset().height / 2 : bcr.height / 2);
-        const [width, height] = snapToViewport(scaledWidth / scaledHeight, isCropping ? cropOffset().width : bcr.width, isCropping ? cropOffset().height : bcr.height);
+        const left = bcr.left + (isCropping ? cropOffset.left + cropOffset.width / 2 : bcr.width / 2), top = bcr.top + (isCropping ? cropOffset.top + cropOffset.height / 2 : bcr.height / 2);
+        const [width, height] = snapToViewport(scaledWidth / scaledHeight, isCropping ? cropOffset.width : bcr.width, isCropping ? cropOffset.height : bcr.height);
         animatedImg.style.left = left + 'px';
         animatedImg.style.top = top + 'px';
         animatedImg.style.width = width + 'px';

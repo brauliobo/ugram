@@ -40,7 +40,11 @@ export default class VideoStickerFrameByFrameRenderer {
             video.preload = 'auto';
             const promise = onMediaLoad(video);
             yield handleVideoLeak(video, promise);
+            if (this.destroyed)
+                return;
             yield delay(100); // Necessary
+            if (this.destroyed)
+                return;
             this.duration = video.duration;
             video.addEventListener('seeked', () => {
                 var _a;
@@ -49,7 +53,7 @@ export default class VideoStickerFrameByFrameRenderer {
         });
     }
     getTotalFrames() {
-        return IS_FIREFOX ? 1 : Math.floor(this.duration * FRAMES_PER_SECOND);
+        return IS_FIREFOX ? 1 : Math.max(1, Math.floor(this.duration * FRAMES_PER_SECOND));
     }
     renderFrame(frame) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -67,7 +71,9 @@ export default class VideoStickerFrameByFrameRenderer {
         return this.video;
     }
     destroy() {
+        var _a;
         this.destroyed = true;
+        (_a = this.currentDeferredFrame) === null || _a === void 0 ? void 0 : _a.resolve();
         this.middleware.destroy();
         this.objectURLs.dispose();
         this.video = null;

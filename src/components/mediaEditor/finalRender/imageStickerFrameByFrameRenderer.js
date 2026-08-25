@@ -24,11 +24,16 @@ export default class ImageStickerFrameByFrameRenderer {
                 return;
             const image = (this.image = new Image());
             image.src = this.objectURLs.create(blob);
-            const deferred = deferredPromise();
-            image.addEventListener('load', () => {
+            const deferred = (this.loadDeferred = deferredPromise());
+            const onLoadEnd = () => {
                 deferred.resolve();
-            });
+            };
+            image.addEventListener('load', onLoadEnd, { once: true });
+            image.addEventListener('error', onLoadEnd, { once: true });
             yield deferred;
+            image.removeEventListener('load', onLoadEnd);
+            image.removeEventListener('error', onLoadEnd);
+            this.loadDeferred = undefined;
         });
     }
     getTotalFrames() {
@@ -44,8 +49,12 @@ export default class ImageStickerFrameByFrameRenderer {
         return this.image;
     }
     destroy() {
+        var _a;
         this.destroyed = true;
+        (_a = this.loadDeferred) === null || _a === void 0 ? void 0 : _a.resolve();
         this.objectURLs.dispose();
+        if (this.image)
+            this.image.src = '';
         this.image = null;
     }
 }

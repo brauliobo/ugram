@@ -32,6 +32,7 @@ export default function createMp4VideoEncoder(_a) {
             height }, calcCodecAndBitrate(width, height, BITRATE_TARGET_FPS)));
         return {
             encoder,
+            cancel: () => output.cancel(),
             finalize: () => __awaiter(this, void 0, void 0, function* () {
                 yield addChain;
                 yield output.finalize();
