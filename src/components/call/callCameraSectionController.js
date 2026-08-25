@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { getDeviceLabel } from '@components/vueTabs/speakersAndCameraModel';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
@@ -41,25 +32,25 @@ export function createCallCameraSectionController(controllerOptions) {
         state.cameraId = nextCameraId;
         void startPreview();
     };
-    const refreshDevices = () => __awaiter(this, void 0, void 0, function* () {
+    const refreshDevices = async() => {
         if (disposed || !(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.enumerateDevices))
             return;
         try {
-            const devices = yield mediaDevices.enumerateDevices();
+            const devices = await mediaDevices.enumerateDevices();
             if (!disposed)
                 state.devices = devices;
         }
-        catch (_a) {
+        catch {
             if (!disposed)
                 state.devices = [];
         }
-    });
+    };
     const stopPreview = () => {
         acquisition === null || acquisition === void 0 ? void 0 : acquisition.dispose();
         acquisition = undefined;
         state.previewStream = undefined;
     };
-    const startPreview = () => __awaiter(this, void 0, void 0, function* () {
+    const startPreview = async() => {
         if (disposed)
             return;
         stopPreview();
@@ -68,7 +59,7 @@ export function createCallCameraSectionController(controllerOptions) {
             video: getConstraints(state.cameraId)
         });
         try {
-            const stream = yield current.promise;
+            const stream = await current.promise;
             if (!stream || disposed)
                 return;
             state.previewStream = stream;
@@ -79,7 +70,7 @@ export function createCallCameraSectionController(controllerOptions) {
                 state.previewError = error instanceof Error ? error.message : String(error);
             }
         }
-    });
+    };
     const persistCamera = (deviceId) => {
         state.cameraId = deviceId || '';
         void settingsAdapter.setPath(['callDevices', 'cameraId'], state.cameraId).catch((error) => {

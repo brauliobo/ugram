@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
 import { getDeviceLabel, getDeviceSettingKey } from '@components/vueTabs/speakersAndCameraModel';
@@ -72,19 +63,19 @@ export function createCallSettingsController(controllerOptions) {
         state[key] = '';
         persist(kind, '');
     };
-    const refreshDevices = () => __awaiter(this, void 0, void 0, function* () {
+    const refreshDevices = async() => {
         if (disposed || !(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.enumerateDevices))
             return;
         try {
-            const devices = yield mediaDevices.enumerateDevices();
+            const devices = await mediaDevices.enumerateDevices();
             if (!disposed)
                 state.devices = devices;
         }
-        catch (_a) {
+        catch {
             if (!disposed)
                 state.devices = [];
         }
-    });
+    };
     const start = () => {
         var _a;
         if (disposed || started)
@@ -105,12 +96,12 @@ export function createCallSettingsController(controllerOptions) {
             options.instance.setInputAudioDeviceId(state.microphoneId).catch(() => { });
         }
     };
-    const toggleJoinMuted = (enabled) => __awaiter(this, void 0, void 0, function* () {
+    const toggleJoinMuted = async(enabled) => {
         if (disposed || options.mode !== 'groupCall' || !controllerOptions.toggleGroupCallSettings)
             return;
         state.joinMuted = enabled;
         try {
-            yield controllerOptions.toggleGroupCallSettings(options.instance.id, { joinMuted: enabled });
+            await controllerOptions.toggleGroupCallSettings(options.instance.id, { joinMuted: enabled });
         }
         catch (error) {
             if (!disposed) {
@@ -118,7 +109,7 @@ export function createCallSettingsController(controllerOptions) {
                 console.error('toggleGroupCallSettings failed', error);
             }
         }
-    });
+    };
     const dispose = () => {
         var _a;
         if (disposed)
