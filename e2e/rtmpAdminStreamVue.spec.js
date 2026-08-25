@@ -1,7 +1,7 @@
 import {expect, test} from './fixtures';
 
 test('mounts and cleans up the native RTMP admin stream panel', async ({page, runtimeErrors}) => {
-  await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
+  await page.goto('/?vueSmoke=1&test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1', {waitUntil: 'domcontentloaded'});
   await page.evaluate(async (modulePath) => {
     const {mountAdminStreamE2E} = await import(modulePath);
     mountAdminStreamE2E();

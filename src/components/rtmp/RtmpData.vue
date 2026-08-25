@@ -4,6 +4,7 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import {toastNew} from '@components/toast';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import './rtmpData.css';
 
 const props = defineProps({
   url: {type: String, required: true},
