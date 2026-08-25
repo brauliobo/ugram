@@ -1,8 +1,10 @@
 import {expect, test} from './fixtures';
 
+test.use({serviceWorkers: 'block'});
+
 async function mount(page, width) {
   await page.setViewportSize({width, height: 700});
-  await page.goto('/?vueSmoke=1&test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1', {waitUntil: 'domcontentloaded'});
+  await page.goto('/e2e/chatTopbarVue.html', {waitUntil: 'domcontentloaded'});
   await page.evaluate(async(modulePath) => {
     const {mountChatTopbarE2E} = await import(modulePath);
     mountChatTopbarE2E();

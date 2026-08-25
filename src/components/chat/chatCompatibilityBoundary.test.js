@@ -8,7 +8,7 @@ const ownedFiles = [
   'inputState/aiEditorButtonVue.js',
   'suggestPostPopup/e2eHarness.js',
   'suggestPostPopup/index.js',
-  'translationVue.js'
+  'translationPlateVue.js'
 ];
 
 describe('chat compatibility mount boundary', () => {
@@ -20,5 +20,13 @@ describe('chat compatibility mount boundary', () => {
       expect(source, file).not.toMatch(/solid-js|@helpers\/solid|renderComponent|wrapSolidComponent/);
       expect(source, file).toContain('VueRegionMode');
     }
+  });
+
+  it('keeps the production translation wrapper on the shared mount implementation', () => {
+    const source = readFileSync('src/components/chat/translationVue.js', 'utf8');
+    expect(source).toContain("from '@components/chat/translationPlateVue'");
+    expect(source).toContain('mountTranslationPlate');
+    expect(source).not.toContain('mountVue({');
+    expect(source).not.toMatch(/solid-js|@helpers\/solid|renderComponent|wrapSolidComponent/);
   });
 });

@@ -1,6 +1,6 @@
 import {mountChatTopbarShell} from '@components/chat/topbarVue';
 import {createTopbarShellModel} from '@components/chat/topbarShellModel';
-import {mountTranslationPlate} from '@components/chat/translationVue';
+import {mountTranslationPlate} from '@components/chat/translationPlateVue';
 
 function createTranslationModel() {
   const state = {
@@ -29,7 +29,7 @@ function createTranslationModel() {
 
 export function mountChatTopbarE2E() {
   const host = document.createElement('div');
-  host.className = 'chat topbar-e2e-host';
+  host.className = 'chat active topbar-e2e-host';
   document.body.append(host);
   const style = document.createElement('style');
   style.textContent = '.topbar-e2e-host{position:fixed;inset:0 0 auto;width:auto;height:192px;--chat-width:720px;--chat-topbar-height:48px}.topbar-e2e-host .topbar{display:block}.topbar-e2e-host .topbar-floating-plates{display:flex}';
