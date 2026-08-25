@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
@@ -84,27 +75,27 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         }), ['delete', 'forward', 'copy'], sponsored ? 60 : 0);
         this.local = local;
         this.deleteAsChatPhoto = false;
-        this.onPrevClick = (target) => __awaiter(this, void 0, void 0, function* () {
+        this.onPrevClick = async(target) => {
             this.openMedia({
-                message: this.local ? target.message : yield this.getMessageByPeer(target.peerId, target.mid),
+                message: this.local ? target.message : await this.getMessageByPeer(target.peerId, target.mid),
                 index: target.index,
                 target: target.element,
                 fromRight: -1
             });
-        });
-        this.onNextClick = (target) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onNextClick = async(target) => {
             this.openMedia({
-                message: this.local ? target.message : yield this.getMessageByPeer(target.peerId, target.mid),
+                message: this.local ? target.message : await this.getMessageByPeer(target.peerId, target.mid),
                 index: target.index,
                 target: target.element,
                 fromRight: 1
             });
-        });
-        this.onDeleteClick = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onDeleteClick = async() => {
             const target = this.target;
             if (this.deleteAsChatPhoto) {
                 try {
-                    yield confirmationPopup({
+                    await confirmationPopup({
                         titleLangKey: 'Delete',
                         descriptionLangKey: 'AreYouSureDeletePhoto',
                         button: {
@@ -116,7 +107,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 catch (_a) {
                     return;
                 }
-                yield this.managers.appChatsManager.editPhoto(target.peerId.toChatId());
+                await this.managers.appChatsManager.editPhoto(target.peerId.toChatId());
                 this.target = { element: this.content.media };
                 this.close();
                 return;
@@ -125,7 +116,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 this.target = { element: this.content.media };
                 this.close();
             });
-        });
+        };
         this.onForwardClick = () => {
             const target = this.target;
             if (target.mid) {
@@ -137,14 +128,14 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 });
             }
         };
-        this.onAuthorClick = (e) => __awaiter(this, void 0, void 0, function* () {
+        this.onAuthorClick = async(e) => {
             let { mid, peerId, message } = this.target;
             if (mid && mid !== Number.MAX_SAFE_INTEGER) {
                 const threadId = this.searchContext.threadId;
-                message || (message = yield this.getMessageByPeer(peerId, mid));
+                message || (message = await this.getMessageByPeer(peerId, mid));
                 this.close(e)
                     // .then(() => mediaSizes.isMobile ? appSidebarRight.sharedMediaTab.closeBtn.click() : Promise.resolve())
-                    .then(() => __awaiter(this, void 0, void 0, function* () {
+                    .then(async() => {
                     if (mediaSizes.isMobile) {
                         const tab = appSidebarRight.getTab(AppSharedMediaTab);
                         if (tab) {
@@ -156,12 +147,12 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                         lastMsgId: mid,
                         threadId
                     });
-                }));
+                });
             }
-        });
-        this.onDownloadClick = (_, docId) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onDownloadClick = async(_, docId) => {
             if (docId) {
-                const doc = yield this.managers.appDocsManager.getDoc(docId);
+                const doc = await this.managers.appDocsManager.getDoc(docId);
                 appDownloadManager.downloadToDisc({ media: doc, queueId: appImManager.chat.bubbles.lazyLoadQueue.queueId });
                 return;
             }
@@ -170,7 +161,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             if (!media)
                 return;
             appDownloadManager.downloadToDisc({ media, queueId: appImManager.chat.bubbles.lazyLoadQueue.queueId });
-        });
+        };
         this.onCopyMediaClick = () => {
             const { message, index } = this.target;
             copyMessageMediaWithFeedback({
@@ -318,16 +309,14 @@ export default class AppMediaViewer extends AppMediaViewerBase {
     removeTimestamps() {
         this.videoTimestamps = [];
     }
-    saveTimestamps(messageContent, loadPromises) {
-        return __awaiter(this, void 0, void 0, function* () {
-            loadPromises && (yield Promise.all(loadPromises));
+    async saveTimestamps(messageContent, loadPromises) {
+            loadPromises && (await Promise.all(loadPromises));
             const timestampElements = Array.from(messageContent.querySelectorAll('.timestamp[data-timestamp]'));
             this.videoTimestamps = timestampElements.map((element) => ({
                 time: +element.dataset.timestamp,
                 text: this.extractTimestampText(element)
             }));
-        });
-    }
+        }
     extractTimestampText(element) {
         const result = [];
         let current = element.nextSibling;

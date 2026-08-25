@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { IS_SAFARI } from '@environment/userAgent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { getAppWindow } from '@helpers/appWindow';
@@ -36,23 +27,23 @@ const REJOIN_INTERVAL = 15000;
 export class AppMediaViewerRtmp extends AppMediaViewerBase {
     constructor(shareUrl) {
         super(new ListLoader({
-            loadMore: () => __awaiter(this, void 0, void 0, function* () {
+            loadMore: async() => {
                 return {
                     count: 0,
                     items: []
                 };
-            })
+            }
         }), shareUrl ? ['forward'] : []);
         this.shareUrl = shareUrl;
         this.listenerSetter = new ListenerSetter();
-        this.onForward = () => __awaiter(this, void 0, void 0, function* () {
+        this.onForward = async() => {
             shareUrlToPeers({
                 url: this.shareUrl,
                 multiSelect: true,
                 toastKey: 'InviteLinkSentSingle',
                 toastKeyForMany: 'InviteLinkSentMany'
             });
-        });
+        };
         this.rejoin = () => {
             if (rtmpCallsController.currentCall) {
                 rtmpCallsController.rejoinCall().catch((err) => {
@@ -102,21 +93,20 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             }
         });
     }
-    openMedia(params) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async openMedia(params) {
             var _a;
             const chatId = params.peerId.toChatId();
             if (!rtmpCallsController.currentCall || rtmpCallsController.currentCall.peerId !== params.peerId) {
                 if (rtmpCallsController.currentCall) {
-                    yield rtmpCallsController.leaveCall();
+                    await rtmpCallsController.leaveCall();
                 }
-                yield rtmpCallsController.joinCall(chatId);
+                await rtmpCallsController.joinCall(chatId);
             }
             AppMediaViewerRtmp.activeInstance = this;
             this.peerId = params.peerId;
             const chat = apiManagerProxy.getChat(chatId);
             if (!getPeerActiveUsernames(chat)[0]) {
-                const chatFull = yield this.managers.appProfileManager.getChatFull(chatId);
+                const chatFull = await this.managers.appProfileManager.getChatFull(chatId);
                 this.shareUrl = chatFull._ === 'communityFull' ?
                     undefined :
                     (_a = chatFull.exported_invite) === null || _a === void 0 ? void 0 : _a.link;
@@ -124,7 +114,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             else {
                 this.shareUrl = getRtmpShareUrl(this.peerId);
             }
-            yield this._openMedia({
+            await this._openMedia({
                 media: rtmpCallsController.currentCall.inputCall,
                 mediaThumbnail: params.peerId === AppMediaViewerRtmp.previousPeerId ? AppMediaViewerRtmp.previousCapture : undefined,
                 timestamp: 0,
@@ -258,8 +248,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                 (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.updateLiveViewersCount(call.call.participants_count);
             });
             this.rejoinInterval = window.setTimeout(this.rejoin, REJOIN_INTERVAL);
-        });
-    }
+        }
     toggleAdminPanel(visible) {
         var _a;
         if (visible && this.videoPlayer) {
@@ -346,20 +335,14 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
         };
         retry();
     }
-    leaveCall() {
-        return __awaiter(this, arguments, void 0, function* (discard = false) {
+    async leaveCall(discard = false) {
             rtmpCallsController.leaveCall(discard).catch(() => {
                 toastNew({
                     langPackKey: 'Error.AnError'
                 });
             });
-        });
-    }
-    close(e_1) {
-        const _super = Object.create(null, {
-            close: { get: () => super.close }
-        });
-        return __awaiter(this, arguments, void 0, function* (e, end = false) {
+        }
+    async close(e, end = false) {
             var _a;
             const hadPip = (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.inPip;
             clearTimeout(this.retryTimeout);
@@ -367,7 +350,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             ++this.retryTempId;
             if (this.videoPlayer) {
                 try {
-                    const capturedBlob = yield videoToImage(this.videoPlayer.video);
+                    const capturedBlob = await videoToImage(this.videoPlayer.video);
                     if (AppMediaViewerRtmp.previousCapture) {
                         URL.revokeObjectURL(AppMediaViewerRtmp.previousCapture);
                     }
@@ -385,8 +368,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             if (hadPip) {
                 getAppWindow().document.exitPictureInPicture();
             }
-        });
-    }
+        }
     static closeActivePip(end = false) {
         var _a;
         if (!AppMediaViewerRtmp.activeInstance)
@@ -395,12 +377,11 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             getAppWindow().document.exitPictureInPicture();
         }
     }
-    static getShareUrl(chatId) {
-        return __awaiter(this, void 0, void 0, function* () {
+    static async getShareUrl(chatId) {
             var _a;
             const chat = apiManagerProxy.getChat(chatId);
             if (!getPeerActiveUsernames(chat)[0]) {
-                const chatFull = yield rootScope.managers.appProfileManager.getChatFull(chatId);
+                const chatFull = await rootScope.managers.appProfileManager.getChatFull(chatId);
                 return chatFull._ === 'communityFull' ?
                     undefined :
                     (_a = chatFull.exported_invite) === null || _a === void 0 ? void 0 : _a.link;
@@ -408,7 +389,6 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             else {
                 return getRtmpShareUrl(chatId.toPeerId(true));
             }
-        });
-    }
+        }
 }
 AppMediaViewerRtmp.previousPeerId = NULL_PEER_ID;

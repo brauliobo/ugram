@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import AvatarListLoader from '@helpers/avatarListLoader';
 import appDownloadManager from '@lib/appDownloadManager';
@@ -39,11 +30,11 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
                 queueId: appImManager.chat.bubbles.lazyLoadQueue.queueId
             });
         };
-        this.onDeleteClick = () => __awaiter(this, void 0, void 0, function* () {
+        this.onDeleteClick = async() => {
             const peerId = this.peerId;
             const photoId = this.target.photoId;
             try {
-                yield confirmationPopup({
+                await confirmationPopup({
                     titleLangKey: 'Delete',
                     descriptionLangKey: 'AreYouSureDeletePhoto',
                     button: {
@@ -56,14 +47,14 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
                 return;
             }
             if (peerId.isUser()) {
-                yield this.managers.appProfileManager.deletePhotos([photoId]);
+                await this.managers.appProfileManager.deletePhotos([photoId]);
             }
             else {
-                yield this.managers.appChatsManager.editPhoto(peerId.toChatId());
+                await this.managers.appChatsManager.editPhoto(peerId.toChatId());
             }
             this.target = { element: this.content.media };
             this.close();
-        });
+        };
         this.peerId = peerId;
         this.fallbackPhotoId = fallbackPhotoId;
         // The avatar viewer's date line also shows "X of Y" (a regular photo) or
@@ -94,25 +85,19 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
         var _a;
         return (_a = this.canDeletePromise) !== null && _a !== void 0 ? _a : (this.canDeletePromise = this.computeCanDelete());
     }
-    computeCanDelete() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async computeCanDelete() {
             if (this.peerId === rootScope.myId)
                 return true;
             if (this.peerId.isAnyChat()) {
                 return this.managers.appChatsManager.hasRights(this.peerId.toChatId(), 'change_info');
             }
             return false;
-        });
-    }
-    openMedia(_a) {
-        const _super = Object.create(null, {
-            _openMedia: { get: () => super._openMedia }
-        });
-        return __awaiter(this, arguments, void 0, function* ({ photoId, photo: cachedPhoto, target, fromRight = 0, prevTargets, nextTargets }) {
+        }
+    async openMedia({ photoId, photo: cachedPhoto, target, fromRight = 0, prevTargets, nextTargets }) {
             var _b, _c;
             if (this.setMoverPromise)
                 return this.setMoverPromise;
-            const [photo, canDelete] = yield Promise.all([
+            const [photo, canDelete] = await Promise.all([
                 cachedPhoto || this.managers.appPhotosManager.getPhoto(photoId),
                 this.getCanDelete()
             ]);
@@ -148,8 +133,7 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
                 });
             }
             return ret;
-        });
-    }
+        }
     setAuthorInfo(fromId, timestamp) {
         return super.setAuthorInfo(fromId, timestamp).then(() => {
             this.applyDateExtra();
