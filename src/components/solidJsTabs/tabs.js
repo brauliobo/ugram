@@ -12,6 +12,7 @@ import { SliderSuperTabEventable } from '@components/sliderTab';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import {isParticipantAdmin} from '@appManagers/utils/chats/isParticipantAdmin';
 import {ChatType} from '@components/chat/chatType';
+import appDialogsManager from '@lib/appDialogsManager';
 import appImManager from '@lib/appImManager';
 import { i18n } from '@lib/langPack';
 import { scaffoldVueTab } from '@components/vueTabs/scaffoldVueTab';
@@ -1057,6 +1058,14 @@ export const AppEditBotTab = scaffoldVueTab({
         return {
             tab,
             payload,
+            navigation: {
+                openAddCommunity: (peerId) => this.slider.createTab(AppAddGroupToCommunityTab).open({peerId}),
+                openCommunity: (communityId) => appDialogsManager.toggleForumTabByPeerId(
+                    communityId.toPeerId(true),
+                    true,
+                    false
+                )
+            },
             managers: {
                 appUsersManager: this.managers.appUsersManager,
                 appProfileManager: this.managers.appProfileManager,

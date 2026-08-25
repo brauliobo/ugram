@@ -39,16 +39,3 @@ export function createEditBotActions(navigation) {
     pickAvatar: pickEditBotAvatar
   };
 }
-
-export function createEditBotActionsForTab(tab) {
-  return createEditBotActions({
-    openAddCommunity: async(peerId) => {
-      const {AppAddGroupToCommunityTab} = await import('@components/solidJsTabs/tabs');
-      return tab.slider.createTab(AppAddGroupToCommunityTab).open({peerId});
-    },
-    openCommunity: async(communityId) => {
-      const {default: appDialogsManager} = await import('@lib/appDialogsManager');
-      return appDialogsManager.toggleForumTabByPeerId(communityId.toPeerId(true), true, false);
-    }
-  });
-}

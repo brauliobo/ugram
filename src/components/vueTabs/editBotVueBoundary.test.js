@@ -18,11 +18,25 @@ describe('Edit Bot Vue boundary', () => {
   });
 
   it('uses Vue peer primitives and framework-neutral controller actions', () => {
+    const actionsSource = read('./editBotActions.js');
     expect(read('./EditBotAvatar.vue')).toContain('SessionAvatar');
     expect(read('./EditBotCommunitySection.vue')).toContain('CommunityPeerRow');
     expect(read('./EditBotCommunitySection.vue')).toContain('createEditBotCommunityController');
     expect(read('./EditBotUsernames.vue')).toContain('createEditBotUsernamesController');
-    expect(read('./editBotActions.js')).not.toContain('solid-js');
+    expect(actionsSource).not.toContain('solid-js');
+    expect(actionsSource).not.toContain('solidJsTabs');
+    expect(actionsSource).not.toContain('import(');
     expect(read('./editBotModel.js')).not.toContain('invokeApi');
+  });
+
+  it('injects concrete production navigation from the registry scaffold', () => {
+    const registrySource = read('../solidJsTabs/tabs.js');
+    const registrationSource = registrySource.slice(
+      registrySource.indexOf('export const AppEditBotTab'),
+      registrySource.indexOf('export const AppEditContactTab')
+    );
+    expect(registrationSource).toContain('navigation:');
+    expect(registrationSource).toContain('openAddCommunity:');
+    expect(registrationSource).toContain('openCommunity:');
   });
 });

@@ -5,7 +5,7 @@ import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUse
 import EditBotAvatar from '@components/vueTabs/EditBotAvatar.vue';
 import EditBotCommunitySection from '@components/vueTabs/EditBotCommunitySection.vue';
 import EditBotUsernames from '@components/vueTabs/EditBotUsernames.vue';
-import {createEditBotActionsForTab} from '@components/vueTabs/editBotActions';
+import {createEditBotActions} from '@components/vueTabs/editBotActions';
 import {
   createEditBotController,
   createEditBotUsernameController,
@@ -18,13 +18,14 @@ import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 const props = defineProps({
   actions: {type: Object, required: false},
   managers: {type: Object, required: true},
+  navigation: {type: Object, required: false},
   payload: {type: Object, required: true},
   tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const objectURLs = new ObjectURLScope();
-const actions = props.actions || createEditBotActionsForTab(props.tab);
+const actions = props.actions || createEditBotActions(props.navigation);
 const managers = props.managers.appUsernamesManager ? props.managers : {
   ...props.managers,
   appUsernamesManager: props.tab.managers.appUsernamesManager
