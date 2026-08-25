@@ -99,7 +99,7 @@ test('mounts the connected production picker and never sends on keyboard selecti
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.evaluate(async() => {
         const {showForwardShareModalE2E} = await import('/src/components/popups/forwardE2eHarness.js');
-        showForwardShareModalE2E();
+        await showForwardShareModalE2E();
     });
     const modal = page.locator('.popup-forward.active');
     await expect(modal).toBeVisible({timeout: 20_000});
@@ -175,7 +175,7 @@ for(const viewport of [
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.evaluate(async() => {
             const {showForwardShareModalE2E} = await import('/src/components/popups/forwardE2eHarness.js');
-            showForwardShareModalE2E();
+            await showForwardShareModalE2E();
         });
         const modal = page.locator('.popup-forward.active');
         await expect(modal).toBeVisible({timeout: 20_000});
