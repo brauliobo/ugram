@@ -15,7 +15,7 @@ test('migrated chat folders list and suggested-folder flow stay deterministic', 
     await page.getByTestId('chat-folder-suggested-8').getByTestId('chat-folder-add-suggested').click();
     await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.suggestedAdded)).toBe(1);
     await expect(page.getByTestId('chat-folder-suggested-8')).toHaveCount(0);
-    await page.getByTestId('chat-folder-7').locator('button').click();
+    await page.getByTestId('chat-folder-7').locator('.folder-category-button').click();
     await expect.poll(() => page.evaluate(() => window.__foldersStoriesArchiveVueE2E.openedFolder)).toBe(7);
     await page.evaluate(() => window.__foldersStoriesArchiveVueE2E.destroy());
     expect(runtimeErrors).toEqual([]);

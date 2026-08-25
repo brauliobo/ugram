@@ -28,10 +28,9 @@ let inputSearch;
 let unsubscribe;
 let mounted = true;
 
-const vRenderedElement = {
-  mounted(element, {value}) {
-    element.append(value);
-  }
+const vRenderedElement = (element, {value}) => {
+  if(value && element.firstChild !== value)
+    element.replaceChildren(value);
 };
 
 function selectGroup(group, event) {

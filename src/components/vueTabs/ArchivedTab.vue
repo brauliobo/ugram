@@ -30,6 +30,7 @@ const menuOpen = ref(false);
 let controller;
 let dialogList;
 let unsubscribe;
+let rootParent;
 function t(key) {
     return i18n(key).textContent;
 }
@@ -50,6 +51,7 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     props.tab.header.classList.add('can-have-forum');
     props.tab.content.classList.add('can-have-forum');
     props.tab.title.replaceChildren(i18n('ArchivedChats'));
+    rootParent = root.value?.parentNode;
     controller = createArchivedController({
         filterId: FOLDER_ID_ARCHIVE,
         previousFilterId: props.payload.previousFilterId,
@@ -66,6 +68,8 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     dialogList.scrollable.attachBorderListeners(props.tab.container);
 }));
 onBeforeUnmount(() => __awaiter(void 0, void 0, void 0, function* () {
+    if(root.value && rootParent && root.value.parentNode !== rootParent)
+        rootParent.append(root.value);
     unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
     yield (controller === null || controller === void 0 ? void 0 : controller.dispose());
     props.tab.container.classList.remove('archived-tab', 'scrolled-start');

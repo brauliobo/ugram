@@ -12,7 +12,7 @@ import ChatFoldersTab from '@components/vueTabs/ChatFoldersTab.vue';
 import EditFolderTab from '@components/vueTabs/EditFolderTab.vue';
 import MyStoriesTab from '@components/vueTabs/MyStoriesTab.vue';
 import ArchivedTab from '@components/vueTabs/ArchivedTab.vue';
-import { mountVue } from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import { getMiddleware } from '@helpers/middleware';
 import ListenerSetter from '@helpers/listenerSetter';
 import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE } from '@appManagers/constants';
@@ -93,6 +93,9 @@ function finish(host, state) {
     states.delete(host);
     delete window.__foldersStoriesArchiveVueE2E;
 }
+function mountComponent(component, target, props, mode = VueRegionMode.PURE_VAPOR) {
+    return mountVueRegion({component, target, props, mode});
+}
 function managersForFolders(filters, state) {
     return {
         filtersStorage: {
@@ -142,10 +145,7 @@ export function mountChatFoldersE2E() {
         })
     };
     const tab = Object.assign(Object.assign({}, baseTab(host)), { managers: managersForFolders(filters, state) });
-    host.mount = mountVue({
-        component: ChatFoldersTab,
-        target: host.target,
-        props: {
+    host.mount = mountComponent(ChatFoldersTab, host.target, {
             tab,
             payload: { filters },
             navigation,
@@ -155,7 +155,6 @@ export function mountChatFoldersE2E() {
                     state.settingsChanges.push(value);
                 })
             }
-        }
     });
     window.__foldersStoriesArchiveVueE2E = state;
     return state;
@@ -205,18 +204,14 @@ export function mountEditFolderE2E() {
         })
     };
     const tab = Object.assign(Object.assign({}, baseTab(host)), { managers });
-    host.mount = mountVue({
-        component: EditFolderTab,
-        target: host.target,
-        props: {
+    host.mount = mountComponent(EditFolderTab, host.target, {
             tab,
             payload: { initFilter: initial },
             navigation,
             deleteFolder: () => __awaiter(this, void 0, void 0, function* () {
                 state.deleted++;
             })
-        }
-    });
+    }, VueRegionMode.VAPOR_WITH_VDOM);
     window.__foldersStoriesArchiveVueE2E = state;
     return state;
 }
@@ -310,10 +305,7 @@ function mountMyStoriesScenario(scenario) {
         openStory: (payload) => state.viewerTarget = { id: payload.id, index: payload.index, neighbors: payload.stories.map(({ id }) => id) }
     };
     const tab = baseTab(host);
-    host.mount = mountVue({
-        component: MyStoriesTab,
-        target: host.target,
-        props: {
+    host.mount = mountComponent(MyStoriesTab, host.target, {
             tab,
             payload: { animationData: Promise.resolve(undefined) },
             adapter: {
@@ -328,7 +320,6 @@ function mountMyStoriesScenario(scenario) {
                 }
             },
             navigation
-        }
     });
     window.__foldersStoriesArchiveVueE2E = state;
     if(scenario === 'empty')
@@ -392,14 +383,10 @@ export function mountArchivedE2E() {
         openSettings: () => state.settingsOpened++
     };
     const tab = baseTab(host);
-    host.mount = mountVue({
-        component: ArchivedTab,
-        target: host.target,
-        props: {
+    host.mount = mountComponent(ArchivedTab, host.target, {
             tab,
             payload: { previousFilterId: FOLDER_ID_ALL },
             adapter
-        }
     });
     window.__foldersStoriesArchiveVueE2E = state;
     return state;
