@@ -39,4 +39,16 @@ describe('native star gift choose/wear popup boundaries', () => {
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|PopupElement|createPopup|\.jsx/);
   });
+
+  it('keeps star gift information and actions in a native popup boundary', () => {
+    const controller = read('starGiftInfo.js');
+    const component = read('StarGiftInfoPopup.vue');
+    expect(controller).toContain('getGiftValue');
+    expect(controller).toContain('createStarGiftUpgradePopup');
+    expect(controller).toContain('showSharingPicker2Popup');
+    expect(controller).toContain('VueRegionMode.PURE_VAPOR');
+    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<template lang="pug">');
+    expect(component).not.toMatch(/solid-js|PopupElement|createPopup|\.jsx/);
+  });
 });

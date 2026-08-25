@@ -5838,7 +5838,7 @@ export default class ChatBubbles {
                         action,
                         middleware,
                         modifyBubble: this.modifyBubble,
-                        onOpen: (gift) => PopupElement.createPopup(PopupStarGiftInfo, { gift })
+                        onOpen: (gift) => PopupStarGiftInfo.open(gift)
                     });
                     s.append(container);
                     if (!message.pFlags.out && showStarGiftOfferButtons(action)) {
@@ -6104,10 +6104,10 @@ export default class ChatBubbles {
                                     return;
                                 }
                                 const upgradedGift = await this.managers.appGiftsManager.wrapGiftFromMessage(upgradeMsg);
-                                PopupElement.createPopup(PopupStarGiftInfo, { gift: upgradedGift });
+                                PopupStarGiftInfo.open(upgradedGift);
                             }
                             else {
-                                PopupElement.createPopup(PopupStarGiftInfo, { gift });
+                                PopupStarGiftInfo.open(gift);
                             }
                         },
                         middleware

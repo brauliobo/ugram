@@ -14,7 +14,6 @@ import rootScope from '@lib/rootScope';
 import generateFakeIcon from '@components/generateFakeIcon';
 import generatePremiumIcon from '@components/generatePremiumIcon';
 import generateVerifiedIcon from '@components/generateVerifiedIcon';
-import PopupElement from '@components/popups';
 import PopupPremium from '@components/popups/premium';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
 import { openEmojiStatusPicker } from '@components/sidebarLeft/emojiStatusPicker';
@@ -56,7 +55,7 @@ export default function generateTitleIcons(_a) {
                                 return;
                             busy = true;
                             const gift = yield rootScope.managers.appGiftsManager.getGiftBySlug(emojiStatus.slug);
-                            PopupElement.createPopup(PopupStarGiftInfo, { gift });
+                            PopupStarGiftInfo.open(gift);
                             busy = false;
                         }
                         else {

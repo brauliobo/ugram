@@ -471,7 +471,7 @@ export class InternalLinkProcessor {
                 toastNew({ langPackKey: 'Error.AnError' });
                 return;
             }
-            PopupElement.createPopup(PopupStarGiftInfo, { gift });
+            PopupStarGiftInfo.open(gift);
         });
         this.processStarGiftCollectionLink = (link) => __awaiter(this, void 0, void 0, function* () {
             var _a;

@@ -10,7 +10,6 @@ var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, gen
 import {createMemo, createSignal, For, Match, onMount, Show, Switch, untrack} from 'solid-js';
 import rootScope from '@lib/rootScope';
 import {PreloaderTsx} from '@components/putPreloader';
-import PopupElement from '@components/popups';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
 import {StarGiftsGrid} from '@components/stargifts/stargiftsGrid';
 import createButtonMenuCheckboxFilters from '@components/buttonMenuCheckboxFilters';
@@ -261,7 +260,7 @@ export function StarGiftsProfileTab(props) {
           </Match>
           <Match when={true}>
             <StarGiftsGrid class={/* @once */styles.grid} items={unwrap(store.items)} view='profile' profilePeerId={props.peerId} canManageGifts={store.canManageGifts} profileCollections={store.collections ? unwrap(store.collections) : undefined} scrollParent={props.scrollParent} autoplay={false} onClick={(item) => {
-                PopupElement.createPopup(PopupStarGiftInfo, {gift: item});
+                PopupStarGiftInfo.open(item);
             }}/>
           </Match>
         </Switch>
