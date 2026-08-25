@@ -1,0 +1,66 @@
+.popup {
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.header {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.header button {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.illustration {
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  font-size: 5rem;
+}
+
+.title {
+  margin: 0;
+}
+
+.subtitle {
+  margin: .75rem auto 0;
+  max-width: 24rem;
+  color: var(--secondary-text-color);
+  line-height: 1.45;
+}
+
+.details {
+  display: grid;
+  gap: .75rem;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border-radius: .75rem;
+  background: var(--secondary-bg-color);
+  text-align: start;
+}
+
+.details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.details dt {
+  color: var(--secondary-text-color);
+}
+
+.details dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.popup > button {
+  min-width: 12rem;
+  min-height: 3rem;
+}
