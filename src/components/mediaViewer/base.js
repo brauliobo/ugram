@@ -74,12 +74,11 @@ import shouldSnapshotImage from '@components/mediaViewer/shouldSnapshotImage';
 import getMediaViewerDocumentSize from '@components/mediaViewer/documentSize';
 import getDocumentURL from '@appManagers/utils/docs/getDocumentURL';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
-import { createRoot, createResource, createMemo } from 'solid-js';
-import readBlobAsText from '@helpers/blob/readBlobAsText';
 import { pinObjectURL } from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
+import {loadMediaViewerStoryboard} from '@components/mediaViewer/storyboard';
 const ZOOM_STEP = 0.5;
 const ZOOM_INITIAL_VALUE = 1;
 const ZOOM_MIN_VALUE = 0.5;
@@ -101,7 +100,7 @@ const RESERVE_BOTTOM_MOBILE = 0;
 // Min displayed width for videos that get a player UI.
 const VIDEO_MIN_WIDTH = 420;
 export const MEDIA_VIEWER_CLASSNAME = 'media-viewer';
-function prepareStoryboard({ message, middleware }) {
+async function prepareStoryboard({message, middleware}) {
     if (!(message === null || message === void 0 ? void 0 : message.media)) {
         return;
     }
@@ -115,47 +114,17 @@ function prepareStoryboard({ message, middleware }) {
     if (!doc) {
         return;
     }
-    return createRoot((dispose) => {
-        middleware.onClean(dispose);
-        const [imageFileURL] = createResource(doc, () => {
-            return appDownloadManager.downloadMediaURL({ media: doc });
-        });
-        const [image] = createResource(imageFileURL, (url) => __awaiter(this, void 0, void 0, function* () {
-            if (!url) {
-                return;
-            }
-            const image = new Image();
-            yield renderImageFromUrlPromise(image, url, false);
-            return image;
-        }));
-        const [mapFile] = createResource(mapDoc, () => {
-            return appDownloadManager.downloadMedia({ media: mapDoc });
-        });
-        const [map] = createResource(mapFile, (file) => __awaiter(this, void 0, void 0, function* () {
-            if (!file) {
-                return;
-            }
-            const text = yield readBlobAsText(file);
-            const lines = text.split('\n');
-            const fileNameLine = lines.shift();
-            const frameWidth = +lines.shift().split('=').pop();
-            const frameHeight = +lines.shift().split('=').pop();
-            if (!lines[lines.length - 1].trim()) {
-                lines.pop();
-            }
-            const frames = lines.map((line) => {
-                const [time, left, top] = line.split(',').map(Number);
-                return { time, left, top };
-            });
-            return { frameWidth, frameHeight, frames };
-        }));
-        const storyboard = createMemo(() => {
-            const image$ = image();
-            const map$ = map();
-            return image$ && map$ ? Object.assign({ image: image$ }, map$) : undefined;
-        });
-        return storyboard;
-    });
+    try {
+        const [imageUrl, mapFile] = await Promise.all([
+            appDownloadManager.downloadMediaURL({media: doc}),
+            appDownloadManager.downloadMedia({media: mapDoc})
+        ]);
+        if(!middleware() || !imageUrl || !mapFile)
+            return;
+        return loadMediaViewerStoryboard({imageUrl, mapFile, middleware});
+    } catch {
+        return;
+    }
 }
 class AppMediaViewerBase extends EventListenerBase {
     get hasQualityOptions() {
@@ -2184,6 +2153,7 @@ class AppMediaViewerBase extends EventListenerBase {
                         if (media.type === 'gif') {
                             return;
                         }
+                        const storyboardPromise = prepareStoryboard({message, middleware: this.middlewareHelper.get()});
                         const readyPromise = Promise.all([canPlayThrough, onAnimationEnd]);
                         if (!isLiveStream) { // should display interface for live streams instantly
                             yield readyPromise;
@@ -2191,10 +2161,7 @@ class AppMediaViewerBase extends EventListenerBase {
                                 return;
                             }
                         }
-                        const storyboard = prepareStoryboard({
-                            message: message,
-                            middleware: this.middlewareHelper.get()
-                        });
+                        const storyboard = yield storyboardPromise;
                         // const play = useController ? appMediaPlaybackController.willBePlayedMedia === video : true;
                         const play = !isLiveStream;
                         const player = this.videoPlayer = new VideoPlayer({
