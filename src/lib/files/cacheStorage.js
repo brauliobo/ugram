@@ -127,24 +127,24 @@ class CacheStorageController {
     async minimalBlockingIterateResponses(callback) {
         await this.waitToEnable();
         const batchSize = 10;
-        await this.timeoutOperation(async() => {
-        const allKeys = await cache.keys();
-        let prevTime = performance.now();
-        for (let i = 0; i < allKeys.length; i += batchSize) {
-            const slice = allKeys.slice(i, i + batchSize);
-            await Promise.all(slice.map(async() => {
-            const response = await cache.match(key);
-            const callbackResult = callback({ request: key, response, cache });
-            if (callbackResult instanceof Promise)
-                await callbackResult;
-}));
-            const now = performance.now();
-            if (now - prevTime > minimalBlockingAllowedTimePerBulk) {
-                await pause(0); // give back control to the event loop
-                prevTime = now;
+        await this.timeoutOperation(async(cache) => {
+            const allKeys = await cache.keys();
+            let prevTime = performance.now();
+            for (let i = 0; i < allKeys.length; i += batchSize) {
+                const slice = allKeys.slice(i, i + batchSize);
+                await Promise.all(slice.map(async(key) => {
+                    const response = await cache.match(key);
+                    const callbackResult = callback({request: key, response, cache});
+                    if (callbackResult instanceof Promise)
+                        await callbackResult;
+                }));
+                const now = performance.now();
+                if (now - prevTime > minimalBlockingAllowedTimePerBulk) {
+                    await pause(0); // give back control to the event loop
+                    prevTime = now;
+                }
             }
-        }
-}, minimalBlockingIterationTotalTimeout);
+        }, minimalBlockingIterationTotalTimeout);
 
     }
     async has(entryName) {
@@ -168,7 +168,7 @@ class CacheStorageController {
         return response;
 
     }
-    async save(_a) {
+    async save({entryName, response, size, contentType}) {
         var _b;
         await this.waitToEnable();
         // Avoids modifying read-only headers (e.g. the response returned from `fetch`)
@@ -217,30 +217,30 @@ class CacheStorageController {
         if (!this.useStorage) {
             return Promise.reject(makeError('STORAGE_OFFLINE'));
         }
-        return new Promise(async() => {
-        let rejected = false;
-        const timeout = setTimeout(() => {
-            reject();
-            // console.warn('CACHESTORAGE TIMEOUT');
-            rejected = true;
-        }, operationTimeout);
-        try {
-            const cache = await this.openDatabase();
-            if (!cache) {
-                this.useStorage = false;
-                this.openDbPromise = undefined;
-                throw 'no cache?';
+        return new Promise(async(resolve, reject) => {
+            let rejected = false;
+            const timeout = setTimeout(() => {
+                reject();
+                // console.warn('CACHESTORAGE TIMEOUT');
+                rejected = true;
+            }, operationTimeout);
+            try {
+                const cache = await this.openDatabase();
+                if (!cache) {
+                    this.useStorage = false;
+                    this.openDbPromise = undefined;
+                    throw 'no cache?';
+                }
+                const res = await callback(cache);
+                if (rejected)
+                    return;
+                resolve(res);
             }
-            const res = await callback(cache);
-            if (rejected)
-                return;
-            resolve(res);
-        }
-        catch (err) {
-            reject(err);
-        }
-        clearTimeout(timeout);
-});
+            catch (err) {
+                reject(err);
+            }
+            clearTimeout(timeout);
+        });
     }
     prepareWriting(fileName, fileSize, mimeType) {
         return {
@@ -261,10 +261,10 @@ class CacheStorageController {
     }
     static async deleteAllStorages() {
         const storageNames = Object.keys(cacheStorageDbConfig);
-        await Promise.all(storageNames.map(async() => {
-        const storage = new CacheStorageController(storageName);
-        await storage.deleteAll();
-}));
+        await Promise.all(storageNames.map(async(storageName) => {
+            const storage = new CacheStorageController(storageName);
+            await storage.deleteAll();
+        }));
 
     }
     static temporarilyToggle(enabled) {
@@ -299,24 +299,24 @@ class CacheStorageController {
 
     }
     static async clearStoragesByNames(names) {
-        await Promise.all(names.map(async() => {
-        // Make sure we have all storages in current thread, can't get from .STORAGES
-        const storage = new CacheStorageController(storageName);
-        try {
-            await storage.deleteAll();
-        }
-        catch (e) {
-            console.error(e);
-        }
-        finally {
-            storage.forget();
-        }
+        await Promise.all(names.map(async(storageName) => {
+            // Make sure we have all storages in current thread, can't get from .STORAGES
+            const storage = new CacheStorageController(storageName);
+            try {
+                await storage.deleteAll();
+            }
+            catch (e) {
+                console.error(e);
+            }
+            finally {
+                storage.forget();
+            }
         // Don't redo to this, as if the cache is too large, it will throw on `cache.keys()`
         // await storage.timeoutOperation(async(cache) => {
         //   const keys = await cache.keys();
         //   await Promise.all(keys.map(request => cache.delete(request)));
         // });
-}));
+        }));
 
     }
     static getOpenEncryptableStorages() {
