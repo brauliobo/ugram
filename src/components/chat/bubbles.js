@@ -132,7 +132,6 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import getSelectedText from '@helpers/dom/getSelectedText';
 import { createStoriesViewerWithPeer } from '@components/stories/viewer';
-import { render } from 'solid-js/web';
 import { createRoot, createEffect, createSignal, onCleanup, batch } from 'solid-js';
 import { StoryPreview, wrapStoryMedia } from '@components/stories/preview';
 import wrapReply from '@components/wrappers/reply';
@@ -238,6 +237,8 @@ import { richMessageToPage } from '@lib/richMessage';
 import { RichMessageBubble } from '@components/chat/bubbles/richMessage';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
+import mountChatBubbleList from '@components/chat/bubbleListVue';
+import mountMessageBubbleShell from '@components/chat/messageBubbleShellVue';
 import { CommunityChangedServiceBubble } from '@components/chat/bubbles/communityChanged';
 export const USER_REACTIONS_INLINE = false;
 export const TEST_BUBBLES_DELETION = false;
@@ -2209,19 +2210,13 @@ export default class ChatBubbles {
         }, this.listenerSetter);
     }
     constructBubbles() {
-        const container = this.container = document.createElement('div');
-        container.classList.add('bubbles', 'scrolled-down');
-        const chatInner = this.chatInner = document.createElement('div');
-        chatInner.classList.add('bubbles-inner');
-        const removerContainer = document.createElement('div');
-        removerContainer.classList.add('bubbles-remover-container');
-        const remover = this.remover = document.createElement('div');
-        remover.classList.add('bubbles-remover', 'bubbles-inner');
-        removerContainer.append(remover);
-        const floatingSeparatorsContainer = this.floatingSeparatorsContainer = document.createElement('div');
-        floatingSeparatorsContainer.classList.add('bubbles-floating-separators-container');
+        const shell = this.bubbleListShell = mountChatBubbleList();
+        this.container = shell.container;
+        this.chatInner = shell.chatInner;
+        this.remover = shell.remover;
+        this.floatingSeparatorsContainer = shell.floatingSeparatorsContainer;
+        this.scrollableContainer = shell.scrollableContainer;
         this.setScroll();
-        container.append(removerContainer, this.scrollable.container, floatingSeparatorsContainer);
     }
     attachContainerListeners() {
         const container = this.container;
@@ -3741,7 +3736,7 @@ export default class ChatBubbles {
         if (this.scrollable) {
             this.destroyScrollable();
         }
-        this.scrollable = new Scrollable(null, 'IM', /* 10300 */ 300);
+        this.scrollable = new Scrollable(null, 'IM', /* 10300 */ 300, undefined, this.scrollableContainer);
         this.scrollable.container.classList.add('bubbles-scrollable');
         this.setLoaded('top', false, false);
         this.setLoaded('bottom', false, false);
@@ -4397,6 +4392,7 @@ export default class ChatBubbles {
         delete this.lazyLoadQueue;
         this.observer && delete this.observer;
         this.stickyIntersector && delete this.stickyIntersector;
+        this.bubbleListShell.destroy();
     }
     cleanup(bubblesToo = false) {
         var _a, _b;
@@ -5661,18 +5657,14 @@ export default class ChatBubbles {
             }
             // * can't use 'message.pFlags.out' here because this check will be used to define side of message (left-right)
             const our = this.chat.isOurMessage(message);
-            const messageDiv = document.createElement('div');
-            messageDiv.classList.add('message', 'spoilers-container');
-            const contentWrapper = document.createElement('div');
-            contentWrapper.classList.add('bubble-content-wrapper');
-            const bubbleContainer = document.createElement('div');
-            bubbleContainer.classList.add('bubble-content');
             bubble.classList.add('bubble');
+            const bubbleShell = mountMessageBubbleShell({bubble, middleware});
+            const messageDiv = bubbleShell.message;
+            const contentWrapper = bubbleShell.contentWrapper;
+            const bubbleContainer = bubbleShell.bubbleContent;
             if (isEphemeral) {
                 bubble.classList.add('is-ephemeral');
             }
-            contentWrapper.append(bubbleContainer);
-            bubble.append(contentWrapper);
             const context = {
                 bubble,
                 bubbleContainer,
@@ -5758,9 +5750,7 @@ export default class ChatBubbles {
                     }
                 }
                 bubble.className = 'bubble service';
-                bubbleContainer.replaceChildren();
-                const s = document.createElement('div');
-                s.classList.add('service-msg');
+                const s = bubbleShell.showService();
                 if (action) {
                     const isGiftCode = action._ === 'messageActionGiftCode';
                     let promise;
@@ -8591,8 +8581,12 @@ export default class ChatBubbles {
         });
     }
     wrapSomeSolid(func, container, middleware) {
-        const dispose = render(func, container);
-        middleware.onClean(dispose);
+        renderComponent({
+            element: container,
+            Component: func,
+            middleware: {onDestroy: callback => middleware.onClean(callback)},
+            HotReloadGuard: SolidJSHotReloadGuardProvider
+        });
     }
     wrapStory({ message, bubble, storyPeerId: peerId, storyId, container, middleware, loadPromises, boxWidth, boxHeight }) {
         container.dataset.storyPeerId = '' + peerId;
@@ -9810,13 +9804,18 @@ export default class ChatBubbles {
                     bubble.classList.add('unknown-user-bubble');
                     const content = bubble.querySelector('.bubble-content');
                     content.replaceChildren();
-                    const cleanup = render(() => UnknownUserBubble({
-                        peerId: this.peerId,
-                        user,
-                        userFull,
-                        peerSettings: this.peerSettings
-                    }), content);
-                    middleware.onDestroy(cleanup);
+                    renderComponent({
+                        element: content,
+                        Component: UnknownUserBubble,
+                        props: {
+                            peerId: this.peerId,
+                            user,
+                            userFull,
+                            peerSettings: this.peerSettings
+                        },
+                        middleware,
+                        HotReloadGuard: SolidJSHotReloadGuardProvider
+                    });
                     this.chatInner.prepend(bubble);
                     this.emptyPlaceholderBubble = bubble;
                     return result;

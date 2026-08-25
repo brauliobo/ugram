@@ -1,0 +1,90 @@
+import {readFileSync} from 'node:fs';
+import {compileTemplate, parse} from '@vue/compiler-sfc';
+import {mountChatBubbleList} from '@components/chat/bubbleListVue';
+import {mountMessageBubbleShell} from '@components/chat/messageBubbleShellVue';
+import {describe, expect, it, vi} from 'vitest';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+function compileVue(path) {
+  const parsed = parse(read(path), {filename: path});
+  expect(parsed.errors).toEqual([]);
+  const template = parsed.descriptor.template;
+  expect(template.lang).toBe('pug');
+  const compiled = compileTemplate({
+    filename: path,
+    id: path,
+    preprocessLang: template.lang,
+    source: template.content
+  });
+  expect(compiled.errors).toEqual([]);
+}
+
+describe('native Vue chat bubble shells', () => {
+  it('compiles the list and row Pug templates', () => {
+    compileVue('../../vue/chat/messages/ChatBubbleList.vue');
+    compileVue('../../vue/chat/messages/MessageBubbleShell.vue');
+  });
+
+  it('owns the history-list structure and accessibility contract in Vue', () => {
+    const shell = mountChatBubbleList();
+    document.body.append(shell.container);
+
+    expect(shell.container.dataset.testid).toBe('chat-bubble-list');
+    expect(shell.chatInner.getAttribute('role')).toBe('log');
+    expect(shell.chatInner.getAttribute('aria-live')).toBe('polite');
+    expect([...shell.remover.classList]).toEqual(expect.arrayContaining(['bubbles-remover', 'bubbles-inner']));
+    expect(shell.scrollableContainer.classList.contains('bubbles-scrollable')).toBe(true);
+
+    const container = shell.container;
+    shell.destroy();
+    expect(container.isConnected).toBe(false);
+  });
+
+  it('exposes stable regular and service row hosts', () => {
+    const onDestroy = vi.fn();
+    const bubble = document.createElement('div');
+    const shell = mountMessageBubbleShell({
+      bubble,
+      middleware: {onDestroy}
+    });
+    document.body.append(bubble);
+
+    expect(shell.contentWrapper.classList.contains('bubble-content-wrapper')).toBe(true);
+    expect(shell.bubbleContent.classList.contains('bubble-content')).toBe(true);
+    expect([...shell.message.classList]).toEqual(expect.arrayContaining(['message', 'spoilers-container']));
+    expect([...shell.service.classList]).toEqual(expect.arrayContaining(['service-msg', 'hide']));
+    expect(onDestroy).toHaveBeenCalledOnce();
+
+    shell.service.append('joined the group');
+    expect(shell.showService()).toBe(shell.service);
+    expect(shell.message.classList.contains('hide')).toBe(true);
+    expect(shell.service.classList.contains('hide')).toBe(false);
+
+    shell.message.append('hello');
+    expect(shell.showRegular()).toBe(shell.message);
+    expect(shell.service.classList.contains('hide')).toBe(true);
+    expect(shell.message.classList.contains('hide')).toBe(false);
+
+    shell.destroy();
+    expect(bubble.childElementCount).toBe(0);
+  });
+
+  it('keeps the new bubble ownership boundary free of Solid and imperative shell creation', () => {
+    const sources = [
+      '../../vue/chat/messages/ChatBubbleList.vue',
+      '../../vue/chat/messages/MessageBubbleShell.vue',
+      './bubbleListVue.js',
+      './messageBubbleShellVue.js'
+    ].map(read).join('\n');
+    const bubbles = read('./bubbles.js');
+
+    expect(sources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|invokeApi/);
+    expect(sources).not.toContain('__awaiter');
+    expect(bubbles).toContain('mountChatBubbleList()');
+    expect(bubbles).toContain('mountMessageBubbleShell({bubble, middleware})');
+    expect(bubbles).not.toContain("from 'solid-js/web'");
+    expect(bubbles).not.toContain("container.classList.add('bubbles', 'scrolled-down')");
+    expect(bubbles).not.toContain("messageDiv.classList.add('message', 'spoilers-container')");
+  });
+});
