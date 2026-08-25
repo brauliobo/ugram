@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { getAppWindow } from '@helpers/appWindow';
 function getClipboardContext(appWindow = getAppWindow()) {
     const ClipboardItemConstructor = appWindow.ClipboardItem;
@@ -69,28 +60,26 @@ function fallbackCopyTextToClipboard(text, html, options, appWindow = getAppWind
         document.body.removeChild(textArea);
     }
 }
-export function copyTextToClipboard(text, html, options) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const appWindow = getAppWindow();
-        const BlobConstructor = appWindow.Blob;
-        if (!appWindow.navigator.clipboard) {
-            fallbackCopyTextToClipboard(text, undefined, options, appWindow);
+export async function copyTextToClipboard(text, html, options) {
+    const appWindow = getAppWindow();
+    const BlobConstructor = appWindow.Blob;
+    if (!appWindow.navigator.clipboard) {
+        fallbackCopyTextToClipboard(text, undefined, options, appWindow);
+        return;
+    }
+    try {
+        if (!html) {
+            await appWindow.navigator.clipboard.writeText(text);
             return;
         }
-        try {
-            if (!html) {
-                yield appWindow.navigator.clipboard.writeText(text);
-                return;
-            }
-            yield writeClipboardItem({
-                'text/plain': new BlobConstructor([text], { type: 'text/plain' }),
-                'text/html': new BlobConstructor([html], { type: 'text/html' })
-            }, appWindow);
-        }
-        catch (err) {
-            console.error('clipboard error', err);
-            // The fallback will rethrow if it also fails and the caller opted in
-            fallbackCopyTextToClipboard(text, html, options, appWindow);
-        }
-    });
+        await writeClipboardItem({
+            'text/plain': new BlobConstructor([text], { type: 'text/plain' }),
+            'text/html': new BlobConstructor([html], { type: 'text/html' })
+        }, appWindow);
+    }
+    catch (err) {
+        console.error('clipboard error', err);
+        // The fallback will rethrow if it also fails and the caller opted in
+        fallbackCopyTextToClipboard(text, html, options, appWindow);
+    }
 }

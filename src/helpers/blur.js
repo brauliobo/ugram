@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import addHeavyTask from '@helpers/heavyQueue';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import IS_CANVAS_FILTER_SUPPORTED from '@environment/canvasFilterSupport';
@@ -60,12 +51,12 @@ export default function blur(dataUri, radius = RADIUS, iterations = ITERATIONS, 
     let cached = cache.get(dataUri);
     if (!cached) {
         const img = new Image();
-        const promise = requireBlurPromise.then(() => __awaiter(this, void 0, void 0, function* () {
+        const promise = requireBlurPromise.then(async () => {
             // return resolve(dataUri);
             try {
                 img.src = dataUri;
-                yield img.decode();
-                yield addHeavyTask({
+                await img.decode();
+                await addHeavyTask({
                     items: [[img, radius, iterations, canvas, maxSize]],
                     context: null,
                     process: processBlurNext
@@ -74,7 +65,7 @@ export default function blur(dataUri, radius = RADIUS, iterations = ITERATIONS, 
             finally {
                 clearMediaElementSource(img);
             }
-        }));
+        });
         cache.set(dataUri, cached = {
             canvas,
             promise

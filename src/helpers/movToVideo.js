@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { MAX_EDITABLE_VIDEO_SIZE } from '@components/mediaEditor/support';
 import getFileMimeType from '@helpers/files/getFileMimeType';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -43,56 +34,54 @@ export function isConvertibleMov(file) {
 // * which requires WebCodecs support for both directions. When a track can't
 // * be carried over losslessly the conversion throws instead of silently
 // * dropping it, so the caller can fall back to sending the original file.
-export default function movToVideo(file, onProgress, onInfo, waitBeforeConvert) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const { Input, Output, Conversion, Mp4OutputFormat, BufferTarget, BlobSource, QTFF, MP4 } = yield import('mediabunny');
-        const input = new Input({
-            source: new BlobSource(file),
-            formats: [QTFF, MP4]
-        });
-        const videoTrack = yield input.getPrimaryVideoTrack();
-        if (!videoTrack) {
-            throw new Error('mov has no video track');
-        }
-        const [width, height, duration, videoCodec] = yield Promise.all([
-            videoTrack.getDisplayWidth(),
-            videoTrack.getDisplayHeight(),
-            input.computeDuration(),
-            videoTrack.getCodec()
-        ]);
-        if (videoCodec !== 'avc' && file.size > MAX_TRANSCODABLE_SIZE) {
-            throw new Error('the video needs an actual transcode and is too big for one');
-        }
-        onInfo === null || onInfo === void 0 ? void 0 : onInfo({ width, height, duration });
-        // the metadata read above is cheap; the conversion below isn't — the caller
-        // can postpone it (e.g. until the popup open animation has finished)
-        yield waitBeforeConvert;
-        const output = new Output({
-            format: new Mp4OutputFormat({ fastStart: file.size <= IN_MEMORY_FASTSTART_MAX_SIZE ? 'in-memory' : false }),
-            target: new BufferTarget()
-        });
-        const conversion = yield Conversion.init({
-            input,
-            output,
-            // H.264 + AAC play in every Telegram client; matching sources are copied
-            // as-is, only other codecs get transcoded (a PCM track would otherwise be
-            // copied into the mp4 verbatim, which Telegram clients can't play)
-            video: { codec: 'avc' },
-            audio: { codec: 'aac' },
-            showWarnings: false
-        });
-        if (!conversion.isValid || conversion.discardedTracks.length) {
-            yield conversion.cancel();
-            const reasons = conversion.discardedTracks.map(({ track, reason }) => `${track.type}: ${reason}`);
-            throw new Error(`cannot convert mov [${reasons.join(', ')}]`);
-        }
-        conversion.onProgress = onProgress;
-        yield conversion.execute();
-        return {
-            blob: new Blob([output.target.buffer], { type: 'video/mp4' }),
-            width,
-            height,
-            duration
-        };
+export default async function movToVideo(file, onProgress, onInfo, waitBeforeConvert) {
+    const { Input, Output, Conversion, Mp4OutputFormat, BufferTarget, BlobSource, QTFF, MP4 } = await import('mediabunny');
+    const input = new Input({
+        source: new BlobSource(file),
+        formats: [QTFF, MP4]
     });
+    const videoTrack = await input.getPrimaryVideoTrack();
+    if (!videoTrack) {
+        throw new Error('mov has no video track');
+    }
+    const [width, height, duration, videoCodec] = await Promise.all([
+        videoTrack.getDisplayWidth(),
+        videoTrack.getDisplayHeight(),
+        input.computeDuration(),
+        videoTrack.getCodec()
+    ]);
+    if (videoCodec !== 'avc' && file.size > MAX_TRANSCODABLE_SIZE) {
+        throw new Error('the video needs an actual transcode and is too big for one');
+    }
+    onInfo === null || onInfo === void 0 ? void 0 : onInfo({ width, height, duration });
+    // the metadata read above is cheap; the conversion below isn't — the caller
+    // can postpone it (e.g. until the popup open animation has finished)
+    await waitBeforeConvert;
+    const output = new Output({
+        format: new Mp4OutputFormat({ fastStart: file.size <= IN_MEMORY_FASTSTART_MAX_SIZE ? 'in-memory' : false }),
+        target: new BufferTarget()
+    });
+    const conversion = await Conversion.init({
+        input,
+        output,
+        // H.264 + AAC play in every Telegram client; matching sources are copied
+        // as-is, only other codecs get transcoded (a PCM track would otherwise be
+        // copied into the mp4 verbatim, which Telegram clients can't play)
+        video: { codec: 'avc' },
+        audio: { codec: 'aac' },
+        showWarnings: false
+    });
+    if (!conversion.isValid || conversion.discardedTracks.length) {
+        await conversion.cancel();
+        const reasons = conversion.discardedTracks.map(({ track, reason }) => `${track.type}: ${reason}`);
+        throw new Error(`cannot convert mov [${reasons.join(', ')}]`);
+    }
+    conversion.onProgress = onProgress;
+    await conversion.execute();
+    return {
+        blob: new Blob([output.target.buffer], { type: 'video/mp4' }),
+        width,
+        height,
+        duration
+    };
 }

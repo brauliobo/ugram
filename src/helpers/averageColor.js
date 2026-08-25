@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { renderImageFromUrlPromise } from '@helpers/dom/renderImageFromUrl';
 export function averageColorFromCanvas(canvas) {
     const context = canvas.getContext('2d');
@@ -50,11 +41,9 @@ export function averageColorFromImageSource(imageSource, width, height) {
 export function averageColorFromImage(image) {
     return averageColorFromImageSource(image, image.naturalWidth, image.naturalHeight);
 }
-export function averageColor(imageUrl) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const img = document.createElement('img');
-        yield renderImageFromUrlPromise(img, imageUrl, false);
-        return averageColorFromImage(img);
-    });
+export async function averageColor(imageUrl) {
+    const img = document.createElement('img');
+    await renderImageFromUrlPromise(img, imageUrl, false);
+    return averageColorFromImage(img);
 }
 ;
