@@ -33,7 +33,7 @@ const passwordState = {
     srp_B: undefined,
     srp_id: 0,
     hint_email: undefined,
-    login_email_pattern: undefined
+    login_email_pattern: 'm*** @example.com'
 };
 const privacyRules = [{ _: 'privacyValueAllowContacts' }];
 export function mountPrivacyAndSecurityE2E() {
@@ -44,6 +44,7 @@ export function mountPrivacyAndSecurityE2E() {
     document.body.append(host, header);
     const savedGlobalSettings = [];
     const savedContentSettings = [];
+    const navigationCalls = [];
     let openedPrivacyTab;
     let openedBlockedUsers = false;
     let openedAutoDelete = false;
@@ -55,6 +56,7 @@ export function mountPrivacyAndSecurityE2E() {
         openedAutoDelete,
         savedGlobalSettings,
         savedContentSettings,
+        navigationCalls,
         destroyed,
         getSnapshot: () => {
             var _a, _b;
@@ -136,34 +138,48 @@ export function mountPrivacyAndSecurityE2E() {
         setConfirmationGuard: () => { },
         container: host,
         slider: {},
-        openBlockedUsers(peerIds) {
-            openedBlockedUsers = peerIds.length > 0;
-            state.openedBlockedUsers = openedBlockedUsers;
-        },
-        openTwoFactor: () => { },
         openPasskeys: () => { },
-        openPasscode: () => { },
-        openActiveWebSessions: () => { },
-        openAutoDelete: (_period, onSaved) => {
-            openedAutoDelete = true;
-            state.openedAutoDelete = openedAutoDelete;
-            onSaved(172800);
-        },
-        openChangeLoginEmail: () => { },
-        openPrivacy(tabId) {
-            openedPrivacyTab = tabId;
-            state.openedPrivacyTab = openedPrivacyTab;
+    };
+    const navigation = {
+        createTab(target) {
+            const listeners = new Map();
+            return {
+                eventListener: {
+                    addEventListener(event, callback) {
+                        listeners.set(event, callback);
+                    },
+                    removeEventListener(event, callback) {
+                        if(listeners.get(event) === callback) listeners.delete(event);
+                    }
+                },
+                open(payload) {
+                    navigationCalls.push({target, payload});
+                    if(target === 'blockedUsers') {
+                        openedBlockedUsers = !!payload.peerIds.length;
+                        state.openedBlockedUsers = openedBlockedUsers;
+                    }
+                    if(target === 'autoDelete') {
+                        openedAutoDelete = true;
+                        state.openedAutoDelete = true;
+                        payload.onSaved(172800);
+                    }
+                    if(target.startsWith('privacy')) {
+                        openedPrivacyTab = target;
+                        state.openedPrivacyTab = target;
+                    }
+                }
+            };
         }
     };
     const payload = {
         appConfig,
         globalPrivacy,
-        webAuthorizations: []
+        webAuthorizations: [{_: 'webAuthorization', hash: 1}]
     };
     mountHandle.value = mountVue({
         component: PrivacyAndSecurityTab,
         target: host,
-        props: { tab, payload, managers, premium: true }
+        props: { tab, payload, managers, navigation, premium: true }
     });
     window.__privacyAndSecurityVueE2E = state;
     return state;

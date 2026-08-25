@@ -21,11 +21,13 @@ import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import rootScope from '@lib/rootScope';
 import {createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeaturesHidden, PRIVACY_AND_SECURITY_ROWS} from '@components/vueTabs/privacyAndSecurityModel';
 import {createPasskeysController} from '@components/vueTabs/passkeysController';
+import {createPrivacyAndSecurityNavigationController} from '@components/vueTabs/privacyAndSecurityNavigation';
 import usePasskeys from '@/vue/composables/usePasskeys';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
     managers: {type: Object, required: true},
+    navigation: {type: Object, required: true},
     premium: {type: Boolean, required: false},
     eventSource: {type: Object, required: false}
 });
@@ -43,6 +45,11 @@ const passkeysController = createPasskeysController({
     getMaxPasskeys: () => Promise.resolve(props.payload.appConfig).then((config) => config.passkeys_account_passkeys_max || 0)
 });
 const {snapshot: passkeysSnapshot} = usePasskeys(passkeysController, {dispose: true});
+const navigationController = createPrivacyAndSecurityNavigationController({
+    navigation: props.navigation,
+    passwordManager: props.managers.passwordManager,
+    formatEmailPattern: wrapEmailPattern
+});
 const snapshot = shallowRef(controller.getSnapshot());
 const clearButton = ref();
 const deleteButton = ref();
@@ -104,7 +111,7 @@ function privacyTabId(row) {
 }
 function openPrivacy(row) {
     const globalPrivacy = row.global ? snapshot.value.globalPrivacy : undefined;
-    props.tab.openPrivacy(privacyTabId(row), globalPrivacy, (settings) => {
+    navigationController.openPrivacy(privacyTabId(row), globalPrivacy, (settings) => {
         controller.setGlobalPrivacy(settings);
     });
 }
@@ -121,7 +128,7 @@ function autoDeleteText() {
 function openTwoFactor() {
     const passwordState = snapshot.value.passwordState;
     if(passwordState)
-        props.tab.openTwoFactor(passwordState);
+        navigationController.openTwoFactor(passwordState);
 }
 function openPasskeys() {
     if(passkeysSnapshot.value.passkeys.length) {
@@ -136,10 +143,10 @@ function openPasskeys() {
     });
 }
 function openPasscode() {
-    props.tab.openPasscode(snapshot.value.passcodeEnabled);
+    navigationController.openPasscode(snapshot.value.passcodeEnabled);
 }
 function openWebSessions() {
-    props.tab.openActiveWebSessions(snapshot.value.webAuthorizations, () => {
+    navigationController.openActiveWebSessions(snapshot.value.webAuthorizations, () => {
         void controller.refreshWebAuthorizations();
     });
 }
@@ -147,7 +154,7 @@ function openAutoDelete() {
     const period = snapshot.value.autoDeletePeriod;
     if(period === undefined)
         return;
-    props.tab.openAutoDelete(period, (nextPeriod) => {
+    navigationController.openAutoDelete(period, (nextPeriod) => {
         controller.setAutoDeletePeriod(nextPeriod);
     });
 }
@@ -155,7 +162,7 @@ function openLoginEmail() {
     var _a;
     const pattern = (_a = snapshot.value.passwordState) === null || _a === void 0 ? void 0 : _a.login_email_pattern;
     if(pattern)
-        props.tab.openChangeLoginEmail(pattern.includes(' '));
+        navigationController.openChangeLoginEmail(pattern.includes(' '));
 }
 function setSensitive(event) {
     const enabled = getChecked(event);
@@ -276,6 +283,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     void controller.saveNewChats();
     controller.dispose();
+    navigationController.dispose();
     props.tab.container.classList.remove('dont-u-dare-block-me', 'privacy-and-security-container');
     lifecycle.dispose();
 });
@@ -292,7 +300,12 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           label.row.row-with-icon.row-clickable.hover-effect(
             data-testid="privacy-row-blocked-users"
             :class="{'is-disabled': !snapshot.loaded}"
-            @click="snapshot.loaded && props.tab.openBlockedUsers(snapshot.blockedPeerIds)"
+            :aria-disabled="!snapshot.loaded"
+            :tabindex="snapshot.loaded ? 0 : -1"
+            role="button"
+            @click="snapshot.loaded && navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
+            @keydown.enter="snapshot.loaded && navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
+            @keydown.space.prevent="snapshot.loaded && navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
           )
             span.row-icon.tgico.tgico-deleteuser {{ getIconContent('deleteuser') }}
             .row-title-row.row-row
@@ -302,7 +315,11 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           label.row.row-with-icon.row-clickable.hover-effect(
             v-if="snapshot.webAuthorizations.length"
             data-testid="privacy-row-web-sessions"
+            role="button"
+            tabindex="0"
             @click="openWebSessions"
+            @keydown.enter="openWebSessions"
+            @keydown.space.prevent="openWebSessions"
           )
             span.row-icon.tgico.tgico-mention {{ getIconContent('mention') }}
             .row-title-row.row-row
@@ -312,7 +329,12 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           label.row.row-with-icon.row-clickable.hover-effect(
             data-testid="privacy-row-auto-delete"
             :class="{'is-disabled': snapshot.autoDeletePeriod === undefined}"
+            :aria-disabled="snapshot.autoDeletePeriod === undefined"
+            :tabindex="snapshot.autoDeletePeriod === undefined ? -1 : 0"
+            role="button"
             @click="openAutoDelete"
+            @keydown.enter="openAutoDelete"
+            @keydown.space.prevent="openAutoDelete"
           )
             span.row-icon.tgico.tgico-auto_delete_circle_clock {{ getIconContent('auto_delete_circle_clock') }}
             .row-title-row.row-row
@@ -322,7 +344,12 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           label.row.row-with-icon.row-clickable.hover-effect(
             data-testid="privacy-row-passcode"
             :class="{'is-disabled': !snapshot.loaded}"
+            :aria-disabled="!snapshot.loaded"
+            :tabindex="snapshot.loaded ? 0 : -1"
+            role="button"
             @click="snapshot.loaded && openPasscode()"
+            @keydown.enter="snapshot.loaded && openPasscode()"
+            @keydown.space.prevent="snapshot.loaded && openPasscode()"
           )
             span.row-icon.tgico.tgico-key {{ getIconContent('key') }}
             .row-title-row.row-row
@@ -332,7 +359,12 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           label.row.row-with-icon.row-clickable.hover-effect(
             data-testid="privacy-row-two-factor"
             :class="{'is-disabled': !snapshot.passwordState}"
+            :aria-disabled="!snapshot.passwordState"
+            :tabindex="snapshot.passwordState ? 0 : -1"
+            role="button"
             @click="openTwoFactor"
+            @keydown.enter="openTwoFactor"
+            @keydown.space.prevent="openTwoFactor"
           )
             span.row-icon.tgico.tgico-lock {{ getIconContent('lock') }}
             .row-title-row.row-row
@@ -342,7 +374,11 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           label.row.row-with-icon.row-clickable.hover-effect(
             v-if="snapshot.passwordState?.login_email_pattern"
             data-testid="privacy-row-login-email"
+            role="button"
+            tabindex="0"
             @click="openLoginEmail"
+            @keydown.enter="openLoginEmail"
+            @keydown.space.prevent="openLoginEmail"
           )
             span.row-icon.tgico.tgico-email {{ getIconContent('email') }}
             .row-title-row.row-row
@@ -369,7 +405,11 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           template(v-for="row in privacyRows" :key="row.key")
             label.row.row-with-icon.row-clickable.hover-effect(
               :data-testid="'privacy-row-' + privacyRowTestId(row.key)"
+              role="button"
+              tabindex="0"
               @click="openPrivacy(row)"
+              @keydown.enter="openPrivacy(row)"
+              @keydown.space.prevent="openPrivacy(row)"
             )
               span.row-icon.tgico(:class="'tgico-' + row.icon") {{ getIconContent(row.icon) }}
               .row-title-row.row-row

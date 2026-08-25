@@ -1,0 +1,23 @@
+export const PRIVACY_NAVIGATION_TARGETS = Object.freeze({
+  activeWebSessions: 'activeWebSessions',
+  autoDelete        : 'autoDelete',
+  blockedUsers      : 'blockedUsers',
+  changeLoginEmail  : 'changeLoginEmail',
+  passcodeEnter     : 'passcodeEnter',
+  passcodeLock      : 'passcodeLock',
+  privacyAbout      : 'privacyAbout',
+  privacyAddToGroups: 'privacyAddToGroups',
+  privacyBirthday   : 'privacyBirthday',
+  privacyCalls      : 'privacyCalls',
+  privacyForwards   : 'privacyForwards',
+  privacyGifts      : 'privacyGifts',
+  privacyLastSeen   : 'privacyLastSeen',
+  privacyMessages   : 'privacyMessages',
+  privacyPhone      : 'privacyPhone',
+  privacyPhoto      : 'privacyPhoto',
+  privacySavedMusic : 'privacySavedMusic',
+  privacyVoices     : 'privacyVoices',
+  twoFactorConfirm  : 'twoFactorConfirm',
+  twoFactorEnter    : 'twoFactorEnter',
+  twoFactorSetup    : 'twoFactorSetup'
+});

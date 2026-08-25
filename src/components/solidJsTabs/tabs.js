@@ -28,6 +28,7 @@ import appDownloadManager from '@lib/appDownloadManager';
 import { AppGroupPermissionsVueTab } from '@components/vueTabs/groupPermissionsRegistration';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
+import { PRIVACY_NAVIGATION_TARGETS } from '@components/vueTabs/privacyAndSecurityNavigationTargets';
 export const AppPasscodeLockTab = scaffoldVueTab({
     title: 'PasscodeLock.Title',
     getComponentModule: () => import('../vueTabs/PasscodeLockTab.vue'),
@@ -1285,6 +1286,40 @@ const getPrivacyAndSecurityInitArgs = (fromTab) => ({
     globalPrivacy: fromTab.managers.appPrivacyManager.getGlobalPrivacySettings(),
     webAuthorizations: fromTab.managers.appSeamlessLoginManager.getWebAuthorizations()
 });
+function createPrivacyAndSecurityNavigation(tab) {
+    return {
+        createTab(target) {
+            if(target === PRIVACY_NAVIGATION_TARGETS.changeLoginEmail) {
+                return import('@components/sidebarLeft/tabs/changeLoginEmail').then(({default: ChangeLoginEmailTab}) => {
+                    return tab.slider.createTab(ChangeLoginEmailTab);
+                });
+            }
+            const registry = {
+                [PRIVACY_NAVIGATION_TARGETS.activeWebSessions]: AppActiveWebSessionsTab,
+                [PRIVACY_NAVIGATION_TARGETS.autoDelete]: AppMessagesAutoDeleteTab,
+                [PRIVACY_NAVIGATION_TARGETS.blockedUsers]: AppBlockedUsersTab,
+                [PRIVACY_NAVIGATION_TARGETS.passcodeEnter]: AppPasscodeEnterPasswordTab,
+                [PRIVACY_NAVIGATION_TARGETS.passcodeLock]: AppPasscodeLockTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyAbout]: AppPrivacyAboutTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyAddToGroups]: AppPrivacyAddToGroupsTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyBirthday]: AppPrivacyBirthdayTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyCalls]: AppPrivacyCallsTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyForwards]: AppPrivacyForwardMessagesTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyGifts]: AppPrivacyGiftsTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyLastSeen]: AppPrivacyLastSeenTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyMessages]: AppPrivacyMessagesTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyPhone]: AppPrivacyPhoneNumberTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyPhoto]: AppPrivacyProfilePhotoTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacySavedMusic]: AppPrivacySavedMusicTab,
+                [PRIVACY_NAVIGATION_TARGETS.privacyVoices]: AppPrivacyVoicesTab,
+                [PRIVACY_NAVIGATION_TARGETS.twoFactorConfirm]: AppTwoStepVerificationEmailConfirmationTab,
+                [PRIVACY_NAVIGATION_TARGETS.twoFactorEnter]: AppTwoStepVerificationEnterPasswordTab,
+                [PRIVACY_NAVIGATION_TARGETS.twoFactorSetup]: AppTwoStepVerificationTab
+            };
+            return tab.slider.createTab(registry[target]);
+        }
+    };
+}
 export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
     title: 'PrivacySettings',
     getComponentModule: () => import('../vueTabs/PrivacyAndSecurityTab.vue'),
@@ -1294,8 +1329,7 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
             const tab = Object.assign({ header: this.header, close: () => this.close(), setConfirmationGuard: (guard) => {
                     this.isConfirmationNeededOnClose = guard;
                 }, container: this.container, slider: this.slider }, createPrivacyAndSecurityLegacyBridge({
-                tab: this,
-                managers: { passwordManager: this.managers.passwordManager }
+                tab: this
             }));
             const managers = {
                 appUsersManager: this.managers.appUsersManager,
@@ -1307,7 +1341,13 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
                 appPaymentsManager: this.managers.appPaymentsManager,
                 appDraftsManager: this.managers.appDraftsManager
             };
-            return { tab, payload, managers, eventSource: rootScope };
+            return {
+                tab,
+                payload,
+                managers,
+                navigation: createPrivacyAndSecurityNavigation(this),
+                eventSource: rootScope
+            };
         });
     }
 });
