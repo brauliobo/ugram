@@ -818,6 +818,33 @@ html.ugram-ux-streamer {
   }
 }
 
+.sidebar-tab-state {
+  padding: 2rem 1rem;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+
+.sidebar-tab-state--error {
+  display: grid;
+  gap: .75rem;
+  justify-items: center;
+}
+
+.sidebar-tab-retry {
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: .5rem;
+  color: var(--primary-color);
+  background: var(--surface-color-hover, var(--background-color-hover));
+  font: inherit;
+  cursor: pointer;
+}
+
+.sidebar-tab-retry:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
 .bubble.is-ugram-deleted {
   opacity: 0.55;
 }
@@ -852,6 +879,18 @@ html.ugram-ux-streamer {
   background: var(--surface-color-hover-hover, var(--background-color-hover-hover));
 }
 
+.calls-create:focus-visible,
+.calls-row:focus-visible,
+.calls-list__load-more:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.calls-create:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
 .calls-create__icon {
   display: inline-flex;
   flex: 0 0 1.5rem;
@@ -873,10 +912,29 @@ html.ugram-ux-streamer {
   text-transform: uppercase;
 }
 
-.calls-list__empty {
-  padding: 2rem 1rem;
-  color: var(--secondary-text-color);
-  text-align: center;
+.calls-list__load-more {
+  border: 0;
+  border-radius: .5rem;
+  color: var(--primary-color);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.calls-list__load-more {
+  display: block;
+  width: calc(100% - 1.5rem);
+  margin: .5rem .75rem;
+  padding: .75rem;
+}
+
+.calls-list__load-more:hover {
+  background: var(--surface-color-hover, var(--background-color-hover));
+}
+
+.calls-list__load-more:disabled {
+  cursor: wait;
+  opacity: .65;
 }
 
 .calls-row {
@@ -937,10 +995,45 @@ html.ugram-ux-streamer {
   width: 1rem;
   height: 1rem;
   font-size: .9rem;
+  transform: rotate(-45deg);
+}
+
+.calls-row__status-icon--incoming,
+.calls-row__status-icon--missed {
+  transform: rotate(45deg);
 }
 
 .calls-row__date {
   flex: 0 0 auto;
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
+}
+
+.calls-row__redial-icon {
+  display: inline-flex;
+  flex: 0 0 1.5rem;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--primary-color);
+  font-size: 1.1rem;
+}
+
+@media(max-width: 600px) {
+  .calls-tab {
+    padding: .5rem;
+  }
+
+  .calls-row {
+    gap: .625rem;
+    padding-inline: .5rem;
+  }
+
+  .calls-row__date {
+    max-width: 5.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

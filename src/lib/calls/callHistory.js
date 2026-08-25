@@ -10,6 +10,21 @@ export function createCallHistoryRequest(offsetId = 0, limit = 20) {
         limit,
         max_id: 0,
         min_id: 0,
-        hash: 0
-    };
+    hash: 0
+  };
+}
+
+export function isCallHistoryMessage(message) {
+  return message?._ === 'messageService' && message.action?._ === 'messageActionPhoneCall';
+}
+
+export function projectCallHistoryResult(result) {
+  const rawMessages = result._ === 'messages.messagesNotModified' ? [] : result.messages;
+  const nextOffsetId = rawMessages.length ? rawMessages[rawMessages.length - 1].id : undefined;
+
+  return {
+    messages: rawMessages.filter(isCallHistoryMessage),
+    isEnd: result._ === 'messages.messages' || !rawMessages.length,
+    nextOffsetId
+  };
 }

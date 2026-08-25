@@ -13,6 +13,7 @@ describe('Calls Vue surface contracts', () => {
         expect(iconSource).toMatch(/const props = defineProps\(\{[\s\S]*icon:\s*\{\s*type:\s*null,\s*required:\s*true\s*\}/);
         expect(iconSource).toContain('getIconContent(props.icon)');
         expect(iconSource).toContain('tgico-${props.icon}');
+        expect(rowSource).toContain('SessionAvatar');
     });
     it('keeps Vue templates on string projections instead of interpolating DOM date nodes', () => {
         expect(rowSource).toContain('presentation.date');
@@ -22,8 +23,8 @@ describe('Calls Vue surface contracts', () => {
         expect(rowSource).not.toContain('v-html="getIconContent');
     });
     it('keeps the desktop toolbar routed to the dedicated Calls tab', () => {
-        expect(sidebarSource).toMatch(/addButton\('phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?this\.createTab\(AppCallsTab\)\.open\(\)/);
-        expect(callsSource).toContain('CreateCallEntry(:on-create="createCall")');
+        expect(sidebarSource).toMatch(/addButton\('calls', 'phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?this\.createTab\(AppCallsTab\)\.open\(\)/);
+        expect(callsSource).toContain(':on-create="createCall"');
         expect(callsSource).toContain(':on-redial="controller.redial"');
         expect(callsSource).toContain('createCallsController');
     });

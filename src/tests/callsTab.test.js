@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@helpers/date', () => ({
     formatDateAccordingToTodayNew: () => ({ textContent: 'Nov 14' })
 }));
-import { canRedialCall, getCallDateText, getCallDateTime, getCallDurationText, getCallIcon, getCallPresentation, getCallStatus, getCallStatusClass, startCallForPeer } from '@components/sidebarLeft/tabs/callsModel';
+import { canRedialCall, getCallDateText, getCallDateTime, getCallDurationText, getCallIcon, getCallPresentation, getCallStatus, getCallStatusClass, getCallStatusIcon, startCallForPeer } from '@components/sidebarLeft/tabs/callsModel';
 import {createCallsController} from '@components/sidebarLeft/tabs/callsController';
 import { createCallHistoryRequest } from '@lib/calls/callHistory';
 function callMessage(overrides = {}) {
@@ -32,6 +32,15 @@ describe('Calls tab model', () => {
     it('classifies outgoing, incoming, and missed calls', () => {
         expect(getCallStatus(callMessage({ pFlags: { out: true } }))).toBe('Outgoing');
         expect(getCallStatus(callMessage())).toBe('Incoming');
+        expect(getCallStatus(callMessage({
+            pFlags: {out: true},
+            action: {
+                _: 'messageActionPhoneCall',
+                pFlags: {},
+                call_id: 1,
+                reason: { _: 'phoneCallDiscardReasonBusy' }
+            }
+        }))).toBe('Outgoing');
         expect(getCallStatus(callMessage({
             action: {
                 _: 'messageActionPhoneCall',
@@ -72,16 +81,40 @@ describe('Calls tab model', () => {
             }
         });
         expect(getCallIcon(message)).toBe('videocamera');
+        expect(getCallStatusIcon(message)).toBe('arrow_prev');
         expect(getCallDurationText(message)).toBe('1 min 53 sec');
         expect(getCallDateText(message)).not.toContain('[object');
         expect(getCallDateTime(message)).toBe('2023-11-14T22:13:20.000Z');
         expect(getCallPresentation(message)).toMatchObject({
             icon: 'videocamera',
+            statusIcon: 'arrow_prev',
             status: 'Incoming',
             duration: '1 min 53 sec',
             dateTime: '2023-11-14T22:13:20.000Z'
         });
         expect(getCallPresentation(message).date).not.toBe('');
+    });
+    it('keeps a short non-terminal page pageable and retries a failed page', async () => {
+        const firstPage = callMessage({id: 20});
+        const secondPage = callMessage({id: 10});
+        const getCallHistory = vi.fn()
+            .mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce({messages: [firstPage], isEnd: false, nextOffsetId: 20})
+            .mockResolvedValueOnce({messages: [firstPage, secondPage], isEnd: true});
+        const controller = createCallsController({
+            getCallHistory,
+            pickContact: vi.fn(),
+            startCall: vi.fn()
+        });
+        const snapshots = [];
+        controller.subscribe((state) => snapshots.push(state));
+        await controller.loadMore();
+        expect(snapshots.at(-1).error).toBeInstanceOf(Error);
+        await controller.loadMore();
+        expect(snapshots.at(-1)).toMatchObject({messages: [firstPage], isEnd: false, error: undefined});
+        await controller.loadMore();
+        expect(snapshots.at(-1).messages).toEqual([firstPage, secondPage]);
+        expect(getCallHistory.mock.calls).toEqual([[0], [0], [20]]);
     });
     it('loads once and routes picker and redial through injected dependencies', async () => {
         const message = callMessage();

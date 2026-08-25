@@ -52,34 +52,48 @@ function showRecipientPicker() {
   });
 }
 
-export function mountCallsTabE2E() {
+function createRowPresenter() {
+  return {
+    getTitle: (peerId) => titles.get(peerId.toUserId()),
+    createAvatarController: ({peerId}) => {
+      const title = titles.get(peerId.toUserId());
+      const snapshot = {
+        color: 'blue',
+        forum: false,
+        hasPhoto: false,
+        icon: undefined,
+        imageUrl: undefined,
+        initials: title.split(' ').map((part) => part[0]).slice(0, 2).join(''),
+        label: title,
+        loading: false,
+        monoforum: false,
+        subscribed: false,
+        videoUrl: undefined
+      };
+      return {
+        dispose: () => {},
+        getSnapshot: () => snapshot,
+        imageFailed: () => {},
+        refresh: async() => {},
+        subscribe: (listener) => {
+          listener(snapshot);
+          return () => {};
+        },
+        update: async() => {},
+        videoFailed: () => {}
+      };
+    }
+  };
+}
+
+function mountCallsSurface(controller, state = {}) {
   const middleware = getMiddleware();
   const host = document.createElement('div');
   host.className = 'calls-tab-e2e-host';
   const target = document.createElement('div');
   host.append(target);
   document.body.append(host);
-  const startedUserIds = [];
   let mount;
-  let historyRequests = 0;
-  const controller = createCallsController({
-    getCallHistory: async () => {
-      historyRequests++;
-      return {messages: callFixtures, isEnd: true};
-    },
-    pickContact: showRecipientPicker,
-    startCall: (userId) => startedUserIds.push(userId)
-  });
-  const rowPresenter = {
-    getTitle: (peerId) => titles.get(peerId.toUserId()),
-    createAvatar: ({peerId}) => {
-      const node = document.createElement('span');
-      node.className = 'avatar calls-row__fixture-avatar';
-      node.dataset.peerId = String(peerId);
-      node.textContent = titles.get(peerId.toUserId()).split(' ').map((part) => part[0]).slice(0, 2).join('');
-      return {node};
-    }
-  };
   const bridge = {
     header: document.createElement('div'),
     close: () => true,
@@ -95,23 +109,64 @@ export function mountCallsTabE2E() {
   mount = mountVue({
     component: CallsTab,
     target,
-    props: {tab: bridge, controller, rowPresenter}
+    props: {tab: bridge, controller, rowPresenter: createRowPresenter()}
   });
-  const state = {
-    get historyRequests() {
-      return historyRequests;
-    },
-    get startedUserIds() {
-      return [...startedUserIds];
-    },
-    destroy: () => {
+  Object.assign(state, {
+    destroy() {
       mount?.unmount();
       mount = undefined;
       middleware.destroy();
       document.querySelector('[aria-label="Select a contact"]')?.remove();
       host.remove();
     }
-  };
+  });
   window.__callsTabVueE2E = state;
   return state;
+}
+
+export function mountCallsTabE2E() {
+  const startedUserIds = [];
+  let historyRequests = 0;
+  const controller = createCallsController({
+    getCallHistory: async() => {
+      historyRequests++;
+      return {messages: callFixtures, isEnd: true};
+    },
+    pickContact: showRecipientPicker,
+    startCall: (userId) => startedUserIds.push(userId)
+  });
+  const state = {};
+  Object.defineProperties(state, {
+    historyRequests: {get: () => historyRequests},
+    startedUserIds: {get: () => [...startedUserIds]}
+  });
+  return mountCallsSurface(controller, state);
+}
+
+export function mountCallsStatesE2E() {
+  let rejectInitial;
+  let historyRequests = 0;
+  const controller = createCallsController({
+    getCallHistory: async(offsetId) => {
+      historyRequests++;
+      if(historyRequests === 1)
+        return new Promise((resolve, reject) => rejectInitial = reject);
+      if(!offsetId)
+        return {messages: [callFixtures[0]], isEnd: false, nextOffsetId: callFixtures[0].id};
+      return {messages: [], isEnd: true};
+    },
+    pickContact: showRecipientPicker,
+    startCall: () => {}
+  });
+  const state = {failInitialLoad: () => rejectInitial(new Error('offline'))};
+  Object.defineProperty(state, 'historyRequests', {get: () => historyRequests});
+  return mountCallsSurface(controller, state);
+}
+
+export function mountEmptyCallsE2E() {
+  return mountCallsSurface(createCallsController({
+    getCallHistory: async() => ({messages: [], isEnd: true}),
+    pickContact: showRecipientPicker,
+    startCall: () => {}
+  }));
 }

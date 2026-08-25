@@ -11,7 +11,7 @@ import { getEnvironment } from '@environment/utils';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import { nextRandomUint } from '@helpers/random';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
-import { createCallHistoryRequest } from '@lib/calls/callHistory';
+import { createCallHistoryRequest, projectCallHistoryResult } from '@lib/calls/callHistory';
 import appTabsManager from '@appManagers/appTabsManager';
 import { AppManager } from '@appManagers/manager';
 export class AppCallsManager extends AppManager {
@@ -103,13 +103,7 @@ export class AppCallsManager extends AppManager {
         return __awaiter(this, arguments, void 0, function* (offsetId = 0, limit = 20) {
             const result = yield this.apiManager.invokeApiSingle('messages.search', createCallHistoryRequest(offsetId, limit), { noErrorBox: true });
             this.appPeersManager.saveApiPeers(result);
-            const messages = result.messages;
-            const nextOffsetId = messages.length ? messages[messages.length - 1].id : undefined;
-            return {
-                messages,
-                isEnd: messages.length < limit,
-                nextOffsetId
-            };
+            return projectCallHistoryResult(result);
         });
     }
     savePhonePhoneCall(phonePhoneCall) {

@@ -13,9 +13,11 @@ export function getCallStatus(message) {
     const action = getCallAction(message);
     if (!action)
         return;
+    if ('out' in message.pFlags && message.pFlags.out)
+        return 'Outgoing';
     if (action.reason?._ === 'phoneCallDiscardReasonMissed' || action.reason?._ === 'phoneCallDiscardReasonBusy')
         return 'Missed';
-    return 'out' in message.pFlags && message.pFlags.out ? 'Outgoing' : 'Incoming';
+    return 'Incoming';
 }
 export function getCallStatusClass(message) {
     var _a;
@@ -32,6 +34,9 @@ export function startCallForPeer(peerId, startCall) {
 export function getCallIcon(message) {
     var _a;
     return ((_a = getCallAction(message)) === null || _a === void 0 ? void 0 : _a.pFlags.video) ? 'videocamera' : 'phone';
+}
+export function getCallStatusIcon(message) {
+    return getCallStatus(message) === 'Outgoing' ? 'arrow_next' : 'arrow_prev';
 }
 export function getCallDateText(message) {
     if (!('date' in message))
@@ -53,6 +58,7 @@ export function getCallPresentation(message) {
     const status = getCallStatus(message) || '';
     return {
         icon: getCallIcon(message),
+        statusIcon: getCallStatusIcon(message),
         status,
         statusClass: status.toLowerCase(),
         duration: getCallDurationText(message),

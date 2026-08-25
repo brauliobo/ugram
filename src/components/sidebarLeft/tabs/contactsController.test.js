@@ -96,4 +96,42 @@ describe('contacts controller', () => {
         yield Promise.resolve();
         expect(peerIds).toEqual([1, 2..toPeerId()]);
     }));
+    it('publishes loading, empty, and retryable error states', () => __awaiter(void 0, void 0, void 0, function* () {
+        const getContactsPeerIds = vi.fn()
+            .mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce([]);
+        const {list} = createList();
+        const controller = createContactsController({
+            getContactsPeerIds,
+            isContact: vi.fn(),
+            list,
+            getPageSize: () => 10
+        });
+        const snapshots = [];
+        controller.subscribe((state) => snapshots.push(state));
+        yield controller.open('Ada');
+        expect(snapshots.at(-1)).toMatchObject({isLoading: false, hasLoaded: false, isEmpty: false, query: 'Ada'});
+        expect(snapshots.at(-1).error).toBeInstanceOf(Error);
+        yield controller.open('Ada');
+        expect(snapshots.at(-1)).toMatchObject({isLoading: false, hasLoaded: true, isEmpty: true, error: undefined, query: 'Ada'});
+    }));
+    it('refreshes an active search when contacts change', () => __awaiter(void 0, void 0, void 0, function* () {
+        const events = createEventSource();
+        const {list} = createList();
+        const getContactsPeerIds = vi.fn(() => Promise.resolve([1]));
+        const controller = createContactsController({
+            getContactsPeerIds,
+            isContact: vi.fn(),
+            list,
+            getPageSize: () => 10,
+            eventSource: events.source
+        });
+        yield controller.open('Ada');
+        events.dispatch('contacts_update', 2);
+        yield Promise.resolve();
+        yield Promise.resolve();
+        expect(getContactsPeerIds).toHaveBeenCalledTimes(2);
+        expect(getContactsPeerIds).toHaveBeenLastCalledWith('Ada', undefined, 'online');
+        controller.dispose();
+    }));
 });
