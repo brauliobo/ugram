@@ -8,13 +8,26 @@ function element(tag, className, testId) {
   return node;
 }
 
-export function mountShellE2eHarness() {
+export function mountShellE2eHarness(options = {}) {
+  const legacyMarkup = options.legacyMarkup === true;
   const root = element('div', 'ugram-shell-e2e-root', 'shell-root');
-  const frame = element('div', 'ugram-shell-frame', 'shell-frame');
-  const folders = element('aside', 'folders-sidebar ugram-shell-pane ugram-shell-folders-pane', 'folders-pane');
-  const list = element('aside', 'ugram-shell-pane ugram-shell-list-pane', 'list-pane');
-  const detail = element('main', 'ugram-shell-pane ugram-shell-detail-pane', 'detail-pane');
-  const right = element('aside', 'ugram-shell-pane ugram-shell-right-pane', 'right-pane');
+  const frame = element('div', legacyMarkup ? 'tabs-container' : 'ugram-shell-frame', 'shell-frame');
+  const folders = element('aside', legacyMarkup ? 'folders-sidebar' : 'folders-sidebar ugram-shell-pane ugram-shell-folders-pane', 'folders-pane');
+  const list = element('aside', legacyMarkup ? 'tabs-tab chatlist-container sidebar sidebar-left main-column sidebar-left-common' : 'ugram-shell-pane ugram-shell-list-pane', 'list-pane');
+  const detail = element('main', legacyMarkup ? 'tabs-tab main-column' : 'ugram-shell-pane ugram-shell-detail-pane', 'detail-pane');
+  const right = element('aside', legacyMarkup ? 'tabs-tab sidebar sidebar-right main-column' : 'ugram-shell-pane ugram-shell-right-pane', 'right-pane');
+  frame.style.height = '100%';
+  frame.style.width = '100%';
+  if(legacyMarkup) {
+    frame.id = 'main-columns';
+    folders.id = 'folders-sidebar';
+    list.id = 'column-left';
+    detail.id = 'column-center';
+    right.id = 'column-right';
+    list.style.display = 'flex';
+    detail.style.display = 'flex';
+    right.style.display = 'flex';
+  }
 
   for(const [testId, label, glyph] of [['folder-item-sample', 'All Chats', 'A'], ['folder-item-secondary', 'Pv', 'P'], ['folder-item-tertiary', 'Bots', 'B']]) {
     const folderItem = element('div', 'folders-sidebar__folder-item', testId);

@@ -6,6 +6,16 @@ async function mountShell(page, width, height = 900) {
   await expect(page.getByTestId('shell-frame')).toBeVisible({timeout: 20_000});
 }
 
+async function mountLegacyShell(page, width, height = 900) {
+  await page.setViewportSize({width, height});
+  await page.goto('/?vueSmoke=1&test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1', {waitUntil: 'domcontentloaded'});
+  await page.evaluate(async() => {
+    const {mountShellE2eHarness} = await import('/src/components/shellE2eHarness.js');
+    mountShellE2eHarness({legacyMarkup: true});
+  });
+  await expect(page.getByTestId('shell-frame')).toBeVisible({timeout: 20_000});
+}
+
 async function waitForScreen(page, screen) {
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.ugramShellScreen)).toBe(screen);
 }
@@ -156,5 +166,27 @@ test('keeps resize limits, trailing search action, and badge glyphs centered', a
   expect(alignment.numeric.y).toBeLessThanOrEqual(.5);
   expect(alignment.mention.x).toBeLessThanOrEqual(.5);
   expect(alignment.mention.y).toBeLessThanOrEqual(1);
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('keeps the production shell geometry when marker classes are absent', async({page, runtimeErrors}) => {
+  await mountLegacyShell(page, 1440);
+  await waitForScreen(page, 'desktop');
+  const [folders, list, detail] = await Promise.all([
+    rect(page, 'folders-pane'),
+    rect(page, 'list-pane'),
+    rect(page, 'detail-pane')
+  ]);
+  expect(folders.left).toBeCloseTo(8, 0);
+  expect(folders.top).toBeCloseTo(8, 0);
+  expect(900 - folders.bottom).toBeCloseTo(8, 0);
+  expect(folders.width).toBeCloseTo(72, 0);
+  expect(list.left - folders.right).toBeCloseTo(8, 0);
+  expect(detail.left - list.right).toBeCloseTo(8, 0);
+  expect([folders.radius, list.radius, detail.radius]).toEqual([16, 16, 16]);
+
+  const folderDensity = await page.evaluate(() => [...document.querySelectorAll('.folders-sidebar__folder-item')].map((node) => node.getBoundingClientRect().height));
+  expect(folderDensity).toEqual([60, 60, 60]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
   expect(runtimeErrors).toEqual([]);
 });

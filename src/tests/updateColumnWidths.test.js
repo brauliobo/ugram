@@ -23,7 +23,7 @@ describe('folders sidebar geometry', () => {
     test('resets the production list column offset inside the docked shell grid', () => {
         const styles = readFileSync(resolve(process.cwd(), 'src/ugram/scss/ugram.scss'), 'utf8');
 
-        expect(styles).toMatch(/#column-left\.ugram-shell-list-pane\s*\{\s*margin:\s*0;/);
+        expect(styles).toMatch(/#column-left\s*\{\s*margin:\s*0;/);
     });
 });
 describe('central shell geometry', () => {

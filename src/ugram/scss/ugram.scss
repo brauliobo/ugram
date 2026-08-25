@@ -61,7 +61,7 @@ html.is-ugram-ux-swift {
     background-color: var(--ugram-shell-window-background);
   }
 
-  .ugram-shell-frame {
+  :is(.ugram-shell-frame, #main-columns) {
     background-color: var(--ugram-shell-window-background);
   }
 
@@ -383,14 +383,14 @@ html.is-ugram-ux-swift {
 // equal gutters come from Ugram's macOS visual reference. All shell placement
 // consumes the geometry variables published by shellGeometry.js.
 html.is-ugram-ux-swift {
-  .ugram-shell-frame {
+  :is(.ugram-shell-frame, #main-columns) {
     box-sizing: border-box;
     min-width: 0;
     padding: var(--ugram-shell-outer-inset);
     background-color: var(--ugram-shell-window-background);
   }
 
-  .ugram-shell-pane {
+  :is(.ugram-shell-pane, #column-left, #column-center, #column-right, #folders-sidebar) {
     min-width: 0;
     min-height: 0;
     overflow: hidden;
@@ -399,14 +399,11 @@ html.is-ugram-ux-swift {
     box-shadow: inset 0 0 0 var(--ugram-ux-shell-divider-size, 1px) var(--ugram-shell-divider);
   }
 
-  .ugram-shell-list-pane,
-  .ugram-shell-detail-pane,
-  .ugram-shell-right-pane,
-  .ugram-shell-folders-pane {
+  :is(.ugram-shell-list-pane, .ugram-shell-detail-pane, .ugram-shell-right-pane, .ugram-shell-folders-pane, #column-left, #column-center, #column-right, #folders-sidebar) {
     margin: 0;
   }
 
-  .ugram-shell-list-pane .main-search-sidebar-header {
+  :is(.ugram-shell-list-pane, #column-left) .main-search-sidebar-header {
     box-sizing: border-box;
     min-height: var(--ugram-shell-toolbar-height);
     height: var(--ugram-shell-toolbar-height);
@@ -446,7 +443,7 @@ html.is-ugram-ux-swift {
     height: var(--ugram-shell-bottom-bar-height);
   }
 
-  .ugram-shell-detail-pane .topbar {
+  :is(.ugram-shell-detail-pane, #column-center) .topbar {
     top: var(--chat-chrome-inset);
     inset-inline: var(--chat-chrome-inset);
     width: auto;
@@ -454,31 +451,31 @@ html.is-ugram-ux-swift {
     margin: 0;
   }
 
-  .ugram-shell-detail-pane .topbar-floating-plates {
+  :is(.ugram-shell-detail-pane, #column-center) .topbar-floating-plates {
     top: calc(var(--ugram-shell-toolbar-height) + var(--chat-chrome-inset));
     inset-inline: var(--chat-chrome-inset);
     width: auto;
   }
 
-  .ugram-shell-detail-pane .chat-input-main {
+  :is(.ugram-shell-detail-pane, #column-center) .chat-input-main {
     inset-inline: var(--chat-chrome-inset);
     bottom: var(--chat-chrome-inset);
     width: auto;
     margin: 0;
   }
 
-  .ugram-shell-detail-pane .chat-input-wrapper {
+  :is(.ugram-shell-detail-pane, #column-center) .chat-input-wrapper {
     min-height: var(--ugram-shell-composer-height);
   }
 
-  .ugram-shell-detail-pane .bubbles {
+  :is(.ugram-shell-detail-pane, #column-center) .bubbles {
     inset-inline: 0;
   }
 }
 
 @include respond-to(no-floating-left-sidebar) {
   html.is-ugram-ux-swift {
-    .ugram-shell-frame {
+    :is(.ugram-shell-frame, #main-columns) {
       display: grid !important;
       grid-template-columns:
         var(--folders-sidebar-offset)
@@ -488,7 +485,7 @@ html.is-ugram-ux-swift {
       grid-template-rows: minmax(0, 1fr);
     }
 
-    .ugram-shell-folders-pane {
+    :is(.ugram-shell-folders-pane, #folders-sidebar) {
       position: absolute;
       inset-block: var(--ugram-shell-outer-inset);
       inset-inline-start: var(--ugram-shell-outer-inset);
@@ -496,7 +493,7 @@ html.is-ugram-ux-swift {
       border-radius: var(--ugram-shell-pane-radius);
     }
 
-    .ugram-shell-list-pane {
+    :is(.ugram-shell-list-pane, #column-left) {
       position: relative;
       grid-column: 2;
       grid-row: 1;
@@ -508,11 +505,11 @@ html.is-ugram-ux-swift {
 
     // The legacy column owner has ID specificity and otherwise adds the
     // folders offset a second time after the grid already reserved it.
-    #column-left.ugram-shell-list-pane {
+    #column-left {
       margin: 0;
     }
 
-    .ugram-shell-detail-pane {
+    :is(.ugram-shell-detail-pane, #column-center) {
       position: relative;
       grid-column: 4;
       grid-row: 1;
@@ -521,14 +518,14 @@ html.is-ugram-ux-swift {
       transform: none !important;
     }
 
-    .ugram-shell-right-pane {
+    :is(.ugram-shell-right-pane, #column-right) {
       inset-block: var(--ugram-shell-outer-inset);
       inset-inline-end: var(--ugram-shell-outer-inset);
       border-radius: var(--ugram-shell-pane-radius);
     }
 
-    body.is-right-column-shown:not(.right-column-floats) .ugram-shell-frame,
-    .ugram-shell-frame.is-right-open:not(.right-floating) {
+    body.is-right-column-shown:not(.right-column-floats) :is(.ugram-shell-frame, #main-columns),
+    :is(.ugram-shell-frame.is-right-open, #main-columns.is-right-open):not(.right-floating) {
       grid-template-columns:
         var(--folders-sidebar-offset)
         var(--left-column-visual-width)
@@ -538,8 +535,8 @@ html.is-ugram-ux-swift {
         var(--right-column-width);
     }
 
-    body.is-right-column-shown:not(.right-column-floats) .ugram-shell-right-pane,
-    .ugram-shell-frame.is-right-open:not(.right-floating) .ugram-shell-right-pane {
+    body.is-right-column-shown:not(.right-column-floats) :is(.ugram-shell-right-pane, #column-right),
+    :is(.ugram-shell-frame.is-right-open, #main-columns.is-right-open):not(.right-floating) :is(.ugram-shell-right-pane, #column-right) {
       position: relative;
       grid-column: 6;
       grid-row: 1;
@@ -548,7 +545,7 @@ html.is-ugram-ux-swift {
       transform: none;
     }
 
-    .ugram-shell-detail-pane .bubbles {
+    :is(.ugram-shell-detail-pane, #column-center) .bubbles {
       inset-inline: 0 !important;
     }
   }
@@ -556,12 +553,12 @@ html.is-ugram-ux-swift {
 
 @include respond-to(floating-left-sidebar) {
   html.is-ugram-ux-swift {
-    .ugram-shell-frame {
+    :is(.ugram-shell-frame, #main-columns) {
       display: grid !important;
       grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     }
 
-    .ugram-shell-detail-pane {
+    :is(.ugram-shell-detail-pane, #column-center) {
       position: relative;
       grid-area: 1 / 1;
       inset: auto;
@@ -569,8 +566,8 @@ html.is-ugram-ux-swift {
       transform: none !important;
     }
 
-    .ugram-shell-list-pane,
-    .ugram-shell-right-pane {
+    :is(.ugram-shell-list-pane, #column-left),
+    :is(.ugram-shell-right-pane, #column-right) {
       position: absolute;
       top: var(--ugram-shell-outer-inset);
       bottom: var(--ugram-shell-outer-inset);
@@ -579,24 +576,32 @@ html.is-ugram-ux-swift {
       z-index: 4;
     }
 
-    .ugram-shell-list-pane {
+    :is(.ugram-shell-list-pane, #column-left) {
       inset-inline-start: var(--ugram-shell-outer-inset);
       transform: translate3d(calc((100% + var(--ugram-shell-pane-gap)) * -1 * var(--reflect)), 0, 0);
     }
 
-    body.is-left-column-shown .ugram-shell-list-pane,
-    .ugram-shell-frame.is-list-open .ugram-shell-list-pane {
+    body.is-left-column-shown :is(.ugram-shell-list-pane, #column-left),
+    :is(.ugram-shell-frame.is-list-open, #main-columns.is-list-open) :is(.ugram-shell-list-pane, #column-left) {
       transform: translateZ(0);
     }
 
-    .ugram-shell-right-pane {
+    :is(.ugram-shell-right-pane, #column-right) {
       inset-inline-end: var(--ugram-shell-outer-inset);
       transform: translate3d(calc((100% + var(--ugram-shell-pane-gap)) * var(--reflect)), 0, 0);
     }
 
-    body.is-right-column-shown .ugram-shell-right-pane,
-    .ugram-shell-frame.is-right-open .ugram-shell-right-pane {
+    body.is-right-column-shown :is(.ugram-shell-right-pane, #column-right),
+    :is(.ugram-shell-frame.is-right-open, #main-columns.is-right-open) :is(.ugram-shell-right-pane, #column-right) {
       transform: translateZ(0);
+    }
+  }
+}
+
+@include respond-to(until-floating-left-sidebar) {
+  html.is-ugram-ux-swift {
+    :is(.ugram-shell-folders-pane, #folders-sidebar) {
+      display: none;
     }
   }
 }
@@ -607,17 +612,17 @@ html.is-ugram-ux-swift {
   z-index: 10000;
   background: var(--ugram-shell-window-background);
 
-  .ugram-shell-frame {
+  :is(.ugram-shell-frame, #main-columns) {
     width: 100%;
     height: 100%;
   }
 
-  .ugram-shell-pane {
+  :is(.ugram-shell-pane, #column-left, #column-center, #column-right, #folders-sidebar) {
     display: flex;
     flex-direction: column;
   }
 
-  .ugram-shell-right-pane {
+  :is(.ugram-shell-right-pane, #column-right) {
     position: absolute;
     width: var(--right-column-width);
   }
@@ -668,9 +673,9 @@ html.is-ugram-ux-swift {
 
 @include respond-to(handhelds) {
   .ugram-shell-e2e-root {
-    .ugram-shell-list-pane,
-    .ugram-shell-right-pane,
-    .ugram-shell-folders-pane {
+    :is(.ugram-shell-list-pane, #column-left),
+    :is(.ugram-shell-right-pane, #column-right),
+    :is(.ugram-shell-folders-pane, #folders-sidebar) {
       display: none;
     }
   }
@@ -678,16 +683,16 @@ html.is-ugram-ux-swift {
 
 @include respond-to(handhelds) {
   html.is-ugram-ux-swift {
-    .ugram-shell-frame {
+    :is(.ugram-shell-frame, #main-columns) {
       display: grid !important;
       grid-template: minmax(0, 1fr) / minmax(0, 1fr);
       padding: 0;
     }
 
-    .ugram-shell-pane,
-    .ugram-shell-list-pane,
-    .ugram-shell-detail-pane,
-    .ugram-shell-right-pane {
+    :is(.ugram-shell-pane, #column-left, #column-center, #column-right, #folders-sidebar),
+    :is(.ugram-shell-list-pane, #column-left),
+    :is(.ugram-shell-detail-pane, #column-center),
+    :is(.ugram-shell-right-pane, #column-right) {
       grid-area: 1 / 1;
       width: 100%;
       max-width: none;
@@ -696,12 +701,12 @@ html.is-ugram-ux-swift {
       box-shadow: none;
     }
 
-    .ugram-shell-detail-pane {
+    :is(.ugram-shell-detail-pane, #column-center) {
       position: relative;
       inset: auto;
     }
 
-    .ugram-shell-list-pane .main-search-sidebar-header {
+    :is(.ugram-shell-list-pane, #column-left) .main-search-sidebar-header {
       min-height: var(--ugram-shell-search-height);
 
       > .sidebar-emoji-status,
@@ -712,22 +717,22 @@ html.is-ugram-ux-swift {
       }
     }
 
-    .ugram-shell-detail-pane .topbar,
-    .ugram-shell-detail-pane .topbar-floating-plates,
-    .ugram-shell-detail-pane .chat-input-main {
+    :is(.ugram-shell-detail-pane, #column-center) .topbar,
+    :is(.ugram-shell-detail-pane, #column-center) .topbar-floating-plates,
+    :is(.ugram-shell-detail-pane, #column-center) .chat-input-main {
       inset-inline: 0;
       border-radius: 0;
     }
 
-    .ugram-shell-detail-pane .topbar {
+    :is(.ugram-shell-detail-pane, #column-center) .topbar {
       top: 0;
     }
 
-    .ugram-shell-detail-pane .topbar-floating-plates {
+    :is(.ugram-shell-detail-pane, #column-center) .topbar-floating-plates {
       top: var(--ugram-shell-toolbar-height);
     }
 
-    .ugram-shell-detail-pane .chat-input-main {
+    :is(.ugram-shell-detail-pane, #column-center) .chat-input-main {
       bottom: 0;
     }
   }
