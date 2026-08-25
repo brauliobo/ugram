@@ -1,14 +1,5 @@
 // * zoom part from WebZ
 // * https://github.com/Ajaxy/telegram-tt/blob/069f4f5b2f2c7c22529ccced876842e7f9cb81f4/src/components/mediaViewer/MediaViewerSlides.tsx
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deferredPromise from '@helpers/cancellablePromise';
 import mediaSizes from '@helpers/mediaSizes';
 import calcImageInBox from '@helpers/calcImageInBox';
@@ -893,9 +884,8 @@ class AppMediaViewerBase extends EventListenerBase {
         var _a;
         (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.setTimestamp(timestamp);
     }
-    setMoverToTarget(target_1) {
-        return __awaiter(this, arguments, void 0, function* (target, closing = false, fromRight = 0) {
-            this.dispatchEvent('setMoverBefore');
+    async setMoverToTarget(target, closing = false, fromRight = 0) {
+        this.dispatchEvent('setMoverBefore');
             // Keep geometry reads ahead of source-overlay style writes. Hiding the floating
             // labels before getBoundingClientRect/getComputedStyle forced an extra style/layout
             // flush on the cold open path.
@@ -986,7 +976,7 @@ class AppMediaViewerBase extends EventListenerBase {
             }
             if (closing) {
                 void mover.offsetLeft; // reflow
-                yield doubleRaf();
+                await doubleRaf();
             }
             const wasActive = fromRight !== 0;
             const delay = liteMode.isAvailable('animations') ? (wasActive ? MOVE_TRANSITION_TIME : OPEN_TRANSITION_TIME) : 0;
@@ -1411,7 +1401,7 @@ class AppMediaViewerBase extends EventListenerBase {
             // await new Promise((resolve) => setTimeout(resolve, 0));
             // await new Promise((resolve) => window.requestAnimationFrame(resolve));
             // * одного RAF'а недостаточно, иногда анимация с одним не срабатывает (преимущественно на мобильных)
-            yield doubleRaf();
+            await doubleRaf();
             // чтобы проверить установленную позицию - раскомментировать
             // throw '';
             // await new Promise((resolve) => setTimeout(resolve, 5e3));
@@ -1463,8 +1453,7 @@ class AppMediaViewerBase extends EventListenerBase {
                 this.sizeTailPath(path, containerRect, scaleX, delay, true, isOut, borderRadius);
             }
             return ret;
-        });
-    }
+        }
     waitForMoverTransition(mover, duration, propertyName) {
         this.cancelMoverTransition(mover);
         if (!duration) {
@@ -1863,10 +1852,9 @@ class AppMediaViewerBase extends EventListenerBase {
     removeQualityOptions() {
         this.downloadQualityMenuOptions.splice(0);
     }
-    loadQualityLevelsDownloadOptions(doc_1) {
-        return __awaiter(this, arguments, void 0, function* (doc, tempId = this.tempId) {
-            this.removeQualityOptions();
-            const altDocs = yield this.managers.appDocsManager.getAltDocsByDocument(doc.id);
+    async loadQualityLevelsDownloadOptions(doc, tempId = this.tempId) {
+        this.removeQualityOptions();
+            const altDocs = await this.managers.appDocsManager.getAltDocsByDocument(doc.id);
             if (!altDocs)
                 return;
             const qualityEntries = getQualityFilesEntries(altDocs);
@@ -1886,8 +1874,8 @@ class AppMediaViewerBase extends EventListenerBase {
             });
             if (filteredEntries.length <= 1)
                 return;
-            const options = yield Promise.all(filteredEntries.map((entry) => __awaiter(this, void 0, void 0, function* () {
-                const doc = yield this.managers.appDocsManager.getDoc(entry.id);
+            const options = await Promise.all(filteredEntries.map(async(entry) => {
+                const doc = await this.managers.appDocsManager.getDoc(entry.id);
                 const snappedHeight = snapQualityHeight(entry.h);
                 return ({
                     regularText: ButtonMenuItemWithAuxiliaryText(`Hls.SaveIn${snappedHeight}`, formatBytes(doc.size, 1)),
@@ -1895,15 +1883,13 @@ class AppMediaViewerBase extends EventListenerBase {
                         this.onDownloadClick(e, entry.id);
                     }
                 });
-            })));
+            }));
             if (this.tempId === tempId) {
                 this.downloadQualityMenuOptions.push(...options);
             }
-        });
-    }
-    _openMedia(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ media, mediaThumbnail, timestamp, fromId, fromRight, target, reverse = false, prevTargets = [], nextTargets = [], message, mediaTimestamp, setupPlayer, onCanPlay, onMoverSet, onBuffering, noAuthor }) {
-            if (this.setMoverPromise)
+        }
+    async _openMedia({ media, mediaThumbnail, timestamp, fromId, fromRight, target, reverse = false, prevTargets = [], nextTargets = [], message, mediaTimestamp, setupPlayer, onCanPlay, onMoverSet, onBuffering, noAuthor }) {
+        if (this.setMoverPromise)
                 return this.setMoverPromise;
             const isLiveStream = media._ === 'inputGroupCall';
             const isDocument = media._ === 'document';
@@ -2027,7 +2013,7 @@ class AppMediaViewerBase extends EventListenerBase {
                 }
             }
             if (useContainerAsTarget && !isLiveStream) {
-                const cacheContext = yield this.managers.thumbsStorage.getCacheContext(media, size === null || size === void 0 ? void 0 : size.type);
+                const cacheContext = await this.managers.thumbsStorage.getCacheContext(media, size === null || size === void 0 ? void 0 : size.type);
                 let img;
                 if (cacheContext.downloaded) {
                     img = new Image();
@@ -2148,7 +2134,7 @@ class AppMediaViewerBase extends EventListenerBase {
                             });
                         }
                     };
-                    const createPlayer = () => __awaiter(this, void 0, void 0, function* () {
+                    const createPlayer = async() => {
                         var _a;
                         if (media.type === 'gif') {
                             return;
@@ -2156,12 +2142,12 @@ class AppMediaViewerBase extends EventListenerBase {
                         const storyboardPromise = prepareStoryboard({message, middleware: this.middlewareHelper.get()});
                         const readyPromise = Promise.all([canPlayThrough, onAnimationEnd]);
                         if (!isLiveStream) { // should display interface for live streams instantly
-                            yield readyPromise;
+                            await readyPromise;
                             if (this.tempId !== tempId) {
                                 return;
                             }
                         }
-                        const storyboard = yield storyboardPromise;
+                        const storyboard = await storyboardPromise;
                         // const play = useController ? appMediaPlaybackController.willBePlayedMedia === video : true;
                         const play = !isLiveStream;
                         const player = this.videoPlayer = new VideoPlayer({
@@ -2252,7 +2238,7 @@ class AppMediaViewerBase extends EventListenerBase {
                             this.videoPlayer.lockControls(false);
                         }
                         setupPlayer === null || setupPlayer === void 0 ? void 0 : setupPlayer(this.videoPlayer, readyPromise);
-                    });
+                    };
                     if (supportsStreaming || isLiveStream) {
                         let attachedCanPlay = false, buffering = false;
                         const _onBuffering = (noCanPlay) => {
@@ -2307,32 +2293,32 @@ class AppMediaViewerBase extends EventListenerBase {
                         attachCanPlay();
                     }
                     // if(!video.src || media.url !== video.src) {
-                    const load = () => __awaiter(this, void 0, void 0, function* () {
+                    const load = async() => {
                         /* if(useController) {
                             appMediaPlaybackController.resolveWaitingForLoadMedia(message.peerId, message.mid, message.pFlags.is_scheduled);
                           } */
-                        yield changeQualityOptionsPromise;
+                        await changeQualityOptionsPromise;
                         if (this.tempId !== tempId)
                             return;
                         isHlsStream = this.hasQualityOptions;
                         const promise = supportsStreaming || isLiveStream ? Promise.resolve() : appDownloadManager.downloadMediaURL({ media });
                         if (!supportsStreaming) {
-                            onAnimationEnd.then(() => __awaiter(this, void 0, void 0, function* () {
-                                if (!(yield getCacheContext()).url) {
+                            onAnimationEnd.then(async() => {
+                                if (!(await getCacheContext()).url) {
                                     preloader === null || preloader === void 0 ? void 0 : preloader.attach(mover, true, promise);
                                 }
-                            }));
+                            });
                         }
                         Promise.all([
                             promise,
                             isLiveStream ? undefined : onAnimationEnd
-                        ]).then(() => __awaiter(this, void 0, void 0, function* () {
+                        ]).then(async() => {
                             var _a;
                             if (this.tempId !== tempId) {
                                 this.log.warn('media viewer changed video');
                                 return;
                             }
-                            const url = (yield getCacheContext()).url;
+                            const url = (await getCacheContext()).url;
                             // * keep a blob video's URL alive for seeks while the slide lives
                             mover.middlewareHelper.get().onClean(pinObjectURL(url));
                             const onError = (e) => {
@@ -2383,9 +2369,9 @@ class AppMediaViewerBase extends EventListenerBase {
                                 onMediaLoadPromise.then(() => {
                                     createPlayer();
                                 });
-                        }));
+                        });
                         return promise;
-                    });
+                    };
                     this.lazyLoadQueue.unshift({ load });
                     // } else createPlayer();
                 });
@@ -2396,25 +2382,25 @@ class AppMediaViewerBase extends EventListenerBase {
                     // return; // set and don't move
                     // if(wasActive) return;
                     // return;
-                    const load = () => __awaiter(this, void 0, void 0, function* () {
+                    const load = async() => {
                         const cancellablePromise = isDocument ? appDownloadManager.downloadMediaURL({ media }) : appDownloadManager.downloadMediaURL({ media, thumb: size });
                         const photoSizes = !isDocument && media.sizes.slice().filter((size) => size.w);
                         photoSizes && photoSizes.sort((a, b) => b.size - a.size);
                         const fullPhotoSize = photoSizes === null || photoSizes === void 0 ? void 0 : photoSizes[0];
                         const cancellableFullPromise = !isDocument && fullPhotoSize !== size && appDownloadManager.downloadMediaURL({ media, thumb: fullPhotoSize });
-                        onAnimationEnd.then(() => __awaiter(this, void 0, void 0, function* () {
-                            if (!(yield getCacheContext()).url) {
+                        onAnimationEnd.then(async() => {
+                            if (!(await getCacheContext()).url) {
                                 this.preloader.attachPromise(cancellablePromise);
                                 // this.preloader.attach(mover, true, cancellablePromise);
                             }
-                        }));
-                        Promise.all([onAnimationEnd, cancellablePromise]).then(() => __awaiter(this, void 0, void 0, function* () {
+                        });
+                        Promise.all([onAnimationEnd, cancellablePromise]).then(async() => {
                             var _a;
                             if (this.tempId !== tempId) {
                                 this.log.warn('media viewer changed photo');
                                 return;
                             }
-                            const url = (yield getCacheContext()).url;
+                            const url = (await getCacheContext()).url;
                             if (target instanceof SVGSVGElement) {
                                 this.updateMediaSource(target, url, 'img');
                                 this.updateMediaSource(mover, url, 'img');
@@ -2454,13 +2440,13 @@ class AppMediaViewerBase extends EventListenerBase {
                                 }
                             }
                             // this.preloader.detach();
-                        })).catch((err) => {
+                        }).catch((err) => {
                             this.log.error(err);
                             this.preloader.attach(mover);
                             this.preloader.setManual();
                         });
                         return cancellablePromise;
-                    });
+                    };
                     this.lazyLoadQueue.unshift({ load });
                 });
                 setMoverPromise = thumbPromise.then(set);
@@ -2481,8 +2467,7 @@ class AppMediaViewerBase extends EventListenerBase {
                 });
             }
             return result;
-        });
-    }
+        }
 }
 // Floating overlays we hide while the viewer animates open / reveal back on close.
 // Each context is keyed by a `trigger` class found in the target's ancestry; the
