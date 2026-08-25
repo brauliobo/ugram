@@ -9,7 +9,7 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const message = computed(() => props.popupProps.message || {});
 const result = computed(() => message.value.result || {});
-const sendMessage = computed(() => result.value.send_message || {});
+const preparedContent = computed(() => result.value.send_message || {});
 const closeIcon = getIconContent('close');
 
 function t(key, args) {
@@ -17,7 +17,7 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
-const previewText = computed(() => sendMessage.value.message || result.value.title || result.value.description || '');
+const previewText = computed(() => preparedContent.value.message || result.value.title || result.value.description || '');
 const mediaType = computed(() => result.value.type || '');
 
 onBeforeUnmount(() => i18n.dispose?.());
@@ -33,7 +33,7 @@ div(:class="styles.popup" data-testid="web-app-prepared-message-popup-content")
     div(:class="styles.preview")
       div(:class="styles.previewBadge") {{ mediaType || 'Message' }}
       p(v-if="previewText" :class="styles.previewText") {{ previewText }}
-      p(v-else :class="styles.previewText muted") {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
+      p(v-else class="muted" :class="styles.previewText") {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
     p(:class="styles.description") {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
   footer(:class="styles.footer")
     button.btn-secondary(type="button" @click="props.popupProps.onCancel()") {{ t('Cancel') }}

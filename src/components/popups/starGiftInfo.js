@@ -10,6 +10,13 @@ import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftInfoPopup from './StarGiftInfoPopup.vue';
 
+export function AttributeValue({name}) {
+  const element = document.createElement('span');
+  element.className = 'popup-star-gift-info-attribute-value';
+  element.textContent = name || '';
+  return element;
+}
+
 export default class PopupStarGiftInfo {
   constructor(options = {}) {
     this.options = options;
