@@ -95,10 +95,9 @@ async function revokeLink() {
     }
     catch(_a) { }
 }
-async function toggleNoForwards() {
+async function toggleNoForwards(next = noForwards.value) {
     if(noForwardsBusy.value)
         return;
-    const next = noForwards.value;
     noForwardsBusy.value = true;
     try {
         await managers.appProfileManager.toggleNoForwards(props.payload.chatId.toPeerId(true), next);
@@ -249,7 +248,7 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="isReady ? 'true' : 'f
           .row-title-row.row-row
             .row-title {{ t('RestrictSavingContent') }}
           label.checkbox-field.checkbox-field-toggle(:class="{'checkbox-disabled': noForwardsBusy}")
-            input.checkbox-field-input(type="checkbox" v-model="noForwards" :disabled="noForwardsBusy" data-testid="chat-type-no-forwards" @change="toggleNoForwards")
+            input.checkbox-field-input(type="checkbox" v-model="noForwards" :disabled="noForwardsBusy" data-testid="chat-type-no-forwards" @change="toggleNoForwards($event.currentTarget.checked)")
             .checkbox-toggle
               .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content {{ t(isBroadcast ? 'RestrictSavingContentInfoChannel' : 'RestrictSavingContentInfoGroup') }}

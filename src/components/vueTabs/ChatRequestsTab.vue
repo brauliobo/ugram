@@ -48,6 +48,10 @@ function openPeer(peerId) {
 function toggleRequest(peerId, approved) {
     void controller.toggleRequest(peerId, approved);
 }
+function onSearchInput(event) {
+    search.value = event.currentTarget.value;
+    void controller.load(search.value);
+}
 const controller = createChatRequestsController({
     chatId: props.chatId,
     managers,
@@ -90,7 +94,7 @@ div.chat-requests-tab(data-testid="chat-requests-tab")
         type="search"
         data-testid="chat-requests-search"
         :placeholder="t('SearchPlaceholder')"
-        @input="controller.load(search)"
+        @input="onSearchInput"
       )
   .chatlist-container(data-testid="chat-requests-list-container")
     ul.chatlist

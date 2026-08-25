@@ -1,5 +1,5 @@
 <script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {REAL_FOLDERS} from '@appManagers/constants';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -25,7 +25,7 @@ const selectionLimit = ref(Number.MAX_SAFE_INTEGER);
 const folderSubtitles = ref(new Map());
 const selector = ref();
 const categories = getIncludedChatsCategories(props.type);
-let controller;
+const controller = shallowRef();
 
 async function showFolderLimit() {
   const {default: showLimitPopup} = await import('@components/popups/limit');
@@ -43,7 +43,7 @@ function isSelected(key) {
 
 function onSelectionChange(values) {
   const peerIds = values.filter((value) => typeof value !== 'string');
-  controller.setPeerSelection(peerIds);
+  controller.value.setPeerSelection(peerIds);
 }
 
 function subtitle(row) {
@@ -69,7 +69,7 @@ async function save() {
   if(isSaving.value) return;
   isSaving.value = true;
   try {
-    await controller.save();
+    await controller.value.save();
     props.tab.close();
   } catch(error) {
     console.error('included chats save error', error);
@@ -79,22 +79,22 @@ async function save() {
 }
 
 async function initialize() {
-  controller = createIncludedChatsController({
+  controller.value = createIncludedChatsController({
     filter: props.filter,
     getInputPeerById: (peerId) => props.tab.managers.appPeersManager.getInputPeerById(peerId),
     onLimitReached: showFolderLimit,
     onSetFilter: props.onSetFilter,
     type: props.type
   });
-  lifecycle.onDispose(() => controller.dispose());
-  lifecycle.onDispose(controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot));
+  lifecycle.onDispose(() => controller.value.dispose());
+  lifecycle.onDispose(controller.value.subscribe((nextSnapshot) => snapshot.value = nextSnapshot));
   const [, appConfig] = await Promise.all([loadFolderSubtitles(), props.getAppConfig()]);
   if(lifecycle.disposed) return;
   selectionLimit.value = rootScope.premium ? appConfig.dialog_filters_chats_limit_premium : appConfig.dialog_filters_chats_limit_default;
-  controller.setLimit(selectionLimit.value);
+  controller.value.setLimit(selectionLimit.value);
   const onAppConfig = (nextConfig) => {
     selectionLimit.value = rootScope.premium ? nextConfig.dialog_filters_chats_limit_premium : nextConfig.dialog_filters_chats_limit_default;
-    controller.setLimit(selectionLimit.value);
+    controller.value.setLimit(selectionLimit.value);
   };
   rootScope.addEventListener('app_config', onAppConfig);
   lifecycle.onDispose(() => rootScope.removeEventListener('app_config', onAppConfig));

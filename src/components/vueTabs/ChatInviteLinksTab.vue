@@ -40,8 +40,8 @@ const controller = createChatInviteLinksController({
 });
 const activeRows = computed(() => controller.getVisibleRows(snapshot.value.active));
 const revokedRows = computed(() => controller.getVisibleRows(snapshot.value.revoked));
-function updateFilter() {
-    controller.setFilter(filter.value);
+function updateFilter(event) {
+    controller.setFilter(event.currentTarget.value);
 }
 function rowStatus(row) {
     if(row.revoked)
