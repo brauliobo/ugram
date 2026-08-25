@@ -1,120 +1,128 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
+import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
-import {
-  isPickUserNavigationKey,
-  movePickUserSelection
-} from '@components/popups/pickUserModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 
 const props = defineProps({
   controller: {type: Object, required: true},
   popupProps: {type: Object, required: true}
 });
-const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const picker = props.popupProps.pickerController;
+const snapshot = ref(picker ? picker.getSnapshot() : {
+  mode: 'legacy',
+  query: '',
+  rows: [],
+  selected: [],
+  topics: []
+});
 const languageVersion = ref(0);
-const tabsMount = ref();
+const search = ref();
+const folderTabsTarget = ref();
+const legacyTabs = ref();
 let observer;
+let unsubscribe;
+let previousMode;
 
-const titleId = computed(() => `${props.controller.getSnapshot().testId}-title`);
+const title = computed(() => {
+  languageVersion.value;
+  return snapshot.value.mode === 'topics' ? i18n.t('ChooseTopic') : i18n.t(props.popupProps.titleLangKey);
+});
 
 function t(key, args) {
   languageVersion.value;
-  return key ? i18n.t(key, args) : '';
+  return i18n.t(key, args);
 }
 
-function normalizeText(value) {
-  if(value instanceof Node) return value.textContent;
-  return value == null ? '' : String(value);
+function closeOrBack() {
+  if(picker && snapshot.value.mode === 'topics') picker.back();
+  else if(props.popupProps.canGoBack) props.popupProps.onBack();
+  else props.controller.requestClose();
 }
 
-function footerText() {
-  const button = props.popupProps.footerButtonProps || {};
-  return normalizeText(button.children) || t(button.langKey, button.langArgs);
+function onSearch(event) {
+  picker.setQuery(event.currentTarget.value);
 }
 
-function visibleRows() {
-  if(!tabsMount.value) return [];
-  return [...tabsMount.value.querySelectorAll('.selector.active .row[data-peer-id]')]
+function onScroll(event) {
+  const target = event.currentTarget;
+  if(target.scrollHeight - target.scrollTop - target.clientHeight < 120) void picker.loadMore();
+}
+
+function isSelectedTopic(topic) {
+  return snapshot.value.selected.some((item) => item.key === topic.key);
+}
+
+function visibleLegacyRows() {
+  if(!legacyTabs.value) return [];
+  return [...legacyTabs.value.querySelectorAll('.selector.active .row[data-peer-id]')]
     .filter((row) => row.offsetParent !== null);
 }
 
-function enhanceRows() {
-  for(const row of visibleRows()) {
+function enhanceLegacyRows() {
+  for(const row of visibleLegacyRows()) {
     if(!row.hasAttribute('role')) row.setAttribute('role', 'option');
     if(!row.hasAttribute('tabindex')) row.tabIndex = -1;
-    if(row.getAttribute('role') === 'option') {
-      row.setAttribute('aria-selected', String(!!row.querySelector('input[type="checkbox"]:checked')));
-    }
-    if(!row.hasAttribute('aria-label')) {
-      const title = row.querySelector('.peer-title, .dialog-title, .selector-recipient-grid-title');
-      if(title?.textContent) row.setAttribute('aria-label', title.textContent);
-    }
+    row.setAttribute('aria-selected', String(!!row.querySelector('input[type="checkbox"]:checked')));
   }
-}
-
-function handleNavigation(event) {
-  if(!isPickUserNavigationKey(event.key)) return false;
-  const rows = visibleRows();
-  const current = rows.indexOf(document.activeElement);
-  const next = movePickUserSelection(current, event.key, rows.length);
-  if(next < 0) return false;
-  event.preventDefault();
-  event.stopPropagation();
-  rows[next].focus();
-  rows[next].scrollIntoView({block: 'nearest'});
-  return true;
 }
 
 function handleKeydown(event) {
-  if(handleNavigation(event)) return;
   if(event.key === 'Escape') {
     if(props.popupProps.clearSearch?.()) {
       event.preventDefault();
-      event.stopPropagation();
       return;
     }
-    if(props.popupProps.canGoBack) {
-      event.preventDefault();
-      event.stopPropagation();
-      props.popupProps.onBack();
-    }
+    closeOrBack();
     return;
   }
-  if((event.key === 'Enter' || event.key === ' ') &&
-    document.activeElement?.matches('.row[data-peer-id]') &&
-    !event.defaultPrevented) {
+  if(!picker || (event.key !== 'Enter' && event.key !== ' ')) return;
+  if(document.activeElement?.matches('.popup-forward-recipient, .popup-forward-topic')) {
     event.preventDefault();
-    event.stopPropagation();
     document.activeElement.click();
   }
 }
 
-function closeOrBack() {
-  if(props.popupProps.canGoBack) props.popupProps.onBack();
-  else props.controller.requestClose();
+function hasForwardFooter() {
+  return props.popupProps.footer && props.popupProps.footer.type === 'forward-message';
 }
 
-function submit(event) {
-  void props.controller.runDefaultAction(event);
+function footerLabel() {
+  const button = props.popupProps.footerButtonProps || {};
+  return button.langKey ? t(button.langKey) : t('Send');
 }
 
-i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
-  tabsMount.value.append(props.popupProps.tabsContainer);
-  observer = new MutationObserver(enhanceRows);
-  observer.observe(tabsMount.value, {childList: true, subtree: true});
-  enhanceRows();
-  void nextTick(() => props.popupProps.onMounted?.());
+  if(!picker) {
+    legacyTabs.value?.append(props.popupProps.tabsContainer);
+    observer = new MutationObserver(enhanceLegacyRows);
+    observer.observe(legacyTabs.value, {childList: true, subtree: true});
+    enhanceLegacyRows();
+    props.popupProps.onMounted?.();
+    return;
+  }
+  unsubscribe = picker.subscribe((value) => {
+    const shouldFocusSearch = previousMode === undefined ||
+      (previousMode === 'topics' && value.mode === 'recipients');
+    previousMode = value.mode;
+    snapshot.value = value;
+    props.popupProps.footer?.controller?.setSelectedPeerIds(value.selected.map(({peerId}) => peerId));
+    if(shouldFocusSearch) void nextTick(() => search.value?.focus({preventScroll: true}));
+  });
+  i18n.subscribe(() => languageVersion.value++, lifecycle);
+  void picker.loadMore();
 });
+
 onBeforeUnmount(() => {
+  unsubscribe?.();
   observer?.disconnect();
+  picker?.destroy();
   lifecycle.dispose();
 });
-watch(() => props.popupProps.selectionVersion, () => void nextTick(enhanceRows));
 </script>
 
 <template lang="pug">
@@ -122,34 +130,88 @@ watch(() => props.popupProps.selectionVersion, () => void nextTick(enhanceRows))
   .popup-header
     button.popup-close.btn-icon(
       type="button"
-      :aria-label="t(popupProps.canGoBack ? 'Back' : 'Close')"
+      :aria-label="t(snapshot.mode === 'topics' ? 'Back' : 'Close')"
       @click="closeOrBack"
     )
-      span.tgico(aria-hidden="true") {{ getIconContent(popupProps.canGoBack ? 'arrow_prev' : 'close') }}
-    h2.popup-title(:id="titleId") {{ t(popupProps.titleLangKey) }}
-  .popup-body
-    .pick-user-tabs(ref="tabsMount")
+      span.tgico(aria-hidden="true") {{ getIconContent(snapshot.mode === 'topics' ? 'arrow_prev' : 'close') }}
+    h2.popup-title {{ title }}
+  .popup-body(v-if="picker")
+    label.popup-forward-search
+      span.tgico.tgico-search(aria-hidden="true") {{ getIconContent('search') }}
+      input(
+        v-if="snapshot.mode === 'recipients'"
+        ref="search"
+        type="search"
+        :value="snapshot.query"
+        :placeholder="t(popupProps.placeholder || 'Search')"
+        :aria-label="t(popupProps.placeholder || 'Search')"
+        data-testid="forward-share-search"
+        autofocus
+        @input="onSearch"
+      )
+    .popup-forward-grid(
+      v-if="snapshot.mode === 'recipients'"
+      role="listbox"
+      aria-multiselectable="true"
+      data-testid="forward-share-recipient-list"
+      @scroll.passive="onScroll"
+    )
+      button.popup-forward-recipient(
+        v-for="row in snapshot.rows"
+        :key="String(row.peerId)"
+        type="button"
+        role="option"
+        :aria-selected="row.selected"
+        :data-peer-id="row.peerId"
+        :data-testid="`forward-recipient-${row.peerId}`"
+        @click="picker.activatePeer(row.peerId)"
+      )
+        .popup-forward-avatar
+          SessionAvatar(:peer-id="row.peerId" :size="64" :middleware="controller.middleware")
+          span.popup-forward-selection(v-if="row.selected" aria-hidden="true")
+            span.tgico {{ getIconContent('check') }}
+        span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
+    .popup-forward-folder-target(v-if="popupProps.folderTabs" ref="folderTabsTarget")
+      PickUserFolderTabs(
+        :adapter="popupProps.folderTabs.adapter"
+        :controller="popupProps.folderTabs.controller"
+        :target="folderTabsTarget"
+      )
+    .popup-forward-topics(v-if="snapshot.mode === 'topics'" role="listbox" aria-multiselectable="true" data-testid="forward-topic-list")
+      button.popup-forward-topic(
+        v-for="topic in snapshot.topics"
+        :key="topic.key"
+        type="button"
+        role="option"
+        :aria-selected="isSelectedTopic(topic)"
+        :data-testid="`forward-topic-${topic.threadId}`"
+        @click="picker.activateTopic(topic)"
+      )
+        span.popup-forward-topic-icon.tgico(aria-hidden="true") {{ getIconContent('hashtag') }}
+        span {{ topic.title }}
+        span.popup-forward-selection(v-if="isSelectedTopic(topic)" aria-hidden="true")
+          span.tgico {{ getIconContent('check') }}
+    .popup-forward-loading(v-if="snapshot.loading" role="status") {{ t('Loading') }}
+    .popup-forward-error(v-else-if="snapshot.error" role="alert") {{ t('Error.AnError') }}
+  .popup-body(v-if="!picker")
+    .pick-user-tabs(ref="legacyTabs")
     PickUserFolderTabs(
       v-if="popupProps.folderTabs"
       :adapter="popupProps.folderTabs.adapter"
       :controller="popupProps.folderTabs.controller"
       :target="popupProps.folderTabs.target"
     )
-  .popup-footer.popup-footer-abitlarger.popup-footer-floating.popup-forward-footer(
-    v-if="popupProps.showFooter"
-  )
+  .popup-footer.popup-footer-abitlarger.popup-footer-floating.popup-forward-footer(v-if="popupProps.showFooter")
     PickUserForwardFooter(
-      v-if="popupProps.footer?.type === 'forward-message'"
+      v-if="hasForwardFooter()"
       :controller="popupProps.footer.controller"
     )
     button.popup-footer-button.btn-primary(
       v-else=""
-      :ref="popupProps.registerFooterButton"
       type="button"
-      :class="popupProps.footerButtonProps.color === 'danger' ? 'btn-primary-transparent danger' : 'btn-color-primary'"
-      :disabled="popupProps.busy"
-      @click="submit"
-    ) {{ footerText() }}
+      :disabled="popupProps.busy || !snapshot.selected.length"
+      @click="controller.runDefaultAction($event)"
+    ) {{ footerLabel() }}
 </template>
 
 <style lang="scss">
@@ -157,8 +219,8 @@ watch(() => props.popupProps.selectionVersion, () => void nextTick(enhanceRows))
   padding: 1rem;
 
   .popup-container {
-    width: var(--popup-width);
-    height: var(--popup-height);
+    width: min(31rem, calc(100vw - 2rem));
+    height: min(43rem, calc(100dvh - 2rem));
     max-width: 100%;
     max-height: calc(100dvh - 2rem);
   }
@@ -170,18 +232,154 @@ watch(() => props.popupProps.selectionVersion, () => void nextTick(enhanceRows))
     flex-direction: column;
   }
 
-  .pick-user-tabs,
   .popup-body {
+    display: flex;
     min-height: 0;
-    height: 100%;
+    flex-direction: column;
+    padding: .5rem .75rem 0;
   }
 
-  .pick-user-custom-footer {
+  .popup-forward-search {
+    align-items: center;
+    display: flex;
+    flex: 0 0 3.25rem;
+    gap: .75rem;
+    margin: 0 .25rem .5rem;
+    padding: 0 .875rem;
+    border-radius: 1.75rem;
+    background: var(--input-background-color, var(--surface-color));
+    color: var(--secondary-text-color);
+
+    input {
+      min-width: 0;
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+    }
+  }
+
+  .popup-forward-grid {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-content: start;
+    gap: .75rem .5rem;
+    overflow-y: auto;
+    padding: .75rem .25rem 1rem;
+    scrollbar-width: thin;
+  }
+
+  .popup-forward-recipient {
+    display: grid;
+    min-width: 0;
+    gap: .4rem;
+    border: 0;
+    padding: .4rem .2rem;
+    border-radius: .75rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    text-align: center;
+
+    &:hover,
+    &:focus-visible,
+    &[aria-selected='true'] {
+      background: var(--light-filled-secondary-text-color);
+    }
+  }
+
+  .popup-forward-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 4rem;
+  }
+
+  .popup-forward-avatar > .session-avatar {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .popup-forward-selection {
+    position: absolute;
+    right: .1rem;
+    bottom: -.05rem;
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 2px solid var(--surface-color, #202124);
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: #fff;
+    font-size: .75rem;
+  }
+
+  .popup-forward-recipient-title {
+    display: block;
+    overflow: hidden;
+    font-size: var(--type-secondary-size, .9rem);
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .popup-forward-topics {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .popup-forward-topic {
+    display: flex;
     width: 100%;
+    min-height: 3.5rem;
+    align-items: center;
+    gap: .8rem;
+    border: 0;
+    border-radius: .75rem;
+    padding: .5rem .75rem;
+    background: transparent;
+    color: inherit;
+    text-align: start;
+
+    &:hover,
+    &:focus-visible,
+    &[aria-selected='true'] {
+      background: var(--light-filled-secondary-text-color);
+    }
+
+    > span:nth-child(2) {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
-  .popup-footer-button {
-    min-height: 3rem;
+  .popup-forward-topic-icon {
+    color: var(--secondary-text-color);
+    font-size: 1.25rem;
+  }
+
+  .popup-forward-loading,
+  .popup-forward-error {
+    padding: 1.25rem;
+    text-align: center;
+    color: var(--secondary-text-color);
+  }
+
+  .popup-forward-error {
+    color: var(--danger-color);
+  }
+
+  .popup-forward-footer {
+    min-height: 4.25rem;
   }
 }
 

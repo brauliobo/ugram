@@ -127,6 +127,37 @@ test('mounts the connected production picker and never sends on keyboard selecti
     await expect(modal).toHaveCount(0);
 });
 
+test('mounts the native Vapor picker with explicit multi-select and stable focus', async({page, runtimeErrors}) => {
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    await page.evaluate(async() => {
+        const {showNativeForwardShareModalE2E} = await import('/src/components/popups/forwardE2eHarness.js');
+        await showNativeForwardShareModalE2E();
+    });
+    const modal = page.getByTestId('native-forward-share-e2e');
+    await expect(modal).toBeVisible({timeout: 20_000});
+    await expect(modal.getByTestId('forward-share-search')).toBeVisible();
+    const grid = modal.getByTestId('forward-share-recipient-list');
+    await expect(grid).toBeVisible();
+    expect((await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns)).split(' ')).toHaveLength(4);
+    const recipient = grid.getByRole('option').first();
+    await recipient.click();
+    await expect(recipient).toHaveAttribute('aria-selected', 'true');
+    expect(await page.evaluate(() => document.activeElement?.matches('.popup-forward-recipient'))).toBe(true);
+    expect(await page.evaluate(() => window.__nativeForwardShareE2E.getState())).toMatchObject({
+        closeCount: 0,
+        sentPayloads: []
+    });
+    const send = modal.getByRole('button', {name: 'Send'});
+    await expect(send).toBeEnabled();
+    await send.click();
+    await expect(modal).toHaveCount(0);
+    expect(await page.evaluate(() => window.__nativeForwardShareE2E.getState())).toMatchObject({
+        closeCount: 1,
+        sentPayloads: [[{peerId: expect.anything(), key: expect.any(String)}]]
+    });
+    expect(runtimeErrors).toEqual([]);
+});
+
 for(const viewport of [
     {name: 'phone', width: 390, height: 844},
     {name: 'tablet', width: 820, height: 1180}

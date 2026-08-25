@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import InputFieldAnimated from '@components/inputFieldAnimated';
 import {getIconContent} from '@components/icon';
@@ -67,6 +67,7 @@ onBeforeUnmount(() => {
         ref="sendButton"
         type="button"
         :aria-label="i18n.t('Send')"
+        :disabled="snapshot.mode !== 'send'"
         @click="controller.send()"
       )
         .simple-message-input-confirm-content

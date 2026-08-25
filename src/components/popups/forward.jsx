@@ -11,7 +11,7 @@ import flatten from '@helpers/array/flatten';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
-import showPickUserPopup from '@components/popups/pickUser';
+import showNativeSharingPickerPopup from '@components/popups/nativeSharePicker';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import {copyTextToClipboard} from '@helpers/clipboard';
@@ -309,7 +309,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 setupSendMenu(button);
             }
         });
-        const handle = showPickUserPopup(Object.assign(Object.assign({peerType: ['dialogs', 'contacts'], containerProps: {ref: (el) => popupContainerEl = el}, onSelect, onChange: () => {
+        const handle = showNativeSharingPickerPopup(Object.assign(Object.assign({peerType: ['dialogs', 'contacts'], containerProps: {ref: (el) => popupContainerEl = el}, onSelect, onChange: () => {
                 const peerIds = getForwardSelectionPeerIds(handle.getSelected());
                 footerController.setSelectedPeerIds(peerIds);
                 updateSendMenuPeerParams();

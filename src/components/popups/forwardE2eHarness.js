@@ -287,3 +287,36 @@ export async function showForwardShareModalE2E() {
         onSelect: () => undefined
     });
 }
+
+export async function showNativeForwardShareModalE2E() {
+    const [{default: rootScope}, {default: showNativeSharingPickerPopup}] = await Promise.all([
+        import('@lib/rootScope'),
+        import('@components/popups/nativeSharePicker')
+    ]);
+    const sentPayloads = [];
+    let closeCount = 0;
+    const popup = showNativeSharingPickerPopup({
+        footerButtonProps: {langKey: 'Send'},
+        getMoreCustom: async() => ({result: [rootScope.myId], isEnd: true}),
+        multiSelect: 'enabled',
+        onClose: () => closeCount++,
+        onSelect: async(selected) => sentPayloads.push(selected),
+        peerType: ['custom'],
+        testId: 'native-forward-share-e2e',
+        useTopics: false
+    });
+    window.__nativeForwardShareE2E = {
+        getState() {
+            return {
+                closeCount,
+                selected: popup.getSelected(),
+                sentPayloads
+            };
+        },
+        destroy() {
+            popup.forceHide();
+            delete window.__nativeForwardShareE2E;
+        }
+    };
+    return window.__nativeForwardShareE2E;
+}

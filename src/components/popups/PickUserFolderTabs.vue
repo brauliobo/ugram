@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {ref} from 'vue';
 import {FOLDER_ID_ALL} from '@appManagers/constants';
 import FolderTitle from '@components/sidebarLeft/foldersSidebarContent/FolderTitle.vue';

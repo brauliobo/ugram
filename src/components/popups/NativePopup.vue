@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
@@ -224,6 +224,7 @@ onBeforeUnmount(() => {
   --popup-width: 27rem;
   --popup-max-width: 27rem;
   --popup-border-radius: 1rem;
+  z-index: 100;
   padding: 1rem;
 
   &.no-popup-animation,

@@ -2,7 +2,7 @@ import {markRaw} from 'vue';
 import animationIntersector from '@components/animationIntersector';
 import appNavigationController from '@components/appNavigationController';
 import NativePopup from '@components/popups/NativePopup.vue';
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import {getOverlayRoot} from '@helpers/appWindow';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
 import {addFullScreenListener, getFullScreenElement} from '@helpers/dom/fullScreen';
@@ -59,6 +59,7 @@ export class VuePopupLifecycle extends EventListenerBase {
       loading: !!options.loading,
       layoutComponent: options.layoutComponent ? markRaw(options.layoutComponent) : undefined,
       layoutProps: options.layoutProps || {},
+      mode: options.mode || VueRegionMode.VAPOR_WITH_VDOM,
       overlayClosable: options.overlayClosable !== false,
       peerId: options.peerId,
       radioOptions: options.radioOptions || [],
@@ -207,7 +208,8 @@ export class VuePopupLifecycle extends EventListenerBase {
       }
     }, this.listenerSetter);
     this.update({visible: true});
-    this.mountHandle = mountVue({
+    this.mountHandle = mountVueRegion({
+      mode: this.snapshot.mode,
       component: NativePopup,
       target: this.host,
       props: {controller: this, animate}
