@@ -1,4 +1,4 @@
-<script setup>import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {animateValue, simpleEasing} from '@helpers/animateValue';
 import {getIconContent} from '@components/icon';
 import styles from '@components/sidebarLeft/tabs/passcodeLock/inlineSelect.module.scss';

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createStickerMediaController} from '@components/vueTabs/stickerMediaController';
 

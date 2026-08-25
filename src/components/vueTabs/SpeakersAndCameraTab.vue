@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import useAppSettings from '@/vue/composables/useAppSettings';

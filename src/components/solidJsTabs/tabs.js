@@ -50,6 +50,7 @@ export {
 const appSettingsContract = createAppSettingsContract();
 export const AppPasscodeLockTab = scaffoldVueTab({
     title: 'PasscodeLock.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PasscodeLockTab.vue'),
     getComponentProps: function () {
         const actions = createPasscodeActions({
@@ -89,6 +90,7 @@ export const AppPasscodeLockTab = scaffoldVueTab({
 });
 export const AppPasscodeEnterPasswordTab = scaffoldVueTab({
     title: 'PasscodeLock.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PasscodeEnterPasswordTab.vue'),
     getComponentProps: function () {
         return {
@@ -107,6 +109,7 @@ export const AppPasscodeEnterPasswordTab = scaffoldVueTab({
 });
 export const AppPrivacyMessagesTab = scaffoldVueTab({
     title: 'PrivacyMessages',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyMessagesTab.vue'),
     getComponentProps: function (payload) {
         const baseTab = createPrivacyTabProps(this, 'about').tab;
@@ -119,6 +122,7 @@ export const AppPrivacyMessagesTab = scaffoldVueTab({
 });
 export const AppDirectMessagesTab = scaffoldVueTab({
     title: 'ChannelDirectMessages.Settings.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/DirectMessagesTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -143,6 +147,7 @@ export const AppDirectMessagesTab = scaffoldVueTab({
 });
 export const AppNotificationsTab = scaffoldVueTab({
     title: 'Telegram.NotificationSettingsViewController',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/NotificationsSettingsTab.vue'),
     getComponentProps: function () {
         const tab = {
@@ -165,6 +170,7 @@ export function getEditProfileInitArgs(overwriteConnectedBot) {
 }
 export const AppEditProfileTab = scaffoldVueTab({
     title: 'EditAccount.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/EditProfileTab.vue'),
     getComponentProps: function (payload) {
         const tab = {
@@ -202,6 +208,7 @@ export const AppEditProfileTab = scaffoldVueTab({
 AppEditProfileTab.noSame = true;
 export const AppChatAutomationTab = scaffoldVueTab({
     title: 'ChatAutomation.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChatAutomationTab.vue'),
     getComponentProps: function (payload) {
         const tab = {
@@ -238,6 +245,7 @@ export const AppChatAutomationTab = scaffoldVueTab({
 AppChatAutomationTab.noSame = true;
 export const AppKeyboardShortcutsTab = scaffoldVueTab({
     title: 'KeyboardShortcuts.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/KeyboardShortcutsTab.vue'),
     getComponentProps: function () {
         const tab = {
@@ -252,6 +260,7 @@ export const AppKeyboardShortcutsTab = scaffoldVueTab({
 });
 export const AppPasskeysTab = scaffoldVueTab({
     title: 'Privacy.Passkeys',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PasskeysTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -266,6 +275,7 @@ export const AppPasskeysTab = scaffoldVueTab({
 });
 export const AppChangeLoginEmailCodeTab = scaffoldVueTab({
     title: 'EmailSetup.ChangeEmail',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChangeLoginEmailCodeTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -286,6 +296,7 @@ export const AppChangeLoginEmailCodeTab = scaffoldVueTab({
 });
 export const AppChangeLoginEmailTab = scaffoldVueTab({
     title: 'EmailSetup.ChangeEmail',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChangeLoginEmailTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -307,6 +318,7 @@ export const AppChangeLoginEmailTab = scaffoldVueTab({
 });
 export const AppMessagesAutoDeleteTab = scaffoldVueTab({
     title: 'AutoDeleteMessages',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/AutoDeleteMessagesTab.vue'),
     getComponentProps: function (payload) {
         const tab = {
@@ -327,6 +339,7 @@ export const AppMessagesAutoDeleteTab = scaffoldVueTab({
 });
 export const AppArchiveSettingsTab = scaffoldVueTab({
     title: 'ArchiveSettings',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ArchiveSettingsTab.vue'),
     getComponentProps: function () {
         const tab = {
@@ -341,6 +354,7 @@ export const AppArchiveSettingsTab = scaffoldVueTab({
 });
 export const AppGeneralSettingsTab = scaffoldVueTab({
     title: 'Telegram.GeneralSettingsViewController',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/GeneralSettingsTab.vue'),
     getComponentProps: function () {
         const tab = {
@@ -359,6 +373,7 @@ export const AppGeneralSettingsTab = scaffoldVueTab({
 });
 export const AppChatBackgroundTab = scaffoldVueTab({
     title: 'ChatBackground',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChatBackgroundSettingsTab.vue'),
     getComponentProps: function () {
         const tab = {
@@ -378,6 +393,7 @@ export const AppChatBackgroundTab = scaffoldVueTab({
 });
 export const AppLanguageTab = scaffoldVueTab({
     title: 'Telegram.LanguageViewController',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/LanguageSettingsTab.vue'),
     onOpenAfterTimeout: function () {
         this.header.classList.add('with-border');
@@ -390,6 +406,7 @@ export const AppLanguageTab = scaffoldVueTab({
 });
 export const AppSpeakersAndCameraTab = scaffoldVueTab({
     title: 'AccountSettings.SpeakersAndCamera',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/SpeakersAndCameraTab.vue'),
     onOpenAfterTimeout: function () {
         this.header.classList.add('with-border');
@@ -441,6 +458,7 @@ function createSettingsNavigation(fromTab) {
 }
 export const AppSettingsTab = scaffoldVueTab({
     title: 'Settings',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/SettingsOverviewTab.vue'),
     getComponentProps: function () {
         const tab = {
@@ -459,10 +477,12 @@ export const AppSettingsTab = scaffoldVueTab({
 });
 export const AppUgramSettingsTab = scaffoldVueTab({
     title: 'Ugram.Settings.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/UgramSettingsTab.vue')
 });
 export const AppQuickReactionTab = scaffoldVueTab({
     title: 'DoubleTapSetting',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/QuickReactionTab.vue'),
     onOpenAfterTimeout: function () {
         this.container.classList.add('quick-reaction-container');
@@ -473,6 +493,7 @@ export const AppQuickReactionTab = scaffoldVueTab({
 });
 export const AppStickersAndEmojiTab = scaffoldVueTab({
     title: 'StickersName',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/StickersAndEmojiTab.vue'),
     getComponentProps: function () {
         return {
@@ -546,6 +567,7 @@ export const AppCallsTab = scaffoldVueTab({
 AppCallsTab.noSame = true;
 export const AppPowerSavingTab = scaffoldVueTab({
     title: 'LiteMode.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PowerSavingTab.vue'),
     onOpenAfterTimeout: function () {
         this.container.classList.add('power-saving-container');
@@ -553,6 +575,7 @@ export const AppPowerSavingTab = scaffoldVueTab({
 });
 export const AppBlockedUsersTab = scaffoldVueTab({
     title: 'BlockedUsers',
+    vapor: true,
     getComponentModule: () => import('../sidebarLeft/tabs/blockedUsers.vue'),
     getComponentProps: function (payload) {
         return {
@@ -597,6 +620,7 @@ export const AppNewChannelTab = scaffoldVueTab({
 AppNewChannelTab.noSame = true;
 export const AppBackgroundColorTab = scaffoldVueTab({
     title: 'SetColor',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/BackgroundColorSettingsTab.vue'),
     getComponentProps: function () {
         const tab = {
@@ -667,6 +691,7 @@ function createPrivacyTabProps(tab, tabId) {
 // ─── Privacy sub-tabs (Vue leaves use their lifecycle to save on close) ───
 export const AppPrivacyAboutTab = scaffoldVueTab({
     title: 'UserBio',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
     getComponentProps: function () {
         return createPrivacyTabProps(this, 'about');
@@ -674,6 +699,7 @@ export const AppPrivacyAboutTab = scaffoldVueTab({
 });
 export const AppPrivacyCallsTab = scaffoldVueTab({
     title: 'PrivacySettings.VoiceCalls',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
     getComponentProps: function () {
         return createPrivacyTabProps(this, 'calls');
@@ -681,6 +707,7 @@ export const AppPrivacyCallsTab = scaffoldVueTab({
 });
 export const AppPrivacyVoicesTab = scaffoldVueTab({
     title: 'PrivacyVoiceMessages',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
     getComponentProps: function () {
         return createPrivacyTabProps(this, 'voices');
@@ -688,6 +715,7 @@ export const AppPrivacyVoicesTab = scaffoldVueTab({
 });
 export const AppPrivacyAddToGroupsTab = scaffoldVueTab({
     title: 'PrivacySettings.Groups',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
     getComponentProps: function () {
         return createPrivacyTabProps(this, 'addToGroups');
@@ -695,6 +723,7 @@ export const AppPrivacyAddToGroupsTab = scaffoldVueTab({
 });
 export const AppPrivacyBirthdayTab = scaffoldVueTab({
     title: 'Birthday',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
     getComponentProps: function () {
         return createPrivacyTabProps(this, 'birthday');
@@ -702,6 +731,7 @@ export const AppPrivacyBirthdayTab = scaffoldVueTab({
 });
 export const AppPrivacyForwardMessagesTab = scaffoldVueTab({
     title: 'PrivacySettings.Forwards',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
     getComponentProps: function () {
         return createPrivacyTabProps(this, 'forwardMessages');
@@ -709,6 +739,7 @@ export const AppPrivacyForwardMessagesTab = scaffoldVueTab({
 });
 export const AppPrivacyProfilePhotoTab = scaffoldVueTab({
     title: 'PrivacyProfilePhoto',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyProfilePhotoTab.vue'),
     getComponentProps: function () {
         return {
@@ -721,6 +752,7 @@ export const AppPrivacyProfilePhotoTab = scaffoldVueTab({
 });
 export const AppPrivacySavedMusicTab = scaffoldVueTab({
     title: 'PrivacySavedMusic',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
     getComponentProps: function () {
         return createPrivacyTabProps(this, 'savedMusic');
@@ -728,6 +760,7 @@ export const AppPrivacySavedMusicTab = scaffoldVueTab({
 });
 export const AppPrivacyPhoneNumberTab = scaffoldVueTab({
     title: 'PrivacyPhone',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyTab.vue'),
     getComponentProps: function () {
         return createPrivacyTabProps(this, 'phoneNumber');
@@ -758,6 +791,7 @@ function createPrivacyGlobalTabProps(tab) {
 }
 export const AppPrivacyLastSeenTab = scaffoldVueTabEventable({
     title: 'PrivacyLastSeen',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyLastSeenTab.vue'),
     getComponentProps: function () {
         return createPrivacyGlobalTabProps(this);
@@ -765,6 +799,7 @@ export const AppPrivacyLastSeenTab = scaffoldVueTabEventable({
 });
 export const AppPrivacyGiftsTab = scaffoldVueTabEventable({
     title: 'PrivacyGifts',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyGiftsTab.vue'),
     getComponentProps: function () {
         return createPrivacyGlobalTabProps(this);
@@ -772,6 +807,7 @@ export const AppPrivacyGiftsTab = scaffoldVueTabEventable({
 });
 export const AppActiveSessionsTab = scaffoldVueTabEventable({
     title: 'SessionsTitle',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ActiveSessionsTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -799,6 +835,7 @@ export const AppActiveSessionsTab = scaffoldVueTabEventable({
 });
 export const AppConnectedBotSessionTab = scaffoldVueTabEventable({
     title: 'ChatAutomation.Session',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ConnectedBotSessionTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -831,6 +868,7 @@ export const AppConnectedBotSessionTab = scaffoldVueTabEventable({
 });
 export const AppActiveWebSessionsTab = scaffoldVueTabEventable({
     title: 'WebSessionsTitle',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ActiveWebSessionsTab.vue'),
     getComponentProps: function (authorizations) {
         return {
@@ -1244,6 +1282,7 @@ function createPrivacyAndSecurityNavigation(tab) {
 }
 export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
     title: 'PrivacySettings',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyAndSecurityTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1280,7 +1319,7 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
     }
 });
 // Preload (appConfig / globalPrivacy / webAuthorizations) read off the constructor
-// by settings.tsx's makeSubTabConfig, matching the old static getInitArgs.
+// by privacy navigation, matching the native route's static getInitArgs.
 AppPrivacyAndSecurityTab.getInitArgs = getPrivacyAndSecurityInitArgs;
 export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
     title: (p) => p.invite ? 'InviteLinks.Edit' : 'NewLink',
@@ -1756,6 +1795,7 @@ function getChatFoldersInitArgs() {
 // by foldersSidebarContent, so expose it on the constructor via Object.assign.
 export const AppChatFoldersTab = Object.assign(scaffoldVueTab({
     title: 'ChatList.Filter.List.Title',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ChatFoldersTab.vue'),
     getComponentProps: function (payload) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -1804,6 +1844,7 @@ export const AppMyStoriesTab = Object.assign(scaffoldVueTab({
 }), { getInitArgs: getMyStoriesInitArgs });
 export const AppArchivedTab = scaffoldVueTab({
     title: 'ArchivedChats',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/ArchivedTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1857,6 +1898,7 @@ function createTwoFactorNavigation(tab) {
 }
 export const AppTwoStepVerificationSetTab = scaffoldVueTab({
     title: (p) => p.messageFor === 'password' ? 'TwoStepVerificationPasswordSet' : 'TwoStepVerificationEmailSet',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/TwoFactorVerificationSetTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1868,6 +1910,7 @@ export const AppTwoStepVerificationSetTab = scaffoldVueTab({
 });
 export const AppTwoStepVerificationTab = scaffoldVueTab({
     title: 'TwoStepVerificationTitle',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/TwoFactorVerificationTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1880,6 +1923,7 @@ export const AppTwoStepVerificationTab = scaffoldVueTab({
 });
 export const AppTwoStepVerificationEnterPasswordTab = scaffoldVueTab({
     title: (p) => (!p.state.pFlags.has_password || p.plainPassword) ? 'PleaseEnterFirstPassword' : 'PleaseEnterCurrentPassword',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/TwoFactorVerificationEnterPasswordTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1892,6 +1936,7 @@ export const AppTwoStepVerificationEnterPasswordTab = scaffoldVueTab({
 });
 export const AppTwoStepVerificationReEnterPasswordTab = scaffoldVueTab({
     title: 'PleaseReEnterPassword',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/TwoFactorVerificationReEnterPasswordTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1904,6 +1949,7 @@ export const AppTwoStepVerificationReEnterPasswordTab = scaffoldVueTab({
 });
 export const AppTwoStepVerificationHintTab = scaffoldVueTab({
     title: 'TwoStepAuth.SetupHintTitle',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/TwoFactorVerificationHintTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1915,6 +1961,7 @@ export const AppTwoStepVerificationHintTab = scaffoldVueTab({
 });
 export const AppTwoStepVerificationEmailTab = scaffoldVueTab({
     title: 'RecoveryEmailTitle',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/TwoFactorVerificationEmailTab.vue'),
     getComponentProps: function (payload) {
         return {
@@ -1927,6 +1974,7 @@ export const AppTwoStepVerificationEmailTab = scaffoldVueTab({
 });
 export const AppTwoStepVerificationEmailConfirmationTab = scaffoldVueTab({
     title: 'TwoStepAuth.RecoveryTitle',
+    vapor: true,
     getComponentModule: () => import('../vueTabs/TwoFactorVerificationEmailConfirmationTab.vue'),
     getComponentProps: function (payload) {
         return {

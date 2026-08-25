@@ -1,4 +1,5 @@
-import {createApp, nextTick} from 'vue';
+import {nextTick} from 'vue';
+import {mountVueRegion} from '@/vue';
 
 vi.mock('@helpers/objectUrl', () => ({pinObjectURL: vi.fn(() => vi.fn())}));
 vi.mock('@lib/apiManagerProxy', () => ({default: {}}));
@@ -55,17 +56,20 @@ function mountAvatar(initial = snapshot()) {
     videoFailed: vi.fn()
   };
   const host = document.createElement('div');
-  const app = createApp(SessionAvatar, {
-    controllerFactory: () => controller,
-    middleware: {},
-    peerId: 42,
-    size: 48
+  const mount = mountVueRegion({
+    component: SessionAvatar,
+    target: host,
+    props: {
+      controllerFactory: () => controller,
+      middleware: {},
+      peerId: 42,
+      size: 48
+    }
   });
-  app.mount(host);
   return {
-    app,
     controller,
     host,
+    mount,
     publish(nextSnapshot) {
       current = nextSnapshot;
       listener(current);
@@ -85,7 +89,7 @@ describe('SessionAvatar Vue rendering', () => {
     expect(mounted.host.querySelector('.avatar-abbreviation')).toBeNull();
     expect(mounted.host.querySelector('img')?.getAttribute('src')).toBe('blob:alice');
     expect(mounted.host.querySelector('.session-avatar')?.getAttribute('data-photo-state')).toBe('image');
-    mounted.app.unmount();
+    mounted.mount.unmount();
   });
 
   it('centers saved and special icons in the shared identity geometry', async() => {
@@ -98,7 +102,7 @@ describe('SessionAvatar Vue rendering', () => {
     expect(root?.getAttribute('aria-label')).toBe('Saved Messages');
     expect(root?.getAttribute('style')).toContain('--size: 48px');
     expect(icon?.classList.contains('identity-circle__content')).toBe(true);
-    mounted.app.unmount();
+    mounted.mount.unmount();
   });
 
   it('reports image errors without revealing fallback initials and cleans up', async() => {
@@ -111,7 +115,7 @@ describe('SessionAvatar Vue rendering', () => {
     expect(mounted.host.querySelector('.avatar-abbreviation')).toBeNull();
     expect(mounted.host.querySelector('.session-avatar')?.getAttribute('data-photo-state')).toBe('error');
 
-    mounted.app.unmount();
+    mounted.mount.unmount();
     expect(mounted.controller.dispose).toHaveBeenCalledOnce();
     expect(mounted.controller.subscribe.mock.results[0].value).toHaveBeenCalledOnce();
   });

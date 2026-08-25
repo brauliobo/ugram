@@ -1,4 +1,4 @@
-<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {BACKGROUND_COLORS, createBackgroundColorController} from '@components/vueTabs/chatBackgroundModel';
 const props = defineProps({
     tab: {type: Object, required: true}

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {onBeforeUnmount, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';

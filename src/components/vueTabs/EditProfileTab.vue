@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import Sortable from '@helpers/dom/sortable';

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import {getOverlayRoot} from '@helpers/appWindow';
 

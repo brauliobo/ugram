@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';

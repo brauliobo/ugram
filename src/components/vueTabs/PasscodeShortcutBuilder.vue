@@ -1,4 +1,4 @@
-<script setup>import {IS_APPLE} from '@environment/userAgent';
+<script setup vapor>import {IS_APPLE} from '@environment/userAgent';
 import {getIconContent} from '@components/icon';
 import {shortcutKeys, toggleShortcutKey} from '@components/vueTabs/passcodeLockModel';
 import styles from '@components/sidebarLeft/tabs/passcodeLock/shortcutBuilder.module.scss';

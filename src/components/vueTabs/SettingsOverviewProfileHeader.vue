@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SettingsOverviewProfileActions from '@components/vueTabs/SettingsOverviewProfileActions.vue';

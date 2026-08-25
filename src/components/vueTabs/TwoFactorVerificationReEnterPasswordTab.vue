@@ -1,4 +1,4 @@
-<script setup>import {onMounted, ref} from 'vue';
+<script setup vapor>import {onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {validateTwoFactorPasswordConfirmation} from '@components/vueTabs/twoFactorAuthModel';
 import TwoFactorPasswordInput from '@components/vueTabs/TwoFactorPasswordInput.vue';

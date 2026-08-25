@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import ChatAutomationBotRow from '@components/vueTabs/ChatAutomationBotRow.vue';

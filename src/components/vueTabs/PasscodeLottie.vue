@@ -1,4 +1,4 @@
-<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import styles from '@components/settingsTabLottieAnimation.module.scss';
 const props = defineProps({

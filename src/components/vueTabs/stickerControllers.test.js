@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
-import {createApp, defineComponent, h, nextTick, reactive} from 'vue';
+import {nextTick, reactive} from 'vue';
+import {mountVueRegion} from '@/vue';
 
 import {createStickersController} from '@components/vueTabs/stickersController';
 import {createStickerSetPreviewController} from '@components/vueTabs/stickerSetPreviewController';
@@ -214,10 +215,7 @@ describe('sticker settings controllers', () => {
       textColor: 'folders-sidebar-item-color'
     });
     const host = globalThis.document.createElement('div');
-    const app = createApp(defineComponent({
-      setup: () => () => h(StickerMedia, props)
-    }));
-    app.mount(host);
+    const mount = mountVueRegion({component: StickerMedia, target: host, props});
 
     expect(controllerFactory).toHaveBeenCalledWith(expect.objectContaining({
       textColor: 'folders-sidebar-item-color'
@@ -234,7 +232,7 @@ describe('sticker settings controllers', () => {
     await nextTick();
     expect(setPlayback).toHaveBeenLastCalledWith(true, true);
 
-    app.unmount();
+    mount.unmount();
     expect(unsubscribe).toHaveBeenCalledOnce();
     expect(dispose).toHaveBeenCalledOnce();
   });

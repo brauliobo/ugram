@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import {IS_APPLE} from '@environment/userAgent';
 import styles from '@components/sidebarLeft/tabs/keyboardShortcuts.module.scss';
 import {formatShortcutCombo, getNewLineKeys, getPasscodeLockKeys, KEYBOARD_SHORTCUT_SECTIONS} from '@components/vueTabs/keyboardShortcutsModel';

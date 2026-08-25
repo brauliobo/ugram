@@ -26,7 +26,7 @@ describe('Passcode Vue boundary', () => {
   it('owns passcode settings and entry with native Vue and Pug', () => {
     const lock = read('./PasscodeLockTab.vue');
     const enter = read('./PasscodeEnterPasswordTab.vue');
-    expect(lock).toContain('<script setup>');
+    expect(lock).toMatch(/<script setup(?: vapor)?>/);
     expect(lock).toContain('<template lang="pug">');
     expect(enter).toContain('input#passcode-enter-input.input-field-input');
     expect(enter).toContain('passcode-enter-visibility');

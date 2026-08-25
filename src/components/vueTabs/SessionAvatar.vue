@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';

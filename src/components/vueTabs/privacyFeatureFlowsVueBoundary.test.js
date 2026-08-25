@@ -14,7 +14,7 @@ describe('privacy feature flows Vue boundary', () => {
     ].map(read);
 
     for(const source of sources) {
-      expect(source).toContain('<script setup>');
+      expect(source).toMatch(/<script setup(?: vapor)?>/);
       expect(source).toContain('<template lang="pug">');
       expect(source).not.toMatch(/solid-js|\brender\s*\(|I18nTsx|ButtonTsx|TransitionSliderTsx/);
     }

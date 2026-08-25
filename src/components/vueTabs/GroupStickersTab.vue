@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {getIconContent} from '@components/icon';

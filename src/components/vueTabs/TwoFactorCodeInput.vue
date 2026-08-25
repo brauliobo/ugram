@@ -1,4 +1,4 @@
-<script setup>import {computed} from 'vue';
+<script setup vapor>import {computed} from 'vue';
 import styles from '@components/codeInputField.module.scss';
 const props = defineProps({
     modelValue: {type: String, required: true},

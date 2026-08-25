@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import {toastNew} from '@components/toast';
 import {POWER_SAVING_OPTIONS, isPowerSavingOptionChecked, updatePowerSavingOption} from '@components/sidebarLeft/tabs/powerSavingModel';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';

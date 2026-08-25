@@ -11,7 +11,11 @@ const mocks = vi.hoisted(() => ({
     mountVue: vi.fn(),
     mountVueRegion: vi.fn()
 }));
-vi.mock('@/vue', () => ({ mountVue: mocks.mountVue, mountVueRegion: mocks.mountVueRegion }));
+vi.mock('@/vue', () => ({
+    mountVue: mocks.mountVue,
+    mountVueRegion: mocks.mountVueRegion,
+    VueRegionMode: {PURE_VAPOR: 'pure-vapor'}
+}));
 vi.mock('@components/slider', () => ({
     SliderSuperTab: class {
         constructor() {
@@ -68,7 +72,8 @@ describe('scaffoldVueTab', () => {
         await tab.init(undefined);
         expect(mocks.mountVueRegion).toHaveBeenCalledWith({
             component,
-            target: tab.scrollable.append.mock.calls[0][0]
+            target: tab.scrollable.append.mock.calls[0][0],
+            mode: 'pure-vapor'
         });
         expect(mocks.mountVue).not.toHaveBeenCalled();
     });

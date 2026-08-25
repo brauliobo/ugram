@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {formatDate} from '@helpers/date';
 import {getIconContent} from '@components/icon';

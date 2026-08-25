@@ -3,6 +3,7 @@ import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 
 export const AppGroupStickersTab = scaffoldVueTab({
   title: ({isEmoji}) => isEmoji ? 'GroupEmojiPack' : 'GroupStickers',
+  vapor: true,
   getComponentModule: () => import('@components/vueTabs/GroupStickersTab.vue'),
   getComponentProps: function(payload) {
     const tab = {

@@ -1,4 +1,4 @@
-<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createChatBackgroundController} from '@components/vueTabs/chatBackgroundModel';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';

@@ -1,4 +1,4 @@
-<script setup>import {onMounted, ref, watch} from 'vue';
+<script setup vapor>import {onMounted, ref, watch} from 'vue';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 const props = defineProps({
     title: {type: Object, required: true},

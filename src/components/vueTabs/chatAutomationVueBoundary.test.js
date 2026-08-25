@@ -12,7 +12,7 @@ describe('Chat Automation Vue boundary', () => {
       './BotConnectionReviewSuggestion.vue'
     ].map(read);
     sources.forEach((source) => {
-      expect(source).toContain('<script setup>');
+      expect(source).toMatch(/<script setup(?: vapor)?>/);
       expect(source).toContain('<template lang="pug">');
     });
   });

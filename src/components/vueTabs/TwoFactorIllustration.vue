@@ -1,4 +1,4 @@
-<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 const props = defineProps({

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {MAX_PASSCODE_LENGTH} from '@lib/passcode/constants';
 import {createI18nAdapter} from '@/vue/adapters';
