@@ -71,6 +71,7 @@ export function createPeerTranslationController(peerId, sources = createDefaultS
     unsubscribeSources.forEach((unsubscribe) => unsubscribe());
     unsubscribeSources = [];
     started = false;
+    sources.onIdle?.();
   };
   const start = () => {
     if(started) {
@@ -135,7 +136,15 @@ const controllers = new Map();
 export default function getPeerTranslation(peerId) {
   let controller = controllers.get(peerId);
   if(!controller) {
-    controller = createPeerTranslationController(peerId);
+    const sources = {
+      ...createDefaultSources(peerId),
+      onIdle: () => {
+        if(controllers.get(peerId) === controller) {
+          controllers.delete(peerId);
+        }
+      }
+    };
+    controller = createPeerTranslationController(peerId, sources);
     controllers.set(peerId, controller);
   }
   return controller;

@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+
 vi.mock('@lib/peerTranslationSources', () => ({createPeerTranslationSources: vi.fn()}));
 vi.mock('@stores/peerLanguage', () => ({
   getPeerLanguage: vi.fn(),
@@ -91,6 +93,7 @@ describe('peer translation controller', () => {
 
   it('publishes source updates in order and releases every subscription', () => {
     const sources = createSources();
+    sources.onIdle = vi.fn();
     const controller = createPeerTranslationController(10, sources);
     const listener = vi.fn();
     const unsubscribe = controller.subscribe(listener);
@@ -107,6 +110,16 @@ describe('peer translation controller', () => {
     sources.setPremium(false);
     sources.emit('premium');
     expect(listener).toHaveBeenCalledTimes(2);
+    expect(sources.onIdle).toHaveBeenCalledOnce();
+  });
+
+  it('uses the canonical full-peer store without duplicate cache or manager ownership', () => {
+    const source = readFileSync('src/lib/peerTranslationSources.js', 'utf8');
+
+    expect(source).toMatch(/from '@stores\/fullPeers'/);
+    expect(source).toContain('getCachedFullPeer');
+    expect(source).toContain('getFullPeerAccessor');
+    expect(source).not.toMatch(/fullPeerPromises|const fullPeers|appProfileManager|getProfileByPeerId|PEER_FULL_TTL/);
   });
 
   it('uses cached full-peer flags without blocking the read path', () => {
