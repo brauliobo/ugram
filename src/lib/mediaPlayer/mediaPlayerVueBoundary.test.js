@@ -78,7 +78,7 @@ describe('media player Vue source boundary', () => {
     const source = [
       'src/lib/mediaPlayer/index.js',
       ...entryRoots,
-      'src/components/chat/audio.jsx',
+      'src/components/chat/audio.js',
       ...sharedConsumerRoots
     ].map(read).join('\n');
     expect(source).not.toMatch(/solid-js|createSignal|\brender\s*\(/);
