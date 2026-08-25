@@ -1,129 +1,135 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import ListenerSetter from '@helpers/listenerSetter';
-import { getMiddleware } from '@helpers/middleware';
-import { mountVue } from '@/vue';
+import {getMiddleware} from '@helpers/middleware';
+import {mountVue} from '@/vue';
 import EditBotTab from '@components/vueTabs/EditBotTab.vue';
+
 export function mountEditBotE2E() {
-    const host = document.createElement('div');
-    host.className = 'edit-bot-e2e-host';
-    document.body.append(host);
-    const target = document.createElement('div');
-    host.append(target);
-    const content = document.createElement('div');
-    content.className = 'edit-bot-e2e-content';
-    host.append(content);
-    const header = document.createElement('div');
-    host.append(header);
-    const listenerSetter = new ListenerSetter();
-    const middlewareHelper = getMiddleware();
-    let mount;
-    let closed = 0;
-    let avatarCleared = false;
-    const checkedUsernames = [];
-    const user = {
-        _: 'user',
-        id: 10,
-        first_name: 'Test Bot',
-        username: 'testbot',
-        usernames: [],
-        pFlags: { bot: true }
-    };
-    const avatarEditor = {
-        container: document.createElement('div'),
-        clear: () => {
-            avatarCleared = true;
-            state.avatarCleared = true;
-        },
-        getUpload: () => undefined
-    };
-    avatarEditor.container.dataset.testid = 'edit-bot-avatar-editor';
-    const state = {
-        checkedUsernames,
-        closed,
-        avatarCleared,
-        destroy() {
-            mount === null || mount === void 0 ? void 0 : mount.unmount();
-            mount = undefined;
-            listenerSetter.removeAll();
-            middlewareHelper.destroy();
-            host.remove();
-            delete window.__editBotVueE2E;
-            state.avatarCleared = avatarCleared;
+  const host = document.createElement('div');
+  host.className = 'edit-bot-e2e-host';
+  document.body.append(host);
+  const target = document.createElement('div');
+  const content = document.createElement('div');
+  content.className = 'edit-bot-e2e-content';
+  host.append(target, content);
+  const middleware = getMiddleware();
+  let mount;
+  const state = {
+    avatarPicks: 0,
+    botFatherUrls: [],
+    checkedUsernames: [],
+    closed: 0,
+    confirmations: [],
+    confirmationGuards: [],
+    notifications: [],
+    openedCommunities: [],
+    openedCommunityPicker: 0,
+    reorderedUsernames: [],
+    toggledUsernames: []
+  };
+  const user = {
+    _: 'user',
+    id: 10,
+    first_name: 'Test Bot',
+    username: 'testbot',
+    linked_community_id: 20,
+    usernames: [
+      {username: 'testbot', pFlags: {active: true, editable: true}},
+      {username: 'secondbot', pFlags: {active: true}},
+      {username: 'thirdbot', pFlags: {active: true}}
+    ],
+    pFlags: {bot: true, bot_can_edit: true}
+  };
+  const community = {_: 'community', id: 20, title: 'Bot Community', pFlags: {}};
+  const managers = {
+    appUsersManager: {
+      getUser: async() => user,
+      checkUsername: async(username) => {
+        state.checkedUsernames.push(username);
+        return true;
+      },
+      updateUsername: async(username) => {
+        state.updatedUsername = username;
+      }
+    },
+    appProfileManager: {
+      getBotInfo: async() => ({
+        _: 'bots.botInfo',
+        name: 'Test Bot',
+        about: 'Initial about',
+        description: 'Description'
+      }),
+      getChatFull: async() => ({_: 'communityFull', id: 20}),
+      setBotInfo: async(botId, name, about) => {
+        state.setBotInfo = {botId, name: name || '', about: about || ''};
+      },
+      uploadProfilePhoto: async(payload) => {
+        state.uploadedAvatar = payload;
+      }
+    },
+    appCommunitiesManager: {
+      getJoinedCommunities: async() => [community],
+      togglePeerLink: async(payload) => {
+        state.communityToggle = payload;
+      }
+    },
+    appUsernamesManager: {
+      toggleUsername: async(payload) => {
+        state.toggledUsernames.push(payload);
+      },
+      reorderUsernames: async(payload) => {
+        state.reorderedUsernames.push(payload);
+      }
+    }
+  };
+  const actions = {
+    confirm: async(options) => {
+      state.confirmations.push(options.titleLangKey);
+    },
+    notify: (key) => state.notifications.push(key),
+    openAddCommunity: (peerId) => {
+      state.openedCommunityPicker++;
+      state.openedCommunityPeerId = peerId;
+    },
+    openBotFather: (link) => state.botFatherUrls.push(link.url),
+    openCommunity: (communityId) => state.openedCommunities.push(communityId),
+    pickAvatar: ({onSelected}) => {
+      state.avatarPicks++;
+      onSelected({
+        previewBlob: new Blob([
+          '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="blue"/></svg>'
+        ], {type: 'image/svg+xml'}),
+        uploadAvatar: {
+          file: async() => ({_: 'inputFile', id: 1, parts: 1, name: 'avatar.jpg', md5_checksum: ''})
         }
-    };
-    const managers = {
-        appUsersManager: {
-            getUser: () => __awaiter(this, void 0, void 0, function* () { return user; }),
-            updateUsername: (username) => __awaiter(this, void 0, void 0, function* () {
-                state.updatedUsername = username;
-            })
-        },
-        appProfileManager: {
-            getBotInfo: () => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'bots.botInfo',
-                    name: 'Test Bot',
-                    about: 'Initial about',
-                    description: 'Description'
-                });
-            }),
-            setBotInfo: (botId, name, about) => __awaiter(this, void 0, void 0, function* () {
-                state.setBotInfo = { botId, name: name || '', about: about || '' };
-            }),
-            uploadProfilePhoto: () => __awaiter(this, void 0, void 0, function* () { })
-        },
-        appCommunitiesManager: {
-            getJoinedCommunities: () => __awaiter(this, void 0, void 0, function* () { return []; })
-        }
-    };
-    const tab = {
-        header,
-        content,
-        container: host,
-        listenerSetter,
-        middlewareHelper,
-        managers: {
-            appUsersManager: Object.assign(Object.assign({}, managers.appUsersManager), { checkUsername: (username) => __awaiter(this, void 0, void 0, function* () {
-                    checkedUsernames.push(username);
-                    return true;
-                }) }),
-            appProfileManager: managers.appProfileManager,
-            appCommunitiesManager: managers.appCommunitiesManager
-        },
-        slider: {},
-        close: () => {
-            closed++;
-            state.closed = closed;
-            return true;
-        },
-        setConfirmationGuard: () => { }
-    };
-    const payload = {
-        peerId: 10..toPeerId(false),
-        bioMaxLength: 128
-    };
-    mount = mountVue({
-        component: EditBotTab,
-        target,
-        props: {
-            tab,
-            payload,
-            managers,
-            legacyWidgets: {
-                avatarEditor,
-                mountUsernamesSection: false,
-                mountCommunity: false
-            }
-        }
-    });
-    window.__editBotVueE2E = state;
-    return state;
+      });
+    }
+  };
+  const tab = {
+    close: () => {
+      state.closed++;
+      return true;
+    },
+    container: host,
+    content,
+    middleware: middleware.get(),
+    setConfirmationGuard: (value) => state.confirmationGuards.push(value)
+  };
+  mount = mountVue({
+    component: EditBotTab,
+    target,
+    props: {
+      actions,
+      managers,
+      payload: {peerId: 10..toPeerId(false), bioMaxLength: 128, usernameDebounceMs: 0},
+      tab
+    }
+  });
+  state.destroy = () => {
+    mount?.unmount();
+    mount = undefined;
+    middleware.destroy();
+    host.remove();
+    delete window.__editBotVueE2E;
+  };
+  window.__editBotVueE2E = state;
+  return state;
 }
