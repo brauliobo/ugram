@@ -1,5 +1,5 @@
 import DEBUG from '@config/debug';
-import formatBytes from '@helpers/formatBytes';
+import formatBytesPure from '@helpers/formatBytesPure';
 import {DurationType} from '@helpers/formatDuration';
 import {
   cachedFilesStorageName,
@@ -72,7 +72,7 @@ export function getInitialCacheSizeIdx(cacheSize, options = getCacheSizeOptions(
 }
 
 export function formatCacheSize(size) {
-  return formatBytes(size, decimalsForFormatBytes);
+  return formatBytesPure(size, decimalsForFormatBytes);
 }
 
 export function formatKnownCacheSize(size) {

@@ -2,7 +2,6 @@
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef} from 'vue';
 import {DURATION_LANG_KEYS} from '@components/wrappers/wrapDuration';
 import {getIconContent} from '@components/icon';
-import confirmationPopup from '@components/confirmationPopup';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import styles from '@components/sidebarLeft/tabs/dataAndStorage/storageQuota.module.scss';
 import {cacheTimeOptions, formatCacheSize, getCacheSizeOptions, getInitialCacheSizeIdx, getInitialCacheTimeIdx} from '@components/vueTabs/storageQuotaModel';
@@ -44,6 +43,7 @@ const controller = props.controller || createStorageQuotaController({
         if(props.confirm)
             return props.confirm(args);
         try {
+            const {default: confirmationPopup} = await import('@components/confirmationPopup');
             await confirmationPopup({...args, button: {langKey: 'StorageQuota.Clear'}});
             return true;
         }

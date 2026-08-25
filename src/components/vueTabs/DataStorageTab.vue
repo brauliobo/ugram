@@ -1,6 +1,5 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
-import confirmationPopup from '@components/confirmationPopup';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {formatAutoDownloadSize, getAutoDownloadSummary, hasAutoDownloadChanges, isAutomaticMediaDownloadEnabled, setAutomaticMediaDownloadEnabled} from '@components/vueTabs/dataStorageModel';
@@ -69,6 +68,7 @@ async function resetAutomaticMediaDownload() {
     }
     else {
         try {
+            const {default: confirmationPopup} = await import('@components/confirmationPopup');
             await confirmationPopup({
                 titleLangKey: 'ResetAutomaticMediaDownloadAlertTitle',
                 descriptionLangKey: 'ResetAutomaticMediaDownloadAlert',

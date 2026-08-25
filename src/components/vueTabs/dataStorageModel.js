@@ -1,5 +1,5 @@
 import {SETTINGS_INIT} from '@config/state';
-import formatBytes from '@helpers/formatBytes';
+import formatBytesPure from '@helpers/formatBytesPure';
 import deepEqual from '@helpers/object/deepEqual';
 export const AUTO_DOWNLOAD_FOR_KEYS = {
     contacts: 'AutoDownloadContacts',
@@ -42,5 +42,5 @@ export function hasAutoDownloadChanges(settings) {
         !deepEqual(settings.autoDownloadNew, SETTINGS_INIT.autoDownloadNew);
 }
 export function formatAutoDownloadSize(size) {
-    return formatBytes(size);
+    return formatBytesPure(size);
 }
