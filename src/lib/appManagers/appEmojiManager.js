@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import App from '@config/app';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import isObject from '@helpers/object/isObject';
@@ -211,14 +202,12 @@ export class AppEmojiManager extends AppManager {
         } */
         return appEmojis;
     }
-    prepareAndSearchEmojis(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield Promise.all([
-                this.getBothEmojiKeywords(),
-                this.appStickersManager.preloadEmojiSets()
-            ]);
-            return this.searchEmojis(options);
-        });
+    async prepareAndSearchEmojis(options) {
+        await Promise.all([
+            this.getBothEmojiKeywords(),
+            this.appStickersManager.preloadEmojiSets()
+        ]);
+        return this.searchEmojis(options);
     }
     getEmojiVariants() {
         var _a;
@@ -226,21 +215,19 @@ export class AppEmojiManager extends AppManager {
             return this.emojiVariants = state.emojiVariants || {};
         }));
     }
-    saveEmojiVariant(emoji, tone) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const toneVariants = getEmojiSkinToneVariants(emoji);
-            if (!toneVariants || !Number.isInteger(tone) || tone < 0 || tone > 5) {
-                return;
-            }
-            const { baseEmoji, variants } = toneVariants;
-            const emojiVariants = yield this.getEmojiVariants();
-            emojiVariants[baseEmoji] = tone;
-            this.appStateManager.pushToState('emojiVariants', emojiVariants);
-            this.rootScope.dispatchEvent('emoji_variant', {
-                baseEmoji,
-                emoji: variants[tone],
-                tone
-            });
+    async saveEmojiVariant(emoji, tone) {
+        const toneVariants = getEmojiSkinToneVariants(emoji);
+        if (!toneVariants || !Number.isInteger(tone) || tone < 0 || tone > 5) {
+            return;
+        }
+        const { baseEmoji, variants } = toneVariants;
+        const emojiVariants = await this.getEmojiVariants();
+        emojiVariants[baseEmoji] = tone;
+        this.appStateManager.pushToState('emojiVariants', emojiVariants);
+        this.rootScope.dispatchEvent('emoji_variant', {
+            baseEmoji,
+            emoji: variants[tone],
+            tone
         });
     }
     getRecentEmojis(type) {
@@ -362,16 +349,16 @@ export class AppEmojiManager extends AppManager {
         return (_a = (_b = this.emojiGroups)[type]) !== null && _a !== void 0 ? _a : (_b[type] = this.apiManager.invokeApiSingleProcess({
             method: type === 'esg' || type === 'stickers' ? 'messages.getEmojiGroups' : (type === 'status' ? 'messages.getEmojiStatusGroups' : 'messages.getEmojiProfilePhotoGroups'),
             params: { hash: 0 },
-            processResult: (messagesEmojiGroups) => __awaiter(this, void 0, void 0, function* () {
+            processResult: async(messagesEmojiGroups) => {
                 assumeType(messagesEmojiGroups);
                 if (type === 'esg' || type === 'stickers') {
                     pushPremiumGroup(messagesEmojiGroups.groups);
                 }
-                const documents = yield Promise.all(messagesEmojiGroups.groups.map((emojiGroup) => this.getCustomEmojiDocument(emojiGroup.icon_emoji_id)));
+                const documents = await Promise.all(messagesEmojiGroups.groups.map((emojiGroup) => this.getCustomEmojiDocument(emojiGroup.icon_emoji_id)));
                 return this.emojiGroups[type] = messagesEmojiGroups.groups.map((group, idx) => {
                     return { group, document: documents[idx] };
                 });
-            })
+            }
         }));
     }
     searchCustomEmoji(emoticon) {

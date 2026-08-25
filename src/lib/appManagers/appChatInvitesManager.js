@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import Modes from '@config/modes';
 import { AppManager } from '@appManagers/manager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -20,12 +11,12 @@ function starsSubscriptionPricing(amount) {
 export default class AppChatInvitesManager extends AppManager {
     constructor() {
         super(...arguments);
-        this.onUpdatePendingJoinRequests = (update) => __awaiter(this, void 0, void 0, function* () {
+        this.onUpdatePendingJoinRequests = async(update) => {
             if (this.appCommunitiesManager.handlePendingJoinRequestsUpdate(update)) {
                 return;
             }
             const peerId = getPeerId(update.peer);
-            const state = yield this.appStateManager.getState();
+            const state = await this.appStateManager.getState();
             delete state.hideChatJoinRequests[peerId];
             this.appStateManager.pushToState('hideChatJoinRequests', state.hideChatJoinRequests);
             this.rootScope.dispatchEvent('chat_requests', {
@@ -33,7 +24,7 @@ export default class AppChatInvitesManager extends AppManager {
                 recentRequesters: update.recent_requesters,
                 requestsPending: update.requests_pending
             });
-        });
+        };
     }
     after() {
         this.apiUpdatesManager.addMultipleEventsListeners({

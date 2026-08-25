@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import ctx from '@environment/ctx';
 import tsNow from '@helpers/tsNow';
 import { AppManager } from '@appManagers/manager';
@@ -40,36 +31,34 @@ export default class AppPromoManager extends AppManager {
             void this.getPromoData(true).catch(() => { });
         }, timeout);
     }
-    getPromoData() {
-        return __awaiter(this, arguments, void 0, function* (force = false) {
-            if (force && this.promoDataLoaded) {
-                this.setPromoData(this.promoData);
-            }
-            if (!force && this.promoData && this.promoData.expires > tsNow(true)) {
+    async getPromoData(force = false) {
+        if (force && this.promoDataLoaded) {
+            this.setPromoData(this.promoData);
+        }
+        if (!force && this.promoData && this.promoData.expires > tsNow(true)) {
+            return this.myPromoData;
+        }
+        if (this.refetchTimeout) {
+            ctx.clearTimeout(this.refetchTimeout);
+            this.refetchTimeout = undefined;
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'help.getPromoData',
+            processResult: (promoData) => {
+                this.promoDataLoaded = true;
+                if (promoData._ === 'help.promoData') {
+                    this.appPeersManager.saveApiPeers(promoData);
+                    for (const suggestion of promoData.dismissed_suggestions) {
+                        this.dismissedSinceFetch.delete(suggestion);
+                    }
+                }
+                this.setPromoData(promoData);
+                this.schedulePromoDataRefetch(promoData.expires * 1000 - tsNow());
                 return this.myPromoData;
             }
-            if (this.refetchTimeout) {
-                ctx.clearTimeout(this.refetchTimeout);
-                this.refetchTimeout = undefined;
-            }
-            return this.apiManager.invokeApiSingleProcess({
-                method: 'help.getPromoData',
-                processResult: (promoData) => {
-                    this.promoDataLoaded = true;
-                    if (promoData._ === 'help.promoData') {
-                        this.appPeersManager.saveApiPeers(promoData);
-                        for (const suggestion of promoData.dismissed_suggestions) {
-                            this.dismissedSinceFetch.delete(suggestion);
-                        }
-                    }
-                    this.setPromoData(promoData);
-                    this.schedulePromoDataRefetch(promoData.expires * 1000 - tsNow());
-                    return this.myPromoData;
-                }
-            }).catch((err) => {
-                this.schedulePromoDataRefetch(PROMO_DATA_RETRY_INTERVAL);
-                throw err;
-            });
+        }).catch((err) => {
+            this.schedulePromoDataRefetch(PROMO_DATA_RETRY_INTERVAL);
+            throw err;
         });
     }
     setPromoData(promoData) {

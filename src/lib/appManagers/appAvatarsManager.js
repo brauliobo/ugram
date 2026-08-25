@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { joinDeepPath } from '@helpers/object/setDeepProperty';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import { AppManager } from '@appManagers/manager';
@@ -129,53 +120,47 @@ export class AppAvatarsManager extends AppManager {
     // Resolve the full Photo (with video_sizes) for an avatar — userProfilePhoto
     // only carries photo_id. For self / contacts photos.getUserPhotos eventually
     // populates it; use cache first, fall back to fetching (users only).
-    getFullVideoPhoto(peerId, photo) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
-            if (!((_a = photo.pFlags) === null || _a === void 0 ? void 0 : _a.has_video))
-                return undefined;
-            let fullPhoto = this.appPhotosManager.getPhoto(photo.photo_id);
-            if (!((_b = fullPhoto === null || fullPhoto === void 0 ? void 0 : fullPhoto.video_sizes) === null || _b === void 0 ? void 0 : _b.length)) {
-                if (peerId.isUser()) {
-                    const { photos: photoIds } = yield this.appPhotosManager.getUserPhotos(peerId, '0', 1);
-                    if (photoIds === null || photoIds === void 0 ? void 0 : photoIds.length) {
-                        fullPhoto = this.appPhotosManager.getPhoto(photoIds[0]);
-                    }
-                }
-                else {
-                    // Chats/channels carry only photo_id on the chatPhoto; the full Photo (with
-                    // video_sizes) lives on chatFull.chat_photo, which getProfileByPeerId fetches
-                    // and saveFullPeer stores into the photos cache. Without this the topbar /
-                    // chat-list video avatar never resolved for chats (it only re-fetched for users).
-                    yield this.appProfileManager.getProfileByPeerId(peerId);
-                    fullPhoto = this.appPhotosManager.getPhoto(photo.photo_id);
+    async getFullVideoPhoto(peerId, photo) {
+        var _a, _b, _c;
+        if (!((_a = photo.pFlags) === null || _a === void 0 ? void 0 : _a.has_video))
+            return undefined;
+        let fullPhoto = this.appPhotosManager.getPhoto(photo.photo_id);
+        if (!((_b = fullPhoto === null || fullPhoto === void 0 ? void 0 : fullPhoto.video_sizes) === null || _b === void 0 ? void 0 : _b.length)) {
+            if (peerId.isUser()) {
+                const { photos: photoIds } = await this.appPhotosManager.getUserPhotos(peerId, '0', 1);
+                if (photoIds === null || photoIds === void 0 ? void 0 : photoIds.length) {
+                    fullPhoto = this.appPhotosManager.getPhoto(photoIds[0]);
                 }
             }
-            return ((_c = fullPhoto === null || fullPhoto === void 0 ? void 0 : fullPhoto.video_sizes) === null || _c === void 0 ? void 0 : _c.length) ? fullPhoto : undefined;
-        });
+            else {
+                // Chats/channels carry only photo_id on the chatPhoto; the full Photo (with
+                // video_sizes) lives on chatFull.chat_photo, which getProfileByPeerId fetches
+                // and saveFullPeer stores into the photos cache. Without this the topbar /
+                // chat-list video avatar never resolved for chats (it only re-fetched for users).
+                await this.appProfileManager.getProfileByPeerId(peerId);
+                fullPhoto = this.appPhotosManager.getPhoto(photo.photo_id);
+            }
+        }
+        return ((_c = fullPhoto === null || fullPhoto === void 0 ? void 0 : fullPhoto.video_sizes) === null || _c === void 0 ? void 0 : _c.length) ? fullPhoto : undefined;
     }
     // video_start_ts (seconds) of the animated profile photo — the frame avatar
     // playback should begin at. Cheap once the avatar video has loaded (the full
     // photo is cached by then).
-    getAvatarVideoStartTs(peerId, photo, full) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const fullPhoto = yield this.getFullVideoPhoto(peerId, photo);
-            return fullPhoto && ((_a = chooseProfileVideoSize(fullPhoto, full ? 'full' : 'preview')) === null || _a === void 0 ? void 0 : _a.video_start_ts);
-        });
+    async getAvatarVideoStartTs(peerId, photo, full) {
+        var _a;
+        const fullPhoto = await this.getFullVideoPhoto(peerId, photo);
+        return fullPhoto && ((_a = chooseProfileVideoSize(fullPhoto, full ? 'full' : 'preview')) === null || _a === void 0 ? void 0 : _a.video_start_ts);
     }
-    downloadAvatarVideo(peerId_1, photo_1) {
-        return __awaiter(this, arguments, void 0, function* (peerId, photo, quality = 'preview') {
-            const fullPhoto = yield this.getFullVideoPhoto(peerId, photo);
-            if (!fullPhoto)
-                return undefined;
-            const videoSize = chooseProfileVideoSize(fullPhoto, quality);
-            if (!videoSize)
-                return undefined;
-            return this.apiFileManager.downloadMedia({
-                media: fullPhoto,
-                thumb: videoSize
-            });
+    async downloadAvatarVideo(peerId, photo, quality = 'preview') {
+        const fullPhoto = await this.getFullVideoPhoto(peerId, photo);
+        if (!fullPhoto)
+            return undefined;
+        const videoSize = chooseProfileVideoSize(fullPhoto, quality);
+        if (!videoSize)
+            return undefined;
+        return this.apiFileManager.downloadMedia({
+            media: fullPhoto,
+            thumb: videoSize
         });
     }
     mirrorAvatarKey(key, value, previousUrl, previousUrls) {

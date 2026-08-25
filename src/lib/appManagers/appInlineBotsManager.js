@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import insertInDescendSortedArray from '@helpers/array/insertInDescendSortedArray';
 import { AppManager } from '@appManagers/manager';
 import getPhotoMediaInput from '@appManagers/utils/photos/getPhotoMediaInput';
@@ -212,20 +203,18 @@ export class AppInlineBotsManager extends AppManager {
             i += rowCnt
           })
         } */
-    checkSwitchReturn(botId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const bot = this.appUsersManager.getUser(botId);
-            if (!bot || !bot.pFlags.bot || !bot.bot_inline_placeholder) {
-                return;
+    async checkSwitchReturn(botId) {
+        const bot = this.appUsersManager.getUser(botId);
+        if (!bot || !bot.pFlags.bot || !bot.bot_inline_placeholder) {
+            return;
+        }
+        const peerData = this.setHash[botId];
+        if (peerData) {
+            delete this.setHash[botId];
+            if ((Date.now() - peerData.time) < 3600e3) {
+                return peerData.peerId;
             }
-            const peerData = this.setHash[botId];
-            if (peerData) {
-                delete this.setHash[botId];
-                if ((Date.now() - peerData.time) < 3600e3) {
-                    return peerData.peerId;
-                }
-            }
-        });
+        }
     }
     switchInlineQuery(peerId, threadId, botId, query) {
         const message = '@' + this.appPeersManager.getPeerUsername(botId.toPeerId()) + ' ' + query;
