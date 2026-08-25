@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var _a;
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Icon, {getIconContent} from '@components/icon';
 import radioStyles from '@components/staticRadio.module.scss';
@@ -25,7 +16,7 @@ const languageVersion = ref(0);
 const period = ref(props.payload.period);
 const isSaving = ref(false);
 let saveButton;
-const privacyManager = ((_a = props.managers) === null || _a === void 0 ? void 0 : _a.appPrivacyManager) || createManagerAccess().get('appPrivacyManager');
+const privacyManager = props.managers?.appPrivacyManager || createManagerAccess().get('appPrivacyManager');
 const controller = createAutoDeleteMessagesController({
     initialPeriod: props.payload.period,
     saveDefaultPeriod: (value) => privacyManager.setDefaultAutoDeletePeriod(value),
@@ -51,60 +42,54 @@ function setPeriod(value) {
     controller.setPeriod(value);
     period.value = controller.getPeriod();
 }
-function openCustomTimePopup() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {showAutoDeleteMessagesCustomTimePopup} = yield import('@components/vueTabs/autoDeleteMessagesCustomTimePopup');
-        if(lifecycle.disposed)
-            return;
-        showAutoDeleteMessagesCustomTimePopup({
-            descriptionLangKey: 'AutoDeleteMessages.InfoDefault',
-            period: period.value,
-            onFinish: setPeriod
+async function openCustomTimePopup() {
+    const {showAutoDeleteMessagesCustomTimePopup} = await import('@components/vueTabs/autoDeleteMessagesCustomTimePopup');
+    if(lifecycle.disposed)
+        return;
+    showAutoDeleteMessagesCustomTimePopup({
+        descriptionLangKey: 'AutoDeleteMessages.InfoDefault',
+        period: period.value,
+        onFinish: setPeriod
+    });
+}
+async function saveSettings() {
+    if(!hasChanges.value || isSaving.value)
+        return;
+    isSaving.value = true;
+    try {
+        await controller.save();
+        props.tab.close();
+    }
+    finally {
+        isSaving.value = false;
+    }
+}
+async function confirmClose() {
+    if(!hasChanges.value)
+        return;
+    const {default: confirmationPopup} = await import('@components/confirmationPopup');
+    if(lifecycle.disposed)
+        return;
+    const saveButtonOptions = {langKey: 'Save'};
+    try {
+        await confirmationPopup({
+            titleLangKey: 'UnsavedChanges',
+            descriptionLangKey: 'UnsavedChangesDescription.Privacy',
+            button: saveButtonOptions,
+            buttons: [
+                saveButtonOptions,
+                {isCancel: true, langKey: 'Discard'}
+            ],
+            rejectWithReason: true
         });
-    });
-}
-function saveSettings() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!hasChanges.value || isSaving.value)
-            return;
-        isSaving.value = true;
-        try {
-            yield controller.save();
-            props.tab.close();
-        }
-        finally {
-            isSaving.value = false;
-        }
-    });
-}
-function confirmClose() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!hasChanges.value)
-            return;
-        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-        if(lifecycle.disposed)
-            return;
-        const saveButtonOptions = {langKey: 'Save'};
-        try {
-            yield confirmationPopup({
-                titleLangKey: 'UnsavedChanges',
-                descriptionLangKey: 'UnsavedChangesDescription.Privacy',
-                button: saveButtonOptions,
-                buttons: [
-                    saveButtonOptions,
-                    {isCancel: true, langKey: 'Discard'}
-                ],
-                rejectWithReason: true
-            });
-        }
-        catch(reason) {
-            if(reason === 'closed')
-                throw new Error();
-            return;
-        }
-        yield saveSettings();
-        return true;
-    });
+    }
+    catch(reason) {
+        if(reason === 'closed')
+            throw new Error();
+        return;
+    }
+    await saveSettings();
+    return true;
 }
 function handleOptionKeydown(event, option) {
     if(event.key !== 'Enter' && event.key !== ' ')
