@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import CacheStorageController from '@lib/files/cacheStorage';
 import { logger } from '@lib/logger';
 const log = logger('createCacheStorageThreadedControls');
@@ -18,35 +9,35 @@ export function createCacheStorageThreadedControls({ apiManagerProxy }) {
         }
         return serviceMessagePort.invoke(method, names);
     };
-    const disableCacheStoragesOnAllThreads = (names) => __awaiter(this, void 0, void 0, function* () {
+    const disableCacheStoragesOnAllThreads = async (names) => {
         CacheStorageController.temporarilyToggleByNames(names, false);
-        yield Promise.all([
+        await Promise.all([
             apiManagerProxy.invoke('disableCacheStoragesByNames', names),
             invokeServiceWorkerIfAvailable('disableCacheStoragesByNames', names)
         ]);
-    });
-    const enableCacheStoragesOnAllThreads = (names) => __awaiter(this, void 0, void 0, function* () {
+    };
+    const enableCacheStoragesOnAllThreads = async (names) => {
         CacheStorageController.temporarilyToggleByNames(names, true);
-        yield Promise.all([
+        await Promise.all([
             apiManagerProxy.invoke('enableCacheStoragesByNames', names),
             invokeServiceWorkerIfAvailable('enableCacheStoragesByNames', names)
         ]);
-    });
-    const resetCacheStoragesOnAllThreads = (names) => __awaiter(this, void 0, void 0, function* () {
+    };
+    const resetCacheStoragesOnAllThreads = async (names) => {
         CacheStorageController.resetOpenStoragesByNames(names);
-        yield Promise.all([
+        await Promise.all([
             apiManagerProxy.invoke('resetOpenCacheStoragesByNames', names),
             invokeServiceWorkerIfAvailable('resetOpenCacheStoragesByNames', names)
         ]);
-    });
-    const clearCacheStoragesByNames = (names) => __awaiter(this, void 0, void 0, function* () {
+    };
+    const clearCacheStoragesByNames = async (names) => {
         log('clearCacheStoragesByNames', names);
-        yield disableCacheStoragesOnAllThreads(names);
-        yield CacheStorageController.clearStoragesByNames(names);
-        yield resetCacheStoragesOnAllThreads(names);
-        yield enableCacheStoragesOnAllThreads(names);
+        await disableCacheStoragesOnAllThreads(names);
+        await CacheStorageController.clearStoragesByNames(names);
+        await resetCacheStoragesOnAllThreads(names);
+        await enableCacheStoragesOnAllThreads(names);
         log('finished clearCacheStoragesByNames', names);
-    });
+    };
     return {
         disableCacheStoragesOnAllThreads,
         enableCacheStoragesOnAllThreads,

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { IS_WORKER } from '@helpers/context';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
@@ -34,18 +25,16 @@ export function writeEncryptionKeyHandoff(base64Key) {
         // gets the passcode prompt after the reload, which fails closed
     }
 }
-export function saveEncryptionKeyForHandoff() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const base64Key = yield EncryptionKeyStore.getAsBase64();
-        if (!base64Key) {
-            return;
-        }
-        if (IS_WORKER) {
-            yield MTProtoMessagePort.getInstance().invoke('passcodeKeyHandoff', base64Key);
-            return;
-        }
-        writeEncryptionKeyHandoff(base64Key);
-    });
+export async function saveEncryptionKeyForHandoff() {
+    const base64Key = await EncryptionKeyStore.getAsBase64();
+    if (!base64Key) {
+        return;
+    }
+    if (IS_WORKER) {
+        await MTProtoMessagePort.getInstance().invoke('passcodeKeyHandoff', base64Key);
+        return;
+    }
+    writeEncryptionKeyHandoff(base64Key);
 }
 export function takeEncryptionKeyHandoff() {
     let base64Key;

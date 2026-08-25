@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import App from '@config/app';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import tabId from '@config/tabId';
@@ -48,7 +39,7 @@ export class SingleInstance extends EventListenerBase {
                 sessionStorage.delete('xt_instance');
             }
         };
-        this.checkInstance = (...args_1) => __awaiter(this, [...args_1], void 0, function* (idle = idleController.isIdle) {
+        this.checkInstance = async (idle = idleController.isIdle) => {
             if (this.deactivated) {
                 return;
             }
@@ -59,7 +50,7 @@ export class SingleInstance extends EventListenerBase {
                 time,
                 accountNumber: getCurrentAccount()
             };
-            const [curInstance, build = App.build] = yield Promise.all([
+            const [curInstance, build = App.build] = await Promise.all([
                 sessionStorage.get('xt_instance', false),
                 sessionStorage.get('k_build', false)
             ]);
@@ -93,7 +84,7 @@ export class SingleInstance extends EventListenerBase {
                 this.log.warn('now idle instance', newInstance);
                 this.deactivateTimeout || (this.deactivateTimeout = window.setTimeout(() => this.deactivateInstance('tabs'), DEACTIVATE_TIMEOUT));
             }
-        });
+        };
         this.log = logger('INSTANCE');
         this.instanceId = tabId;
     }

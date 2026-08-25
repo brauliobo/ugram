@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import DEBUG from '@config/debug';
 import toArray from '@helpers/array/toArray';
 import convertToUint8Array from '@helpers/bytes/convertToUint8Array';
@@ -23,13 +14,13 @@ class EncryptedStorageLayer {
     constructor(db, encryptedStoreName) {
         this.db = db;
         this.encryptedStoreName = encryptedStoreName;
-        this.saveToIDB = () => __awaiter(this, void 0, void 0, function* () {
-            yield this.waitToLoad();
+        this.saveToIDB = async () => {
+            await this.waitToLoad();
             const startTime = performance.now();
-            const encryptedData = yield EncryptedStorageLayer.encrypt(this.data);
+            const encryptedData = await EncryptedStorageLayer.encrypt(this.data);
             const encryptedDataSize = encryptedData.length;
             const encryptionTime = performance.now();
-            yield this.storage.save(EncryptedStorageLayer.STORAGE_KEY, encryptedData);
+            await this.storage.save(EncryptedStorageLayer.STORAGE_KEY, encryptedData);
             const endTime = performance.now();
             if (DEBUG && IS_WORKER) {
                 /**
@@ -44,7 +35,7 @@ class EncryptedStorageLayer {
                     `${encryptedDataSize} bytes (${formatBytesPure(encryptedDataSize, 2)}) of data in ${f(endTime - startTime)}ms ` +
                     `-- (encrypted in ${f(encryptionTime - startTime)}ms, saved in ${f(endTime - encryptionTime)}ms)`);
             }
-        });
+        };
         this.saveToIDBThrottled = asyncThrottle(() => this.saveToIDB(), EncryptedStorageLayer.STORAGE_THROTTLE_TIME_MS);
         this.storage = new IDBStorage(db, encryptedStoreName);
         this.log = logger(`encrypted-storage-${encryptedStoreName}`);
@@ -60,131 +51,107 @@ class EncryptedStorageLayer {
     static getStorageKey(dbName, storeName) {
         return `${dbName}**${storeName}`;
     }
-    static encrypt(data) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!Object.keys(data).length)
-                return null;
-            const key = yield EncryptionKeyStore.get();
-            const dataAsBuffer = convertToUint8Array(JSON.stringify(data));
-            const result = yield cryptoMessagePort.invokeCryptoNew({
-                method: 'aes-local-encrypt',
-                args: [{
-                        key,
-                        data: dataAsBuffer
-                    }],
-                transfer: [dataAsBuffer.buffer]
-            });
-            return result;
+    static async encrypt(data) {
+        if (!Object.keys(data).length)
+            return null;
+        const key = await EncryptionKeyStore.get();
+        const dataAsBuffer = convertToUint8Array(JSON.stringify(data));
+        const result = await cryptoMessagePort.invokeCryptoNew({
+            method: 'aes-local-encrypt',
+            args: [{
+                    key,
+                    data: dataAsBuffer
+                }],
+            transfer: [dataAsBuffer.buffer]
         });
+        return result;
     }
-    static decrypt(data) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const key = yield EncryptionKeyStore.get();
-            const result = yield cryptoMessagePort.invokeCryptoNew({
-                method: 'aes-local-decrypt',
-                args: [{
-                        key,
-                        encryptedData: data
-                    }],
-                transfer: [data.buffer]
-            });
-            const decoded = new TextDecoder().decode(result);
-            return JSON.parse(decoded);
+    static async decrypt(data) {
+        const key = await EncryptionKeyStore.get();
+        const result = await cryptoMessagePort.invokeCryptoNew({
+            method: 'aes-local-decrypt',
+            args: [{
+                    key,
+                    encryptedData: data
+                }],
+            transfer: [data.buffer]
         });
+        const decoded = new TextDecoder().decode(result);
+        return JSON.parse(decoded);
     }
     loadEncrypted() {
-        (() => __awaiter(this, void 0, void 0, function* () {
+        (async () => {
             this.loadingDataPromise = this.loadFromIDB();
-            yield this.loadingDataPromise;
+            await this.loadingDataPromise;
             this.loadingDataPromise = undefined;
-        }))();
+        })();
     }
-    loadDecrypted(data) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.log('loading decrypted', data);
-            this.data = data;
-            yield this.saveToIDB();
-        });
+    async loadDecrypted(data) {
+        this.log('loading decrypted', data);
+        this.data = data;
+        await this.saveToIDB();
     }
     waitToLoad() {
         if (this.loadingDataPromise)
             return this.loadingDataPromise;
     }
-    loadFromIDB() {
-        return __awaiter(this, void 0, void 0, function* () {
-            try {
-                const storageData = yield this.storage.get(EncryptedStorageLayer.STORAGE_KEY);
-                if (storageData === null || storageData === undefined)
-                    throw null;
-                if (!(storageData instanceof Uint8Array))
-                    throw new Error('Stored data in encrypted store is not a Uint8Array'); // Should not happen but anyway))
-                const decrypted = yield EncryptedStorageLayer.decrypt(storageData);
-                this.data = decrypted;
-            }
-            catch (error) {
-                if (error)
-                    this.log(error);
-                this.data = {};
-            }
-            return this.data;
-        });
-    }
-    reEncrypt() {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.saveToIDB();
-        });
-    }
-    save(entryName, value) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitToLoad();
-            const names = toArray(entryName);
-            const values = toArray(value);
-            names.forEach((name, idx) => {
-                this.data[name] = values[idx];
-            });
-            this.saveToIDBThrottled();
-        });
-    }
-    get(entryNames) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitToLoad();
-            return entryNames.map((entryName) => this.data[entryName]);
-        });
-    }
-    getAllEntries() {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitToLoad();
-            return Object.entries(this.data);
-        });
-    }
-    getAll() {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitToLoad();
-            return Object.values(this.data);
-        });
-    }
-    getAllKeys() {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitToLoad();
-            return Object.keys(this.data);
-        });
-    }
-    delete(entryName) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitToLoad();
-            const names = toArray(entryName);
-            names.forEach(name => {
-                delete this.data[name];
-            });
-            this.saveToIDBThrottled();
-        });
-    }
-    clear() {
-        return __awaiter(this, void 0, void 0, function* () {
-            // await this.waitToLoad();
+    async loadFromIDB() {
+        try {
+            const storageData = await this.storage.get(EncryptedStorageLayer.STORAGE_KEY);
+            if (storageData === null || storageData === undefined)
+                throw null;
+            if (!(storageData instanceof Uint8Array))
+                throw new Error('Stored data in encrypted store is not a Uint8Array'); // Should not happen but anyway))
+            const decrypted = await EncryptedStorageLayer.decrypt(storageData);
+            this.data = decrypted;
+        }
+        catch (error) {
+            if (error)
+                this.log(error);
             this.data = {};
-            yield this.storage.clear();
+        }
+        return this.data;
+    }
+    async reEncrypt() {
+        await this.saveToIDB();
+    }
+    async save(entryName, value) {
+        await this.waitToLoad();
+        const names = toArray(entryName);
+        const values = toArray(value);
+        names.forEach((name, idx) => {
+            this.data[name] = values[idx];
         });
+        this.saveToIDBThrottled();
+    }
+    async get(entryNames) {
+        await this.waitToLoad();
+        return entryNames.map((entryName) => this.data[entryName]);
+    }
+    async getAllEntries() {
+        await this.waitToLoad();
+        return Object.entries(this.data);
+    }
+    async getAll() {
+        await this.waitToLoad();
+        return Object.values(this.data);
+    }
+    async getAllKeys() {
+        await this.waitToLoad();
+        return Object.keys(this.data);
+    }
+    async delete(entryName) {
+        await this.waitToLoad();
+        const names = toArray(entryName);
+        names.forEach(name => {
+            delete this.data[name];
+        });
+        this.saveToIDBThrottled();
+    }
+    async clear() {
+        // await this.waitToLoad();
+        this.data = {};
+        await this.storage.clear();
     }
 }
 EncryptedStorageLayer.STORAGE_KEY = 'data';

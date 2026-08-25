@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import forEachReverse from '@helpers/array/forEachReverse';
 import copy from '@helpers/object/copy';
 import { AppManager } from '@appManagers/manager';
@@ -273,24 +264,22 @@ export default class FiltersStorage extends AppManager {
             });
         }
     }
-    toggleDialogPin(peerId, filterId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const filter = this.filters[filterId];
-            const index = filter.pinnedPeerIds.indexOf(peerId);
-            const wasPinned = index !== -1;
-            if (wasPinned) {
-                filter.pinned_peers.splice(index, 1);
-                filter.pinnedPeerIds.splice(index, 1);
+    async toggleDialogPin(peerId, filterId) {
+        const filter = this.filters[filterId];
+        const index = filter.pinnedPeerIds.indexOf(peerId);
+        const wasPinned = index !== -1;
+        if (wasPinned) {
+            filter.pinned_peers.splice(index, 1);
+            filter.pinnedPeerIds.splice(index, 1);
+        }
+        if (!wasPinned) {
+            if (filter.pinned_peers.length >= (await this.apiManager.getLimit('folderPin'))) {
+                return Promise.reject(makeError('PINNED_DIALOGS_TOO_MUCH'));
             }
-            if (!wasPinned) {
-                if (filter.pinned_peers.length >= (yield this.apiManager.getLimit('folderPin'))) {
-                    return Promise.reject(makeError('PINNED_DIALOGS_TOO_MUCH'));
-                }
-                filter.pinned_peers.unshift(this.appPeersManager.getInputPeerById(peerId));
-                filter.pinnedPeerIds.unshift(peerId);
-            }
-            return this.updateDialogFilter(filter);
-        });
+            filter.pinned_peers.unshift(this.appPeersManager.getInputPeerById(peerId));
+            filter.pinnedPeerIds.unshift(peerId);
+        }
+        return this.updateDialogFilter(filter);
     }
     createDialogFilter(filter, prepend) {
         if (this.appUgramManager.isLocalFiltersEnabled()) {
@@ -448,16 +437,14 @@ export default class FiltersStorage extends AppManager {
         });
         return reloadPromise;
     }
-    getDialogFilters() {
-        return __awaiter(this, arguments, void 0, function* (overwrite = false) {
-            const keys = Object.keys(this.filters);
-            if (keys.length > PREPENDED_FILTERS && !overwrite) {
-                return keys.map((filterId) => this.filters[filterId]).sort((a, b) => a.localId - b.localId);
-            }
-            const messagesDialogFilters = yield this.apiManager.invokeApiSingle('messages.getDialogFilters');
-            const prepended = this.prependFilters(messagesDialogFilters.filters);
-            return prepended.map((filter) => this.saveDialogFilter(filter, overwrite)).filter(Boolean);
-        });
+    async getDialogFilters(overwrite = false) {
+        const keys = Object.keys(this.filters);
+        if (keys.length > PREPENDED_FILTERS && !overwrite) {
+            return keys.map((filterId) => this.filters[filterId]).sort((a, b) => a.localId - b.localId);
+        }
+        const messagesDialogFilters = await this.apiManager.invokeApiSingle('messages.getDialogFilters');
+        const prepended = this.prependFilters(messagesDialogFilters.filters);
+        return prepended.map((filter) => this.saveDialogFilter(filter, overwrite)).filter(Boolean);
     }
     getSuggestedDialogsFilters() {
         return this.apiManager.invokeApi('messages.getSuggestedDialogFilters');
@@ -516,22 +503,20 @@ export default class FiltersStorage extends AppManager {
             this.pushToState();
         }
     }
-    isFilterIdAvailable(filterId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (REAL_FOLDERS.has(filterId)) {
-                return true;
-            }
-            yield this.getDialogFilters();
-            if (!this.filtersArr.some((filter) => filter.id === filterId)) {
-                return;
-            }
-            const limit = yield this.apiManager.getLimit('folders');
-            const isFolderAvailable = this.filtersArr
-                .filter((filter) => !REAL_FOLDERS.has(filter.id))
-                .slice(0, limit)
-                .some((filter) => filter.id === filterId);
-            return isFolderAvailable;
-        });
+    async isFilterIdAvailable(filterId) {
+        if (REAL_FOLDERS.has(filterId)) {
+            return true;
+        }
+        await this.getDialogFilters();
+        if (!this.filtersArr.some((filter) => filter.id === filterId)) {
+            return;
+        }
+        const limit = await this.apiManager.getLimit('folders');
+        const isFolderAvailable = this.filtersArr
+            .filter((filter) => !REAL_FOLDERS.has(filter.id))
+            .slice(0, limit)
+            .some((filter) => filter.id === filterId);
+        return isFolderAvailable;
     }
     getChatlistInput(id) {
         return {

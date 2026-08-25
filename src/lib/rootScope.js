@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { NULL_PEER_ID } from '@appManagers/constants';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { MOUNT_CLASS_TO } from '@config/debug';
@@ -31,14 +22,14 @@ export class RootScope extends EventListenerBase {
         });
         this.dispatchEvent = (e, ...args) => {
             super.dispatchEvent(e, ...args);
-            (() => __awaiter(this, void 0, void 0, function* () {
-                const accountNumber = this.managers ? yield this.managers.apiManager.getAccountNumber() : undefined;
+            (async () => {
+                const accountNumber = this.managers ? await this.managers.apiManager.getAccountNumber() : undefined;
                 MTProtoMessagePort.getInstance().invokeVoid('event', {
                     name: e,
                     args,
                     accountNumber
                 });
-            }))();
+            })();
         };
     }
     getConnectionStatus() {

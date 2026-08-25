@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { getCommonDatabaseState } from '@config/databases/state';
 import Modes from '@config/modes';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -140,86 +131,70 @@ class LocalStorageController {
             this.storage = new LocalStorage();
         }
     }
-    getEncryptedStorage() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.encryptedStorage)
-                return this.encryptedStorage;
-            this.encryptedStorage = EncryptedStorageLayer.getInstance(LocalStorageController.ENCRYPTION_DB, LocalStorageController.ENCRYPTION_DB_STORE_NAME);
-            this.encryptedStorage.loadEncrypted();
+    async getEncryptedStorage() {
+        if (this.encryptedStorage)
             return this.encryptedStorage;
-        });
+        this.encryptedStorage = EncryptedStorageLayer.getInstance(LocalStorageController.ENCRYPTION_DB, LocalStorageController.ENCRYPTION_DB_STORE_NAME);
+        this.encryptedStorage.loadEncrypted();
+        return this.encryptedStorage;
     }
-    shouldUseEncryptableStorage(key) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const isEncryptable = this.encryptableKeys.has(key);
-            if (isEncryptable === false)
-                return false;
-            return DeferredIsUsingPasscode.isUsingPasscode();
-        });
+    async shouldUseEncryptableStorage(key) {
+        const isEncryptable = this.encryptableKeys.has(key);
+        if (isEncryptable === false)
+            return false;
+        return DeferredIsUsingPasscode.isUsingPasscode();
     }
-    localStorageProxy(type, ...args) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (IS_WORKER) {
-                const port = MTProtoMessagePort.getInstance();
-                return port.invoke('localStorageProxy', { type, args });
-            }
-            args = Array.prototype.slice.call(args);
-            // @ts-ignore
-            return this.storage[type].apply(this.storage, args);
-        });
+    async localStorageProxy(type, ...args) {
+        if (IS_WORKER) {
+            const port = MTProtoMessagePort.getInstance();
+            return port.invoke('localStorageProxy', { type, args });
+        }
+        args = Array.prototype.slice.call(args);
+        // @ts-ignore
+        return this.storage[type].apply(this.storage, args);
     }
-    encryptedStorageProxy(type, ...args) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!IS_WORKER) {
-                const port = MTProtoMessagePort.getMasterInstance();
-                return port.invoke('localStorageEncryptedProxy', { type, args });
-            }
-            const encryptedStorage = yield this.getEncryptedStorage();
-            // @ts-ignore
-            return encryptedStorage[type](...args);
-        });
+    async encryptedStorageProxy(type, ...args) {
+        if (!IS_WORKER) {
+            const port = MTProtoMessagePort.getMasterInstance();
+            return port.invoke('localStorageEncryptedProxy', { type, args });
+        }
+        const encryptedStorage = await this.getEncryptedStorage();
+        // @ts-ignore
+        return encryptedStorage[type](...args);
     }
-    waitEncryptionToFinish() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.encryptionDeferred)
-                yield this.encryptionDeferred;
-        });
+    async waitEncryptionToFinish() {
+        if (this.encryptionDeferred)
+            await this.encryptionDeferred;
     }
-    get(key, useCache) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitEncryptionToFinish();
-            if (yield this.shouldUseEncryptableStorage(key)) {
-                const result = yield this.encryptedStorageProxy('get', [key]); // uses cache by default
-                return result[0];
-            }
-            return this.localStorageProxy('get', key, useCache);
-        });
+    async get(key, useCache) {
+        await this.waitEncryptionToFinish();
+        if (await this.shouldUseEncryptableStorage(key)) {
+            const result = await this.encryptedStorageProxy('get', [key]); // uses cache by default
+            return result[0];
+        }
+        return this.localStorageProxy('get', key, useCache);
     }
-    set(obj) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitEncryptionToFinish();
-            obj = Object.assign({}, obj);
-            const encryptableKeys = Object.keys(obj).filter(key => this.encryptableKeys.has(key));
-            if (encryptableKeys.length && (yield this.shouldUseEncryptableStorage(encryptableKeys[0]))) {
-                const values = encryptableKeys.map((key) => obj[key]);
-                yield this.encryptedStorageProxy('save', encryptableKeys, values);
-                encryptableKeys.forEach((key) => {
-                    delete obj[key];
-                });
-            }
-            if (Object.keys(obj).length) {
-                return this.localStorageProxy('set', obj);
-            }
-        });
+    async set(obj) {
+        await this.waitEncryptionToFinish();
+        obj = Object.assign({}, obj);
+        const encryptableKeys = Object.keys(obj).filter(key => this.encryptableKeys.has(key));
+        if (encryptableKeys.length && (await this.shouldUseEncryptableStorage(encryptableKeys[0]))) {
+            const values = encryptableKeys.map((key) => obj[key]);
+            await this.encryptedStorageProxy('save', encryptableKeys, values);
+            encryptableKeys.forEach((key) => {
+                delete obj[key];
+            });
+        }
+        if (Object.keys(obj).length) {
+            return this.localStorageProxy('set', obj);
+        }
     }
-    delete(key) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.waitEncryptionToFinish();
-            if (yield this.shouldUseEncryptableStorage(key)) {
-                return this.encryptedStorageProxy('delete', key);
-            }
-            return this.localStorageProxy('delete', key);
-        });
+    async delete(key) {
+        await this.waitEncryptionToFinish();
+        if (await this.shouldUseEncryptableStorage(key)) {
+            return this.encryptedStorageProxy('delete', key);
+        }
+        return this.localStorageProxy('delete', key);
     }
     toggleStorage(enabled, clearWrite) {
         return this.localStorageProxy('toggleStorage', enabled, clearWrite);
@@ -230,54 +205,48 @@ class LocalStorageController {
         this.log.warn(`${methodName} should not be called in a window client, call it only in the MTProto worker`);
         return true;
     }
-    encryptEncryptable() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (this.warnAboutEncrypting('encryptEncryptable'))
-                return;
-            this.encryptionDeferred = deferredPromise();
-            const encryptableKeys = Array.from(this.encryptableKeys.values());
-            const values = yield Promise.all(encryptableKeys.map((key) => this.localStorageProxy('get', key)));
-            const filteredEntries = encryptableKeys
-                /*                    */ .map((key, idx) => [key, values[idx]])
-                /*                    */ .filter((entry) => entry[1]);
-            const data = Object.fromEntries(filteredEntries);
-            this.encryptedStorage = EncryptedStorageLayer.getInstance(LocalStorageController.ENCRYPTION_DB, LocalStorageController.ENCRYPTION_DB_STORE_NAME);
-            yield this.encryptedStorage.loadDecrypted(data);
-            // Let window clients have the values in cache while we delete them, they might not have the values yet tho
-            yield Promise.all(filteredEntries.map(([key]) => this.localStorageProxy('set', key, /* onlyLocal = */ true)));
-            yield Promise.all(filteredEntries.map(([key]) => this.localStorageProxy('delete', key)));
-            (_a = this.encryptionDeferred) === null || _a === void 0 ? void 0 : _a.resolve();
-            this.encryptionDeferred = undefined;
-        });
+    async encryptEncryptable() {
+        var _a;
+        if (this.warnAboutEncrypting('encryptEncryptable'))
+            return;
+        this.encryptionDeferred = deferredPromise();
+        const encryptableKeys = Array.from(this.encryptableKeys.values());
+        const values = await Promise.all(encryptableKeys.map((key) => this.localStorageProxy('get', key)));
+        const filteredEntries = encryptableKeys
+            /*                    */ .map((key, idx) => [key, values[idx]])
+            /*                    */ .filter((entry) => entry[1]);
+        const data = Object.fromEntries(filteredEntries);
+        this.encryptedStorage = EncryptedStorageLayer.getInstance(LocalStorageController.ENCRYPTION_DB, LocalStorageController.ENCRYPTION_DB_STORE_NAME);
+        await this.encryptedStorage.loadDecrypted(data);
+        // Let window clients have the values in cache while we delete them, they might not have the values yet tho
+        await Promise.all(filteredEntries.map(([key]) => this.localStorageProxy('set', key, /* onlyLocal = */ true)));
+        await Promise.all(filteredEntries.map(([key]) => this.localStorageProxy('delete', key)));
+        (_a = this.encryptionDeferred) === null || _a === void 0 ? void 0 : _a.resolve();
+        this.encryptionDeferred = undefined;
     }
-    reEncryptEncryptable() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (this.warnAboutEncrypting('reEncryptEncryptable'))
-                return;
-            this.encryptionDeferred = deferredPromise();
-            const encryptedStorage = yield this.getEncryptedStorage();
-            yield encryptedStorage.reEncrypt();
-            (_a = this.encryptionDeferred) === null || _a === void 0 ? void 0 : _a.resolve();
-            this.encryptionDeferred = undefined;
-        });
+    async reEncryptEncryptable() {
+        var _a;
+        if (this.warnAboutEncrypting('reEncryptEncryptable'))
+            return;
+        this.encryptionDeferred = deferredPromise();
+        const encryptedStorage = await this.getEncryptedStorage();
+        await encryptedStorage.reEncrypt();
+        (_a = this.encryptionDeferred) === null || _a === void 0 ? void 0 : _a.resolve();
+        this.encryptionDeferred = undefined;
     }
-    decryptEncryptable() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (this.warnAboutEncrypting('decryptEncryptable'))
-                return;
-            this.encryptionDeferred = deferredPromise();
-            const encryptedStorage = yield this.getEncryptedStorage();
-            const entries = yield encryptedStorage.getAllEntries();
-            const filteredEntries = entries.filter((entry) => this.encryptableKeys.has(entry[0])); // just in case
-            const data = Object.fromEntries(filteredEntries);
-            yield this.localStorageProxy('set', data);
-            yield encryptedStorage.clear();
-            (_a = this.encryptionDeferred) === null || _a === void 0 ? void 0 : _a.resolve();
-            this.encryptionDeferred = undefined;
-        });
+    async decryptEncryptable() {
+        var _a;
+        if (this.warnAboutEncrypting('decryptEncryptable'))
+            return;
+        this.encryptionDeferred = deferredPromise();
+        const encryptedStorage = await this.getEncryptedStorage();
+        const entries = await encryptedStorage.getAllEntries();
+        const filteredEntries = entries.filter((entry) => this.encryptableKeys.has(entry[0])); // just in case
+        const data = Object.fromEntries(filteredEntries);
+        await this.localStorageProxy('set', data);
+        await encryptedStorage.clear();
+        (_a = this.encryptionDeferred) === null || _a === void 0 ? void 0 : _a.resolve();
+        this.encryptionDeferred = undefined;
     }
 }
 LocalStorageController.STORAGES = [];

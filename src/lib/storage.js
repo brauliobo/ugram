@@ -4,15 +4,6 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { MOUNT_CLASS_TO } from '@config/debug';
 // import DATABASE_SESSION from "@config/databases/session";
 import deferredPromise from '@helpers/cancellablePromise';
@@ -46,7 +37,7 @@ class AppStorage {
     constructor(db, storeName) {
         this.db = db;
         this.storeName = storeName;
-        this._save = () => __awaiter(this, void 0, void 0, function* () {
+        this._save = async () => {
             const deferred = this.saveDeferred;
             this.saveDeferred = deferredPromise();
             const set = this.keysToSet;
@@ -68,7 +59,7 @@ class AppStorage {
                         }
                       } as LocalStorageProxySetTask);
                     } */
-                    const storage = yield this.getStorage();
+                    const storage = await this.getStorage();
                     storage.save(keys, values);
                     // console.log('setItem: have set', key/* , value */);
                 }
@@ -81,8 +72,8 @@ class AppStorage {
             if (set.size) {
                 this.saveThrottled();
             }
-        });
-        this._delete = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this._delete = async () => {
             const deferred = this.deleteDeferred;
             this.deleteDeferred = deferredPromise();
             const set = this.keysToDelete;
@@ -99,7 +90,7 @@ class AppStorage {
                         }
                       } as LocalStorageProxyDeleteTask);
                     } */
-                    const storage = yield this.getStorage();
+                    const storage = await this.getStorage();
                     storage.delete(keys);
                 }
                 catch (e) {
@@ -110,10 +101,10 @@ class AppStorage {
             if (set.size) {
                 this.deleteThrottled();
             }
-        });
-        this._get = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        this._get = async () => {
             const keys = Array.from(this.getPromises.keys());
-            const storage = yield this.getStorage();
+            const storage = await this.getStorage();
             storage.get(keys).then((values) => {
                 for (let i = 0, length = keys.length; i < length; ++i) {
                     const key = keys[i];
@@ -145,7 +136,7 @@ class AppStorage {
                     this.getThrottled();
                 }
             });
-        });
+        };
         this.log = logger(`AS-${db.name}-${storeName}`);
         this.cache = {};
         this.getPromises = new Map();
@@ -168,20 +159,18 @@ class AppStorage {
         this.deleteThrottled = throttleWith(queueMicrotask, this._delete, /* THROTTLE_TIME,  */ false);
         this.getThrottled = throttleWith(queueMicrotask, this._get, /* THROTTLE_TIME,  */ false);
     }
-    getStorage() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.storage)
-                return this.storage;
-            const isEncryptable = this.isEncryptable ?
-                yield DeferredIsUsingPasscode.isUsingPasscode() :
-                false;
-            const storage = this.storage = isEncryptable ?
-                EncryptedStorageLayer.getInstance(this.db, this.encryptedStoreName) :
-                new IDBStorage(this.db, this.storeName);
-            if (storage instanceof EncryptedStorageLayer)
-                storage.loadEncrypted();
-            return storage;
-        });
+    async getStorage() {
+        if (this.storage)
+            return this.storage;
+        const isEncryptable = this.isEncryptable ?
+            await DeferredIsUsingPasscode.isUsingPasscode() :
+            false;
+        const storage = this.storage = isEncryptable ?
+            EncryptedStorageLayer.getInstance(this.db, this.encryptedStoreName) :
+            new IDBStorage(this.db, this.storeName);
+        if (storage instanceof EncryptedStorageLayer)
+            storage.loadEncrypted();
+        return storage;
     }
     isAvailable() {
         return this.useStorage;
@@ -195,41 +184,33 @@ class AppStorage {
     setToCache(key, value) {
         return this.cache[key] = value;
     }
-    get(key_1) {
-        return __awaiter(this, arguments, void 0, function* (key, useCache = true) {
-            if (this.cache.hasOwnProperty(key) && useCache) {
-                return this.getFromCache(key);
-            }
-            else if (this.useStorage) {
-                const r = this.getPromises.get(key);
-                if (r)
-                    return r;
-                const p = deferredPromise();
-                this.getPromises.set(key, p);
-                this.getThrottled();
-                return p;
-            } /*  else {
-              throw 'something went wrong';
-            } */
-        });
+    async get(key, useCache = true) {
+        if (this.cache.hasOwnProperty(key) && useCache) {
+            return this.getFromCache(key);
+        }
+        else if (this.useStorage) {
+            const r = this.getPromises.get(key);
+            if (r)
+                return r;
+            const p = deferredPromise();
+            this.getPromises.set(key, p);
+            this.getThrottled();
+            return p;
+        } /*  else {
+          throw 'something went wrong';
+        } */
     }
-    getAll() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const storage = yield this.getStorage();
-            return storage.getAll().catch(() => []);
-        });
+    async getAll() {
+        const storage = await this.getStorage();
+        return storage.getAll().catch(() => []);
     }
-    getAllKeys() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const storage = yield this.getStorage();
-            return storage.getAllKeys().catch(() => []);
-        });
+    async getAllKeys() {
+        const storage = await this.getStorage();
+        return storage.getAllKeys().catch(() => []);
     }
-    getAllEntries() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const storage = yield this.getStorage();
-            return storage.getAllEntries().catch(() => []);
-        });
+    async getAllEntries() {
+        const storage = await this.getStorage();
+        return storage.getAllEntries().catch(() => []);
     }
     warnAboutSaving() {
         // TODO: Save data only in worker
@@ -286,40 +267,36 @@ class AppStorage {
         }
         return this.useStorage ? this.deleteDeferred : Promise.resolve();
     }
-    clear() {
-        return __awaiter(this, arguments, void 0, function* (saveLocal = false) {
-            if (!saveLocal) {
-                for (const i in this.cache) {
-                    delete this.cache[i];
-                }
+    async clear(saveLocal = false) {
+        if (!saveLocal) {
+            for (const i in this.cache) {
+                delete this.cache[i];
             }
-            try {
-                const currentStorage = yield this.getStorage();
-                yield currentStorage.clear();
-                if (currentStorage instanceof EncryptedStorageLayer) {
-                    const otherStorage = new IDBStorage(this.db, this.storeName);
-                    yield otherStorage.clear();
-                }
-                else if (this.isEncryptable) {
-                    const otherStorage = EncryptedStorageLayer.getInstance(this.db, this.encryptedStoreName);
-                    yield otherStorage.clear();
-                }
+        }
+        try {
+            const currentStorage = await this.getStorage();
+            await currentStorage.clear();
+            if (currentStorage instanceof EncryptedStorageLayer) {
+                const otherStorage = new IDBStorage(this.db, this.storeName);
+                await otherStorage.clear();
             }
-            catch (_a) { }
-        });
+            else if (this.isEncryptable) {
+                const otherStorage = EncryptedStorageLayer.getInstance(this.db, this.encryptedStoreName);
+                await otherStorage.clear();
+            }
+        }
+        catch (_a) { }
     }
-    unfreezeAsync(callback) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const prevFreezed = this.savingFreezed;
-            this.savingFreezed = false;
-            try {
-                yield callback();
-            }
-            catch (err) {
-                console.error('unfreezeAsync callback error:', err);
-            }
-            this.savingFreezed = prevFreezed;
-        });
+    async unfreezeAsync(callback) {
+        const prevFreezed = this.savingFreezed;
+        this.savingFreezed = false;
+        try {
+            await callback();
+        }
+        catch (err) {
+            console.error('unfreezeAsync callback error:', err);
+        }
+        this.savingFreezed = prevFreezed;
     }
     // public close() { // This closes the whole database, not the store!
     //   return this.getStorage().then(storage => storage.close());
@@ -351,60 +328,50 @@ class AppStorage {
         }
         this.STORAGES.forEach((storage) => storage.savingFreezed = false);
     }
-    static freezeSavingAsync(callback) {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.STORAGES.forEach((storage) => storage.savingFreezed = true);
-            try {
-                yield callback();
-            }
-            catch (err) {
-                console.error('freezeSavingAsync callback error:', err);
-            }
-            this.STORAGES.forEach((storage) => storage.savingFreezed = false);
+    static async freezeSavingAsync(callback) {
+        this.STORAGES.forEach((storage) => storage.savingFreezed = true);
+        try {
+            await callback();
+        }
+        catch (err) {
+            console.error('freezeSavingAsync callback error:', err);
+        }
+        this.STORAGES.forEach((storage) => storage.savingFreezed = false);
+    }
+    async toggleEncrypted(shouldEncrypt) {
+        if (!this.isEncryptable)
+            return;
+        const isEncrypted = this.storage instanceof EncryptedStorageLayer;
+        if (shouldEncrypt === isEncrypted)
+            return;
+        const entries = await this.getAllEntries();
+        await this.storage.clear();
+        if (shouldEncrypt) {
+            const storage = this.storage = EncryptedStorageLayer.getInstance(this.db, this.encryptedStoreName);
+            const data = Object.fromEntries(entries);
+            await storage.loadDecrypted(data);
+        }
+        else {
+            const storage = this.storage = new IDBStorage(this.db, this.storeName);
+            const keys = entries.map(entry => entry[0]);
+            const values = entries.map(entry => entry[1]);
+            await storage.save(keys, values);
+        }
+    }
+    async reEncrypt() {
+        if (!(this.storage instanceof EncryptedStorageLayer))
+            return;
+        await this.storage.reEncrypt();
+    }
+    static async toggleEncryptedForAll(shouldEncrypt) {
+        // this.freezeSaving()
+        this.freezeSavingAsync(async () => {
+            await Promise.all(this.STORAGES.map((storage) => storage.toggleEncrypted(shouldEncrypt)));
         });
     }
-    toggleEncrypted(shouldEncrypt) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!this.isEncryptable)
-                return;
-            const isEncrypted = this.storage instanceof EncryptedStorageLayer;
-            if (shouldEncrypt === isEncrypted)
-                return;
-            const entries = yield this.getAllEntries();
-            yield this.storage.clear();
-            if (shouldEncrypt) {
-                const storage = this.storage = EncryptedStorageLayer.getInstance(this.db, this.encryptedStoreName);
-                const data = Object.fromEntries(entries);
-                yield storage.loadDecrypted(data);
-            }
-            else {
-                const storage = this.storage = new IDBStorage(this.db, this.storeName);
-                const keys = entries.map(entry => entry[0]);
-                const values = entries.map(entry => entry[1]);
-                yield storage.save(keys, values);
-            }
-        });
-    }
-    reEncrypt() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!(this.storage instanceof EncryptedStorageLayer))
-                return;
-            yield this.storage.reEncrypt();
-        });
-    }
-    static toggleEncryptedForAll(shouldEncrypt) {
-        return __awaiter(this, void 0, void 0, function* () {
-            // this.freezeSaving()
-            this.freezeSavingAsync(() => __awaiter(this, void 0, void 0, function* () {
-                yield Promise.all(this.STORAGES.map((storage) => storage.toggleEncrypted(shouldEncrypt)));
-            }));
-        });
-    }
-    static reEncryptEncrypted() {
-        return __awaiter(this, void 0, void 0, function* () {
-            this.freezeSavingAsync(() => __awaiter(this, void 0, void 0, function* () {
-                yield Promise.all(this.STORAGES.map((storage) => storage.reEncrypt()));
-            }));
+    static async reEncryptEncrypted() {
+        this.freezeSavingAsync(async () => {
+            await Promise.all(this.STORAGES.map((storage) => storage.reEncrypt()));
         });
     }
 }

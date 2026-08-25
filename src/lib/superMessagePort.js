@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import DEBUG from '@config/debug';
 import tabId from '@config/tabId';
 import ctx from '@environment/ctx';
@@ -165,7 +156,7 @@ class SuperMessagePort extends EventListenerBase {
                 this.requestedLocks.delete(id);
             });
         };
-        this.processInvokeTask = (task, source, event) => __awaiter(this, void 0, void 0, function* () {
+        this.processInvokeTask = async (task, source, event) => {
             const id = task.id;
             const innerTask = task.payload;
             let resultTaskPayload;
@@ -204,7 +195,7 @@ class SuperMessagePort extends EventListenerBase {
                     }
                 }
                 if (isPromise) {
-                    result = yield result;
+                    result = await result;
                 }
                 if (result instanceof SuperMessagePort.TransferableResult) {
                     resultTask.transfer = result.transferables;
@@ -225,7 +216,7 @@ class SuperMessagePort extends EventListenerBase {
                 resultTaskPayload.error = error;
             }
             this.pushTask(resultTask, source);
-        });
+        };
         this.listenPorts = [];
         this.sendPorts = [];
         this.pingResolves = new Map();
@@ -375,53 +366,51 @@ class SuperMessagePort extends EventListenerBase {
             port.postMessage(task, task.transfer);
         });
     }
-    releasePending() {
-        return __awaiter(this, void 0, void 0, function* () {
-            // return;
-            if ( /* !this.listenPorts.length || !this.sendPorts.length ||  */this.releasingPending) {
+    async releasePending() {
+        // return;
+        if ( /* !this.listenPorts.length || !this.sendPorts.length ||  */this.releasingPending) {
+            return;
+        }
+        this.releasingPending = true;
+        // const perf = performance.now();
+        if (USE_BATCHING) {
+            await Promise.resolve();
+        }
+        // await pause(0);
+        this.debug && this.log.debug('releasing tasks, length:', this.pending.size /* , performance.now() - perf */);
+        this.pending.forEach((portTasks, port) => {
+            let tasks = portTasks;
+            if (USE_BATCHING) {
+                let batchTask;
+                tasks = [];
+                portTasks.forEach((task) => {
+                    if (task.transfer) {
+                        batchTask = undefined;
+                        tasks.push(task);
+                    }
+                    else {
+                        if (!batchTask) {
+                            batchTask = this.createTask('batch', []);
+                            tasks.push(batchTask);
+                        }
+                        batchTask.payload.push(task);
+                    }
+                });
+            }
+            const ports = port ? [port] : this.sendPorts;
+            if (!ports.length) {
                 return;
             }
-            this.releasingPending = true;
-            // const perf = performance.now();
-            if (USE_BATCHING) {
-                yield Promise.resolve();
-            }
-            // await pause(0);
-            this.debug && this.log.debug('releasing tasks, length:', this.pending.size /* , performance.now() - perf */);
-            this.pending.forEach((portTasks, port) => {
-                let tasks = portTasks;
-                if (USE_BATCHING) {
-                    let batchTask;
-                    tasks = [];
-                    portTasks.forEach((task) => {
-                        if (task.transfer) {
-                            batchTask = undefined;
-                            tasks.push(task);
-                        }
-                        else {
-                            if (!batchTask) {
-                                batchTask = this.createTask('batch', []);
-                                tasks.push(batchTask);
-                            }
-                            batchTask.payload.push(task);
-                        }
-                    });
-                }
-                const ports = port ? [port] : this.sendPorts;
-                if (!ports.length) {
-                    return;
-                }
-                tasks.forEach((task) => {
-                    // if(USE_BATCHING && task.type === 'batch') {
-                    //   this.log(`batching ${task.payload.length} tasks`);
-                    // }
-                    this.sendTask(ports, task);
-                });
-                this.pending.delete(port);
+            tasks.forEach((task) => {
+                // if(USE_BATCHING && task.type === 'batch') {
+                //   this.log(`batching ${task.payload.length} tasks`);
+                // }
+                this.sendTask(ports, task);
             });
-            this.debug && this.log.debug('released tasks');
-            this.releasingPending = false;
+            this.pending.delete(port);
         });
+        this.debug && this.log.debug('released tasks');
+        this.releasingPending = false;
     }
     createDataCloneError() {
         return {
@@ -596,12 +585,10 @@ class SuperMessagePort extends EventListenerBase {
             this.invokeVoid(type, payload, target);
         });
     }
-    invokeExceptSourceAsync(type, payload, source) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const ports = this.sendPorts.slice();
-            indexOfAndSplice(ports, source);
-            yield Promise.all(ports.map((target) => this.invoke(type, payload, undefined, target)));
-        });
+    async invokeExceptSourceAsync(type, payload, source) {
+        const ports = this.sendPorts.slice();
+        indexOfAndSplice(ports, source);
+        await Promise.all(ports.map((target) => this.invoke(type, payload, undefined, target)));
     }
 }
 (function (SuperMessagePort) {
