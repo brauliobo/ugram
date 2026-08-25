@@ -239,6 +239,14 @@ $corner-button-size: 2.5rem;
 // ----- Page-specific modifiers --------------------------------------
 
 .pageSignUp {
+  .avatarButton {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+
   :global(.input-field) {
     text-align: initial;
   }

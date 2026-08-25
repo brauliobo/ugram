@@ -28,10 +28,27 @@ export function isVueAuthCard(card) {
 export function getAuthTestCardSpec(initialCard) {
     if (!Modes.test)
         return initialCard;
-    switch (new URLSearchParams(location.search).get('authCard')) {
+    const params = new URLSearchParams(location.search);
+    switch (params.get('authCard')) {
         case 'signIn':
             return { name: 'signIn' };
         case 'authCode':
+            if (params.get('authCodeType') === 'email') {
+                return {
+                    name: 'authCode',
+                    payload: {
+                        _: 'auth.sentCode',
+                        type: {
+                            _: 'auth.sentCodeTypeEmailCode',
+                            length: 6,
+                            email_pattern: 'e***@example.com',
+                            reset_pending_date: params.get('resend') === 'ready' ? 0 : Math.floor(Date.now() / 1000) + 120
+                        },
+                        phone_code_hash: 'e2e-auth-code',
+                        phone_number: '+15550000000'
+                    }
+                };
+            }
             return {
                 name: 'authCode',
                 payload: {

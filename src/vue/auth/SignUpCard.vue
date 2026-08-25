@@ -1,14 +1,5 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onMounted, onUnmounted, ref} from 'vue';
-import InputField from '@components/inputField';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import PopupElement from '@components/popups';
 import PopupAvatar from '@components/popups/avatar';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
@@ -18,10 +9,9 @@ import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createManagerAccess} from '@/vue/adapters/managers';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
-const props = defineProps({
-    spec: {type: Object, required: true}
-});
-const emit = defineEmits(['navigate', 'to-im']);
+
+const props = defineProps({spec: {type: Object, required: true}});
+const emit = defineEmits(['to-im']);
 const managerAccess = createManagerAccess();
 const accountManager = managerAccess.get('appAccountManager');
 const profileManager = managerAccess.get('appProfileManager');
@@ -29,143 +19,136 @@ const appStateManager = managerAccess.get('appStateManager');
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
-i18nAdapter.subscribe(() => {
-    ++languageVersion.value;
-}, i18nLifecycle);
-const firstNameMount = ref(null);
-const lastNameMount = ref(null);
-const avatarCanvas = ref(null);
+const firstName = ref('');
+const lastName = ref('');
+const firstNameInvalid = ref(false);
+const avatarCanvas = ref();
 const submitting = ref(false);
 const signUpKey = ref('StartMessaging');
-const fullName = ref('');
 const cameraIcon = getIconContent('cameraadd');
-let firstNameField;
-let lastNameField;
-let firstNameListener;
-let lastNameListener;
 let uploadAvatar;
 let disposed = false;
+
+i18nAdapter.subscribe(() => ++languageVersion.value, i18nLifecycle);
+
 function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+  languageVersion.value;
+  return i18nAdapter.t(key);
 }
-const title = computed(() => fullName.value || t('YourName'));
-function updateFullName() {
-    const firstName = (firstNameField === null || firstNameField === void 0 ? void 0 : firstNameField.value.trim()) || '';
-    const lastName = (lastNameField === null || lastNameField === void 0 ? void 0 : lastNameField.value.trim()) || '';
-    fullName.value = [firstName, lastName].filter(Boolean).join(' ');
-}
+
+const title = computed(() => [firstName.value.trim(), lastName.value.trim()].filter(Boolean).join(' ') || t('YourName'));
+
 function openAvatar() {
-    if(!avatarCanvas.value)
-        return;
-    PopupElement.createPopup(PopupAvatar).open(avatarCanvas.value, (upload) => {
-        uploadAvatar = upload;
-    });
+  if(!avatarCanvas.value || submitting.value) return;
+  PopupElement.createPopup(PopupAvatar).open(avatarCanvas.value, (upload) => {
+    uploadAvatar = upload;
+  });
 }
-function sendAvatar() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!uploadAvatar)
-            return;
-        const inputFile = yield uploadAvatar();
-        yield profileManager.uploadProfilePhoto(inputFile);
-    });
+
+async function sendAvatar() {
+  if(!uploadAvatar) return;
+  const inputFile = await uploadAvatar();
+  await profileManager.uploadProfilePhoto(inputFile);
 }
-function submit() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(disposed || submitting.value || !firstNameField || !lastNameField)
-            return;
-        if(firstNameField.input.classList.contains('error') || lastNameField.input.classList.contains('error')) {
-            return;
-        }
-        if(!firstNameField.value.trim()) {
-            firstNameField.setError();
-            return;
-        }
-        submitting.value = true;
-        signUpKey.value = 'PleaseWait';
-        try {
-            const response = yield accountManager.signUp({
-                phone_number: props.spec.payload.phone_number,
-                phone_code_hash: props.spec.payload.phone_code_hash,
-                first_name: firstNameField.value.trim(),
-                last_name: lastNameField.value.trim()
-            });
-            if(disposed)
-                return;
-            if(response._ === 'auth.authorization') {
-                try {
-                    yield sendAvatar();
-                }
-                catch(err) {
-                    console.warn('[Auth] profile photo upload unavailable', err);
-                }
-                emit('to-im');
-                return;
-            }
-            signUpKey.value = response._;
-        }
-        catch(err) {
-            if(!disposed) {
-                signUpKey.value = (err.type || 'Error.AnError');
-            }
-        }
-        finally {
-            if(!disposed)
-                submitting.value = false;
-        }
+
+async function submit() {
+  if(disposed || submitting.value) return;
+  const normalizedFirstName = firstName.value.trim();
+  const normalizedLastName = lastName.value.trim();
+  if(!normalizedFirstName) {
+    firstNameInvalid.value = true;
+    return;
+  }
+  submitting.value = true;
+  signUpKey.value = 'PleaseWait';
+  try {
+    const response = await accountManager.signUp({
+      phone_number: props.spec.payload.phone_number,
+      phone_code_hash: props.spec.payload.phone_code_hash,
+      first_name: normalizedFirstName,
+      last_name: normalizedLastName
     });
+    if(disposed) return;
+    if(response._ === 'auth.authorization') {
+      try {
+        await sendAvatar();
+      } catch(error) {
+        console.warn('[Auth] profile photo upload unavailable', error);
+      }
+      if(!disposed) emit('to-im');
+      return;
+    }
+    signUpKey.value = response._;
+  } catch(error) {
+    if(!disposed) signUpKey.value = error.type || 'Error.AnError';
+  } finally {
+    if(!disposed) submitting.value = false;
+  }
 }
+
 onMounted(() => {
-    var _a, _b;
-    const authCode = {
-        phone_number: props.spec.payload.phone_number,
-        phone_code_hash: props.spec.payload.phone_code_hash
-    };
-    void appStateManager.pushToState('authState', {
-        _: 'authStateSignUp',
-        authCode
-    });
-    firstNameField = new InputField({
-        label: 'FirstName',
-        maxLength: 70
-    });
-    lastNameField = new InputField({
-        label: 'LastName',
-        maxLength: 64
-    });
-    firstNameField.input.dataset.testid = 'auth-sign-up-first-name';
-    lastNameField.input.dataset.testid = 'auth-sign-up-last-name';
-    firstNameListener = updateFullName;
-    lastNameListener = updateFullName;
-    firstNameField.input.addEventListener('input', firstNameListener);
-    lastNameField.input.addEventListener('input', lastNameListener);
-    (_a = firstNameMount.value) === null || _a === void 0 ? void 0 : _a.append(firstNameField.container);
-    (_b = lastNameMount.value) === null || _b === void 0 ? void 0 : _b.append(lastNameField.container);
-    blurActiveElement();
+  void appStateManager.pushToState('authState', {
+    _: 'authStateSignUp',
+    authCode: {
+      phone_number: props.spec.payload.phone_number,
+      phone_code_hash: props.spec.payload.phone_code_hash
+    }
+  });
+  blurActiveElement();
 });
-onUnmounted(() => {
-    disposed = true;
-    i18nLifecycle.dispose();
-    firstNameField === null || firstNameField === void 0 ? void 0 : firstNameField.input.removeEventListener('input', firstNameListener);
-    lastNameField === null || lastNameField === void 0 ? void 0 : lastNameField.input.removeEventListener('input', lastNameListener);
-    firstNameField === null || firstNameField === void 0 ? void 0 : firstNameField.container.remove();
-    lastNameField === null || lastNameField === void 0 ? void 0 : lastNameField.container.remove();
+
+onBeforeUnmount(() => {
+  disposed = true;
+  i18nLifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div(:class="[authStyles.card, authStyles.pageSignUp]" data-testid="auth-sign-up-card")
+div(:class="[authStyles.card, authStyles.pageSignUp]" data-testid="auth-sign-up-card" :aria-busy="submitting")
   div(:class="mediaStyles.container")
-    div(:class="[mediaStyles.sticker, 'avatar-edit']" style="--sticker-size: 120px" data-testid="auth-sign-up-avatar" @click="openAvatar")
-      canvas.avatar-edit-canvas(ref="avatarCanvas")
-      span.tgico.avatar-edit-icon {{ cameraIcon }}
+    button.avatar-edit(
+      type="button"
+      :class="[mediaStyles.sticker, authStyles.avatarButton]"
+      style="--sticker-size: 120px"
+      data-testid="auth-sign-up-avatar"
+      :aria-label="t('AttachPhoto')"
+      :disabled="submitting"
+      @click="openAvatar"
+    )
+      canvas.avatar-edit-canvas(ref="avatarCanvas" aria-hidden="true")
+      span.tgico.avatar-edit-icon(aria-hidden="true") {{ cameraIcon }}
     div(:class="[mediaStyles.title, 'text-center', 'text-overflow-wrap']" data-testid="auth-sign-up-title") {{ title }}
     div(:class="[mediaStyles.subtitle, 'text-center']") {{ t('Login.Register.Subtitle') }}
-  div.input-wrapper
-    div(ref="firstNameMount")
-    div(ref="lastNameMount")
-    button.btn-primary.btn-color-primary(type="button" data-testid="auth-sign-up-submit" :disabled="submitting" @click="submit")
+  form.input-wrapper(novalidate @submit.prevent="submit")
+    div.input-field
+      input#auth-sign-up-first-name.input-field-input(
+        v-model="firstName"
+        type="text"
+        name="first-name"
+        autocomplete="given-name"
+        maxlength="70"
+        required
+        data-testid="auth-sign-up-first-name"
+        :class="{error: firstNameInvalid}"
+        :aria-invalid="firstNameInvalid"
+        @input="firstNameInvalid = false; signUpKey = 'StartMessaging'"
+      )
+      div.input-field-border
+      label.input-field-label(for="auth-sign-up-first-name") {{ t('FirstName') }}
+    div.input-field
+      input#auth-sign-up-last-name.input-field-input(
+        v-model="lastName"
+        type="text"
+        name="last-name"
+        autocomplete="family-name"
+        maxlength="64"
+        data-testid="auth-sign-up-last-name"
+        @input="signUpKey = 'StartMessaging'"
+      )
+      div.input-field-border
+      label.input-field-label(for="auth-sign-up-last-name") {{ t('LastName') }}
+    button.btn-primary.btn-color-primary(type="submit" data-testid="auth-sign-up-submit" :disabled="submitting")
       span {{ t(signUpKey) }}
-      svg.preloader-circular(v-if="submitting" xmlns="http://www.w3.org/2000/svg" viewBox="25 25 50 50")
+      svg.preloader-circular(v-if="submitting" xmlns="http://www.w3.org/2000/svg" viewBox="25 25 50 50" aria-hidden="true")
         circle.preloader-path(cx="50" cy="50" r="20" fill="none" stroke-miterlimit="10")
 </template>

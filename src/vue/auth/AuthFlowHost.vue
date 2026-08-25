@@ -8,6 +8,7 @@
     });
 };
 import {onMounted, onUnmounted, ref} from 'vue';
+import Modes from '@config/modes';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {IS_MOBILE_SAFARI} from '@environment/userAgent';
 import loadFonts from '@helpers/dom/loadFonts';
@@ -59,6 +60,10 @@ function back() {
 }
 function toIm() {
     return __awaiter(this, void 0, void 0, function* () {
+        if(Modes.test && window.__authE2EOnToIm) {
+            window.__authE2EOnToIm();
+            return;
+        }
         var _a;
         (_a = hostEl.value) === null || _a === void 0 ? void 0 : _a.classList.add(styles.leaving);
         yield bootstrapIm();

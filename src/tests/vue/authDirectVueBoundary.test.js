@@ -1,0 +1,44 @@
+import {existsSync, readFileSync} from 'node:fs';
+import {describe, expect, it} from 'vitest';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const ownedCards = [
+  '../../vue/auth/AuthCodeCard.vue',
+  '../../vue/auth/EmailRecoverCard.vue',
+  '../../vue/auth/SignUpCard.vue',
+  '../../vue/auth/PasswordCard.vue'
+];
+
+describe('direct Vue auth boundary', () => {
+  it('owns every rendered auth control and illustration in Vue with Pug', () => {
+    const source = [...ownedCards, '../../vue/auth/AuthCodeInput.vue', '../../vue/auth/AuthIllustration.vue']
+      .map(read)
+      .join('\n');
+
+    expect(source).not.toMatch(/solid-js|CodeInputFieldCompat|PasswordInputField|TrackingMonkey|PasswordMonkey|new InputField/);
+    expect(source).not.toContain('@components/popups/emailSetup');
+    expect(source).not.toMatch(/apiManager\.invokeApi|managers\.apiManager/);
+    expect(source.match(/<template lang="pug">/g)).toHaveLength(6);
+    expect(read('../../vue/auth/AuthCodeInput.vue')).toContain('autocomplete="one-time-code"');
+    expect(read('../../vue/auth/PasswordCard.vue')).toContain('button.toggle-visible');
+    expect(read('../../vue/auth/SignUpCard.vue')).toContain('input#auth-sign-up-first-name.input-field-input');
+  });
+
+  it('registers all owned cards directly in the production Vue host', () => {
+    const host = read('../../vue/auth/AuthFlowHost.vue');
+    const mount = read('../../pages/mountAuthFlow.js');
+    for(const card of ['AuthCodeCard', 'EmailRecoverCard', 'SignUpCard', 'PasswordCard']) {
+      expect(host).toContain(`import ${card} from '@/vue/auth/${card}.vue'`);
+      expect(host).toContain(`${card}(v-`);
+    }
+    expect(mount).toContain("import AuthFlowHost from '@/vue/auth/AuthFlowHost.vue'");
+    expect(mount).not.toMatch(/AuthCardsHost|pages\/cards|solid-js/);
+  });
+
+  it('has no remaining production or test owners for the removed Solid auth cards', () => {
+    for(const card of ['AuthCodeCard.tsx', 'EmailRecoverCard.tsx', 'SignUpCard.tsx', 'PasswordCard.tsx']) {
+      expect(existsSync(new URL(`../../pages/cards/${card}`, import.meta.url))).toBe(false);
+    }
+    expect(existsSync(new URL('../../components/monkeys/tracking.js', import.meta.url))).toBe(false);
+  });
+});
