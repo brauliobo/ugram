@@ -14,6 +14,7 @@ let unmountShell;
 let unmountFolderReorder;
 let unmountIdentityGeometry;
 let unmountChatComposer;
+let unmountInputFieldMessageAi;
 export function mountVueCoexistenceSmoke() {
     return __awaiter(this, void 0, void 0, function* () {
         if (!new URLSearchParams(location.search).has('vueSmoke')) {
@@ -49,6 +50,10 @@ export function mountVueCoexistenceSmoke() {
             const {mountChatComposerE2eHarness} = yield import('@components/chat/chatComposerE2eHarness');
             unmountChatComposer = mountChatComposerE2eHarness();
         }
+        if(new URLSearchParams(location.search).has('inputFieldMessageAiSmoke')) {
+            const {mountAiEditorButtonE2eHarness} = yield import('@components/chat/inputState/aiEditorButtonE2eHarness');
+            unmountInputFieldMessageAi = mountAiEditorButtonE2eHarness();
+        }
         window.addEventListener('beforeunload', () => {
             mountHandle === null || mountHandle === void 0 ? void 0 : mountHandle.unmount();
             mountHandle = undefined;
@@ -62,6 +67,8 @@ export function mountVueCoexistenceSmoke() {
             unmountIdentityGeometry = undefined;
             unmountChatComposer === null || unmountChatComposer === void 0 ? void 0 : unmountChatComposer();
             unmountChatComposer = undefined;
+            unmountInputFieldMessageAi === null || unmountInputFieldMessageAi === void 0 ? void 0 : unmountInputFieldMessageAi();
+            unmountInputFieldMessageAi = undefined;
         }, { once: true });
     });
 }

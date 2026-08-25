@@ -98,6 +98,11 @@
   }
 
   &-ai-button {
-    right: 1rem;
+    right: auto;
+    inset-inline-end: 1rem;
+  }
+
+  &-ai-vue-host {
+    display: contents;
   }
 }

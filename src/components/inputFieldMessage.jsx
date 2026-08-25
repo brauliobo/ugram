@@ -13,10 +13,10 @@ import Animated from '@helpers/solid/animations';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import classNames from '@helpers/string/classNames';
 import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import {createEffect, createSignal, onCleanup, Show, untrack} from 'solid-js';
 import {Portal} from 'solid-js/web';
-import {AiEditorButton} from './chat/inputState/aiEditorButton';
+import openComposerAiEditor from './chat/composerAiEditor';
+import mountAiEditorButton from './chat/inputState/aiEditorButtonVue';
 const InputFieldMessage = (props) => {
     var _a, _b, _c, _d;
     const [container, setContainer] = createSignal();
@@ -113,6 +113,7 @@ const InputFieldMessage = (props) => {
         inputField.setValueSilently(props.draft);
     }
     let emoticonsDropdown;
+    let aiEditorButton;
     const {button: emojiButton, dispose} = createEmojiDropdownButton({
         inputField,
         class: additionalClass + '-emoji',
@@ -133,7 +134,16 @@ const InputFieldMessage = (props) => {
         }
     });
     onCleanup(dispose);
+    onCleanup(() => aiEditorButton === null || aiEditorButton === void 0 ? void 0 : aiEditorButton.destroy());
     (_d = props.ref) === null || _d === void 0 ? void 0 : _d.call(props, inputField);
+    const applyAiEditorText = (text) => {
+        const node = wrapDraftText(text.text, {
+            entities: text.entities,
+            wrappingForPeerId: props.chatInput.chat.peerId,
+            middleware: createMiddleware().get()
+        });
+        inputField.setValueSilently(node);
+    };
     return (<div ref={setContainer} class={additionalClass + '-container'}>
       {emojiButton}
       <div ref={setInputFieldContainer} class={classNames('input-message-container', additionalClass + '-inputs')}>
@@ -142,16 +152,19 @@ const InputFieldMessage = (props) => {
         {inputField.inputFake}
       </div>
       {btnConfirm}
-      {props.chatInput && (<SolidJSHotReloadGuardProvider>
-          <AiEditorButton class='simple-message-input-ai-button' instance={props.chatInput} container={inputFieldContainer()} appendTo={container()} canSend={false} inputField={inputField} onApply={(text) => {
-                const node = wrapDraftText(text.text, {
-                    entities: text.entities,
-                    wrappingForPeerId: props.chatInput.chat.peerId,
-                    middleware: createMiddleware().get()
+      {props.chatInput && <span ref={(target) => {
+                aiEditorButton = mountAiEditorButton({
+                    target,
+                    class: 'simple-message-input-ai-button',
+                    instance: props.chatInput,
+                    container: inputFieldContainer(),
+                    canSend: false,
+                    inputField,
+                    onApply: applyAiEditorText,
+                    openComposerAiEditor,
+                    shouldShowFromHeight: 100
                 });
-                inputField.setValueSilently(node);
-            }} shouldShowFromHeight={100}/>
-        </SolidJSHotReloadGuardProvider>)}
+            }} class='simple-message-input-ai-vue-host'/>}
     </div>);
 };
 export default InputFieldMessage;
