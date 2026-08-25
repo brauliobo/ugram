@@ -214,7 +214,7 @@ const onFetch = (event) => {
         event.request.url.match(/\.(js|css|jpe?g|json|wasm|png|mp3|svg|tgs|ico|woff2?|ttf)(?:\?.*)?$/)) {
         return event.respondWith(requestCache(event));
     }
-    if(import.meta.env.DEV && event.request.url.match(/\.([jt]sx?|s?css)?($|\?)/)) {
+    if(import.meta.env.DEV && event.request.url.match(/\.(vue|[jt]sx?|s?css)($|\?)/)) {
         return;
     }
     try {
