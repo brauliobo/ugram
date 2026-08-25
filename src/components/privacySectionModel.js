@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 const DEFAULT_EXCEPTION_TEXTS = [
@@ -133,8 +124,8 @@ export default class PrivacySectionController {
             return parts;
         return [{ key: 'PrivacySettingsController.AddUsers' }];
     }
-    destroy() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async destroy() {
+
             var _a;
             if (this.destroyed) {
                 return this.savePromise;
@@ -147,12 +138,12 @@ export default class PrivacySectionController {
             }
             this.savePromise = this.save();
             return this.savePromise;
-        });
+
     }
-    load() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async load() {
+
             var _a, _b;
-            const rules = this.options.inputKey ? yield this.options.managers.getPrivacy(this.options.inputKey) : undefined;
+            const rules = this.options.inputKey ? await this.options.managers.getPrivacy(this.options.inputKey) : undefined;
             if (this.destroyed) {
                 return;
             }
@@ -174,7 +165,7 @@ export default class PrivacySectionController {
             this.setType(this.isLocked() ? PrivacyType.Everybody : this.originalType.value, true);
             this.isReady = true;
             this.emit();
-        });
+
     }
     setPremium(premium) {
         if (this.destroyed || this.isPremium === premium) {
@@ -192,8 +183,8 @@ export default class PrivacySectionController {
             summary: this.getExceptionSummary(key)
         };
     }
-    save() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async save() {
+
             const rules = [];
             switch (this.type) {
                 case PrivacyType.Everybody:
@@ -222,7 +213,7 @@ export default class PrivacySectionController {
                     if (peers.users.length) {
                         rules.push({
                             _: userRule,
-                            users: yield Promise.all(peers.users.map((userId) => this.options.managers.getUserInput(userId)))
+                            users: await Promise.all(peers.users.map((userId) => this.options.managers.getUserInput(userId)))
                         });
                     }
                     if (this.options.allowMiniApps && this.extras[key].has('miniapps')) {
@@ -230,8 +221,8 @@ export default class PrivacySectionController {
                     }
                 }
             }
-            yield this.options.managers.setPrivacy(this.options.inputKey, rules);
-        });
+            await this.options.managers.setPrivacy(this.options.inputKey, rules);
+
     }
     splitPeersByType(peerIds) {
         const peers = { users: [], chats: [] };

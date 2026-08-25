@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import EventListenerBase from '@helpers/eventListenerBase';
 import ListenerSetter from '@helpers/listenerSetter';
 import { getMiddleware } from '@helpers/middleware';
@@ -44,14 +35,14 @@ export default class SliderSuperTab {
     close() {
         return this.slider.closeTab(this);
     }
-    open(...args) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async open(...args) {
+
             if (this.init) {
                 try {
                     const result = this.init(...args);
                     this.init = null;
                     if (result instanceof Promise) {
-                        yield result;
+                        await result;
                     }
                 }
                 catch (err) {
@@ -59,7 +50,7 @@ export default class SliderSuperTab {
                 }
             }
             this.slider.selectTab(this);
-        });
+
     }
     init(...args) {
     }

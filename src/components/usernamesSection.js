@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
@@ -111,15 +102,15 @@ export default class UsernamesSection extends SettingSection {
             section.container.classList.toggle('hide', !sortedList.getAll().size);
         };
         applyUsernames(peer.usernames);
-        listenerSetter.add(rootScope)('peer_title_edit', (_a) => __awaiter(this, [_a], void 0, function* ({ peerId: _peerId }) {
+        listenerSetter.add(rootScope)('peer_title_edit', async ({ peerId: _peerId }) => {
             if (_peerId !== peerId) {
                 return;
             }
-            const peer = yield managers.appPeersManager.getPeer(peerId);
+            const peer = await managers.appPeersManager.getPeer(peerId);
             applyUsernames(peer.usernames);
-        }));
+        });
         let cancelClick = false;
-        attachClickEvent(list, (e) => __awaiter(this, void 0, void 0, function* () {
+        attachClickEvent(list, async (e) => {
             if (cancelClick) {
                 cancelClick = false;
                 return;
@@ -146,7 +137,7 @@ export default class UsernamesSection extends SettingSection {
                 descriptionLangKey = botId ? 'UsernameActivateLinkBotMessage' : (channelId ? 'UsernameActivateLinkChannelMessage' : 'UsernameActivateLinkProfileMessage');
             }
             try {
-                yield confirmationPopup({
+                await confirmationPopup({
                     titleLangKey,
                     descriptionLangKey,
                     button: {
@@ -175,7 +166,7 @@ export default class UsernamesSection extends SettingSection {
                     console.error('turn username error', err);
                 }
             });
-        }));
+        });
         new Sortable({
             list,
             middleware,

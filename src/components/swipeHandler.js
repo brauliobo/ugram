@@ -1,14 +1,6 @@
 // * zoom part from WebZ
 // * https://github.com/Ajaxy/telegram-tt/blob/069f4f5b2f2c7c22529ccced876842e7f9cb81f4/src/util/captureEvents.ts
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import cancelEvent from '@helpers/dom/cancelEvent';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import safeAssign from '@helpers/object/safeAssign';
@@ -74,7 +66,7 @@ export default class SwipeHandler {
             (_c = this.releaseWheelZoom) === null || _c === void 0 ? void 0 : _c.clearTimeout();
             this.resetValues();
         };
-        this.handleStart = (_e) => __awaiter(this, void 0, void 0, function* () {
+        this.handleStart = async (_e) => {
             var _a, _b;
             this.log('start');
             if (this.isMouseDown) {
@@ -113,7 +105,7 @@ export default class SwipeHandler {
                 let result;
                 if (verifyResult instanceof Promise) {
                     // const tempId = this.tempId;
-                    result = yield verifyResult;
+                    result = await verifyResult;
                     if (this.tempId !== tempId) {
                         return;
                     }
@@ -131,7 +123,7 @@ export default class SwipeHandler {
                 const deferred = deferredPromise();
                 const cb = () => deferred.resolve();
                 const listener = this.listenerSetter.add(this.element.ownerDocument)('mousemove', cb, options);
-                yield Promise.race([
+                await Promise.race([
                     pause(300),
                     deferred
                 ]);
@@ -158,7 +150,7 @@ export default class SwipeHandler {
                 this.hadMove = true;
                 this.handleMove(e);
             }
-        });
+        };
         this.handleMove = (_e) => {
             var _a, _b;
             if (this.xDown === undefined || this.yDown === undefined || RESET_GLOBAL) {

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import TransitionSlider from '@components/transition';
 import appNavigationController from '@components/appNavigationController';
 import SliderSuperTab from '@components/sliderTab';
@@ -91,8 +82,8 @@ export default class SidebarSlider {
         (_a = this.onTabsCountChange) === null || _a === void 0 ? void 0 : _a.call(this);
         // }
     }
-    selectTab(id) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async selectTab(id) {
+
             /* if(id instanceof SliderSuperTab) {
               id = id.id;
             } */
@@ -101,7 +92,7 @@ export default class SidebarSlider {
                 return false;
             }
             const tab = id instanceof SliderSuperTab ? id : this.tabs.get(id);
-            this.onOpenTab && (yield this.onOpenTab());
+            this.onOpenTab && (await this.onOpenTab());
             if (tab) {
                 // @ts-ignore
                 (_a = tab.onOpen) === null || _a === void 0 ? void 0 : _a.call(tab);
@@ -117,7 +108,7 @@ export default class SidebarSlider {
             this.historyTabIds.push(id);
             this._selectTab(id instanceof SliderSuperTab ? id.container : id);
             return true;
-        });
+
     }
     removeTabFromHistory(id) {
         indexOfAndSplice(this.historyTabIds, id);
@@ -132,8 +123,8 @@ export default class SidebarSlider {
         }
         return hasTabs;
     }
-    closeTabsNaturallyUntil(target) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async closeTabsNaturallyUntil(target) {
+
             var _a;
             while (this.historyTabIds.length &&
                 this.historyTabIds[this.historyTabIds.length - 1] !== target) {
@@ -141,7 +132,7 @@ export default class SidebarSlider {
                 const tab = tabId instanceof SliderSuperTab ? tabId : this.tabs.get(tabId);
                 const confirmation = (_a = tab === null || tab === void 0 ? void 0 : tab.isConfirmationNeededOnClose) === null || _a === void 0 ? void 0 : _a.call(tab);
                 if (confirmation) {
-                    const confirmed = yield Promise.resolve(confirmation).then(() => true, () => false);
+                    const confirmed = await Promise.resolve(confirmation).then(() => true, () => false);
                     if (!confirmed) {
                         return false;
                     }
@@ -153,7 +144,7 @@ export default class SidebarSlider {
                 this.closeTab(tabId, undefined, false);
             }
             return !target || this.historyTabIds.includes(target);
-        });
+
     }
     // Close the open tabs from the top of the stack down, the same way the back
     // arrow does — each tab that needs confirmation (isConfirmationNeededOnClose)
