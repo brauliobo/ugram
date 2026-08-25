@@ -7,15 +7,12 @@ var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, gen
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import {render} from 'solid-js/web';
-import {SuperTabProvider} from '@components/solidJsTabs/superTabProvider';
-import {groupToIconMap, resolveLogEntry} from '@components/sidebarRight/tabs/adminRecentActions/logEntriesResolver';
+import {groupToIconMap, resolveAdminLogEntryModel} from '@components/sidebarRight/tabs/adminRecentActions/logEntryModel';
 import {isParticipantAdmin} from '@appManagers/utils/chats/isParticipantAdmin';
 import PeerTitle from '@components/peerTitle';
 import pause from '@helpers/schedulers/pause';
 import {toastNew} from '@components/toast';
 import {openUserPermissionsTab} from '@components/solidJsTabs/tabs';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import rootScope from '@lib/rootScope';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
@@ -23,14 +20,6 @@ import {ChatType} from '@components/chat/chatType';
 import {setAppSettings} from '@helpers/solid/appSettings';
 import {formatDate} from '@helpers/date';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
-function renderLegacyComponent(target, component, tab) {
-    target.replaceChildren();
-    return render(() => (<SolidJSHotReloadGuardProvider>
-      <SuperTabProvider self={tab}>
-        {component({})}
-      </SuperTabProvider>
-    </SolidJSHotReloadGuardProvider>), target);
-}
 export function createAdminRecentActionsLegacyBridge(tab) {
     return {
         isForum: (channelId) => apiManagerProxy.isForum(channelId.toPeerId(true)),
@@ -41,20 +30,32 @@ export function createAdminRecentActionsLegacyBridge(tab) {
         }),
         formatDate: (date) => formatDate(date, {withTime: true, shortMonth: true}),
         resolveEntry(args) {
-            const resolved = resolveLogEntry({
+            const model = resolveAdminLogEntryModel({
                 ...args,
                 channel: apiManagerProxy.getChat(args.channelId)
             });
-            if(!resolved)
+            if(!model)
                 return null;
             return {
-                group: resolved.group,
-                icon: groupToIconMap[resolved.group],
-                renderMessage: (target) => renderLegacyComponent(target, resolved.Message, tab),
-                renderExpandableContent: resolved.ExpandableContent ?
-                    (target) => renderLegacyComponent(target, resolved.ExpandableContent, tab) :
-                    undefined
+                group: model.group,
+                icon: groupToIconMap[model.group],
+                model
             };
+        },
+        onIntent(intent, channelId) {
+            if(intent?.type === 'open-participant-permissions') {
+                return this.onParticipantClick(channelId, intent.peerId);
+            }
+            if(intent?.type === 'open-log-message') {
+                return rootScope.managers.appMessagesManager.saveLogsMessage(
+                    intent.channelId.toPeerId(true),
+                    intent.message
+                ).then((message) => appImManager.setPeer({
+                    peerId: intent.channelId.toPeerId(true),
+                    messages: [message],
+                    type: ChatType.Static
+                }));
+            }
         },
         renderPeerTitle(target, peerId) {
             const peerTitle = new PeerTitle({peerId, limitSymbols: 32});

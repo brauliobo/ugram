@@ -178,6 +178,7 @@ describe('admin recent actions neutral entry model', () => {
     const primitives = readFileSync(resolve('src/components/sidebarRight/tabs/adminRecentActions/logEntryPrimitives.js'), 'utf8');
     const adapter = readFileSync(resolve('src/components/sidebarRight/tabs/adminRecentActions/logEntriesResolver.jsx'), 'utf8');
     const bridge = readFileSync(resolve('src/components/vueTabs/adminRecentActionsBridge.jsx'), 'utf8');
+    const vueValue = readFileSync(resolve('src/components/vueTabs/AdminRecentActionsValue.vue'), 'utf8');
 
     expect(source).not.toMatch(/solid-js|@helpers\/solid|document\.|HTMLElement|wrapRichText|i18n\(/);
     expect(source).not.toMatch(/appImManager|openUserPermissionsTab|render\(/);
@@ -185,5 +186,9 @@ describe('admin recent actions neutral entry model', () => {
     expect(adapter).toContain('@components/sidebarRight/tabs/adminRecentActions/logEntryModel');
     expect(adapter).toContain('resolveAdminLogEntryModel(args)');
     expect(bridge).toContain('channel: apiManagerProxy.getChat(args.channelId)');
+    expect(bridge).not.toMatch(/solid-js\/web|renderLegacyComponent|renderMessage|renderExpandableContent/);
+    expect(vueValue).toContain('template lang="pug"');
+    expect(vueValue).toContain("value?.kind === 'diff'");
+    expect(vueValue).toContain("value?.kind === 'message-preview'");
   });
 });

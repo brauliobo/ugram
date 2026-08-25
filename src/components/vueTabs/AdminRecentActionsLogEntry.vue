@@ -1,5 +1,6 @@
-<script setup>import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
+import AdminRecentActionsValue from '@components/vueTabs/AdminRecentActionsValue.vue';
 import styles from '@components/sidebarRight/tabs/adminRecentActions/logEntry.module.scss';
 const props = defineProps({
     channelId: {type: [String, Number], required: true},
@@ -10,26 +11,8 @@ const props = defineProps({
 });
 const emit = defineEmits(['toggle']);
 const peerTitleHost = ref();
-const messageHost = ref();
-const expandedHost = ref();
 const dateHost = ref();
 let peerTitleCleanup;
-let messageCleanup;
-let expandedCleanup;
-function renderMessage() {
-    if(!messageHost.value)
-        return;
-    messageCleanup === null || messageCleanup === void 0 ? void 0 : messageCleanup();
-    messageCleanup = props.entry.renderMessage(messageHost.value);
-}
-function renderExpandedContent() {
-    expandedCleanup === null || expandedCleanup === void 0 ? void 0 : expandedCleanup();
-    expandedCleanup = undefined;
-    if(!props.expanded || !props.entry.renderExpandableContent || !expandedHost.value)
-        return;
-    expandedCleanup = props.entry.renderExpandableContent(expandedHost.value);
-}
-watch(() => props.expanded, () => void nextTick(renderExpandedContent));
 function onEntryClick(event) {
     if(event.target.closest('.interactable'))
         return;
@@ -39,19 +22,18 @@ function onPeerTitleClick(event) {
     event.stopPropagation();
     void props.bridge.onParticipantClick(props.channelId, props.log.user_id.toPeerId());
 }
+function onIntent(intent) {
+    void props.bridge.onIntent(intent, props.channelId);
+}
 onMounted(() => {
     if(peerTitleHost.value) {
         peerTitleCleanup = props.bridge.renderPeerTitle(peerTitleHost.value, props.log.user_id.toPeerId());
     }
-    renderMessage();
-    renderExpandedContent();
     if(dateHost.value)
         dateHost.value.append(props.bridge.formatDate(new Date(props.log.date * 1000)));
 });
 onBeforeUnmount(() => {
     peerTitleCleanup === null || peerTitleCleanup === void 0 ? void 0 : peerTitleCleanup();
-    messageCleanup === null || messageCleanup === void 0 ? void 0 : messageCleanup();
-    expandedCleanup === null || expandedCleanup === void 0 ? void 0 : expandedCleanup();
 });
 </script>
 
@@ -70,9 +52,17 @@ div(
         .PeerTitleText(:class="[styles.PeerTitleText, 'interactable']" @click="onPeerTitleClick")
           .PeerTitleTextClickArea(:class="styles.PeerTitleTextClickArea")
           .peer-title-host(ref="peerTitleHost")
-      .Message(v-show="!expanded" :class="styles.Message" ref="messageHost" data-testid="admin-recent-actions-log-message")
+      .Message(v-show="!expanded" :class="styles.Message" data-testid="admin-recent-actions-log-message")
+        AdminRecentActionsValue(:bridge="bridge" :value="entry.model.actionText" @intent="onIntent")
     .Date(:class="styles.Date" ref="dateHost")
   .ExpandableContentWrapper(v-if="expanded" :class="styles.ExpandableContentWrapper")
     .ExpandableContent(:class="styles.ExpandableContent")
-      .ExpandableContentTitle(:class="styles.ExpandableContentTitle" ref="expandedHost")
+      .ExpandableContentTitle(:class="styles.ExpandableContentTitle")
+        AdminRecentActionsValue(
+          v-for="(value, index) in entry.model.expandable"
+          :key="index"
+          :bridge="bridge"
+          :value="value"
+          @intent="onIntent"
+        )
 </template>

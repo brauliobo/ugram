@@ -33,15 +33,16 @@ function createBridge(state) {
         resolveEntry: () => ({
             group: 'messages',
             icon: 'message',
-            renderMessage: (target) => {
-                target.textContent = 'Invites changed';
-                return () => target.replaceChildren();
-            },
-            renderExpandableContent: (target) => {
-                target.textContent = 'Enabled';
-                return () => target.replaceChildren();
+            model: {
+                actionText: {kind: 'plain', text: 'Invites changed'},
+                expandable: [{
+                    kind: 'diff',
+                    added: [{kind: 'plain', text: 'Enabled'}],
+                    removed: []
+                }]
             }
         }),
+        onIntent: () => {},
         renderPeerTitle: (target) => {
             target.textContent = 'Preview admin';
             return () => target.replaceChildren();
