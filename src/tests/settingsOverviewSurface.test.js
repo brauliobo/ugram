@@ -8,6 +8,12 @@ describe('settings overview surface', () => {
         expect(settingsOverviewSource).toMatch(/import\s+\{\s*getIconContent\s*\}\s+from\s+['"]@components\/icon['"];?/);
         expect(settingsOverviewSource).toContain('{{ getIconContent(\'search\') }}');
     });
+    it('owns its profile header in Vue without Solid or imperative widget mounting', () => {
+        expect(settingsOverviewSource).toMatch(/SettingsOverviewProfileHeader/);
+        expect(settingsOverviewSource).toMatch(/createSettingsOverviewProfileController/);
+        expect(settingsOverviewSource).toMatch(/createSettingsOverviewProfileActions/);
+        expect(settingsOverviewSource).not.toMatch(/solid-js|PeerProfile|ButtonIcon|ButtonMenuToggle|\brender\(|profileHost|headerActionsHost/);
+    });
     it('opens Contacts from the desktop person toolbar button', () => {
         expect(sidebarSource).toMatch(/addButton\('user', DESKTOP_BOTTOM_BAR_LABELS\[0\],[\s\S]*?this\.createTab\(AppContactsTab\)\.open\(\)/);
     });
