@@ -29,6 +29,6 @@ const AiEditorPopup = (props) => {
       </PopupElement.Body>
     </PopupElement>);
 };
-export function openAiEditorPopup(props, HotReloadGuard) {
+export function openSolidAiEditorPopup(props, HotReloadGuard) {
     createPopup(() => <HotReloadGuard><AiEditorPopup {...props}/></HotReloadGuard>);
 }

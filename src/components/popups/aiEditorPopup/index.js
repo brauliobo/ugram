@@ -1,1 +1,1 @@
-export { openAiEditorPopup } from './aiEditorPopup';
+export {openAiEditorPopup} from './publicContract';
