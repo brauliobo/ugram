@@ -12,6 +12,8 @@ import {render} from 'solid-js/web';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
 import {resizeObserverInstances} from './mocks/resizeObserver';
+vi.mock('@environment/webpSupport', () => ({default: true}));
+vi.mock('@components/vueTabs/SessionAvatar.vue', () => ({default: {}}));
 const mocks = vi.hoisted(() => ({
     addDialogNew: vi.fn(),
     addListDialog: vi.fn(),
@@ -39,7 +41,10 @@ vi.mock('@lib/langPack', () => ({
     }
 }));
 vi.mock('@stores/communities', () => ({
-    useCommunityFulls: () => mocks.communityFulls
+    useCommunityFulls: () => mocks.communityFulls,
+    communitiesStore: {
+        getCommunityFulls: () => mocks.communityFulls
+    }
 }));
 vi.mock('@stores/peers', () => ({
     usePeer: (getPeerId) => () => ({
@@ -54,9 +59,14 @@ vi.mock('@components/avatarNew', () => ({
     AvatarNewTsx: (props) => (<span class={props.class} data-testid="avatar-overlay" data-peer-id={props.peerId}/>)
 }));
 vi.mock('@components/communities/communityAvatar', () => ({
-    default: (props) => (<span class={props.class} data-testid="community-avatar">
-      {props.title}
-    </span>)
+    mountCommunityAvatar: (target, props) => {
+        const element = document.createElement('span');
+        element.className = props.class || '';
+        element.dataset.testid = 'community-avatar';
+        element.textContent = props.title;
+        target.append(element);
+        return {element, dispose: () => element.remove()};
+    }
 }));
 import CommunityPeerDialogList, {CommunityDialogList} from '@components/communities/communityPeerDialogList';
 let dispose;

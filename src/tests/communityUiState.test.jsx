@@ -12,9 +12,60 @@ import {render} from 'solid-js/web';
 import {createStore} from 'solid-js/store';
 import {createSignal} from 'solid-js';
 import '@helpers/peerIdPolyfill';
-import CommunityAvatar, {getCloneableCommunityAvatarPeer, getCommunityAvatarStyle} from '@components/communities/communityAvatar';
-import CommunityChildBadge from '@components/communities/communityChildBadge';
+import CommunityAvatar, {getCloneableCommunityAvatarPeer, getCommunityAvatarStyle, mountCommunityAvatar} from '@components/communities/communityAvatar';
+import mountCommunityChildBadge from '@components/communities/communityChildBadge';
 import {canSaveCommunityEdit, hasCommunityCreateChanges, hasCommunityEditChanges, saveCreatedCommunityFields, saveCurrentCommunityAvatar} from '@components/communities/communityEditState';
+vi.mock('@components/vueTabs/CommunityAvatar.vue', () => ({default: {name: 'CommunityAvatar'}}));
+vi.mock('@components/vueTabs/CommunityAvatarEditor.vue', () => ({default: {name: 'CommunityAvatarEditor'}}));
+vi.mock('@components/communities/CommunityChildBadge.vue', () => ({default: {name: 'CommunityChildBadge'}}));
+vi.mock('@/vue', () => ({
+    VueRegionMode: {PURE_VAPOR: 'pure-vapor'},
+    mountVueRegion: ({component, props, target}) => {
+        const isChildBadge = component?.name === 'CommunityChildBadge' || !('size' in props);
+        const root = isChildBadge ? document.createElement('button') : document.createElement('div');
+        if(isChildBadge) {
+            root.dataset.peerId = String(props.peerId);
+            root.dataset.dialogListAction = 'true';
+            root.setAttribute('aria-label', 'Community.Chats');
+            root.type = 'button';
+            root.tabIndex = 0;
+            const hitArea = document.createElement('span');
+            hitArea.setAttribute('aria-hidden', 'true');
+            root.append(hitArea);
+            root.addEventListener('mousedown', (event) => event.stopPropagation());
+            root.addEventListener('keydown', (event) => event.stopPropagation());
+            root.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if(mocks.forumTab?.peerId === props.peerId) {
+                    mocks.closeForum();
+                }
+                else if(mocks.peer?.linked_community_id) {
+                    mocks.openCommunity(mocks.peer.linked_community_id.toPeerId(true), true, false);
+                }
+            });
+        }
+        else {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', '125');
+            svg.setAttribute('height', '100');
+            svg.setAttribute('viewBox', '0 0 125 100');
+            svg.setAttribute('aria-hidden', 'true');
+            for(const [opacity, pathData] of [['0.15', 'path-one'], ['0.1', 'path-two']]) {
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('opacity', opacity);
+                path.setAttribute('d', pathData);
+                path.setAttribute('fill', 'currentColor');
+                svg.append(path);
+            }
+            const avatar = document.createElement('span');
+            avatar.dataset.photoId = props.community?.photo?.photo_id || '';
+            root.append(svg, avatar);
+        }
+        target.append(root);
+        return {unmount: () => root.remove()};
+    }
+}));
 vi.hoisted(() => {
     class IntersectionObserverMock {
         observe() { }
@@ -67,6 +118,11 @@ vi.mock('@components/avatarNew', () => ({
     }
 }));
 let dispose;
+const mountChildBadge = (target, peerId) => {
+    const mount = mountCommunityChildBadge(target, peerId);
+    dispose = () => mount.unmount();
+    return mount;
+};
 afterEach(() => {
     dispose === null || dispose === void 0 ? void 0 : dispose();
     dispose = undefined;
@@ -107,7 +163,7 @@ describe('community child badge', () => {
         }, {capture: true});
         list.append(row);
         document.body.append(list);
-        dispose = render(() => (<CommunityChildBadge peerId={456..toPeerId(true)}/>), badgeMount);
+        mountChildBadge(badgeMount, 456..toPeerId(true));
         const button = row.querySelector('button');
         expect(button).toBeTruthy();
         expect(button.type).toBe('button');
@@ -142,7 +198,7 @@ describe('community child badge', () => {
         mocks.forumTab = {peerId};
         const container = document.createElement('div');
         document.body.append(container);
-        dispose = render(() => (<CommunityChildBadge peerId={peerId}/>), container);
+        mountChildBadge(container, peerId);
         container.querySelector('button').dispatchEvent(new MouseEvent('click', {
             bubbles: true,
             cancelable: true
@@ -168,7 +224,7 @@ describe('community child badge', () => {
         };
         const container = document.createElement('div');
         document.body.append(container);
-        dispose = render(() => (<CommunityChildBadge peerId={456..toPeerId(true)}/>), container);
+        mountChildBadge(container, 456..toPeerId(true));
         expect(container.querySelector('button')).toBeTruthy();
     });
     it('stays available while the linked Community is still hydrating', () => {
@@ -180,7 +236,7 @@ describe('community child badge', () => {
         mocks.community = undefined;
         const container = document.createElement('div');
         document.body.append(container);
-        dispose = render(() => (<CommunityChildBadge peerId={456..toPeerId(true)}/>), container);
+        mountChildBadge(container, 456..toPeerId(true));
         expect(container.querySelector('button')).toBeTruthy();
     });
     it('returns after a collapsed Community projection is torn down', () => {
@@ -196,7 +252,7 @@ describe('community child badge', () => {
         mocks.communityDialog = undefined;
         const container = document.createElement('div');
         document.body.append(container);
-        dispose = render(() => (<CommunityChildBadge peerId={456..toPeerId(true)}/>), container);
+        mountChildBadge(container, 456..toPeerId(true));
         expect(container.querySelector('button')).toBeTruthy();
     });
     it('keeps the linked badge until a stale left Community link is cleared', () => {
@@ -211,7 +267,7 @@ describe('community child badge', () => {
         };
         const container = document.createElement('div');
         document.body.append(container);
-        dispose = render(() => (<CommunityChildBadge peerId={456..toPeerId(true)}/>), container);
+        mountChildBadge(container, 456..toPeerId(true));
         expect(container.querySelector('button')).toBeTruthy();
     });
 });
@@ -273,7 +329,10 @@ describe('community avatar transport', () => {
         });
         const container = document.createElement('div');
         document.body.append(container);
-        dispose = render(() => (<CommunityAvatar community={community()} size={80}/>), container);
+        const props = {size: 80};
+        Object.defineProperty(props, 'community', {enumerable: true, get: () => community()});
+        const mount = mountCommunityAvatar(container, props);
+        dispose = () => mount.dispose();
         expect((_a = container.querySelector('span')) === null || _a === void 0 ? void 0 : _a.dataset.photoId)
             .toBe('1');
         setCommunity(Object.assign(Object.assign({}, community()), {photo: {

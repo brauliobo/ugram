@@ -17,19 +17,47 @@ const mocks = vi.hoisted(() => ({
     onRemove: vi.fn(() => Promise.resolve())
 }));
 vi.mock('@components/buttonTsx', () => ({
-    default: (props) => (<button type="button" data-testid={props.text} onClick={props.onClick}>
-      {props.text}
-    </button>)
+    default: (props) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.testid = props.text;
+        button.textContent = props.text || '';
+        button.addEventListener('click', props.onClick);
+        return button;
+    }
 }));
 vi.mock('@components/communities/communityPeerDialogList', () => ({
-    CommunityDialogList: (props) => (<button type="button" data-testid="community-dialog" onClick={() => props.onClick(props.communities[0])}/>)
+    CommunityDialogList: (props) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.testid = 'community-dialog';
+        button.addEventListener('click', () => props.onClick(props.communities[0]));
+        return button;
+    }
 }));
 vi.mock('@components/rowTsx', () => {
-    const Row = (props) => (<button type="button" onClick={props.clickable}>
-      {props.children}
-    </button>);
-    Row.Icon = () => <span />;
-    Row.Title = (props) => <span>{props.children}</span>;
+    let active;
+    const Row = (props) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.addEventListener('click', props.clickable);
+        const previous = active;
+        active = button;
+        props.children?.();
+        active = previous;
+        return button;
+    };
+    Row.Icon = () => {
+        const icon = document.createElement('span');
+        active?.append(icon);
+        return icon;
+    };
+    Row.Title = (props) => {
+        const title = document.createElement('span');
+        title.append(props.children);
+        active?.append(title);
+        return title;
+    };
     return {default: Row};
 });
 vi.mock('@lib/langPack', () => ({
