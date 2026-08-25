@@ -1,36 +1,27 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { logger, LogTypes } from '@lib/logger';
-import { CACHE_ASSETS_NAME, requestCache } from '@lib/serviceWorker/cache';
-import onStreamFetch, { toggleStreamInUse } from '@lib/serviceWorker/stream';
-import { closeAllNotifications, fillPushObject, onPing, onShownNotification, resetPushAccounts } from '@lib/serviceWorker/push';
+import {logger, LogTypes} from '@lib/logger';
+import {CACHE_ASSETS_NAME, requestCache} from '@lib/serviceWorker/cache';
+import onStreamFetch, {toggleStreamInUse} from '@lib/serviceWorker/stream';
+import {closeAllNotifications, fillPushObject, onPing, onShownNotification, resetPushAccounts} from '@lib/serviceWorker/push';
 import CacheStorageController from '@lib/files/cacheStorage';
-import { IS_SAFARI } from '@environment/userAgent';
+import {IS_SAFARI} from '@environment/userAgent';
 import ServiceMessagePort from '@lib/serviceWorker/serviceMessagePort';
-import { getLogEntries, setLogBufferEnabled } from '@lib/debug/logsBuffer';
+import {getLogEntries, setLogBufferEnabled} from '@lib/debug/logsBuffer';
 import listenMessagePort from '@helpers/listenMessagePort';
-import { getWindowClients } from '@helpers/context';
+import {getWindowClients} from '@helpers/context';
 import handleDownload from '@lib/serviceWorker/download';
-import onShareFetch, { checkWindowClientForDeferredShare } from '@lib/serviceWorker/share';
-import { onRtmpFetch, onRtmpLeftCall } from '@lib/serviceWorker/rtmp';
-import { onHlsQualityFileFetch } from '@lib/hls/onHlsQualityFileFetch';
-import { get500ErrorResponse } from '@lib/serviceWorker/errors';
-import { onHlsStreamFetch } from '@lib/hls/onHlsStreamFetch';
-import { onHlsPlaylistFetch } from '@lib/hls/onHlsPlaylistFetch';
-import { setEnvironment } from '@environment/utils';
+import onShareFetch, {checkWindowClientForDeferredShare} from '@lib/serviceWorker/share';
+import {onRtmpFetch, onRtmpLeftCall} from '@lib/serviceWorker/rtmp';
+import {onHlsQualityFileFetch} from '@lib/hls/onHlsQualityFileFetch';
+import {get500ErrorResponse} from '@lib/serviceWorker/errors';
+import {onHlsStreamFetch} from '@lib/hls/onHlsStreamFetch';
+import {onHlsPlaylistFetch} from '@lib/hls/onHlsPlaylistFetch';
+import {setEnvironment} from '@environment/utils';
 import cryptoMessagePort from '@lib/crypto/cryptoMessagePort';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
-import { onBackgroundsFetch } from '@lib/serviceWorker/backgrounds';
-import { watchMtprotoOnDev } from '@lib/serviceWorker/watchMtprotoOnDev';
-import { watchCacheStoragesLifetime } from './clearOldCache';
+import {onBackgroundsFetch} from '@lib/serviceWorker/backgrounds';
+import {watchMtprotoOnDev} from '@lib/serviceWorker/watchMtprotoOnDev';
+import {watchCacheStoragesLifetime} from './clearOldCache';
 // #if MTPROTO_SW
 // import '../mtproto/mtproto.worker';
 // #endif
@@ -75,7 +66,7 @@ const sendMessagePort = (source) => {
     serviceMessagePort.invokeVoid('serviceCryptoPort', undefined, source, [channel2.port2]);
 };
 const sendMessagePortIfNeeded = (source) => {
-    if (!connectedWindows.size && !_mtprotoMessagePort) {
+    if(!connectedWindows.size && !_mtprotoMessagePort) {
         log('sending message port for mtproto');
         sendMessagePort(source);
     }
@@ -83,11 +74,11 @@ const sendMessagePortIfNeeded = (source) => {
 const onWindowConnected = (source, from) => {
     const _log = log.bindPrefix('windowConnected');
     _log('new', source.id, 'from', from, 'before', connectedWindows.size);
-    if (source.frameType === 'none') {
+    if(source.frameType === 'none') {
         log.warn('maybe a bugged Safari starting window', source.id);
         return;
     }
-    if (connectedWindows.has(source.id)) {
+    if(connectedWindows.has(source.id)) {
         _log('already connected', source.id);
         return;
     }
@@ -106,7 +97,7 @@ serviceMessagePort.addMultipleEventsListeners({
     getLogs: () => getLogEntries(),
     setLogBufferEnabled: (enabled) => setLogBufferEnabled(enabled),
     notificationsClear: closeAllNotifications,
-    toggleStorages: ({ enabled, clearWrite }) => {
+    toggleStorages: ({enabled, clearWrite}) => {
         CacheStorageController.toggleStorage(enabled, clearWrite);
     },
     pushPing: (payload, source) => {
@@ -127,7 +118,7 @@ serviceMessagePort.addMultipleEventsListeners({
     toggleUsingPasscode: (payload) => {
         DeferredIsUsingPasscode.resolveDeferred(payload.isUsingPasscode);
         // Make sure the promise is not resloved to null in case the encryption key is not provided and we have a passcode set
-        if (payload.type === 'full') {
+        if(payload.type === 'full') {
             EncryptionKeyStore.save(payload.encryptionKey);
         }
     },
@@ -145,34 +136,32 @@ serviceMessagePort.addMultipleEventsListeners({
         CacheStorageController.resetOpenStoragesByNames(names);
     }
 });
-const { onDownloadFetch, onClosedWindows: onDownloadClosedWindows } = handleDownload(serviceMessagePort);
+const {onDownloadFetch, onClosedWindows: onDownloadClosedWindows} = handleDownload(serviceMessagePort);
 // * service worker can be killed, so won't get 'hello' event
-function startupCheck() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const windowClients = yield getWindowClients();
-        const length = windowClients.length;
-        log(`got ${length} windows from the start`);
-        windowClients.forEach((windowClient) => {
-            if (windowClient.frameType === 'none') {
-                log.warn('skipping bugged Safari starting window', windowClient.id);
-                return;
-            }
-            log('checking window', windowClient.id);
-            try {
-                const promise = serviceMessagePort.invoke('hello', undefined, undefined, windowClient);
-                let timedOut = false;
-                const timeout = setTimeout(() => timedOut = true, 5000);
-                promise.finally(() => {
-                    if (!timedOut) {
-                        clearTimeout(timeout);
-                        onWindowConnected(windowClient, 'startup check');
-                    }
-                });
-            }
-            catch (err) {
-                log.error('failed to send hello to window', windowClient.id, err);
-            }
-        });
+async function startupCheck() {
+    const windowClients = await getWindowClients();
+    const length = windowClients.length;
+    log(`got ${length} windows from the start`);
+    windowClients.forEach((windowClient) => {
+        if(windowClient.frameType === 'none') {
+            log.warn('skipping bugged Safari starting window', windowClient.id);
+            return;
+        }
+        log('checking window', windowClient.id);
+        try {
+            const promise = serviceMessagePort.invoke('hello', undefined, undefined, windowClient);
+            let timedOut = false;
+            const timeout = setTimeout(() => timedOut = true, 5000);
+            promise.finally(() => {
+                if(!timedOut) {
+                    clearTimeout(timeout);
+                    onWindowConnected(windowClient, 'startup check');
+                }
+            });
+        }
+        catch(err) {
+            log.error('failed to send hello to window', windowClient.id, err);
+        }
     });
 }
 startupCheck();
@@ -181,24 +170,24 @@ self.connectedWindows = connectedWindows;
 listenMessagePort(serviceMessagePort, undefined, (source) => {
     log('something has disconnected', source);
     const isWindowClient = source instanceof WindowClient;
-    if (!isWindowClient || !connectedWindows.has(source.id)) {
+    if(!isWindowClient || !connectedWindows.has(source.id)) {
         log.warn('it is not a window');
         return;
     }
     connectedWindows.delete(source.id);
     log('window disconnected, left', connectedWindows.size);
-    if (!connectedWindows.size) {
+    if(!connectedWindows.size) {
         log.warn('no windows left');
-        if (DeferredIsUsingPasscode.isUsingPasscodeUndeferred()) {
+        if(DeferredIsUsingPasscode.isUsingPasscodeUndeferred()) {
             resetPushAccounts();
         }
         EncryptionKeyStore.resetDeferred();
         DeferredIsUsingPasscode.resetDeferred();
-        if (_mtprotoMessagePort) {
+        if(_mtprotoMessagePort) {
             serviceMessagePort.detachPort(_mtprotoMessagePort);
             _mtprotoMessagePort = undefined;
         }
-        if (_cryptoMessagePort) {
+        if(_cryptoMessagePort) {
             cryptoMessagePort.detachPort(_cryptoMessagePort);
             _cryptoMessagePort = undefined;
         }
@@ -207,25 +196,25 @@ listenMessagePort(serviceMessagePort, undefined, (source) => {
 });
 // #endif
 watchCacheStoragesLifetime({
-    onStorageError: (_a) => __awaiter(void 0, [_a], void 0, function* ({ storageName, error }) {
+    onStorageError: async({storageName, error}) => {
         log(`Error clearing old cache in ${storageName}:`, error);
         log(`Clearing cache storage ${storageName}`);
-        const windowClients = yield getWindowClients();
-        if (!windowClients.length)
+        const windowClients = await getWindowClients();
+        if(!windowClients.length)
             return;
-        yield serviceMessagePort.invoke('clearCacheStoragesByNames', [storageName], undefined, windowClients[0]);
-    })
+        await serviceMessagePort.invoke('clearCacheStoragesByNames', [storageName], undefined, windowClients[0]);
+}
 });
-watchMtprotoOnDev({ connectedWindows, onWindowConnected });
+watchMtprotoOnDev({connectedWindows, onWindowConnected});
 const onFetch = (event) => {
     // Web manifests must reach the network so installed PWA metadata can update.
-    if (import.meta.env.PROD &&
+    if(import.meta.env.PROD &&
         !IS_SAFARI &&
         event.request.url.indexOf(location.origin + '/') === 0 &&
         event.request.url.match(/\.(js|css|jpe?g|json|wasm|png|mp3|svg|tgs|ico|woff2?|ttf)(?:\?.*)?$/)) {
         return event.respondWith(requestCache(event));
     }
-    if (import.meta.env.DEV && event.request.url.match(/\.([jt]sx?|s?css)?($|\?)/)) {
+    if(import.meta.env.DEV && event.request.url.match(/\.([jt]sx?|s?css)?($|\?)/)) {
         return;
     }
     try {
@@ -233,7 +222,7 @@ const onFetch = (event) => {
         const [scope, _params] = event.request.url.split('/').slice(-2);
         const [params, search] = _params.split('?');
         // log.debug('[fetch]', event, event.request.url);
-        switch (scope) {
+        switch(scope) {
             case 'stream': {
                 onStreamFetch(event, params, search);
                 break;
@@ -277,7 +266,7 @@ const onFetch = (event) => {
             // }
         }
     }
-    catch (err) {
+    catch(err) {
         log.error('fetch error', err);
         event.respondWith(get500ErrorResponse());
     }
