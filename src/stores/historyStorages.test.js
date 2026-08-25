@@ -1,9 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {createEffect, createRoot} from 'solid-js';
 import {describe, expect, test, vi} from 'vitest';
-import useSolidHistoryStorage from '@helpers/solid/useHistoryStorage';
-import {_deleteHistoryStorage, _useHistoryStorage, createHistoryStoragesStore} from './historyStorages';
+import {_useHistoryStorage, createHistoryStoragesStore} from './historyStorages';
 
 const createStorage = (key) => ({count: null, history: {items: []}, key});
 
@@ -70,39 +68,17 @@ describe('history storages', () => {
     expect(store.get('peer_1')).toBe(currentHistory);
   });
 
-  test('keeps the legacy Solid bridge reactive until its owner is disposed', () => {
-    const key = `peer_${Date.now()}`;
-    const values = [];
-    let dispose;
-    createRoot((cleanup) => {
-      dispose = cleanup;
-      const historyStorage = useSolidHistoryStorage(key);
-      createEffect(() => values.push(historyStorage.count));
-    });
-    const [, setHistoryStorage] = _useHistoryStorage(key);
-
-    setHistoryStorage('count', 1);
-    setHistoryStorage('count', 2);
-    setHistoryStorage('_maxId', 42);
-    expect(values).toEqual([null, 1, 2]);
-    expect(useSolidHistoryStorage(key).maxId).toBe(42);
-    dispose();
-    setHistoryStorage('count', 3);
-    expect(values).toEqual([null, 1, 2]);
-    _deleteHistoryStorage(key);
-  });
-
   test('keeps framework ownership outside the neutral source and chat-open path', () => {
     const source = fs.readFileSync(path.resolve('src/stores/historyStorages.js'), 'utf8');
-    const adapter = fs.readFileSync(path.resolve('src/helpers/solid/useHistoryStorage.js'), 'utf8');
     const chat = fs.readFileSync(path.resolve('src/components/chat/chat.js'), 'utf8');
+    const topbar = fs.readFileSync(path.resolve('src/components/chat/topbar.js'), 'utf8');
 
     expect(source).toContain(`from '@helpers/observableSnapshot'`);
     expect(source).not.toMatch(/solid-js|@helpers\/solid/);
     expect(source).not.toMatch(/rootScope|appMessagesManager|invokeApi|await /);
-    expect(adapter).toContain(`from '@stores/historyStorages'`);
-    expect(adapter).toContain(`from 'solid-js'`);
-    expect(chat).toContain(`from '@helpers/solid/useHistoryStorage'`);
-    expect(chat).not.toContain(`from '@stores/historyStorages'`);
+    expect(chat).toContain(`from '@stores/historyStorages'`);
+    expect(chat).not.toContain(`from '@helpers/solid/useHistoryStorage'`);
+    expect(topbar).toContain(`from '@stores/historyStorages'`);
+    expect(topbar).not.toContain(`from '@helpers/solid/useHistoryStorage'`);
   });
 });

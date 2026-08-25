@@ -28,6 +28,19 @@ function harness() {
   return {emit: (peerId) => listeners.forEach((listener) => listener(peerId)), requests, store};
 }
 
+function readSources(directory) {
+  return fs.readdirSync(directory, {withFileTypes: true}).flatMap((entry) => {
+    const file = path.resolve(directory, entry.name);
+    if(entry.isDirectory()) return readSources(file);
+    if(!/\.(?:js|jsx|vue)$/.test(entry.name)) return [];
+    return [{path: file, source: fs.readFileSync(file, 'utf8')}];
+  });
+}
+
+const excludedE2eSources = new Set([
+  path.resolve('src/vue/settings/adminRecentActionsE2eHarness.js')
+]);
+
 describe('full peers store', () => {
   test('keeps stable callable per-peer accessors and reads without fetching', () => {
     const {requests, store} = harness();
@@ -107,28 +120,16 @@ describe('full peers store', () => {
 
   test('has a framework-neutral, non-blocking source boundary', () => {
     const source = fs.readFileSync(path.resolve('src/stores/fullPeers.js'), 'utf8');
-    const hook = fs.readFileSync(path.resolve('src/hooks/useFullPeer.js'), 'utf8');
-    const consumers = [
-      'src/components/chat/chat.js',
-      'src/components/chat/topbarGroupCall/controller.js',
-      'src/components/chat/topbarLive/controller.js',
-      'src/components/profile/peerProfileController.js'
-    ].map((file) => fs.readFileSync(path.resolve(file), 'utf8'));
-    const nativePreview = fs.readFileSync(path.resolve('src/components/popups/chatPreviewBackground.js'), 'utf8');
+    const productionSources = [
+      ...readSources(path.resolve('src/components')),
+      ...readSources(path.resolve('src/vue'))
+    ].filter(({path: file}) => !file.includes('.test.') && !excludedE2eSources.has(file));
+    const consumers = productionSources.filter(({source: file}) => file.includes("from '@stores/fullPeers'"));
     expect(source).toContain("from '@helpers/observableSnapshot'");
     expect(source).not.toMatch(/solid-js|@helpers\/solid/);
     expect(source).not.toMatch(/await .*getProfile/);
-    expect(hook).toContain("from '@helpers/solid/useObservableSnapshot'");
-    expect(consumers[0]).toContain("from '@hooks/useFullPeer'");
-    expect(consumers[0]).not.toContain("from '@stores/fullPeers'");
-    expect(consumers[1]).toContain("from '@stores/fullPeers'");
-    expect(consumers[1]).not.toContain("from '@hooks/useFullPeer'");
-    expect(consumers[2]).toContain("from '@stores/fullPeers'");
-    expect(consumers[2]).not.toContain("from '@hooks/useFullPeer'");
-    expect(consumers[3]).toContain("from '@stores/fullPeers'");
-    expect(consumers[3]).not.toContain("from '@hooks/useFullPeer'");
-    expect(nativePreview).toContain("from '@stores/fullPeers'");
-    expect(nativePreview).not.toContain("from '@hooks/useFullPeer'");
-    expect(consumers[0]).not.toContain('appProfileManager.getProfileByPeerId');
+    expect(consumers.length).toBeGreaterThan(0);
+    expect(consumers.every(({source: file}) => !file.includes("from '@hooks/useFullPeer'"))).toBe(true);
+    expect(productionSources.filter(({source: file}) => file.includes("from '@hooks/useFullPeer'")).length).toBe(0);
   });
 });

@@ -10,6 +10,21 @@ const chatPeerId = -73;
 const userLookupId = {toPeerId: () => userPeerId};
 const chatLookupId = {toPeerId: () => chatPeerId};
 
+function readSources(directory) {
+  return fs.readdirSync(directory, {withFileTypes: true}).flatMap((entry) => {
+    const file = path.resolve(directory, entry.name);
+    if(entry.isDirectory()) return readSources(file);
+    if(!/\.(?:js|vue)$/.test(entry.name)) return [];
+    return [{path: file, source: fs.readFileSync(file, 'utf8')}];
+  });
+}
+
+const excludedVueE2eSources = new Set([
+  path.resolve('src/vue/settings/adminRecentActionsE2eHarness.js'),
+  path.resolve('src/vue/settings/peerSelectorE2eFixtures.js'),
+  path.resolve('src/vue/settings/sharedFolderE2eHarness.js')
+]);
+
 const user = (firstName, extra = {}) => ({
   _: 'user',
   first_name: firstName,
@@ -121,23 +136,24 @@ describe('peers store', () => {
   test('keeps the source framework neutral and legacy reactivity behind one bridge', () => {
     const source = fs.readFileSync(path.resolve('src/stores/peers.js'), 'utf8');
     const bridge = fs.readFileSync(path.resolve('src/helpers/solid/peers.js'), 'utf8');
-    const directConsumers = fs.readFileSync(path.resolve('src/lib/apiManagerProxy.js'), 'utf8') +
-      fs.readFileSync(path.resolve('src/stores/communities.js'), 'utf8');
-    const legacyConsumers = [
-      'src/components/chat/chat.js',
-      'src/components/profile/peerProfileController.js',
-      'src/hooks/useProfileColors.js',
-      'src/lib/appImManager.js'
-    ].map((file) => fs.readFileSync(path.resolve(file), 'utf8'));
+    const vueAdapter = fs.readFileSync(path.resolve('src/vue/adapters/peers.js'), 'utf8');
+    const vueComposable = fs.readFileSync(path.resolve('src/vue/composables/usePeers.js'), 'utf8');
+    const vueProfile = fs.readFileSync(path.resolve('src/vue/settings/settingsOverviewProfileController.js'), 'utf8');
+    const vueProductionSources = readSources(path.resolve('src/vue'))
+      .filter(({path: file}) => !file.includes('.test.') && !excludedVueE2eSources.has(file));
+    const vuePeerConsumers = vueProductionSources.filter(({source: file}) => file.includes("from '@stores/peers'"));
 
     expect(source).toContain('from \'@helpers/observableSnapshot\'');
     expect(source).not.toMatch(/solid-js|@helpers\/solid|rootScope|appPeersManager|Promise|async|await/);
     expect(bridge).toContain('from \'@stores/peers\'');
     expect(bridge).toContain('from \'solid-js/store\'');
-    expect(directConsumers).not.toContain('from \'@helpers/solid/peers\'');
-    expect(legacyConsumers[0]).toContain('from \'@helpers/solid/peers\'');
-    expect(legacyConsumers[0]).not.toContain('from \'@stores/peers\'');
-    expect(legacyConsumers[1]).not.toContain('from \'@helpers/solid/peers\'');
-    expect(legacyConsumers[1]).toContain('from \'@stores/peers\'');
+    expect(vueAdapter).toContain('from \'@stores/peers\'');
+    expect(vueProfile).toContain('from \'@stores/peers\'');
+    expect(vueComposable).toContain('createPeersAdapter');
+    expect(vuePeerConsumers.map(({path: file}) => file)).toEqual(expect.arrayContaining([
+      path.resolve('src/vue/adapters/peers.js'),
+      path.resolve('src/vue/settings/settingsOverviewProfileController.js')
+    ]));
+    expect(vueProductionSources.join('\n')).not.toContain('from \'@helpers/solid/peers\'');
   });
 });
