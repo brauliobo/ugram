@@ -434,7 +434,7 @@
 
   &-content {
     //min-width: 60px;
-    min-width: 56px;
+    min-width: 0;
     max-width: 100%;
     border-start-start-radius: var(--border-start-start-radius);
     border-start-end-radius: var(--border-start-end-radius);
@@ -1237,6 +1237,7 @@
     color: var(--primary-text-color);
     line-height: var(--messages-line-height);
     word-break: break-word;
+    overflow-wrap: anywhere;
     white-space: pre-wrap; // * fix spaces on line begin
     position: relative;
 
@@ -3359,6 +3360,7 @@
 .bubble-content-wrapper {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   width: fit-content;
   max-width: string.unquote('min(var(--max-content-width, 100%), var(--max-width))');
 }
@@ -3383,7 +3385,7 @@
 }
 
 @include respond-to(not-handhelds) {
-  .bubbles-inner.is-chat {
+  .bubbles-inner:not(.is-broadcast) {
     .bubble.photo,
     .bubble.video,
     .bubble.audio-message,

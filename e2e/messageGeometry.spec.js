@@ -133,6 +133,41 @@ test('scales message text and geometry from one setting', async({page, runtimeEr
   expect(runtimeErrors).toEqual([]);
 });
 
+test('keeps media sizing and direction when a private chat has no group marker', async({page, runtimeErrors}) => {
+  await mount(page, 1440);
+  await page.getByTestId('message-lane').evaluate((node) => node.classList.remove('is-chat'));
+  const policy = await geometry(page);
+  const [forwarded, video, videoAttachment, incoming, outgoing] = await Promise.all([
+    rect(page, 'forwarded-media'),
+    rect(page, 'landscape-video'),
+    rect(page, 'landscape-video', '[data-testid="message-attachment"]'),
+    rect(page, 'incoming-long'),
+    rect(page, 'outgoing-long')
+  ]);
+  const forwardedContent = await page.getByTestId('forwarded-media').locator('.message').evaluate((node) => {
+    node.textContent = `https://${'unbroken-segment-'.repeat(80)}.example`;
+    const content = node.closest('.bubble-content');
+    const wrapper = content.closest('.bubble-content-wrapper');
+    return {
+      contentWidth: content.getBoundingClientRect().width,
+      scrollWidth: content.scrollWidth,
+      wrapperWidth: wrapper.getBoundingClientRect().width
+    };
+  });
+
+  expect(forwarded.width).toBeLessThanOrEqual(policy.bubbleMax + 1);
+  expect(forwardedContent.contentWidth).toBeLessThanOrEqual(forwardedContent.wrapperWidth + 1);
+  expect(forwardedContent.scrollWidth).toBeLessThanOrEqual(forwardedContent.contentWidth + 1);
+  expect(video.width).toBeCloseTo(Math.min(420, policy.mediaMax), 0);
+  expect(videoAttachment.width / videoAttachment.height).toBeCloseTo(420 / 236, 2);
+  expect(incoming.left).toBeCloseTo(policy.lane.left + 46, 0);
+  expect(outgoing.right).toBeCloseTo(policy.lane.right, 0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+  await page.evaluate(() => window.__messageGeometryE2E.destroy());
+  await expect(page.getByTestId('message-geometry-e2e')).toHaveCount(0);
+  expect(runtimeErrors).toEqual([]);
+});
+
 test('keeps the forward affordance generic across bot message types', async({page, runtimeErrors}) => {
   await page.goto('/?vueSmoke=1&test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1', {waitUntil: 'domcontentloaded'});
   const result = await page.evaluate(async() => {
