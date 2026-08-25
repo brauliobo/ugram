@@ -25,8 +25,8 @@ import SetTransition from '@components/singleTransition';
 import { toastNew } from '@components/toast';
 import safePlay from '@helpers/dom/safePlay';
 import { NULL_PEER_ID } from '@appManagers/constants';
-import { render } from 'solid-js/web';
-import { AdminStreamPopup } from '@components/rtmp/adminStreamPopup';
+import {mountVueRegion, VueRegionMode} from '@/vue';
+import AdminStreamPopup from '@components/rtmp/AdminStreamPopup.vue';
 import ProgressivePreloader from '@components/preloader';
 import RTMP_STATE from '@lib/calls/rtmpState';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
@@ -212,7 +212,15 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                     adminPanelContainer.classList.add('admin-popup-container');
                     this.adminPanel = adminPanelContainer;
                     this.adminPanel.classList.add('admin-hidden');
-                    this.disposeSolid = render(() => AdminStreamPopup({ peerId: params.peerId }), this.adminPanel);
+                    this.adminPanelMount = mountVueRegion({
+                        component: AdminStreamPopup,
+                        target: this.adminPanel,
+                        mode: VueRegionMode.PURE_VAPOR,
+                        props: {
+                            peerId: params.peerId,
+                            managers: this.managers
+                        }
+                    });
                 },
                 onCanPlay: () => {
                     // this.showLoader();

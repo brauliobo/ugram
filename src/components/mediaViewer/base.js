@@ -855,7 +855,8 @@ class AppMediaViewerBase extends EventListenerBase {
     }
     close(e) {
         var _a, _b, _c, _d;
-        (_a = this.disposeSolid) === null || _a === void 0 ? void 0 : _a.call(this);
+        (_a = this.adminPanelMount) === null || _a === void 0 ? void 0 : _a.unmount();
+        this.adminPanelMount = undefined;
         if (e) {
             cancelEvent(e);
         }
