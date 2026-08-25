@@ -132,7 +132,9 @@ function collectVueGraph() {
 describe('settings family pure Vapor boundary', () => {
   it('registers every reachable settings route with the explicit pure-Vapor mode', () => {
     const scaffold = read('src/components/vueTabs/scaffoldVueTab.js');
-    expect(scaffold).toContain('mountVueRegion({...mountOptions, mode: VueRegionMode.PURE_VAPOR})');
+    expect(scaffold).toContain("import {mountVueRegion, VueRegionMode} from '@/vue'");
+    expect(scaffold).toContain('mountVueRegion({');
+    expect(scaffold).toContain('mode: vapor ? VueRegionMode.PURE_VAPOR : VueRegionMode.VAPOR_WITH_VDOM');
     for(const name of routeNames) expect(routeBlock(name), name).toContain('vapor: true');
     expect(groupStickersNavigation).toContain('vapor: true');
   });
