@@ -1,0 +1,655 @@
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {getIconContent} from '@components/icon';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {getUserProfileDialogMoreActions} from './userProfileDialogController';
+import PeerProfileAvatar from './PeerProfileAvatar.vue';
+
+const props = defineProps({
+  controller: {type: Object, required: true},
+  middleware: {type: [Function, Object], required: true},
+  avatarControllerFactory: {type: Function, required: false}
+});
+
+const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const snapshot = ref(props.controller.getSnapshot());
+const languageVersion = ref(0);
+const moreOpen = ref(false);
+const moreButton = ref();
+const moreMenu = ref();
+let unsubscribe;
+let unsubscribeLanguage;
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
+}
+
+function runAction(action, value) {
+  moreOpen.value = false;
+  return props.controller.runAction(action, value);
+}
+
+function moreItems() {
+  const capabilities = snapshot.value.capabilities;
+  const items = getUserProfileDialogMoreActions()
+    .filter((item) => capabilities[item.capability])
+    .map((item) => ({action: item.action, icon: item.icon, label: item.text}));
+  if(capabilities.addContact) items.unshift({action: 'addContact', icon: 'adduser', label: 'AddContact'});
+  if(capabilities.qr) items.push({action: 'qr', icon: 'qr', label: 'QRCode.Title'});
+  if(capabilities.block || capabilities.unblock) items.push({
+    action: capabilities.block ? 'block' : 'unblock',
+    icon: capabilities.block ? 'lock' : 'lockoff',
+    label: capabilities.block ? 'BlockUser' : 'Unblock'
+  });
+  return items;
+}
+
+function activateRow(event, action, value) {
+  if(event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  runAction(action, value);
+}
+
+function stopRowKeydown(event) {
+  event.stopPropagation();
+}
+
+function onDocumentPointerDown(event) {
+  if(moreOpen.value && !moreMenu.value?.contains(event.target) && event.target !== moreButton.value) moreOpen.value = false;
+}
+
+function onDocumentKeydown(event) {
+  if(event.key === 'Escape' && moreOpen.value) {
+    moreOpen.value = false;
+    moreButton.value?.focus();
+  }
+}
+
+const rootClasses = computed(() => ({
+  'has-music': snapshot.value.hasSavedMusic,
+  'is-me': snapshot.value.isMe,
+  'is-loading': snapshot.value.loading
+}));
+
+onMounted(() => {
+  unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+  unsubscribeLanguage = i18n.subscribe(() => languageVersion.value++, lifecycle);
+  document.addEventListener('pointerdown', onDocumentPointerDown);
+  document.addEventListener('keydown', onDocumentKeydown);
+  void props.controller.refresh();
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
+  document.removeEventListener('keydown', onDocumentKeydown);
+  unsubscribeLanguage?.();
+  unsubscribe?.();
+  lifecycle.dispose();
+  props.controller.dispose();
+});
+</script>
+
+<template lang="pug">
+.profile-content.profile-content-native(
+  data-testid="peer-profile"
+  :class="rootClasses"
+  :aria-busy="snapshot.loading"
+)
+  header.profile-header(data-testid="peer-profile-header")
+    button.profile-avatar-button(
+      type="button"
+      aria-label="Open profile photo"
+      @click="runAction('openAvatar')"
+    )
+      PeerProfileAvatar(
+        :controller-factory="avatarControllerFactory"
+        :middleware="middleware"
+        :peer-id="snapshot.peerId"
+        :size="136"
+      )
+    .profile-identity
+      h1.profile-name {{ snapshot.name }}
+      p.profile-subtitle {{ snapshot.status }}
+      button.profile-rating(v-if="snapshot.fullPeer?.stars_rating" type="button" @click="runAction('rating')")
+        span.tgico(aria-hidden="true") {{ getIconContent('star') }}
+        span {{ snapshot.fullPeer.stars_rating.level }}
+    .profile-header-actions
+      button.profile-primary-action(
+        type="button"
+        data-profile-action="message"
+        :disabled="!snapshot.capabilities.message"
+        @click="runAction('message')"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent('message') }}
+        span {{ t('Message') }}
+      button.profile-primary-action(
+        type="button"
+        data-profile-action="mute"
+        @click="runAction('toggleMute', !snapshot.muted)"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent(snapshot.muted ? 'unmute' : 'mute') }}
+        span {{ snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute') }}
+      button.profile-primary-action(
+        type="button"
+        data-profile-action="call"
+        :disabled="!snapshot.capabilities.call"
+        @click="runAction('call')"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent('phone') }}
+        span {{ t('Call') }}
+      .profile-more
+        button.profile-primary-action(
+          ref="moreButton"
+          type="button"
+          data-profile-action="more"
+          aria-haspopup="menu"
+          :aria-expanded="moreOpen"
+          @click.stop="moreOpen = !moreOpen"
+        )
+          span.tgico(aria-hidden="true") {{ getIconContent('more') }}
+          span {{ t('More') }}
+        .profile-more-menu(v-if="moreOpen" ref="moreMenu" role="menu" @keydown.esc="moreOpen = false")
+          button.profile-more-item(v-for="item in moreItems()" :key="item.action" type="button" role="menuitem" @click="runAction(item.action)")
+            span.tgico(aria-hidden="true") {{ getIconContent(item.icon) }}
+            span {{ t(item.label) }}
+
+  .profile-sections(v-if="!snapshot.loading")
+    section.profile-section.profile-section-overview(v-if="snapshot.phone || snapshot.username || snapshot.location || snapshot.about || snapshot.birthday || snapshot.contactNote")
+      button.profile-row(v-if="snapshot.phone" type="button" @click="runAction('copy', snapshot.phone)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
+        span.profile-row-copy
+          strong {{ snapshot.phone }}
+          small {{ t('Phone') }}
+      .profile-row.profile-row-interactive(
+        v-if="snapshot.username"
+        role="button"
+        tabindex="0"
+        @click="runAction('copy', snapshot.username)"
+        @keydown="activateRow($event, 'copy', snapshot.username)"
+      )
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('username') }}
+        span.profile-row-copy
+          strong {{ snapshot.username }}
+          small {{ t('Username') }}
+        button.profile-row-action(type="button" :aria-label="t('QRCode.Title')" @click.stop="runAction('qr')" @keydown="stopRowKeydown")
+          span.tgico(aria-hidden="true") {{ getIconContent('qr') }}
+      button.profile-row(v-if="snapshot.location" type="button" @click="runAction('location', snapshot.location)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('location') }}
+        span.profile-row-copy
+          strong {{ snapshot.location }}
+          small {{ t('ChatLocation') }}
+      button.profile-row.profile-row-multiline(v-if="snapshot.about" type="button" @click="runAction('copy', snapshot.about)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('info') }}
+        span.profile-row-copy
+          strong {{ snapshot.about }}
+          small {{ t('About') }}
+      button.profile-row(v-if="snapshot.birthday" type="button" data-profile-action="birthday" @click="runAction('birthday', snapshot.birthday)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
+        span.profile-row-copy
+          strong {{ snapshot.birthday.label }}
+          small {{ t('Birthday') }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('calendar') }}
+      button.profile-row.profile-row-multiline(v-if="snapshot.contactNote" type="button" @click="runAction('copy', snapshot.contactNote)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('note') }}
+        span.profile-row-copy
+          strong {{ snapshot.contactNote }}
+          small {{ t('Note') }}
+
+    section.profile-section(v-if="snapshot.link || snapshot.personalChannel || snapshot.hasSavedMusic || snapshot.stories.length")
+      button.profile-row(v-if="snapshot.link" type="button" @click="runAction('copy', `https://${snapshot.link}`)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('link') }}
+        span.profile-row-copy
+          strong {{ snapshot.link }}
+          small {{ snapshot.usernames.length > 1 ? `${t('UsernameAlso')}: ${snapshot.usernames.slice(1).join(', ')}` : t('SetUrlPlaceholder') }}
+      button.profile-row(v-if="snapshot.hasSavedMusic" type="button" data-profile-action="saved-music" @click="runAction('openSavedMusic')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('note') }}
+        span.profile-row-copy
+          strong {{ snapshot.music?.label || t('SavedMusic') }}
+          small {{ t('SavedMusic') }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      button.profile-row(v-if="snapshot.personalChannel" type="button" @click="runAction('openPersonalChannel', snapshot.personalChannel)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('channel') }}
+        span.profile-row-copy
+          strong {{ snapshot.personalChannel.title }}
+          small {{ t('AccDescrChannel') }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      button.profile-row(v-if="snapshot.stories.length" type="button" @click="runAction('openStories')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('story') }}
+        span.profile-row-copy
+          strong {{ t('ProfileStories') }}
+          small {{ snapshot.postsCount }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      .profile-story-previews(v-if="snapshot.stories.length" data-testid="peer-profile-stories")
+        button.profile-story-preview(v-for="story in snapshot.stories" :key="story.id" type="button" :class="{unread: story.isUnread}" :aria-label="`${t('ProfileStories')} ${story.id}`" @click="runAction('openStory', story)")
+          span.tgico(aria-hidden="true") {{ getIconContent('story') }}
+
+    section.profile-section.profile-section-navigation(v-if="snapshot.postsCount || snapshot.commonGroupsCount")
+      button.profile-row(v-if="snapshot.postsCount" type="button" @click="runAction('openPosts')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('story') }}
+        span.profile-row-copy
+          strong {{ t('ProfileStories') }}
+          small {{ snapshot.postsCount }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      button.profile-row(v-if="snapshot.commonGroupsCount" type="button" @click="runAction('openGroups')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('group') }}
+        span.profile-row-copy
+          strong {{ t('CommonGroups', [snapshot.commonGroupsCount]) }}
+          small {{ snapshot.commonGroupsCount }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+
+    section.profile-section.profile-section-gifts(v-if="snapshot.pinnedGifts.length" data-testid="peer-profile-pinned-gifts")
+      h2.profile-section-title {{ t('Profile.PinnedGifts') }}
+      .profile-pinned-gifts
+        button.profile-pinned-gift(v-for="gift in snapshot.pinnedGifts" :key="gift.saved?.msg_id || gift.id" type="button" :aria-label="`${t('Gift')} ${gift.id || ''}`" @click="runAction('openGift', gift)")
+          span.tgico(aria-hidden="true") {{ getIconContent('gift') }}
+
+    section.profile-section.profile-section-bot(v-if="snapshot.botInfo || snapshot.bot")
+      button.profile-row(v-if="snapshot.botInfo?.privacy_policy_url" type="button" @click="runAction('openBotPrivacy', snapshot.botInfo)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('privacypolicy') }}
+        span.profile-row-copy
+          strong {{ t('BotPrivacyPolicy') }}
+      button.profile-row(v-if="snapshot.botInfo?.menu_button" type="button" @click="runAction('openBotApp')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('bot') }}
+        span.profile-row-copy
+          strong {{ t('PeerInfo.AppFooter') }}
+      button.profile-row(v-if="snapshot.bot" type="button" @click="runAction('report')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('flag') }}
+        span.profile-row-copy
+          strong {{ t('ReportChat') }}
+
+    section.profile-section.profile-section-community(v-if="snapshot.linkedCommunity" data-testid="peer-profile-linked-community")
+      button.profile-community-row(type="button" @click="runAction('openCommunity', snapshot.linkedCommunity)")
+        PeerProfileAvatar(:middleware="middleware" :peer-id="snapshot.linkedCommunity.peerId" :size="48")
+        span.profile-row-copy
+          strong {{ snapshot.linkedCommunity.title }}
+          small {{ snapshot.linkedCommunity.count || t('Community.Title') }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+
+    section.profile-section.profile-section-settings(v-if="snapshot.isMe || snapshot.muted")
+      label.profile-toggle-row
+        input(type="checkbox" :checked="!snapshot.muted" @change="runAction('toggleMute', !$event.target.checked)")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('unmute') }}
+        span.profile-row-copy
+          strong {{ t('Notifications') }}
+        span.profile-toggle(aria-hidden="true")
+
+    section.profile-section.profile-section-danger(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock")
+      button.profile-danger-row(type="button" @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.capabilities.block ? 'block' : 'unblock') }}
+        span {{ t(snapshot.capabilities.block ? 'BlockUser' : 'Unblock') }}
+
+  .profile-empty(v-if="!snapshot.loading && !snapshot.name") {{ t('Profile.Info.User') }}
+</template>
+
+<style scoped>
+.profile-content-native {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: 0 12px 20px;
+  color: var(--primary-text-color);
+  background: var(--background-color);
+}
+
+.profile-header {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 12px 18px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(160deg, var(--surface-color, #1d2b38), var(--background-color));
+}
+
+.profile-avatar-button {
+  display: block;
+  width: 136px;
+  height: 136px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.profile-identity {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+
+.profile-name {
+  max-width: 100%;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.profile-subtitle {
+  margin: 3px 0 0;
+  color: var(--secondary-text-color);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.profile-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  cursor: pointer;
+}
+
+.profile-header-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 520px);
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.profile-primary-action {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 9px 6px;
+  border: 0;
+  border-radius: 11px;
+  color: var(--primary-text-color);
+  background: var(--surface-color, rgba(23, 37, 50, .9));
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile-primary-action:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.profile-primary-action .tgico {
+  font-size: 22px;
+}
+
+.profile-more {
+  position: relative;
+  min-width: 0;
+}
+
+.profile-more-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface-color, #1f2d3a);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
+}
+
+.profile-more-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--primary-text-color);
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.profile-more-item:hover,
+.profile-more-item:focus-visible,
+.profile-row:hover,
+.profile-row:focus-visible,
+.profile-community-row:hover,
+.profile-community-row:focus-visible,
+.profile-danger-row:hover,
+.profile-danger-row:focus-visible {
+  background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  outline: none;
+}
+
+.profile-sections {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.profile-section {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface-color, rgba(31, 44, 56, .86));
+}
+
+.profile-row,
+.profile-community-row,
+.profile-toggle-row,
+.profile-danger-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 62px;
+  padding: 11px 15px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+  color: var(--primary-text-color);
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.profile-row:last-child,
+.profile-community-row:last-child,
+.profile-toggle-row:last-child,
+.profile-danger-row:last-child {
+  border-bottom: 0;
+}
+
+.profile-row-multiline {
+  align-items: flex-start;
+}
+
+.profile-row-interactive {
+  cursor: pointer;
+}
+
+.profile-row-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  color: var(--secondary-text-color);
+  font-size: 21px;
+}
+
+.profile-row-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  flex: 1 1 auto;
+}
+
+.profile-row-copy strong,
+.profile-row-copy small {
+  overflow-wrap: anywhere;
+}
+
+.profile-row-copy strong {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.profile-row-copy small {
+  color: var(--secondary-text-color);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.profile-row-action {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  color: var(--secondary-text-color);
+  font-size: 20px;
+}
+
+.profile-row-action[type='button'] {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  cursor: pointer;
+}
+
+.profile-section-title {
+  margin: 0;
+  padding: 14px 15px 4px;
+  color: var(--secondary-text-color);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.profile-pinned-gifts,
+.profile-story-previews {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px 15px;
+}
+
+.profile-pinned-gift,
+.profile-story-preview {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--primary-text-color);
+  background: var(--primary-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
+  animation: none;
+  cursor: pointer;
+}
+
+.profile-story-preview {
+  color: var(--primary-color);
+  background: var(--background-color);
+  box-shadow: 0 0 0 3px var(--primary-color);
+}
+
+.profile-story-preview.unread {
+  box-shadow: 0 0 0 3px var(--primary-color), 0 0 0 6px var(--background-color);
+}
+
+.profile-community-row {
+  min-height: 72px;
+}
+
+.profile-community-row .profile-avatar {
+  width: 48px;
+  height: 48px;
+  --profile-avatar-size: 48px;
+}
+
+.profile-toggle-row {
+  cursor: pointer;
+}
+
+.profile-danger-row {
+  min-height: 58px;
+  color: var(--danger-color, #ff5364);
+}
+
+.profile-toggle-row input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.profile-toggle {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--secondary-text-color);
+}
+
+.profile-toggle::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transition: transform .16s ease;
+}
+
+.profile-toggle-row input:checked ~ .profile-toggle {
+  background: var(--primary-color);
+}
+
+.profile-toggle-row input:checked ~ .profile-toggle::after {
+  transform: translateX(18px);
+}
+
+.profile-empty {
+  padding: 32px 12px;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .profile-content-native {
+    padding-inline: 8px;
+  }
+
+  .profile-header {
+    padding-top: 18px;
+  }
+
+  .profile-avatar-button {
+    width: 112px;
+    height: 112px;
+  }
+
+  .profile-header-actions {
+    gap: 5px;
+  }
+
+  .profile-primary-action {
+    min-height: 58px;
+    font-size: 12px;
+  }
+
+  .profile-row {
+    min-height: 58px;
+    padding-inline: 12px;
+  }
+}
+</style>
