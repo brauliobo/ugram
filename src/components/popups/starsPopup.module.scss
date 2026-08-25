@@ -1,0 +1,104 @@
+.popup {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.header {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.header button {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.illustration {
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  font-size: 5rem;
+}
+
+.title {
+  margin: 0;
+}
+
+.subtitle {
+  margin: .75rem auto 0;
+  max-width: 24rem;
+  color: var(--secondary-text-color);
+  line-height: 1.45;
+}
+
+.balance {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: .75rem 1rem;
+  border-radius: .75rem;
+  background: var(--secondary-bg-color);
+}
+
+.balance span {
+  color: var(--secondary-text-color);
+}
+
+.section {
+  margin-top: 1rem;
+}
+
+.section h3 {
+  margin: 0 0 .75rem;
+  text-align: start;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.option {
+  display: grid;
+  gap: .25rem;
+  min-height: 4rem;
+  padding: .75rem;
+  border: 0;
+  border-radius: .75rem;
+  background: var(--secondary-bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.option:hover,
+.more:hover {
+  background: var(--surface-color-hover, rgba(127, 127, 127, .18));
+}
+
+.option small {
+  color: var(--secondary-text-color);
+}
+
+.more {
+  width: 100%;
+  margin-top: .75rem;
+  padding: .75rem;
+  border: 0;
+  border-radius: .75rem;
+  background: transparent;
+  color: var(--primary-color);
+  cursor: pointer;
+  font: inherit;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 10rem;
+  color: var(--secondary-text-color);
+}
