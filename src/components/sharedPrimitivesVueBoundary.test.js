@@ -90,7 +90,8 @@ describe('shared primitive DOM contracts', () => {
       './tabs.js', './chipTabs.js', './loadingDialogSkeleton.js', './emptyPlaceholder.js',
       './buttonMenuSelect.js', './verticalVirtualList.js', './deferredSortedVirtualList.js',
       './appSelectPeers.js', './sortedDialogList.js', './inputFieldMessage.js', './buttonMenu.js',
-      './appSearchSuper.js'
+      './appSearchSuper.js', './genericTable.js', './table.js', './peerTitleTsx.js',
+      './tooltip.js', './transitionTsx.js', './searchGroup.js'
     ].map(read).join('\n');
     expect(sources).not.toMatch(/solid-js|solid-js\/web|@helpers\/solid|\.jsx/);
   });
