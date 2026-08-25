@@ -45,8 +45,7 @@ import IS_INSTALL_PROMPT_SUPPORTED from '@environment/installPrompt';
 import cacheInstallPrompt from '@helpers/dom/installPrompt';
 import { fillLocalizedDates } from '@helpers/date';
 import { nextRandomUint } from '@helpers/random';
-import { createEffect } from 'solid-js';
-import { IS_OVERLAY_SCROLL_SUPPORTED, USE_CUSTOM_SCROLL, USE_NATIVE_SCROLL } from '@environment/overlayScrollSupport';
+import { IS_OVERLAY_SCROLL_SUPPORTED, USE_CUSTOM_SCROLL, USE_NATIVE_SCROLL, subscribeOverlayScrollSupport } from '@environment/overlayScrollSupport';
 import IMAGE_MIME_TYPES_SUPPORTED, { IMAGE_MIME_TYPES_SUPPORTED_PROMISE } from '@environment/imageMimeTypesSupport';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import { doubleRaf } from '@helpers/schedulers';
@@ -62,8 +61,7 @@ import PopupElement from '@components/popups';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 PasscodeLockScreenController;
 import commonStateStorage from '@lib/commonStateStorage';
-import {useAppSettings} from '@helpers/solid/appSettings';
-import {setAppSettingsSilent} from '@stores/appSettings';
+import {appSettingsSource, setAppSettingsSilent} from '@stores/appSettings';
 import { isUserCollapsedLeft } from '@helpers/updateColumnWidths';
 import { useMediaSizes } from '@helpers/mediaSizes';
 import useHasFoldersSidebar, { useIsSidebarCollapsed } from '@helpers/solid/foldersSidebar';
@@ -214,20 +212,24 @@ function setSidebarLeftWidth() {
     // fits the 360-wide drawer. The wider `isCollapsed()` getter still
     // returns false there for its own layout decisions inside sidebarLeft.
     //
-    // The effects react to viewport changes; the drag handler in
+    // The subscriptions react to viewport changes; the drag handler in
     // sidebarLeft pushes preference changes into the signal and class
     // directly (drag only happens off-handheld, so its raw value is
     // already the effective one).
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useIsSidebarCollapsed();
     const sizes = useMediaSizes();
-    createEffect(() => {
+    const updateSidebarCollapsed = () => {
         setIsSidebarCollapsed(isUserCollapsedLeft() && !sizes.isMobile);
-    });
-    createEffect(() => {
+    };
+    updateSidebarCollapsed();
+    sizes.addEventListener('resize', updateSidebarCollapsed);
+    const updateSidebarCollapsedClass = () => {
         const el = document.getElementById('column-left');
         if (el)
             el.classList.toggle('is-collapsed', isSidebarCollapsed());
-    });
+    };
+    updateSidebarCollapsedClass();
+    isSidebarCollapsed.subscribe(updateSidebarCollapsedClass);
 }
 function setRootClasses() {
     const add = [];
@@ -238,7 +240,7 @@ function setRootClasses() {
         add.push('native-scroll');
     }
     else {
-        createEffect(() => {
+        const updateScrollClasses = () => {
             const root = document.documentElement;
             if (IS_OVERLAY_SCROLL_SUPPORTED()) {
                 root.classList.add('overlay-scroll');
@@ -248,7 +250,9 @@ function setRootClasses() {
                 root.classList.remove('overlay-scroll');
                 root.classList.add('custom-scroll');
             }
-        });
+        };
+        updateScrollClasses();
+        subscribeOverlayScrollSupport(updateScrollClasses);
     }
     // root.style.setProperty('--quote-icon', `"${getIconContent('quote')}"`);
     if (IS_FIREFOX) {
@@ -308,10 +312,9 @@ function setRootClasses() {
     document.documentElement.classList.add(...add);
 }
 function setUgramUxRoot() {
-    applyUgramUx();
-    const [appSettings] = useAppSettings();
-    createEffect(() => {
-        applyUgramUx(appSettings.ugram);
+    applyUgramUx(appSettingsSource.get().ugram);
+    appSettingsSource.subscribe(({settings}) => {
+        applyUgramUx(settings.ugram);
     });
 }
 function onInstanceDeactivated(reason) {
@@ -454,7 +457,7 @@ window['showIconLibrary'] = () => __awaiter(void 0, void 0, void 0, function* ()
     };
     const langPack = yield I18n.getCacheLangPackAndApply();
     console.timeLog(TIME_LABEL, 'await I18n.getCacheLangPack()');
-    const [appSettings] = useAppSettings();
+    const appSettings = appSettingsSource.get();
     I18n.setTimeFormat(appSettings.timeFormat);
     onLanguageApply();
     rootScope.addEventListener('language_apply', onLanguageApply);

@@ -1,7 +1,7 @@
-import { createSignal } from 'solid-js';
 import { observeResize } from '@components/resizeObserver';
-const [_scrollbarWidth, setScrollbarWidth] = createSignal(0);
+let currentScrollbarWidth = 0;
 let initialized = false;
+const listeners = new Set();
 function init() {
     initialized = true;
     const outer = document.createElement('div');
@@ -12,16 +12,38 @@ function init() {
     outer.appendChild(inner);
     document.documentElement.appendChild(outer);
     function measure() {
-        setScrollbarWidth(outer.offsetWidth - outer.clientWidth);
+        const nextScrollbarWidth = outer.offsetWidth - outer.clientWidth;
+        if(nextScrollbarWidth === currentScrollbarWidth) {
+            return;
+        }
+
+        currentScrollbarWidth = nextScrollbarWidth;
+        [...listeners].forEach((listener) => listener(currentScrollbarWidth));
     }
     measure();
     // When macOS switches scrollbar mode, inner div resizes → callback fires
     observeResize(inner, measure);
 }
 const scrollbarWidth = () => {
-    if (!initialized) {
+    if(!initialized) {
         init();
     }
-    return _scrollbarWidth();
+    return currentScrollbarWidth;
+};
+scrollbarWidth.subscribe = (listener) => {
+    if(!initialized) {
+        init();
+    }
+
+    listeners.add(listener);
+    let subscribed = true;
+    return () => {
+        if(!subscribed) {
+            return;
+        }
+
+        subscribed = false;
+        listeners.delete(listener);
+    };
 };
 export default scrollbarWidth;

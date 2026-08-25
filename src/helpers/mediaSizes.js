@@ -2,7 +2,6 @@ import { MOUNT_CLASS_TO } from '@config/debug';
 import {getResponsiveScreen, RESPONSIVE_BREAKPOINTS} from '@config/responsive';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { makeMediaSize } from '@helpers/mediaSize';
-import { createStore } from 'solid-js/store';
 import { getAppWindow, onAppWindowChange } from '@helpers/appWindow';
 import {DEFAULT_MESSAGE_TEXT_SIZE, getMessageTargets} from '@/ugram/ux/messageGeometry';
 export var ScreenSize;
@@ -39,13 +38,6 @@ export function getAudioWaveformWidth(duration, isMobile) {
 export function makeStoryMediaSize(maxHeight) {
     return makeMediaSize(Math.round(maxHeight * STORY_ASPECT_RATIO), maxHeight);
 }
-const [store, setStore] = createStore({
-    isMobile: false,
-    isFloatingLeftSidebar: false,
-    isLessThanFloatingLeftSidebar: false,
-    active: undefined,
-    activeScreen: undefined
-});
 class MediaSizes extends EventListenerBase {
     constructor() {
         super();
@@ -108,13 +100,6 @@ class MediaSizes extends EventListenerBase {
             this.isLessThanFloatingLeftSidebar = isLessThanFloatingLeftSidebar;
             this.isFloatingLeftSidebar = activeScreen === ScreenSize.medium && isLessThanFloatingLeftSidebar;
             this.active = isMobile ? this.sizes.handhelds : this.sizes.desktop;
-            setStore({
-                isMobile: this.isMobile,
-                isFloatingLeftSidebar: this.isFloatingLeftSidebar,
-                isLessThanFloatingLeftSidebar: this.isLessThanFloatingLeftSidebar,
-                active: this.active,
-                activeScreen: this.activeScreen
-            });
             // console.time('esg');
             // const computedStyle = window.getComputedStyle(document.documentElement);
             // this.active.esgSticker.width = parseFloat(computedStyle.getPropertyValue('--esg-sticker-size'));
@@ -177,7 +162,6 @@ class MediaSizes extends EventListenerBase {
             documentName: makeMediaSize(desktop.fileMin, 0)
         });
         this.active = this.isMobile ? this.sizes.handhelds : this.sizes.desktop;
-        setStore({active: this.active});
         this.dispatchEvent('resize');
     }
     bindWindow(win) {
@@ -192,5 +176,5 @@ const mediaSizes = new MediaSizes();
 MOUNT_CLASS_TO.mediaSizes = mediaSizes;
 export default mediaSizes;
 export function useMediaSizes() {
-    return store;
+    return mediaSizes;
 }

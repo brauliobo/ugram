@@ -1,4 +1,3 @@
-import { batch } from 'solid-js';
 import { fastRaf } from '@helpers/schedulers';
 let rafCallbacks = [];
 let isRAFing = false;
@@ -16,9 +15,7 @@ export function requestRAF(callback) {
         const savedCallbacks = rafCallbacks;
         rafCallbacks = [];
         isRAFing = false;
-        batch(() => {
-            savedCallbacks.forEach(cb => void cb());
-        });
+        savedCallbacks.forEach(cb => void cb());
     });
     return cleanup;
 }
