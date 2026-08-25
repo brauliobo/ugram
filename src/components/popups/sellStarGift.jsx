@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import {createEffect, createMemo, createSignal, on, onMount} from 'solid-js';
 import PopupElement from '.';
 import safeAssign from '@helpers/object/safeAssign';
@@ -44,15 +36,15 @@ export default class PopupSellStarGift extends PopupElement {
         this.btnConfirm.replaceChildren(this.btnConfirmI18n.element);
         this.construct();
     }
-    construct() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const [appConfig, floorPrice] = yield Promise.all([
+    async construct() {
+        
+            const [appConfig, floorPrice] = await Promise.all([
                 this.managers.apiManager.getAppConfig(),
                 this.managers.appGiftsManager.getFloorPrice(this.gift.raw.title)
             ]);
             this.appendSolid(() => this._construct({appConfig, floorPrice}));
             this.show();
-        });
+        
     }
     _construct({appConfig, floorPrice}) {
         var _a, _b, _c;

@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import PopupElement, { addCancelButton } from '.';
 import createBadge from '@helpers/createBadge';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -43,9 +35,9 @@ export default class PopupBoost extends PopupPeer {
         this.header.remove();
         this.construct();
     }
-    construct() {
-        return __awaiter(this, void 0, void 0, function* () {
-            let [boostsStatus, myBoosts, appConfig, isPremiumPurchaseBlocked, isBroadcast] = yield Promise.all([
+    async construct() {
+        
+            let [boostsStatus, myBoosts, appConfig, isPremiumPurchaseBlocked, isBroadcast] = await Promise.all([
                 this.managers.appBoostsManager.getBoostsStatus(this.peerId).catch(() => undefined),
                 this.managers.appBoostsManager.getMyBoosts(),
                 this.managers.apiManager.getAppConfig(),
@@ -73,8 +65,8 @@ export default class PopupBoost extends PopupPeer {
             }, { listenerSetter: this.listenerSetter });
             const title = document.createElement('div');
             title.classList.add(`${className}-title`);
-            const descriptionPeerTitle = yield wrapPeerTitle({ peerId: this.peerId });
-            yield entity.avatar.readyThumbPromise;
+            const descriptionPeerTitle = await wrapPeerTitle({ peerId: this.peerId });
+            await entity.avatar.readyThumbPromise;
             let hasStories, needBoostsForNextLevel, isMaxLevel, hasMyBoost, updated = false;
             const setBoostsStatus = (_boostsStatus) => {
                 boostsStatus = _boostsStatus;
@@ -215,7 +207,7 @@ export default class PopupBoost extends PopupPeer {
             //     }
             //   });
             // };
-            const onClick = (e) => __awaiter(this, void 0, void 0, function* () {
+            const onClick = async (e) => {
                 var _a;
                 cancelEvent(e);
                 try {
@@ -226,11 +218,11 @@ export default class PopupBoost extends PopupPeer {
                         type = 'PREMIUM_ACCOUNT_REQUIRED';
                     }
                     else if (givenBoosts.length === myBoosts.my_boosts.length) {
-                        yield confirmationPopup({
+                        await confirmationPopup({
                             titleLangKey: 'BoostingMoreBoostsNeeded',
                             descriptionLangKey: 'Boost.GetMoreBoosts',
                             descriptionLangArgs: [
-                                yield wrapPeerTitle({ peerId: this.peerId }),
+                                await wrapPeerTitle({ peerId: this.peerId }),
                                 (_a = appConfig.boosts_per_sent_gift) !== null && _a !== void 0 ? _a : 1
                             ],
                             button: {
@@ -253,8 +245,8 @@ export default class PopupBoost extends PopupPeer {
                         throw { type };
                     }
                     // const slots = [...givenBoosts, availableBoost].filter(Boolean).map((myBoost) => myBoost.slot);
-                    yield this.managers.appBoostsManager.applyBoost(this.peerId, [availableBoost.slot]);
-                    [myBoosts, boostsStatus] = yield Promise.all([
+                    await this.managers.appBoostsManager.applyBoost(this.peerId, [availableBoost.slot]);
+                    [myBoosts, boostsStatus] = await Promise.all([
                         this.managers.appBoostsManager.getMyBoosts(),
                         this.managers.appBoostsManager.getBoostsStatus(this.peerId)
                     ]);
@@ -266,11 +258,11 @@ export default class PopupBoost extends PopupPeer {
                     handleErrorType(err.type);
                 }
                 return false;
-            });
+            };
             setBoostsStatus(boostsStatus);
             setInfo();
             limitLine._setHintActive();
             this.show();
-        });
+        
     }
 }

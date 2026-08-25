@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import {InputFieldTsx} from '@components/inputFieldTsx';
 import Section from '@components/section';
 import {InviteLink} from '@components/sidebarLeft/tabs/inviteLink';
@@ -75,8 +67,8 @@ const PollLinkPreviewPopup = (props) => {
         onCleanup(() => {
             active = false;
         });
-        const refreshPreview = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (onlyIfResolved = false) {
-            const updatedWebPage = yield rootScope.managers.appWebPagesManager.getCachedWebPage(webpageId);
+        const refreshPreview = async (onlyIfResolved = false) => {
+            const updatedWebPage = await rootScope.managers.appWebPagesManager.getCachedWebPage(webpageId);
             if(!active || !updatedWebPage || (onlyIfResolved && updatedWebPage._ === 'webPagePending'))
                 return;
             const currentPreview = preview();
@@ -87,7 +79,7 @@ const PollLinkPreviewPopup = (props) => {
                 // Cached webpages are updated in place. Clone the outer webpage so a
                 // resolved/media update invalidates keyed preview rendering as well.
                 webpage: Object.assign({}, updatedWebPage)}));
-        });
+        };
         if(webpage._ === 'webPagePending')
             void refreshPreview(true);
         subscribeOn(rootScope)('webpage_updated', ({id}) => {

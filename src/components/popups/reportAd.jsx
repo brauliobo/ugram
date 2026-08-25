@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import PopupElement, {createPopup, PopupContext} from '@components/popups/indexTsx';
 import {ChatType} from '@components/chat/chatType';
 import {createSignal, For, createResource, createEffect, onCleanup, createMemo, untrack, useContext} from 'solid-js';
@@ -154,11 +146,11 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
             onCleanup(() => transitions.delete(container));
             if(isComment) {
                 const [disabled, setDisabled] = createSignal(false);
-                (<Button ref={sendButton} disabled={disabled()} class="btn-primary btn-color-primary popup-report-ad-send-button" text="Report2Send" onClick={() => __awaiter(this, void 0, void 0, function* () {
+                (<Button ref={sendButton} disabled={disabled()} class="btn-primary btn-color-primary popup-report-ad-send-button" text="Report2Send" onClick={async () => {
                         setDisabled(true);
                         inputField.input.contentEditable = 'false';
                         try {
-                            yield report(result.option, inputField.value);
+                            await report(result.option, inputField.value);
                             onReport(true);
                         }
                         catch(err) {
@@ -169,7 +161,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
                             setDisabled(false);
                             inputField.input.contentEditable = 'true';
                         }
-                    })}/>);
+                    }}/>);
                 const onChange = () => {
                     setDisabled(!inputField.isValid());
                     setMaxHeight((inputField.value ? inputField.container.offsetHeight : 54) + 142 + 147);
@@ -281,16 +273,16 @@ export function showPeerReport(peerId) {
 export function showSelectedMessagesReport(peerId, mids, option, text, onFinish) {
     showReportAdPopup('peer', (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, mids, option, text), onFinish, undefined, {option, text});
 }
-function selectMessagesToReport(peerId, option, text) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: appImManager} = yield import('@lib/appImManager');
+async function selectMessagesToReport(peerId, option, text) {
+    
+        const {default: appImManager} = await import('@lib/appImManager');
         const chat = appImManager.chat;
         if((chat === null || chat === void 0 ? void 0 : chat.peerId) !== peerId || chat.type !== ChatType.Chat) {
             return;
         }
         chat.selection.enterReportSelection({option, text});
         toastNew({langPackKey: 'Report2SelectMessages'});
-    });
+    
 }
 export function showStoryReport(peerId, ids, onFinish) {
     showReportAdPopup('story', (option, text) => rootScope.managers.appStoriesManager.report(peerId, ids, option, text), onFinish);

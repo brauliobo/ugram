@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import deferredPromise from '@helpers/cancellablePromise';
 import rootScope from '@lib/rootScope';
 import PopupPayment from '@components/popups/payment';
@@ -147,14 +139,14 @@ export default function transferStarGift(gift, toPeerId) {
     }
     const deferred = deferredPromise();
     let peerSelectorResolved = false;
-    function handleSelection(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async function handleSelection(peerId) {
+        
             if(peerSelectorResolved)
                 return;
             peerSelectorResolved = true;
             if(peerId === 'fragment') {
                 try {
-                    yield confirmationPopup({
+                    await confirmationPopup({
                         titleLangKey: 'StarGiftFragmentTransferTitle',
                         descriptionLangKey: 'StarGiftFragmentTransferText',
                         descriptionLangArgs: [getCollectibleName(raw)],
@@ -162,7 +154,7 @@ export default function transferStarGift(gift, toPeerId) {
                             langKey: 'StarGiftFragmentTransferConfirm'
                         }
                     });
-                    const url = yield passwordPopup({
+                    const url = await passwordPopup({
                         titleLangKey: 'PleaseEnterCurrentPassword',
                         descriptionLangKey: 'StarGiftFragmentTransferPassword',
                         descriptionLangArgs: [getCollectibleName(raw)],
@@ -182,15 +174,15 @@ export default function transferStarGift(gift, toPeerId) {
             transferStarGiftConfirmationPopup({
                 gift,
                 recipient: peerId,
-                handleSubmit: () => __awaiter(this, void 0, void 0, function* () {
+                handleSubmit: async () => {
                     var _a;
-                    const inputPeer = yield rootScope.managers.appPeersManager.getInputPeerById(peerId);
+                    const inputPeer = await rootScope.managers.appPeersManager.getInputPeerById(peerId);
                     if(Number((_a = saved === null || saved === void 0 ? void 0 : saved.transfer_stars) !== null && _a !== void 0 ? _a : '0') === 0) {
-                        yield rootScope.managers.appGiftsManager.transferStarGift(gift.input, peerId, gift.ownerId);
+                        await rootScope.managers.appGiftsManager.transferStarGift(gift.input, peerId, gift.ownerId);
                         deferred.resolve(true);
                     }
                     else {
-                        const popup = yield PopupPayment.create({
+                        const popup = await PopupPayment.create({
                             inputInvoice: {
                                 _: 'inputInvoiceStarGiftTransfer',
                                 stargift: gift.input,
@@ -211,10 +203,10 @@ export default function transferStarGift(gift, toPeerId) {
                             }
                         });
                     }
-                }),
+                },
                 handleCancel: () => deferred.resolve(false)
             });
-        });
+        
     }
     if(toPeerId) {
         handleSelection(toPeerId);

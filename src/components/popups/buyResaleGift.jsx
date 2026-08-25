@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import {createEffect, createSignal, on} from 'solid-js';
 import PopupElement from '.';
 import safeAssign from '@helpers/object/safeAssign';
@@ -37,10 +29,10 @@ export default class PopupBuyResaleGift extends PopupElement {
         this.header.remove();
         this.construct();
     }
-    construct() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async construct() {
+        
             this.appendSolidBody(() => this._construct());
-        });
+        
     }
     _construct() {
         var _a;
@@ -55,13 +47,13 @@ export default class PopupBuyResaleGift extends PopupElement {
                             paymentsWrapCurrencyAmount(this.gift.resellPriceTon, TON_CURRENCY) :
                             paymentsWrapCurrencyAmount(this.gift.resellPriceStars, STARS_CURRENCY)
                     ],
-                    callback: () => __awaiter(this, void 0, void 0, function* () {
-                        const popup = yield PopupPayment.create({
+                    callback: async () => {
+                        const popup = await PopupPayment.create({
                             inputInvoice: {
                                 _: 'inputInvoiceStarGiftResale',
                                 pFlags: {ton: ton ? true : undefined},
                                 slug: gift.slug,
-                                to_id: yield rootScope.managers.appPeersManager.getInputPeerById(this.recipientId)
+                                to_id: await rootScope.managers.appPeersManager.getInputPeerById(this.recipientId)
                             },
                             noShowIfStars: true,
                             purpose: 'stargift'
@@ -74,7 +66,7 @@ export default class PopupBuyResaleGift extends PopupElement {
                             }
                         });
                         return false;
-                    })
+                    }
                 },
                 {
                     langKey: 'Cancel',

@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import AppSelectPeers from '@components/appSelectPeers';
 import showLimitPopup from '@components/popups/limit';
 import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
@@ -19,25 +11,25 @@ import rootScope from '@lib/rootScope';
 /**
  * expect chat migration
  */
-export function handleChannelsTooMuch(getPromise) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function handleChannelsTooMuch(getPromise) {
+    
         try {
-            return yield getPromise();
+            return await getPromise();
         }
         catch(err) {
             if(err.type === 'CHANNELS_TOO_MUCH') {
-                yield showChannelsTooMuchPopup();
+                await showChannelsTooMuchPopup();
                 return handleChannelsTooMuch(getPromise);
             }
             throw err;
         }
-    });
+    
 }
-export function showChannelsTooMuchPopup() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const inactiveChannels = yield rootScope.managers.appChatsManager.getInactiveChannels();
+export async function showChannelsTooMuchPopup() {
+    
+        const inactiveChannels = await rootScope.managers.appChatsManager.getInactiveChannels();
         const deferred = deferredPromise();
-        showLimitPopup('channels', (popup) => __awaiter(this, void 0, void 0, function* () {
+        showLimitPopup('channels', async (popup) => {
             const middlewareHelper = getMiddleware();
             popup.addEventListener('closeAfterTimeout', () => {
                 deferred.reject();
@@ -55,13 +47,13 @@ export function showChannelsTooMuchPopup() {
                     }
                     else if(value) {
                         mainButton.element.replaceChildren(i18n('LeaveCommunities', [value]));
-                        mainButton.callback = () => __awaiter(this, void 0, void 0, function* () {
+                        mainButton.callback = async () => {
                             const peerIds = selector.getSelected();
                             for(const peerId of peerIds) {
-                                yield rootScope.managers.appChatsManager.leave(peerId.toChatId());
+                                await rootScope.managers.appChatsManager.leave(peerId.toChatId());
                             }
                             deferred.resolve();
-                        });
+                        };
                     }
                 },
                 onFirstRender: () => {
@@ -75,16 +67,16 @@ export function showChannelsTooMuchPopup() {
                 avatarSize: 'abitbigger',
                 managers: rootScope.managers,
                 peerType: [],
-                getSubtitleForElement: (peerId) => __awaiter(this, void 0, void 0, function* () {
+                getSubtitleForElement: async (peerId) => {
                     const date = datesMap.get(peerId);
                     const duration = tsNow(true) - date;
                     return i18n('InactiveChannel', [
-                        (yield rootScope.managers.appPeersManager.isBroadcast(peerId)) ?
+                        (await rootScope.managers.appPeersManager.isBroadcast(peerId)) ?
                             i18n('InactiveChannel.Broadcast') :
                             i18n('InactiveChannel.Group'),
                         wrapFormattedDuration(formatDuration(duration, 1))
                     ]);
-                })
+                }
             });
             selector.scrollable.attachBorderListeners();
             const peerIds = inactiveChannels.map(({id, date}) => {
@@ -97,7 +89,7 @@ export function showChannelsTooMuchPopup() {
             const mainButton = popup.buttons[0];
             const mainButtonChildren = [...mainButton.element.children];
             const mainButtonCallback = mainButton.callback;
-        }));
+        });
         return deferred;
-    });
+    
 }

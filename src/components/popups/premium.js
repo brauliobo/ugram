@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import PopupElement from '@components/popups/index';
 import PromoSlideTab, { getGiftDetails } from '@components/premium/promoSlideTab';
 import TransitionSlider from '@components/transition';
@@ -29,18 +21,18 @@ export default class PopupPremium extends PopupElement {
             body: true,
             title: 'Premium.Boarding.Title'
         });
-        this.prepareArguments = (obj) => __awaiter(this, void 0, void 0, function* () {
-            const [titleLangArgs, subtitleLangArgs] = yield Promise.all([
+        this.prepareArguments = async (obj) => {
+            const [titleLangArgs, subtitleLangArgs] = await Promise.all([
                 obj._titleLangArgs,
                 obj._subtitleLangArgs
             ].map((c) => c && c(this.managers)));
             return { titleLangArgs, subtitleLangArgs };
-        });
-        this.selectFeature = (feature) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.selectFeature = async (feature) => {
             this.selectedFeature = this.props.features.find((f) => f.feature === feature);
-            yield this.featureSlideTab.setCarouselSlide(feature);
+            await this.featureSlideTab.setCarouselSlide(feature);
             this.updateActionLayout(this.selectedFeature);
-        });
+        };
         this.updateActionLayout = (feature) => {
             if (!this.actionButtonText) {
                 return;
@@ -96,29 +88,29 @@ export default class PopupPremium extends PopupElement {
             return hasFeature;
         });
     }
-    createFeatures(premiumPromo, order) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return Promise.all(order.map((feature) => __awaiter(this, void 0, void 0, function* () {
+    async createFeatures(premiumPromo, order) {
+        
+            return Promise.all(order.map(async (feature) => {
                 var _a;
                 const f = PREMIUM_FEATURES[feature];
                 let content = f.content;
                 if (content) {
-                    content = yield Promise.all(content.map((c) => __awaiter(this, void 0, void 0, function* () {
-                        return Object.assign(Object.assign({}, (yield this.prepareArguments(c))), c);
-                    })));
+                    content = await Promise.all(content.map(async (c) => {
+                        return Object.assign(Object.assign({}, (await this.prepareArguments(c))), c);
+                    }));
                 }
                 const video = premiumPromo.videos[premiumPromo.video_sections.indexOf(feature)];
-                const ff = Object.assign(Object.assign(Object.assign(Object.assign({}, (yield this.prepareArguments(f))), f), { content }), { video });
+                const ff = Object.assign(Object.assign(Object.assign(Object.assign({}, (await this.prepareArguments(f))), f), { content }), { video });
                 if (video)
                     (_a = ff.videoPosition) !== null && _a !== void 0 ? _a : (ff.videoPosition = 'bottom');
                 return ff;
-            })));
-        });
+            }));
+        
     }
-    initTabs() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async initTabs() {
+        
             var _a, _b;
-            const [premiumPromo, appConfig] = yield Promise.all([
+            const [premiumPromo, appConfig] = await Promise.all([
                 this.managers.appPaymentsManager.getPremiumPromo(),
                 this.managers.apiManager.getAppConfig()
             ]);
@@ -126,7 +118,7 @@ export default class PopupPremium extends PopupElement {
             const isPremiumActive = rootScope.premium;
             this.props = {
                 order,
-                features: yield this.createFeatures(premiumPromo, order),
+                features: await this.createFeatures(premiumPromo, order),
                 premiumPromo,
                 managers: this.managers,
                 middleware: this.middlewareHelper.get(),
@@ -151,7 +143,7 @@ export default class PopupPremium extends PopupElement {
             this.header.prepend(headerBackground);
             this.createTransitionSlider();
             this.createActionButton();
-            yield this.createPromoSlideTab();
+            await this.createPromoSlideTab();
             this.createFeatureSlideTab();
             const tabs = [this.promoSlideTab.tab, this.featureSlideTab.tab].filter(Boolean);
             tabs.forEach((tab) => {
@@ -162,10 +154,10 @@ export default class PopupPremium extends PopupElement {
             if (!this.actionButtonContainer) {
                 this.container.classList.add('no-button');
             }
-            this.feature && (yield this.selectFeature(this.feature));
+            this.feature && (await this.selectFeature(this.feature));
             this.transition(this.feature ? 1 : 0);
             this.show();
-        });
+        
     }
     createTransitionSlider() {
         this.transition = TransitionSlider({
@@ -214,8 +206,8 @@ export default class PopupPremium extends PopupElement {
         attachClickEvent(this.actionButton, callback, { listenerSetter: this.listenerSetter, once: true });
         this.actionButtonContainer.append(this.actionButton);
     }
-    createPromoSlideTab() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async createPromoSlideTab() {
+        
             this.promoSlideTab = new PromoSlideTab(Object.assign({ container: this.tabsContainer, header: this.header, body: this.body }, this.props));
             this.promoSlideTab.transition = this.transition;
             this.promoSlideTab.selectFeature = this.selectFeature;
@@ -224,8 +216,8 @@ export default class PopupPremium extends PopupElement {
                 this.updateActionLayout();
             };
             this.promoSlideTab.close = this.close;
-            yield this.promoSlideTab.initPromise;
-        });
+            await this.promoSlideTab.initPromise;
+        
     }
     createFeatureSlideTab() {
         this.featureSlideTab = new FeatureSlideTab(Object.assign({ header: this.header.cloneNode(true), actionButtonContainer: this.actionButtonContainer }, this.props));

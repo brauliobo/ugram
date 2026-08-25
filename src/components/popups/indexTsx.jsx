@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import {createContext, useContext, createSignal, onCleanup, Show, createRoot, createEffect, untrack, on, onMount} from 'solid-js';
 import {createStore} from 'solid-js/store';
 import {Portal} from 'solid-js/web';
@@ -328,7 +320,7 @@ PopupElement.FooterButton = (props) => {
 PopupElement.Button = (props) => {
     const context = useContext(PopupContext);
     const [disabled, setDisabled] = createSignal(false);
-    const handleClick = (e) => __awaiter(void 0, void 0, void 0, function* () {
+    const handleClick = async (e) => {
         var _a;
         if(context.destroyed)
             return;
@@ -336,7 +328,7 @@ PopupElement.Button = (props) => {
         if(result !== undefined && result instanceof Promise) {
             setDisabled(true);
             try {
-                result = yield result;
+                result = await result;
             }
             catch(err) {
                 console.log('popup button error', err);
@@ -350,7 +342,7 @@ PopupElement.Button = (props) => {
             return;
         }
         context.hide();
-    });
+    };
     onMount(() => {
         createEffect(() => {
             if(props.confirm) {

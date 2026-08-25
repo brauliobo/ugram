@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import PopupElement, {createPopup} from '@components/popups/indexTsx';
 import {createMemo, createSignal, onMount} from 'solid-js';
 import {i18n} from '@lib/langPack';
@@ -29,10 +21,10 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {FloatingStarsBalance} from './floatingStarsBalance';
 import PopupStars from './stars';
-export function showCreateStarGiftOfferPopup(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function showCreateStarGiftOfferPopup(options) {
+    
         const gift = options.gift.raw;
-        const peerTitle = yield wrapPeerTitle({peerId: getPeerId(gift.owner_id), onlyFirstName: true});
+        const peerTitle = await wrapPeerTitle({peerId: getPeerId(gift.owner_id), onlyFirstName: true});
         const [show, setShow] = createSignal(true);
         return createPopup(() => {
             var _a, _b;
@@ -57,7 +49,7 @@ export function showCreateStarGiftOfferPopup(options) {
                     inputRef.focus();
                 });
             });
-            const handleSubmit = () => __awaiter(this, void 0, void 0, function* () {
+            const handleSubmit = async () => {
                 var _a;
                 const starsAmount = ton() ? {
                     _: 'starsTonAmount',
@@ -68,7 +60,7 @@ export function showCreateStarGiftOfferPopup(options) {
                     nanos: 0
                 };
                 try {
-                    yield rootScope.managers.appGiftsManager.createGiftOffer({
+                    await rootScope.managers.appGiftsManager.createGiftOffer({
                         peerId: getPeerId(gift.owner_id),
                         slug: gift.slug,
                         amount: starsAmount,
@@ -82,14 +74,14 @@ export function showCreateStarGiftOfferPopup(options) {
                         PopupElementOld.createPopup(PopupStars, {
                             itemPrice: starsAmount.amount,
                             ton: ton(),
-                            onTopup: () => __awaiter(this, void 0, void 0, function* () {
-                                yield handleSubmit();
-                            }),
+                            onTopup: async () => {
+                                await handleSubmit();
+                            },
                             purpose: 'stargift'
                         });
                     }
                 }
-            });
+            };
             const limits = createMemo(() => {
                 const minStars = gift.offer_min_stars;
                 const maxStars = Math.max(minStars * 2, appConfig.stars_stargift_resale_amount_max);
@@ -173,5 +165,5 @@ export function showCreateStarGiftOfferPopup(options) {
         </PopupElement.Footer>
       </PopupElement>);
         });
-    });
+    
 }

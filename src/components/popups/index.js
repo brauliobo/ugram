@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import ripple from '@components/ripple';
 import animationIntersector from '@components/animationIntersector';
 import appNavigationController from '@components/appNavigationController';
@@ -187,13 +179,13 @@ class PopupElement extends EventListenerBase {
                 else
                     button.append(i);
             }
-            attachClickEvent(button, (e) => __awaiter(this, void 0, void 0, function* () {
+            attachClickEvent(button, async (e) => {
                 var _a;
                 let result = (_a = b.callback) === null || _a === void 0 ? void 0 : _a.call(b, e);
                 if (result !== undefined && result instanceof Promise) {
                     const toggle = toggleDisability([b.element], true);
                     try {
-                        result = yield result;
+                        result = await result;
                     }
                     catch (err) {
                         result = false;
@@ -206,7 +198,7 @@ class PopupElement extends EventListenerBase {
                     return;
                 }
                 this.hide();
-            }), { listenerSetter: this.listenerSetter });
+            }, { listenerSetter: this.listenerSetter });
             return b.element = button;
         });
         if (!this.btnConfirmOnEnter && buttons.length === 2) {

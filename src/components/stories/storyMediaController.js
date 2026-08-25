@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import rootScope from '@lib/rootScope';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import wrapPhoto from '@components/wrappers/photo';
@@ -89,16 +81,16 @@ export function createStoryMediaController(props) {
             size: choosePhotoSize(photo, Infinity, Infinity),
             noFadeIn: true
         }), {withoutPreloader: !props.withPreloader}));
-        mediaResult.then(result => __awaiter(void 0, void 0, void 0, function* () {
+        mediaResult.then(async result => {
             if(!middleware()) return;
             if(props.childrenClassName) setChildrenClassName(result, props.childrenClassName);
-            yield result.loadPromises.thumb;
+            await result.loadPromises.thumb;
             if(!middleware()) return;
             thumbState.setSnapshot(result.images.thumb);
             setReady();
-            yield result.loadPromises.full;
+            await result.loadPromises.full;
             if(middleware()) mediaState.setSnapshot(result.images.full);
-        }));
+        });
     }
     else if(messageMedia._ === 'messageMediaDocument') {
         const document = messageMedia.document;
@@ -114,13 +106,13 @@ export function createStoryMediaController(props) {
         }), props.forPreview && Object.assign(Object.assign({}, props.noAspecter && {
             photoSize: choosePhotoSize(document, 200, 200, false)
         }), {onlyPreview: true})), {withoutPreloader: !props.withPreloader}));
-        mediaResult.then(result => __awaiter(void 0, void 0, void 0, function* () {
+        mediaResult.then(async result => {
             if(!middleware()) return;
             if(props.childrenClassName) {
                 if(result?.thumb) setChildrenClassName(result.thumb, props.childrenClassName);
                 if(result?.video) result.video.classList.add(props.childrenClassName);
             }
-            if(result?.thumb) yield result.thumb.loadPromises.thumb;
+            if(result?.thumb) await result.thumb.loadPromises.thumb;
             if(!middleware()) return;
             if(result?.thumb) thumbState.setSnapshot(result.thumb.images.full || result.thumb.images.thumb);
             setReady();
@@ -130,9 +122,9 @@ export function createStoryMediaController(props) {
                 video.muted = true;
                 if(IS_SAFARI) video.load();
             }
-            yield result?.loadPromise;
+            await result?.loadPromise;
             if(middleware()) mediaState.setSnapshot(video);
-        }));
+        });
     }
 
     const dispose = () => {

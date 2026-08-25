@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import {For, createEffect, createMemo, createRoot, createSignal, untrack} from 'solid-js';
 import {formatFullSentTime} from '@helpers/date';
 import anchorCallback from '@helpers/dom/anchorCallback';
@@ -51,8 +43,8 @@ export default class PopupReassignBoost extends PopupPeer {
             this.construct();
         });
     }
-    construct() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async construct() {
+        
             var _a;
             const [selected, setSelected] = createSignal([]);
             const [count, setCount] = createSignal(0);
@@ -205,14 +197,14 @@ export default class PopupReassignBoost extends PopupPeer {
             this.attachScrollableListeners();
             this.selector.renderResultsFunc(keys);
             let processing = false;
-            const onClick = (e) => __awaiter(this, void 0, void 0, function* () {
+            const onClick = async (e) => {
                 cancelEvent(e);
                 processing = true;
                 const toggle = toggleDisability(this.btnConfirm, true);
                 try {
                     const slots = selected().map((myBoost) => myBoost.slot);
                     const uniquePeers = filterUnique(selected().map((myBoost) => getPeerId(myBoost.peer)));
-                    yield this.managers.appBoostsManager.applyBoost(this.peerId, slots);
+                    await this.managers.appBoostsManager.applyBoost(this.peerId, slots);
                     this.hide();
                     toastNew({
                         langPackKey: 'BoostingReassignedFromPlural',
@@ -224,7 +216,7 @@ export default class PopupReassignBoost extends PopupPeer {
                     toggle();
                 }
                 processing = false;
-            });
+            };
             attachClickEvent(this.btnConfirm, onClick, {listenerSetter: this.listenerSetter});
             BoostsConfirmButton({
                 button: this.btnConfirm,
@@ -239,7 +231,7 @@ export default class PopupReassignBoost extends PopupPeer {
                 toggleDisability(this.btnConfirm, !count());
             });
             this.description.append(i18n('Boost.Reassign.Description', [
-                yield wrapPeerTitle({peerId: this.peerId}),
+                await wrapPeerTitle({peerId: this.peerId}),
                 i18n('Boost.GiftPremium', [
                     anchorCallback(() => {
                         this.hideWithCallback(() => {
@@ -251,6 +243,6 @@ export default class PopupReassignBoost extends PopupPeer {
             ]));
             this.footer.append(this.btnConfirm);
             this.body.after(this.footer);
-        });
+        
     }
 }

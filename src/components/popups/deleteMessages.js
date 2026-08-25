@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import rootScope from '@lib/rootScope';
 import PopupElement, { addCancelButton } from '.';
 import PopupPeer from '@components/popups/peer';
@@ -29,12 +21,12 @@ export default class PopupDeleteMessages {
         this.threadId = threadId;
         this.construct();
     }
-    construct() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async construct() {
+        
             let { peerId, mids, type, onConfirm, threadId } = this;
             mids = mids.slice();
             const managers = PopupElement.MANAGERS;
-            const { peerTitleElement, isBot, messages } = yield namedPromises({
+            const { peerTitleElement, isBot, messages } = await namedPromises({
                 peerTitleElement: wrapPeerTitle({ peerId, threadId, onlyFirstName: true }),
                 isBot: managers.appPeersManager.isBot(peerId),
                 // scheduled mids belong to a separate storage; getMessageByPeer would read history and
@@ -44,9 +36,9 @@ export default class PopupDeleteMessages {
                     managers.appMessagesManager.getMessageByPeer(peerId, mid)))
             });
             const isEphemeral = !!messages.length && messages.every(isEphemeralMessage);
-            const isMegagroup = yield managers.appPeersManager.isMegagroup(peerId);
+            const isMegagroup = await managers.appPeersManager.isMegagroup(peerId);
             if (!isEphemeral && isMegagroup && !messages.some((message) => message.pFlags.out)) {
-                const participants = yield managers.appProfileManager.getParticipants({
+                const participants = await managers.appProfileManager.getParticipants({
                     id: peerId.toChatId(),
                     filter: { _: 'channelParticipantsAdmins' },
                     limit: 100
@@ -138,7 +130,7 @@ export default class PopupDeleteMessages {
                 }
             }
             else {
-                const chat = yield managers.appChatsManager.getChat(peerId.toChatId());
+                const chat = await managers.appChatsManager.getChat(peerId.toChatId());
                 const _hasRights = hasRights(chat, 'delete_messages');
                 if (chat._ === 'chat') {
                     canRevoke = _hasRights ? canRevoke : canRevoke.filter((mid, idx) => {
@@ -189,6 +181,6 @@ export default class PopupDeleteMessages {
                 checkboxes
             });
             popup.show();
-        });
+        
     }
 }

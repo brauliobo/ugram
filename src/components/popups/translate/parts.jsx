@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import {ButtonIconTsx} from '@components/buttonIconTsx';
 import {previewStyles} from '@components/popups/previewCard';
 import Scrollable from '@components/scrollable2';
@@ -36,18 +28,18 @@ export const Result = (props) => {
             setSkeletonHeight(scrollableRef.clientHeight);
         }
     });
-    const onCopyClick = () => __awaiter(void 0, void 0, void 0, function* () {
+    const onCopyClick = async () => {
         if(translation.state !== 'ready')
             return;
         const {text, html} = prepareTextWithEntitiesForCopying(translation());
         try {
-            yield copyTextToClipboard(text, html, {rethrow: true});
+            await copyTextToClipboard(text, html, {rethrow: true});
             toastNew({langPackKey: 'TextCopied'});
         }
         catch(_a) {
             toastNew({langPackKey: 'TextCopyFailed'});
         }
-    });
+    };
     return (<>
       <div class={previewStyles.resultHeader}>
         <div class={previewStyles.resultTitleWrapper}>

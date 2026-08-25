@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import hasRights from '@appManagers/utils/chats/hasRights';
 import { isParticipantAdmin } from '@appManagers/utils/chats/isParticipantAdmin';
 import appImManager from '@lib/appImManager';
@@ -41,11 +33,11 @@ function makeMissingParticipant(chat, botId) {
         date
     };
 }
-function getParticipantOrMissing(chat, botId) {
-    return __awaiter(this, void 0, void 0, function* () {
+async function getParticipantOrMissing(chat, botId) {
+    
         try {
             return {
-                participant: yield rootScope.managers.appProfileManager.getParticipant(chat.id, botId.toPeerId(false)),
+                participant: await rootScope.managers.appProfileManager.getParticipant(chat.id, botId.toPeerId(false)),
                 missing: false
             };
         }
@@ -58,13 +50,13 @@ function getParticipantOrMissing(chat, botId) {
                 missing: true
             };
         }
-    });
+    
 }
-export default function showAddBotToChat(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function showAddBotToChat(options) {
+    
         var _a;
         const scope = (_a = options.scope) !== null && _a !== void 0 ? _a : 'all';
-        const [user, userFull] = yield Promise.all([
+        const [user, userFull] = await Promise.all([
             rootScope.managers.appUsersManager.getUser(options.botId),
             rootScope.managers.appProfileManager.getProfile(options.botId)
         ]);
@@ -99,7 +91,7 @@ export default function showAddBotToChat(options) {
                 }
                 return canAddAsAdmin || (!user.pFlags.bot_nochats && hasRights(peer, 'invite_users'));
             },
-            onSelect: (chosen) => __awaiter(this, void 0, void 0, function* () {
+            onSelect: async (chosen) => {
                 const peerId = chosen[0].peerId;
                 const chatId = peerId.toChatId();
                 const chat = apiManagerProxy.getChat(chatId);
@@ -107,7 +99,7 @@ export default function showAddBotToChat(options) {
                 const rights = getRights(chat);
                 const canAddAsAdmin = hasBotAdminRights(rights) && hasRights(chat, 'add_admins');
                 if (canAddAsAdmin) {
-                    const { participant, missing } = yield getParticipantOrMissing(chat, options.botId);
+                    const { participant, missing } = await getParticipantOrMissing(chat, options.botId);
                     if (!canOpenBotAdminEditor(chat, missing)) {
                         toastNew({ langPackKey: 'Error.RequestPeer.NoRights.Group' });
                         return;
@@ -126,20 +118,20 @@ export default function showAddBotToChat(options) {
                     appSidebarRight.toggleSidebar(true);
                     return;
                 }
-                yield confirmationPopup({
+                await confirmationPopup({
                     titleLangKey: 'AddOneMemberAlertTitle',
                     descriptionLangKey: 'AddMembersAlertNamesText',
                     descriptionLangArgs: [
-                        yield wrapPeerTitle({ peerId: options.botId.toPeerId(false) }),
-                        yield wrapPeerTitle({ peerId })
+                        await wrapPeerTitle({ peerId: options.botId.toPeerId(false) }),
+                        await wrapPeerTitle({ peerId })
                     ],
                     button: {
                         langKey: 'Add'
                     }
                 });
-                yield rootScope.managers.appMessagesManager.addBotToChat(options.botId, chatId, options.startParam);
+                await rootScope.managers.appMessagesManager.addBotToChat(options.botId, chatId, options.startParam);
                 appImManager.setInnerPeer({ peerId });
-            })
+            }
         });
-    });
+    
 }

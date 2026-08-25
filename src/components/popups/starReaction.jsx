@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import PopupElement from '.';
 import I18n, {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -229,9 +221,9 @@ export default class PopupStarReaction extends PopupElement {
         </div>
       </>);
     }
-    construct() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const [peerTitle, message, privacy] = yield Promise.all([
+    async construct() {
+        
+            const [peerTitle, message, privacy] = await Promise.all([
                 wrapPeerTitle({peerId: this.peerId}),
                 rootScope.managers.appMessagesManager.getMessageByPeer(this.peerId, this.mid),
                 rootScope.managers.appReactionsManager.getPaidReactionPrivacy()
@@ -242,6 +234,6 @@ export default class PopupStarReaction extends PopupElement {
                 defaultSendAs: privacy
             }));
             this.show();
-        });
+        
     }
 }

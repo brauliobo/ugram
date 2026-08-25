@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import flatten from '@helpers/array/flatten';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
@@ -24,15 +16,15 @@ import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
 import {getMiddleware} from '@helpers/middleware';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import {createForwardFooterController, getForwardSelectionPeerIds, getForwardUseTopics} from '@components/popups/forwardShareSelection';
-function resolveChatRightsActions(peerIdMids) {
-    return __awaiter(this, void 0, void 0, function* () {
+async function resolveChatRightsActions(peerIdMids) {
+    
         const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
             const mids = peerIdMids[peerId];
             return mids.map((mid) => {
                 return rootScope.managers.appMessagesManager.getMessageByPeer(peerId.toPeerId(), mid);
             });
         });
-        const messages = yield Promise.all(flatten(messagesPromises));
+        const messages = await Promise.all(flatten(messagesPromises));
         const actions = new Set();
         messages.forEach((message) => {
             if(!message) {
@@ -89,12 +81,12 @@ function resolveChatRightsActions(peerIdMids) {
             }
         });
         return Array.from(actions);
-    });
+    
 }
-export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClose) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, onClose) {
+    
         var _a;
-        const chatRightsActions = peerIdMids ? yield resolveChatRightsActions(peerIdMids) : [];
+        const chatRightsActions = peerIdMids ? await resolveChatRightsActions(peerIdMids) : [];
         if(!chatRightsActions.length) {
             chatRightsActions.push('send_plain');
         }
@@ -107,10 +99,10 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             const fromPeerIdStr = Object.keys(peerIdMids)[0];
             const fromPeerId = fromPeerIdStr.toPeerId();
             const mid = peerIdMids[fromPeerIdStr][0];
-            const firstMessage = yield rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId, mid);
+            const firstMessage = await rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId, mid);
             canCopyLink = !!((_a = firstMessage === null || firstMessage === void 0 ? void 0 : firstMessage.pFlags) === null || _a === void 0 ? void 0 : _a.post);
         }
-        const {message_length_max: MAX_MESSAGE_LENGTH} = yield rootScope.managers.apiManager.getConfig();
+        const {message_length_max: MAX_MESSAGE_LENGTH} = await rootScope.managers.apiManager.getConfig();
         const sendMenuMiddleware = getMiddleware();
         let sendMenu;
         let sendMenuElement;
@@ -118,11 +110,11 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
         let scheduleDate;
         let scheduleRepeatPeriod;
         let finalizingThroughButton = false;
-        const handleCopyLink = () => __awaiter(this, void 0, void 0, function* () {
+        const handleCopyLink = async () => {
             const fromPeerIdStr = Object.keys(peerIdMids)[0];
             const fromPeerId = fromPeerIdStr.toPeerId();
             const mid = peerIdMids[fromPeerIdStr][0];
-            const username = yield rootScope.managers.appPeersManager.getPeerUsername(fromPeerId);
+            const username = await rootScope.managers.appPeersManager.getPeerUsername(fromPeerId);
             const msgId = getServerMessageId(mid);
             let url = 'https://t.me/';
             if(username) {
@@ -134,21 +126,21 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             copyTextToClipboard(url);
             toastNew({langPackKey: 'LinkCopied'});
             handle.hide();
-        });
-        const processSingle = (_a, openChat_1) => __awaiter(this, [_a, openChat_1], void 0, function* ({peerId, threadId, monoforumThreadId}, openChat) {
+        };
+        const processSingle = async ({peerId, threadId, monoforumThreadId}, openChat) => {
             if(_onSelect) {
                 const res = _onSelect(peerId, threadId);
                 if(res instanceof Promise) {
-                    yield res;
+                    await res;
                 }
             }
             let success;
             if(openChat) {
-                yield appImManager.setInnerPeer({peerId, threadId, monoforumThreadId});
+                await appImManager.setInnerPeer({peerId, threadId, monoforumThreadId});
                 appImManager.chat.input.initMessagesForward(peerIdMids);
             }
             else {
-                const result = yield ChatInput.sendMessageWithForward({
+                const result = await ChatInput.sendMessageWithForward({
                     inputField: footerController.getInputField(),
                     sendingParams: {
                         peerId,
@@ -167,7 +159,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 success = !!result;
             }
             return success;
-        });
+        };
         const updateSendMenuPeerParams = () => {
             var _a, _b, _c;
             if(!sendMenu)
@@ -211,7 +203,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                     finalizingThroughButton = true;
                     handle.finalize();
                 },
-                canSendWhenOnline: () => __awaiter(this, void 0, void 0, function* () {
+                canSendWhenOnline: async () => {
                     var _a, _b, _c;
                     const peerIds = getForwardSelectionPeerIds((_a = handle === null || handle === void 0 ? void 0 : handle.getSelected()) !== null && _a !== void 0 ? _a : []);
                     if(peerIds.length !== 1)
@@ -219,14 +211,14 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                     const peerId = peerIds[0];
                     if(peerId === rootScope.myId || !peerId.isUser())
                         return false;
-                    if(!(yield rootScope.managers.appUsersManager.isUserOnlineVisible(peerId.toUserId()))) {
+                    if(!(await rootScope.managers.appUsersManager.isUserOnlineVisible(peerId.toUserId()))) {
                         return false;
                     }
-                    const user = yield rootScope.managers.appUsersManager.getUser(peerId.toUserId());
+                    const user = await rootScope.managers.appUsersManager.getUser(peerId.toUserId());
                     if((_b = user === null || user === void 0 ? void 0 : user.pFlags) === null || _b === void 0 ? void 0 : _b.bot)
                         return false;
                     return ((_c = user === null || user === void 0 ? void 0 : user.status) === null || _c === void 0 ? void 0 : _c._) !== 'userStatusOnline';
-                }),
+                },
                 middleware: sendMenuMiddleware.get(),
                 openSide: 'top-left',
                 onContextElement: btn,
@@ -252,7 +244,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             onSelect = (chosen) => _onSelect(chosen[0].peerId, chosen[0].threadId);
         }
         else {
-            onSelect = (chosen) => __awaiter(this, void 0, void 0, function* () {
+            onSelect = async (chosen) => {
                 const sentToPeerIds = new Set();
                 const succeeded = [];
                 const isSavedMessagesNoText = chosen.length === 1 &&
@@ -260,7 +252,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                     !footerController.getSnapshot().hasMessage;
                 const openChat = chosen.length === 1 && !finalizingThroughButton && !isSavedMessagesNoText;
                 for(const item of chosen) {
-                    const success = yield processSingle(item, openChat);
+                    const success = await processSingle(item, openChat);
                     if(success) {
                         sentToPeerIds.add(item.peerId);
                         succeeded.push(item);
@@ -272,7 +264,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                     });
                 }
                 else if(sentToPeerIds.size) {
-                    const peerTitles = sentToPeerIds.size <= 3 ? yield Promise.all(Array.from(sentToPeerIds).map((peerId) => {
+                    const peerTitles = sentToPeerIds.size <= 3 ? await Promise.all(Array.from(sentToPeerIds).map((peerId) => {
                         return wrapPeerTitle({peerId, dialog: true});
                     })) : [];
                     const boldPeerTitles = peerTitles.map((element) => {
@@ -290,7 +282,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                     handle.selector.removeBatch(succeeded.map(({key}) => key));
                     throw new Error();
                 }
-            });
+            };
         }
         let btnRef, popupContainerEl;
         const footerController = createForwardFooterController({
@@ -317,14 +309,14 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
                 footerController.setSelectedPeerIds(getForwardSelectionPeerIds(selected));
                 updateSendMenuPeerParams();
             }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: getForwardUseTopics(noTopics), showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: false, recipientGrid: true}, (useIsFrozen() && {
-            getMoreCustom: () => __awaiter(this, void 0, void 0, function* () {
+            getMoreCustom: async () => {
                 const appConfig = useAppConfig();
-                const peer = yield rootScope.managers.appUsersManager.resolveUsername(appConfig.freeze_appeal_url.split('/').pop());
+                const peer = await rootScope.managers.appUsersManager.resolveUsername(appConfig.freeze_appeal_url.split('/').pop());
                 return {
                     result: [peer.id.toPeerId(peer._ !== 'user')],
                     isEnd: true
                 };
-            }),
+            },
             peerType: ['custom'],
             noSearch: true,
             headerLangPackKey: 'Forward'
@@ -340,5 +332,5 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
         if(handle.selector) {
             handle.selector.onStarsAmountUpdate = footerController.updateStars;
         }
-    });
+    
 }

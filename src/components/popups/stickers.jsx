@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import PopupElement, {createPopup, PopupContext} from '@components/popups/indexTsx';
 import wrapSticker from '@components/wrappers/sticker';
 import LazyLoadQueue from '@components/lazyLoadQueue';
@@ -127,7 +119,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
             container.append(itemsContainer);
             return {container, headerRow, updateAdded: setUpdateAdded, itemsContainer};
         };
-        const onStickersClick = (e) => __awaiter(this, void 0, void 0, function* () {
+        const onStickersClick = async (e) => {
             if(!chatInput.chat.peerId)
                 return;
             const target = findUpClassName(e.target, 'sticker-set-sticker') || findUpClassName(e.target, 'custom-emoji');
@@ -142,14 +134,14 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
             }
             const shouldHide = isEmojis ?
                 chatInput.onEmojiSelected(emoji, false) :
-                yield appImManager.chat.input.sendMessageWithDocument({document: docId, target});
+                await appImManager.chat.input.sendMessageWithDocument({document: docId, target});
             if(shouldHide)
                 handle.hide();
-        });
-        const loadStickerSet = () => __awaiter(this, void 0, void 0, function* () {
+        };
+        const loadStickerSet = async () => {
             const inputs = toArray(stickerSetInput);
             const setsPromises = inputs.map((input) => managers.appStickersManager.getStickerSet(input));
-            let rawSets = yield Promise.all(setsPromises);
+            let rawSets = await Promise.all(setsPromises);
             if(!middleware())
                 return;
             let firstSet = rawSets[0];
@@ -175,7 +167,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
             animationIntersector.setOnlyOnePlayableGroup(ANIMATION_GROUP);
             const lazyLoadQueue = new LazyLoadQueue();
             const loadPromises = [];
-            const containersPromises = rawSets.map((set) => __awaiter(this, void 0, void 0, function* () {
+            const containersPromises = rawSets.map(async (set) => {
                 const {container, itemsContainer, headerRow, updateAdded: setUpdateAdded} = createStickerSetElements(rawSets.length > 1 ? set.set : undefined);
                 if(headerRow) {
                     attachClickEvent(headerRow.buttonRight, () => {
@@ -204,11 +196,11 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
                     itemsContainer.classList.add('is-emojis');
                 }
                 else {
-                    divs = yield Promise.all(docs.map((doc) => __awaiter(this, void 0, void 0, function* () {
+                    divs = await Promise.all(docs.map(async (doc) => {
                         const div = document.createElement('div');
                         div.classList.add('sticker-set-sticker');
                         const size = mediaSizes.active.popupSticker.width;
-                        yield wrapSticker({
+                        await wrapSticker({
                             doc,
                             div,
                             lazyLoadQueue,
@@ -222,13 +214,13 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
                             middleware
                         });
                         return div;
-                    })));
+                    }));
                 }
                 itemsContainer.append(...divs.filter(Boolean));
                 return container;
-            }));
-            const containers = yield Promise.all(containersPromises);
-            yield Promise.all(loadPromises);
+            });
+            const containers = await Promise.all(containersPromises);
+            await Promise.all(loadPromises);
             if(!middleware())
                 return;
             const title = rawSets.length === 1 ?
@@ -248,14 +240,14 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
                 buttons.push({
                     icon: 'download',
                     text: 'MediaViewer.Context.Download',
-                    onClick: () => __awaiter(this, void 0, void 0, function* () {
+                    onClick: async () => {
                         for(const set of rawSets) {
                             for(const doc of set.documents) {
                                 appDownloadManager.downloadToDisc({media: doc});
-                                yield pause(100);
+                                await pause(100);
                             }
                         }
-                    })
+                    }
                 });
             }
             const buttonMenu = ButtonMenuToggle({
@@ -270,7 +262,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
                 setContainers(containers);
             };
             setTimeout(onReady, TEST_LOADING_DELAY);
-        });
+        };
         onMount(() => {
             attachStickerViewerListeners({listenTo: scrollableEl, listenerSetter});
             const onContainerClick = (e) => {
@@ -301,9 +293,9 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
           </PopupElement.Scrollable>
         </PopupElement.Body>
         <PopupElement.Footer floating={isLoaded()}>
-          <PopupElement.FooterButton noRipple color={isLoaded() ? (isAdd() ? 'primary' : 'danger') : 'secondary'} callback={() => __awaiter(this, void 0, void 0, function* () {
-                yield managers.appStickersManager.toggleStickerSets(rawSetsRef.map((set) => set.set));
-            })} disabled={!isLoaded()}>
+          <PopupElement.FooterButton noRipple color={isLoaded() ? (isAdd() ? 'primary' : 'danger') : 'secondary'} callback={async () => {
+                await managers.appStickersManager.toggleStickerSets(rawSetsRef.map((set) => set.set));
+            }} disabled={!isLoaded()}>
             <MyShow when={isLoaded()} fallback={i18n('Loading')}>
               {buttonText()}
             </MyShow>

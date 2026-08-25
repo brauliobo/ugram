@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import rootScope from '@lib/rootScope';
 import PopupPeer from '@components/popups/peer';
 import LimitLine from '@components/limit';
@@ -100,15 +92,15 @@ class P extends PopupPeer {
         limit._setHintActive();
     }
 }
-export default function showLimitPopup(type, popupRef) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function showLimitPopup(type, popupRef) {
+    
         // const featureMap: {[type in keyof typeof a]?: PremiumPromoFeatureType} = {
         //   folders: 'double_limits',
         //   pin: 'double_limits',
         //   chatlistInvites: 'double_limits'
         // };
         const feature = 'double_limits';
-        const [appConfig, limit, limitPremium] = yield Promise.all([
+        const [appConfig, limit, limitPremium] = await Promise.all([
             rootScope.managers.apiManager.getAppConfig(),
             ...[false, true].map((v) => rootScope.managers.apiManager.getLimit(type, v))
         ]);
@@ -128,5 +120,5 @@ export default function showLimitPopup(type, popupRef) {
         else {
             popup.show();
         }
-    });
+    
 }

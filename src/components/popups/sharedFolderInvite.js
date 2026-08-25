@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import PopupElement from '.';
 import filterUnique from '@helpers/array/filterUnique';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
@@ -32,8 +24,8 @@ export default class PopupSharedFolderInvite extends PopupElement {
         safeAssign(this, options);
         this.construct();
     }
-    construct() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async construct() {
+        
             var _a;
             const n = document.createElement('div');
             n.classList.add('menu-horizontal-scrollable');
@@ -42,11 +34,11 @@ export default class PopupSharedFolderInvite extends PopupElement {
             const { chatlistInvite, deleting, updating } = this;
             const isAlready = (chatlistInvite === null || chatlistInvite === void 0 ? void 0 : chatlistInvite._) === 'chatlists.chatlistInviteAlready';
             const isJoining = isAlready && !!chatlistInvite.missing_peers.length;
-            const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? yield this.managers.filtersStorage.getFilter(chatlistInvite.filter_id) : undefined);
+            const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? await this.managers.filtersStorage.getFilter(chatlistInvite.filter_id) : undefined);
             this.title.append(i18n(deleting ? 'SharedFolder.Link.TitleRemove' : (isJoining ? 'SharedFolder.Link.TitleAdd' : 'SharedFolder.Link.Title')));
             let leaveSuggestionsPeerIds;
             if (deleting) {
-                const peers = yield this.managers.filtersStorage.getLeaveChatlistSuggestions(this.filter.id);
+                const peers = await this.managers.filtersStorage.getLeaveChatlistSuggestions(this.filter.id);
                 leaveSuggestionsPeerIds = peers.map((peer) => getPeerId(peer));
             }
             const makeItem = () => {
@@ -63,7 +55,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
             makeItem().append(i18n('FilterAllChats'));
             const activeItem = makeItem();
             activeItem.parentElement.classList.add('active');
-            activeItem.append(yield wrapFolderTitle(filter ? filter.title : chatlistInvite.title, this.middlewareHelper.get()));
+            activeItem.append(await wrapFolderTitle(filter ? filter.title : chatlistInvite.title, this.middlewareHelper.get()));
             makeItem().append(i18n('FilterPersonal'));
             const shadow = document.createElement('div');
             shadow.classList.add('inner-shadow', 'inner-shadow-inset');
@@ -72,7 +64,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
             description.classList.add(CLASS_NAME + '-description', 'subtitle');
             let descriptionAddI18n, descriptionAddTitle;
             if (deleting) {
-                _i18n(description, 'SharedFolder.Link.DescriptionRemove', [yield wrapFolderTitle(filter.title, this.middlewareHelper.get())]);
+                _i18n(description, 'SharedFolder.Link.DescriptionRemove', [await wrapFolderTitle(filter.title, this.middlewareHelper.get())]);
             }
             else if (!isJoining) {
                 _i18n(description, isAlready ? 'SharedFolder.Link.DescriptionAlready' : 'SharedFolder.Link.Description');
@@ -80,7 +72,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
             else {
                 descriptionAddI18n = new I18n.IntlElement();
                 descriptionAddTitle = document.createElement('span');
-                descriptionAddTitle.append(yield wrapFolderTitle(filter.title, this.middlewareHelper.get()));
+                descriptionAddTitle.append(await wrapFolderTitle(filter.title, this.middlewareHelper.get()));
             }
             const counterI18n = new I18n.IntlElement();
             const onSelectionChange = (length) => {
@@ -127,12 +119,12 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 avatarSize: 'abitbigger',
                 managers: this.managers,
                 peerType: [],
-                getSubtitleForElement: (peerId) => __awaiter(this, void 0, void 0, function* () {
+                getSubtitleForElement: async (peerId) => {
                     if (alreadyPeerIds === null || alreadyPeerIds === void 0 ? void 0 : alreadyPeerIds.includes(peerId)) {
-                        const isBroadcast = yield this.managers.appPeersManager.isBroadcast(peerId);
+                        const isBroadcast = await this.managers.appPeersManager.isBroadcast(peerId);
                         return i18n(isBroadcast ? 'SharedFolder.Link.ChannelAlready' : 'SharedFolder.Link.ChatAlready');
                     }
-                }),
+                },
                 processElementAfter: (peerId, dialogElement) => {
                     if (alreadyPeerIds === null || alreadyPeerIds === void 0 ? void 0 : alreadyPeerIds.includes(peerId)) {
                         dialogElement.dom.containerEl.classList.add('already');
@@ -231,6 +223,6 @@ export default class PopupSharedFolderInvite extends PopupElement {
             //   this.selector.list.classList.add('disable-hover');
             // }
             this.body.after(this.footer);
-        });
+        
     }
 }

@@ -1,12 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+
 import PopupElement, { addCancelButton } from '.';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
@@ -33,11 +25,11 @@ const getJoinLangKey = (chatInvite) => {
     }
     return 'JoinByPeekGroupTitle';
 };
-export function wrapChatInviteTitle(chatInvite, middleware) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function wrapChatInviteTitle(chatInvite, middleware) {
+    
         const title = document.createElement('div');
         title.classList.add('peer-title', 'chat-title');
-        const icons = yield generateTitleIcons({
+        const icons = await generateTitleIcons({
             peerId: NULL_PEER_ID,
             noVerifiedIcon: false,
             noFakeIcon: false,
@@ -72,10 +64,10 @@ export function wrapChatInviteTitle(chatInvite, middleware) {
             setInnerHTML(title, titleFragment);
         }
         return title;
-    });
+    
 }
-export function wrapChatInviteAvatar(chatInvite, middleware, size) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function wrapChatInviteAvatar(chatInvite, middleware, size) {
+    
         var _a;
         const avatarElem = avatarNew({
             middleware,
@@ -84,7 +76,7 @@ export function wrapChatInviteAvatar(chatInvite, middleware, size) {
             isSubscribed: !!chatInvite.subscription_pricing || undefined
         });
         if (((_a = chatInvite.photo) === null || _a === void 0 ? void 0 : _a._) === 'photo') {
-            yield wrapPhotoToAvatar(avatarElem, chatInvite.photo);
+            await wrapPhotoToAvatar(avatarElem, chatInvite.photo);
             if (chatInvite.subscription_pricing) {
                 avatarElem.setIsSubscribed(true);
             }
@@ -93,10 +85,10 @@ export function wrapChatInviteAvatar(chatInvite, middleware, size) {
             avatarElem.render({
                 peerTitle: chatInvite.title
             });
-            yield avatarElem.readyThumbPromise;
+            await avatarElem.readyThumbPromise;
         }
         return avatarElem;
-    });
+    
 }
 export default class PopupJoinChatInvite extends PopupPeer {
     constructor(hash, chatInvite) {
@@ -138,11 +130,11 @@ export default class PopupJoinChatInvite extends PopupPeer {
             }
         });
     }
-    static open(hash, chatInvite) {
-        return __awaiter(this, void 0, void 0, function* () {
+    static async open(hash, chatInvite) {
+        
             if (chatInvite._ === 'chatInviteAlready') {
                 // load missing chat
-                yield rootScope.managers.appChatInvitesManager.checkChatInvite(hash);
+                await rootScope.managers.appChatInvitesManager.checkChatInvite(hash);
                 this.openChat(chatInvite.chat.id);
             }
             else if (chatInvite._ === 'chatInvitePeek') {
@@ -151,10 +143,10 @@ export default class PopupJoinChatInvite extends PopupPeer {
             else {
                 PopupElement.createPopup(PopupJoinChatInvite, hash, chatInvite);
             }
-        });
+        
     }
-    construct() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async construct() {
+        
             this.header.remove();
             /* const fakeChat: Chat.channel | Chat.chat = {
               _: chatInvite.pFlags.channel ? 'channel' : 'chat',
@@ -169,8 +161,8 @@ export default class PopupJoinChatInvite extends PopupPeer {
         
             appChatsManager.saveApiChat(fakeChat); */
             const { chatInvite } = this;
-            const avatarElem = yield wrapChatInviteAvatar(chatInvite, this.middlewareHelper.get(), 100);
-            const title = yield wrapChatInviteTitle(chatInvite, this.middlewareHelper.get());
+            const avatarElem = await wrapChatInviteAvatar(chatInvite, this.middlewareHelper.get(), 100);
+            const title = await wrapChatInviteTitle(chatInvite, this.middlewareHelper.get());
             // avatarElem.setAttribute('peer', '' + -fakeChat.id);
             if (chatInvite.about) {
                 this.description.replaceChildren(wrapEmojiText(chatInvite.about));
@@ -190,6 +182,6 @@ export default class PopupJoinChatInvite extends PopupPeer {
                 this.body.append(caption);
             }
             this.show();
-        });
+        
     }
 }
