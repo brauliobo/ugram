@@ -1,4 +1,4 @@
-import {createApp, nextTick} from 'vue';
+import {createApp, nextTick, vaporInteropPlugin} from 'vue';
 
 vi.mock('@components/icon', () => ({getIconContent: (name) => name}));
 vi.mock('@components/resizeObserver', () => ({
@@ -50,6 +50,7 @@ async function mountControls(renderSelectedEffect = async() => undefined) {
   const host = document.createElement('div');
   document.body.append(host);
   const app = createApp(ChatComposerControls, {renderSelectedEffect, showEmoji: true});
+  app.use(vaporInteropPlugin);
   const errorHandler = vi.fn();
   app.config.errorHandler = errorHandler;
   const instance = app.mount(host);
