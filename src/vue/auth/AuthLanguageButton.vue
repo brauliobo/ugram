@@ -1,12 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup vapor>
 import {onMounted, onUnmounted, ref} from 'vue';
 import I18n from '@lib/langPack';
 import loadFonts from '@helpers/dom/loadFonts';
@@ -38,47 +30,35 @@ function formatSuggestedText(strings) {
     backup.forEach((string) => I18n.strings.set(string.key, string));
     return formatted;
 }
-function loadSuggestedLanguage() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const code = yield accountManager.getSuggestedLanguageCode();
-            if(disposed || !code || code === I18n.getLastRequestedLangCode())
-                return;
-            const [strings] = yield Promise.all([
-                langPackManager.getStrings(code, [LANGUAGE_KEY]),
-                I18n.getCacheLangPackAndApply()
-            ]);
-            if(disposed)
-                return;
-            suggestedLanguageCode = code;
-            const suggestedText = formatSuggestedText(strings);
-            yield loadFonts({text: [suggestedText]});
-            if(disposed)
-                return;
-            text.value = suggestedText;
-            visible.value = true;
-        }
-        catch(err) {
-            if(!disposed)
-                console.warn('[Auth] suggested language unavailable', err);
-        }
-    });
+async function loadSuggestedLanguage() {
+  try {
+    const code = await accountManager.getSuggestedLanguageCode();
+    if(disposed || !code || code === I18n.getLastRequestedLangCode()) return;
+    const [strings] = await Promise.all([
+      langPackManager.getStrings(code, [LANGUAGE_KEY]),
+      I18n.getCacheLangPackAndApply()
+    ]);
+    if(disposed) return;
+    suggestedLanguageCode = code;
+    const suggestedText = formatSuggestedText(strings);
+    await loadFonts({text: [suggestedText]});
+    if(disposed) return;
+    text.value = suggestedText;
+    visible.value = true;
+  } catch(err) {
+    if(!disposed) console.warn('[Auth] suggested language unavailable', err);
+  }
 }
-function applySuggestedLanguage() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!suggestedLanguageCode || submitting.value)
-            return;
-        appliedAlready = true;
-        submitting.value = true;
-        try {
-            yield I18n.getLangPackAndApply(suggestedLanguageCode);
-            visible.value = false;
-        }
-        finally {
-            if(!disposed)
-                submitting.value = false;
-        }
-    });
+async function applySuggestedLanguage() {
+  if(!suggestedLanguageCode || submitting.value) return;
+  appliedAlready = true;
+  submitting.value = true;
+  try {
+    await I18n.getLangPackAndApply(suggestedLanguageCode);
+    visible.value = false;
+  } finally {
+    if(!disposed) submitting.value = false;
+  }
 }
 onMounted(() => {
     i18nAdapter.subscribe((event) => {

@@ -1,12 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup vapor>
 import {onMounted, onUnmounted, ref} from 'vue';
 import AccountController from '@lib/accounts/accountController';
 import bytesCmp from '@helpers/bytes/bytesCmp';
@@ -56,92 +48,80 @@ function t(key) {
 function stop() {
     stopped.value = true;
 }
-function paintQR(token) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!qrCodeStyling || !stickerHost.value || disposed)
-            return;
-        const style = window.getComputedStyle(document.documentElement);
-        const {canvas} = yield paintQrCode({
-            data: 'tg://login?token=' + fixBase64String(bytesToBase64(token), true),
-            size: QR_SIZE,
-            host: stickerHost.value,
-            background: style.getPropertyValue('--light-filled-primary-color').trim(),
-            foreground: style.getPropertyValue('--primary-text-color').trim(),
-            logoColor: style.getPropertyValue('--primary-color').trim(),
-            canvasClass: authStyles.qrCanvas,
-            QRCodeStylingCtor: qrCodeStyling
-        });
-        if(disposed)
-            return;
-        if(preloader) {
-            preloader.style.animation = 'hide-icon .4s forwards';
-            canvas.style.display = 'none';
-            canvas.style.animation = 'grow-icon .4s forwards';
-            window.setTimeout(() => {
-                if(!disposed)
-                    canvas.style.display = '';
-            }, 150);
-            window.setTimeout(() => {
-                if(!disposed)
-                    canvas.style.animation = '';
-            }, 500);
-            preloader = undefined;
-        }
-        else {
-            Array.from(stickerHost.value.children).slice(0, -1).forEach((element) => element.remove());
-        }
-        lastDrawnToken = token;
-    });
+async function paintQR(token) {
+  if(!qrCodeStyling || !stickerHost.value || disposed) return;
+  const style = window.getComputedStyle(document.documentElement);
+  const {canvas} = await paintQrCode({
+    data: 'tg://login?token=' + fixBase64String(bytesToBase64(token), true),
+    size: QR_SIZE,
+    host: stickerHost.value,
+    background: style.getPropertyValue('--light-filled-primary-color').trim(),
+    foreground: style.getPropertyValue('--primary-text-color').trim(),
+    logoColor: style.getPropertyValue('--primary-color').trim(),
+    canvasClass: authStyles.qrCanvas,
+    QRCodeStylingCtor: qrCodeStyling
+  });
+  if(disposed) return;
+  if(preloader) {
+    preloader.style.animation = 'hide-icon .4s forwards';
+    canvas.style.display = 'none';
+    canvas.style.animation = 'grow-icon .4s forwards';
+    window.setTimeout(() => {
+      if(!disposed) canvas.style.display = '';
+    }, 150);
+    window.setTimeout(() => {
+      if(!disposed) canvas.style.animation = '';
+    }, 500);
+    preloader = undefined;
+  } else {
+    Array.from(stickerHost.value.children).slice(0, -1).forEach((element) => element.remove());
+  }
+  lastDrawnToken = token;
 }
-function iterate(isLoop) {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const userIds = yield AccountController.getUserIds();
-            let loginToken = yield accountManager.exportLoginToken(userIds.map((userId) => userId.toUserId()));
-            if(loginToken._ === 'auth.loginTokenMigrateTo') {
-                loginToken = yield accountManager.importLoginToken(loginToken.token, loginToken.dc_id);
-            }
-            if(loginToken._ === 'auth.loginTokenSuccess') {
-                if(loginToken.authorization._ === 'auth.authorization') {
-                    stop();
-                    emit('to-im');
-                }
-                return true;
-            }
-            if(loginToken._ !== 'auth.loginToken')
-                return true;
-            if(!previousToken || !bytesCmp(previousToken, loginToken.token)) {
-                previousToken = loginToken.token;
-                yield paintQR(loginToken.token);
-            }
-            if(isLoop) {
-                const timestamp = Date.now() / 1000;
-                const diff = loginToken.expires - timestamp - (yield timeManager.getServerTimeOffset());
-                yield pause(diff > FETCH_INTERVAL ? FETCH_INTERVAL * 1000 : Math.max(0, diff * 1000) | 0);
-            }
-        }
-        catch(err) {
-            const type = String(err.type);
-            if(type === 'SESSION_PASSWORD_NEEDED') {
-                stop();
-                emit('navigate', {name: 'password'});
-                return true;
-            }
-            if(type === 'AUTH_TOKEN_EXPIRED')
-                return false;
-            stop();
-            console.warn('[Auth] QR login unavailable', err);
-            return true;
-        }
-        return false;
-    });
+async function iterate(isLoop) {
+  try {
+    const userIds = await AccountController.getUserIds();
+    let loginToken = await accountManager.exportLoginToken(userIds.map((userId) => userId.toUserId()));
+    if(loginToken._ === 'auth.loginTokenMigrateTo') {
+      loginToken = await accountManager.importLoginToken(loginToken.token, loginToken.dc_id);
+    }
+    if(loginToken._ === 'auth.loginTokenSuccess') {
+      if(loginToken.authorization._ === 'auth.authorization') {
+        stop();
+        emit('to-im');
+      }
+      return true;
+    }
+    if(loginToken._ !== 'auth.loginToken') return true;
+    if(!previousToken || !bytesCmp(previousToken, loginToken.token)) {
+      previousToken = loginToken.token;
+      await paintQR(loginToken.token);
+    }
+    if(isLoop) {
+      const timestamp = Date.now() / 1000;
+      const diff = loginToken.expires - timestamp - await timeManager.getServerTimeOffset();
+      await pause(diff > FETCH_INTERVAL ? FETCH_INTERVAL * 1000 : Math.max(0, diff * 1000) | 0);
+    }
+  } catch(err) {
+    const type = String(err.type);
+    if(type === 'SESSION_PASSWORD_NEEDED') {
+      stop();
+      emit('navigate', {name: 'password'});
+      return true;
+    }
+    if(type === 'AUTH_TOKEN_EXPIRED') return false;
+    stop();
+    console.warn('[Auth] QR login unavailable', err);
+    return true;
+  }
+  return false;
 }
-onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
+onMounted(async() => {
     void appStateManager.pushToState('authState', {_: 'authStateSignQr'});
     if(stickerHost.value)
         preloader = putPreloader(stickerHost.value, true);
     try {
-        const module = yield import('qr-code-styling');
+        const module = await import('qr-code-styling');
         qrCodeStyling = module.default;
     }
     catch(err) {
@@ -152,10 +132,9 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
     if(disposed)
         return;
     while(!stopped.value) {
-        if(yield iterate(true))
-            break;
+      if(await iterate(true)) break;
     }
-}));
+});
 subscribeToRootScopeEvent('user_auth', stop, lifecycle);
 subscribeToRootScopeEvent('theme_changed', () => {
     if(!stopped.value && lastDrawnToken)

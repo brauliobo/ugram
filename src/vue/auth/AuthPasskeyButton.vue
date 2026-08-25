@@ -1,12 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup vapor>
 import {onMounted, onUnmounted, ref} from 'vue';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import AccountController from '@lib/accounts/accountController';
@@ -37,65 +29,51 @@ function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
 }
-function loadPasskey() {
-    return __awaiter(this, arguments, void 0, function* (overwrite = false) {
-        if(!IS_WEB_AUTHN_SUPPORTED || disposed)
-            return;
-        if(overwrite)
-            passkeyOptionsPromise = undefined;
-        try {
-            passkeyOptionsPromise || (passkeyOptionsPromise = accountManager.getPasskeyLoginOptions());
-            const [dcId, options] = yield passkeyOptionsPromise;
-            if(disposed)
-                return;
-            passkeyInitDcId = dcId || undefined;
-            passkeyOptionJSON = options.options.data;
-            visible.value = true;
-        }
-        catch(err) {
-            if(!disposed)
-                console.warn('[Auth] passkey login unavailable', err);
-        }
-    });
+async function loadPasskey(overwrite = false) {
+  if(!IS_WEB_AUTHN_SUPPORTED || disposed) return;
+  if(overwrite) passkeyOptionsPromise = undefined;
+  try {
+    passkeyOptionsPromise ||= accountManager.getPasskeyLoginOptions();
+    const [dcId, options] = await passkeyOptionsPromise;
+    if(disposed) return;
+    passkeyInitDcId = dcId || undefined;
+    passkeyOptionJSON = options.options.data;
+    visible.value = true;
+  } catch(err) {
+    if(!disposed) console.warn('[Auth] passkey login unavailable', err);
+  }
 }
-function loginWithPasskey() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!passkeyOptionJSON || submitting.value || props.disabled)
-            return;
-        submitting.value = true;
-        try {
-            const userIds = yield AccountController.getUserIds();
-            const credential = yield navigator.credentials.get({
-                publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(passkeyOptionJSON).publicKey)
-            });
-            if(!credential)
-                throw new Error('Passkey credential was not returned');
-            const inputPasskeyCredential = getInputPasskeyCredential(credential);
-            const [dcId, userId] = inputPasskeyCredential.response
-                .user_handle.split(':').map((value) => parseInt(value));
-            const existingIndex = userIds.indexOf(userId);
-            if(existingIndex !== -1) {
-                changeAccount(existingIndex + 1);
-                return;
-            }
-            yield accountManager.setPasskeyLoginBaseDcId(dcId);
-            yield accountManager.finishPasskeyLogin(inputPasskeyCredential, passkeyInitDcId === dcId ? undefined : passkeyInitDcId);
-            emit('to-im');
-        }
-        catch(err) {
-            if(err.type === 'SESSION_PASSWORD_NEEDED') {
-                emit('navigate', {name: 'password'});
-                return;
-            }
-            toastNew({langPackKey: err.type === 'PASSKEY_CREDENTIAL_NOT_FOUND' ?
-                    'Login.Passkey.Error.NotFound' : 'Login.Passkey.Error'});
-            yield loadPasskey(true);
-        }
-        finally {
-            if(!disposed)
-                submitting.value = false;
-        }
+async function loginWithPasskey() {
+  if(!passkeyOptionJSON || submitting.value || props.disabled) return;
+  submitting.value = true;
+  try {
+    const userIds = await AccountController.getUserIds();
+    const credential = await navigator.credentials.get({
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(passkeyOptionJSON).publicKey)
     });
+    if(!credential) throw new Error('Passkey credential was not returned');
+    const inputPasskeyCredential = getInputPasskeyCredential(credential);
+    const [dcId, userId] = inputPasskeyCredential.response
+      .user_handle.split(':').map((value) => parseInt(value));
+    const existingIndex = userIds.indexOf(userId);
+    if(existingIndex !== -1) {
+      changeAccount(existingIndex + 1);
+      return;
+    }
+    await accountManager.setPasskeyLoginBaseDcId(dcId);
+    await accountManager.finishPasskeyLogin(inputPasskeyCredential, passkeyInitDcId === dcId ? undefined : passkeyInitDcId);
+    emit('to-im');
+  } catch(err) {
+    if(err.type === 'SESSION_PASSWORD_NEEDED') {
+      emit('navigate', {name: 'password'});
+      return;
+    }
+    toastNew({langPackKey: err.type === 'PASSKEY_CREDENTIAL_NOT_FOUND' ?
+      'Login.Passkey.Error.NotFound' : 'Login.Passkey.Error'});
+    await loadPasskey(true);
+  } finally {
+    if(!disposed) submitting.value = false;
+  }
 }
 onMounted(() => {
     void loadPasskey();

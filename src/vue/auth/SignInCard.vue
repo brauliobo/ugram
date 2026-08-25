@@ -1,12 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup vapor>
 import {computed, onMounted, onUnmounted, ref} from 'vue';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import focusWhenConnected from '@helpers/dom/focusWhenConnected';
@@ -68,89 +60,72 @@ function onTelInput(formatted) {
     lottieLoader.loadLottieWorkers();
     const {country, code} = formatted || {};
     const countryName = country ? country.name || country.default_name : '';
-    if(countryName !== (countryInputField === null || countryInputField === void 0 ? void 0 : countryInputField.value) && (!lastCountrySelected ||
+    if(countryName !== countryInputField?.value && (!lastCountrySelected ||
         !country ||
         !code || (lastCountrySelected !== country &&
         lastCountryCodeSelected.country_code !== code.country_code))) {
         overriding = true;
-        countryInputField === null || countryInputField === void 0 ? void 0 : countryInputField.override(country, code, countryName);
+        countryInputField?.override(country, code, countryName);
         overriding = false;
     }
     hasValidInput.value = !!(country || (telInputField.value.length - 1) > 1);
 }
-function submit() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(disposed || !telInputField || !hasValidInput.value || submitting.value)
-            return;
-        submitting.value = true;
-        const phoneNumber = telInputField.value;
-        try {
-            const code = yield accountManager.sendSignInCode(phoneNumber);
-            if(disposed)
-                return;
-            if(code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
-                emit('to-im');
-                return;
-            }
-            emit('navigate', {
-                name: 'authCode',
-                payload: Object.assign(code, {phone_number: phoneNumber})
-            });
-        }
-        catch(err) {
-            if(disposed)
-                return;
-            const error = err;
-            if(String(error.type) === 'PHONE_NUMBER_INVALID') {
-                telInputField.input.classList.add('error');
-                telInputField.label.textContent = t('Login.PhoneLabelInvalid');
-                telInputField.label.style.visibility = 'visible';
-                return;
-            }
-            console.error('auth.sendCode error:', err);
-            telInputField.input.classList.remove('error');
-            telInputField.label.style.visibility = '';
-            telInputField.label.textContent = '';
-            nextText.value;
-        }
-        finally {
-            if(!disposed)
-                submitting.value = false;
-        }
+async function submit() {
+  if(disposed || !telInputField || !hasValidInput.value || submitting.value) return;
+  submitting.value = true;
+  const phoneNumber = telInputField.value;
+  try {
+    const code = await accountManager.sendSignInCode(phoneNumber);
+    if(disposed) return;
+    if(code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
+      emit('to-im');
+      return;
+    }
+    emit('navigate', {
+      name: 'authCode',
+      payload: Object.assign(code, {phone_number: phoneNumber})
     });
+  } catch(err) {
+    if(disposed) return;
+    const error = err;
+    if(String(error.type) === 'PHONE_NUMBER_INVALID') {
+      telInputField.input.classList.add('error');
+      telInputField.label.textContent = t('Login.PhoneLabelInvalid');
+      telInputField.label.style.visibility = 'visible';
+      return;
+    }
+    console.error('auth.sendCode error:', err);
+    telInputField.input.classList.remove('error');
+    telInputField.label.style.visibility = '';
+    telInputField.label.textContent = '';
+  } finally {
+    if(!disposed) submitting.value = false;
+  }
 }
-function prepareSignIn() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        try {
-            const nearestDcResult = yield accountManager.prepareSignIn();
-            if(disposed)
-                return;
-            if(!countryInputField.value.length && !telInputField.value.length) {
-                countryInputField.selectCountryByIso2(nearestDcResult.country);
-            }
-            const langPack = commonStateStorage.getFromCache('langPack');
-            if(langPack && !((_a = langPack.countries) === null || _a === void 0 ? void 0 : _a.hash)) {
-                yield I18n.getLangPackAndApply(langPack.lang_code);
-                if(!disposed)
-                    telInputField.simulateInputEvent();
-            }
-        }
-        catch(err) {
-            if(!disposed)
-                console.warn('[Auth] sign-in preparation unavailable', err);
-        }
-    });
+async function prepareSignIn() {
+  try {
+    const nearestDcResult = await accountManager.prepareSignIn();
+    if(disposed) return;
+    if(!countryInputField.value.length && !telInputField.value.length) {
+      countryInputField.selectCountryByIso2(nearestDcResult.country);
+    }
+    const langPack = commonStateStorage.getFromCache('langPack');
+    if(langPack && !langPack.countries?.hash) {
+      await I18n.getLangPackAndApply(langPack.lang_code);
+      if(!disposed) telInputField.simulateInputEvent();
+    }
+  } catch(err) {
+    if(!disposed) console.warn('[Auth] sign-in preparation unavailable', err);
+  }
 }
 onMounted(() => {
-    var _a, _b;
     void appStateManager.pushToState('authState', {_: 'authStateSignIn'});
     countryInputField = new CountryInputField({onCountryChange});
     telInputField = new TelInputField({onInput: onTelInput});
     countryInputField.input.dataset.testid = 'auth-country-input';
     telInputField.input.dataset.testid = 'auth-phone-input';
-    (_a = countryMount.value) === null || _a === void 0 ? void 0 : _a.append(countryInputField.container);
-    (_b = telMount.value) === null || _b === void 0 ? void 0 : _b.append(telInputField.container);
+    countryMount.value?.append(countryInputField.container);
+    telMount.value?.append(telInputField.container);
     telKeypressHandler = (event) => {
         if(hasValidInput.value && !submitting.value && event.key === 'Enter') {
             event.preventDefault();
@@ -166,12 +141,12 @@ onMounted(() => {
 onUnmounted(() => {
     disposed = true;
     i18nLifecycle.dispose();
-    cancelFocus === null || cancelFocus === void 0 ? void 0 : cancelFocus();
+    cancelFocus?.();
     if(telInputField && telKeypressHandler) {
         telInputField.input.removeEventListener('keypress', telKeypressHandler);
         telInputField.container.remove();
     }
-    countryInputField === null || countryInputField === void 0 ? void 0 : countryInputField.destroy();
+    countryInputField?.destroy();
 });
 </script>
 

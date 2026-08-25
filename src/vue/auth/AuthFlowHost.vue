@@ -1,12 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup vapor>
 import {onMounted, onUnmounted, ref} from 'vue';
 import Modes from '@config/modes';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
@@ -30,9 +22,7 @@ import SignImportCard from '@/vue/auth/SignImportCard.vue';
 import SignInCard from '@/vue/auth/SignInCard.vue';
 import SignQRCard from '@/vue/auth/SignQRCard.vue';
 import SignUpCard from '@/vue/auth/SignUpCard.vue';
-const props = defineProps({
-    initialCard: {type: null, required: true}
-});
+const props = defineProps({initialCard: {type: null, required: true}});
 const card = ref(props.initialCard);
 const hostEl = ref(null);
 const hostOpacity = ref(0);
@@ -43,70 +33,57 @@ let unsubscribeNavigation;
 function navigate(spec) {
     navigateAuth(spec);
 }
-function back() {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield sessionStorage.set({should_animate_main: 1});
-        const previousAccount = getValidatedAccount(yield sessionStorage.get('previous_account'));
-        yield sessionStorage.delete('previous_account');
-        const host = hostEl.value;
-        if(host) {
-            host.classList.add(styles.hostExit);
-            yield doubleRaf();
-            host.classList.add(styles.hostExiting);
-            yield pause(200);
-        }
-        changeAccount(previousAccount);
-    });
+async function back() {
+  await sessionStorage.set({should_animate_main: 1});
+  const previousAccount = getValidatedAccount(await sessionStorage.get('previous_account'));
+  await sessionStorage.delete('previous_account');
+  const host = hostEl.value;
+  if(host) {
+    host.classList.add(styles.hostExit);
+    await doubleRaf();
+    host.classList.add(styles.hostExiting);
+    await pause(200);
+  }
+  changeAccount(previousAccount);
 }
-function toIm() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(Modes.test && window.__authE2EOnToIm) {
-            window.__authE2EOnToIm();
-            return;
-        }
-        var _a;
-        (_a = hostEl.value) === null || _a === void 0 ? void 0 : _a.classList.add(styles.leaving);
-        yield bootstrapIm();
-    });
+async function toIm() {
+  if(Modes.test && window.__authE2EOnToIm) {
+    window.__authE2EOnToIm();
+    return;
+  }
+  hostEl.value?.classList.add(styles.leaving);
+  await bootstrapIm();
 }
 function toggleTheme(event) {
-    var _a;
-    const target = event.currentTarget;
-    const icon = (_a = target.querySelector('.tgico')) !== null && _a !== void 0 ? _a : target;
-    const rect = icon.getBoundingClientRect();
-    themeController.switchTheme(undefined, {
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2
-    });
+  const target = event.currentTarget;
+  const icon = target.querySelector('.tgico') ?? target;
+  const rect = icon.getBoundingClientRect();
+  themeController.switchTheme(undefined, {
+    x: rect.left + rect.width / 2,
+    y: rect.top + rect.height / 2
+  });
 }
-function runEnterSequence() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const fontsPromise = loadFonts();
-        const shouldAnimate = yield sessionStorage.get('should_animate_auth');
-        const host = hostEl.value;
-        if(!host)
-            return;
-        if(shouldAnimate) {
-            yield sessionStorage.delete('should_animate_auth');
-            host.classList.add(styles.hostEnter);
-        }
-        yield fontsPromise;
-        if(!hostEl.value)
-            return;
-        host.style.opacity = '';
-        hostOpacity.value = '';
-        if(!shouldAnimate)
-            return;
-        yield pause(20);
-        yield doubleRaf();
-        if(!hostEl.value)
-            return;
-        host.classList.add(styles.hostEntering);
-        yield pause(1000);
-        if(!hostEl.value)
-            return;
-        host.classList.remove(styles.hostEnter, styles.hostEntering);
-    });
+async function runEnterSequence() {
+  const fontsPromise = loadFonts();
+  const shouldAnimate = await sessionStorage.get('should_animate_auth');
+  const host = hostEl.value;
+  if(!host) return;
+  if(shouldAnimate) {
+    await sessionStorage.delete('should_animate_auth');
+    host.classList.add(styles.hostEnter);
+  }
+  await fontsPromise;
+  if(!hostEl.value) return;
+  host.style.opacity = '';
+  hostOpacity.value = '';
+  if(!shouldAnimate) return;
+  await pause(20);
+  await doubleRaf();
+  if(!hostEl.value) return;
+  host.classList.add(styles.hostEntering);
+  await pause(1000);
+  if(!hostEl.value) return;
+  host.classList.remove(styles.hostEnter, styles.hostEntering);
 }
 onMounted(() => {
     unsubscribeNavigation = subscribeAuthNavigation((spec) => {
@@ -114,7 +91,7 @@ onMounted(() => {
     });
     void runEnterSequence();
 });
-onUnmounted(() => unsubscribeNavigation === null || unsubscribeNavigation === void 0 ? void 0 : unsubscribeNavigation());
+onUnmounted(() => unsubscribeNavigation?.());
 </script>
 
 <template lang="pug">

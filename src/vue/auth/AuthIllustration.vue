@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import lottieLoader from '@lib/lottie/lottieLoader';
 
@@ -14,12 +14,18 @@ const container = ref();
 let animation;
 let idleAnimation;
 let disposed = false;
-let ready = false;
 let needFrame = 0;
 
+function removeAnimationWhenReady(player) {
+  if(!player) return;
+  void player.loadPromise.then(() => {
+    if(!player.destroyed) player.remove();
+  }).catch(() => {});
+}
+
 function removeAnimations() {
-  animation?.remove();
-  idleAnimation?.remove();
+  removeAnimationWhenReady(animation);
+  removeAnimationWhenReady(idleAnimation);
   animation = undefined;
   idleAnimation = undefined;
 }
@@ -64,8 +70,11 @@ async function load() {
       width: props.size,
       height: props.size
     }, props.kind === 'mailbox' ? 'Mailbox' : 'jolly_roger');
+    if(disposed) {
+      removeAnimations();
+      return;
+    }
     await lottieLoader.waitForFirstFrame(animation);
-    ready = true;
     if(disposed) removeAnimations();
     return;
   }
@@ -78,6 +87,10 @@ async function load() {
       height: props.size,
       noCache: true
     }, 'TwoFactorSetupMonkeyPeek');
+    if(disposed) {
+      removeAnimations();
+      return;
+    }
     animation.addEventListener('enterFrame', (currentFrame) => {
       if((animation.direction === 1 && currentFrame >= needFrame) ||
         (animation.direction === -1 && currentFrame <= needFrame)) {
@@ -86,7 +99,6 @@ async function load() {
       }
     });
     await lottieLoader.waitForFirstFrame(animation);
-    ready = true;
     if(disposed) {
       removeAnimations();
       return;
@@ -111,6 +123,10 @@ async function load() {
       height: props.size
     }, 'TwoFactorSetupMonkeyTracking')
   ]);
+  if(disposed) {
+    removeAnimations();
+    return;
+  }
   animation.addEventListener('enterFrame', (currentFrame) => {
     if((animation.direction === 1 && currentFrame >= needFrame) ||
       (animation.direction === -1 && currentFrame <= needFrame)) {
@@ -128,7 +144,6 @@ async function load() {
     lottieLoader.waitForFirstFrame(idleAnimation),
     lottieLoader.waitForFirstFrame(animation)
   ]);
-  ready = true;
   if(disposed) {
     removeAnimations();
     return;
@@ -143,7 +158,7 @@ onMounted(() => void load().catch((error) => {
 }));
 onBeforeUnmount(() => {
   disposed = true;
-  if(ready) removeAnimations();
+  if(animation || idleAnimation) removeAnimations();
 });
 </script>
 
