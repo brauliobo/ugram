@@ -1,0 +1,328 @@
+import {hexToRgb, calculateLuminance, getTextColor, calculateOpacity, rgbaToRgb, rgbIntToHex, mixColors, rgbaToHexa} from '@helpers/color';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import safeWindowOpen from '@helpers/dom/safeWindowOpen';
+import ListenerSetter from '@helpers/listenerSetter';
+import safeAssign from '@helpers/object/safeAssign';
+import themeController from '@helpers/themeController';
+import getAttachMenuBotIcon from '@appManagers/utils/attachMenuBots/getAttachMenuBotIcon';
+import I18n from '@lib/langPack';
+import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
+import rootScope from '@lib/rootScope';
+import TelegramWebView from '@components/telegramWebView';
+import wrapAttachBotIcon from '@components/wrappers/attachBotIcon';
+import getPeerTitle from '@components/wrappers/getPeerTitle';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import classNames from '@helpers/string/classNames';
+import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
+import {wrapAdaptiveCustomEmoji} from '@components/wrappers/customEmojiSimple';
+import {getMiddleware} from '@helpers/middleware';
+import {openBotPrivacyPolicy} from '@helpers/getBotPrivacyPolicy';
+import canReportBot from '@appManagers/utils/bots/canReportBot';
+import {PreloaderTsx} from '@components/putPreloader';
+import ButtonIcon from '@components/buttonIcon';
+import ButtonMenuToggle from '@components/buttonMenuToggle';
+
+const SANDBOX_ATTRIBUTES = [
+  'allow-scripts',
+  'allow-same-origin',
+  'allow-popups',
+  'allow-forms',
+  'allow-modals',
+  'allow-storage-access-by-user-activation'
+].join(' ');
+const DEVICEMOTION_TIMEOUT = 500;
+
+export default class WebApp {
+  constructor(options) {
+    safeAssign(this, options);
+    this.listenerSetter = new ListenerSetter();
+    this.managers = rootScope.managers;
+    this.header.classList.add('web-app-header');
+    this.title.classList.add('web-app-title');
+    this.body.classList.add('web-app-body');
+    this.footer = document.createElement('div');
+    this.body.append(this.footer);
+    this.fullscreenButtons = document.createElement('div');
+    this.fullscreenButtons.className = 'web-app-fullscreen-buttons';
+    this.body.append(this.fullscreenButtons);
+    const close = ButtonIcon('close');
+    const more = ButtonMenuToggle({listenerSetter: this.listenerSetter, buttons: this.getMenuButtons(), direction: 'bottom-left'});
+    this.fullscreenButtons.append(more, close);
+    attachClickEvent(close, () => {
+      document.exitFullscreen?.();
+      this.forceHide();
+    }, {listenerSetter: this.listenerSetter});
+    this.footerCleanup = this._constructFooter();
+    this.listenerSetter.add(rootScope)('theme_changed', () => {
+      this.setHeaderColor();
+      this.sendTheme();
+    });
+  }
+
+  getSameOrigin() {
+    if(!this.webViewResultUrl?.pFlags?.same_origin) return;
+    return new URL(this.webViewResultUrl.url).origin;
+  }
+
+  loadExternal(url) {
+    this.webViewResultUrl.url = url;
+    this.readyResult = undefined;
+    this.telegramWebView?.setOrigin(this.getSameOrigin());
+    const iframe = this.telegramWebView?.iframe;
+    if(!iframe) return;
+    this.hideWebViewContent();
+    iframe.addEventListener('load', this.showWebViewContent, {once: true});
+    iframe.src = this.getWebViewUrl(url);
+  }
+
+  showWebViewContent = () => {
+    this.iconElement && (this.iconElement.style.opacity = '0');
+    const iframe = this.telegramWebView?.iframe;
+    if(!iframe) return;
+    iframe.style.opacity = '1';
+    iframe.classList.remove('disable-hover');
+  };
+
+  hideWebViewContent() {
+    const iframe = this.telegramWebView?.iframe;
+    if(!iframe) return;
+    iframe.style.opacity = '0';
+    iframe.classList.add('disable-hover');
+  }
+
+  getWebViewUrl(url) {
+    return url.replace('tgWebAppVersion=8.0', 'tgWebAppVersion=9.0');
+  }
+
+  _constructFooter() {
+    const defaults = {
+      main: {is_visible: false, is_active: false, is_progress_visible: false, text: '', text_color: '#ffffff', color: 'primary', has_shine_effect: false},
+      secondary: {is_visible: false, is_active: false, is_progress_visible: false, text: '', text_color: '#ffffff', color: 'primary', position: 'left', has_shine_effect: false}
+    };
+    const state = {main: {...defaults.main}, secondary: {...defaults.secondary}};
+    const createButton = (name, eventName, extraClass) => {
+      const button = document.createElement('button');
+      button.className = classNames('btn-primary', 'btn-color-primary', 'web-app-button', extraClass);
+      button.addEventListener('click', () => this.telegramWebView?.dispatchWebViewEvent(eventName, undefined));
+      const update = () => {
+        const value = state[name];
+        button.disabled = !value.is_active;
+        button.classList.toggle('is-visible', !!value.is_visible);
+        button.classList.toggle('is-active', !!value.is_active);
+        button.classList.toggle('shimmer', !!value.has_shine_effect);
+        button.style.setProperty('--text-color', value.text_color || '#ffffff');
+        button.replaceChildren();
+        if(value.is_progress_visible) {
+          button.append(PreloaderTsx());
+          return;
+        }
+        if(value.icon_custom_emoji_id) {
+          const middleware = getMiddleware();
+          const emoji = wrapAdaptiveCustomEmoji({
+            docId: value.icon_custom_emoji_id,
+            size: 20,
+            wrapOptions: {middleware: middleware.get(), textColor: value.text_color}
+          });
+          button.append(emoji.container);
+          emoji.loadPromise.finally(() => middleware.destroy());
+        }
+        button.append(wrapEmojiText(value.text || ''));
+      };
+      update();
+      return {button, update};
+    };
+    const secondary = createButton('secondary', 'secondary_button_pressed', 'web-app-button-secondary');
+    const main = createButton('main', 'main_button_pressed', '');
+    this.footer.className = 'web-app-footer';
+    this.footer.append(secondary.button, main.button);
+    const update = () => {
+      secondary.update();
+      main.update();
+      this.footer.classList.toggle('is-visible', state.main.is_visible || state.secondary.is_visible);
+      this.footer.classList.toggle('has-two-buttons', state.main.is_visible && state.secondary.is_visible);
+      this.footer.classList.toggle(`position-${state.secondary.position}`, state.main.is_visible && state.secondary.is_visible);
+    };
+    this.setMainButtonState = (value) => {
+      Object.assign(state.main, value);
+      if(value.color) themeController.applyAppColor({name: 'primary-color', element: main.button, hex: value.color, darkenAlpha: 0.04});
+      update();
+    };
+    this.setSecondaryButtonState = (value) => {
+      Object.assign(state.secondary, value);
+      if(value.color) themeController.applyAppColor({name: 'primary-color', element: secondary.button, hex: value.color, darkenAlpha: 0.04});
+      update();
+    };
+    return () => this.footer.replaceChildren();
+  }
+
+  getMenuButtons() {
+    const botId = this.webViewOptions?.botId;
+    const botPeerId = botId?.toPeerId?.();
+    return [
+      {icon: 'settings', text: 'BotSettings', onClick: () => this.telegramWebView?.dispatchWebViewEvent('settings_button_pressed'), verify: () => this.showSettingsButton},
+      {icon: 'bots', text: 'BotWebViewOpenBot', onClick: async() => {
+        this.forceHide();
+        if(botPeerId) (await import('@lib/appImManager')).default.setInnerPeer({peerId: botPeerId});
+      }, verify: async() => {
+        const appImManager = (await import('@lib/appImManager')).default;
+        return this.webViewOptions?.peerId !== botPeerId || appImManager.chat?.peerId !== botPeerId;
+      }},
+      {icon: 'rotate_left', text: 'BotWebViewReloadPage', onClick: () => this.telegramWebView?.iframe?.contentWindow?.location.reload(), verify: () => true},
+      {icon: 'info', text: 'TermsOfUse', onClick: () => safeWindowOpen(I18n.format('WebAppDisclaimerUrl', true)), verify: () => true},
+      {icon: 'privacypolicy', text: 'BotPrivacyPolicy', onClick: async() => {
+        const info = await this.getBotInfo();
+        openBotPrivacyPolicy(info, () => {
+          this.forceHide();
+          if(botPeerId) {
+            void import('@lib/appImManager').then(({default: appImManager}) => {
+              appImManager.setInnerPeer({peerId: botPeerId});
+              this.managers.appMessagesManager.sendText({peerId: botPeerId, text: '/privacy'});
+            });
+          }
+        });
+      }, verify: async() => !!(await this.getBotInfo())},
+      {icon: 'flag', text: 'ReportChat', onClick: async() => {
+        if(botPeerId) (await import('@components/popups/reportAd')).showPeerReport(botPeerId);
+      }, verify: async() => !!botId && canReportBot(botPeerId, await this.managers.appUsersManager.getUser(botId))},
+      {icon: 'delete', className: 'danger', text: 'BotWebViewDeleteBot', onClick: async() => { await this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, false); this.forceHide(); }, verify: () => this.attachMenuBot && !this.attachMenuBot.pFlags?.inactive, separator: true}
+    ];
+  }
+
+  async getBotInfo() {
+    if(!this.botInfo) {
+      const result = await this.managers.appProfileManager.getProfile(this.webViewOptions.botId);
+      this.botInfo = result.bot_info;
+    }
+    return this.botInfo;
+  }
+
+  getThemeParams() {
+    return themeController.getThemeParamsForWebView();
+  }
+
+  sendTheme = () => this.telegramWebView?.dispatchWebViewEvent('theme_changed', {theme_params: this.getThemeParams()});
+
+  setBodyColor = (color) => {
+    this.body.style.backgroundColor = color;
+  };
+
+  setHeaderColor = (color = this.lastHeaderColor || {color_key: 'bg_color'}) => {
+    this.lastHeaderColor = color;
+    const hex = color.color;
+    const background = hex || this.getThemeParams()[color.color_key];
+    this.header.style.backgroundColor = background;
+    if(hex) {
+      const rgb = hexToRgb(hex);
+      const luminance = calculateLuminance(rgb);
+      const textColor = getTextColor(luminance);
+      const textOpacity = calculateOpacity(luminance, 2.5);
+      const textRgb = rgbaToRgb([...textColor, textOpacity], rgb);
+      this.title.style.color = `rgb(${textColor.join(',')})`;
+      this.header.style.setProperty('--secondary-text-color', `rgb(${textRgb.join(', ')})`);
+      this.header.style.setProperty('--light-secondary-text-color', `rgba(${textColor.join(', ')}, .08)`);
+      this.header.style.setProperty('--border-color', `rgba(${textColor.join(', ')}, .08)`);
+    }
+  };
+
+  createWebView() {
+    const webView = this.telegramWebView = new TelegramWebView({
+      url: this.getWebViewUrl(this.webViewResultUrl.url),
+      origin: this.getSameOrigin(),
+      sandbox: SANDBOX_ATTRIBUTES,
+      allow: 'camera; microphone; geolocation; accelerometer; gyroscope; magnetometer; device-orientation; clipboard-write;',
+      onLoad: this.showWebViewContent
+    });
+    webView.iframe.allowFullscreen = true;
+    this.hideWebViewContent();
+    webView.addMultipleEventsListeners({
+      iframe_ready: (result) => { this.readyResult = result; },
+      web_app_ready: this.showWebViewContent,
+      web_app_close: () => this.forceHide(),
+      web_app_open_link: ({url}) => safeWindowOpen(url),
+      web_app_open_tg_link: ({path_full}) => void import('@lib/appImManager').then(({default: appImManager}) => appImManager.openUrl('https://t.me' + path_full)),
+      web_app_request_theme: this.sendTheme,
+      web_app_set_background_color: this.setBodyColor,
+      web_app_set_header_color: this.setHeaderColor,
+      web_app_setup_main_button: this.setMainButtonState,
+      web_app_setup_secondary_button: this.setSecondaryButtonState,
+      web_app_setup_back_button: ({is_visible}) => this.onBackStatus?.(is_visible),
+      web_app_setup_settings_button: ({is_visible}) => { this.showSettingsButton = is_visible; },
+      web_app_setup_closing_behavior: ({need_confirmation}) => { this.isCloseConfirmationNeeded = !!need_confirmation; },
+      web_app_set_bottom_bar_color: ({color}) => {
+        this.footer.style.setProperty('--bg-color', color);
+        const rgb = hexToRgb(color);
+        const border = mixColors(calculateLuminance(rgb) > .5 ? [0, 0, 0] : [255, 255, 255], rgb, .2);
+        this.footer.style.setProperty('--border-color', rgbaToHexa(border));
+      }
+    });
+    return webView;
+  }
+
+  getPeerId() {
+    return this.attachMenuBot?.bot_id?.toPeerId?.(false) || this.webViewOptions.botId.toPeerId(false);
+  }
+
+  async getTitle(plain) {
+    if(this.attachMenuBot) return plain ? this.attachMenuBot.short_name : wrapEmojiText(this.attachMenuBot.short_name);
+    const peerId = this.getPeerId();
+    return plain ? getPeerTitle({peerId, plainText: true}) : wrapPeerTitle({peerId});
+  }
+
+  notifyVisible(visible) {
+    this.telegramWebView?.dispatchWebViewEvent('visibility_changed', {is_visible: visible});
+  }
+
+  async init(mountCallback) {
+    if(!this.attachMenuBot || !IS_WEB_APP_BROWSER_SUPPORTED) {
+      const title = await this.getTitle(false);
+      if(this.destroyed) return;
+      this.title.append(title);
+    }
+    this.iconElement = document.createElement('span');
+    try {
+      const attachMenuBot = this.attachMenuBot || await this.managers.appAttachMenuBotsManager.getAttachMenuBot(this.webViewOptions.botId);
+      const icon = getAttachMenuBotIcon(attachMenuBot);
+      if(icon) {
+        await wrapAttachBotIcon({element: this.iconElement, doc: icon.icon, size: 80, textColor: () => 'secondary-text-color', strokeWidth: () => .5});
+        this.iconElement.classList.add('web-app-icon');
+      }
+    } catch{}
+    const botInfo = await this.getBotInfo().catch(() => undefined);
+    const appSettings = botInfo?.app_settings;
+    const dark = themeController.isNight();
+    const bodyColor = appSettings && (dark ? appSettings.background_dark_color : appSettings.background_color);
+    const headerColor = appSettings && (dark ? appSettings.header_dark_color : appSettings.header_color);
+    const webView = this.createWebView();
+    this.setBodyColor(bodyColor ? rgbIntToHex(bodyColor) : this.getThemeParams().bg_color);
+    this.setHeaderColor(headerColor ? {color: rgbIntToHex(headerColor)} : undefined);
+    this.body.prepend(...[this.iconElement, webView.iframe].filter(Boolean));
+    if(this.webViewOptions.fullscreen || this.webViewResultUrl?.pFlags?.fullscreen) this.body.requestFullscreen?.().catch(() => webView.dispatchWebViewEvent('fullscreen_failed', {error: 'UNSUPPORTED'}));
+    await mountCallback?.();
+    if(this.destroyed) return;
+    webView.onMount();
+    if(this.webViewResultUrl?.query_id && !this.webViewOptions.isSimpleWebView) setTimeout(() => this.prolongWebView(), 50_000);
+  }
+
+  destroy() {
+    if(this.destroyed) return;
+    this.destroyed = true;
+    this.telegramWebView?.destroy();
+    this.listenerSetter.removeAll();
+    this.footerCleanup?.();
+    clearTimeout(this.reloadTimeout);
+    this.body.replaceChildren();
+  }
+
+  prolongWebView() {
+    this.managers.appAttachMenuBotsManager.prolongWebView({queryId: this.webViewResultUrl.query_id, ...this.webViewOptions}).then(() => {
+      if(!this.destroyed) setTimeout(() => this.prolongWebView(), 50_000);
+    }, (error) => {
+      if(error?.type === 'QUERY_ID_INVALID') this.forceHide();
+    });
+  }
+
+  isConfirmationNeededOnClose() {
+    if(!this.isCloseConfirmationNeeded) return;
+    return import('@components/confirmationPopup').then(({default: confirmationPopup}) => confirmationPopup({descriptionLangKey: 'BotWebViewChangesMayNotBeSaved', button: {isDanger: true, langKey: 'BotWebViewCloseAnyway'}}));
+  }
+}
