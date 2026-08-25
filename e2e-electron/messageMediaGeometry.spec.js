@@ -6,7 +6,7 @@ import {launchElectron} from './launch.js';
 
 const APP_URL = 'http://127.0.0.1:8102/?vueSmoke=1&test=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1';
 const SCREENSHOT_VIEWPORT = {width: 1459, height: 949};
-const ELECTRON_CONTENT_REQUEST = {width: SCREENSHOT_VIEWPORT.width - 1, height: SCREENSHOT_VIEWPORT.height - 1};
+const ELECTRON_CONTENT_REQUEST = SCREENSHOT_VIEWPORT;
 
 function getElectronEnvironment() {
   const environment = {
