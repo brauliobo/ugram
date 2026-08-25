@@ -20,7 +20,11 @@ describe('inputFieldMessage native Vue AI-button boundary', () => {
     expect(component).toContain('data-testid="input-field-message-ai-editor"');
     expect(component).toContain(':aria-label="getLabel()"');
     expect(component).not.toContain('solid-js');
-    expect(adapter).toContain('import {mountVue} from \'@/vue\'');
+    expect(adapter).toContain('import {mountVueRegion, VueRegionMode} from \'@/vue\'');
+    expect(adapter).toContain('mountVueRegion({');
+    expect(adapter).toContain('component: AiEditorButton');
+    expect(adapter).toContain('mode: VueRegionMode.PURE_VAPOR');
+    expect(adapter).not.toMatch(/\bmountVue\s*\(|createApp|vaporInteropPlugin/);
     expect(controller).not.toMatch(/from ['"](?:solid-js|vue)/);
     expect(controller).not.toContain('import ');
     expect(controller).toContain('options.openComposerAiEditor({');
