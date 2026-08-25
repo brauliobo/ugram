@@ -1,8 +1,13 @@
 import ripple from '@components/ripple';
 import {mountVue} from '@/vue';
 import ChatComposerControls from './ChatComposerControls.vue';
+import createComposerSelectedEffectRenderer from './composerSelectedEffect';
 
-export default function mountChatComposerControls({showEmoji, noRipple}) {
+export default function mountChatComposerControls({
+  showEmoji,
+  noRipple,
+  renderSelectedEffect = createComposerSelectedEffectRenderer()
+}) {
   const host = document.createElement('div');
   host.classList.add('chat-composer-vue-host');
   host.style.display = 'contents';
@@ -10,7 +15,7 @@ export default function mountChatComposerControls({showEmoji, noRipple}) {
   const mount = mountVue({
     component: ChatComposerControls,
     target: host,
-    props: {showEmoji}
+    props: {renderSelectedEffect, showEmoji}
   });
   const elements = mount.instance.getElements();
 
@@ -22,9 +27,14 @@ export default function mountChatComposerControls({showEmoji, noRipple}) {
   return {
     host,
     ...elements,
+    configureAiEditor: mount.instance.configureAiEditor,
+    getSelectedEffect: mount.instance.getSelectedEffect,
+    setAiEditorState: mount.instance.setAiEditorState,
     setAttachmentState: mount.instance.setAttachmentState,
     setDisabledState: mount.instance.setDisabledState,
     setEmojiOpen: mount.instance.setEmojiOpen,
+    setResponsiveTarget: mount.instance.setResponsiveTarget,
+    setSelectedEffect: mount.instance.setSelectedEffect,
     setSendMode: mount.instance.setSendMode,
     unmount: mount.unmount
   };

@@ -1,10 +1,14 @@
 <script setup>
-import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import I18n from '@lib/langPack';
+import {bindActiveWindowListener, getAppWindow} from '@helpers/appWindow';
+import {observeResize} from '@components/resizeObserver';
+import {getMiddleware} from '@helpers/middleware';
 import styles from './chatComposerControls.module.scss';
 
-defineProps({
+const props = defineProps({
+  renderSelectedEffect: {type: Function, required: true},
   showEmoji: {type: Boolean, default: true}
 });
 
@@ -14,7 +18,10 @@ const attach = ref();
 const emoji = ref();
 const sendContainer = ref();
 const send = ref();
+const selectedEffectContainer = ref();
 const languageVersion = ref(0);
+const aiContainerHeight = ref(0);
+const selectedEffect = ref();
 const state = reactive({
   attachmentEditing: false,
   attachmentLoading: false,
@@ -23,9 +30,19 @@ const state = reactive({
   emojiDisabled: false,
   emojiOpen: false,
   sendDisabled: false,
-  sendMode: 'record'
+  sendMode: 'record',
+  aiEditorEnabled: false,
+  aiEditorMessageCount: 0,
+  aiEditorContainerInited: false,
+  aiEditorClick: undefined,
+  responsiveTarget: undefined
 });
 let unsubscribeLanguage;
+let unsubscribeResize;
+let unsubscribeViewport;
+let selectedEffectDispose;
+let selectedEffectPendingDispose;
+let selectedEffectVersion = 0;
 
 const icons = Object.fromEntries([
   'attach',
@@ -38,7 +55,10 @@ const icons = Object.fromEntries([
   'check',
   'microphone_filled',
   'recordround',
-  'forward_filled'
+  'forward_filled',
+  'ai_letters',
+  'ai_star1',
+  'ai_star2'
 ].map((name) => [name, getIconContent(name)]));
 
 const attachmentIcon = computed(() => state.attachmentEditing ? icons.attach_edit : icons.attach);
@@ -64,6 +84,10 @@ const sendLabel = computed(() => {
   return I18n.format(key, true);
 });
 const normalizedProgress = computed(() => Math.max(0, Math.min(1, state.attachmentProgress ?? 0)));
+const showAiEditor = computed(() => state.aiEditorEnabled &&
+  state.aiEditorContainerInited &&
+  state.aiEditorMessageCount === 1 &&
+  aiContainerHeight.value >= 72);
 
 function setAttachmentState(next) {
   if(Object.hasOwn(next, 'isEditing')) {
@@ -97,6 +121,43 @@ function setSendMode(mode) {
   state.sendMode = mode;
 }
 
+function configureAiEditor({container, onClick}) {
+  unsubscribeResize?.();
+  state.aiEditorEnabled = true;
+  state.aiEditorClick = onClick;
+  unsubscribeResize = observeResize(container, (entry) => {
+    aiContainerHeight.value = entry.contentRect.height;
+  });
+}
+
+function setAiEditorState({messageCount, containerInited}) {
+  if(messageCount !== undefined) {
+    state.aiEditorMessageCount = messageCount;
+  }
+  if(containerInited !== undefined) {
+    state.aiEditorContainerInited = containerInited;
+  }
+}
+
+function setResponsiveTarget(target) {
+  state.responsiveTarget = target;
+  updateResponsiveTarget();
+}
+
+function updateResponsiveTarget() {
+  const win = getAppWindow();
+  const shouldBeTop = win.innerHeight >= 570 && win.innerWidth > 600;
+  state.responsiveTarget?.classList.toggle('is-under', !shouldBeTop);
+}
+
+function getSelectedEffect() {
+  return selectedEffect.value;
+}
+
+function setSelectedEffect(effect) {
+  selectedEffect.value = effect;
+}
+
 function onAttachmentClick(event) {
   if(!state.attachmentLoading) {
     return;
@@ -119,10 +180,62 @@ function getElements() {
 
 onMounted(() => {
   unsubscribeLanguage = I18n.subscribe(() => languageVersion.value++);
+  unsubscribeViewport = bindActiveWindowListener((win) => win, 'resize', updateResponsiveTarget);
 });
-onBeforeUnmount(() => unsubscribeLanguage?.());
+onBeforeUnmount(() => {
+  selectedEffectVersion++;
+  unsubscribeLanguage?.();
+  unsubscribeResize?.();
+  unsubscribeViewport?.();
+  selectedEffectPendingDispose?.();
+  selectedEffectDispose?.();
+});
 
-defineExpose({getElements, setAttachmentState, setDisabledState, setEmojiOpen, setSendMode});
+watch(selectedEffect, async(effect) => {
+  const version = ++selectedEffectVersion;
+  selectedEffectPendingDispose?.();
+  selectedEffectPendingDispose = undefined;
+  if(!effect) {
+    selectedEffectDispose?.();
+    selectedEffectDispose = undefined;
+    selectedEffectContainer.value?.replaceChildren();
+    return;
+  }
+
+  const middlewareHelper = getMiddleware();
+  selectedEffectPendingDispose = () => middlewareHelper.destroy();
+  const element = await props.renderSelectedEffect(effect, middlewareHelper.get());
+  if(version !== selectedEffectVersion) {
+    middlewareHelper.destroy();
+    return;
+  }
+  selectedEffectPendingDispose = undefined;
+  if(!element) {
+    middlewareHelper.destroy();
+    selectedEffectDispose?.();
+    selectedEffectDispose = undefined;
+    selectedEffectContainer.value?.replaceChildren();
+    return;
+  }
+
+  await nextTick();
+  selectedEffectDispose?.();
+  selectedEffectDispose = () => middlewareHelper.destroy();
+  selectedEffectContainer.value?.replaceChildren(element);
+});
+
+defineExpose({
+  configureAiEditor,
+  getElements,
+  getSelectedEffect,
+  setAiEditorState,
+  setAttachmentState,
+  setDisabledState,
+  setEmojiOpen,
+  setResponsiveTarget,
+  setSelectedEffect,
+  setSendMode
+});
 </script>
 
 <template lang="pug">
@@ -173,7 +286,23 @@ div.new-message-wrapper.rows-wrapper-row(ref="root" data-testid="chat-composer-r
     :aria-label="emojiLabel"
   )
     span.button-icon.tgico(aria-hidden="true") {{ emojiIcon }}
+  button.chat-input-ai-editor-button.btn-icon(
+    v-if="showAiEditor"
+    type="button"
+    data-testid="chat-composer-ai-editor"
+    aria-label="AI editor"
+    @click="state.aiEditorClick"
+  )
+    span.overlayed-icon.chat-input-ai-editor-button__icon(aria-hidden="true")
+      span.tgico {{ icons.ai_letters }}
+      span.tgico.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-1 {{ icons.ai_star1 }}
+      span.tgico.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-2 {{ icons.ai_star2 }}
   div.btn-send-container(ref="sendContainer" data-testid="chat-composer-send-container")
+    div.btn-send-effect-container(
+      ref="selectedEffectContainer"
+      data-testid="chat-composer-selected-effect"
+      :class="{'is-visible': !!selectedEffect}"
+    )
     button.btn-icon.btn-circle.btn-send.animated-button-icon(
       ref="send"
       type="button"

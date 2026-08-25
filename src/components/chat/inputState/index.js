@@ -48,6 +48,13 @@ function updateDirectMessages(instance, store) {
   }
 }
 
+function updateAiEditor(instance, store) {
+  instance.composerControls?.setAiEditorState?.({
+    messageCount: store.messageCount,
+    containerInited: store.inputMessageContainerInited
+  });
+}
+
 function updateStars(instance, store) {
   if(!store.starsBadgeInited) {
     return;
@@ -87,6 +94,7 @@ export default function createChatInputState(instance, initial = DEFAULT_CHAT_IN
     }
 
     updateStars(instance, store);
+    updateAiEditor(instance, store);
   }
 
   function set(patch) {

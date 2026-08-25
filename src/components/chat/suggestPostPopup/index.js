@@ -11,6 +11,9 @@ var __rest = (this && this.__rest) || function (s, e) {
 };
 import PopupElement from '@components/popups';
 import SuggestPostPopupContent from '@components/chat/suggestPostPopup/content';
+import PopupStars from '@components/popups/stars';
+import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
+import useStars from '@stores/stars';
 export default class SuggestPostPopup extends PopupElement {
     constructor(_a) {
         var { HotReloadGuard, suggestChange, onFinish } = _a, rest = __rest(_a, ["HotReloadGuard", "suggestChange", "onFinish"]);
@@ -28,4 +31,24 @@ export default class SuggestPostPopup extends PopupElement {
             } }));
         this.body.append(content);
     }
+}
+
+export function showSuggestPostPopup({
+    canManageDirectMessages,
+    spendPurposePeerId,
+    onFinish,
+    ...options
+}) {
+    new SuggestPostPopup({
+        ...options,
+        HotReloadGuard: SolidJSHotReloadGuardProvider,
+        onFinish: (payload) => {
+            const balance = +useStars()() || 0;
+            if (!canManageDirectMessages && payload.stars && payload.stars > balance) {
+                PopupElement.createPopup(PopupStars, { spendPurposePeerId });
+                return;
+            }
+            onFinish(payload);
+        }
+    }).show();
 }

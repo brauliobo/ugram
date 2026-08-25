@@ -14,7 +14,7 @@ import ChatRecording from '@components/chat/recording/chatRecording';
 import { ButtonMenuSync } from '@components/buttonMenu';
 import emoticonsDropdown from '@components/emoticonsDropdown';
 import showForwardPopup from '@components/popups/forward';
-import { appSettings } from '@helpers/solid/appSettings';
+import { appSettings } from '@stores/appSettings';
 import { getForwardFlags } from '@/ugram/features/messageTools';
 import PopupNewMedia, { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import { toastNew } from '@components/toast';
@@ -121,9 +121,6 @@ import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import showTooltip from '@components/tooltip';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import { createEffect, createRoot, createSignal, onCleanup } from 'solid-js';
-import SelectedEffect from '@components/chat/selectedEffect';
-import windowSize from '@helpers/windowSize';
 import mediaSizes from '@helpers/mediaSizes';
 import { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
 import accumulate from '@helpers/array/accumulate';
@@ -134,9 +131,6 @@ import focusInput from '@helpers/dom/focusInput';
 import showChecklistPopup from '@components/popups/checklist';
 import assumeType from '@helpers/assumeType';
 import { formatFullSentTime } from '@helpers/date';
-import useStars from '@stores/stars';
-import PopupStars from '@components/popups/stars';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import { makeMessageMediaInputForSuggestedPost } from '@appManagers/utils/messages/makeMessageMediaInput';
 import showFrozenPopup from '@components/popups/frozen';
 import { wrapAsyncClickHandler } from '@helpers/wrapAsyncClickHandler';
@@ -156,8 +150,7 @@ import { getMiddleware } from '@helpers/middleware';
 import { createAutoDeleteIcon } from '@components/autoDeleteIcon';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
 import createChatInputState from './inputState';
-import { useAiEditorButton } from './inputState/useAiEditorButton';
-import { runWithHotReloadGuard } from '@lib/solidjs/runWithHotReloadGuard';
+import openComposerAiEditor from './composerAiEditor';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import resolveEphemeralCommand from '@appManagers/utils/bots/resolveEphemeralCommand';
 const HOT_CHAT_INPUTS = import.meta.hot ? [] : null;
@@ -673,8 +666,7 @@ class ChatInput {
         this.getMiddleware().onDestroy(() => {
             this.paidMessageInterceptor.dispose();
         });
-        this.inputState = runWithHotReloadGuard(() => createChatInputState(this));
-        this.constructInputStateAi();
+        this.inputState = createChatInputState(this);
         if (HOT_CHAT_INPUTS) {
             HOT_CHAT_INPUTS.push(this);
             (_a = this.getMiddleware()) === null || _a === void 0 ? void 0 : _a.onDestroy(() => {
@@ -690,43 +682,15 @@ class ChatInput {
             return;
         const carried = Object.assign({}, this.inputState.store);
         this.inputState.dispose();
-        this.inputState = runWithHotReloadGuard(() => create(this, carried));
-        this.constructInputStateAi();
+        this.inputState = create(this, carried);
     }
-    constructInputStateAi() {
-        var _a;
-        (_a = this.inputStateAiDispose) === null || _a === void 0 ? void 0 : _a.call(this);
-        this.inputStateAiDispose = createRoot((dispose) => {
-            var _a;
-            (_a = this.getMiddleware()) === null || _a === void 0 ? void 0 : _a.onDestroy(dispose);
-            const [version, setVersion] = createSignal(0);
-            const unsubscribe = this.inputState.subscribe(() => setVersion((value) => value + 1));
-            onCleanup(unsubscribe);
-            useAiEditorButton({
-                forceHidden: () => {
-                    version();
-                    return this.inputState.store.messageCount !== 1;
-                },
-                instance: this,
-                container: () => {
-                    version();
-                    if (this.inputState.store.inputMessageContainerInited)
-                        return this.inputMessageContainer;
-                },
-                inputField: () => this.messageInputField,
-                onApply: (text) => {
-                    const node = wrapDraftText(text.text, {
-                        entities: text.entities,
-                        middleware: this.getMiddleware(),
-                        wrappingForPeerId: this.chat.peerId
-                    });
-                    this.setInputValue(node, false, true);
-                },
-                appendTo: () => this.newMessageWrapper,
-                canSend: true
-            });
-            return dispose;
+    applyAiEditorText(text) {
+        const node = wrapDraftText(text.text, {
+            entities: text.entities,
+            middleware: this.getMiddleware(),
+            wrappingForPeerId: this.chat.peerId
         });
+        this.setInputValue(node, false, true);
     }
     freezeFocused(focused) {
         if (this.freezedFocused === focused) {
@@ -1129,6 +1093,15 @@ class ChatInput {
         }, { listenerSetter: this.listenerSetter });
         this.inputMessageContainer = document.createElement('div');
         this.inputMessageContainer.classList.add('input-message-container');
+        this.composerControls.configureAiEditor({
+            container: this.inputMessageContainer,
+            onClick: () => openComposerAiEditor({
+                instance: this,
+                inputField: this.messageInputField,
+                onApply: (text) => this.applyAiEditorText(text),
+                canSend: true
+            })
+        });
         this.inputState.set({ inputMessageContainerInited: true });
         if (this.goDownBtn) {
             this.goDownUnreadBadge = createBadge('span', 24, 'primary');
@@ -1207,7 +1180,7 @@ class ChatInput {
                         toastNew({ langPackKey: POSTING_NOT_ALLOWED_MAP[pollsAction] });
                         return;
                     }
-                    const { openCreatePollPopup } = yield import('@components/popups/createPoll');
+                    const { default: openComposerPollPopup } = yield import('./composerPollPopup');
                     const supportedMediaTypes = ['link'];
                     const supportedPromises = [
                         [this.chat.canSend('send_photos'), 'photo'],
@@ -1222,7 +1195,7 @@ class ChatInput {
                     if (this.ephemeralComposer) {
                         return;
                     }
-                    openCreatePollPopup({
+                    openComposerPollPopup({
                         isBroadcast: this.chat.isBroadcast,
                         supportedMediaTypes: supportedMediaTypes,
                         onSubmit: (payload) => __awaiter(this, void 0, void 0, function* () {
@@ -1266,7 +1239,7 @@ class ChatInput {
                             sendingParams.confirmedPaymentResult = preparedPaymentResult;
                             yield this.managers.appPollsManager.sendPollMessage(sendingParams, payload);
                         })
-                    }, SolidJSHotReloadGuardProvider);
+                    });
                     // PopupElement.createPopup(PopupCreatePoll, this.chat).show();
                 }),
                 verify: () => {
@@ -1393,13 +1366,8 @@ class ChatInput {
         this.rowsWrapper.append(this.composerControls.host);
         this.btnCancelRecord = this.createButtonIcon('binfilled btn-circle btn-record-cancel chat-input-secondary-button chat-secondary-button');
         this.addStarsBadge();
-        createRoot((dispose) => {
-            this.chat.destroyMiddlewareHelper.onDestroy(dispose);
-            const [effect, setEffect] = createSignal();
-            this.effect = effect;
-            this.setEffect = setEffect;
-            this.btnSendContainer.append(SelectedEffect({ effect: this.effect }));
-        });
+        this.effect = this.composerControls.getSelectedEffect;
+        this.setEffect = this.composerControls.setSelectedEffect;
         this.sendMenu = new SendMenu({
             onSilentClick: () => {
                 this.sendSilent = true;
@@ -1461,13 +1429,7 @@ class ChatInput {
             this.listenerSetter.add(this.emoticonsDropdown)('open', this.onEmoticonsOpen);
             this.listenerSetter.add(this.emoticonsDropdown)('close', this.onEmoticonsClose);
             if (emoticonsDropdown === this.emoticonsDropdown) {
-                createRoot((dispose) => {
-                    this.chat.destroyMiddlewareHelper.onDestroy(dispose);
-                    createEffect(() => {
-                        const shouldBeTop = windowSize.height >= 570 && windowSize.width > 600;
-                        this.emoticonsDropdown.getElement().classList.toggle('is-under', !shouldBeTop);
-                    });
-                });
+                this.composerControls.setResponsiveTarget(this.emoticonsDropdown.getElement());
             }
         }
         this.attachMessageInputField();
@@ -2606,10 +2568,11 @@ class ChatInput {
     computeMessageInputMaxHeight() {
         if (mediaSizes.isMobile)
             return ChatInput.MESSAGE_INPUT_MAX_HEIGHT_MOBILE;
-        if (windowSize.height <= ChatInput.SHORT_VIEWPORT_HEIGHT) {
+        const viewportHeight = getAppWindow().innerHeight;
+        if (viewportHeight <= ChatInput.SHORT_VIEWPORT_HEIGHT) {
             // Mirror the old `max(36px, calc(--100vh-inset - 10rem))`. Chat-scope
             // page-chats-padding is 16 on non-mobile (mobile is handled above).
-            const available = windowSize.height - 2 * 16 - ChatInput.SHORT_VIEWPORT_RESERVED;
+            const available = viewportHeight - 2 * 16 - ChatInput.SHORT_VIEWPORT_RESERVED;
             return Math.max(ChatInput.MESSAGE_INPUT_MAX_HEIGHT_MIN, available);
         }
         return ChatInput.MESSAGE_INPUT_MAX_HEIGHT_DEFAULT;
@@ -4198,13 +4161,8 @@ class ChatInput {
     }
     openSuggestPostPopup(initial) {
         return __awaiter(this, void 0, void 0, function* () {
-            const { default: SuggestPostPopup } = yield import('./suggestPostPopup');
-            new SuggestPostPopup({ HotReloadGuard: SolidJSHotReloadGuardProvider, suggestChange: !!(initial === null || initial === void 0 ? void 0 : initial.changeMid), initialStars: initial === null || initial === void 0 ? void 0 : initial.stars, initialTimestamp: initial === null || initial === void 0 ? void 0 : initial.timestamp, onFinish: (payload) => {
-                    const balance = +useStars()() || 0;
-                    if (!this.chat.canManageDirectMessages && payload.stars && payload.stars > balance) {
-                        PopupElement.createPopup(PopupStars, { spendPurposePeerId: this.chat.peerId });
-                        return;
-                    }
+            const { showSuggestPostPopup } = yield import('./suggestPostPopup');
+            showSuggestPostPopup({ suggestChange: !!(initial === null || initial === void 0 ? void 0 : initial.changeMid), initialStars: initial === null || initial === void 0 ? void 0 : initial.stars, initialTimestamp: initial === null || initial === void 0 ? void 0 : initial.timestamp, canManageDirectMessages: this.chat.canManageDirectMessages, spendPurposePeerId: this.chat.peerId, onFinish: (payload) => {
                     const message = (initial === null || initial === void 0 ? void 0 : initial.changeMid) ? this.chat.getMessage(initial.changeMid) : undefined;
                     this.setTopInfo({
                         type: 'suggested',
@@ -4217,7 +4175,7 @@ class ChatInput {
                     if (this.inputState.store.isSuggestingUneditablePostChange) {
                         this.sendMessage();
                     }
-                } }).show();
+                } });
         });
     }
     createSuggestedPostSubtitle(payload) {

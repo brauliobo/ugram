@@ -5,7 +5,18 @@ export function mountChatComposerE2eHarness() {
   shell.classList.add('chat-input', 'rows-wrapper', 'chat-composer-smoke');
   shell.dataset.testid = 'chat-composer-harness';
   shell.style.cssText = 'position:fixed;z-index:10000;inset-inline:0;bottom:24px;width:calc(100% - 32px);max-width:720px;margin-inline:auto;box-sizing:border-box;background:var(--surface-color,#fff);border-radius:12px;';
-  const controls = mountChatComposerControls({showEmoji: true, noRipple: true});
+  let disposedEffects = 0;
+  const controls = mountChatComposerControls({
+    showEmoji: true,
+    noRipple: true,
+    renderSelectedEffect: async(effect, middleware) => {
+      const element = document.createElement('span');
+      element.dataset.testid = 'chat-composer-selected-effect-content';
+      element.textContent = effect;
+      middleware.onClean(() => disposedEffects++);
+      return element;
+    }
+  });
   const inputContainer = document.createElement('div');
   inputContainer.classList.add('input-message-container');
   const input = document.createElement('div');
@@ -15,8 +26,16 @@ export function mountChatComposerE2eHarness() {
   input.setAttribute('role', 'textbox');
   input.setAttribute('aria-label', 'Message');
   inputContainer.append(input);
+  controls.configureAiEditor({
+    container: inputContainer,
+    onClick: () => status.textContent = 'ai-editor-opened'
+  });
   controls.content.append(inputContainer);
+  const responsiveTarget = document.createElement('div');
+  responsiveTarget.dataset.testid = 'chat-composer-responsive-target';
+  controls.setResponsiveTarget(responsiveTarget);
   shell.append(controls.host);
+  shell.append(responsiveTarget);
   document.body.append(shell);
 
   const status = document.createElement('output');
@@ -24,7 +43,10 @@ export function mountChatComposerE2eHarness() {
   status.style.cssText = 'position:fixed;z-index:10000;inset-inline-start:16px;top:16px;';
   document.body.append(status);
 
-  input.addEventListener('input', () => controls.setSendMode(input.textContent ? 'send' : 'record'));
+  input.addEventListener('input', () => {
+    controls.setSendMode(input.textContent ? 'send' : 'record');
+    controls.setAiEditorState({messageCount: input.textContent ? 1 : 0, containerInited: true});
+  });
   controls.send.addEventListener('click', () => {
     status.textContent = controls.send.dataset.mode === 'send' ? `sent:${input.textContent}` : 'record';
   });
@@ -46,6 +68,11 @@ export function mountChatComposerE2eHarness() {
 
   window.__chatComposerSmoke = {
     setDisabled: controls.setDisabledState,
+    setEffect: controls.setSelectedEffect,
+    setInputHeight(height) {
+      inputContainer.style.height = `${height}px`;
+    },
+    getDisposedEffects: () => disposedEffects,
     setDirection(direction) {
       document.documentElement.dir = direction;
       document.documentElement.classList.toggle('is-rtl', direction === 'rtl');

@@ -50,6 +50,34 @@ test('exposes loading, disabled and keyboard states', async({page}) => {
   await expect(send).toHaveAttribute('aria-disabled', 'true');
 });
 
+test('owns AI editor and selected message effects in the Vue lifecycle', async({page}) => {
+  const input = page.getByTestId('chat-composer-input');
+  const effect = page.getByTestId('chat-composer-selected-effect');
+
+  await page.evaluate(() => window.__chatComposerSmoke.setInputHeight(80));
+  await input.fill('Rewrite this');
+  const aiEditor = page.getByTestId('chat-composer-ai-editor');
+  await expect(aiEditor).toBeVisible();
+  await aiEditor.click();
+  await expect(page.getByTestId('chat-composer-status')).toHaveText('ai-editor-opened');
+
+  await page.evaluate(() => window.__chatComposerSmoke.setEffect('effect-1'));
+  await expect(effect).toHaveClass(/is-visible/);
+  await expect(page.getByTestId('chat-composer-selected-effect-content')).toHaveText('effect-1');
+  await page.evaluate(() => window.__chatComposerSmoke.setEffect());
+  await expect(effect).not.toHaveClass(/is-visible/);
+  await expect.poll(() => page.evaluate(() => window.__chatComposerSmoke.getDisposedEffects())).toBe(1);
+});
+
+test('updates responsive dropdown placement from the Vue viewport owner', async({page}) => {
+  const target = page.getByTestId('chat-composer-responsive-target');
+
+  await page.setViewportSize({width: 390, height: 560});
+  await expect(target).toHaveClass(/is-under/);
+  await page.setViewportSize({width: 820, height: 700});
+  await expect(target).not.toHaveClass(/is-under/);
+});
+
 for(const viewport of [
   {width: 390, height: 844},
   {width: 820, height: 1180}

@@ -33,6 +33,40 @@ describe('native Vue chat composer boundary', () => {
     expect(consumers.some((path) => /(?:from ['"].*attachMenuButton|attachMenuButton\.jsx)/.test(readFileSync(path, 'utf8')))).toBe(false);
   });
 
+  test('keeps ChatInput free of Solid composer roots and private reactive adapters', () => {
+    const adapter = read('src/components/chat/input.js');
+
+    for(const forbidden of [
+      "from 'solid-js'",
+      '@helpers/solid/appSettings',
+      '@stores/stars',
+      'SolidJSHotReloadGuardProvider',
+      'runWithHotReloadGuard',
+      'createRoot(',
+      'createSignal(',
+      'createEffect(',
+      'onCleanup('
+    ]) {
+      expect(adapter).not.toContain(forbidden);
+    }
+
+    expect(adapter).toContain('this.inputState = createChatInputState(this)');
+    expect(adapter).toContain('this.effect = this.composerControls.getSelectedEffect');
+    expect(adapter).toContain('this.setEffect = this.composerControls.setSelectedEffect');
+  });
+
+  test('owns AI editor, selected effect and viewport cleanup in Vue', () => {
+    const component = read('src/components/chat/ChatComposerControls.vue');
+
+    expect(component).toContain('data-testid="chat-composer-ai-editor"');
+    expect(component).toContain('data-testid="chat-composer-selected-effect"');
+    expect(component).toContain('watch(selectedEffect');
+    expect(component).toContain('unsubscribeResize?.()');
+    expect(component).toContain('unsubscribeViewport?.()');
+    expect(component).toContain('selectedEffectPendingDispose?.()');
+    expect(component).toContain('selectedEffectDispose?.()');
+  });
+
   test('retains the synchronous ChatInput element contract', () => {
     const adapter = read('src/components/chat/input.js');
 

@@ -9,6 +9,7 @@ function createInstance() {
   const starsBadgeStars = document.createElement('span');
   const inputStarsCountEl = document.createElement('span');
   const composerControls = {
+    setAiEditorState: vi.fn(),
     setAttachmentState: vi.fn(),
     setDisabledState: vi.fn()
   };
@@ -50,6 +51,12 @@ describe('chat input state controller', () => {
     instance.ephemeralComposer = true;
     controller.set({isSuggesting: false});
     expect(instance.fileInput.multiple).toBe(false);
+
+    controller.set({messageCount: 1, inputMessageContainerInited: true});
+    expect(instance.composerControls.setAiEditorState).toHaveBeenLastCalledWith({
+      messageCount: 1,
+      containerInited: true
+    });
   });
 
   test('preserves direct-message visibility, disabled and paste semantics', async() => {
