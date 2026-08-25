@@ -1,4 +1,4 @@
-import { useAppSettings } from '@stores/appSettings';
+import { useAppSettings } from '@helpers/solid/appSettings';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import isInDOM from '@helpers/dom/isInDOM';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';

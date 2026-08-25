@@ -8,7 +8,7 @@ import RadioField from '@components/radioField';
 import {i18n} from '@lib/langPack';
 import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import {subscribeOn} from '@helpers/solid/subscribeOn';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';

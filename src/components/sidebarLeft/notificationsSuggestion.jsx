@@ -3,7 +3,7 @@ import {toastNew} from '@components/toast';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
 function NotificationsSuggestion() {
     const [, setAppSettings] = useAppSettings();

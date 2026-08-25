@@ -85,7 +85,7 @@ vi.mock('@lib/accounts/getCurrentAccount', () => ({
     getCurrentAccount: () => 0
 }));
 
-vi.mock('@stores/appSettings', () => ({
+vi.mock('@helpers/solid/appSettings', () => ({
     appSettings: {savedAsForum: false}
 }));
 

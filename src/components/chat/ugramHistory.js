@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import PopupElement from '@components/popups';
 import { i18n } from '@lib/langPack';
-import { appSettings } from '@stores/appSettings';
+import { appSettings } from '@helpers/solid/appSettings';
 import { matchesShadowHide } from '@/ugram/features/shadowHide';
 function appendBadge(target, text, className) {
     const badge = document.createElement('span');

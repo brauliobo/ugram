@@ -23,7 +23,7 @@ import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUserna
 import {toastNew} from '@components/toast';
 import {copyTextToClipboard, writeClipboardItem} from '@helpers/clipboard';
 import {DEFAULT_THEME} from '@config/state';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {subscribeOn} from '@helpers/solid/subscribeOn';
 import ChatThemesPicker from '@components/chatThemesPicker';
 import styles from './myQrCode.module.scss';

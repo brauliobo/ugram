@@ -5,7 +5,7 @@ import CheckboxFieldTsx from '@components/checkboxFieldTsx';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
 import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';

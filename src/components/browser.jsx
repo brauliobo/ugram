@@ -57,7 +57,7 @@ import limitSymbols from '@helpers/string/limitSymbols';
 import {toastNew} from '@components/toast';
 import pause from '@helpers/schedulers/pause';
 import assumeType from '@helpers/assumeType';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import clamp from '@helpers/number/clamp';
 import windowSize from '@helpers/windowSize';

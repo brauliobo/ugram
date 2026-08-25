@@ -17,7 +17,7 @@ import getDialogIndexKey from '@lib/appManagers/utils/dialogs/getDialogIndexKey'
 import {isDialog} from '@lib/appManagers/utils/dialogs/isDialog';
 import defineSolidElement from '@lib/solidjs/defineSolidElement';
 import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {useCollapsedCommunityDialogsKey} from '@stores/communities';
 import {usePeers} from '@helpers/solid/peers';
 import {createComputed, createEffect, createMemo, createResource, createRoot, createSignal, For, onCleanup, Show} from 'solid-js';

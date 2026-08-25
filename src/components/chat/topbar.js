@@ -61,7 +61,7 @@ import appDialogsManager from '@lib/appDialogsManager';
 import { createEffect, createRoot, on, untrack } from 'solid-js';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import { AppAdminRecentActionsTab } from '@components/solidJsTabs/tabs';
-import { setAppSettings } from '@stores/appSettings';
+import { setAppSettings } from '@helpers/solid/appSettings';
 import { wrapAsyncClickHandler } from '@helpers/wrapAsyncClickHandler';
 import liteMode from '@helpers/liteMode';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';

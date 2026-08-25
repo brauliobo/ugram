@@ -15,7 +15,7 @@ import Section from '@components/section';
 import I18n, {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {joinDeepPath} from '@helpers/object/setDeepProperty';
 import {createShadowHideRule, exportShadowHideRules, importShadowHideRules} from '@/ugram/features/shadowHide';
 const UX_PRESET_OPTIONS = [

@@ -15,7 +15,7 @@ import SettingSection from '@components/settingSection';
 import wrapStickerSetThumb from '@components/wrappers/stickerSetThumb';
 import wrapStickerToRow from '@components/wrappers/stickerToRow';
 import {AppQuickReactionTab} from '@components/solidJsTabs/tabs';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';

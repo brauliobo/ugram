@@ -14,7 +14,7 @@ import ChatRecording from '@components/chat/recording/chatRecording';
 import { ButtonMenuSync } from '@components/buttonMenu';
 import emoticonsDropdown from '@components/emoticonsDropdown';
 import showForwardPopup from '@components/popups/forward';
-import { appSettings } from '@stores/appSettings';
+import { appSettings } from '@helpers/solid/appSettings';
 import { getForwardFlags } from '@/ugram/features/messageTools';
 import PopupNewMedia, { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import { toastNew } from '@components/toast';

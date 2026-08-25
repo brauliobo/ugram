@@ -12,7 +12,7 @@ import CheckboxField from '@components/checkboxField';
 import confirmationPopup from '@components/confirmationPopup';
 import Row from '@components/row';
 import SettingSection from '@components/settingSection';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {unwrap} from 'solid-js/store';
 import {renderComponent} from '@helpers/solid/renderComponent';
 import {StorageQuota} from './storageQuota';

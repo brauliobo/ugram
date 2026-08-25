@@ -66,7 +66,7 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 import rootScope from '@lib/rootScope';
 import {SolidJSHotReloadGuardContext} from '@lib/solidjs/hotReloadGuard';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {useAppConfig} from '@stores/appState';
 import usePremium from '@stores/premium';
 export default function SolidJSHotReloadGuardProvider(props) {

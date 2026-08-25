@@ -96,7 +96,7 @@ import ChatTypeMenu from '@components/chatTypeMenu';
 import EmptySearchPlaceholder from '@components/emptySearchPlaceholder';
 import useHasFoldersSidebar, { useIsSidebarCollapsed, useHasOpenLeftTabs, useIsLeftSearchActive, useFoldersSidebarShown } from '@helpers/solid/foldersSidebar';
 import isObject from '@helpers/object/isObject';
-import { useAppSettings } from '@stores/appSettings';
+import { useAppSettings } from '@helpers/solid/appSettings';
 import { useCollapsedCommunityDialogsKey } from '@stores/communities';
 import { openEmojiStatusPicker } from '@components/sidebarLeft/emojiStatusPicker';
 export const LEFT_COLUMN_ACTIVE_CLASSNAME = 'is-left-column-shown';

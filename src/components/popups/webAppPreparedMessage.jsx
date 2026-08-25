@@ -21,7 +21,7 @@ import mediaSizes from '@helpers/mediaSizes';
 import wrapSticker from '@components/wrappers/sticker';
 import wrapVideo from '@components/wrappers/video';
 import wrapDocument from '@components/wrappers/document';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {showPickUser2Popup} from '@components/popups/pickUser';
 import appImManager from '@lib/appImManager';

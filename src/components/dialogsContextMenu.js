@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import appDialogsManager, { findDialogListElement } from '@lib/appDialogsManager';
 import rootScope from '@lib/rootScope';
-import { useAppSettings } from '@stores/appSettings';
+import { useAppSettings } from '@helpers/solid/appSettings';
 import PopupDeleteDialog from '@components/popups/deleteDialog';
 import { i18n } from '@lib/langPack';
 import { toastNew } from '@components/toast';

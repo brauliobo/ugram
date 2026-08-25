@@ -123,7 +123,7 @@ import wrapMediaSpoiler, { onMediaSpoilerClick } from '@components/wrappers/medi
 import { copyTextToClipboard } from '@helpers/clipboard';
 import liteMode from '@helpers/liteMode';
 import { decorateUgramHistoryBadge, decorateUgramShadowHide } from '@components/chat/ugramHistory';
-import { appSettings } from '@stores/appSettings';
+import { appSettings } from '@helpers/solid/appSettings';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
 import wrapParticipantRank from '@components/wrappers/participantRank';
@@ -186,7 +186,7 @@ import showTooltip from '@components/tooltip';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import clearfix from '@helpers/dom/clearfix';
 import { usePeer } from '@helpers/solid/peers';
-import { setAppSettings } from '@stores/appSettings';
+import { setAppSettings } from '@helpers/solid/appSettings';
 import findAndSplice from '@helpers/array/findAndSplice';
 import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/generatePhotoForExtendedMediaPreview';
 import { wrapRoundVideoBubble } from '@components/chat/bubbleParts/roundVideoBubble';

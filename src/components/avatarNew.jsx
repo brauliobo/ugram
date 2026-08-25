@@ -33,7 +33,7 @@ import customProperties from '@helpers/dom/customProperties';
 import useIsNightTheme from '@hooks/useIsNightTheme';
 import currencyStarIcon from '@components/currencyStarIcon';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
-import {appSettings} from '@stores/appSettings';
+import {appSettings} from '@helpers/solid/appSettings';
 import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
 import {resolveElements} from '@solid-primitives/refs';
 import toArray from '@helpers/array/toArray';

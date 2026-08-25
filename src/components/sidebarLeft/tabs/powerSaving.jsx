@@ -14,7 +14,7 @@ import pause from '@helpers/schedulers/pause';
 import CheckboxFields from '@components/checkboxFields';
 import Section from '@components/section';
 import {toastNew} from '@components/toast';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import {POWER_SAVING_OPTIONS} from '@components/sidebarLeft/tabs/powerSavingModel';
 const PowerSaving = () => {

@@ -20,7 +20,7 @@ import rootScope from '@lib/rootScope';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import {ChatType} from '@components/chat/chatType';
-import {setAppSettings} from '@stores/appSettings';
+import {setAppSettings} from '@helpers/solid/appSettings';
 import {formatDate} from '@helpers/date';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 function renderLegacyComponent(target, component, tab) {

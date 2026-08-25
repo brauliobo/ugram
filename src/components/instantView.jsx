@@ -37,7 +37,7 @@ import {NULL_PEER_ID} from '@appManagers/constants';
 import prepareAlbum from '@components/prepareAlbum';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
-import {useAppSettings} from '@stores/appSettings';
+import {useAppSettings} from '@helpers/solid/appSettings';
 import {StaticCheckbox} from '@components/staticCheckbox';
 import copyFromElement from '@helpers/dom/copyFromElement';
 import {toastNew} from '@components/toast';

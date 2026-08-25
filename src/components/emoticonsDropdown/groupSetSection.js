@@ -11,7 +11,7 @@ import ButtonIcon from '@components/buttonIcon';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import I18n, { i18n } from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { appSettings, setAppSettings } from '@stores/appSettings';
+import { appSettings, setAppSettings } from '@helpers/solid/appSettings';
 const hiddenKey = (isEmoji) => isEmoji ? 'hiddenGroupEmojiSets' : 'hiddenGroupSets';
 /** Whether the user collapsed the set the group currently offers in this chat. */
 export function isGroupSetHidden(chatId, set, isEmoji) {

@@ -49,7 +49,7 @@ vi.mock('@lib/apiManagerProxy', () => ({
 vi.mock('@lib/rootScope', () => ({
     default: { myId: 1..toPeerId(false) }
 }));
-vi.mock('@stores/appSettings', () => ({
+vi.mock('@helpers/solid/appSettings', () => ({
     useAppSettings: () => [{ savedAsForum: false }]
 }));
 vi.mock('@lib/langPack', () => ({
