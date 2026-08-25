@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import callbackify from '@helpers/callbackify';
 import ListenerSetter from '@helpers/listenerSetter';
 import liteMode from '@helpers/liteMode';
@@ -97,123 +88,119 @@ export default class ChatSendAs {
         });
         this.container.append(this.closeBtn);
     }
-    updateButtons(peers) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const promises = peers.map((sendAsPeer, idx) => __awaiter(this, void 0, void 0, function* () {
-                const textElement = document.createElement('div');
-                const { peerId: sendAsPeerId, needPremium } = sendAsPeer;
-                const subtitle = document.createElement('div');
-                subtitle.classList.add('btn-menu-item-subtitle');
-                if (sendAsPeerId.isUser()) {
-                    subtitle.append(i18n('Chat.SendAs.PersonalAccount'));
-                }
-                else if (sendAsPeerId === this.peerId && apiManagerProxy.getPeer(this.peerId).pFlags.megagroup) {
-                    subtitle.append(i18n('VoiceChat.DiscussionGroup'));
-                }
-                else {
-                    subtitle.append(yield getChatMembersString(sendAsPeerId.toChatId()));
-                }
-                const title = document.createElement('div');
-                title.append(new PeerTitle({ peerId: sendAsPeerId }).element);
-                if (needPremium) {
-                    title.append(Icon('premium_lock', 'new-message-send-as-lock'));
-                }
-                textElement.append(title, subtitle);
-                return {
-                    onClick: idx ? () => __awaiter(this, void 0, void 0, function* () {
-                        if (sendAsPeer.needPremium && !rootScope.premium) {
-                            PopupPremium.show();
+    async updateButtons(peers) {
+        var _a;
+        const promises = peers.map(async(sendAsPeer, idx) => {
+            const textElement = document.createElement('div');
+            const { peerId: sendAsPeerId, needPremium } = sendAsPeer;
+            const subtitle = document.createElement('div');
+            subtitle.classList.add('btn-menu-item-subtitle');
+            if (sendAsPeerId.isUser()) {
+                subtitle.append(i18n('Chat.SendAs.PersonalAccount'));
+            }
+            else if (sendAsPeerId === this.peerId && apiManagerProxy.getPeer(this.peerId).pFlags.megagroup) {
+                subtitle.append(i18n('VoiceChat.DiscussionGroup'));
+            }
+            else {
+                subtitle.append(await getChatMembersString(sendAsPeerId.toChatId()));
+            }
+            const title = document.createElement('div');
+            title.append(new PeerTitle({ peerId: sendAsPeerId }).element);
+            if (needPremium) {
+                title.append(Icon('premium_lock', 'new-message-send-as-lock'));
+            }
+            textElement.append(title, subtitle);
+            return {
+                onClick: idx ? async() => {
+                    if (sendAsPeer.needPremium && !rootScope.premium) {
+                        PopupPremium.show();
+                        return;
+                    }
+                    const currentPeerId = this.peerId;
+                    this.changeSendAsPeerId(sendAsPeerId);
+                    const middleware = this.middlewareHelper.get();
+                    const executeButtonsUpdate = () => {
+                        if (this.sendAsPeerId !== sendAsPeerId || !middleware())
                             return;
-                        }
-                        const currentPeerId = this.peerId;
-                        this.changeSendAsPeerId(sendAsPeerId);
-                        const middleware = this.middlewareHelper.get();
-                        const executeButtonsUpdate = () => {
-                            if (this.sendAsPeerId !== sendAsPeerId || !middleware())
-                                return;
-                            const peers = this.sendAsPeers.slice();
-                            const idx = peers.findIndex((peer) => peer.peerId === sendAsPeerId);
-                            if (idx !== -1)
-                                peers.splice(idx, 1);
-                            peers.unshift(sendAsPeer);
-                            this.updateButtons(peers);
-                        };
-                        if (liteMode.isAvailable('animations')) {
-                            setTimeout(executeButtonsUpdate, 250);
-                        }
-                        else {
-                            executeButtonsUpdate();
-                        }
-                        if (!this.forPaidReaction) {
-                            this.managers.appMessagesManager.saveDefaultSendAs(currentPeerId, sendAsPeerId);
-                        }
-                    }) : undefined,
-                    textElement
-                };
-            }));
-            const buttons = yield Promise.all(promises);
-            const btnMenu = ButtonMenuSync({ buttons } /* , this.listenerSetter */);
-            buttons.forEach((button, idx) => {
-                const { peerId } = peers[idx];
-                const avatar = avatarNew({
-                    middleware: this.middlewareHelper.get(),
-                    size: 26,
-                    peerId
-                });
-                avatar.node.classList.add('btn-menu-item-icon', 'btn-menu-item-avatar');
-                if (!idx) {
-                    avatar.node.classList.add('active');
-                }
-                button.element.prepend(avatar.node);
-            });
-            this.buttons = buttons;
-            // if already opened
-            (_a = this.btnMenu) === null || _a === void 0 ? void 0 : _a.append(...this.buttons.map((button) => button.element));
+                        const peers = this.sendAsPeers.slice();
+                        const idx = peers.findIndex((peer) => peer.peerId === sendAsPeerId);
+                        if (idx !== -1)
+                            peers.splice(idx, 1);
+                        peers.unshift(sendAsPeer);
+                        this.updateButtons(peers);
+                    };
+                    if (liteMode.isAvailable('animations')) {
+                        setTimeout(executeButtonsUpdate, 250);
+                    }
+                    else {
+                        executeButtonsUpdate();
+                    }
+                    if (!this.forPaidReaction) {
+                        this.managers.appMessagesManager.saveDefaultSendAs(currentPeerId, sendAsPeerId);
+                    }
+                } : undefined,
+                textElement
+            };
         });
-    }
-    updateAvatar(sendAsPeerId, skipAnimation) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const previousAvatar = this.avatar;
-            if (previousAvatar) {
-                if (previousAvatar.node.dataset.peerId.toPeerId() === sendAsPeerId) {
-                    return;
-                }
-            }
-            if (!previousAvatar) {
-                skipAnimation = true;
-            }
-            const useRafs = skipAnimation ? 0 : 2;
-            const duration = skipAnimation ? 0 : SEND_AS_ANIMATION_DURATION;
-            const avatar = this.avatar = avatarNew({
+        const buttons = await Promise.all(promises);
+        const btnMenu = ButtonMenuSync({ buttons } /* , this.listenerSetter */);
+        buttons.forEach((button, idx) => {
+            const { peerId } = peers[idx];
+            const avatar = avatarNew({
                 middleware: this.middlewareHelper.get(),
-                size: 40,
-                isDialog: false,
-                peerId: sendAsPeerId
+                size: 26,
+                peerId
             });
-            avatar.node.classList.add('new-message-send-as-avatar');
-            yield avatar.readyThumbPromise;
+            avatar.node.classList.add('btn-menu-item-icon', 'btn-menu-item-avatar');
+            if (!idx) {
+                avatar.node.classList.add('active');
+            }
+            button.element.prepend(avatar.node);
+        });
+        this.buttons = buttons;
+        // if already opened
+        (_a = this.btnMenu) === null || _a === void 0 ? void 0 : _a.append(...this.buttons.map((button) => button.element));
+    }
+    async updateAvatar(sendAsPeerId, skipAnimation) {
+        const previousAvatar = this.avatar;
+        if (previousAvatar) {
+            if (previousAvatar.node.dataset.peerId.toPeerId() === sendAsPeerId) {
+                return;
+            }
+        }
+        if (!previousAvatar) {
+            skipAnimation = true;
+        }
+        const useRafs = skipAnimation ? 0 : 2;
+        const duration = skipAnimation ? 0 : SEND_AS_ANIMATION_DURATION;
+        const avatar = this.avatar = avatarNew({
+            middleware: this.middlewareHelper.get(),
+            size: 40,
+            isDialog: false,
+            peerId: sendAsPeerId
+        });
+        avatar.node.classList.add('new-message-send-as-avatar');
+        await avatar.readyThumbPromise;
+        SetTransition({
+            element: avatar.node,
+            className: 'is-visible',
+            forwards: true,
+            duration,
+            useRafs
+        });
+        if (previousAvatar) {
             SetTransition({
-                element: avatar.node,
+                element: previousAvatar.node,
                 className: 'is-visible',
-                forwards: true,
+                forwards: false,
                 duration,
+                onTransitionEnd: () => {
+                    previousAvatar.node.remove();
+                },
                 useRafs
             });
-            if (previousAvatar) {
-                SetTransition({
-                    element: previousAvatar.node,
-                    className: 'is-visible',
-                    forwards: false,
-                    duration,
-                    onTransitionEnd: () => {
-                        previousAvatar.node.remove();
-                    },
-                    useRafs
-                });
-            }
-            this.container.append(avatar.node);
-        });
+        }
+        this.container.append(avatar.node);
     }
     changeSendAsPeerId(sendAsPeerId, skipAnimation) {
         this.sendAsPeerId = sendAsPeerId;
@@ -236,89 +223,87 @@ export default class ChatSendAs {
             };
         });
     }
-    updateManual(skipAnimation) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const peerId = this.peerId;
-            const { isChannel, isMonoforum } = yield namedPromises({
-                isChannel: this.managers.appPeersManager.isChannel(peerId),
-                isMonoforum: this.managers.appPeersManager.isMonoforum(peerId)
-            });
-            if (this.updatingPromise || !isChannel || isMonoforum) {
+    async updateManual(skipAnimation) {
+        const peerId = this.peerId;
+        const { isChannel, isMonoforum } = await namedPromises({
+            isChannel: this.managers.appPeersManager.isChannel(peerId),
+            isMonoforum: this.managers.appPeersManager.isMonoforum(peerId)
+        });
+        if (this.updatingPromise || !isChannel || isMonoforum) {
+            return;
+        }
+        const middleware = this.middlewareHelper.get(() => {
+            return !this.updatingPromise || this.updatingPromise === updatingPromise;
+        });
+        const { container } = this;
+        const chatId = peerId.toChatId();
+        const result = (await modifyAckedPromise(this.getDefaultSendAs())).result;
+        // const result = Promise.resolve(this.getDefaultSendAs());
+        const wasSkippingAnimation = skipAnimation;
+        if (result instanceof Promise) {
+            skipAnimation = undefined;
+        }
+        const auto = wasSkippingAnimation && !skipAnimation;
+        const updatingPromise = this.updatingPromise = callbackify(result, async(sendAsPeerId) => {
+            if (!middleware() || sendAsPeerId === undefined)
                 return;
-            }
-            const middleware = this.middlewareHelper.get(() => {
-                return !this.updatingPromise || this.updatingPromise === updatingPromise;
-            });
-            const { container } = this;
-            const chatId = peerId.toChatId();
-            const result = (yield modifyAckedPromise(this.getDefaultSendAs())).result;
-            // const result = Promise.resolve(this.getDefaultSendAs());
-            const wasSkippingAnimation = skipAnimation;
-            if (result instanceof Promise) {
-                skipAnimation = undefined;
-            }
-            const auto = wasSkippingAnimation && !skipAnimation;
-            const updatingPromise = this.updatingPromise = callbackify(result, (sendAsPeerId) => __awaiter(this, void 0, void 0, function* () {
-                if (!middleware() || sendAsPeerId === undefined)
-                    return;
-                yield this.changeSendAsPeerId(sendAsPeerId, skipAnimation);
+            await this.changeSendAsPeerId(sendAsPeerId, skipAnimation);
+            if (!middleware())
+                return;
+            Promise.all([
+                this.managers.appChatsManager.getSendAs(chatId, this.forPaidReaction),
+                apiManagerProxy.isPremiumFeaturesHidden()
+            ]).then(([sendAsPeers, isPremiumFeaturesHidden]) => {
                 if (!middleware())
                     return;
-                Promise.all([
-                    this.managers.appChatsManager.getSendAs(chatId, this.forPaidReaction),
-                    apiManagerProxy.isPremiumFeaturesHidden()
-                ]).then(([sendAsPeers, isPremiumFeaturesHidden]) => {
-                    if (!middleware())
-                        return;
-                    if (isPremiumFeaturesHidden) {
-                        sendAsPeers = sendAsPeers.filter((sendAsPeer) => !sendAsPeer.pFlags.premium_required);
-                    }
-                    const peers = sendAsPeers.map((sendAsPeer) => {
-                        return {
-                            peerId: getPeerId(sendAsPeer.peer),
-                            needPremium: sendAsPeer.pFlags.premium_required
-                        };
-                    });
-                    const idx = peers.findIndex((peer) => peer.peerId === sendAsPeerId);
-                    if (idx !== -1) {
-                        const peer = peers.splice(idx, 1)[0];
-                        peers.unshift(peer);
-                    }
-                    else {
-                        peers.unshift({ peerId: sendAsPeerId });
-                    }
-                    // * save AFTER folding in the current peer — for paid reactions the personal account
-                    // * isn't part of the server list and is injected above; slicing earlier dropped it from
-                    // * the canonical pool, so it vanished on the first re-render triggered by a selection.
-                    this.sendAsPeers = peers.slice();
-                    this.updateButtons(peers);
+                if (isPremiumFeaturesHidden) {
+                    sendAsPeers = sendAsPeers.filter((sendAsPeer) => !sendAsPeer.pFlags.premium_required);
+                }
+                const peers = sendAsPeers.map((sendAsPeer) => {
+                    return {
+                        peerId: getPeerId(sendAsPeer.peer),
+                        needPremium: sendAsPeer.pFlags.premium_required
+                    };
                 });
-                const callback = () => {
-                    this.onReady(container, skipAnimation);
-                    if (!this.addedListener) {
-                        this.listenerSetter.add(rootScope)('peer_full_update', (peerId) => {
-                            if (this.peerId === peerId) {
-                                this.update();
-                            }
-                        });
-                        this.addedListener = true;
-                    }
-                };
-                if (auto) {
-                    callback();
-                    return;
+                const idx = peers.findIndex((peer) => peer.peerId === sendAsPeerId);
+                if (idx !== -1) {
+                    const peer = peers.splice(idx, 1)[0];
+                    peers.unshift(peer);
                 }
-                return callback;
-            }));
-            updatingPromise.finally(() => {
-                if (this.updatingPromise === updatingPromise) {
-                    this.updatingPromise = undefined;
+                else {
+                    peers.unshift({ peerId: sendAsPeerId });
                 }
+                // * save AFTER folding in the current peer — for paid reactions the personal account
+                // * isn't part of the server list and is injected above; slicing earlier dropped it from
+                // * the canonical pool, so it vanished on the first re-render triggered by a selection.
+                this.sendAsPeers = peers.slice();
+                this.updateButtons(peers);
             });
-            if (!auto) {
-                return updatingPromise;
+            const callback = () => {
+                this.onReady(container, skipAnimation);
+                if (!this.addedListener) {
+                    this.listenerSetter.add(rootScope)('peer_full_update', (peerId) => {
+                        if (this.peerId === peerId) {
+                            this.update();
+                        }
+                    });
+                    this.addedListener = true;
+                }
+            };
+            if (auto) {
+                callback();
+                return;
+            }
+            return callback;
+        });
+        updatingPromise.finally(() => {
+            if (this.updatingPromise === updatingPromise) {
+                this.updatingPromise = undefined;
             }
         });
+        if (!auto) {
+            return updatingPromise;
+        }
     }
     update(skipAnimation) {
         return this.updateManual(skipAnimation).then((callback) => callback === null || callback === void 0 ? void 0 : callback());
