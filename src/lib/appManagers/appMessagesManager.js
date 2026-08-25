@@ -9288,6 +9288,9 @@ export class AppMessagesManager extends AppManager {
             throw error;
         });
     }
+    checkSearchPostsFlood(query) {
+        return this.apiManager.invokeApiSingle('channels.checkSearchPostsFlood', {query});
+    }
     fetchSingleMessages() {
         var _a;
         return (_a = this.fetchSingleMessagesPromise) !== null && _a !== void 0 ? _a : (this.fetchSingleMessagesPromise = pause(0).then(() => {
