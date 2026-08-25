@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import animationIntersector from '@components/animationIntersector';
 import appSidebarLeft, { LEFT_COLUMN_ACTIVE_CLASSNAME } from '@components/sidebarLeft';
 import appSidebarRight, { RIGHT_COLUMN_ACTIVE_CLASSNAME } from '@components/sidebarRight';
@@ -314,7 +305,7 @@ export class AppImManager extends EventListenerBase {
             I18n.setTimeFormat(appSettings.timeFormat);
             this.toggleChatGradientAnimation(this.chat);
         };
-        this.onDocumentPaste = (e, attachType, files) => __awaiter(this, void 0, void 0, function* () {
+        this.onDocumentPaste = async (e, attachType, files) => {
             var _a, _b;
             const newMediaPopup = getCurrentNewMediaPopup();
             const ephemeralSnapshot = (_b = (_a = this.chat) === null || _a === void 0 ? void 0 : _a.input) === null || _b === void 0 ? void 0 : _b.getEphemeralSendingSnapshot();
@@ -328,8 +319,8 @@ export class AppImManager extends EventListenerBase {
                     cancelEvent(e);
                 }
             }
-            files !== null && files !== void 0 ? files : (files = yield getFilesFromEvent(e));
-            if (!(yield this.canDrag(!!ephemeralSnapshot)) && !newMediaPopup) {
+            files !== null && files !== void 0 ? files : (files = await getFilesFromEvent(e));
+            if (!(await this.canDrag(!!ephemeralSnapshot)) && !newMediaPopup) {
                 return;
             }
             if (!files.length) {
@@ -359,8 +350,8 @@ export class AppImManager extends EventListenerBase {
             }
             chatInput.willAttachType = attachType || ((MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(files[0])) || isConvertibleMov(files[0])) ? 'media' : 'document');
             PopupElement.createPopup(PopupNewMedia, this.chat, files, chatInput.willAttachType, undefined, undefined, ephemeralSnapshot);
-        });
-        this.onEmojiStickerClick = (_a) => __awaiter(this, [_a], void 0, function* ({ event, container, managers, peerId, middleware }) {
+        };
+        this.onEmojiStickerClick = async ({ event, container, managers, peerId, middleware }) => {
             var _b, _c, _d;
             var _e, _f, _g;
             cancelEvent(event);
@@ -368,7 +359,7 @@ export class AppImManager extends EventListenerBase {
             const emoji = container.dataset.stickerEmoji;
             const animation = !container.classList.contains('custom-emoji') ? lottieLoader.getAnimation(container) : undefined;
             if (animation === null || animation === void 0 ? void 0 : animation.paused) {
-                const doc = yield managers.appStickersManager.getAnimatedEmojiSoundDocument(emoji);
+                const doc = await managers.appStickersManager.getAnimatedEmojiSoundDocument(emoji);
                 if (doc) {
                     if (!middleware()) {
                         return false;
@@ -390,7 +381,7 @@ export class AppImManager extends EventListenerBase {
                     middleware.onClean(cleanup);
                     audio.addEventListener('ended', cleanup, { once: true });
                     try {
-                        const url = yield appDownloadManager.downloadMediaURL({ media: doc });
+                        const url = await appDownloadManager.downloadMediaURL({ media: doc });
                         if (!middleware()) {
                             cleanup();
                             return false;
@@ -398,7 +389,7 @@ export class AppImManager extends EventListenerBase {
                         unpin = pinObjectURL(url);
                         audio.src = url;
                         safePlay(audio);
-                        yield onMediaLoad(audio, undefined, true);
+                        await onMediaLoad(audio, undefined, true);
                     }
                     catch (err) {
                         cleanup();
@@ -414,7 +405,7 @@ export class AppImManager extends EventListenerBase {
             if (activeAnimations.size >= 3) {
                 return true;
             }
-            const doc = yield managers.appStickersManager.getAnimatedEmojiSticker(emoji, true);
+            const doc = await managers.appStickersManager.getAnimatedEmojiSticker(emoji, true);
             if (!doc) {
                 return false;
             }
@@ -473,7 +464,7 @@ export class AppImManager extends EventListenerBase {
             }
             return true;
             // });
-        });
+        };
     }
     get myId() {
         return rootScope.myId;
@@ -735,8 +726,8 @@ export class AppImManager extends EventListenerBase {
                 description: wrapRichText(update.message)
             });
         });
-        rootScope.addEventListener('payment_sent', (_a) => __awaiter(this, [_a], void 0, function* ({ peerId, mid, receiptMessage }) {
-            const message = yield this.managers.appMessagesManager.getMessageByPeer(peerId, mid);
+        rootScope.addEventListener('payment_sent', async ({ peerId, mid, receiptMessage }) => {
+            const message = await this.managers.appMessagesManager.getMessageByPeer(peerId, mid);
             if (!message) {
                 return;
             }
@@ -748,7 +739,7 @@ export class AppImManager extends EventListenerBase {
                     wrapEmojiText(message.media.title)
                 ]
             });
-        }));
+        });
         useLockScreenShortcut();
         window.onSpoilerClick = (e) => {
             const spoiler = findUpClassName(e.target, 'spoiler');
@@ -796,7 +787,7 @@ export class AppImManager extends EventListenerBase {
                 useRafs
             });
         };
-        window.onFormattedDateClick = (element, e) => __awaiter(this, void 0, void 0, function* () {
+        window.onFormattedDateClick = async (element, e) => {
             cancelEvent(e);
             const bubble = findUpClassName(element, 'bubble');
             if (!bubble) {
@@ -804,7 +795,7 @@ export class AppImManager extends EventListenerBase {
             }
             const { mid, peerId } = bubble.dataset;
             const message = apiManagerProxy.getMessageByPeer(peerId.toPeerId(), +mid);
-            const canForward = yield this.managers.appMessagesManager.canForward(message);
+            const canForward = await this.managers.appMessagesManager.canForward(message);
             const entity = ENTITY_ELEMENT_MAP.get(element);
             const timestamp = entity.date;
             const date = new Date(timestamp * 1000);
@@ -858,7 +849,7 @@ export class AppImManager extends EventListenerBase {
                     menu.remove();
                 }, 300);
             });
-        });
+        };
         // Hover-to-play stickers — follow the active window so it still works in a Document PiP window
         // (the mousemove fires on the PiP document, not the tab's).
         bindActiveWindowListener((w) => w.document, 'mousemove', (e) => {
@@ -905,11 +896,11 @@ export class AppImManager extends EventListenerBase {
             }
             toastNew({ langPackKey: saved ? 'GifSavedHint' : 'RemovedGIFFromFavorites' });
         });
-        apiManagerProxy.addEventListener('notificationBuild', (options) => __awaiter(this, void 0, void 0, function* () {
+        apiManagerProxy.addEventListener('notificationBuild', async (options) => {
             if ('message' in options) {
                 const { accountNumber } = options;
                 const managers = createProxiedManagersForAccount(accountNumber);
-                const isForum = yield managers.appPeersManager.isForum(options.message.peerId);
+                const isForum = await managers.appPeersManager.isForum(options.message.peerId);
                 const threadId = getMessageThreadId(options.message, { isForum });
                 if (this.chat.peerId === options.message.peerId &&
                     this.chat.threadId === threadId &&
@@ -918,13 +909,13 @@ export class AppImManager extends EventListenerBase {
                 }
             }
             uiNotificationsManager.buildNotificationQueue(options);
-        }));
-        this.addEventListener('peer_changed', (_a) => __awaiter(this, [_a], void 0, function* ({ peerId }) {
+        });
+        this.addEventListener('peer_changed', async ({ peerId }) => {
             document.body.classList.toggle('has-chat', !!peerId);
             emojiAnimationContainer.textContent = '';
             this.overrideHash(peerId);
             apiManagerProxy.updateTabState('chatPeerIds', this.chats.map((chat) => chat.peerId).filter(Boolean));
-        }));
+        });
         // stateStorage.get('chatPositions').then((c) => {
         this.chatPositions = {};
         // });
@@ -972,14 +963,14 @@ export class AppImManager extends EventListenerBase {
                 }, { once: true });
                 popup.show();
             });
-            callsController.addEventListener('incompatible', (userId) => __awaiter(this, void 0, void 0, function* () {
+            callsController.addEventListener('incompatible', async (userId) => {
                 toastNew({
                     langPackKey: 'VoipPeerIncompatible',
                     langPackArguments: [
-                        yield wrapPeerTitle({ peerId: userId.toPeerId() })
+                        await wrapPeerTitle({ peerId: userId.toPeerId() })
                     ]
                 });
-            }));
+            });
         }
         // ! do not remove this line
         // ! instance can be deactivated before the UI starts, because it waits in background for RAF that is delayed
@@ -1045,75 +1036,69 @@ export class AppImManager extends EventListenerBase {
         const share = apiManagerProxy.share;
         if (share) {
             apiManagerProxy.share = undefined;
-            showForwardPopup(undefined, (peerId, threadId) => __awaiter(this, void 0, void 0, function* () {
+            showForwardPopup(undefined, async (peerId, threadId) => {
                 var _a;
-                yield this.setPeer({ peerId, threadId });
+                await this.setPeer({ peerId, threadId });
                 if ((_a = share.files) === null || _a === void 0 ? void 0 : _a.length) {
                     const foundMedia = share.files.some((file) => MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(file)) || isConvertibleMov(file));
                     PopupElement.createPopup(PopupNewMedia, this.chat, share.files, foundMedia ? 'media' : 'document');
                 }
                 else {
-                    const preparedPaymentResult = yield PaidMessagesInterceptor.prepareStarsForPayment({ messageCount: 1, peerId });
+                    const preparedPaymentResult = await PaidMessagesInterceptor.prepareStarsForPayment({ messageCount: 1, peerId });
                     if (preparedPaymentResult === PAYMENT_REJECTED)
                         throw new Error();
                     this.managers.appMessagesManager.sendText({ peerId, text: share.text, confirmedPaymentResult: preparedPaymentResult });
                 }
-            }));
+            });
         }
     }
-    confirmBotWebViewInner(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ botId, requestWriteAccess, showDisclaimer }) {
-            const peerId = botId.toPeerId();
-            if (showDisclaimer) {
-                const checkbox = {
-                    text: 'WebApp.Disclaimer.Check',
-                    textArgs: [wrapRichText(I18n.format('WebAppDisclaimerUrl', true))]
-                };
-                return confirmationPopup({
-                    titleLangKey: 'TermsOfUse',
-                    descriptionLangKey: 'BotWebAppDisclaimerSubtitle',
-                    checkbox,
-                    button: {
-                        langKey: 'Continue',
-                        onlyWithCheckbox: checkbox
-                    }
-                });
-            }
+    async confirmBotWebViewInner({ botId, requestWriteAccess, showDisclaimer }) {
+        const peerId = botId.toPeerId();
+        if (showDisclaimer) {
+            const checkbox = {
+                text: 'WebApp.Disclaimer.Check',
+                textArgs: [wrapRichText(I18n.format('WebAppDisclaimerUrl', true))]
+            };
             return confirmationPopup({
-                title: yield wrapPeerTitle({ peerId }),
-                descriptionLangKey: 'BotWebViewStartPermission',
-                checkbox: requestWriteAccess ? {
-                    text: 'OpenUrlOption2',
-                    textArgs: [yield wrapPeerTitle({ peerId })],
-                    checked: true
-                } : undefined,
+                titleLangKey: 'TermsOfUse',
+                descriptionLangKey: 'BotWebAppDisclaimerSubtitle',
+                checkbox,
                 button: {
-                    langKey: 'BotWebAppInstantViewOpen'
-                },
-                peerId
+                    langKey: 'Continue',
+                    onlyWithCheckbox: checkbox
+                }
             });
+        }
+        return confirmationPopup({
+            title: await wrapPeerTitle({ peerId }),
+            descriptionLangKey: 'BotWebViewStartPermission',
+            checkbox: requestWriteAccess ? {
+                text: 'OpenUrlOption2',
+                textArgs: [await wrapPeerTitle({ peerId })],
+                checked: true
+            } : undefined,
+            button: {
+                langKey: 'BotWebAppInstantViewOpen'
+            },
+            peerId
         });
     }
-    pushBotIdAsConfirmed(botId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const [appState, setAppState] = useAppState();
-            if (appState.confirmedWebViews.includes(botId)) {
-                return;
-            }
-            yield setAppState('confirmedWebViews', [...appState.confirmedWebViews, botId]);
-        });
+    async pushBotIdAsConfirmed(botId) {
+        const [appState, setAppState] = useAppState();
+        if (appState.confirmedWebViews.includes(botId)) {
+            return;
+        }
+        await setAppState('confirmedWebViews', [...appState.confirmedWebViews, botId]);
     }
-    confirmBotWebView(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const [appState] = useAppState();
-            if (options.ignoreConfirmedState ||
-                options.showDisclaimer ||
-                !appState.confirmedWebViews.includes(options.botId)) {
-                const haveWriteAccess = yield this.confirmBotWebViewInner(options);
-                yield this.pushBotIdAsConfirmed(options.botId);
-                return haveWriteAccess;
-            }
-        });
+    async confirmBotWebView(options) {
+        const [appState] = useAppState();
+        if (options.ignoreConfirmedState ||
+            options.showDisclaimer ||
+            !appState.confirmedWebViews.includes(options.botId)) {
+            const haveWriteAccess = await this.confirmBotWebViewInner(options);
+            await this.pushBotIdAsConfirmed(options.botId);
+            return haveWriteAccess;
+        }
     }
     // public async requestBotAttachPermission(botId: BotId, requestWriteAccess?: boolean) {
     //   const peerId = botId.toPeerId();
@@ -1132,211 +1117,203 @@ export class AppImManager extends EventListenerBase {
     //     titleLangKey: 'AddBot'
     //   });
     // }
-    toggleBotInAttachMenu(botId, enable, attachMenuBot) {
-        return __awaiter(this, void 0, void 0, function* () {
-            attachMenuBot !== null && attachMenuBot !== void 0 ? attachMenuBot : (attachMenuBot = yield this.managers.appAttachMenuBotsManager.getAttachMenuBot(botId));
-            if (!!attachMenuBot.pFlags.inactive === !enable) {
-                return attachMenuBot;
-            }
-            if (attachMenuBot.pFlags.inactive) {
-                // const haveWriteAccess = await this.requestBotAttachPermission(botId, attachMenuBot.pFlags.request_write_access);
-                yield this.confirmBotWebViewInner({ botId, showDisclaimer: true });
-                yield this.pushBotIdAsConfirmed(botId);
-                const haveWriteAccess = true;
-                yield this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, true, haveWriteAccess);
-                // installed
-                delete attachMenuBot.pFlags.inactive;
-                toastNew({
-                    langPackKey: attachMenuBot.pFlags.show_in_attach_menu && attachMenuBot.pFlags.show_in_side_menu ?
-                        'BotAttachMenuShortcatAddedAttachAndSide' : (attachMenuBot.pFlags.show_in_attach_menu ?
-                        'BotAttachMenuShortcatAddedAttach' :
-                        'BotAttachMenuShortcatAddedSide'),
-                    langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
-                });
-            }
-            else {
-                yield this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, false);
-                attachMenuBot.pFlags.inactive = true;
-                toastNew({
-                    langPackKey: attachMenuBot.pFlags.show_in_attach_menu && attachMenuBot.pFlags.show_in_side_menu ?
-                        'WebApp.AttachRemove.SuccessAll' : (attachMenuBot.pFlags.show_in_attach_menu ?
-                        'WebApp.AttachRemove.Success' :
-                        'WebApp.AttachRemove.SuccessSide'),
-                    langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
-                });
-            }
+    async toggleBotInAttachMenu(botId, enable, attachMenuBot) {
+        attachMenuBot !== null && attachMenuBot !== void 0 ? attachMenuBot : (attachMenuBot = await this.managers.appAttachMenuBotsManager.getAttachMenuBot(botId));
+        if (!!attachMenuBot.pFlags.inactive === !enable) {
             return attachMenuBot;
-        });
+        }
+        if (attachMenuBot.pFlags.inactive) {
+            // const haveWriteAccess = await this.requestBotAttachPermission(botId, attachMenuBot.pFlags.request_write_access);
+            await this.confirmBotWebViewInner({ botId, showDisclaimer: true });
+            await this.pushBotIdAsConfirmed(botId);
+            const haveWriteAccess = true;
+            await this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, true, haveWriteAccess);
+            // installed
+            delete attachMenuBot.pFlags.inactive;
+            toastNew({
+                langPackKey: attachMenuBot.pFlags.show_in_attach_menu && attachMenuBot.pFlags.show_in_side_menu ?
+                    'BotAttachMenuShortcatAddedAttachAndSide' : (attachMenuBot.pFlags.show_in_attach_menu ?
+                    'BotAttachMenuShortcatAddedAttach' :
+                    'BotAttachMenuShortcatAddedSide'),
+                langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
+            });
+        }
+        else {
+            await this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, false);
+            attachMenuBot.pFlags.inactive = true;
+            toastNew({
+                langPackKey: attachMenuBot.pFlags.show_in_attach_menu && attachMenuBot.pFlags.show_in_side_menu ?
+                    'WebApp.AttachRemove.SuccessAll' : (attachMenuBot.pFlags.show_in_attach_menu ?
+                    'WebApp.AttachRemove.Success' :
+                    'WebApp.AttachRemove.SuccessSide'),
+                langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
+            });
+        }
+        return attachMenuBot;
     }
     // the guard-bot disclaimer names both the chat and the bot, and is shown on every join attempt
     // (the mini app gets to see the user before they are a member) — same as tdesktop's forced confirmation
-    confirmGuardBotWebView(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ botId, chatTitle }) {
-            const peerId = botId.toPeerId(false);
-            return confirmationPopup({
-                titleLangKey: 'TermsOfUse',
-                descriptionLangKey: 'WebAppGuardDisclaimerText',
-                descriptionLangArgs: [
-                    chatTitle,
-                    yield getPeerTitle({ peerId, plainText: true }),
-                    wrapRichText(I18n.format('WebAppDisclaimerUrl', true))
-                ],
-                button: {
-                    langKey: 'BotWebAppInstantViewOpen'
-                },
-                peerId
-            });
+    async confirmGuardBotWebView({ botId, chatTitle }) {
+        const peerId = botId.toPeerId(false);
+        return confirmationPopup({
+            titleLangKey: 'TermsOfUse',
+            descriptionLangKey: 'WebAppGuardDisclaimerText',
+            descriptionLangArgs: [
+                chatTitle,
+                await getPeerTitle({ peerId, plainText: true }),
+                wrapRichText(I18n.format('WebAppDisclaimerUrl', true))
+            ],
+            button: {
+                langKey: 'BotWebAppInstantViewOpen'
+            },
+            peerId
         });
     }
-    openWebApp(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d, _e;
-            (_a = options.botId) !== null && _a !== void 0 ? _a : (options.botId = (_b = options.attachMenuBot) === null || _b === void 0 ? void 0 : _b.bot_id);
-            (_c = options.themeParams) !== null && _c !== void 0 ? _c : (options.themeParams = {
-                _: 'dataJSON',
-                data: JSON.stringify(themeController.getThemeParamsForWebView())
-            });
-            const onClose = options.onClose;
-            const joinChat = options.joinChat;
-            delete options.onClose; // to avoid passing it to the worker
-            delete options.joinChat;
-            if (!joinChat &&
-                !options.attachMenuBot /*  &&
-            (options.fromAttachMenu || options.fromSideMenu) */) {
-                try {
-                    options.attachMenuBot = yield this.managers.appAttachMenuBotsManager.getAttachMenuBot(options.botId);
-                }
-                catch (err) { }
+    async openWebApp(options) {
+        var _a, _b, _c, _d, _e;
+        (_a = options.botId) !== null && _a !== void 0 ? _a : (options.botId = (_b = options.attachMenuBot) === null || _b === void 0 ? void 0 : _b.bot_id);
+        (_c = options.themeParams) !== null && _c !== void 0 ? _c : (options.themeParams = {
+            _: 'dataJSON',
+            data: JSON.stringify(themeController.getThemeParamsForWebView())
+        });
+        const onClose = options.onClose;
+        const joinChat = options.joinChat;
+        delete options.onClose; // to avoid passing it to the worker
+        delete options.joinChat;
+        if (!joinChat &&
+            !options.attachMenuBot /*  &&
+        (options.fromAttachMenu || options.fromSideMenu) */) {
+            try {
+                options.attachMenuBot = await this.managers.appAttachMenuBotsManager.getAttachMenuBot(options.botId);
             }
-            if (!options.noConfirmation) {
-                if (joinChat) {
-                    yield this.confirmGuardBotWebView({
-                        botId: options.botId,
-                        chatTitle: joinChat.chatTitle
-                    });
-                    yield this.pushBotIdAsConfirmed(options.botId);
+            catch (err) { }
+        }
+        if (!options.noConfirmation) {
+            if (joinChat) {
+                await this.confirmGuardBotWebView({
+                    botId: options.botId,
+                    chatTitle: joinChat.chatTitle
+                });
+                await this.pushBotIdAsConfirmed(options.botId);
+            }
+            else {
+                const attachMenuBot = options.attachMenuBot;
+                let needDisclaimer;
+                if (options.fromSideMenu) {
+                    if ((_d = attachMenuBot === null || attachMenuBot === void 0 ? void 0 : attachMenuBot.pFlags) === null || _d === void 0 ? void 0 : _d.side_menu_disclaimer_needed) {
+                        needDisclaimer = true;
+                    }
+                    else {
+                        await this.pushBotIdAsConfirmed(options.botId);
+                    }
                 }
                 else {
-                    const attachMenuBot = options.attachMenuBot;
-                    let needDisclaimer;
-                    if (options.fromSideMenu) {
-                        if ((_d = attachMenuBot === null || attachMenuBot === void 0 ? void 0 : attachMenuBot.pFlags) === null || _d === void 0 ? void 0 : _d.side_menu_disclaimer_needed) {
-                            needDisclaimer = true;
-                        }
-                        else {
-                            yield this.pushBotIdAsConfirmed(options.botId);
-                        }
-                    }
-                    else {
-                        const user = apiManagerProxy.getUser(options.botId);
-                        needDisclaimer = user.pFlags.bot_attach_menu && ((_e = attachMenuBot === null || attachMenuBot === void 0 ? void 0 : attachMenuBot.pFlags) === null || _e === void 0 ? void 0 : _e.inactive);
-                    }
-                    if (needDisclaimer) {
-                        yield this.toggleBotInAttachMenu(options.botId, true, attachMenuBot);
-                    }
-                    else {
-                        yield this.confirmBotWebView({
-                            botId: options.botId
-                        });
-                    }
+                    const user = apiManagerProxy.getUser(options.botId);
+                    needDisclaimer = user.pFlags.bot_attach_menu && ((_e = attachMenuBot === null || attachMenuBot === void 0 ? void 0 : attachMenuBot.pFlags) === null || _e === void 0 ? void 0 : _e.inactive);
+                }
+                if (needDisclaimer) {
+                    await this.toggleBotInAttachMenu(options.botId, true, attachMenuBot);
+                }
+                else {
+                    await this.confirmBotWebView({
+                        botId: options.botId
+                    });
                 }
             }
+        }
+        if (joinChat && !joinChat.flow.active) {
+            return;
+        }
+        try {
+            const cacheKeyArr = [options.botId, options.startParam];
+            if (options.fromBotMenu || options.fromSideMenu || options.main) {
+                cacheKeyArr.push('main');
+            }
+            if (joinChat) {
+                cacheKeyArr.push('join', joinChat.queryId);
+            }
+            const cacheKey = cacheKeyArr.join('-');
+            const webViewResultUrl = joinChat ?
+                await this.managers.appChatInvitesManager.requestChatJoinWebView(joinChat.queryId, options.themeParams) :
+                await this.managers.appAttachMenuBotsManager.requestWebView(options);
             if (joinChat && !joinChat.flow.active) {
                 return;
             }
-            try {
-                const cacheKeyArr = [options.botId, options.startParam];
-                if (options.fromBotMenu || options.fromSideMenu || options.main) {
-                    cacheKeyArr.push('main');
-                }
-                if (joinChat) {
-                    cacheKeyArr.push('join', joinChat.queryId);
-                }
-                const cacheKey = cacheKeyArr.join('-');
-                const webViewResultUrl = joinChat ?
-                    yield this.managers.appChatInvitesManager.requestChatJoinWebView(joinChat.queryId, options.themeParams) :
-                    yield this.managers.appAttachMenuBotsManager.requestWebView(options);
-                if (joinChat && !joinChat.flow.active) {
-                    return;
-                }
-                if (joinChat && webViewResultUrl.query_id !== undefined) {
-                    this.addJoinChatQueryId(joinChat.flow, webViewResultUrl.query_id);
-                }
-                if (joinChat === null || joinChat === void 0 ? void 0 : joinChat.flow.pendingWebViewUrl) {
-                    webViewResultUrl.url = joinChat.flow.pendingWebViewUrl;
-                    joinChat.flow.pendingWebViewUrl = undefined;
-                }
-                const joinChatQueryIds = joinChat ?
-                    [joinChat.queryId, webViewResultUrl.query_id].filter((queryId) => queryId !== undefined) :
-                    undefined;
-                const webAppOnClose = joinChat ? () => {
-                    try {
-                        onClose === null || onClose === void 0 ? void 0 : onClose();
-                    }
-                    finally {
-                        this.closeJoinChatFlow(joinChat.flow);
-                    }
-                } : onClose;
-                const webAppOptions = {
-                    webViewResultUrl,
-                    webViewOptions: options,
-                    attachMenuBot: options.attachMenuBot,
-                    cacheKey,
-                    onClose: webAppOnClose,
-                    joinChat: joinChatQueryIds ? { queryIds: joinChatQueryIds } : undefined
-                };
-                if (joinChat) {
-                    joinChat.flow.isWebAppOpen = true;
-                }
-                if (!IS_WEB_APP_BROWSER_SUPPORTED || options.forcePopup) {
-                    PopupElement.createPopup(PopupWebApp, webAppOptions);
-                }
-                else {
-                    yield openWebAppInAppBrowser(webAppOptions);
-                }
+            if (joinChat && webViewResultUrl.query_id !== undefined) {
+                this.addJoinChatQueryId(joinChat.flow, webViewResultUrl.query_id);
             }
-            catch (err) {
-                if (joinChat) {
-                    joinChat.flow.isWebAppOpen = false;
-                }
-                if (err.type === 'PEER_ID_INVALID' && options.attachMenuBot) {
-                    toastNew({
-                        langPackKey: 'BotAlreadyAddedToAttachMenu'
-                    });
-                }
-                else if (joinChat) {
-                    throw err;
-                }
+            if (joinChat === null || joinChat === void 0 ? void 0 : joinChat.flow.pendingWebViewUrl) {
+                webViewResultUrl.url = joinChat.flow.pendingWebViewUrl;
+                joinChat.flow.pendingWebViewUrl = undefined;
             }
-        });
-    }
-    openJoinChatWebView(_a, chatTitle_1) {
-        return __awaiter(this, arguments, void 0, function* ({ botId, queryId, peerId }, chatTitle) {
-            const flow = this.createJoinChatFlow(queryId);
-            if (!flow) {
-                return;
+            const joinChatQueryIds = joinChat ?
+                [joinChat.queryId, webViewResultUrl.query_id].filter((queryId) => queryId !== undefined) :
+                undefined;
+            const webAppOnClose = joinChat ? () => {
+                try {
+                    onClose === null || onClose === void 0 ? void 0 : onClose();
+                }
+                finally {
+                    this.closeJoinChatFlow(joinChat.flow);
+                }
+            } : onClose;
+            const webAppOptions = {
+                webViewResultUrl,
+                webViewOptions: options,
+                attachMenuBot: options.attachMenuBot,
+                cacheKey,
+                onClose: webAppOnClose,
+                joinChat: joinChatQueryIds ? { queryIds: joinChatQueryIds } : undefined
+            };
+            if (joinChat) {
+                joinChat.flow.isWebAppOpen = true;
             }
-            // an invite-link join has no chat yet, so the title comes from the invite the caller showed
-            chatTitle !== null && chatTitle !== void 0 ? chatTitle : (chatTitle = peerId ? yield getPeerTitle({ peerId, plainText: true, useManagers: true }) : '');
-            try {
-                yield this.openWebApp({
-                    botId,
-                    peerId: peerId !== null && peerId !== void 0 ? peerId : botId.toPeerId(false),
-                    joinChat: { queryId, flow, chatTitle }
+            if (!IS_WEB_APP_BROWSER_SUPPORTED || options.forcePopup) {
+                PopupElement.createPopup(PopupWebApp, webAppOptions);
+            }
+            else {
+                await openWebAppInAppBrowser(webAppOptions);
+            }
+        }
+        catch (err) {
+            if (joinChat) {
+                joinChat.flow.isWebAppOpen = false;
+            }
+            if (err.type === 'PEER_ID_INVALID' && options.attachMenuBot) {
+                toastNew({
+                    langPackKey: 'BotAlreadyAddedToAttachMenu'
                 });
             }
-            catch (err) {
-                const type = err === null || err === void 0 ? void 0 : err.type;
-                if (type) {
-                    toast(type);
-                }
+            else if (joinChat) {
+                throw err;
             }
-            finally {
-                if (!flow.isWebAppOpen) {
-                    this.closeJoinChatFlow(flow);
-                }
+        }
+    }
+    async openJoinChatWebView({ botId, queryId, peerId }, chatTitle) {
+        const flow = this.createJoinChatFlow(queryId);
+        if (!flow) {
+            return;
+        }
+        // an invite-link join has no chat yet, so the title comes from the invite the caller showed
+        chatTitle !== null && chatTitle !== void 0 ? chatTitle : (chatTitle = peerId ? await getPeerTitle({ peerId, plainText: true, useManagers: true }) : '');
+        try {
+            await this.openWebApp({
+                botId,
+                peerId: peerId !== null && peerId !== void 0 ? peerId : botId.toPeerId(false),
+                joinChat: { queryId, flow, chatTitle }
+            });
+        }
+        catch (err) {
+            const type = err === null || err === void 0 ? void 0 : err.type;
+            if (type) {
+                toast(type);
             }
-        });
+        }
+        finally {
+            if (!flow.isWebAppOpen) {
+                this.closeJoinChatFlow(flow);
+            }
+        }
     }
     createJoinChatFlow(queryId) {
         if (this.joinChatFlowsByQueryId.has(String(queryId))) {
@@ -1367,26 +1344,24 @@ export class AppImManager extends EventListenerBase {
             }
         }
     }
-    playGame(message) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const media = message.media;
-            const game = media === null || media === void 0 ? void 0 : media.game;
-            if ((game === null || game === void 0 ? void 0 : game._) !== 'game') {
+    async playGame(message) {
+        const media = message.media;
+        const game = media === null || media === void 0 ? void 0 : media.game;
+        if ((game === null || game === void 0 ? void 0 : game._) !== 'game') {
+            return;
+        }
+        try {
+            const callbackAnswer = await this.managers.appInlineBotsManager.callbackButtonClick(message.peerId, message.mid, undefined, true);
+            if (!(callbackAnswer === null || callbackAnswer === void 0 ? void 0 : callbackAnswer.url)) {
                 return;
             }
-            try {
-                const callbackAnswer = yield this.managers.appInlineBotsManager.callbackButtonClick(message.peerId, message.mid, undefined, true);
-                if (!(callbackAnswer === null || callbackAnswer === void 0 ? void 0 : callbackAnswer.url)) {
-                    return;
-                }
-                openGameInAppBrowser({
-                    game,
-                    message,
-                    url: callbackAnswer.url
-                });
-            }
-            catch (err) { }
-        });
+            openGameInAppBrowser({
+                game,
+                message,
+                url: callbackAnswer.url
+            });
+        }
+        catch (err) { }
     }
     handleUrlAuth(options) {
         const { peerId, mid, buttonId, url } = options;
@@ -1396,12 +1371,12 @@ export class AppImManager extends EventListenerBase {
         const onUrlAuthResultAccepted = (urlAuthResult) => {
             openWindow(urlAuthResult.url);
         };
-        const onUrlAuthResult = (urlAuthResult) => __awaiter(this, void 0, void 0, function* () {
+        const onUrlAuthResult = async (urlAuthResult) => {
             if (urlAuthResult._ === 'urlAuthResultRequest') {
                 const b = document.createElement('b');
                 b.append(urlAuthResult.domain);
-                const peerTitle = yield wrapPeerTitle({ peerId: rootScope.myId });
-                const botPeerTitle = yield wrapPeerTitle({ peerId: urlAuthResult.bot.id.toPeerId() });
+                const peerTitle = await wrapPeerTitle({ peerId: rootScope.myId });
+                const botPeerTitle = await wrapPeerTitle({ peerId: urlAuthResult.bot.id.toPeerId() });
                 const logInCheckbox = {
                     text: 'OpenUrlOption1',
                     textArgs: [b.cloneNode(true), peerTitle],
@@ -1434,12 +1409,12 @@ export class AppImManager extends EventListenerBase {
                         }
                     });
                 }
-                const [logInChecked, allowMessagesChecked] = yield confirmationPromise;
+                const [logInChecked, allowMessagesChecked] = await confirmationPromise;
                 if (!logInChecked) {
                     openWindow(url);
                     return;
                 }
-                const result = yield this.managers.appSeamlessLoginManager.acceptUrlAuth(url, peerId, mid, buttonId, allowMessagesChecked);
+                const result = await this.managers.appSeamlessLoginManager.acceptUrlAuth(url, peerId, mid, buttonId, allowMessagesChecked);
                 return onUrlAuthResult(result);
             }
             else if (urlAuthResult._ === 'urlAuthResultAccepted') {
@@ -1448,7 +1423,7 @@ export class AppImManager extends EventListenerBase {
             else {
                 openWindow(url);
             }
-        });
+        };
         return this.managers.appSeamlessLoginManager.requestUrlAuth(url, peerId, mid, buttonId).then((urlAuthResult) => {
             onUrlAuthResult(urlAuthResult);
         });
@@ -1503,7 +1478,7 @@ export class AppImManager extends EventListenerBase {
         };
         // Global link / story-avatar click handling — follow the active window so links and story avatars
         // are still clickable when the client is popped into a Document PiP window.
-        bindActiveWindowListener((w) => w.document, 'click', (e) => __awaiter(this, void 0, void 0, function* () {
+        bindActiveWindowListener((w) => w.document, 'click', async (e) => {
             const anchor = findUpTag(e.target, 'A');
             if (anchor === null || anchor === void 0 ? void 0 : anchor.href) {
                 onAuthAnchorClick(anchor);
@@ -1515,7 +1490,7 @@ export class AppImManager extends EventListenerBase {
             if (avatar && avatar.classList.contains('has-stories') && !findUpClassName(e.target, 'stories-list')) {
                 this.openStoriesFromAvatar(avatar);
             }
-        }));
+        });
         // addAnchorListener({
         //   name: 'handleUrlClick',
         //   callback: (_, element) => {
@@ -1547,14 +1522,12 @@ export class AppImManager extends EventListenerBase {
         }
         this.managers.appMessagesManager.clickSponsoredMessage(sponsoredMessage.random_id);
     }
-    openStoriesFromAvatar(avatar) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const storyId = +avatar.dataset.storyId;
-            createStoriesViewerWithPeer({
-                target: () => avatar,
-                peerId: avatar.dataset.peerId.toPeerId(),
-                id: storyId || undefined
-            });
+    async openStoriesFromAvatar(avatar) {
+        const storyId = +avatar.dataset.storyId;
+        createStoriesViewerWithPeer({
+            target: () => avatar,
+            peerId: avatar.dataset.peerId.toPeerId(),
+            id: storyId || undefined
         });
     }
     // * opens the peer's full story ring positioned at the first unread story
@@ -1624,7 +1597,7 @@ export class AppImManager extends EventListenerBase {
     }
     attachKeydownListener() {
         const IGNORE_KEYS = new Set(['Meta', 'Control']);
-        const onKeyDown = (e) => __awaiter(this, void 0, void 0, function* () {
+        const onKeyDown = async (e) => {
             var _a, _b, _c, _d, _e;
             const key = e.key;
             const isSelectionCollapsed = document.getSelection().isCollapsed;
@@ -1691,7 +1664,7 @@ export class AppImManager extends EventListenerBase {
                     }
                     cancelEvent(e);
                     const middleware = this.chat.bubbles.getMiddleware();
-                    if (forReply && !(yield chat.canSend())) {
+                    if (forReply && !(await chat.canSend())) {
                         return;
                     }
                     if (!middleware()) {
@@ -1703,7 +1676,7 @@ export class AppImManager extends EventListenerBase {
                         forReply,
                         mid: forReply ? replyToMsgId : undefined,
                         up
-                    }).then((message) => __awaiter(this, void 0, void 0, function* () {
+                    }).then(async (message) => {
                         if (chat !== this.chat || !middleware()) {
                             return;
                         }
@@ -1715,7 +1688,7 @@ export class AppImManager extends EventListenerBase {
                         }
                         if (forReply) {
                             const bubble = chat.bubbles.getBubble(message.peerId, message.mid);
-                            yield chat.input.initMessageReply(chat.input.getChatInputReplyToFromMessage(message));
+                            await chat.input.initMessageReply(chat.input.getChatInputReplyToFromMessage(message));
                             if (bubble) {
                                 chat.bubbles.scrollToBubble(bubble, 'center');
                                 chat.bubbles.highlightBubble(bubble);
@@ -1730,7 +1703,7 @@ export class AppImManager extends EventListenerBase {
                         else {
                             chat.input.initMessageEditing(message.mid);
                         }
-                    }));
+                    });
                 }
                 return;
             }
@@ -1747,7 +1720,7 @@ export class AppImManager extends EventListenerBase {
                 chat.input.messageInput.isContentEditable) {
                 chat.input.passEventToInput(e);
             }
-        });
+        };
         // Follow the active app window so the global "type anywhere → focus input" + shortcut handler
         // keeps firing when the client is popped into a Document PiP window.
         bindActiveWindowListener((w) => w.document.body, 'keydown', onKeyDown);
@@ -1802,90 +1775,86 @@ export class AppImManager extends EventListenerBase {
         a.href = wrappedUrl;
         return window[onclick](a);
     }
-    open(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const community = !options.peerId.isUser() ?
-                apiManagerProxy.getChat(options.peerId.toChatId()) :
-                undefined;
-            return this.op(Object.assign(Object.assign({}, options), { peer: community ||
-                    apiManagerProxy.getPeer(options.peerId) ||
-                    (yield this.managers.appPeersManager.getPeer(options.peerId)) }));
-        });
+    async open(options) {
+        const community = !options.peerId.isUser() ?
+            apiManagerProxy.getChat(options.peerId.toChatId()) :
+            undefined;
+        return this.op(Object.assign(Object.assign({}, options), { peer: community ||
+                apiManagerProxy.getPeer(options.peerId) ||
+                (await this.managers.appPeersManager.getPeer(options.peerId)) }));
     }
-    op(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!options.peer) {
-                return;
-            }
-            if (options.peer._ === 'community') {
-                const { CommunityForumTab } = yield import('@components/forumTab/communityForumTab');
-                return appDialogsManager.toggleForumTabByPeerId(options.peer.id.toPeerId(true), true, false, CommunityForumTab);
-            }
-            const isUser = options.peer._ === 'user';
-            const isChannel = options.peer._ === 'channel';
-            let peerId = options.peer.id.toPeerId(!isUser);
-            const keys = [
-                'commentId',
-                'lastMsgId',
-                'threadId'
-            ];
-            const channelId = isChannel ? options.peer.id : undefined;
-            const isForum = !!options.peer.pFlags.forum;
-            const isBotforum = !!(isUser && options.peer.pFlags.bot_forum_view);
-            yield Promise.all(keys.map((key) => __awaiter(this, void 0, void 0, function* () {
-                options[key] && (options[key] = yield this.managers.appMessagesIdsManager.generateMessageId(options[key], channelId));
-            })));
-            const migratedTo = options.peer.migrated_to;
-            if (migratedTo) {
-                const channelId = migratedTo.channel_id;
-                options.peer = yield this.managers.appChatsManager.getChat(channelId);
-                peerId = channelId.toPeerId(true);
-            }
-            let { commentId, threadId, lastMsgId } = options;
-            // open forum tab
-            if (!commentId && !threadId && !lastMsgId && isForum) {
-                appDialogsManager.toggleForumTabByPeerId(peerId, true, true);
-                return;
-            }
-            if (isBotforum && this.chat.peerId !== peerId) {
-                appDialogsManager.toggleForumTabByPeerId(peerId, true);
-            }
-            // handle t.me/username/thread or t.me/username/messageId
-            if (lastMsgId && !threadId) {
-                if (isForum) {
-                    const message = yield this.managers.appMessagesManager.reloadMessage(peerId, lastMsgId);
-                    if (message) {
-                        threadId = options.threadId = getMessageThreadId(message, { isForum });
-                    }
-                    else {
-                        threadId = options.threadId = lastMsgId;
-                        lastMsgId = options.lastMsgId = undefined;
-                    }
+    async op(options) {
+        if (!options.peer) {
+            return;
+        }
+        if (options.peer._ === 'community') {
+            const { CommunityForumTab } = await import('@components/forumTab/communityForumTab');
+            return appDialogsManager.toggleForumTabByPeerId(options.peer.id.toPeerId(true), true, false, CommunityForumTab);
+        }
+        const isUser = options.peer._ === 'user';
+        const isChannel = options.peer._ === 'channel';
+        let peerId = options.peer.id.toPeerId(!isUser);
+        const keys = [
+            'commentId',
+            'lastMsgId',
+            'threadId'
+        ];
+        const channelId = isChannel ? options.peer.id : undefined;
+        const isForum = !!options.peer.pFlags.forum;
+        const isBotforum = !!(isUser && options.peer.pFlags.bot_forum_view);
+        await Promise.all(keys.map(async (key) => {
+            options[key] && (options[key] = await this.managers.appMessagesIdsManager.generateMessageId(options[key], channelId));
+        }));
+        const migratedTo = options.peer.migrated_to;
+        if (migratedTo) {
+            const channelId = migratedTo.channel_id;
+            options.peer = await this.managers.appChatsManager.getChat(channelId);
+            peerId = channelId.toPeerId(true);
+        }
+        let { commentId, threadId, lastMsgId } = options;
+        // open forum tab
+        if (!commentId && !threadId && !lastMsgId && isForum) {
+            appDialogsManager.toggleForumTabByPeerId(peerId, true, true);
+            return;
+        }
+        if (isBotforum && this.chat.peerId !== peerId) {
+            appDialogsManager.toggleForumTabByPeerId(peerId, true);
+        }
+        // handle t.me/username/thread or t.me/username/messageId
+        if (lastMsgId && !threadId) {
+            if (isForum) {
+                const message = await this.managers.appMessagesManager.reloadMessage(peerId, lastMsgId);
+                if (message) {
+                    threadId = options.threadId = getMessageThreadId(message, { isForum });
                 }
-                else if (isBotforum) {
-                    const topic = yield this.managers.dialogsStorage.getForumTopicById(peerId, lastMsgId);
-                    if (topic) {
-                        threadId = options.threadId = lastMsgId;
-                        lastMsgId = options.lastMsgId = undefined;
-                    }
+                else {
+                    threadId = options.threadId = lastMsgId;
+                    lastMsgId = options.lastMsgId = undefined;
                 }
             }
-            if (options.call) {
-                const call = yield rootScope.managers.appCallsManager.getCall(options.call);
-                rootScope.dispatchEvent('call_update', call);
+            else if (isBotforum) {
+                const topic = await this.managers.dialogsStorage.getForumTopicById(peerId, lastMsgId);
+                if (topic) {
+                    threadId = options.threadId = lastMsgId;
+                    lastMsgId = options.lastMsgId = undefined;
+                }
             }
-            if (threadId) {
-                return this.openThread(Object.assign(Object.assign({}, options), { peerId }));
-            }
-            else if (commentId) {
-                return this.openComment({
-                    peerId,
-                    msgId: lastMsgId,
-                    commentId
-                });
-            }
-            return this.setInnerPeer(Object.assign(Object.assign({}, options), { peerId }));
-        });
+        }
+        if (options.call) {
+            const call = await rootScope.managers.appCallsManager.getCall(options.call);
+            rootScope.dispatchEvent('call_update', call);
+        }
+        if (threadId) {
+            return this.openThread(Object.assign(Object.assign({}, options), { peerId }));
+        }
+        else if (commentId) {
+            return this.openComment({
+                peerId,
+                msgId: lastMsgId,
+                commentId
+            });
+        }
+        return this.setInnerPeer(Object.assign(Object.assign({}, options), { peerId }));
     }
     openPremiumBot() {
         return this.managers.apiManager.getAppConfig().then((appConfig) => {
@@ -1908,18 +1877,16 @@ export class AppImManager extends EventListenerBase {
     /**
      * Opens thread when peerId of discussion group is known
      */
-    openThread(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if ((yield this.managers.appChatsManager.isForum(options.peerId.toChatId())) || (yield this.managers.appPeersManager.isBotforum(options.peerId))) {
-                yield this.managers.dialogsStorage.getForumTopicOrReload(options.peerId, options.threadId);
-                return this.setInnerPeer(options);
+    async openThread(options) {
+        if ((await this.managers.appChatsManager.isForum(options.peerId.toChatId())) || (await this.managers.appPeersManager.isBotforum(options.peerId))) {
+            await this.managers.dialogsStorage.getForumTopicOrReload(options.peerId, options.threadId);
+            return this.setInnerPeer(options);
+        }
+        return this.managers.appMessagesManager.reloadMessage(options.peerId, options.threadId).then(async (message) => {
+            if (!message) {
+                options.lastMsgId = undefined;
             }
-            return this.managers.appMessagesManager.reloadMessage(options.peerId, options.threadId).then((message) => __awaiter(this, void 0, void 0, function* () {
-                if (!message) {
-                    options.lastMsgId = undefined;
-                }
-                return this.setInnerPeer(Object.assign(Object.assign({}, options), { type: ChatType.Discussion }));
-            }));
+            return this.setInnerPeer(Object.assign(Object.assign({}, options), { type: ChatType.Discussion }));
         });
     }
     /**
@@ -1934,29 +1901,27 @@ export class AppImManager extends EventListenerBase {
             });
         });
     }
-    callUser(userId, type) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const call = callsController.getCallByUserId(userId);
-            if (call) {
-                return;
-            }
-            const userFull = yield this.managers.appProfileManager.getProfile(userId);
-            if (userFull.pFlags.phone_calls_private) {
-                wrapPeerTitle({ peerId: userId.toPeerId() }).then((element) => {
-                    return confirmationPopup({
-                        descriptionLangKey: 'Call.PrivacyErrorMessage',
-                        descriptionLangArgs: [element],
-                        button: {
-                            langKey: 'OK',
-                            isCancel: true
-                        }
-                    });
+    async callUser(userId, type) {
+        const call = callsController.getCallByUserId(userId);
+        if (call) {
+            return;
+        }
+        const userFull = await this.managers.appProfileManager.getProfile(userId);
+        if (userFull.pFlags.phone_calls_private) {
+            wrapPeerTitle({ peerId: userId.toPeerId() }).then((element) => {
+                return confirmationPopup({
+                    descriptionLangKey: 'Call.PrivacyErrorMessage',
+                    descriptionLangArgs: [element],
+                    button: {
+                        langKey: 'OK',
+                        isCancel: true
+                    }
                 });
-                return;
-            }
-            yield this.discardCurrentCall(userId.toPeerId(), 'Call');
-            callsController.startCallInternal(userId, type === 'video');
-        });
+            });
+            return;
+        }
+        await this.discardCurrentCall(userId.toPeerId(), 'Call');
+        callsController.startCallInternal(userId, type === 'video');
     }
     discardCurrentCall(toPeerId, toType, ignoreGroupCall, ignoreCall, ignoreLive) {
         if (groupCallsController.groupCall && groupCallsController.groupCall !== ignoreGroupCall)
@@ -1968,102 +1933,92 @@ export class AppImManager extends EventListenerBase {
         else
             return Promise.resolve();
     }
-    discardAnyCallConfirmation(fromPeerId, toPeerId, fromType, toType) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield Promise.all([
-                wrapPeerTitle({ peerId: fromPeerId }),
-                wrapPeerTitle({ peerId: toPeerId })
-            ]).then(([title1, title2]) => {
-                return confirmationPopup({
-                    titleLangKey: `Call.Confirm.Discard.${fromType}.Header`,
-                    descriptionLangKey: `Call.Confirm.Discard.${fromType}.To${toType}.Text`,
-                    descriptionLangArgs: [title1, title2],
-                    button: {
-                        langKey: 'OK'
-                    }
-                });
+    async discardAnyCallConfirmation(fromPeerId, toPeerId, fromType, toType) {
+        await Promise.all([
+            wrapPeerTitle({ peerId: fromPeerId }),
+            wrapPeerTitle({ peerId: toPeerId })
+        ]).then(([title1, title2]) => {
+            return confirmationPopup({
+                titleLangKey: `Call.Confirm.Discard.${fromType}.Header`,
+                descriptionLangKey: `Call.Confirm.Discard.${fromType}.To${toType}.Text`,
+                descriptionLangArgs: [title1, title2],
+                button: {
+                    langKey: 'OK'
+                }
             });
         });
     }
-    discardGroupCallConfirmation(toPeerId, toType) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const currentCall = groupCallsController.groupCall;
-            if (currentCall) {
-                // A GroupCallInstance carrying an e2e worker is a TdE2E conference — it has
-                // no backing chat (chatId is NULL_PEER_ID), so render it as `Conference`
-                // (its strings omit the peer) instead of an empty `video chat in ""`.
-                // Legacy SFU voice chats keep `Voice`.
-                const fromType = currentCall.e2e ? 'Conference' : 'Voice';
-                yield this.discardAnyCallConfirmation(currentCall.chatId.toPeerId(true), toPeerId, fromType, toType);
-                if (groupCallsController.groupCall === currentCall) {
-                    yield currentCall.hangUp();
-                }
+    async discardGroupCallConfirmation(toPeerId, toType) {
+        const currentCall = groupCallsController.groupCall;
+        if (currentCall) {
+            // A GroupCallInstance carrying an e2e worker is a TdE2E conference — it has
+            // no backing chat (chatId is NULL_PEER_ID), so render it as `Conference`
+            // (its strings omit the peer) instead of an empty `video chat in ""`.
+            // Legacy SFU voice chats keep `Voice`.
+            const fromType = currentCall.e2e ? 'Conference' : 'Voice';
+            await this.discardAnyCallConfirmation(currentCall.chatId.toPeerId(true), toPeerId, fromType, toType);
+            if (groupCallsController.groupCall === currentCall) {
+                await currentCall.hangUp();
             }
-        });
+        }
     }
-    discardCallConfirmation(toPeerId, toType) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const currentCall = callsController.currentCall;
-            if (currentCall) {
-                yield this.discardAnyCallConfirmation(currentCall.interlocutorUserId.toPeerId(false), toPeerId, 'Call', toType);
-                if (!currentCall.isClosing) {
-                    yield currentCall.hangUp('phoneCallDiscardReasonDisconnect');
-                }
+    async discardCallConfirmation(toPeerId, toType) {
+        const currentCall = callsController.currentCall;
+        if (currentCall) {
+            await this.discardAnyCallConfirmation(currentCall.interlocutorUserId.toPeerId(false), toPeerId, 'Call', toType);
+            if (!currentCall.isClosing) {
+                await currentCall.hangUp('phoneCallDiscardReasonDisconnect');
             }
-        });
+        }
     }
-    discardLiveConfirmation(toPeerId, toType) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const currentCall = rtmpCallsController.currentCall;
-            if (currentCall) {
-                yield this.discardAnyCallConfirmation(currentCall.chatId.toPeerId(true), toPeerId, 'Live', toType);
-                if (rtmpCallsController.currentCall === currentCall) {
-                    yield rtmpCallsController.leaveCall();
-                }
+    async discardLiveConfirmation(toPeerId, toType) {
+        const currentCall = rtmpCallsController.currentCall;
+        if (currentCall) {
+            await this.discardAnyCallConfirmation(currentCall.chatId.toPeerId(true), toPeerId, 'Live', toType);
+            if (rtmpCallsController.currentCall === currentCall) {
+                await rtmpCallsController.leaveCall();
             }
-        });
+        }
     }
-    joinGroupCall(peerId, groupCallId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const chatId = peerId.toChatId();
-            const hasRights = yield this.managers.appChatsManager.hasRights(chatId, 'manage_call');
-            const next = () => __awaiter(this, void 0, void 0, function* () {
-                const chatFull = yield this.managers.appProfileManager.getChatFull(chatId);
-                if (chatFull._ === 'communityFull') {
+    async joinGroupCall(peerId, groupCallId) {
+        const chatId = peerId.toChatId();
+        const hasRights = await this.managers.appChatsManager.hasRights(chatId, 'manage_call');
+        const next = async () => {
+            const chatFull = await this.managers.appProfileManager.getChatFull(chatId);
+            if (chatFull._ === 'communityFull') {
+                return;
+            }
+            let call;
+            if (!chatFull.call) {
+                if (!hasRights) {
                     return;
                 }
-                let call;
-                if (!chatFull.call) {
-                    if (!hasRights) {
-                        return;
-                    }
-                    call = yield this.managers.appGroupCallsManager.createGroupCall(chatId);
-                }
-                else {
-                    call = chatFull.call;
-                }
-                groupCallsController.joinGroupCall(chatId, call.id, true, false);
-            });
-            if (groupCallId) {
-                const groupCall = yield this.managers.appGroupCallsManager.getGroupCallFull(groupCallId);
-                if (groupCall._ === 'groupCallDiscarded') {
-                    if (!hasRights) {
-                        toastNew({
-                            langPackKey: 'VoiceChat.Chat.Ended'
-                        });
-                        return;
-                    }
-                    yield confirmationPopup({
-                        descriptionLangKey: 'VoiceChat.Chat.StartNew',
-                        button: {
-                            langKey: 'VoiceChat.Chat.StartNew.OK'
-                        }
-                    });
-                }
+                call = await this.managers.appGroupCallsManager.createGroupCall(chatId);
             }
-            yield this.discardCurrentCall(peerId, 'Voice');
-            next();
-        });
+            else {
+                call = chatFull.call;
+            }
+            groupCallsController.joinGroupCall(chatId, call.id, true, false);
+        };
+        if (groupCallId) {
+            const groupCall = await this.managers.appGroupCallsManager.getGroupCallFull(groupCallId);
+            if (groupCall._ === 'groupCallDiscarded') {
+                if (!hasRights) {
+                    toastNew({
+                        langPackKey: 'VoiceChat.Chat.Ended'
+                    });
+                    return;
+                }
+                await confirmationPopup({
+                    descriptionLangKey: 'VoiceChat.Chat.StartNew',
+                    button: {
+                        langKey: 'VoiceChat.Chat.StartNew.OK'
+                    }
+                });
+            }
+        }
+        await this.discardCurrentCall(peerId, 'Voice');
+        next();
     }
     /**
      * Join (or surface) a TdE2E conference call from any of its references — an
@@ -2074,85 +2029,79 @@ export class AppImManager extends EventListenerBase {
      * confirmation, the same-call short-circuit and the dead-link error UX, so the
      * link/anchor sites stay dumb.
      */
-    joinConference(input) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!IS_GROUP_CALL_SUPPORTED)
-                return;
-            // Gated until the SFU exposes a multi-mid layout to browser clients — see
-            // docs/conf-call-browser-recv-blocker.md. Without it the call connects but
-            // inbound audio decryption never runs (Chrome bypass).
-            if (!IS_CONFERENCE_CALL_SUPPORTED) {
+    async joinConference(input) {
+        if (!IS_GROUP_CALL_SUPPORTED)
+            return;
+        // Gated until the SFU exposes a multi-mid layout to browser clients — see
+        // docs/conf-call-browser-recv-blocker.md. Without it the call connects but
+        // inbound audio decryption never runs (Chrome bypass).
+        if (!IS_CONFERENCE_CALL_SUPPORTED) {
+            toastNew({ langPackKey: 'LinkNotFound' });
+            return;
+        }
+        // Don't rejoin a call we're already in. The conference Join affordances
+        // (pinned bar, web-page preview, invite service message) stay visible while
+        // you're in the call, so a second click would otherwise tear down the live
+        // GroupCallInstance and re-run the whole join. `inputGroupCall` lets us
+        // confirm it's the same call; slug / invite-message can't be matched before
+        // the join response, but you can be in only one call at a time and the
+        // dominant case is re-clicking the same call — so surface the live one.
+        const currentCall = groupCallsController.groupCall;
+        if (currentCall && currentCall.state !== GROUP_CALL_STATE.CLOSED &&
+            (input._ !== 'inputGroupCall' || String(input.id) === String(currentCall.id))) {
+            return;
+        }
+        // Joining a DIFFERENT call — leave whatever we're currently in first
+        // (1-on-1, live stream, legacy voice chat or another conference) behind the
+        // standard "leave current call?" confirmation, exactly like `joinGroupCall`
+        // / `joinLiveStream`. The same-call short-circuit above already ruled out
+        // the conference we're (re)joining, so this can only target some other call;
+        // without it a conference join would silently leave a live 1-on-1 / RTMP
+        // call running. Conferences have no backing peer (NULL_PEER_ID), so the
+        // `Conference` toType keys the prompt off the call being left, never a peer.
+        await this.discardCurrentCall(NULL_PEER_ID, 'Conference');
+        try {
+            await groupCallsController.joinConference({
+                input,
+                selfUserId: BigInt(rootScope.myId),
+                muted: true,
+                joinVideo: false
+            });
+        }
+        catch (err) {
+            const type = err === null || err === void 0 ? void 0 : err.type;
+            // Server's "this invite link is dead / call ended" responses. Match
+            // tdesktop's `lng_confcall_link_inactive` UX (window_session_controller.cpp:1052).
+            if (type === 'GROUPCALL_INVALID' || type === 'GROUPCALL_FORBIDDEN' ||
+                type === 'INVITE_HASH_EXPIRED' || type === 'INVITE_SLUG_EXPIRED' ||
+                type === 'GROUPCALL_SSRC_DUPLICATE_MUCH') {
                 toastNew({ langPackKey: 'LinkNotFound' });
-                return;
             }
-            // Don't rejoin a call we're already in. The conference Join affordances
-            // (pinned bar, web-page preview, invite service message) stay visible while
-            // you're in the call, so a second click would otherwise tear down the live
-            // GroupCallInstance and re-run the whole join. `inputGroupCall` lets us
-            // confirm it's the same call; slug / invite-message can't be matched before
-            // the join response, but you can be in only one call at a time and the
-            // dominant case is re-clicking the same call — so surface the live one.
-            const currentCall = groupCallsController.groupCall;
-            if (currentCall && currentCall.state !== GROUP_CALL_STATE.CLOSED &&
-                (input._ !== 'inputGroupCall' || String(input.id) === String(currentCall.id))) {
-                return;
+            else {
+                // Fallback for transport / chain / unknown failures (e.g.
+                // CONF_WRITE_CHAIN_INVALID, network, etc.).
+                toastNew({ langPackKey: 'Error.AnError' });
             }
-            // Joining a DIFFERENT call — leave whatever we're currently in first
-            // (1-on-1, live stream, legacy voice chat or another conference) behind the
-            // standard "leave current call?" confirmation, exactly like `joinGroupCall`
-            // / `joinLiveStream`. The same-call short-circuit above already ruled out
-            // the conference we're (re)joining, so this can only target some other call;
-            // without it a conference join would silently leave a live 1-on-1 / RTMP
-            // call running. Conferences have no backing peer (NULL_PEER_ID), so the
-            // `Conference` toType keys the prompt off the call being left, never a peer.
-            yield this.discardCurrentCall(NULL_PEER_ID, 'Conference');
-            try {
-                yield groupCallsController.joinConference({
-                    input,
-                    selfUserId: BigInt(rootScope.myId),
-                    muted: true,
-                    joinVideo: false
-                });
-            }
-            catch (err) {
-                const type = err === null || err === void 0 ? void 0 : err.type;
-                // Server's "this invite link is dead / call ended" responses. Match
-                // tdesktop's `lng_confcall_link_inactive` UX (window_session_controller.cpp:1052).
-                if (type === 'GROUPCALL_INVALID' || type === 'GROUPCALL_FORBIDDEN' ||
-                    type === 'INVITE_HASH_EXPIRED' || type === 'INVITE_SLUG_EXPIRED' ||
-                    type === 'GROUPCALL_SSRC_DUPLICATE_MUCH') {
-                    toastNew({ langPackKey: 'LinkNotFound' });
-                }
-                else {
-                    // Fallback for transport / chain / unknown failures (e.g.
-                    // CONF_WRITE_CHAIN_INVALID, network, etc.).
-                    toastNew({ langPackKey: 'Error.AnError' });
-                }
-                console.error('joinConference failed', err);
-            }
-        });
+            console.error('joinConference failed', err);
+        }
     }
-    joinLiveStream(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this.discardCurrentCall(peerId, 'Live');
-            yield rtmpCallsController.joinCall(peerId.toChatId()).catch((err) => {
-                console.error(err);
-                toastNew({
-                    langPackKey: 'Error.AnError'
-                });
+    async joinLiveStream(peerId) {
+        await this.discardCurrentCall(peerId, 'Live');
+        await rtmpCallsController.joinCall(peerId.toChatId()).catch((err) => {
+            console.error(err);
+            toastNew({
+                langPackKey: 'Error.AnError'
             });
-            this.openLiveStreamPlayer(peerId);
         });
+        this.openLiveStreamPlayer(peerId);
     }
-    openLiveStreamPlayer(peerId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (AppMediaViewerRtmp.activeInstance)
-                return;
-            const shareUrl = yield AppMediaViewerRtmp.getShareUrl(peerId.toChatId());
-            new AppMediaViewerRtmp(shareUrl).openMedia({
-                peerId,
-                isAdmin: rtmpCallsController.currentCall.admin
-            });
+    async openLiveStreamPlayer(peerId) {
+        if (AppMediaViewerRtmp.activeInstance)
+            return;
+        const shareUrl = await AppMediaViewerRtmp.getShareUrl(peerId.toChatId());
+        new AppMediaViewerRtmp(shareUrl).openMedia({
+            peerId,
+            isAdmin: rtmpCallsController.currentCall.admin
         });
     }
     setCurrentBackground(broadcastEvent = false, skipAnimation) {
@@ -2290,7 +2239,7 @@ export class AppImManager extends EventListenerBase {
             lastDialogElement.classList.remove('is-dragover');
             lastDialogElement = undefined;
         }
-        const toggle = (e, mount) => __awaiter(this, void 0, void 0, function* () {
+        const toggle = async (e, mount) => {
             var _a, _b;
             if (mount === mounted /*  || !mount */) {
                 return;
@@ -2299,16 +2248,16 @@ export class AppImManager extends EventListenerBase {
             // @ts-ignore
             const isFiles = _types.contains ? _types.contains('Files') : _types.indexOf('Files') >= 0;
             const newMediaPopup = getCurrentNewMediaPopup();
-            const types = yield getFilesFromEvent(e, true);
+            const types = await getFilesFromEvent(e, true);
             if (mount) {
-                if (!isFiles || (!(yield this.canDrag()) && !newMediaPopup)) { // * skip dragging text case
+                if (!isFiles || (!(await this.canDrag()) && !newMediaPopup)) { // * skip dragging text case
                     mount = false;
                 }
                 if (mount === mounted) {
                     return;
                 }
             }
-            const rights = yield PopupNewMedia.canSend(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { onlyVisible: true }));
+            const rights = await PopupNewMedia.canSend(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { onlyVisible: true }));
             const _dropsContainer = newMediaPopup ? mediaDropsContainer : dropsContainer;
             const _drops = newMediaPopup ? mediaDrops : drops;
             if (mount && !_drops.length) {
@@ -2403,7 +2352,7 @@ export class AppImManager extends EventListenerBase {
             }
             getOverlayRoot().classList.toggle('is-dragging', mount);
             mounted = mount;
-        });
+        };
         /* document.body.addEventListener('dragover', (e) => {
           cancelEvent(e);
         }); */
@@ -2449,11 +2398,11 @@ export class AppImManager extends EventListenerBase {
             }
             clearLastDialogElement();
         });
-        bindActiveWindowListener((w) => w.document.body, 'drop', (e) => __awaiter(this, void 0, void 0, function* () {
+        bindActiveWindowListener((w) => w.document.body, 'drop', async (e) => {
             debug && log('body drop', e, counter);
             if (lastDialogElement) {
                 cancelEvent(e);
-                const files = yield getFilesFromEvent(e);
+                const files = await getFilesFromEvent(e);
                 this.setPeer({
                     peerId: lastDialogElement.dataset.peerId.toPeerId()
                 }).then(() => {
@@ -2462,27 +2411,25 @@ export class AppImManager extends EventListenerBase {
                 });
             }
             toggle(e, false);
-        }));
+        });
         const dropsContainer = document.createElement('div');
         dropsContainer.classList.add('drops-container');
         const mediaDropsContainer = dropsContainer.cloneNode(true);
     }
-    canDrag(ephemeral) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
-            if (ephemeral === void 0) { ephemeral = (_b = (_a = this.chat) === null || _a === void 0 ? void 0 : _a.input) === null || _b === void 0 ? void 0 : _b.isEphemeralComposerMode(); }
-            const chat = this.chat;
-            const peerId = chat === null || chat === void 0 ? void 0 : chat.peerId;
-            const good = !(!peerId || overlayCounter.isOverlayActive || (!ephemeral && !(yield chat.canSend('send_media'))));
-            if (good && !((_c = chat.input) === null || _c === void 0 ? void 0 : _c.editMessage)) {
-                if (!ephemeral && (yield this.chat.input.showSlowModeTooltipIfNeeded({
-                    element: this.chat.input.attachMenu
-                }))) {
-                    return false;
-                }
+    async canDrag(ephemeral) {
+        var _a, _b, _c;
+        if (ephemeral === void 0) { ephemeral = (_b = (_a = this.chat) === null || _a === void 0 ? void 0 : _a.input) === null || _b === void 0 ? void 0 : _b.isEphemeralComposerMode(); }
+        const chat = this.chat;
+        const peerId = chat === null || chat === void 0 ? void 0 : chat.peerId;
+        const good = !(!peerId || overlayCounter.isOverlayActive || (!ephemeral && !(await chat.canSend('send_media'))));
+        if (good && !((_c = chat.input) === null || _c === void 0 ? void 0 : _c.editMessage)) {
+            if (!ephemeral && (await this.chat.input.showSlowModeTooltipIfNeeded({
+                element: this.chat.input.attachMenu
+            }))) {
+                return false;
             }
-            return good;
-        });
+        }
+        return good;
     }
     overrideHash(peerId) {
         let str;
@@ -2601,140 +2548,136 @@ export class AppImManager extends EventListenerBase {
             });
         }, 250 + 100);
     }
-    setPeer() {
-        return __awaiter(this, arguments, void 0, function* (options = {}, animate) {
-            var _a;
-            (_a = options.peerId) !== null && _a !== void 0 ? _a : (options.peerId = NULL_PEER_ID);
-            options.peerId = (yield this.managers.appPeersManager.getPeerMigratedTo(options.peerId)) || options.peerId;
-            const { peerId, lastMsgId, threadId } = options;
-            // * replenish `min` peer
-            if (peerId && options.stack) {
-                const peer = apiManagerProxy.getPeer(peerId);
-                const isMin = peer && peer.pFlags.min;
-                if (isMin && peerId.isUser()) {
-                    yield this.managers.appUsersManager.getApiUsers([{
-                            _: 'inputUserFromMessage',
-                            msg_id: getServerMessageId(options.stack.mid),
-                            peer: yield this.managers.appPeersManager.getInputPeerById(options.stack.peerId),
-                            user_id: peerId.toUserId()
-                        }]);
-                }
-                else if (isMin) {
-                    yield this.managers.appChatsManager.resolveChannel({
-                        _: 'inputChannelFromMessage',
+    async setPeer(options = {}, animate) {
+        var _a;
+        (_a = options.peerId) !== null && _a !== void 0 ? _a : (options.peerId = NULL_PEER_ID);
+        options.peerId = (await this.managers.appPeersManager.getPeerMigratedTo(options.peerId)) || options.peerId;
+        const { peerId, lastMsgId, threadId } = options;
+        // * replenish `min` peer
+        if (peerId && options.stack) {
+            const peer = apiManagerProxy.getPeer(peerId);
+            const isMin = peer && peer.pFlags.min;
+            if (isMin && peerId.isUser()) {
+                await this.managers.appUsersManager.getApiUsers([{
+                        _: 'inputUserFromMessage',
                         msg_id: getServerMessageId(options.stack.mid),
-                        peer: yield this.managers.appPeersManager.getInputPeerById(options.stack.peerId),
-                        channel_id: peerId.toChatId()
-                    });
-                }
+                        peer: await this.managers.appPeersManager.getInputPeerById(options.stack.peerId),
+                        user_id: peerId.toUserId()
+                    }]);
             }
-            const chat = this.chat;
-            const chatIndex = this.chats.indexOf(chat);
-            const isSamePeer = this.isSamePeer(chat, options);
-            if (!peerId) {
-                if (options.isDeleting) {
-                    yield this.selectTab(APP_TABS.CHATLIST, animate);
-                    yield chat.setPeer(options);
-                    return;
-                }
-                if (chatIndex > 0) {
-                    this.spliceChats(chatIndex, undefined, animate);
-                    return;
-                }
-                else if (mediaSizes.isFloatingLeftSidebar) {
-                    this.selectTab(+!this.tabId, animate);
-                    return;
-                }
+            else if (isMin) {
+                await this.managers.appChatsManager.resolveChannel({
+                    _: 'inputChannelFromMessage',
+                    msg_id: getServerMessageId(options.stack.mid),
+                    peer: await this.managers.appPeersManager.getInputPeerById(options.stack.peerId),
+                    channel_id: peerId.toChatId()
+                });
             }
-            else if (chatIndex > 0 && chat.peerId && !isSamePeer) {
-                // const firstChat = this.chats[0];
-                // if(firstChat.peerId !== chat.peerId) {
-                /* // * slice idx > 0, set background and slice first, so new one will be the first
-                  const spliced = this.chats.splice(1, this.chats.length - 1);
-                  this.createNewChat();
-                  this.chats.splice(0, 1); */
-                const spliced = this.chats.splice(1, this.chats.length - 1);
-                if (this.chat.peerId === peerId) {
-                    this.spliceChats(0, true, true, spliced);
-                    return;
-                }
-                else {
-                    const ret = this.setPeer(options);
-                    this.spliceChats(0, false, false, spliced);
-                    return ret;
-                }
-                // } else {
-                //   this.spliceChats(1, false, animate);
-                // }
-                // return ret;
-            }
-            // * don't reset peer if returning
-            if (isSamePeer && mediaSizes.activeScreen <= ScreenSize.medium && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME)) {
-                this.selectTab(APP_TABS.CHAT, animate);
-                return false;
-            }
-            if (peerId || mediaSizes.activeScreen !== ScreenSize.mobile) {
-                const result = yield chat.setPeer(options);
-                // * wait for cached render
-                const promise = (result === null || result === void 0 ? void 0 : result.cached) ? result.promise : Promise.resolve();
-                if (peerId) {
-                    Promise.all([
-                        promise,
-                        this.appChatBackground.getReadyPromise()
-                    ]).then(() => {
-                        // window.requestAnimationFrame(() => {
-                        setTimeout(() => {
-                            setTimeout(() => {
-                                this.chatsSelectTab(this.chat, undefined);
-                            }, 0);
-                            this.selectTab(APP_TABS.CHAT, animate);
-                        }, 0);
-                    });
-                }
-            }
-            if (!peerId) {
-                this.selectTab(APP_TABS.CHATLIST, animate);
-                return false;
-            }
-        });
-    }
-    setInnerPeer(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            let { peerId } = options;
-            if (peerId === NULL_PEER_ID || !peerId) {
+        }
+        const chat = this.chat;
+        const chatIndex = this.chats.indexOf(chat);
+        const isSamePeer = this.isSamePeer(chat, options);
+        if (!peerId) {
+            if (options.isDeleting) {
+                await this.selectTab(APP_TABS.CHATLIST, animate);
+                await chat.setPeer(options);
                 return;
             }
-            peerId = options.peerId = (yield this.managers.appPeersManager.getPeerMigratedTo(peerId)) || peerId;
-            if (!options.type) {
-                if (options.threadId) {
-                    if (options.peerId === rootScope.myId) {
-                        options.type = ChatType.Saved;
-                    }
-                    else if (!apiManagerProxy.isForum(options.peerId) && !apiManagerProxy.isBotforum(options.peerId)) {
-                        options.type = ChatType.Discussion;
-                    }
+            if (chatIndex > 0) {
+                this.spliceChats(chatIndex, undefined, animate);
+                return;
+            }
+            else if (mediaSizes.isFloatingLeftSidebar) {
+                this.selectTab(+!this.tabId, animate);
+                return;
+            }
+        }
+        else if (chatIndex > 0 && chat.peerId && !isSamePeer) {
+            // const firstChat = this.chats[0];
+            // if(firstChat.peerId !== chat.peerId) {
+            /* // * slice idx > 0, set background and slice first, so new one will be the first
+              const spliced = this.chats.splice(1, this.chats.length - 1);
+              this.createNewChat();
+              this.chats.splice(0, 1); */
+            const spliced = this.chats.splice(1, this.chats.length - 1);
+            if (this.chat.peerId === peerId) {
+                this.spliceChats(0, true, true, spliced);
+                return;
+            }
+            else {
+                const ret = this.setPeer(options);
+                this.spliceChats(0, false, false, spliced);
+                return ret;
+            }
+            // } else {
+            //   this.spliceChats(1, false, animate);
+            // }
+            // return ret;
+        }
+        // * don't reset peer if returning
+        if (isSamePeer && mediaSizes.activeScreen <= ScreenSize.medium && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME)) {
+            this.selectTab(APP_TABS.CHAT, animate);
+            return false;
+        }
+        if (peerId || mediaSizes.activeScreen !== ScreenSize.mobile) {
+            const result = await chat.setPeer(options);
+            // * wait for cached render
+            const promise = (result === null || result === void 0 ? void 0 : result.cached) ? result.promise : Promise.resolve();
+            if (peerId) {
+                Promise.all([
+                    promise,
+                    this.appChatBackground.getReadyPromise()
+                ]).then(() => {
+                    // window.requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        setTimeout(() => {
+                            this.chatsSelectTab(this.chat, undefined);
+                        }, 0);
+                        this.selectTab(APP_TABS.CHAT, animate);
+                    }, 0);
+                });
+            }
+        }
+        if (!peerId) {
+            this.selectTab(APP_TABS.CHATLIST, animate);
+            return false;
+        }
+    }
+    async setInnerPeer(options) {
+        var _a;
+        let { peerId } = options;
+        if (peerId === NULL_PEER_ID || !peerId) {
+            return;
+        }
+        peerId = options.peerId = (await this.managers.appPeersManager.getPeerMigratedTo(peerId)) || peerId;
+        if (!options.type) {
+            if (options.threadId) {
+                if (options.peerId === rootScope.myId) {
+                    options.type = ChatType.Saved;
                 }
-                (_a = options.type) !== null && _a !== void 0 ? _a : (options.type = ChatType.Chat);
+                else if (!apiManagerProxy.isForum(options.peerId) && !apiManagerProxy.isBotforum(options.peerId)) {
+                    options.type = ChatType.Discussion;
+                }
             }
-            // * reuse current chat
-            const existingIndex = this.chats.findIndex((chat) => this.isSamePeer(chat, options) || (mediaSizes.activeScreen === ScreenSize.mobile && this.tabId === 0));
-            if (existingIndex !== -1) {
-                this.spliceChats(existingIndex + 1);
-                return this.setPeer(options);
-            }
-            const oldChat = this.chat;
-            let chat = oldChat;
-            if (oldChat.inited) { // * use first not inited chat
-                chat = this.createNewChat();
-            }
-            if (chat !== oldChat && oldChat.peerId) {
-                chat.preferredBackgroundTransition = 'crossfade-forwards';
-            }
-            this.dispatchEvent('chat_changing', { from: oldChat, to: chat });
-            // this.chatsSelectTab(chat.container);
+            (_a = options.type) !== null && _a !== void 0 ? _a : (options.type = ChatType.Chat);
+        }
+        // * reuse current chat
+        const existingIndex = this.chats.findIndex((chat) => this.isSamePeer(chat, options) || (mediaSizes.activeScreen === ScreenSize.mobile && this.tabId === 0));
+        if (existingIndex !== -1) {
+            this.spliceChats(existingIndex + 1);
             return this.setPeer(options);
-        });
+        }
+        const oldChat = this.chat;
+        let chat = oldChat;
+        if (oldChat.inited) { // * use first not inited chat
+            chat = this.createNewChat();
+        }
+        if (chat !== oldChat && oldChat.peerId) {
+            chat.preferredBackgroundTransition = 'crossfade-forwards';
+        }
+        this.dispatchEvent('chat_changing', { from: oldChat, to: chat });
+        // this.chatsSelectTab(chat.container);
+        return this.setPeer(options);
     }
     openScheduled(peerId) {
         this.setInnerPeer({
@@ -2742,17 +2685,15 @@ export class AppImManager extends EventListenerBase {
             type: ChatType.Scheduled
         });
     }
-    toggleViewAsMessages(peerId, enabled) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (peerId === rootScope.myId) {
-                setAppState('settings', 'savedAsForum', !enabled);
-            }
-            else {
-                yield this.managers.appChatsManager.toggleViewForumAsMessages(peerId.toChatId(), enabled);
-            }
-            this.selectTab(APP_TABS.CHATLIST);
-            appDialogsManager.toggleForumTabByPeerId(peerId, !enabled, false);
-        });
+    async toggleViewAsMessages(peerId, enabled) {
+        if (peerId === rootScope.myId) {
+            setAppState('settings', 'savedAsForum', !enabled);
+        }
+        else {
+            await this.managers.appChatsManager.toggleViewForumAsMessages(peerId.toChatId(), enabled);
+        }
+        this.selectTab(APP_TABS.CHATLIST);
+        appDialogsManager.toggleForumTabByPeerId(peerId, !enabled, false);
     }
     getTypingElement(action) {
         const el = document.createElement('span');
@@ -2802,269 +2743,259 @@ export class AppImManager extends EventListenerBase {
         el.classList.add(c);
         return el;
     }
-    getPeerTyping(peerId, container, threadId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            // const log = this.log.bindPrefix('getPeerTyping-' + peerId);
-            // log('getting peer typing');
-            // * asked for every dialog element that gets built, so the cheap check that
-            // * answers "no" for almost every peer goes first
-            const allTypings = yield this.managers.appProfileManager.getPeerTypings(peerId, threadId);
-            if (!(allTypings === null || allTypings === void 0 ? void 0 : allTypings.length)) {
-                // log('have no typing');
-                return;
+    async getPeerTyping(peerId, container, threadId) {
+        // const log = this.log.bindPrefix('getPeerTyping-' + peerId);
+        // log('getting peer typing');
+        // * asked for every dialog element that gets built, so the cheap check that
+        // * answers "no" for almost every peer goes first
+        const allTypings = await this.managers.appProfileManager.getPeerTypings(peerId, threadId);
+        if (!(allTypings === null || allTypings === void 0 ? void 0 : allTypings.length)) {
+            // log('have no typing');
+            return;
+        }
+        const isUser = peerId.isUser();
+        if (isUser && (await this.managers.appUsersManager.isBot(peerId))) {
+            // log('a bot');
+            return;
+        }
+        // * a peer that hasn't reached the mirror yet has no title to render and would be
+        // * named "Deleted", so it doesn't get counted either — a private chat never names anyone
+        const typings = isUser ?
+            allTypings :
+            allTypings.filter(({ userId }) => !!apiManagerProxy.getPeer(userId.toPeerId(false)));
+        if (!typings.length) {
+            // log('have no loaded peer to name');
+            return;
+        }
+        const typing = typings[0];
+        const langPackKeys = {
+            private: {
+                'sendMessageTypingAction': 'Peer.Activity.User.TypingText',
+                'sendMessageUploadAudioAction': 'Peer.Activity.User.SendingFile',
+                'sendMessageUploadDocumentAction': 'Peer.Activity.User.SendingFile',
+                'sendMessageUploadPhotoAction': 'Peer.Activity.User.SendingPhoto',
+                'sendMessageUploadVideoAction': 'Peer.Activity.User.SendingVideo',
+                'sendMessageUploadRoundAction': 'Peer.Activity.User.SendingVideo',
+                'sendMessageRecordVideoAction': 'Peer.Activity.User.RecordingVideo',
+                'sendMessageRecordAudioAction': 'Peer.Activity.User.RecordingAudio',
+                'sendMessageRecordRoundAction': 'Peer.Activity.User.RecordingVideo',
+                'sendMessageGamePlayAction': 'Peer.Activity.User.PlayingGame',
+                'sendMessageChooseStickerAction': 'Peer.Activity.User.ChoosingSticker',
+                'sendMessageEmojiInteractionSeen': 'Peer.Activity.User.EnjoyingAnimations'
+            },
+            chat: {
+                'sendMessageTypingAction': 'Peer.Activity.Chat.TypingText',
+                'sendMessageUploadAudioAction': 'Peer.Activity.Chat.SendingFile',
+                'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.SendingFile',
+                'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.SendingPhoto',
+                'sendMessageUploadVideoAction': 'Peer.Activity.Chat.SendingVideo',
+                'sendMessageUploadRoundAction': 'Peer.Activity.Chat.SendingVideo',
+                'sendMessageRecordVideoAction': 'Peer.Activity.Chat.RecordingVideo',
+                'sendMessageRecordAudioAction': 'Peer.Activity.Chat.RecordingAudio',
+                'sendMessageRecordRoundAction': 'Peer.Activity.Chat.RecordingVideo',
+                'sendMessageGamePlayAction': 'Peer.Activity.Chat.PlayingGame',
+                'sendMessageChooseStickerAction': 'Peer.Activity.Chat.ChoosingSticker',
+                'sendMessageEmojiInteractionSeen': 'Peer.Activity.Chat.EnjoyingAnimations'
+            },
+            multi: {
+                'sendMessageTypingAction': 'Peer.Activity.Chat.Multi.TypingText1',
+                'sendMessageUploadAudioAction': 'Peer.Activity.Chat.Multi.SendingFile1',
+                'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.Multi.SendingFile1',
+                'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.Multi.SendingPhoto1',
+                'sendMessageUploadVideoAction': 'Peer.Activity.Chat.Multi.SendingVideo1',
+                'sendMessageUploadRoundAction': 'Peer.Activity.Chat.Multi.SendingVideo1',
+                'sendMessageRecordVideoAction': 'Peer.Activity.Chat.Multi.RecordingVideo1',
+                'sendMessageRecordAudioAction': 'Peer.Activity.Chat.Multi.RecordingAudio1',
+                'sendMessageRecordRoundAction': 'Peer.Activity.Chat.Multi.RecordingVideo1',
+                'sendMessageGamePlayAction': 'Peer.Activity.Chat.Multi.PlayingGame1',
+                'sendMessageChooseStickerAction': 'Peer.Activity.Chat.Multi.ChoosingSticker1'
+            },
+            pair: {
+                'sendMessageTypingAction': 'Peer.Activity.Chat.Pair.TypingText',
+                'sendMessageUploadAudioAction': 'Peer.Activity.Chat.Pair.SendingFile',
+                'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.Pair.SendingFile',
+                'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.Pair.SendingPhoto',
+                'sendMessageUploadVideoAction': 'Peer.Activity.Chat.Pair.SendingVideo',
+                'sendMessageUploadRoundAction': 'Peer.Activity.Chat.Pair.SendingVideo',
+                'sendMessageRecordVideoAction': 'Peer.Activity.Chat.Pair.RecordingVideo',
+                'sendMessageRecordAudioAction': 'Peer.Activity.Chat.Pair.RecordingAudio',
+                'sendMessageRecordRoundAction': 'Peer.Activity.Chat.Pair.RecordingVideo',
+                'sendMessageGamePlayAction': 'Peer.Activity.Chat.Pair.PlayingGame',
+                'sendMessageChooseStickerAction': 'Peer.Activity.Chat.Pair.ChoosingSticker'
             }
-            const isUser = peerId.isUser();
-            if (isUser && (yield this.managers.appUsersManager.isBot(peerId))) {
-                // log('a bot');
-                return;
+        };
+        // * with exactly two typings there's no point in hiding the second one behind "1 other"
+        const isPair = typings.length === 2;
+        const mapa = isUser ? langPackKeys.private : (isPair ? langPackKeys.pair : (typings.length > 1 ? langPackKeys.multi : langPackKeys.chat));
+        let action = typing.action;
+        if (typings.length > 1) {
+            const s = {};
+            typings.forEach((typing) => {
+                const type = typing.action._;
+                if (s[type] === undefined)
+                    s[type] = 0;
+                ++s[type];
+            });
+            if (Object.keys(s).length > 1) {
+                action = {
+                    _: 'sendMessageTypingAction'
+                };
             }
-            // * a peer that hasn't reached the mirror yet has no title to render and would be
-            // * named "Deleted", so it doesn't get counted either — a private chat never names anyone
-            const typings = isUser ?
-                allTypings :
-                allTypings.filter(({ userId }) => !!apiManagerProxy.getPeer(userId.toPeerId(false)));
-            if (!typings.length) {
-                // log('have no loaded peer to name');
-                return;
+        }
+        const langPackKey = mapa[action._];
+        if (!langPackKey) {
+            // log('no langPackKey');
+            return;
+        }
+        let args;
+        if (peerId.isAnyChat()) {
+            const peerTitles = typings.slice(0, isPair ? 2 : 1).map((typing) => {
+                const peerTitle = new PeerTitle();
+                const promise = peerTitle.update({ peerId: typing.userId.toPeerId(false), onlyFirstName: true });
+                return { peerTitle, promise };
+            });
+            args = peerTitles.map(({ peerTitle }) => peerTitle.element);
+            if (!isPair) {
+                args.push(typings.length - 1);
             }
-            const typing = typings[0];
-            const langPackKeys = {
-                private: {
-                    'sendMessageTypingAction': 'Peer.Activity.User.TypingText',
-                    'sendMessageUploadAudioAction': 'Peer.Activity.User.SendingFile',
-                    'sendMessageUploadDocumentAction': 'Peer.Activity.User.SendingFile',
-                    'sendMessageUploadPhotoAction': 'Peer.Activity.User.SendingPhoto',
-                    'sendMessageUploadVideoAction': 'Peer.Activity.User.SendingVideo',
-                    'sendMessageUploadRoundAction': 'Peer.Activity.User.SendingVideo',
-                    'sendMessageRecordVideoAction': 'Peer.Activity.User.RecordingVideo',
-                    'sendMessageRecordAudioAction': 'Peer.Activity.User.RecordingAudio',
-                    'sendMessageRecordRoundAction': 'Peer.Activity.User.RecordingVideo',
-                    'sendMessageGamePlayAction': 'Peer.Activity.User.PlayingGame',
-                    'sendMessageChooseStickerAction': 'Peer.Activity.User.ChoosingSticker',
-                    'sendMessageEmojiInteractionSeen': 'Peer.Activity.User.EnjoyingAnimations'
-                },
-                chat: {
-                    'sendMessageTypingAction': 'Peer.Activity.Chat.TypingText',
-                    'sendMessageUploadAudioAction': 'Peer.Activity.Chat.SendingFile',
-                    'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.SendingFile',
-                    'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.SendingPhoto',
-                    'sendMessageUploadVideoAction': 'Peer.Activity.Chat.SendingVideo',
-                    'sendMessageUploadRoundAction': 'Peer.Activity.Chat.SendingVideo',
-                    'sendMessageRecordVideoAction': 'Peer.Activity.Chat.RecordingVideo',
-                    'sendMessageRecordAudioAction': 'Peer.Activity.Chat.RecordingAudio',
-                    'sendMessageRecordRoundAction': 'Peer.Activity.Chat.RecordingVideo',
-                    'sendMessageGamePlayAction': 'Peer.Activity.Chat.PlayingGame',
-                    'sendMessageChooseStickerAction': 'Peer.Activity.Chat.ChoosingSticker',
-                    'sendMessageEmojiInteractionSeen': 'Peer.Activity.Chat.EnjoyingAnimations'
-                },
-                multi: {
-                    'sendMessageTypingAction': 'Peer.Activity.Chat.Multi.TypingText1',
-                    'sendMessageUploadAudioAction': 'Peer.Activity.Chat.Multi.SendingFile1',
-                    'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.Multi.SendingFile1',
-                    'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.Multi.SendingPhoto1',
-                    'sendMessageUploadVideoAction': 'Peer.Activity.Chat.Multi.SendingVideo1',
-                    'sendMessageUploadRoundAction': 'Peer.Activity.Chat.Multi.SendingVideo1',
-                    'sendMessageRecordVideoAction': 'Peer.Activity.Chat.Multi.RecordingVideo1',
-                    'sendMessageRecordAudioAction': 'Peer.Activity.Chat.Multi.RecordingAudio1',
-                    'sendMessageRecordRoundAction': 'Peer.Activity.Chat.Multi.RecordingVideo1',
-                    'sendMessageGamePlayAction': 'Peer.Activity.Chat.Multi.PlayingGame1',
-                    'sendMessageChooseStickerAction': 'Peer.Activity.Chat.Multi.ChoosingSticker1'
-                },
-                pair: {
-                    'sendMessageTypingAction': 'Peer.Activity.Chat.Pair.TypingText',
-                    'sendMessageUploadAudioAction': 'Peer.Activity.Chat.Pair.SendingFile',
-                    'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.Pair.SendingFile',
-                    'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.Pair.SendingPhoto',
-                    'sendMessageUploadVideoAction': 'Peer.Activity.Chat.Pair.SendingVideo',
-                    'sendMessageUploadRoundAction': 'Peer.Activity.Chat.Pair.SendingVideo',
-                    'sendMessageRecordVideoAction': 'Peer.Activity.Chat.Pair.RecordingVideo',
-                    'sendMessageRecordAudioAction': 'Peer.Activity.Chat.Pair.RecordingAudio',
-                    'sendMessageRecordRoundAction': 'Peer.Activity.Chat.Pair.RecordingVideo',
-                    'sendMessageGamePlayAction': 'Peer.Activity.Chat.Pair.PlayingGame',
-                    'sendMessageChooseStickerAction': 'Peer.Activity.Chat.Pair.ChoosingSticker'
-                }
-            };
-            // * with exactly two typings there's no point in hiding the second one behind "1 other"
-            const isPair = typings.length === 2;
-            const mapa = isUser ? langPackKeys.private : (isPair ? langPackKeys.pair : (typings.length > 1 ? langPackKeys.multi : langPackKeys.chat));
-            let action = typing.action;
-            if (typings.length > 1) {
-                const s = {};
-                typings.forEach((typing) => {
-                    const type = typing.action._;
-                    if (s[type] === undefined)
-                        s[type] = 0;
-                    ++s[type];
-                });
-                if (Object.keys(s).length > 1) {
-                    action = {
-                        _: 'sendMessageTypingAction'
-                    };
-                }
+            await Promise.all(peerTitles.map(({ promise }) => promise));
+        }
+        if (!container) {
+            container = document.createElement('span');
+            container.classList.add('online', 'peer-typing-container');
+        }
+        container.classList.toggle('peer-typing-flex', action._ === 'sendMessageChooseStickerAction' || action._ === 'sendMessageEmojiInteractionSeen');
+        let typingElement = container.firstElementChild;
+        if (!typingElement) {
+            typingElement = this.getTypingElement(action);
+            container.prepend(typingElement);
+        }
+        else {
+            if (typingElement.dataset.action !== action._) {
+                typingElement.replaceWith(this.getTypingElement(action));
             }
-            const langPackKey = mapa[action._];
-            if (!langPackKey) {
-                // log('no langPackKey');
-                return;
-            }
-            let args;
-            if (peerId.isAnyChat()) {
-                const peerTitles = typings.slice(0, isPair ? 2 : 1).map((typing) => {
-                    const peerTitle = new PeerTitle();
-                    const promise = peerTitle.update({ peerId: typing.userId.toPeerId(false), onlyFirstName: true });
-                    return { peerTitle, promise };
-                });
-                args = peerTitles.map(({ peerTitle }) => peerTitle.element);
-                if (!isPair) {
-                    args.push(typings.length - 1);
-                }
-                yield Promise.all(peerTitles.map(({ promise }) => promise));
-            }
-            if (!container) {
-                container = document.createElement('span');
-                container.classList.add('online', 'peer-typing-container');
-            }
-            container.classList.toggle('peer-typing-flex', action._ === 'sendMessageChooseStickerAction' || action._ === 'sendMessageEmojiInteractionSeen');
-            let typingElement = container.firstElementChild;
-            if (!typingElement) {
-                typingElement = this.getTypingElement(action);
-                container.prepend(typingElement);
+        }
+        if (action._ === 'sendMessageEmojiInteractionSeen') {
+            if (args) {
+                args.pop();
             }
             else {
-                if (typingElement.dataset.action !== action._) {
-                    typingElement.replaceWith(this.getTypingElement(action));
-                }
+                args = [];
             }
-            if (action._ === 'sendMessageEmojiInteractionSeen') {
-                if (args) {
-                    args.pop();
-                }
-                else {
-                    args = [];
-                }
-                const span = htmlToSpan(wrapEmojiText(action.emoticon));
-                args.push(span);
-            }
-            const descriptionElement = i18n(langPackKey, args);
-            descriptionElement.classList.add('peer-typing-description');
-            if (container.childElementCount > 1)
-                container.lastElementChild.replaceWith(descriptionElement);
-            else
-                container.append(descriptionElement);
-            // log('returning typing');
-            return container;
-        });
+            const span = htmlToSpan(wrapEmojiText(action.emoticon));
+            args.push(span);
+        }
+        const descriptionElement = i18n(langPackKey, args);
+        descriptionElement.classList.add('peer-typing-description');
+        if (container.childElementCount > 1)
+            container.lastElementChild.replaceWith(descriptionElement);
+        else
+            container.append(descriptionElement);
+        // log('returning typing');
+        return container;
     }
-    getChatStatus(chatId, noTyping) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const typingEl = noTyping ? undefined : yield this.getPeerTyping(chatId.toPeerId(true));
-            if (typingEl) {
-                return { cached: true, result: Promise.resolve(typingEl) };
-            }
-            const chatFullResult = yield this.managers.acknowledged.appProfileManager.getChatFull(chatId);
-            const dooo = (chatFull) => __awaiter(this, void 0, void 0, function* () {
-                let [subtitle, onlinesResult] = yield Promise.all([
-                    getChatMembersString(chatId, undefined, undefined, undefined, chatFull),
-                    this.managers.acknowledged.appProfileManager.getOnlines(chatId)
-                ]);
-                return {
-                    cached: onlinesResult.cached,
-                    result: onlinesResult.result.then((onlines) => {
-                        if (onlines > 1) {
-                            const span = document.createElement('span');
-                            span.append(...join([subtitle, i18n('OnlineCount', [numberThousandSplitter(onlines)])], false));
-                            subtitle = span;
-                        }
-                        return subtitle;
-                    })
-                };
-            });
-            const result = chatFullResult.result.then(dooo);
+    async getChatStatus(chatId, noTyping) {
+        const typingEl = noTyping ? undefined : await this.getPeerTyping(chatId.toPeerId(true));
+        if (typingEl) {
+            return { cached: true, result: Promise.resolve(typingEl) };
+        }
+        const chatFullResult = await this.managers.acknowledged.appProfileManager.getChatFull(chatId);
+        const dooo = async (chatFull) => {
+            let [subtitle, onlinesResult] = await Promise.all([
+                getChatMembersString(chatId, undefined, undefined, undefined, chatFull),
+                this.managers.acknowledged.appProfileManager.getOnlines(chatId)
+            ]);
             return {
-                cached: chatFullResult.cached ? (yield result).cached : chatFullResult.cached,
-                result: result.then((r) => r.result)
+                cached: onlinesResult.cached,
+                result: onlinesResult.result.then((onlines) => {
+                    if (onlines > 1) {
+                        const span = document.createElement('span');
+                        span.append(...join([subtitle, i18n('OnlineCount', [numberThousandSplitter(onlines)])], false));
+                        subtitle = span;
+                    }
+                    return subtitle;
+                })
             };
-        });
+        };
+        const result = chatFullResult.result.then(dooo);
+        return {
+            cached: chatFullResult.cached ? (await result).cached : chatFullResult.cached,
+            result: result.then((r) => r.result)
+        };
     }
-    getUserStatus(userId, ignoreSelf) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const result = {
-                cached: true,
-                result: Promise.resolve(undefined)
-            };
-            const user = yield this.managers.appUsersManager.getUser(userId);
-            if (!user || (user.pFlags.self && !ignoreSelf)) {
+    async getUserStatus(userId, ignoreSelf) {
+        var _a;
+        const result = {
+            cached: true,
+            result: Promise.resolve(undefined)
+        };
+        const user = await this.managers.appUsersManager.getUser(userId);
+        if (!user || (user.pFlags.self && !ignoreSelf)) {
+            return result;
+        }
+        const subtitle = getUserStatusString(user);
+        if (!user.pFlags.bot && !user.pFlags.support) {
+            let typingEl = await this.getPeerTyping(userId.toPeerId());
+            if (!typingEl && ((_a = user.status) === null || _a === void 0 ? void 0 : _a._) === 'userStatusOnline') {
+                typingEl = document.createElement('span');
+                typingEl.classList.add('online');
+                typingEl.append(subtitle);
+            }
+            if (typingEl) {
+                result.result = Promise.resolve(typingEl);
                 return result;
             }
-            const subtitle = getUserStatusString(user);
-            if (!user.pFlags.bot && !user.pFlags.support) {
-                let typingEl = yield this.getPeerTyping(userId.toPeerId());
-                if (!typingEl && ((_a = user.status) === null || _a === void 0 ? void 0 : _a._) === 'userStatusOnline') {
-                    typingEl = document.createElement('span');
-                    typingEl.classList.add('online');
-                    typingEl.append(subtitle);
-                }
-                if (typingEl) {
-                    result.result = Promise.resolve(typingEl);
-                    return result;
-                }
-            }
-            result.result = Promise.resolve(subtitle);
-            return result;
-        });
+        }
+        result.result = Promise.resolve(subtitle);
+        return result;
     }
-    getPeerStatus(peerId, ignoreSelf, noTyping) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!peerId)
+    async getPeerStatus(peerId, ignoreSelf, noTyping) {
+        if (!peerId)
+            return;
+        let promise;
+        if (peerId.isAnyChat()) {
+            promise = this.getChatStatus(peerId.toChatId(), noTyping);
+        }
+        else {
+            promise = this.getUserStatus(peerId.toUserId(), ignoreSelf);
+        }
+        return promise;
+    }
+    async setPeerStatus(options) {
+        // const log = this.log.bindPrefix('status-' + peerId);
+        // log('setting status', element);
+        const { peerId, element, needClear, useWhitespace, middleware, ignoreSelf, noTyping } = options;
+        if (!needClear) {
+            // * good good good
+            const typingContainer = element.querySelector('.peer-typing-container');
+            if (typingContainer && (await this.getPeerTyping(peerId, typingContainer))) {
+                // log('already have a status');
                 return;
-            let promise;
-            if (peerId.isAnyChat()) {
-                promise = this.getChatStatus(peerId.toChatId(), noTyping);
             }
-            else {
-                promise = this.getUserStatus(peerId.toUserId(), ignoreSelf);
-            }
-            return promise;
-        });
-    }
-    setPeerStatus(options) {
-        return __awaiter(this, void 0, void 0, function* () {
-            // const log = this.log.bindPrefix('status-' + peerId);
-            // log('setting status', element);
-            const { peerId, element, needClear, useWhitespace, middleware, ignoreSelf, noTyping } = options;
-            if (!needClear) {
-                // * good good good
-                const typingContainer = element.querySelector('.peer-typing-container');
-                if (typingContainer && (yield this.getPeerTyping(peerId, typingContainer))) {
-                    // log('already have a status');
-                    return;
-                }
-            }
-            const result = yield this.getPeerStatus(peerId, ignoreSelf, noTyping);
-            // log('getPeerStatus result', result);
+        }
+        const result = await this.getPeerStatus(peerId, ignoreSelf, noTyping);
+        // log('getPeerStatus result', result);
+        if (!middleware()) {
+            // log.warn('middleware');
+            return;
+        }
+        const set = async () => {
+            const subtitle = result && (await result.result);
             if (!middleware()) {
-                // log.warn('middleware');
                 return;
             }
-            const set = () => __awaiter(this, void 0, void 0, function* () {
-                const subtitle = result && (yield result.result);
-                if (!middleware()) {
-                    return;
-                }
-                return () => replaceContent(element, subtitle || placeholder);
-            });
-            const placeholder = useWhitespace ? NBSP : ''; // ! HERE U CAN FIND WHITESPACE
-            if (!result || result.cached || needClear === undefined) {
-                return set();
-            }
-            else if (needClear) {
-                return () => {
-                    element.textContent = placeholder;
-                    return set().then((callback) => callback === null || callback === void 0 ? void 0 : callback());
-                };
-            }
-        });
+            return () => replaceContent(element, subtitle || placeholder);
+        };
+        const placeholder = useWhitespace ? NBSP : ''; // ! HERE U CAN FIND WHITESPACE
+        if (!result || result.cached || needClear === undefined) {
+            return set();
+        }
+        else if (needClear) {
+            return () => {
+                element.textContent = placeholder;
+                return set().then((callback) => callback === null || callback === void 0 ? void 0 : callback());
+            };
+        }
     }
     setChoosingStickerTyping(cancel) {
         this.managers.appMessagesManager.setTyping(this.chat.peerId, { _: cancel ? 'sendMessageCancelAction' : 'sendMessageChooseStickerAction' }, undefined, this.chat.threadId);
@@ -3093,14 +3024,12 @@ export class AppImManager extends EventListenerBase {
             return this.managers.appMessagesManager.sendContact({ peerId, contactPeerId: rootScope.myId });
         });
     }
-    initGifting() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const appConfig = yield this.managers.apiManager.getAppConfig();
-            const user = yield this.managers.appUsersManager.resolveUsername(appConfig.premium_bot_username);
-            const peerId = user.id.toPeerId(false);
-            this.managers.appMessagesManager.sendText({ peerId, text: '/gift' });
-            this.setInnerPeer({ peerId });
-        });
+    async initGifting() {
+        const appConfig = await this.managers.apiManager.getAppConfig();
+        const user = await this.managers.appUsersManager.resolveUsername(appConfig.premium_bot_username);
+        const peerId = user.id.toPeerId(false);
+        this.managers.appMessagesManager.sendText({ peerId, text: '/gift' });
+        this.setInnerPeer({ peerId });
     }
 }
 const appImManager = new AppImManager();
