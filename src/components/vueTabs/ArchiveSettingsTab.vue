@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import rootScope from '@lib/rootScope';
@@ -45,68 +36,62 @@ function getChecked(event) {
 function setDraftValue(key, value) {
     draft[key] = value;
 }
-function loadSettings() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const settings = yield privacyManager.getGlobalPrivacySettings();
-            if(lifecycle.disposed)
-                return;
-            globalPrivacy.value = settings;
-            const nextDraft = readArchiveSettings(settings);
-            Object.assign(draft, nextDraft);
-            initialValues.value = Object.assign({}, nextDraft);
-            isReady.value = true;
-        }
-        catch(error) {
-            console.error('Failed to load archive settings', error);
-        }
-    });
-}
-function saveSettings() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!globalPrivacy.value || !hasChanges.value || isSaving.value)
+async function loadSettings() {
+    try {
+        const settings = await privacyManager.getGlobalPrivacySettings();
+        if(lifecycle.disposed)
             return;
-        isSaving.value = true;
-        try {
-            const settings = applyArchiveSettings(globalPrivacy.value, draft);
-            yield privacyManager.setGlobalPrivacySettings(settings);
-            globalPrivacy.value = settings;
-            const savedDraft = readArchiveSettings(settings);
-            Object.assign(draft, savedDraft);
-            initialValues.value = Object.assign({}, savedDraft);
-            props.tab.close();
-        }
-        finally {
-            isSaving.value = false;
-        }
-    });
+        globalPrivacy.value = settings;
+        const nextDraft = readArchiveSettings(settings);
+        Object.assign(draft, nextDraft);
+        initialValues.value = Object.assign({}, nextDraft);
+        isReady.value = true;
+    }
+    catch(error) {
+        console.error('Failed to load archive settings', error);
+    }
 }
-function confirmClose() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!hasChanges.value)
-            return;
-        const saveButtonOptions = {langKey: 'Save'};
-        try {
-            yield confirmationPopup({
-                titleLangKey: 'UnsavedChanges',
-                descriptionLangKey: 'UnsavedChangesDescription.Archive',
-                button: saveButtonOptions,
-                buttons: [
-                    saveButtonOptions,
-                    {isCancel: true, langKey: 'Discard'}
-                ],
-                rejectWithReason: true
-            });
-        }
-        catch(reason) {
-            const rejectReason = reason;
-            if(rejectReason === 'closed')
-                throw new Error();
-            return true;
-        }
-        yield saveSettings();
+async function saveSettings() {
+    if(!globalPrivacy.value || !hasChanges.value || isSaving.value)
+        return;
+    isSaving.value = true;
+    try {
+        const settings = applyArchiveSettings(globalPrivacy.value, draft);
+        await privacyManager.setGlobalPrivacySettings(settings);
+        globalPrivacy.value = settings;
+        const savedDraft = readArchiveSettings(settings);
+        Object.assign(draft, savedDraft);
+        initialValues.value = Object.assign({}, savedDraft);
+        props.tab.close();
+    }
+    finally {
+        isSaving.value = false;
+    }
+}
+async function confirmClose() {
+    if(!hasChanges.value)
+        return;
+    const saveButtonOptions = {langKey: 'Save'};
+    try {
+        await confirmationPopup({
+            titleLangKey: 'UnsavedChanges',
+            descriptionLangKey: 'UnsavedChangesDescription.Archive',
+            button: saveButtonOptions,
+            buttons: [
+                saveButtonOptions,
+                {isCancel: true, langKey: 'Discard'}
+            ],
+            rejectWithReason: true
+        });
+    }
+    catch(reason) {
+        const rejectReason = reason;
+        if(rejectReason === 'closed')
+            throw new Error();
         return true;
-    });
+    }
+    await saveSettings();
+    return true;
 }
 function updateSaveButton() {
     if(!saveButton)
