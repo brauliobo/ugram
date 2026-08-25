@@ -1,9 +1,9 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 
 const props = defineProps({model: {type: Object, required: true}});
 const canvas = ref();
-const state = ref(props.model.getState());
+const state = shallowRef(props.model.getState());
 let unsubscribe;
 let previousFrame;
 
@@ -22,7 +22,7 @@ function draw() {
   );
 }
 
-watch(state, draw, {deep: true, flush: 'post'});
+watch(state, draw, {flush: 'post'});
 onMounted(() => {
   unsubscribe = props.model.subscribe((next) => state.value = next);
   draw();
@@ -35,6 +35,7 @@ canvas(
   v-if="state.storyboard"
   ref="canvas"
   data-testid="media-preview"
+  aria-hidden="true"
   :width="state.storyboard.frameWidth"
   :height="state.storyboard.frameHeight"
   :style="{width: `${state.storyboard.frameWidth * 1.5}px`, height: `${state.storyboard.frameHeight * 1.5}px`}"

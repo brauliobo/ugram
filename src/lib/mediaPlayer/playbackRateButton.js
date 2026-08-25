@@ -1,15 +1,16 @@
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import PlaybackRateButton from '@/vue/media/PlaybackRateButton.vue';
 import {createPlaybackRateModel} from './playbackRateModel';
 
 export function createPlaybackRateButton(props) {
   const element = document.createElement('div');
-  const model = createPlaybackRateModel();
+  const model = createPlaybackRateModel(props.controller || appMediaPlaybackController);
   let controls;
-  const mount = mountVue({
+  const mount = mountVueRegion({
     component: PlaybackRateButton,
     target: element,
+    mode: VueRegionMode.PURE_VAPOR,
     props: {
       skin: props.skin,
       model,

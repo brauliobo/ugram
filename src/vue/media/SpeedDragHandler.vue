@@ -1,10 +1,10 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import {getLangText} from '@lib/mediaPlayer/qualityText';
 
 const props = defineProps({model: {type: Object, required: true}});
-const state = ref(props.model.getState());
+const state = shallowRef(props.model.getState());
 let unsubscribe;
 onMounted(() => unsubscribe = props.model.subscribe((next) => state.value = next));
 onBeforeUnmount(() => unsubscribe?.());
@@ -16,7 +16,12 @@ function formatSpeed(value) {
 
 <template lang="pug">
 template(v-if="state.active")
-  .speed-drag-handler__speed(:style="{'--animation-duration-multiplier': state.speed}" data-testid="speed-drag-value")
+  .speed-drag-handler__speed(
+    :style="{'--animation-duration-multiplier': state.speed}"
+    role="status"
+    aria-live="polite"
+    data-testid="speed-drag-value"
+  )
     .speed-drag-handler__speed-number {{ formatSpeed(state.speed) }}x
     .speed-drag-handler__speed-arrows
       svg.speed-drag-handler__speed-arrow-right(width="8" height="11" viewBox="0 0 8 11")

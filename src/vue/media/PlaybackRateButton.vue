@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -45,12 +45,16 @@ async function toggle(event) {
   open.value = true;
   props.onMenuToggle?.(true);
   await nextTick();
-  positionMenuTrigger(button.value, menu.value.$el, 'top-right', {top: 8, bottom: 8});
+  const menuElement = menu.value?.getElement();
+  if(!menuElement) return;
+  positionMenuTrigger(button.value, menuElement, 'top-right', {top: 8, bottom: 8});
   menu.value.focus();
 }
 
 function onPointerDown(event) {
-  if(open.value && !button.value?.contains(event.target) && !menu.value?.$el.contains(event.target)) close();
+  if(open.value &&
+    !button.value?.contains(event.target) &&
+    !menu.value?.getElement()?.contains(event.target)) close();
 }
 
 function onKeydown(event) {
@@ -82,6 +86,7 @@ button.btn-icon.btn-menu-toggle.playback-rate-button-menu(
   type="button"
   :class="[`mediaspeed_empty`, `${props.skin}__button`, {'menu-open': open}]"
   aria-label="Playback speed"
+  aria-haspopup="menu"
   :aria-expanded="open"
   data-testid="video-playback-rate"
   @click="toggle"

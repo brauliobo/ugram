@@ -1,5 +1,5 @@
-<script setup>
-import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import ripple from '@components/ripple';
 import SetTransition from '@components/singleTransition';
@@ -11,13 +11,14 @@ const root = ref();
 const content = ref();
 const rateButton = ref();
 const rateMenu = ref();
-const state = ref(props.model.getState());
+const state = shallowRef(props.model.getState());
 const rateMenuOpen = ref(false);
 let unsubscribe;
 let disposeRipple;
 let disposed = false;
 let visibilityVersion = 0;
 const volumeIcons = ['volume_off', 'volume_mute', 'volume_down', 'volume_up'];
+const ignore = () => undefined;
 
 function getVolumeIcon() {
   const {volume, muted} = state.value;
@@ -114,10 +115,10 @@ div.pinned-container.pinned-audio(
         .progress-line-container
           .progress-line
             .progress-line__filled(:style="{width: `${Math.max(0, Math.min(1, state.volume / state.volumeMax)) * 100}%`}")
-            input.progress-line__seek(data-testid="chat-audio-volume-range" type="range" min="0" :max="state.volumeMax" step="0.01" :value="state.volume" aria-label="Volume" @click.stop @input.stop="props.model.setVolume(Number($event.target.value))")
+            input.progress-line__seek(data-testid="chat-audio-volume-range" type="range" min="0" :max="state.volumeMax" step="0.01" :value="state.volume" aria-label="Volume" @click.stop="ignore" @input.stop="props.model.setVolume(Number($event.target.value))")
       button.btn-icon.btn-menu-toggle.pinned-audio-rate(ref="rateButton" type="button" data-testid="chat-audio-rate" :class="{active: state.playbackRateActive, 'menu-open': rateMenuOpen}" aria-label="Playback speed" :aria-expanded="rateMenuOpen" @click.stop="rateMenuOpen = !rateMenuOpen")
         span.tgico {{ getIconContent(state.playbackRate === .5 ? 'playback_05' : state.playbackRate === 1.5 ? 'playback_15' : state.playbackRate === 2 ? 'playback_2x' : 'playback_1x') }}
-      .playback-speed-menu-host(v-if="rateMenuOpen" data-testid="chat-audio-rate-menu" @click.stop)
+      .playback-speed-menu-host(v-if="rateMenuOpen" data-testid="chat-audio-rate-menu" @click.stop="ignore")
         PlaybackSpeedMenu.active(ref="rateMenu" :value="state.playbackRate" @change="props.model.setPlaybackRate" @close="closeRateMenu")
       button.btn-icon(type="button" data-testid="chat-audio-repeat" :class="[state.repeatIcon, {active: state.repeatActive, hide: state.repeatHidden}]" aria-label="Repeat audio" :aria-pressed="state.repeatActive" @click="props.model.toggleRepeat")
         span.tgico.button-icon {{ getIconContent(state.repeatIcon) }}

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {nextTick, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {
@@ -58,8 +58,12 @@ async function focus() {
   slider.value?.focus();
 }
 
+function getElement() {
+  return root.value;
+}
+
 watch(() => props.value, () => undefined);
-defineExpose({focus});
+defineExpose({focus, getElement});
 </script>
 
 <template lang="pug">
