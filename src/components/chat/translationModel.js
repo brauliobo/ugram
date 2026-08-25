@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 function createEmptySnapshot(adapter) {
     return {
         peerLanguage: undefined,
@@ -64,48 +55,40 @@ export function createTranslationModel(adapter) {
             peerHandle = adapter.createPeerTranslation(peerId, refresh);
             refresh();
         },
-        toggleTranslation() {
-            return __awaiter(this, void 0, void 0, function* () {
-                if (!peerHandle) {
-                    return;
-                }
-                if (!state.canTranslate) {
-                    adapter.showPremium();
-                    return;
-                }
-                yield peerHandle.setEnabled(!state.enabled);
-                refresh();
-            });
+        async toggleTranslation() {
+            if (!peerHandle) {
+                return;
+            }
+            if (!state.canTranslate) {
+                adapter.showPremium();
+                return;
+            }
+            await peerHandle.setEnabled(!state.enabled);
+            refresh();
         },
-        selectLanguage() {
-            return __awaiter(this, void 0, void 0, function* () {
-                if (!peerHandle || !state.premium) {
-                    return;
-                }
-                const language = yield adapter.pickLanguage();
-                yield peerHandle.setLanguage(language);
-                refresh();
-            });
+        async selectLanguage() {
+            if (!peerHandle || !state.premium) {
+                return;
+            }
+            const language = await adapter.pickLanguage();
+            await peerHandle.setLanguage(language);
+            refresh();
         },
-        addDoNotTranslate() {
-            return __awaiter(this, void 0, void 0, function* () {
-                if (!peerHandle || !state.premium || !state.peerLanguage) {
-                    return;
-                }
-                yield adapter.addDoNotTranslate(state.peerLanguage);
-                hiddenByAction = true;
-                refresh(false);
-            });
+        async addDoNotTranslate() {
+            if (!peerHandle || !state.premium || !state.peerLanguage) {
+                return;
+            }
+            await adapter.addDoNotTranslate(state.peerLanguage);
+            hiddenByAction = true;
+            refresh(false);
         },
-        hide() {
-            return __awaiter(this, void 0, void 0, function* () {
-                if (!peerHandle) {
-                    return;
-                }
-                hiddenByAction = true;
-                refresh(false);
-                yield adapter.hidePeer(peerId);
-            });
+        async hide() {
+            if (!peerHandle) {
+                return;
+            }
+            hiddenByAction = true;
+            refresh(false);
+            await adapter.hidePeer(peerId);
         },
         dispose() {
             if (disposed) {

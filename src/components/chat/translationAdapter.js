@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
 import { pickLanguage } from '@components/chat/translationPicker';
 import getPeerTranslation from '@hooks/usePeerTranslation';
@@ -52,16 +43,14 @@ export function createChatTranslationAdapter(chat, managers) {
             }
             return settingsAdapter.setPath(['translations', 'doNotTranslate'], [...selected, language]);
         },
-        hidePeer(peerId) {
-            return __awaiter(this, void 0, void 0, function* () {
-                const peer = chat.peer;
-                toastNew({
-                    langPackKey: (peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast ?
-                        'TranslationBarHiddenChannel' :
-                        'TranslationBarHidden'
-                });
-                yield translationManager.togglePeerTranslations(peerId, true);
+        async hidePeer(peerId) {
+            const peer = chat.peer;
+            toastNew({
+                langPackKey: (peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast ?
+                    'TranslationBarHiddenChannel' :
+                    'TranslationBarHidden'
             });
+            await translationManager.togglePeerTranslations(peerId, true);
         },
         showPremium: () => PopupPremium.show({ feature: 'translations' })
     };
