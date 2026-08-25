@@ -14,6 +14,7 @@ export function mountResidualCompatibilityE2E() {
   };
   menu.feedProps({
     onChange: (value) => state.selected = value,
+    labelFor: (_, langKey) => langKey,
     selected: state.selected
   });
   placeholder.feedProps({
@@ -24,7 +25,7 @@ export function mountResidualCompatibilityE2E() {
   window.__residualCompatibilityE2E = {
     state,
     select(value) {
-      menu.props.selected = value;
+      menu.select(value);
     },
     destroy() {
       host.remove();

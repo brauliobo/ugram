@@ -52,6 +52,10 @@ class ChatTypeMenu extends HTMLElement {
     return this;
   }
 
+  select(value) {
+    this.options.find((option) => option.id === value)?.onClick();
+  }
+
   connectedCallback() {
     if(!this.contains(this.menu)) this.append(this.menu);
     this.update();
@@ -64,7 +68,9 @@ class ChatTypeMenu extends HTMLElement {
   update() {
     if(!this.button) return;
     const selected = this.props.selected || 'all';
-    this.button.replaceChildren(i18n(langKeyMap[selected] || langKeyMap.all));
+    const langKey = langKeyMap[selected] || langKeyMap.all;
+    const label = this.props.labelFor?.(selected, langKey);
+    this.button.replaceChildren(label === undefined ? i18n(langKey) : document.createTextNode(label));
     this.button.classList.toggle(styles.hidden, !!this.props.hidden);
     this.options.forEach((option) => {
       option.icon = option.id === selected ? 'check' : undefined;
