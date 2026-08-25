@@ -24,7 +24,26 @@ describe('emoticons dropdown Vue boundary', () => {
     expect(owner).toContain('const emoticonsDropdown = new EmoticonsDropdown()');
     expect(owner).toContain('mountVue({');
     expect(owner).toContain('EmoticonsDropdownController');
+    expect(owner).toContain('createEmoticonsSearchNavigation');
+    expect(owner).not.toMatch(/solidJsTabs|AppGifsTab|AppStickersTab/);
     expect(owner).not.toMatch(/renderEmojiDropdownElement|ButtonIcon|createSignal|horizontalMenu|simulateClickEvent|innerHTML\s*=/);
+  });
+
+  it('keeps the rendered search route stack native Vue/Pug and outside solidJsTabs', () => {
+    const sources = [
+      './index.js',
+      '../sidebarRight/tabs/emoticonsSearchRoutes.js',
+      '../vueTabs/GifsTab.vue',
+      '../vueTabs/StickersTab.vue',
+      '../vueTabs/gifsModel.js',
+      '../vueTabs/stickersController.js'
+    ].map(read);
+
+    expect(sources.join('\n')).not.toMatch(/@components\/solidJsTabs|solid-js/);
+    expect(sources[1]).toContain("import('@components/vueTabs/GifsTab.vue')");
+    expect(sources[1]).toContain("import('@components/vueTabs/StickersTab.vue')");
+    expect(sources[2]).toContain('<template lang="pug">');
+    expect(sources[3]).toContain('<template lang="pug">');
   });
 
   it('leaves content owners outside the Vue shell and centralizes shell state in the neutral controller', () => {

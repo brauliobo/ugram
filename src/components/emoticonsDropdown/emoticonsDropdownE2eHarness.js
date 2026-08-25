@@ -1,6 +1,10 @@
 import {mountVue} from '@/vue';
 import EmoticonsDropdownShell from '@components/emoticonsDropdown/EmoticonsDropdown.vue';
 import EmoticonsDropdownController from '@components/emoticonsDropdown/emoticonsDropdownController';
+import {createEmoticonsSearchNavigation, EMOTICONS_SEARCH_ROUTE} from '@components/sidebarRight/tabs/emoticonsSearchRoutes';
+
+class GifsSearchRoute {}
+class StickersSearchRoute {}
 
 export function mountEmoticonsDropdownE2E() {
   const host = document.createElement('div');
@@ -18,6 +22,33 @@ export function mountEmoticonsDropdownE2E() {
   host.append(mountHost);
 
   const calls = [];
+  const routeHistory = [];
+  const routeInstances = new Map();
+  const routeCreated = {gifs: 0, stickers: 0};
+  const routeFocused = {gifs: 0, stickers: 0};
+  const sidebar = {
+    closeTabsUntilTab: async(tab) => routeHistory.splice(routeHistory.indexOf(tab) + 1),
+    createTab(Route) {
+      const kind = Route === StickersSearchRoute ? EMOTICONS_SEARCH_ROUTE.stickers : EMOTICONS_SEARCH_ROUTE.gifs;
+      routeCreated[kind]++;
+      const tab = {
+        kind,
+        focusSearch: () => routeFocused[kind]++,
+        open: async() => routeHistory.push(tab)
+      };
+      routeInstances.set(Route, tab);
+      return tab;
+    },
+    getTab: (Route) => routeHistory.find((tab) => tab === routeInstances.get(Route)),
+    toggleSidebar: async() => {}
+  };
+  const searchNavigation = createEmoticonsSearchNavigation({
+    sidebar,
+    routes: {
+      [EMOTICONS_SEARCH_ROUTE.gifs]: GifsSearchRoute,
+      [EMOTICONS_SEARCH_ROUTE.stickers]: StickersSearchRoute
+    }
+  });
   const controller = new EmoticonsDropdownController();
   const mount = mountVue({
     component: EmoticonsDropdownShell,
@@ -63,7 +94,11 @@ export function mountEmoticonsDropdownE2E() {
       calls.push(`reselect:${id}`);
       panels[id].scrollTop = 0;
     },
-    onSearch: (id) => calls.push(`search:${id}`),
+    onSearch: (id) => {
+      calls.push(`search:${id}`);
+      const kind = id === 1 ? EMOTICONS_SEARCH_ROUTE.stickers : EMOTICONS_SEARCH_ROUTE.gifs;
+      void searchNavigation.open(kind);
+    },
     onSelect: (id) => {
       calls.push(`select:${id}`);
       panels.forEach((panel, index) => panel.classList.toggle('active', index === id));
@@ -89,6 +124,11 @@ export function mountEmoticonsDropdownE2E() {
       delete window.__emoticonsDropdownE2E;
     },
     deny: (action) => controller.setRights({[action]: false}),
+    get activeSearchRoute() {
+      return routeHistory.at(-1)?.kind;
+    },
+    routeCreated,
+    routeFocused,
     get activeTabId() {
       return controller.getSnapshot().activeTabId;
     },

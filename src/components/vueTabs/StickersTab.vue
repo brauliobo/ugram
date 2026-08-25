@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import rootScope from '@lib/rootScope';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
@@ -9,6 +9,7 @@ import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
   eventSource: {type: Object, required: false},
+  focusController: {type: Object, required: false},
   managers: {type: Object, required: false},
   mediaControllerFactory: {type: Function, required: false},
   navigation: {type: Object, required: false},
@@ -19,6 +20,7 @@ const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const query = ref('');
+const searchInput = ref();
 const previewSet = ref();
 const manager = props.managers || createManagerAccess().get('appStickersManager');
 const controller = (props.controllerFactory || createStickersController)({
@@ -50,6 +52,10 @@ function search() {
   void controller.load(query.value);
 }
 
+function focusSearch() {
+  searchInput.value?.focus();
+}
+
 async function sendDocument(document, target) {
   if(!props.navigation)
     return false;
@@ -65,9 +71,11 @@ async function sendDocument(document, target) {
 onMounted(() => {
   props.tab.container.id = 'stickers-container';
   props.tab.container.classList.add('chatlist-container');
+  props.focusController?.set(focusSearch);
   void props.navigation?.ensureSidebarOpen?.();
   void controller.load();
   i18n.subscribe(() => languageVersion.value++, lifecycle);
+  void nextTick(focusSearch);
 });
 
 onBeforeUnmount(() => {
@@ -75,6 +83,7 @@ onBeforeUnmount(() => {
   unsubscribe();
   controller.dispose();
   props.tab.container.classList.remove('chatlist-container');
+  props.focusController?.clear(focusSearch);
   lifecycle.dispose();
 });
 </script>
@@ -85,6 +94,7 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
     .input-field
       input.input-field-input(
         id="stickers-search"
+        ref="searchInput"
         v-model="query"
         type="search"
         data-testid="stickers-search"

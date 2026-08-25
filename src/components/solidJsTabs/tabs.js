@@ -952,30 +952,6 @@ export const AppRemovedUsersTab = scaffoldVueTabEventable({
         };
     }
 });
-export const AppGifsTab = scaffoldVueTab({
-    title: 'SearchGifsTitle',
-    getComponentModule: () => import('../vueTabs/GifsTab.vue'),
-    getComponentProps: function () {
-        return {
-            tab: {
-                container: this.container,
-                title: this.title,
-                listenerSetter: this.listenerSetter,
-                scrollable: this.scrollable
-            },
-            managers: {
-                appUsersManager: this.managers.appUsersManager,
-                appInlineBotsManager: this.managers.appInlineBotsManager
-            },
-            navigation: {
-                ensureSidebarOpen: () => import('@components/sidebarRight').then(({ default: appSidebarRight }) => appSidebarRight.toggleSidebar(true)),
-                sendDocument: (document, target) => import('@lib/appImManager').then(({ default: appImManager }) => appImManager.chat.input.sendMessageWithDocument({ document, target })),
-                closeSidebar: () => import('@components/sidebarRight').then(({ default: appSidebarRight }) => appSidebarRight.onCloseBtnClick()),
-                closeAfterSend: () => import('@helpers/mediaSizes').then(({ default: mediaSizes }) => mediaSizes.isMobile)
-            }
-        };
-    }
-});
 export const AppChatRequestsTab = scaffoldVueTabEventable({
     title: 'MemberRequests',
     getComponentModule: () => import('../vueTabs/ChatRequestsTab.vue'),
@@ -1187,30 +1163,6 @@ export const AppEditTopicTab = scaffoldVueTab({
             },
             navigation: {
                 openTopic: (peerId, threadId) => import('@lib/appImManager').then(({ default: appImManager }) => appImManager.setInnerPeer({ peerId, threadId }))
-            }
-        };
-    }
-});
-export const AppStickersTab = scaffoldVueTab({
-    title: 'StickersName',
-    getComponentModule: () => import('../vueTabs/StickersTab.vue'),
-    getComponentProps: function () {
-        return {
-            tab: {
-                container: this.container,
-                title: this.title,
-                listenerSetter: this.listenerSetter,
-                scrollable: this.scrollable
-            },
-            managers: {
-                appStickersManager: this.managers.appStickersManager
-            },
-            eventSource: rootScope,
-            navigation: {
-                ensureSidebarOpen: () => import('@components/sidebarRight').then(({ default: appSidebarRight }) => appSidebarRight.toggleSidebar(true)),
-                sendDocument: (document, target) => import('@lib/appImManager').then(({ default: appImManager }) => appImManager.chat.input.sendMessageWithDocument({ document, target })),
-                closeSidebar: () => import('@components/sidebarRight').then(({ default: appSidebarRight }) => appSidebarRight.onCloseBtnClick()),
-                closeAfterSend: () => import('@helpers/mediaSizes').then(({ default: mediaSizes }) => mediaSizes.isMobile)
             }
         };
     }

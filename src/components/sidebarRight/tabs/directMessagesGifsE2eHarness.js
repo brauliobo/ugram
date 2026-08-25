@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { mountVue } from '@/vue';
 import DirectMessagesTab from '@components/vueTabs/DirectMessagesTab.vue';
 import GifsTab from '@components/vueTabs/GifsTab.vue';
+import { createSearchFocusController } from '@components/sidebarRight/tabs/emoticonsSearchRoutes';
 function createScrollable() {
     const container = document.createElement('div');
     document.body.append(container);
@@ -61,6 +62,7 @@ export function mountDirectMessagesGifsE2E() {
     document.body.append(gifsTitle);
     const directSaveCalls = [];
     const sentDocumentIds = [];
+    const gifsFocusController = createSearchFocusController();
     let sidebarOpenCalls = 0;
     let sidebarCloseCalls = 0;
     let destroyed = false;
@@ -145,6 +147,7 @@ export function mountDirectMessagesGifsE2E() {
                 },
                 closeAfterSend: true
             },
+            focusController: gifsFocusController,
             masonryFactory
         }
     });
@@ -161,6 +164,7 @@ export function mountDirectMessagesGifsE2E() {
             var _a;
             void ((_a = gifsScrollable.onScrolledBottom) === null || _a === void 0 ? void 0 : _a.call(gifsScrollable));
         },
+        focusGifSearch: () => gifsFocusController.focus(),
         destroy: () => {
             if (destroyed)
                 return;

@@ -7,6 +7,9 @@ test('migrates sticker search, installation, rendering, and send behavior', asyn
     mountStickersE2E();
   }, '/src/vue/settings/stickersE2eHarness.js');
   await expect(page.getByTestId('stickers-tab')).toBeVisible();
+  await expect(page.getByTestId('stickers-search')).toBeFocused();
+  await expect(page.getByTestId('stickers-tab')).toHaveAttribute('dir', 'ltr');
+  await expect(page.getByTestId('stickers-search')).toHaveAttribute('aria-label');
   await expect(page.getByTestId('sticker-set-install-31')).toBeVisible();
   await expect(page.getByTestId('sticker-31-601').locator('[data-media-state="ready"]')).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => window.__stickersVueE2E.sidebarOpenCalls)).toBe(1);

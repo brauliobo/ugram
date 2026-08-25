@@ -21,8 +21,7 @@ import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import GifsTab from '@components/emoticonsDropdown/tabs/gifs';
 import StickersTab from '@components/emoticonsDropdown/tabs/stickers';
 import { MOUNT_CLASS_TO } from '@config/debug';
-import { AppGifsTab } from '@components/solidJsTabs/tabs';
-import { AppStickersTab } from '@components/solidJsTabs/tabs';
+import {createEmoticonsSearchNavigation, EMOTICONS_SEARCH_ROUTE} from '@components/sidebarRight/tabs/emoticonsSearchRoutes';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import findUpTag from '@helpers/dom/findUpTag';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
@@ -99,6 +98,7 @@ export class EmoticonsDropdown extends DropdownHover {
         this.isStandalone = !!(options === null || options === void 0 ? void 0 : options.tabsToRender);
         this.element.classList.toggle('is-standalone', this.isStandalone);
         this.animationGroup = options.animationGroup || EMOTICONSSTICKERGROUP;
+        this.searchNavigation = createEmoticonsSearchNavigation({sidebar: appSidebarRight});
         this.configureShellController(options);
         this.addEventListener('open', () => this.shellController.beginOpen());
         this.addEventListener('opened', () => this.shellController.finishOpen());
@@ -183,10 +183,8 @@ export class EmoticonsDropdown extends DropdownHover {
             },
             onSearch: (tabId) => {
                 const stickersTab = this.getTab(StickersTab);
-                const SidebarTab = tabId === (stickersTab === null || stickersTab === void 0 ? void 0 : stickersTab.tabId) ? AppStickersTab : AppGifsTab;
-                if (!appSidebarRight.isTabExists(SidebarTab)) {
-                    appSidebarRight.createTab(SidebarTab).open();
-                }
+                const route = tabId === (stickersTab === null || stickersTab === void 0 ? void 0 : stickersTab.tabId) ? EMOTICONS_SEARCH_ROUTE.stickers : EMOTICONS_SEARCH_ROUTE.gifs;
+                void this.searchNavigation.open(route);
             },
             onSelect: (id, animate) => this.selectTabTransition(id, animate)
         });

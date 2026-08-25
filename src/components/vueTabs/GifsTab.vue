@@ -9,14 +9,16 @@
 };
 import {onBeforeUnmount, onMounted} from 'vue';
 import {NULL_PEER_ID} from '@appManagers/constants';
-import {createManagerAccess} from '@/vue/adapters';
+import {createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchState} from '@components/vueTabs/gifsModel';
 const props = defineProps({
     tab: {type: Object, required: true},
     managers: {type: Object, required: false},
     navigation: {type: Object, required: false},
+    focusController: {type: Object, required: false},
     masonryFactory: {type: Function, required: false}
 });
+const i18n = createI18nAdapter();
 const manager = props.managers || {
     appUsersManager: createManagerAccess().get('appUsersManager'),
     appInlineBotsManager: createManagerAccess().get('appInlineBotsManager')
@@ -27,6 +29,7 @@ let gifsDiv;
 let masonry;
 let gifBotPeerId;
 let currentQuery = '';
+let focusSearch;
 function reset() {
     resetGifsSearchState(state);
     masonry === null || masonry === void 0 ? void 0 : masonry.clear();
@@ -114,7 +117,11 @@ onMounted(() => __awaiter(void 0, void 0, void 0, function* () {
         }
     });
     inputSearch.input.dataset.testid = 'gifs-search';
+    inputSearch.input.setAttribute('aria-label', i18n.t('SearchGifsTitle'));
     props.tab.title.replaceWith(inputSearch.container);
+    focusSearch = () => inputSearch.input.focus();
+    props.focusController?.set(focusSearch);
+    focusSearch();
     if(props.navigation)
         yield props.navigation.ensureSidebarOpen();
     if(!inputSearch || !masonry)
@@ -130,6 +137,8 @@ onBeforeUnmount(() => __awaiter(void 0, void 0, void 0, function* () {
     (_a = masonry === null || masonry === void 0 ? void 0 : masonry.detach) === null || _a === void 0 ? void 0 : _a.call(masonry);
     gifsDiv === null || gifsDiv === void 0 ? void 0 : gifsDiv.remove();
     inputSearch === null || inputSearch === void 0 ? void 0 : inputSearch.remove();
+    if(focusSearch)
+        props.focusController?.clear(focusSearch);
     const {default: animationIntersector} = yield import('@components/animationIntersector');
     animationIntersector.checkAnimations(undefined, 'GIFS-SEARCH');
 }));

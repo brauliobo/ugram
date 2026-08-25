@@ -38,6 +38,17 @@ test('routes search and delete and preserves lifecycle focus and overlay state',
   await page.getByTestId('emoticons-tab-stickers').click();
   await page.getByTestId('emoticons-search').click();
   await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.calls)).toContain('search:1');
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.activeSearchRoute)).toBe('stickers');
+  await page.getByTestId('emoticons-search').click();
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.routeCreated.stickers)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.routeFocused.stickers)).toBe(2);
+  await page.getByTestId('emoticons-tab-gifs').dispatchEvent('click');
+  await page.getByTestId('emoticons-search').dispatchEvent('click');
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.activeSearchRoute)).toBe('gifs');
+  await page.getByTestId('emoticons-tab-stickers').dispatchEvent('click');
+  await page.getByTestId('emoticons-search').dispatchEvent('click');
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.activeSearchRoute)).toBe('stickers');
+  await expect.poll(() => page.evaluate(() => window.__emoticonsDropdownE2E.routeCreated)).toEqual({gifs: 1, stickers: 1});
 
   await page.evaluate(() => window.__emoticonsDropdownE2E.close());
   await expect(page.getByTestId('emoticons-dropdown')).toBeHidden();

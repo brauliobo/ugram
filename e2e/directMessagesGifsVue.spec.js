@@ -20,6 +20,9 @@ test('mounts migrated direct messages and GIF tabs with deterministic manager be
     await expect(page.getByTestId('gifs-tab')).toBeAttached();
     await expect(page.getByTestId('gifs-results').locator('.gif')).toHaveCount(1);
     await expect(page.getByTestId('gifs-search')).toBeVisible();
+    await page.evaluate(() => window.__directMessagesGifsVueE2E.focusGifSearch());
+    await expect(page.getByTestId('gifs-search')).toBeFocused();
+    await expect(page.getByTestId('gifs-search')).toHaveAttribute('aria-label');
     await expect.poll(() => page.evaluate(() => window.__directMessagesGifsVueE2E.sidebarOpenCalls)).toBe(1);
     await page.evaluate(() => window.__directMessagesGifsVueE2E.loadNextGifPage());
     await expect(page.getByTestId('gifs-results').locator('.gif')).toHaveCount(2);
