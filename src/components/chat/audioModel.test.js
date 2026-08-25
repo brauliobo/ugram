@@ -74,4 +74,58 @@ describe('chat audio plate model', () => {
         playbackData.playback.toggle();
         expect(model.getState().visible).toBe(true);
     });
+    it('drives transport, scrub pause/resume/cancel, repeat cycle, mute, and external params', async() => {
+        const playbackData = createChatAudioPlaybackFixture();
+        model = createChatAudioModel({
+            playbackController: playbackData.playback,
+            openSource: () => { },
+            toggleActivity: () => { }
+        });
+        playbackData.start();
+        model.previous();
+        model.next();
+        expect(playbackData.calls).toMatchObject({previous: 1, next: 1});
+        model.toggle();
+        expect(model.getState().playIcon).toBe('pause');
+        model.beginSeek();
+        expect(playbackData.media.paused).toBe(true);
+        model.seek(.25);
+        model.cancelSeek();
+        await Promise.resolve();
+        expect(playbackData.media.currentTime).toBe(45);
+        expect(playbackData.media.paused).toBe(false);
+        model.toggleRepeat();
+        expect(model.getState()).toMatchObject({repeatActive: true, repeatIcon: 'audio_repeat'});
+        model.toggleRepeat();
+        expect(model.getState()).toMatchObject({repeatActive: true, repeatIcon: 'audio_repeat_single'});
+        model.toggleRepeat();
+        expect(model.getState()).toMatchObject({repeatActive: false, repeatIcon: 'audio_repeat'});
+        model.toggleMute();
+        expect(model.getState().muted).toBe(true);
+        playbackData.setPlaybackParams({playbackRate: 1.7, muted: false});
+        expect(model.getState()).toMatchObject({playbackRate: 1.7, muted: false});
+        model.changePlaybackRate(-1);
+        expect(model.getState().playbackRate).toBe(1.5);
+        model.stop();
+        expect(playbackData.calls.stop).toBe(1);
+    });
+    it('keeps voice boost separate and reports loading and media errors', () => {
+        const playbackData = createChatAudioPlaybackFixture({type: 'voice'});
+        model = createChatAudioModel({
+            playbackController: playbackData.playback,
+            openSource: () => { },
+            toggleActivity: () => { }
+        });
+        playbackData.start();
+        expect(model.getState().volumeMax).toBe(2);
+        model.setVolume(1.6);
+        expect(playbackData.playback.getPlaybackParams().volume).toBe(1);
+        expect(playbackData.playback.getPlaybackParams().boost).toBeCloseTo(.6);
+        playbackData.setLoadState(HTMLMediaElement.HAVE_CURRENT_DATA);
+        expect(model.getState().loading).toBe(true);
+        playbackData.setLoadState(HTMLMediaElement.HAVE_ENOUGH_DATA);
+        expect(model.getState().loading).toBe(false);
+        playbackData.setLoadState(HTMLMediaElement.HAVE_NOTHING, {code: 3});
+        expect(model.getState().error).toBe(true);
+    });
 });

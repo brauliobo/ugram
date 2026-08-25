@@ -7,7 +7,12 @@ import toHHMMSS from '@helpers/string/toHHMMSS';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import { i18n } from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { normalizePlaybackSpeed, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN } from '@components/playbackSpeedMenu';
+import {
+    getAdjacentPlaybackSpeed,
+    normalizePlaybackSpeed,
+    PLAYBACK_SPEED_MAX,
+    PLAYBACK_SPEED_MIN
+} from '@components/playbackSpeedPolicy';
 const emptyState = {
     visible: false,
     titleHtml: '',
@@ -26,7 +31,9 @@ const emptyState = {
     previousDisabled: true,
     nextDisabled: true,
     nextActive: true,
-    repeatHidden: true
+    repeatHidden: true,
+    loading: false,
+    error: false
 };
 function serializeContent(content) {
     if (typeof content === 'string') {
@@ -87,6 +94,10 @@ export function createChatAudioModel(options) {
         update({ playIcon: 'play' });
         updateMediaState();
     };
+    const updateLoadState = () => update({
+        loading: media ? media.readyState < HTMLMediaElement.HAVE_FUTURE_DATA : false,
+        error: !!(media === null || media === void 0 ? void 0 : media.error)
+    });
     const detachMedia = () => {
         if (!media) {
             return;
@@ -97,6 +108,9 @@ export function createChatAudioModel(options) {
         media.removeEventListener('play', onMediaPlay);
         media.removeEventListener('pause', onMediaPause);
         media.removeEventListener('ended', onMediaEnded);
+        media.removeEventListener('waiting', updateLoadState);
+        media.removeEventListener('canplay', updateLoadState);
+        media.removeEventListener('error', updateLoadState);
         media = undefined;
     };
     const attachMedia = (nextMedia, duration) => {
@@ -109,7 +123,11 @@ export function createChatAudioModel(options) {
         media.addEventListener('play', onMediaPlay);
         media.addEventListener('pause', onMediaPause);
         media.addEventListener('ended', onMediaEnded);
+        media.addEventListener('waiting', updateLoadState);
+        media.addEventListener('canplay', updateLoadState);
+        media.addEventListener('error', updateLoadState);
         updateMediaState();
+        updateLoadState();
     };
     const updatePlaybackParams = (params) => {
         const playbackRate = params.playbackRate || 1;
@@ -241,6 +259,9 @@ export function createChatAudioModel(options) {
             playbackController.playbackRate = normalized;
             updatePlaybackParams(playbackController.getPlaybackParams());
         },
+        changePlaybackRate(amount) {
+            this.setPlaybackRate(getAdjacentPlaybackSpeed(state.playbackRate, amount));
+        },
         toggleMute() {
             playbackController.muted = !playbackController.muted;
             updatePlaybackParams(playbackController.getPlaybackParams());
@@ -271,6 +292,9 @@ export function createChatAudioModel(options) {
                 safePlay(media);
             }
             seekWasPlaying = false;
+        },
+        cancelSeek() {
+            this.endSeek();
         },
         openSource() {
             if (state.source) {

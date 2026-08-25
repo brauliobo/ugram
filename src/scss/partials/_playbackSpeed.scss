@@ -64,3 +64,38 @@
     font-size: 1rem;
   }
 }
+
+.playback-speed-menu-host {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 2.5rem;
+  top: calc(100% + .5rem);
+
+  > .playback-speed-menu {
+    top: 0;
+    right: 0;
+    left: auto;
+  }
+}
+
+.quality-levels-switch-button-wrap {
+  position: relative;
+
+  .quality-levels-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + .5rem);
+    min-width: 12rem;
+  }
+}
+
+@include respond-to(handhelds) {
+  .playback-speed-menu {
+    width: min(15.5rem, calc(100vw - 2rem));
+    min-width: 0;
+  }
+
+  .playback-speed-menu-host {
+    inset-inline-end: 0;
+  }
+}

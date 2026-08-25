@@ -36,7 +36,6 @@ import createCanvasStream from '@helpers/canvas/createCanvasStream';
 import simulateEvent from '@helpers/dom/dispatchEvent';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { createSignal } from 'solid-js';
 import { createQualityLevelsSwitchButton } from './qualityLevelsSwitchButton';
 import { createPlaybackRateButton } from './playbackRateButton';
 import { createSpeedDragHandler } from './speedDragHandler';
@@ -122,13 +121,7 @@ export default class VideoPlayer extends ControlsHover {
         this.useGlobalVolume = useGlobalVolume;
         this.shouldEnableSoundOnClick = shouldEnableSoundOnClick;
         if (storyboard) {
-            [this.previewVisible, this.previewSetVisible] = createSignal(false);
-            [this.previewTime, this.previewSetTime] = createSignal(0);
-            this.previewParams = {
-                storyboard,
-                visible: this.previewVisible,
-                time: this.previewTime
-            };
+            this.previewParams = { storyboard };
         }
         this.video.playbackRate = appMediaPlaybackController.playbackRate;
         this.listenerSetter = new ListenerSetter();
@@ -183,15 +176,15 @@ export default class VideoPlayer extends ControlsHover {
                 onHover: (value) => {
                     var _a;
                     if (this.previewParams) {
-                        this.previewSetTime(value * this.video.duration);
-                        this.previewSetVisible(true);
+                        this.preview.controls.setTime(value * this.video.duration);
+                        this.preview.controls.setVisible(true);
                     }
                     (_a = this.onTimePreviewToggle) === null || _a === void 0 ? void 0 : _a.call(this, true);
                 },
                 onPointerOut: () => {
                     var _a;
                     if (this.previewParams) {
-                        this.previewSetVisible(false);
+                        this.preview.controls.setVisible(false);
                     }
                     (_a = this.onTimePreviewToggle) === null || _a === void 0 ? void 0 : _a.call(this, false);
                 }

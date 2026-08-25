@@ -66,7 +66,7 @@ import boxBlurCanvasRGB from '@vendor/fastBlur';
 import { i18n } from '@lib/langPack';
 import { getQualityFilesEntries } from '@lib/hls/createHlsVideoSource';
 import { snapQualityHeight } from '@lib/hls/snapQualityHeight';
-import { ButtonMenuItemWithAuxiliaryText } from '@lib/mediaPlayer/qualityLevelsSwitchButton';
+import {ButtonMenuItemWithAuxiliaryText} from '@lib/mediaPlayer/qualityText';
 import formatBytes from '@helpers/formatBytes';
 import getMediaViewerClipPath from '@components/mediaViewer/clipPath';
 import getMediaViewerSnapshotSize from '@components/mediaViewer/snapshotSize';
