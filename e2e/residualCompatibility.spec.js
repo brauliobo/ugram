@@ -1,4 +1,4 @@
-import {expect, test} from './fixtures';
+import {expect, initializeE2ELocale, test} from './fixtures';
 
 async function mount(page) {
   await page.evaluate(async() => {
@@ -8,7 +8,8 @@ async function mount(page) {
 }
 
 test('keeps residual custom elements live and disposable in Chromium', async({page, runtimeErrors}) => {
-  await page.goto('/?vueSmoke=1&noWorker=1', {waitUntil: 'domcontentloaded'});
+  await page.goto('/?vueSmoke=1&noWorker=1&noServiceWorker=1&noMultipleTransports=1', {waitUntil: 'domcontentloaded'});
+  await initializeE2ELocale(page);
   await mount(page);
 
   const menu = page.getByTestId('residual-chat-type-menu');

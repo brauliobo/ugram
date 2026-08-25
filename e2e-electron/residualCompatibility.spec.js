@@ -26,7 +26,7 @@ test('keeps residual custom elements live and disposable in Electron', async() =
     await page.waitForLoadState('domcontentloaded');
     await page.evaluate(async() => {
       const {mountResidualCompatibilityE2E} = await import('/src/components/residualCompatibilityE2eHarness.js');
-      mountResidualCompatibilityE2E();
+      mountResidualCompatibilityE2E({labelFor: (_, langKey) => langKey});
     });
     await expect(page.getByTestId('residual-chat-type-menu')).toBeVisible();
     await page.evaluate(() => window.__residualCompatibilityE2E.select('users'));

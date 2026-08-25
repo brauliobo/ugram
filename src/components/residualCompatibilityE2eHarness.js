@@ -1,7 +1,7 @@
 import '@components/chatTypeMenu/index.js';
 import '@components/emptySearchPlaceholder/index.js';
 
-export function mountResidualCompatibilityE2E() {
+export function mountResidualCompatibilityE2E(options = {}) {
   const host = document.createElement('section');
   host.className = 'residual-compatibility-e2e-host';
   const menu = document.createElement('chat-type-menu');
@@ -14,7 +14,7 @@ export function mountResidualCompatibilityE2E() {
   };
   menu.feedProps({
     onChange: (value) => state.selected = value,
-    labelFor: (_, langKey) => langKey,
+    ...(options.labelFor ? {labelFor: options.labelFor} : {}),
     selected: state.selected
   });
   placeholder.feedProps({
