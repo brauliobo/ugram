@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createChatAdministratorsController} from '@components/vueTabs/chatAdministratorsModel';
@@ -33,7 +24,7 @@ const controller = createChatAdministratorsController({
     tab: props.tab,
     payload: props.payload,
     sourceFactories: props.sourceFactories,
-    getSubtitleForElement: (peerId) => __awaiter(void 0, void 0, void 0, function* () {
+    getSubtitleForElement: async(peerId) => {
         const participant = controller.getParticipant(peerId);
         if(!participant)
             return;
@@ -52,12 +43,11 @@ const controller = createChatAdministratorsController({
             return;
         }
         return i18n('EditAdminPromotedBy', [
-            yield wrapPeerTitle({peerId: promotedBy.toPeerId(false)})
+            await wrapPeerTitle({peerId: promotedBy.toPeerId(false)})
         ]);
-    }),
+    },
     onError: (error) => {
-        var _a;
-        (_a = props.onError) === null || _a === void 0 ? void 0 : _a.call(props, error);
+        props.onError?.(error);
         if(!props.onError)
             console.error('chat administrators error', error);
     }
@@ -70,7 +60,7 @@ function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
 }
-const antiSpamTarget = computed(() => { var _a; return (_a = snapshot.value.selector) === null || _a === void 0 ? void 0 : _a.scrollable.container; });
+const antiSpamTarget = computed(() => snapshot.value.selector?.scrollable.container);
 function onAntiSpamChange(event) {
     void controller.toggleAntiSpam(event.target.checked);
 }
