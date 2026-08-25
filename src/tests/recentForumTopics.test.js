@@ -113,6 +113,17 @@ describe('recent forum topics', () => {
         expect(navigation.conversationPromise).toBeUndefined();
         expect(calls).toEqual(['topics']);
     });
+    it('does not open an empty conversation pane when no recent topic exists', async() => {
+        const calls = [];
+        const navigation = coordinateForumNavigation({
+            twoPane: true,
+            getRecentTopics: () => ({topics: []}),
+            openTopicList: () => calls.push('topics'),
+            openConversation: () => calls.push('conversation')
+        });
+        await navigation.conversationPromise;
+        expect(calls).toEqual(['topics']);
+    });
     it('renders topic titles and unread state as a separate line', () => __awaiter(void 0, void 0, void 0, function* () {
         var _a;
         const projection = projectRecentForumTopics([

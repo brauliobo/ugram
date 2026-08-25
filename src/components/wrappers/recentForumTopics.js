@@ -67,7 +67,8 @@ export function coordinateForumNavigation(options) {
         undefined;
     const topicListPromise = Promise.resolve(options.openTopicList());
     const conversationPromise = recentTopicsPromise === null || recentTopicsPromise === void 0 ? void 0 : recentTopicsPromise.then((recentTopics) => {
-        return options.openConversation(getForumTopicNavigationTarget(options.explicitTopicId, recentTopics));
+        const target = getForumTopicNavigationTarget(options.explicitTopicId, recentTopics);
+        return target === undefined ? undefined : options.openConversation(target);
     });
     return { topicListPromise, conversationPromise };
 }
