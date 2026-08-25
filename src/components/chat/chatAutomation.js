@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import {getMiddleware} from '@helpers/middleware';
 import ChatAutomationPlate from '@/vue/chat/ChatAutomationPlate.vue';
 import {createChatAutomationPlateController} from '@components/chat/chatAutomationPlateModel';
@@ -13,9 +13,10 @@ export default function createChatAutomationPlate(topbar, chat, managers) {
     onVisibilityChange: () => topbar.setFloating()
   });
   const host = document.createElement('div');
-  const mount = mountVue({
+  const mount = mountVueRegion({
     component: ChatAutomationPlate,
     target: host,
+    mode: VueRegionMode.VAPOR_WITH_VDOM,
     props: {
       controller,
       middleware: middlewareHelper.get()

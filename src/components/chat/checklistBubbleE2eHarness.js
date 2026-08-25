@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChecklistBubble from '@/vue/chat/messages/ChecklistBubble.vue';
 import {createValueController} from '@components/chat/bubbleStateControllers';
 import {getMiddleware} from '@helpers/middleware';
@@ -59,7 +59,7 @@ export function mountChecklistBubbleE2E() {
   const messageController = createValueController(createMessage());
   const log = [];
   let premium = true;
-  const handle = mountVue({
+  const handle = mountVueRegion({
     component: ChecklistBubble,
     props: {
       actions: {
@@ -75,7 +75,8 @@ export function mountChecklistBubbleE2E() {
       out: false,
       peerId: 99
     },
-    target: host
+    target: host,
+    mode: VueRegionMode.VAPOR_WITH_VDOM
   });
   const api = {
     complete() {

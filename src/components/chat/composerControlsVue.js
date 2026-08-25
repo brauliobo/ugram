@@ -1,5 +1,5 @@
 import ripple from '@components/ripple';
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatComposerControls from './ChatComposerControls.vue';
 
 function createDefaultSelectedEffectRenderer() {
@@ -20,10 +20,11 @@ export default function mountChatComposerControls({
   host.classList.add('chat-composer-vue-host');
   host.style.display = 'contents';
   host.dataset.vueMountOwner = 'vue';
-  const mount = mountVue({
+  const mount = mountVueRegion({
     component: ChatComposerControls,
     target: host,
-    props: {renderSelectedEffect, showEmoji}
+    props: {renderSelectedEffect, showEmoji},
+    mode: VueRegionMode.VAPOR_WITH_VDOM
   });
   const elements = mount.instance.getElements();
 

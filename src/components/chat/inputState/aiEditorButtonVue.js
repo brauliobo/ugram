@@ -1,13 +1,14 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import {observeResize} from '@components/resizeObserver';
 import AiEditorButton from './AiEditorButton.vue';
 import {createAiEditorButtonController} from './aiEditorButtonController';
 
 export default function mountAiEditorButton(options) {
   const controller = createAiEditorButtonController({...options, observeResize});
-  const mount = mountVue({
+  const mount = mountVueRegion({
     component: AiEditorButton,
     target: options.target,
+    mode: VueRegionMode.VAPOR_WITH_VDOM,
     props: {
       className: options.class,
       controller

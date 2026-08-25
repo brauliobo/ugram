@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { mountVue } from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatTranslationPlate from '@/vue/chat/ChatTranslationPlate.vue';
 import { createTranslationModel } from '@components/chat/translationModel';
 import { createChatTranslationAdapter } from '@components/chat/translationAdapter';
@@ -13,9 +13,10 @@ export function mountTranslationPlate(model, onVisibilityChange) {
         onVisibilityChange();
     };
     const host = document.createElement('div');
-    const mountHandle = mountVue({
+    const mountHandle = mountVueRegion({
         component: ChatTranslationPlate,
         target: host,
+        mode: VueRegionMode.VAPOR_WITH_VDOM,
         props: {
             model,
             hidden,

@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import SuggestPostPopupContent from './SuggestPostPopupContent.vue';
 import {SuggestPostController} from './model';
 
@@ -26,7 +26,7 @@ export function mountSuggestPostPopupE2E(options = {}) {
     }
   });
   controller.rtl = options.rtl;
-  const mount = mountVue({component: SuggestPostPopupContent, target: host, props: {controller}});
+  const mount = mountVueRegion({component: SuggestPostPopupContent, target: host, props: {controller}, mode: VueRegionMode.PURE_VAPOR});
   window.__suggestPostPopupE2E = {
     calls,
     dispose() {
