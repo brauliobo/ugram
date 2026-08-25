@@ -11,7 +11,7 @@ import PopupElement from '.';
 import {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import {DelimiterWithText} from '@components/chat/giveaway';
+import {DelimiterWithText} from '@components/chat/giveawayNative';
 import PopupPremium from '@components/popups/premium';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import liteMode from '@helpers/liteMode';

@@ -11,7 +11,7 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { i18n, join } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import Button from '@components/button';
-import { DelimiterWithText } from '@components/chat/giveaway';
+import {DelimiterWithText} from '@components/chat/giveawayNative';
 import PopupElement from '@components/popups';
 import PopupPeer from '@components/popups/peer';
 import showPickUserPopup from '@components/popups/pickUser';

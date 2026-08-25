@@ -15,6 +15,16 @@ import Icon from '@components/icon';
 import classNames from '@helpers/string/classNames';
 import {setPeerColorToElement} from '@components/peerColors';
 
+export function DelimiterWithText({langKey}) {
+  const element = document.createElement('span');
+  const before = document.createElement('span');
+  const after = document.createElement('span');
+  element.className = 'delimiter-with-text';
+  before.className = after.className = 'delimiter-with-text-stripe';
+  element.append(before, i18n(langKey), after);
+  return element;
+}
+
 export function getGiftAssetName(days) {
   const months = days === undefined ? days : Math.round(days / 30);
   const durationAssetMap = {3: 'Gift3', 6: 'Gift6', 12: 'Gift12'};
