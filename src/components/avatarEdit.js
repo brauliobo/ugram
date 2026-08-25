@@ -15,44 +15,17 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { getFileAndOpenEditor } from '@helpers/getFileAndOpenEditor';
 import { revokeObjectURL } from '@helpers/objectUrl';
 import appDownloadManager from '@lib/appDownloadManager';
+import {
+    computeAvatarVideoStartTs,
+    mediaEditorResultToAvatarPayload
+} from '@components/avatarPayload';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
 import rootScope from '@lib/rootScope';
 import { render } from 'solid-js/web';
 import RenderProgressCircle from './mediaEditor/renderProgressCircle';
 import { snapToViewport } from './mediaEditor/utils';
-// video_start_ts (the cover frame) in seconds relative to the *trimmed* clip
-// start, clamped within the clip. videoThumbnailPosition / videoCrop* are 0..1
-// normalised over the *entire* source, so convert against the source duration.
-function computeVideoStartTs(editorResult) {
-    const editing = editorResult.editingMediaState;
-    const sourceDuration = editorResult.videoDuration || 0;
-    const trimStartSec = editing.videoCropStart * sourceDuration;
-    const coverSec = editing.videoThumbnailPosition * sourceDuration;
-    const clipLengthSec = editing.videoCropLength * sourceDuration;
-    return Math.min(Math.max(0, coverSec - trimStartSec), clipLengthSec);
-}
-// Converts a finished media-editor result into upload thunks (cover JPEG +
-// optional MP4 + video_start_ts), without touching any preview canvas. Shared
-// by the contact-photo / fallback-photo flows that upload directly.
-export function mediaEditorResultToAvatarPayload(editorResult_1) {
-    return __awaiter(this, arguments, void 0, function* (editorResult, namePrefix = 'avatar') {
-        const resultPayload = yield editorResult.getResult();
-        if (editorResult.isVideo) {
-            if (!resultPayload.thumb)
-                return undefined;
-            const videoStartTs = computeVideoStartTs(editorResult);
-            return {
-                file: () => appDownloadManager.upload(resultPayload.thumb.blob, namePrefix + '-cover.jpg'),
-                video: () => appDownloadManager.upload(resultPayload.blob, namePrefix + '.mp4'),
-                videoStartTs
-            };
-        }
-        return {
-            file: () => appDownloadManager.upload(resultPayload.blob, namePrefix + '.jpg')
-        };
-    });
-}
+export {mediaEditorResultToAvatarPayload} from '@components/avatarPayload';
 // Shared tail of every "edited avatar → upload" flow: turn the editor result
 // into upload thunks, surface cancellable progress, then upload as the right
 // kind of photo (own / fallback / contact / suggested).
@@ -288,7 +261,7 @@ function finishFromVideoResult(_a) {
             animatedImg === null || animatedImg === void 0 ? void 0 : animatedImg.remove();
             return;
         }
-        const videoStartTs = computeVideoStartTs(editorResult);
+        const videoStartTs = computeAvatarVideoStartTs(editorResult);
         // Paint the avatar canvas with the real cover thumb (sits behind the preview).
         const thumbImg = yield createImageAndURLFromBlob(resultPayload.thumb.blob);
         if (thumbImg.ok) {
