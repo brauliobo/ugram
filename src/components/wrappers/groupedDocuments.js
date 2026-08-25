@@ -1,28 +1,18 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import setInnerHTML from '@helpers/dom/setInnerHTML';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import TranslatableMessage from '@components/translatableMessage';
 import wrapDocument from '@components/wrappers/document';
-export default function wrapGroupedDocuments(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ albumMustBeRenderedFull, middleware, message, bubble, messageDiv, chat, loadPromises, autoDownloadSize, lazyLoadQueue, searchContext, useSearch, sizeType, managers, fontWeight, fontSize, richTextFragment, richTextOptions, canTranscribeVoice, translatableParams, factCheckBox, isOut }) {
+export default async function wrapGroupedDocuments({ albumMustBeRenderedFull, middleware, message, bubble, messageDiv, chat, loadPromises, autoDownloadSize, lazyLoadQueue, searchContext, useSearch, sizeType, managers, fontWeight, fontSize, richTextFragment, richTextOptions, canTranscribeVoice, translatableParams, factCheckBox, isOut }) {
         let nameContainer;
         const { peerId } = message;
-        const mids = albumMustBeRenderedFull ? yield chat.getMidsByMid(message.peerId, message.mid) : [message.mid];
+        const mids = albumMustBeRenderedFull ? await chat.getMidsByMid(message.peerId, message.mid) : [message.mid];
         /* if(isPending) {
           mids.reverse();
         } */
-        const promises = mids.map((mid, idx, arr) => __awaiter(this, void 0, void 0, function* () {
+        const promises = mids.map(async(mid, idx, arr) => {
             const message = chat.getMessageByPeer(peerId, mid);
-            const div = yield wrapDocument({
+            const div = await wrapDocument({
                 message,
                 middleware,
                 loadPromises,
@@ -81,12 +71,11 @@ export default function wrapGroupedDocuments(_a) {
             wrapper.append(...[div, messageDiv].filter(Boolean));
             container.append(wrapper);
             return container;
-        }));
-        const containers = yield Promise.all(promises);
+        });
+        const containers = await Promise.all(promises);
         messageDiv.append(...containers);
         if (mids.length > 1) {
             bubble.classList.add('is-multiple-documents', 'is-grouped');
         }
         return nameContainer;
-    });
-}
+    }

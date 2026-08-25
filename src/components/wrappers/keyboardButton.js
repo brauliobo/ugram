@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { copyTextToClipboard } from '@helpers/clipboard';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -91,11 +82,11 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                         }
                         return showPickUser3Popup(types, ['send_inline']);
                     });
-                promise.then((chosenPeerId) => __awaiter(this, void 0, void 0, function* () {
+                promise.then(async(chosenPeerId) => {
                     const threadId = peerId === chosenPeerId ? chat.threadId : undefined;
-                    yield chat.appImManager.setInnerPeer({ peerId: chosenPeerId, threadId });
+                    await chat.appImManager.setInnerPeer({ peerId: chosenPeerId, threadId });
                     rootScope.managers.appInlineBotsManager.switchInlineQuery(chosenPeerId, threadId, botId, button.query);
-                }));
+                });
             };
             break;
         }
@@ -193,16 +184,16 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             break;
         }
         case 'keyboardButtonRequestPeer': {
-            onClick = () => __awaiter(this, void 0, void 0, function* () {
+            onClick = async() => {
                 const peerType = button.peer_type;
                 if (peerType._ === 'requestPeerTypeCreateBot') {
                     showCreateBotPopup({
                         requestingPeerId: peerId,
                         suggestedBotName: peerType.suggested_name,
                         suggestedUsername: peerType.suggested_username,
-                        onCreate: (_a) => __awaiter(this, [_a], void 0, function* ({ name, username }) {
+                        onCreate: async({ name, username }) => {
                             try {
-                                const createBotResult = yield rootScope.managers.appBotsManager.createManagedBot({
+                                const createBotResult = await rootScope.managers.appBotsManager.createManagedBot({
                                     managerId: peerId,
                                     botName: name,
                                     username: username
@@ -222,20 +213,20 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                                     return false;
                                 }
                                 const user = createBotResult.user;
-                                yield rootScope.managers.appMessagesManager.sendBotRequestedPeer(peerId, button.button_id, [user.id.toPeerId()], { mid: messageMid });
+                                await rootScope.managers.appMessagesManager.sendBotRequestedPeer(peerId, button.button_id, [user.id.toPeerId()], { mid: messageMid });
                                 return true;
                             }
                             catch (_b) {
                                 return false;
                             }
-                        }),
+                        },
                         HotReloadGuard: SolidJSHotReloadGuardProvider
                     });
                     return;
                 }
                 let requestedPeerIds;
                 try {
-                    requestedPeerIds = yield selectRequestPeers({ button, requestingPeerId: peerId });
+                    requestedPeerIds = await selectRequestPeers({ button, requestingPeerId: peerId });
                 }
                 catch (_a) {
                     return;
@@ -247,7 +238,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                         });
                     }
                 });
-            });
+            };
             break;
         }
         case 'keyboardButtonCopy': {

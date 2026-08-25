@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { isIpRevealingExtension, isIpRevealingMimeType } from '@environment/ipRevealingDocuments';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import { clearBadCharsAndTrim } from '@helpers/cleanSearchText';
@@ -44,8 +35,7 @@ rootScope.addEventListener('document_downloading', (docId) => {
         }
     });
 });
-export default function wrapDocument(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, managers = rootScope.managers, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot }) {
+export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, managers = rootScope.managers, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot }) {
         var _b, _c;
         fontWeight !== null && fontWeight !== void 0 ? fontWeight : (fontWeight = 500);
         sizeType !== null && sizeType !== void 0 ? sizeType : (sizeType = '');
@@ -90,7 +80,7 @@ export default function wrapDocument(_a) {
             audioElement.dataset.sizeType = sizeType;
             if (isOut)
                 audioElement.classList.add('is-out');
-            yield audioElement.render();
+            await audioElement.render();
             return audioElement;
         }
         const extSplitted = doc.file_name ? doc.file_name.split('.') : '';
@@ -123,7 +113,7 @@ export default function wrapDocument(_a) {
             }
             else {
                 const perf = performance.now();
-                const wrapped = yield wrapPhoto({
+                const wrapped = await wrapPhoto({
                     photo: doc,
                     message: null,
                     container: icoDiv,
@@ -162,7 +152,7 @@ export default function wrapDocument(_a) {
             descriptionParts.push(formatFullSentTime(message.date));
         }
         if (showSender) {
-            descriptionParts.push(yield wrapSenderToPeer(message));
+            descriptionParts.push(await wrapSenderToPeer(message));
         }
         if (!withTime && !showSender) {
             const b = document.createElement('span');
@@ -276,10 +266,10 @@ export default function wrapDocument(_a) {
                 download = appDownloadManager.downloadMediaURL({ media: doc, queueId });
                 if (canOpenAfter) {
                     download.then(() => {
-                        setTimeout(() => __awaiter(this, void 0, void 0, function* () {
+                        setTimeout(async() => {
                             const url = (getCacheContext()).url;
                             window.open(url);
-                        }), liteMode.isAvailable('animations') ? 250 : 0);
+                        }, liteMode.isAvailable('animations') ? 250 : 0);
                     });
                 }
             }
@@ -309,7 +299,7 @@ export default function wrapDocument(_a) {
             }
         };
         const { fileName: downloadFileName } = getDownloadMediaDetails({ media: doc, downloadId: '1' });
-        if (yield managers.apiFileManager.isDownloading(downloadFileName)) {
+        if (await managers.apiFileManager.isDownloading(downloadFileName)) {
             downloadDiv = docDiv.querySelector('.document-download') || icoDiv;
             const promise = appDownloadManager.downloadToDisc({ media: doc }, true);
             preloader = new ProgressivePreloader();
@@ -350,5 +340,4 @@ export default function wrapDocument(_a) {
             }
         });
         return docDiv;
-    });
-}
+    }

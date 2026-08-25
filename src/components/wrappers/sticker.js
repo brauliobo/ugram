@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import IS_WEBP_SUPPORTED from '@environment/webpSupport';
 import { createSvgFromBytes } from '@helpers/bytes/getPathFromBytes';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -56,11 +47,9 @@ const getThumbFromContainer = (container) => {
     }
     return element;
 };
-export default function wrapSticker(_a) {
-    var arguments_1 = arguments;
-    return __awaiter(this, arguments, void 0, function* ({ doc, div, middleware, loadStickerMiddleware, lazyLoadQueue, exportLoad, group, play, onlyThumb, emoji, width, height, withThumb, loop, loadPromises, needFadeIn, needUpscale, skipRatio, static: asStatic, managers = rootScope.managers, fullThumb, isOut, noPremium, withLock, relativeEffect, loopEffect, isCustomEmoji, syncedVideo, liteModeKey, isEffect, textColor, scrollable, showPremiumInfo, useCache, initFrame, keepThumb, noOffscreen, compositorDelivery }) {
+export default async function wrapSticker({ doc, div, middleware, loadStickerMiddleware, lazyLoadQueue, exportLoad, group, play, onlyThumb, emoji, width, height, withThumb, loop, loadPromises, needFadeIn, needUpscale, skipRatio, static: asStatic, managers = rootScope.managers, fullThumb, isOut, noPremium, withLock, relativeEffect, loopEffect, isCustomEmoji, syncedVideo, liteModeKey, isEffect, textColor, scrollable, showPremiumInfo, useCache, initFrame, keepThumb, noOffscreen, compositorDelivery }) {
         var _b, _c, _d, _e;
-        const options = arguments_1[0];
+        const options = arguments[0];
         div = toArray(div);
         liteModeKey !== null && liteModeKey !== void 0 ? liteModeKey : (liteModeKey = 'stickers_panel');
         if (isCustomEmoji) {
@@ -277,7 +266,7 @@ export default function wrapSticker(_a) {
                 }
             }
             else if (((stickerType === StickerType.Lottie && toneIndex <= 0) || stickerType === StickerType.WebM) && (withThumb || onlyThumb)) {
-                const load = () => __awaiter(this, void 0, void 0, function* () {
+                const load = async() => {
                     if (!appearances[0].canBuildImage() || (middleware && !middleware())) {
                         loadThumbPromise.resolve();
                         return;
@@ -307,12 +296,12 @@ export default function wrapSticker(_a) {
                             appDownloadManager.downloadMediaURL({
                                 media: doc,
                                 thumb: thumb
-                            }).then((url) => __awaiter(this, void 0, void 0, function* () {
+                            }).then(async(url) => {
                                 return r(new Image(), url, idx);
-                            }));
+                            });
                         }
                     });
-                });
+                };
                 if (lazyLoadQueue && onlyThumb) {
                     lazyLoadQueue.push({ div: div[0], load });
                     loadThumbPromise.resolve();
@@ -333,16 +322,16 @@ export default function wrapSticker(_a) {
             return ret;
         }
         const middlewareError = makeError('MIDDLEWARE');
-        const load = () => __awaiter(this, void 0, void 0, function* () {
+        const load = async() => {
             if (middleware && !middleware()) {
                 throw middlewareError;
             }
             if (stickerType === StickerType.Lottie && !asStatic) {
-                const blob = yield appDownloadManager.downloadMedia({ media: doc, queueId: lazyLoadQueue === null || lazyLoadQueue === void 0 ? void 0 : lazyLoadQueue.queueId, thumb: fullThumb });
+                const blob = await appDownloadManager.downloadMedia({ media: doc, queueId: lazyLoadQueue === null || lazyLoadQueue === void 0 ? void 0 : lazyLoadQueue.queueId, thumb: fullThumb });
                 if (middleware && !middleware()) {
                     throw middlewareError;
                 }
-                const animation = yield lottieLoader.loadAnimationWorker({
+                const animation = await lottieLoader.loadAnimationWorker({
                     container: div[0],
                     loop,
                     autoplay: play,
@@ -459,8 +448,8 @@ export default function wrapSticker(_a) {
                 if (needFadeIn) {
                     media.forEach((media) => media.classList.add('fade-in'));
                 }
-                const promise = new Promise((resolve, reject) => __awaiter(this, void 0, void 0, function* () {
-                    const r = () => __awaiter(this, void 0, void 0, function* () {
+                const promise = new Promise(async(resolve, reject) => {
+                    const r = async() => {
                         if (middleware && !middleware()) {
                             reject(middlewareError);
                             return;
@@ -571,7 +560,7 @@ export default function wrapSticker(_a) {
                                 lastPromise = renderImageFromUrlPromise(_media, cacheContext.url, useCache);
                             lastPromise.then(cb);
                         });
-                    });
+                    };
                     getCacheContext();
                     if (cacheContext.url)
                         r();
@@ -587,7 +576,7 @@ export default function wrapSticker(_a) {
                         }
                         promise.then(r, reject);
                     }
-                }));
+                });
                 if (cacheName) {
                     videosCache[cacheName] = promise;
                     loadStickerMiddleware && promise.finally(() => {
@@ -598,7 +587,7 @@ export default function wrapSticker(_a) {
                 }
                 return promise;
             }
-        });
+        };
         if (exportLoad && ((exportLoad === 1 && (!downloaded || isAnimated)) || exportLoad === 2)) {
             ret.load = load;
             return ret;
@@ -627,10 +616,8 @@ export default function wrapSticker(_a) {
         }
         ret.render = loadPromise;
         return ret;
-    });
-}
-export function fireStickerEffect(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ e, container, doc, managers, middleware, isOut, width, loadPromise, relativeEffect, loopEffect, scrollable, showPremiumInfo }) {
+    }
+export async function fireStickerEffect({ e, container, doc, managers, middleware, isOut, width, loadPromise, relativeEffect, loopEffect, scrollable, showPremiumInfo }) {
         const isAvailable = liteMode.isAvailable('effects_premiumstickers') || relativeEffect;
         cancelEvent(e);
         if (!e.isTrusted && !isAvailable) {
@@ -641,7 +628,7 @@ export function fireStickerEffect(_a) {
             return;
         }
         container.dataset.playing = '1';
-        yield loadPromise;
+        await loadPromise;
         const { animationDiv, stickerPromise } = wrapStickerAnimation({
             doc,
             middleware,
@@ -662,8 +649,7 @@ export function fireStickerEffect(_a) {
                 delete container.dataset.playing;
             });
         });
-    });
-}
+    }
 function attachStickerEffectHandler(options) {
     options.managers.appStickersManager.preloadSticker(options.doc.id, true);
     const detach = attachClickEvent(options.container, (e) => {

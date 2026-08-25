@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import partition from '@helpers/array/partition';
 import assumeType from '@helpers/assumeType';
 import { formatDate } from '@helpers/date';
@@ -30,8 +21,7 @@ import wrapMessageActionTextNew from '@components/wrappers/messageActionTextNew'
 import { wrapMessageGiveawayResults } from '@components/wrappers/messageActionTextNewUnsafe';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { flattenRichMessageSummary } from '@lib/richMessage';
-export default function wrapMessageForReply(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function wrapMessageForReply(options) {
         var _a, _b, _c, _d;
         (_a = options.text) !== null && _a !== void 0 ? _a : (options.text = options.message.message);
         const { message, usingMids, plain, withoutMediaType } = options;
@@ -75,7 +65,7 @@ export default function wrapMessageForReply(options) {
             let usingFullGrouped = true;
             if (message.grouped_id) {
                 if (usingMids) {
-                    const mids = yield appMessagesManager.getMidsByMessage(message);
+                    const mids = await appMessagesManager.getMidsByMessage(message);
                     if (usingMids.length === mids.length) {
                         for (const mid of mids) {
                             if (!usingMids.includes(mid)) {
@@ -89,7 +79,7 @@ export default function wrapMessageForReply(options) {
                     }
                 }
                 if (usingFullGrouped) {
-                    const groupedText = yield appMessagesManager.getGroupedText(message.grouped_id);
+                    const groupedText = await appMessagesManager.getGroupedText(message.grouped_id);
                     options.text = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.message) || '';
                     entities = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.totalEntities) || [];
                     if (!withoutMediaType) {
@@ -101,21 +91,19 @@ export default function wrapMessageForReply(options) {
             else {
                 usingFullGrouped = false;
             }
-            function addSelfDestructingMediaPart(langPackKeyPart, media) {
-                return __awaiter(this, void 0, void 0, function* () {
+            async function addSelfDestructingMediaPart(langPackKeyPart, media) {
                     const { out } = message.pFlags;
-                    addPart(`SelfDestructingOnMobile.${langPackKeyPart}${!media ? '.Expired' : (out ? '.You' : '')}`, undefined, [!out && (yield wrapPeerTitle({ peerId: message.fromId }))]);
+                    addPart(`SelfDestructingOnMobile.${langPackKeyPart}${!media ? '.Expired' : (out ? '.You' : '')}`, undefined, [!out && (await wrapPeerTitle({ peerId: message.fromId }))]);
                     options.text = '';
                     entities = [];
-                });
-            }
+                }
             let i = 1;
             if ((!usingFullGrouped && !withoutMediaType) || !options.text || isSelfDestructingMedia) {
                 const media = message.media;
                 switch (media === null || media === void 0 ? void 0 : media._) {
                     case 'messageMediaPhoto':
                         if (isSelfDestructingMedia) {
-                            yield addSelfDestructingMediaPart('Photo', media.photo);
+                            await addSelfDestructingMediaPart('Photo', media.photo);
                         }
                         else {
                             addPart('AttachPhoto');
@@ -160,7 +148,7 @@ export default function wrapMessageForReply(options) {
                         const document = media.document;
                         if ((document === null || document === void 0 ? void 0 : document.type) === 'video' || media.pFlags.video) {
                             if (isSelfDestructingMedia) {
-                                yield addSelfDestructingMediaPart('Video', document);
+                                await addSelfDestructingMediaPart('Video', document);
                             }
                             else {
                                 addPart('AttachVideo');
@@ -168,7 +156,7 @@ export default function wrapMessageForReply(options) {
                         }
                         else if ((document === null || document === void 0 ? void 0 : document.type) === 'voice' || media.pFlags.voice) {
                             if (isSelfDestructingMedia) {
-                                yield addSelfDestructingMediaPart('Voice', document);
+                                await addSelfDestructingMediaPart('Voice', document);
                             }
                             else {
                                 addPart('AttachAudio');
@@ -176,7 +164,7 @@ export default function wrapMessageForReply(options) {
                         }
                         else if ((document === null || document === void 0 ? void 0 : document.type) === 'round' || media.pFlags.round) {
                             if (isSelfDestructingMedia) {
-                                yield addSelfDestructingMediaPart('Round', document);
+                                await addSelfDestructingMediaPart('Round', document);
                             }
                             else {
                                 addPart('AttachRound');
@@ -232,8 +220,8 @@ export default function wrapMessageForReply(options) {
                     case 'messageMediaStory': {
                         if (media.pFlags.via_mention) {
                             const storyPeerId = getPeerId(media.peer);
-                            const isMyStory = storyPeerId === (yield getMyId());
-                            addPart(isMyStory ? 'StoryMentionYou' : 'StoryMention', undefined, [yield wrapPeerTitle({ peerId: isMyStory ? message.peerId : storyPeerId, plainText: plain })]);
+                            const isMyStory = storyPeerId === (await getMyId());
+                            addPart(isMyStory ? 'StoryMentionYou' : 'StoryMention', undefined, [await wrapPeerTitle({ peerId: isMyStory ? message.peerId : storyPeerId, plainText: plain })]);
                         }
                         else {
                             addPart('Story');
@@ -302,7 +290,7 @@ export default function wrapMessageForReply(options) {
             }
         }
         if (message.action) {
-            const actionWrapped = yield wrapMessageActionTextNew(Object.assign(Object.assign({}, options), { noLinks: true, noTextFormat: true }));
+            const actionWrapped = await wrapMessageActionTextNew(Object.assign(Object.assign({}, options), { noLinks: true, noTextFormat: true }));
             if (actionWrapped) {
                 addPart(undefined, actionWrapped);
             }
@@ -362,5 +350,4 @@ export default function wrapMessageForReply(options) {
             fragment.append(...parts);
             return fragment;
         }
-    });
-}
+    }

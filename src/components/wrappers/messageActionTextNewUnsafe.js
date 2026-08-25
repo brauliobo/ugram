@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import { formatTime, ONE_DAY } from '@helpers/date';
 import htmlToSpan from '@helpers/dom/htmlToSpan';
@@ -36,9 +27,8 @@ import { getCollectibleName } from '@appManagers/utils/gifts/getCollectibleName'
 import getStarGiftMessageTextDetails from '@appManagers/utils/gifts/getStarGiftMessageTextDetails';
 import { truncateTextWithEntities } from '@lib/richTextProcessor/truncateTextWithEntities';
 import getCommunityServiceMessageKey, { getCommunityServiceTitle } from '@components/wrappers/getCommunityServiceMessageKey';
-function wrapLinkToMessage(options) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const wrapped = yield wrapMessageForReply(options);
+async function wrapLinkToMessage(options) {
+        const wrapped = await wrapMessageForReply(options);
         if (options.plain) {
             return wrapped;
         }
@@ -47,8 +37,7 @@ function wrapLinkToMessage(options) {
         a.append(wrapped);
         setDirection(a);
         return a;
-    });
-}
+    }
 function wrapSomeText(text, plain, entities) {
     return plain ? text : htmlToSpan(wrapEmojiText(text, false, entities));
 }
@@ -89,8 +78,7 @@ const TODO_JOIN_OPTIONS = {
     }
 };
 const MAX_ANSWER_TEXT_LENGTH = 20;
-export function wrapTopicIcon(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function wrapTopicIcon(options) {
         const topic = options.topic;
         let iconEmojiId = topic === null || topic === void 0 ? void 0 : topic.icon_emoji_id;
         if ((topic === null || topic === void 0 ? void 0 : topic.id) === GENERAL_TOPIC_ID) {
@@ -117,21 +105,18 @@ export function wrapTopicIcon(options) {
                 fragment.lastElementChild.classList.add('topic-icon');
                 return fragment;
             });
-    });
-}
+    }
 function wrapMessageActionTopicIcon(options) {
     const action = options.message.action;
     return wrapTopicIcon(Object.assign(Object.assign({}, options), { topic: action }));
 }
-function wrapMessageActionTopicIconAndName(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+async function wrapMessageActionTopicIconAndName(options) {
         const action = options.message.action;
         const span = document.createElement('span');
         span.classList.add('topic-name');
-        span.append(yield wrapMessageActionTopicIcon(options), wrapSomeText(action.title, options.plain));
+        span.append(await wrapMessageActionTopicIcon(options), wrapSomeText(action.title, options.plain));
         return span;
-    });
-}
+    }
 export function wrapMessageGiveawayResults(action, plain) {
     let langPackKey = 'Giveaway.Results';
     let args = [action.winners_count];
@@ -155,8 +140,7 @@ export function wrapMessageGiveawayResults(action, plain) {
     }
     return { langPackKey, args };
 }
-export default function wrapMessageActionTextNewUnsafe(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function wrapMessageActionTextNewUnsafe(options) {
         var _a, _b, _c, _d, _e, _f;
         const { plain, message, noLinks } = options;
         const element = plain ? undefined : document.createElement('span');
@@ -191,11 +175,11 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     return htmlToSpan(wrapEmojiText(truncated.text, false, truncated.entities));
                 }
             };
-            const getSeveralNameDivHTML = (peerIds, plain) => __awaiter(this, void 0, void 0, function* () {
+            const getSeveralNameDivHTML = async(peerIds, plain) => {
                 if (peerIds.length === 1) {
                     return getNameDivHTML(peerIds[0], plain);
                 }
-                const joined = join(yield Promise.all(peerIds.map((peerId) => getNameDivHTML(peerId, plain))), false, plain);
+                const joined = join(await Promise.all(peerIds.map((peerId) => getNameDivHTML(peerId, plain))), false, plain);
                 if (plain) {
                     return Array.isArray(joined) ? joined.join('') : joined;
                 }
@@ -205,7 +189,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     args.push(fragment);
                     return fragment;
                 }
-            });
+            };
             switch (action._) {
                 case 'messageActionPhoneCall': {
                     _ += '.' + action.type;
@@ -274,7 +258,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     const daysToStart = (date.getTime() - today.getTime()) / 86400e3;
                     const tomorrowDate = new Date(today);
                     tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-                    const isBroadcast = yield managers.appPeersManager.isBroadcast(message.peerId);
+                    const isBroadcast = await managers.appPeersManager.isBroadcast(message.peerId);
                     langPackKey = isBroadcast ? 'ChatList.Service.VoiceChatScheduled.Channel' : 'ChatList.Service.VoiceChatScheduled';
                     args = [];
                     const myId = rootScope.myId;
@@ -327,7 +311,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     args.push('' + action.score);
                     let gameTitle;
                     if (message.reply_to_mid) {
-                        const gameMessage = yield managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
+                        const gameMessage = await managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
                         const media = gameMessage === null || gameMessage === void 0 ? void 0 : gameMessage.media;
                         if ((media === null || media === void 0 ? void 0 : media._) === 'messageMediaGame' && ((_a = media.game) === null || _a === void 0 ? void 0 : _a._) === 'game') {
                             gameTitle = media.game.title;
@@ -357,7 +341,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                 }
                 case 'messageActionPinMessage': {
                     const peerId = message.peerId;
-                    const pinnedMessage = yield managers.appMessagesManager.getMessageByPeer(peerId, message.reply_to_mid);
+                    const pinnedMessage = await managers.appMessagesManager.getMessageByPeer(peerId, message.reply_to_mid);
                     args = [
                         getNameDivHTML(message.fromId, plain)
                     ];
@@ -373,7 +357,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     break;
                 }
                 case 'messageActionChatJoinedByRequest': {
-                    const isBroadcast = yield managers.appPeersManager.isBroadcast(message.peerId);
+                    const isBroadcast = await managers.appPeersManager.isBroadcast(message.peerId);
                     if (message.pFlags.out) {
                         langPackKey = isBroadcast ? 'RequestToJoinChannelApproved' : 'RequestToJoinGroupApproved';
                     }
@@ -463,7 +447,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     args = [price, getNameDivHTML(message.peerId, plain)];
                     if (message.reply_to_mid) {
                         const replyTo = message.reply_to;
-                        const invoiceMessage = yield managers.appMessagesManager.getMessageByPeer((replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_to_peer_id) ? getPeerId(replyTo.reply_to_peer_id) : message.peerId, message.reply_to_mid);
+                        const invoiceMessage = await managers.appMessagesManager.getMessageByPeer((replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_to_peer_id) ? getPeerId(replyTo.reply_to_peer_id) : message.peerId, message.reply_to_mid);
                         if (!invoiceMessage) {
                             managers.appMessagesManager.fetchMessageReplyTo(message);
                         }
@@ -487,7 +471,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                 }
                 case 'messageActionSetMessagesTTL': {
                     args = [];
-                    const isBroadcast = yield managers.appPeersManager.isBroadcast(message.peerId);
+                    const isBroadcast = await managers.appPeersManager.isBroadcast(message.peerId);
                     if (action.period) {
                         if (isBroadcast) {
                             langPackKey = 'ActionTTLChannelChanged';
@@ -497,7 +481,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                         }
                         else {
                             langPackKey = 'ActionTTLChanged';
-                            args.push(yield getNameDivHTML(message.fromId, plain));
+                            args.push(await getNameDivHTML(message.fromId, plain));
                         }
                         let duration;
                         if (action.period > 1814400) {
@@ -675,7 +659,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                         }
                         break;
                     }
-                    const isBroadcast = yield managers.appPeersManager.isBroadcast(message.peerId);
+                    const isBroadcast = await managers.appPeersManager.isBroadcast(message.peerId);
                     if (isBroadcast) {
                         langPackKey = 'ActionSetWallpaperForThisChannel';
                         break;
@@ -686,8 +670,8 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     break;
                 }
                 case 'messageActionPaidMessagesPrice': {
-                    const isBroadcast = yield managers.appChatsManager.isBroadcast((_d = message.fromId) === null || _d === void 0 ? void 0 : _d.toChatId());
-                    const result = yield getPriceChangedActionMessageLangParams(action, isBroadcast, () => getNameDivHTML(message.fromId, plain));
+                    const isBroadcast = await managers.appChatsManager.isBroadcast((_d = message.fromId) === null || _d === void 0 ? void 0 : _d.toChatId());
+                    const result = await getPriceChangedActionMessageLangParams(action, isBroadcast, () => getNameDivHTML(message.fromId, plain));
                     langPackKey = result.langPackKey;
                     args = result.args;
                     break;
@@ -735,9 +719,9 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     }
                     break;
                 case 'messageActionTodoAppendTasks': {
-                    let listMsg = yield managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
+                    let listMsg = await managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
                     if (!listMsg) {
-                        listMsg = (yield managers.appMessagesManager.fetchMessageReplyTo(message));
+                        listMsg = (await managers.appMessagesManager.fetchMessageReplyTo(message));
                     }
                     icon = Icon('checklist_add');
                     if ((listMsg === null || listMsg === void 0 ? void 0 : listMsg._) === 'message' && listMsg.media._ === 'messageMediaToDo') {
@@ -761,9 +745,9 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     break;
                 }
                 case 'messageActionTodoCompletions': {
-                    let listMsg = yield managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
+                    let listMsg = await managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
                     if (!listMsg) {
-                        listMsg = (yield managers.appMessagesManager.fetchMessageReplyTo(message));
+                        listMsg = (await managers.appMessagesManager.fetchMessageReplyTo(message));
                     }
                     if ((listMsg === null || listMsg === void 0 ? void 0 : listMsg._) === 'message' && listMsg.media._ === 'messageMediaToDo') {
                         const list = listMsg.media.todo;
@@ -999,7 +983,7 @@ export default function wrapMessageActionTextNewUnsafe(options) {
                     langPackKey = '[' + _ + ']';
                 }
             }
-            const waited = args && (yield Promise.all(args));
+            const waited = args && (await Promise.all(args));
             if (plain) {
                 return I18n.format(langPackKey, true, waited);
             }
@@ -1016,5 +1000,4 @@ export default function wrapMessageActionTextNewUnsafe(options) {
             }
             // str = !langPackKey || langPackKey[0].toUpperCase() === langPackKey[0] ? langPackKey : getNameDivHTML(message.fromId) + langPackKey + (suffix ? ' ' : '');
         }
-    });
-}
+    }

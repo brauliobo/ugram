@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import liteMode from '@helpers/liteMode';
 import { MOUNT_CLASS_TO } from '@config/debug';
 export const onAnimationEnd = (element, onAnimationEnd, timeout) => {
@@ -66,7 +57,7 @@ export default function createStickerAppearance({ container, thumbKey, middlewar
             onApplied === null || onApplied === void 0 ? void 0 : onApplied();
         }, () => onApplied === null || onApplied === void 0 ? void 0 : onApplied());
     };
-    const onMediaFirstFrame = (_a) => __awaiter(this, [_a], void 0, function* ({ animation, canvas, needFadeIn }) {
+    const onMediaFirstFrame = async({ animation, canvas, needFadeIn }) => {
         if (disposed || mediaArrived)
             return;
         mediaArrived = true;
@@ -81,17 +72,17 @@ export default function createStickerAppearance({ container, thumbKey, middlewar
         // firstFrame); cross-fade it in over the still-opaque thumb on cold start
         if (fade && canvas) {
             canvas.classList.add('fade-in');
-            yield whenAnimationEnd(canvas, 400);
+            await whenAnimationEnd(canvas, 400);
             canvas.classList.remove('fade-in');
         }
         // ensurePresented re-presents the staged frame onto the attached canvas and waits until it has
         // reached the screen; only then drop the thumb - instantly, no fade. By the time it resolves the
         // canvas already covers the cell, so the removal is invisible and never flashes blank.
-        yield animation.ensurePresented();
+        await animation.ensurePresented();
         if (disposed)
             return;
         lower.forEach((el) => el.remove());
-    });
+    };
     return {
         canBuildSilhouette,
         canBuildImage,

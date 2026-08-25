@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { i18n } from '@lib/langPack';
 import Row from '@components/row';
 import { PREMIUM_FEATURES_COLORS } from '@components/premium/featuresConfig';
@@ -117,23 +108,20 @@ export default class PromoSlideTab {
         };
         this.initPromise = this.initPremiumTab(options);
     }
-    initPremiumTab(options) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async initPremiumTab(options) {
             const tab = this.tab = document.createElement('div');
             tab.append(options.header, options.body);
             tab.classList.add('premium-promo-tab', 'not-bottom', 'scrollable', 'scrollable-y');
             tab.addEventListener('scroll', this.onTabScroll);
-            options.body.append(...(yield Promise.all([
+            options.body.append(...(await Promise.all([
                 this.createImageContainer(),
                 this.createHeading(),
                 options.type === 'premium' && !options.isPremiumActive && this.createOptionsForm(),
                 this.createFeaturesContainer()
             ])).filter(Boolean));
             options.container.classList.add('fixed-size');
-        });
-    }
-    createHeading() {
-        return __awaiter(this, void 0, void 0, function* () {
+        }
+    async createHeading() {
             const headingTextContainer = document.createElement('div');
             headingTextContainer.classList.add('popup-premium-heading-text-container');
             const headingTextTitle = document.createElement('div');
@@ -149,7 +137,7 @@ export default class PromoSlideTab {
                 const giftText = i18n('GiftDays', [gift.days]);
                 if (isOutbound) {
                     title = i18n('GiftModal.Title.You', [
-                        yield wrapPeerTitle(Object.assign(Object.assign({}, wrapTitleOptions), { peerId: toPeerId })),
+                        await wrapPeerTitle(Object.assign(Object.assign({}, wrapTitleOptions), { peerId: toPeerId })),
                         giftText
                     ]);
                 }
@@ -157,12 +145,12 @@ export default class PromoSlideTab {
                     title = i18n(fromPeerId ?
                         'TelegramPremiumUserGiftedPremiumDialogTitleWithPlural' :
                         'TelegramPremiumUserGiftedPremiumDialogTitleWithPluralSomeone', [
-                        fromPeerId && (yield wrapPeerTitle(Object.assign(Object.assign({}, wrapTitleOptions), { peerId: fromPeerId }))),
+                        fromPeerId && (await wrapPeerTitle(Object.assign(Object.assign({}, wrapTitleOptions), { peerId: fromPeerId }))),
                         giftText
                     ].filter(Boolean));
                 }
                 if (isOutbound) {
-                    description = i18n('TelegramPremiumUserGiftedPremiumOutboundDialogSubtitle', [yield wrapPeerTitle(Object.assign(Object.assign({}, wrapTitleOptions), { peerId: toPeerId }))]);
+                    description = i18n('TelegramPremiumUserGiftedPremiumOutboundDialogSubtitle', [await wrapPeerTitle(Object.assign(Object.assign({}, wrapTitleOptions), { peerId: toPeerId }))]);
                 }
                 else {
                     if (gift._ === 'messageActionGiftPremium') {
@@ -181,10 +169,10 @@ export default class PromoSlideTab {
                         }
                         else {
                             text = i18n('GiftCode.ShareReceived', [
-                                anchorCallback(() => __awaiter(this, void 0, void 0, function* () {
+                                anchorCallback(async() => {
                                     this.close();
                                     PopupGiftLink.shareGiftLink(url);
-                                }))
+                                })
                             ]);
                         }
                         description = document.createElement('div');
@@ -194,12 +182,12 @@ export default class PromoSlideTab {
             }
             else if (this.options.peerId && this.options.emojiStatusId) {
                 headingTextTitle.classList.add('smaller-text');
-                const [peerTitle, doc] = yield Promise.all([
+                const [peerTitle, doc] = await Promise.all([
                     wrapPeerTitle({ peerId: this.options.peerId }),
                     rootScope.managers.appEmojiManager.getCustomEmojiDocument(this.options.emojiStatusId)
                 ]);
                 if (doc.stickerSetInput) {
-                    const stickerset = yield rootScope.managers.appStickersManager.getStickerSet(doc.stickerSetInput);
+                    const stickerset = await rootScope.managers.appStickersManager.getStickerSet(doc.stickerSetInput);
                     title = i18n('TelegramPremiumPeerTitleEmojiStatus', [
                         peerTitle,
                         anchorCallback(() => {
@@ -216,7 +204,7 @@ export default class PromoSlideTab {
             else if (this.options.peerId) {
                 headingTextTitle.classList.add('smaller-text');
                 title = i18n('TelegramPremiumPeerTitle', [
-                    yield wrapPeerTitle({ peerId: this.options.peerId })
+                    await wrapPeerTitle({ peerId: this.options.peerId })
                 ]);
                 description = i18n('TelegramPremiumPeerSubtitle');
             }
@@ -228,8 +216,7 @@ export default class PromoSlideTab {
             headingTextDescription.append(description);
             headingTextContainer.append(headingTextTitle, headingTextDescription);
             return headingTextContainer;
-        });
-    }
+        }
     createFeaturesContainer() {
         const featuresContainer = document.createElement('div');
         featuresContainer.classList.add('popup-premium-features-container');
@@ -239,14 +226,13 @@ export default class PromoSlideTab {
         ].filter(Boolean));
         return featuresContainer;
     }
-    createImageContainer() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async createImageContainer() {
             const premiumImageContainer = document.createElement('div');
             premiumImageContainer.classList.add('popup-premium-header-image-container');
             if (this.options.emojiStatusId) {
                 premiumImageContainer.classList.add('is-emoji-status');
-                const doc = yield rootScope.managers.appEmojiManager.getCustomEmojiDocument(this.options.emojiStatusId);
-                yield wrapSticker({
+                const doc = await rootScope.managers.appEmojiManager.getCustomEmojiDocument(this.options.emojiStatusId);
+                await wrapSticker({
                     doc,
                     div: premiumImageContainer,
                     play: true,
@@ -265,8 +251,7 @@ export default class PromoSlideTab {
                 premiumImageContainer.append(premiumImage);
                 return premiumImageContainer;
             }
-        });
-    }
+        }
     createStatusText() {
         const statusText = document.createElement('div');
         statusText.classList.add('popup-premium-status-text');
@@ -303,10 +288,10 @@ export default class PromoSlideTab {
                 titleLangArgs: f.titleLangArgs,
                 subtitleLangKey: f.subtitleLangKey,
                 subtitleLangArgs: f.subtitleLangArgs,
-                clickable: () => __awaiter(this, void 0, void 0, function* () {
+                clickable: async() => {
                     this.transition(1);
-                    yield this.selectFeature(f.feature);
-                })
+                    await this.selectFeature(f.feature);
+                }
             });
             const media = row.createMedia('small');
             media.classList.add('premium-promo-tab-icon');

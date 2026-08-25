@@ -1,18 +1,8 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import wrapTopicThreadAnchor from '@lib/richTextProcessor/wrapTopicThreadAnchor';
 import { avatarNew } from '@components/avatarNew';
 import Icon from '@components/icon';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-export default function wrapTopicNameButton(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function wrapTopicNameButton(options) {
         const { peerId, threadId, lastMsgId } = options;
         let loadPromise = Promise.resolve();
         let element;
@@ -45,12 +35,11 @@ export default function wrapTopicNameButton(options) {
         //     loadPromise = rootScope.managers.dialogsStorage.getForumTopicById(peerId, threadId)
         //   }
         // } else {
-        element.append(yield wrapPeerTitle(options));
+        element.append(await wrapPeerTitle(options));
         // }
         return {
             cached: true,
             element,
             loadPromise
         };
-    });
-}
+    }

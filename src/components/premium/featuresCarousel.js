@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { i18n } from '@lib/langPack';
 import renderImageFromUrl from '@helpers/dom/renderImageFromUrl';
 import wrapVideo from '@components/wrappers/video';
@@ -92,14 +83,13 @@ export default class FeaturesCarousel {
     ready(outerLayoutUpdater) {
         this.outerLayoutUpdater = outerLayoutUpdater;
     }
-    buildSlide(featureIndex) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async buildSlide(featureIndex) {
             const feature = this.features[featureIndex];
             const slideTopSectionContainer = this.carouselItems[featureIndex].querySelector('.carousel-item-content-top-section');
             slideTopSectionContainer.removeEventListener('scroll', this.scrollListener);
             slideTopSectionContainer.removeAttribute('style');
             if (feature.videoPosition) {
-                yield this.appendVideo(featureIndex, this.carouselItems[featureIndex].querySelector('.device-frame'));
+                await this.appendVideo(featureIndex, this.carouselItems[featureIndex].querySelector('.device-frame'));
             }
             else {
                 if (feature.type !== 'premium-stickers') {
@@ -114,7 +104,7 @@ export default class FeaturesCarousel {
                             const limits = limitsFeature.limits;
                             slideTopSectionContainer.append(limits);
                             slideTopSectionContainer.classList.add('scrollable', 'scrollable-y', 'no-scrollbar', 'bottom-border', 'top-margin');
-                            yield promise;
+                            await promise;
                         }
                         break;
                     }
@@ -152,10 +142,8 @@ export default class FeaturesCarousel {
                     }
                 }
             }
-        });
-    }
-    processSlideContent(featureIndex) {
-        return __awaiter(this, void 0, void 0, function* () {
+        }
+    async processSlideContent(featureIndex) {
             let headerText = this.header.querySelector('.popup-title');
             const backButton = this.header.querySelector('.back-button');
             const hasHeader = !!this.features[featureIndex].headerLangKey;
@@ -180,22 +168,19 @@ export default class FeaturesCarousel {
                 this.carouselItems[featureIndex].classList.add('feature-background');
                 this.carouselItemsContainer.classList.add('full');
             }
-            yield this.buildSlide(featureIndex);
-        });
-    }
-    selectSlide(type) {
-        return __awaiter(this, void 0, void 0, function* () {
+            await this.buildSlide(featureIndex);
+        }
+    async selectSlide(type) {
             var _a;
             this.selectedFeature = type;
             const featureIndex = this.features.findIndex((f) => f.feature === type);
-            yield this.processSlideContent(featureIndex);
+            await this.processSlideContent(featureIndex);
             const prevIndex = this.slideIndex;
             this.slideIndex = featureIndex;
             (_a = this.outerLayoutUpdater) === null || _a === void 0 ? void 0 : _a.call(this, this.features.find((feature) => feature.feature === type));
             this.dots(type, featureIndex);
             this.selectTab(featureIndex, prevIndex !== undefined);
-        });
-    }
+        }
     dots(type, featureIndex) {
         const dots = this.dotsContainer.querySelectorAll('.popup-premium-controls-dot');
         dots.forEach((node) => {
@@ -260,8 +245,7 @@ export default class FeaturesCarousel {
         }, { listenerSetter: options.listenerSetter });
         return dot;
     }
-    downloadVideo(featureIndex_1, deviceFrame_1) {
-        return __awaiter(this, arguments, void 0, function* (featureIndex, deviceFrame, mount = false) {
+    async downloadVideo(featureIndex, deviceFrame, mount = false) {
             const doc = this.features[featureIndex].video;
             if (!doc) {
                 return {
@@ -269,12 +253,10 @@ export default class FeaturesCarousel {
                     loadPromise: new Promise(() => { })
                 };
             }
-            const wrappedVideo = yield wrapVideo(Object.assign({ doc: doc, withoutPreloader: true, noInfo: true, noPlayButton: true, middleware: this.middleware }, (mount && { container: deviceFrame })));
+            const wrappedVideo = await wrapVideo(Object.assign({ doc: doc, withoutPreloader: true, noInfo: true, noPlayButton: true, middleware: this.middleware }, (mount && { container: deviceFrame })));
             return this.features[featureIndex].wrappedVideo = wrappedVideo;
-        });
-    }
-    appendVideo(featureIndex, deviceFrame) {
-        return __awaiter(this, void 0, void 0, function* () {
+        }
+    async appendVideo(featureIndex, deviceFrame) {
             var _a, _b;
             if (this.features[featureIndex].builded) {
                 return;
@@ -292,7 +274,7 @@ export default class FeaturesCarousel {
                 deviceFrame.append(this.features[featureIndex].wrappedVideo.video);
             }
             else {
-                wrappedVideo = yield this.downloadVideo(featureIndex, deviceFrame, true);
+                wrappedVideo = await this.downloadVideo(featureIndex, deviceFrame, true);
                 wrappedVideo.loadPromise.then(() => {
                     wrappedVideo.loaded = true;
                 });
@@ -303,6 +285,5 @@ export default class FeaturesCarousel {
                     premiumIcon.remove();
                 });
             }
-        });
-    }
+        }
 }

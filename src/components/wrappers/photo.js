@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import renderMediaWithFadeIn from '@helpers/dom/renderMediaWithFadeIn';
 import mediaSizes from '@helpers/mediaSizes';
 import rootScope from '@lib/rootScope';
@@ -23,8 +14,7 @@ import { THUMB_TYPE_FULL } from '@appManagers/constants';
 import liteMode from '@helpers/liteMode';
 import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
 import apiManagerProxy from '@lib/apiManagerProxy';
-export default function wrapPhoto(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, managers = rootScope.managers, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, uploadingFileName }) {
+export default async function wrapPhoto({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, managers = rootScope.managers, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, uploadingFileName }) {
         var _b;
         const ret = {
             loadPromises: {
@@ -118,7 +108,7 @@ export default function wrapPhoto(_a) {
                     container.append(thumbImage);
                 }
                 else {
-                    const res = yield wrapPhoto({
+                    const res = await wrapPhoto({
                         container,
                         message,
                         photo,
@@ -227,11 +217,11 @@ export default function wrapPhoto(_a) {
                 useRenderCache
             });
         };
-        const onLoad = (url) => __awaiter(this, void 0, void 0, function* () {
+        const onLoad = async(url) => {
             if (middleware && !middleware())
                 return;
             if (processUrl) {
-                url = yield processUrl(url);
+                url = await processUrl(url);
             }
             if (blurAfter) {
                 // downscale to a tiny thumbnail before blurring so the upscaled side-fill looks like
@@ -243,12 +233,12 @@ export default function wrapPhoto(_a) {
                 });
             }
             return renderOnLoad(url);
-        });
+        };
         let loadPromise;
         const canAttachPreloader = (!isWebFile &&
             size.w >= 150 &&
             size.h >= 150) || noAutoDownload;
-        const load = () => __awaiter(this, void 0, void 0, function* () {
+        const load = async() => {
             if (noAutoDownload && !withoutPreloader && preloader) {
                 preloader.construct();
                 preloader.setManual();
@@ -265,16 +255,16 @@ export default function wrapPhoto(_a) {
             const renderPromise = promise.then(onLoad);
             renderPromise.catch(noop);
             return { download: promise, render: renderPromise };
-        });
+        };
         if (preloader) {
             preloader.setDownloadFunction(load);
         }
         if (cacheContext.downloaded) {
-            loadThumbPromise = loadPromise = (yield load()).render;
+            loadThumbPromise = loadPromise = (await load()).render;
         }
         else {
             if (!lazyLoadQueue)
-                loadPromise = (yield load()).render;
+                loadPromise = (await load()).render;
             /* else if(noAutoDownload) {
               preloader.construct();
               preloader.setManual();
@@ -296,5 +286,4 @@ export default function wrapPhoto(_a) {
         //   console.log('wrapping photo thumb time', elapsedTime, photo, size);
         // }
         return ret;
-    });
-}
+    }

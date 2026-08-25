@@ -1,22 +1,11 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import rootScope from '@lib/rootScope';
 import wrapSticker from '@components/wrappers/sticker';
-export default function wrapStickerEmoji(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function wrapStickerEmoji(options) {
         const { emoji, div, managers = rootScope.managers } = options;
-        const doc = yield managers.appStickersManager.getAnimatedEmojiSticker(emoji);
+        const doc = await managers.appStickersManager.getAnimatedEmojiSticker(emoji);
         if (!doc) {
             div.classList.add('media-sticker-wrapper');
             throw new Error('no sticker');
         }
         return wrapSticker(Object.assign({ doc, play: true, loop: false }, options));
-    });
-}
+    }

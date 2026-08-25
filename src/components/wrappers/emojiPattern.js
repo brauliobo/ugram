@@ -1,29 +1,19 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import customProperties from '@helpers/dom/customProperties';
 import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
 import { applyColorOnContext } from '@lib/lottie/lottiePlayer';
 import rootScope from '@lib/rootScope';
 import wrapSticker from '@components/wrappers/sticker';
-export default function wrapEmojiPattern(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ docId, middleware, useHighlightingColor, colorAsOut, container, color, positions, canvasWidth, canvasHeight, emojiSize, onCacheStatus: onCacheStatus }) {
+export default async function wrapEmojiPattern({ docId, middleware, useHighlightingColor, colorAsOut, container, color, positions, canvasWidth, canvasHeight, emojiSize, onCacheStatus: onCacheStatus }) {
         let doc;
         if (typeof docId === 'object') {
             doc = docId;
         }
         else {
-            const result = yield rootScope.managers.acknowledged.appEmojiManager.getCustomEmojiDocument(docId);
+            const result = await rootScope.managers.acknowledged.appEmojiManager.getCustomEmojiDocument(docId);
             if (!result.cached)
                 onCacheStatus === null || onCacheStatus === void 0 ? void 0 : onCacheStatus(false);
-            doc = yield result.result;
+            doc = await result.result;
         }
         const d = document.createElement('div');
         return wrapSticker({
@@ -72,5 +62,4 @@ export default function wrapEmojiPattern(_a) {
                 container.prepend(canvas);
             return canvas;
         }).catch(noop);
-    });
-}
+    }

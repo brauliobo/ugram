@@ -1,21 +1,11 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import LimitLine from '@components/limit';
 import { _i18n } from '@lib/langPack';
 export default class LimitsFeature {
-    construct(options) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async construct(options) {
             this.limits = document.createElement('div');
             this.limits.classList.add('limits-list');
-            const promises = options.limits.map((limit, index) => __awaiter(this, void 0, void 0, function* () {
-                const [free, premium] = limit.limitType ? yield Promise.all([
+            const promises = options.limits.map(async(limit, index) => {
+                const [free, premium] = limit.limitType ? await Promise.all([
                     options.managers.apiManager.getLimit(limit.limitType, false),
                     options.managers.apiManager.getLimit(limit.limitType, true)
                 ]) : [];
@@ -40,10 +30,9 @@ export default class LimitsFeature {
                 limitTextContainer.append(limitTitle, limitSubtitle);
                 limitContainer.append(limitTextContainer, limitLine.container);
                 return limitContainer;
-            }));
-            const containers = yield Promise.all(promises);
+            });
+            const containers = await Promise.all(promises);
             this.limits.append(...containers);
             return this.limits;
-        });
-    }
+        }
 }

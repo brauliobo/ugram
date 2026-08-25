@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import mediaSizes from '@helpers/mediaSizes';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
@@ -97,14 +88,14 @@ export default function wrapAlbum({ messages, media, attachmentDiv, middleware, 
             loadPromises === null || loadPromises === void 0 ? void 0 : loadPromises.push(thumbPromise);
         }
         if (hasSpoiler) {
-            const promise = (thumbPromise || Promise.resolve()).then(() => __awaiter(this, void 0, void 0, function* () {
+            const promise = (thumbPromise || Promise.resolve()).then(async() => {
                 if (!middleware()) {
                     return;
                 }
                 const { width, height } = div.style;
                 const itemWidth = +width.slice(0, -1) / 100 * containerWidth;
                 const itemHeight = +height.slice(0, -1) / 100 * containerHeight;
-                const container = yield wrapMediaSpoiler({
+                const container = await wrapMediaSpoiler({
                     media,
                     animationGroup,
                     middleware,
@@ -116,7 +107,7 @@ export default function wrapAlbum({ messages, media, attachmentDiv, middleware, 
                     return;
                 }
                 mediaDiv.append(container);
-            }));
+            });
             loadPromises === null || loadPromises === void 0 ? void 0 : loadPromises.push(promise);
         }
         const videoTime = videoTimes === null || videoTimes === void 0 ? void 0 : videoTimes[idx];

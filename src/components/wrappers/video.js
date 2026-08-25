@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { IS_SAFARI } from '@environment/userAgent';
 import { IS_H265_SUPPORTED } from '@environment/videoSupport';
 import { animateSingle } from '@helpers/animation';
@@ -57,8 +48,7 @@ mediaSizes.addEventListener('changeScreen', (from, to) => {
 });
 // let onAnotherSingleMedia: () => void;
 let turnedObserverOn = false;
-export default function wrapVideo(_a) {
-    return __awaiter(this, arguments, void 0, function* ({ doc, altDoc, container, message, boxWidth, boxHeight, withTail, isOut, middleware, lazyLoadQueue, noInfo, group, onlyPreview, noPreview, withoutPreloader, loadPromises, noPlayButton, photoSize, videoSize, searchContext, autoDownload, managers = rootScope.managers, noAutoplayAttribute, ignoreStreaming, canAutoplay, useBlur, observer, setShowControlsOn, uploadingFileName, onGlobalMedia, onLoad, withPreview }) {
+export default async function wrapVideo({ doc, altDoc, container, message, boxWidth, boxHeight, withTail, isOut, middleware, lazyLoadQueue, noInfo, group, onlyPreview, noPreview, withoutPreloader, loadPromises, noPlayButton, photoSize, videoSize, searchContext, autoDownload, managers = rootScope.managers, noAutoplayAttribute, ignoreStreaming, canAutoplay, useBlur, observer, setShowControlsOn, uploadingFileName, onGlobalMedia, onLoad, withPreview }) {
         var _b, _c;
         const supportsStreaming = doc.supportsStreaming && !ignoreStreaming;
         if (!supportsStreaming && altDoc && !onlyPreview && !IS_H265_SUPPORTED) {
@@ -114,7 +104,7 @@ export default function wrapVideo(_a) {
         }
         const res = {};
         if (doc.mime_type === 'image/gif') {
-            const photoRes = yield wrapPhoto({
+            const photoRes = await wrapPhoto({
                 photo: doc,
                 message,
                 container,
@@ -322,7 +312,7 @@ export default function wrapVideo(_a) {
         }
         let photoRes;
         if (message || onlyPreview || withPreview) {
-            photoRes = yield wrapPhoto({
+            photoRes = await wrapPhoto({
                 photo: doc,
                 message,
                 container,
@@ -473,7 +463,7 @@ export default function wrapVideo(_a) {
             video.autoplay = true;
         }
         let loadPhotoThumbFunc = noAutoDownload && ((_c = photoRes === null || photoRes === void 0 ? void 0 : photoRes.preloader) === null || _c === void 0 ? void 0 : _c.loadFunc);
-        const load = () => __awaiter(this, void 0, void 0, function* () {
+        const load = async() => {
             if (preloader && noAutoDownload && !withoutPreloader) {
                 preloader.construct();
                 preloader.setManual();
@@ -509,7 +499,7 @@ export default function wrapVideo(_a) {
                 loadPhotoThumbFunc = null;
             }
             noAutoDownload = undefined;
-            loadPromise.then(() => __awaiter(this, void 0, void 0, function* () {
+            loadPromise.then(async() => {
                 if (middleware && !middleware()) {
                     renderDeferred.resolve();
                     return;
@@ -580,9 +570,9 @@ export default function wrapVideo(_a) {
                 else {
                     renderImageFromUrl(video, cacheContext.url);
                 }
-            }), noop);
+            }, noop);
             return { download: loadPromise, render: Promise.all([loadPromise, renderDeferred]) };
-        });
+        };
         if (preloader && !uploadingFileName) {
             preloader.setDownloadFunction(load);
         }
@@ -596,11 +586,11 @@ export default function wrapVideo(_a) {
         }
         else {
             res.loadPromise = !lazyLoadQueue ?
-                (yield load()).render :
+                (await load()).render :
                 (lazyLoadQueue.push({ div: container, load: () => load().then(({ render }) => render) }), Promise.resolve());
         }
         if (res.thumb) {
-            yield res.thumb.loadPromises.thumb;
+            await res.thumb.loadPromises.thumb;
         }
         if (video) {
             res.video = video;
@@ -789,11 +779,10 @@ export default function wrapVideo(_a) {
                 // appMediaPlaybackController.removeEventListener('singleMedia', onSingleMedia);
                 appMediaPlaybackController.removeEventListener('playbackParams', onPlaybackMediaParams);
             });
-            originalMiddleware.onClean(() => __awaiter(this, void 0, void 0, function* () {
-                yield releasePromise;
+            originalMiddleware.onClean(async() => {
+                await releasePromise;
                 myMiddlewareHelper.destroy();
-            }));
+            });
         } : undefined;
         return res;
-    });
-}
+    }

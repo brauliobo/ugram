@@ -1,21 +1,11 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import Icon from '@components/icon';
 import rootScope from '@lib/rootScope';
 import { i18n } from '@lib/langPack';
-export default function renderDialogSubtitleParts(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function renderDialogSubtitleParts(options) {
         var _a, _b;
         const { peerId, isSaved, lastMessage, draftMessage, noForwardIcon, middleware, textColor } = options;
         const wrapMessageForReply = options.messageRenderer ||
-            (yield import('@components/wrappers/messageForReply')).default;
+            (await import('@components/wrappers/messageForReply')).default;
         const willPrepend = [];
         let icon;
         if (draftMessage) {
@@ -54,10 +44,10 @@ export default function renderDialogSubtitleParts(options) {
             }
             else {
                 const title = Promise.resolve(options.peerTitleRenderer)
-                    .then((wrapPeerTitle) => __awaiter(this, void 0, void 0, function* () {
+                    .then(async(wrapPeerTitle) => {
                     return wrapPeerTitle ||
-                        (yield import('@components/wrappers/peerTitle')).default;
-                }))
+                        (await import('@components/wrappers/peerTitle')).default;
+                })
                     .then((wrapPeerTitle) => {
                     return middleware(wrapPeerTitle({
                         peerId: lastMessage.fromId,
@@ -76,10 +66,10 @@ export default function renderDialogSubtitleParts(options) {
             const span = document.createElement('span');
             span.classList.add('primary-text');
             const title = Promise.resolve(options.peerTitleRenderer)
-                .then((wrapPeerTitle) => __awaiter(this, void 0, void 0, function* () {
+                .then(async(wrapPeerTitle) => {
                 return wrapPeerTitle ||
-                    (yield import('@components/wrappers/peerTitle')).default;
-            }))
+                    (await import('@components/wrappers/peerTitle')).default;
+            })
                 .then((wrapPeerTitle) => {
                 return middleware(wrapPeerTitle({
                     peerId: options.prependPeerId,
@@ -106,10 +96,10 @@ export default function renderDialogSubtitleParts(options) {
             fragment = document.createDocumentFragment();
         }
         if (wrapResult) {
-            fragment = yield middleware(wrapResult);
+            fragment = await middleware(wrapResult);
         }
         const resolvedPrepend = willPrepend.length ?
-            yield middleware(Promise.all(willPrepend)) :
+            await middleware(Promise.all(willPrepend)) :
             [];
         return [...resolvedPrepend, fragment].map((part, idx, parts) => {
             const span = document.createElement('span');
@@ -121,5 +111,4 @@ export default function renderDialogSubtitleParts(options) {
             span.append(part);
             return span;
         });
-    });
-}
+    }

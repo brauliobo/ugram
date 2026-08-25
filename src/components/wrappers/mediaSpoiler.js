@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import cancelEvent from '@helpers/dom/cancelEvent';
 import safePlay from '@helpers/dom/safePlay';
 import getImageFromStrippedThumb from '@helpers/getImageFromStrippedThumb';
@@ -132,8 +123,7 @@ function wrapMediaSpoilerWithImage(options) {
 export function hasSensitiveSpoiler(container) {
     return container.querySelector('.media-spoiler-container[data-is-sensitive]') != null;
 }
-export default function wrapMediaSpoiler(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function wrapMediaSpoiler(options) {
         const { media, sensitive } = options;
         const sizes = media.sizes || media.thumbs;
         const thumb = sizes.find((size) => size._ === 'photoStrippedSize');
@@ -141,7 +131,7 @@ export default function wrapMediaSpoiler(options) {
             return;
         }
         const { image, loadPromise } = getImageFromStrippedThumb(media, thumb, true);
-        yield loadPromise;
+        await loadPromise;
         const { container, readyResult } = wrapMediaSpoilerWithImage(Object.assign(Object.assign({}, options), { image }));
         if (sensitive) {
             const div = document.createElement('div');
@@ -155,8 +145,7 @@ export default function wrapMediaSpoiler(options) {
             });
         }
         if (readyResult instanceof Promise) {
-            yield readyResult;
+            await readyResult;
         }
         return container;
-    });
-}
+    }

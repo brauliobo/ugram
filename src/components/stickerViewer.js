@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import { getAppWindow, getOverlayRoot } from '@helpers/appWindow';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -75,7 +66,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
         const previousGroup = animationIntersector.getOnlyOnePlayableGroup();
         const _middleware = getMiddleware();
         let container, previousTransformer, isMouseUp = false;
-        const doThatSticker = (_a) => __awaiter(this, [_a], void 0, function* ({ mediaContainer, doc, middleware, lockGroups, isSwitching }) {
+        const doThatSticker = async({ mediaContainer, doc, middleware, lockGroups, isSwitching }) => {
             const isGif = doc.type === 'gif';
             const effectThumb = isGif ? undefined : getStickerEffectThumb(doc);
             const mediaRect = mediaContainer.getBoundingClientRect();
@@ -127,7 +118,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
             transformer.append(stickerContainer, stickerEmoji);
             container.append(transformer);
             const attribute = doc.attributes.find((attribute) => attribute._ === 'documentAttributeCustomEmoji');
-            const o = isGif ? yield wrapVideo({
+            const o = isGif ? await wrapVideo({
                 doc,
                 container: stickerContainer,
                 group,
@@ -137,7 +128,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
                 middleware,
                 noInfo: true
                 // noPreview: true
-            }).then((res) => __awaiter(this, void 0, void 0, function* () { return (yield res.loadPromise, res.video); })) : yield wrapSticker({
+            }).then(async(res) => { return (await res.loadPromise, res.video); }) : await wrapSticker({
                 doc,
                 div: stickerContainer,
                 group,
@@ -164,8 +155,8 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
             const firstFramePromise = player instanceof LottiePlayer ?
                 new Promise((resolve) => player.addEventListener('firstFrame', resolve, { once: true })) :
                 Promise.resolve();
-            yield Promise.all([firstFramePromise, doubleRaf()]);
-            yield pause(0); // ! need it because firstFrame will be called just from the loop
+            await Promise.all([firstFramePromise, doubleRaf()]);
+            await pause(0); // ! need it because firstFrame will be called just from the loop
             if (!middleware())
                 return;
             if (lockGroups) {
@@ -179,7 +170,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
                 if (prevPlayer) {
                     player.curFrame = prevPlayer.curFrame;
                     player.play();
-                    yield new Promise((resolve) => {
+                    await new Promise((resolve) => {
                         let i = 0;
                         const c = () => {
                             if (++i === 2) {
@@ -211,19 +202,19 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
                 },
                 transformer
             };
-        });
-        const timeout = activeWindow.setTimeout(() => __awaiter(this, void 0, void 0, function* () {
+        };
+        const timeout = activeWindow.setTimeout(async() => {
             activeDocument.removeEventListener('mousemove', onMousePreMove);
             container = document.createElement('div');
             container.classList.add(className, additionalClass);
             hasViewer = true;
             const middleware = _middleware.get();
-            const doc = yield managers.appDocsManager.getDoc(docId);
+            const doc = await managers.appDocsManager.getDoc(docId);
             if (!middleware())
                 return;
             let result;
             try {
-                result = yield doThatSticker({
+                result = await doThatSticker({
                     doc,
                     mediaContainer,
                     middleware,
@@ -253,8 +244,8 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
                 }
             });
             activeDocument.addEventListener('mousemove', onMouseMove);
-        }), 125);
-        const onMouseMove = (e) => __awaiter(this, void 0, void 0, function* () {
+        }, 125);
+        const onMouseMove = async(e) => {
             const newMediaContainer = findTarget(e, true);
             if (!newMediaContainer || mediaContainer === newMediaContainer) {
                 return;
@@ -266,12 +257,12 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
             mediaContainer = newMediaContainer;
             _middleware.clean();
             const middleware = _middleware.get();
-            const doc = yield managers.appDocsManager.getDoc(docId);
+            const doc = await managers.appDocsManager.getDoc(docId);
             if (!middleware())
                 return;
             let r;
             try {
-                r = yield doThatSticker({
+                r = await doThatSticker({
                     doc,
                     mediaContainer,
                     middleware,
@@ -308,7 +299,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
                     ready();
                 }
             });
-        });
+        };
         const onMousePreMove = (e) => {
             if (!findUpAsChild(e.target, mediaContainer)) {
                 onMouseUp();
