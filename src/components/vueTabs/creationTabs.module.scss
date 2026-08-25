@@ -1,0 +1,28 @@
+.root {
+  min-inline-size: 0;
+  padding-block-end: 5rem;
+}
+
+.content {
+  padding-inline: clamp(1rem, 4vw, 1.5rem);
+}
+
+.error {
+  margin: 1rem 1.5rem;
+  color: var(--danger-color);
+}
+
+.next:dir(rtl) :global(.button-icon) {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+@media (max-width: 600px) {
+  .content {
+    padding-inline: 1rem;
+  }
+
+  .error {
+    margin-inline: 1rem;
+  }
+}

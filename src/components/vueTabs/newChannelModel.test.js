@@ -1,71 +1,75 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import '@helpers/peerIdPolyfill';
-import { createNewChannelController, validateNewChannelFields } from '@components/vueTabs/newChannelModel';
+import {createNewChannelController, validateNewChannelFields} from '@components/vueTabs/newChannelModel';
+
+function createOptions(overrides = {}) {
+  return {
+    managers: {
+      createChannel: vi.fn().mockResolvedValue(42),
+      editPhoto: vi.fn().mockResolvedValue(true)
+    },
+    handleChannelsTooMuch: (getPromise) => getPromise(),
+    openAfter: true,
+    onCreate: vi.fn(),
+    close: vi.fn(),
+    openChannel: vi.fn(),
+    onError: vi.fn(),
+    ...overrides
+  };
+}
+
 describe('newChannelModel', () => {
-    it('validates the required title and optional description limits', () => {
-        expect(validateNewChannelFields('', '')).toEqual({
-            titleValid: false,
-            aboutValid: true,
-            canSubmit: false
-        });
-        expect(validateNewChannelFields('  ', '')).toMatchObject({ titleValid: false, canSubmit: false });
-        expect(validateNewChannelFields('Channel', 'a'.repeat(255))).toEqual({
-            titleValid: true,
-            aboutValid: true,
-            canSubmit: true
-        });
-        expect(validateNewChannelFields('a'.repeat(129), '')).toMatchObject({ titleValid: false, canSubmit: false });
-        expect(validateNewChannelFields('Channel', 'a'.repeat(256))).toMatchObject({ aboutValid: false, canSubmit: false });
+  it('validates required titles and optional descriptions by Unicode code point', () => {
+    expect(validateNewChannelFields('', '')).toEqual({titleValid: false, aboutValid: true, canSubmit: false});
+    expect(validateNewChannelFields('😀'.repeat(128), 'a'.repeat(255)).canSubmit).toBe(true);
+    expect(validateNewChannelFields('😀'.repeat(129), '')).toMatchObject({titleValid: false, canSubmit: false});
+    expect(validateNewChannelFields('Channel', 'a'.repeat(256))).toMatchObject({aboutValid: false, canSubmit: false});
+  });
+
+  it('creates a channel, uploads the avatar, runs the callback, and navigates', async() => {
+    const options = createOptions();
+    const inputFile = {_: 'inputFile', id: 1, parts: 1, name: 'avatar.jpg', md5_checksum: ''};
+    const controller = createNewChannelController(options);
+    const snapshots = [];
+    controller.subscribe((snapshot) => snapshots.push(snapshot));
+    await expect(controller.submit({
+      title: '  Announcements  ',
+      about: ' Weekly updates ',
+      uploadAvatar: {file: () => Promise.resolve(inputFile)}
+    })).resolves.toBe(true);
+    await vi.waitFor(() => expect(options.managers.editPhoto).toHaveBeenCalledWith(42, inputFile));
+    expect(options.managers.createChannel).toHaveBeenCalledWith({
+      title: 'Announcements',
+      about: 'Weekly updates',
+      broadcast: true
     });
-    it('creates the channel, uploads the chosen avatar, runs the callback, and navigates', () => __awaiter(void 0, void 0, void 0, function* () {
-        const inputFile = { _: 'inputFile', id: 1, parts: 1, name: 'avatar.jpg', md5_checksum: '' };
-        const upload = {
-            file: () => Promise.resolve(inputFile)
-        };
-        const createChannel = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return 42; }));
-        const editPhoto = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; }));
-        const handleChannelsTooMuch = vi.fn((getPromise) => getPromise());
-        const onCreate = vi.fn();
-        const openChannel = vi.fn();
-        const close = vi.fn();
-        const controller = createNewChannelController({
-            managers: { createChannel, editPhoto },
-            handleChannelsTooMuch,
-            openAfter: true,
-            onCreate,
-            close,
-            openChannel
-        });
-        expect(yield controller.submit({ title: 'Announcements', about: 'Updates', uploadAvatar: upload })).toBe(true);
-        yield vi.waitFor(() => expect(editPhoto).toHaveBeenCalledWith(42, inputFile));
-        expect(handleChannelsTooMuch).toHaveBeenCalledOnce();
-        expect(createChannel).toHaveBeenCalledWith({ title: 'Announcements', about: 'Updates', broadcast: true });
-        expect(onCreate).toHaveBeenCalledWith(42);
-        expect(openChannel).toHaveBeenCalledWith(42);
-        expect(close).not.toHaveBeenCalled();
-        expect(controller.isSubmitting()).toBe(false);
-    }));
-    it('does not create invalid submissions and prevents work after disposal', () => __awaiter(void 0, void 0, void 0, function* () {
-        const createChannel = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return 42; }));
-        const controller = createNewChannelController({
-            managers: { createChannel, editPhoto: vi.fn() },
-            handleChannelsTooMuch: (getPromise) => getPromise(),
-            openAfter: false,
-            close: vi.fn(),
-            openChannel: vi.fn()
-        });
-        expect(yield controller.submit({ title: '', about: '' })).toBe(false);
-        expect(createChannel).not.toHaveBeenCalled();
-        controller.dispose();
-        expect(yield controller.submit({ title: 'Channel', about: '' })).toBe(false);
-        expect(createChannel).not.toHaveBeenCalled();
-    }));
+    expect(options.onCreate).toHaveBeenCalledWith(42);
+    expect(options.openChannel).toHaveBeenCalledWith(42);
+    expect(options.close).not.toHaveBeenCalled();
+    expect(snapshots.some((snapshot) => snapshot.submitting)).toBe(true);
+  });
+
+  it('closes without navigation when requested and rejects work after disposal', async() => {
+    const options = createOptions({openAfter: false});
+    const controller = createNewChannelController(options);
+    await expect(controller.submit({title: 'Channel', about: ''})).resolves.toBe(true);
+    expect(options.close).toHaveBeenCalledOnce();
+    expect(options.openChannel).not.toHaveBeenCalled();
+    controller.dispose();
+    await expect(controller.submit({title: 'Again', about: ''})).resolves.toBe(false);
+    expect(options.managers.createChannel).toHaveBeenCalledOnce();
+  });
+
+  it('prevents duplicate requests and exposes errors to subscribers', async() => {
+    let rejectCreate;
+    const options = createOptions();
+    options.managers.createChannel.mockReturnValue(new Promise((_resolve, reject) => rejectCreate = reject));
+    const controller = createNewChannelController(options);
+    const snapshots = [];
+    controller.subscribe((snapshot) => snapshots.push(snapshot));
+    const first = controller.submit({title: 'Channel', about: ''});
+    await expect(controller.submit({title: 'Again', about: ''})).resolves.toBe(false);
+    rejectCreate(new Error('failed'));
+    await expect(first).resolves.toBe(false);
+    expect(snapshots.at(-1)).toMatchObject({submitting: false, error: expect.any(Error)});
+    expect(options.onError).toHaveBeenCalledOnce();
+  });
 });
