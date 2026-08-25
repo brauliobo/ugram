@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { join } from '@lib/langPack';
 import deepEqual from '@helpers/object/deepEqual';
 import isSameUserId from '@helpers/isSameUserId';
@@ -201,9 +192,9 @@ export function createChatAutomationController(options) {
         const requestId = searchRequestId;
         search = Object.assign(Object.assign({}, search), { searching: true });
         emit();
-        searchTimer = setTimeout(() => __awaiter(this, void 0, void 0, function* () {
+        searchTimer = setTimeout(async() => {
             try {
-                const result = yield options.managers.appBusinessManager.searchBusinessBots(search.query);
+                const result = await options.managers.appBusinessManager.searchBusinessBots(search.query);
                 if (disposed || requestId !== searchRequestId)
                     return;
                 search = Object.assign(Object.assign({}, search), { searchResults: result.userIds, unsupportedUserId: result.unsupportedUserId });
@@ -219,7 +210,7 @@ export function createChatAutomationController(options) {
                     emit();
                 }
             }
-        }), (_a = options.searchDelay) !== null && _a !== void 0 ? _a : 400);
+        }, (_a = options.searchDelay) !== null && _a !== void 0 ? _a : 400);
     };
     if (initialState.botId)
         loadBotUsername(initialState.botId, true);
@@ -301,8 +292,7 @@ export function createChatAutomationController(options) {
             }
             emit();
         },
-        setRights(rights, confirm) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async setRights(rights, confirm) {
                 var _a;
                 if (confirmingPermissions)
                     return false;
@@ -320,7 +310,7 @@ export function createChatAutomationController(options) {
                 confirmingPermissions = true;
                 emit();
                 try {
-                    if (!(yield confirm(warningKey)))
+                    if (!(await confirm(warningKey)))
                         return false;
                     state = Object.assign(Object.assign({}, state), { rights: Object.assign({}, rights) });
                     return true;
@@ -329,8 +319,7 @@ export function createChatAutomationController(options) {
                     confirmingPermissions = false;
                     emit();
                 }
-            });
-        },
+            },
         isGroupChecked(group) {
             return group.rights.every(({ key }) => state.rights[key]);
         },
@@ -385,8 +374,7 @@ export function createChatAutomationController(options) {
             emit();
             return promise;
         },
-        confirmClose(confirmPendingBot, confirmUnsaved) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async confirmClose(confirmPendingBot, confirmUnsaved) {
                 if (closeAttemptPending)
                     throw new Error('CLOSE_ATTEMPT_PENDING');
                 closeAttemptPending = true;
@@ -394,14 +382,14 @@ export function createChatAutomationController(options) {
                 try {
                     if (search.editingBotQuery && (!!search.unsupportedUserId ||
                         search.searchResults.some((userId) => !isSameUserId(userId, state.botId))))
-                        yield confirmPendingBot();
+                        await confirmPendingBot();
                     const pendingSave = savePromise;
                     if (pendingSave) {
-                        if (!(yield pendingSave))
+                        if (!(await pendingSave))
                             throw new Error('CHAT_AUTOMATION_CHANGED_DURING_SAVE');
                     }
                     else {
-                        yield confirmUnsaved();
+                        await confirmUnsaved();
                     }
                 }
                 catch (error) {
@@ -411,8 +399,7 @@ export function createChatAutomationController(options) {
                 finally {
                     closeAttemptPending = false;
                 }
-            });
-        },
+            },
         saveAndClose(close) {
             if (saving)
                 return;

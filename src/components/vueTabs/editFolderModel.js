@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import copy from '@helpers/object/copy';
 import deepEqual from '@helpers/object/deepEqual';
 import trimRichText from '@lib/richTextProcessor/trimRichText';
@@ -41,7 +32,7 @@ export function createEditFolderController(options) {
     let inviteLimit = 0;
     let invitePremiumLimit = 0;
     let validationError;
-    const save = () => __awaiter(this, void 0, void 0, function* () {
+    const save = async() => {
         const error = validate();
         validationError = error;
         emit();
@@ -49,7 +40,7 @@ export function createEditFolderController(options) {
             return undefined;
         setBusy(true, false);
         try {
-            const saved = yield (isNew ?
+            const saved = await (isNew ?
                 options.managers.filtersStorage.createDialogFilter(filter) :
                 options.managers.filtersStorage.updateDialogFilter(filter));
             filter = copy(saved || filter);
@@ -62,7 +53,7 @@ export function createEditFolderController(options) {
         finally {
             setBusy(false, false);
         }
-    });
+    };
     const getSnapshot = () => ({
         filter,
         originalFilter,
@@ -109,8 +100,7 @@ export function createEditFolderController(options) {
             listener(getSnapshot());
             return () => listeners.delete(listener);
         },
-        load() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async load() {
                 const reloads = isNew ? [] : [
                     options.managers.filtersStorage.reloadMissingPeerIds(filter.id, 'pinned_peers'),
                     options.managers.filtersStorage.reloadMissingPeerIds(filter.id, 'include_peers'),
@@ -121,7 +111,7 @@ export function createEditFolderController(options) {
                         return [];
                     throw error;
                 });
-                const [limit, premiumLimit, loadedInvites] = yield Promise.all([
+                const [limit, premiumLimit, loadedInvites] = await Promise.all([
                     options.managers.apiManager.getLimit('chatlistInvites'),
                     options.managers.apiManager.getLimit('chatlistInvites', true),
                     invitesPromise,
@@ -137,8 +127,7 @@ export function createEditFolderController(options) {
                 }
                 isReady = true;
                 emit();
-            });
-        },
+            },
         setTitle(title) {
             filter.title = { _: 'textWithEntities', text: title.slice(0, 12), entities: [] };
             validationError = undefined;
@@ -166,21 +155,18 @@ export function createEditFolderController(options) {
             return validationError;
         },
         save,
-        deleteFolder() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async deleteFolder() {
                 if (isDeleting || isNew)
                     return;
                 setBusy(false, true);
                 try {
-                    yield options.deleteFolder(filter.id);
+                    await options.deleteFolder(filter.id);
                 }
                 finally {
                     setBusy(false, false);
                 }
-            });
-        },
-        createInvite() {
-            return __awaiter(this, void 0, void 0, function* () {
+            },
+        async createInvite() {
                 var _a;
                 if (isSaving || invites.length >= inviteLimit)
                     return undefined;
@@ -199,12 +185,12 @@ export function createEditFolderController(options) {
                     emit();
                     return undefined;
                 }
-                const saved = yield save();
+                const saved = await save();
                 if (!saved)
                     return undefined;
                 setBusy(true, false);
                 try {
-                    const exported = yield options.managers.filtersStorage.exportChatlistInvite(Object.assign(Object.assign({}, getDialogFilter(filter)), { _: 'dialogFilterChatlist', pFlags: filter._ === 'dialogFilter' ? { has_my_invites: true } : getDialogFilter(filter).pFlags }));
+                    const exported = await options.managers.filtersStorage.exportChatlistInvite(Object.assign(Object.assign({}, getDialogFilter(filter)), { _: 'dialogFilterChatlist', pFlags: filter._ === 'dialogFilter' ? { has_my_invites: true } : getDialogFilter(filter).pFlags }));
                     filter = copy(exported.filter);
                     originalFilter = copy(filter);
                     isNew = false;
@@ -216,15 +202,12 @@ export function createEditFolderController(options) {
                 finally {
                     setBusy(false, false);
                 }
-            });
-        },
-        deleteInvite(invite) {
-            return __awaiter(this, void 0, void 0, function* () {
-                yield options.managers.filtersStorage.deleteExportedInvite(filter.id, invite.url);
+            },
+        async deleteInvite(invite) {
+                await options.managers.filtersStorage.deleteExportedInvite(filter.id, invite.url);
                 invites = invites.filter((current) => current.url !== invite.url);
                 emit();
-            });
-        },
+            },
         dispose() {
             disposed = true;
             listeners.clear();

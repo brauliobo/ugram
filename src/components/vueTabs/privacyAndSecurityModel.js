@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 export const PRIVACY_AND_SECURITY_ROWS = [
@@ -76,10 +67,9 @@ export function getPrivacyRowText(row, t) {
     ].filter(Boolean).join(', ');
     return suffix ? `${t(row.langKey)} (${suffix})` : t(row.langKey);
 }
-export function loadPrivacyAndSecurityData(payload, managers) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function loadPrivacyAndSecurityData(payload, managers) {
         var _a, _b;
-        const [appConfig, globalPrivacy, webAuthorizations, blocked, passwordState, appState, autoDeletePeriod, contentSettings] = yield Promise.all([
+        const [appConfig, globalPrivacy, webAuthorizations, blocked, passwordState, appState, autoDeletePeriod, contentSettings] = await Promise.all([
             Promise.resolve(payload.appConfig),
             Promise.resolve(payload.globalPrivacy),
             Promise.resolve(payload.webAuthorizations),
@@ -101,8 +91,7 @@ export function loadPrivacyAndSecurityData(payload, managers) {
             contentSettings,
             ageVerified: !!appState.ageVerification
         };
-    });
-}
+    }
 export function createPrivacyAndSecurityController(options) {
     let premium = options.premium;
     let disposed = false;
@@ -143,23 +132,23 @@ export function createPrivacyAndSecurityController(options) {
             setPrivacyRow('new_noncontact_peers_require_premium', describeMessagesPrivacy(globalPrivacy, premium));
         }
     };
-    const refreshPrivacyRow = (key) => __awaiter(this, void 0, void 0, function* () {
+    const refreshPrivacyRow = async(key) => {
         if (key === 'new_noncontact_peers_require_premium') {
             updateGlobalPrivacyRow();
             return;
         }
-        const rules = yield options.managers.appPrivacyManager.getPrivacy(key);
+        const rules = await options.managers.appPrivacyManager.getPrivacy(key);
         if (!disposed)
             setPrivacyRow(key, describePrivacyRules(rules));
-    });
-    const refreshPrivacyRows = () => __awaiter(this, void 0, void 0, function* () {
-        yield Promise.all(PRIVACY_AND_SECURITY_ROWS.map(({ key }) => refreshPrivacyRow(key)));
-    });
-    const load = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const refreshPrivacyRows = async() => {
+        await Promise.all(PRIVACY_AND_SECURITY_ROWS.map(({ key }) => refreshPrivacyRow(key)));
+    };
+    const load = async() => {
         if (loadPromise)
             return loadPromise;
         update({ loading: true });
-        loadPromise = loadPrivacyAndSecurityData(options.payload, options.managers).then((data) => __awaiter(this, void 0, void 0, function* () {
+        loadPromise = loadPrivacyAndSecurityData(options.payload, options.managers).then(async(data) => {
             if (disposed)
                 return;
             globalPrivacy = data.globalPrivacy;
@@ -184,43 +173,43 @@ export function createPrivacyAndSecurityController(options) {
                 ageVerified: data.ageVerified,
                 needAgeVerification: !!data.appConfig.need_age_video_verification
             });
-            yield refreshPrivacyRows();
-        })).finally(() => {
+            await refreshPrivacyRows();
+        }).finally(() => {
             loadPromise = undefined;
         });
         return loadPromise;
-    });
-    const refreshBlocked = () => __awaiter(this, void 0, void 0, function* () {
-        const blocked = yield options.managers.appUsersManager.getBlocked();
+    };
+    const refreshBlocked = async() => {
+        const blocked = await options.managers.appUsersManager.getBlocked();
         if (disposed)
             return;
         update({ blockedPeerIds: blocked.peerIds, blockedCount: blocked.count });
-    });
-    const refreshWebAuthorizations = () => __awaiter(this, void 0, void 0, function* () {
-        const webAuthorizations = yield options.managers.appSeamlessLoginManager.getWebAuthorizations();
+    };
+    const refreshWebAuthorizations = async() => {
+        const webAuthorizations = await options.managers.appSeamlessLoginManager.getWebAuthorizations();
         if (disposed)
             return;
         update({ webAuthorizations });
-    });
+    };
     const setGlobalPrivacy = (settings) => {
         globalPrivacy = settings;
         update({ globalPrivacy: settings });
         updateGlobalPrivacyRow();
     };
-    const saveNewChats = () => __awaiter(this, void 0, void 0, function* () {
+    const saveNewChats = async() => {
         var _a;
         if (!globalPrivacy || snapshot.newChatsEnabled === initialNewChatsEnabled)
             return false;
         const settings = structuredClone(globalPrivacy);
         (_a = settings.pFlags) !== null && _a !== void 0 ? _a : (settings.pFlags = {});
         settings.pFlags.archive_and_mute_new_noncontact_peers = snapshot.newChatsEnabled || undefined;
-        const saved = yield options.managers.appPrivacyManager.setGlobalPrivacySettings(settings);
+        const saved = await options.managers.appPrivacyManager.setGlobalPrivacySettings(settings);
         globalPrivacy = saved;
         initialNewChatsEnabled = !!saved.pFlags.archive_and_mute_new_noncontact_peers;
         update({ globalPrivacy: saved, newChatsEnabled: initialNewChatsEnabled });
         updateGlobalPrivacyRow();
         return true;
-    });
+    };
     return {
         getSnapshot: () => snapshot,
         subscribe(listener) {
@@ -253,13 +242,11 @@ export function createPrivacyAndSecurityController(options) {
             update({ autoDeletePeriod: period });
         },
         saveNewChats,
-        setSensitiveEnabled(enabled) {
-            return __awaiter(this, void 0, void 0, function* () {
-                yield options.managers.appPrivacyManager.setContentSettings({ sensitive_enabled: enabled });
+        async setSensitiveEnabled(enabled) {
+                await options.managers.appPrivacyManager.setContentSettings({ sensitive_enabled: enabled });
                 if (!disposed)
                     update({ sensitiveEnabled: enabled });
-            });
-        },
+            },
         dispose() {
             disposed = true;
             listeners.clear();

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 var _a;
 import { blendWallpaperForTinted } from '@config/themePresets';
 import appDownloadManager from '@lib/appDownloadManager';
@@ -122,7 +113,7 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
     else {
         download = Promise.resolve();
     }
-    download.then(() => __awaiter(void 0, void 0, void 0, function* () {
+    download.then(async() => {
         if (!middleware()) {
             deferred.resolve();
             return;
@@ -170,21 +161,21 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
             onReady();
             return;
         }
-        const cacheContext = yield rootScope.managers.thumbsStorage.getCacheContext(doc);
+        const cacheContext = await rootScope.managers.thumbsStorage.getCacheContext(doc);
         if (needBlur(wallPaper)) {
-            setTimeout(() => __awaiter(void 0, void 0, void 0, function* () {
+            setTimeout(async() => {
                 try {
                     if (!middleware()) {
                         deferred.resolve();
                         return;
                     }
-                    const currentCacheContext = yield rootScope.managers.thumbsStorage.getCacheContext(doc);
-                    const sourceUrl = currentCacheContext.url || (yield downloadWallPaper());
+                    const currentCacheContext = await rootScope.managers.thumbsStorage.getCacheContext(doc);
+                    const sourceUrl = currentCacheContext.url || (await downloadWallPaper());
                     if (!middleware()) {
                         deferred.resolve();
                         return;
                     }
-                    const url = yield ChatBackgroundStore.blurWallPaperImage(sourceUrl);
+                    const url = await ChatBackgroundStore.blurWallPaperImage(sourceUrl);
                     if (!middleware()) {
                         deferred.resolve();
                         return;
@@ -194,12 +185,12 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
                 catch (error) {
                     deferred.reject(error);
                 }
-            }), 200);
+            }, 200);
         }
         else if (middleware()) {
             onReady(cacheContext.url);
         }
-    }));
+    });
     return deferred;
 };
 export function createChatBackgroundController({tab, grid, onStateChange, settingsAdapter = createAppSettingsContract(), theme = themeController}) {
@@ -238,14 +229,14 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         await theme.setWallpaperForCurrentTheme(nextWallPaper, activeSettings?.highlightingColor);
         return nextWallPaper;
     };
-    const setBackgroundDocument = (wallPaper, themeSettings) => __awaiter(this, void 0, void 0, function* () {
+    const setBackgroundDocument = async(wallPaper, themeSettings) => {
         var _b;
         const state = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
         if (state && state._ !== 'wallPaperNoFile') {
-            wallPaper = yield changeWallPaperBlur(wallPaper, needBlur(state, false));
+            wallPaper = await changeWallPaperBlur(wallPaper, needBlur(state, false));
         }
         return AppBackgroundTab.setBackgroundDocument(wallPaper, themeSettings);
-    });
+    };
     const setActive = () => {
         var _b, _c, _d;
         const active = grid.querySelector('.active');
@@ -309,12 +300,12 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         clicked.add(key);
         const doc = wallPaper.document;
         const preloader = new ProgressivePreloader({ cancelable: true, tryAgainOnFail: false });
-        const load = () => __awaiter(this, void 0, void 0, function* () {
+        const load = async() => {
             const promise = setBackgroundDocument(wallPaper);
-            const cacheContext = yield rootScope.managers.thumbsStorage.getCacheContext(doc);
+            const cacheContext = await rootScope.managers.thumbsStorage.getCacheContext(doc);
             if (!cacheContext.url || needBlur(wallPaper))
                 preloader.attach(target, true, promise);
-        });
+        };
         preloader.construct();
         attachClickEvent(target, (event) => {
             if (preloader.preloader.parentElement) {
@@ -327,8 +318,8 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         }, { listenerSetter });
         void load();
     };
-    const upload = () => __awaiter(this, void 0, void 0, function* () {
-        const file = yield requestFile('image/x-png,image/png,image/jpeg');
+    const upload = async() => {
+        const file = await requestFile('image/x-png,image/png,image/jpeg');
         if (!file || disposed)
             return;
         let uploadFile = file;
@@ -336,9 +327,9 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
             const img = document.createElement('img');
             const url = URL.createObjectURL(uploadFile);
             try {
-                yield renderImageFromUrlPromise(img, url, false);
+                await renderImageFromUrlPromise(img, url, false);
                 const mimeType = 'image/jpeg';
-                const { blob } = yield scaleMediaElement({ media: img, size: new MediaSize(img.naturalWidth, img.naturalHeight), mimeType });
+                const { blob } = await scaleMediaElement({ media: img, size: new MediaSize(img.naturalWidth, img.naturalHeight), mimeType });
                 uploadFile = new File([blob], uploadFile.name.replace(/\.png$/, '.jpg'), { type: mimeType });
             }
             finally {
@@ -346,10 +337,10 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
                 URL.revokeObjectURL(url);
             }
         }
-        const wallPaper = yield rootScope.managers.appDocsManager.prepareWallPaperUpload(uploadFile);
+        const wallPaper = await rootScope.managers.appDocsManager.prepareWallPaperUpload(uploadFile);
         const uploadDoc = wallPaper.document;
         if (uploadDoc) {
-            const cacheContext = yield rootScope.managers.thumbsStorage.getCacheContext(uploadDoc);
+            const cacheContext = await rootScope.managers.thumbsStorage.getCacheContext(uploadDoc);
             ChatBackgroundStore.setBackgroundUrlToCache({
                 slug: wallPaper.slug,
                 url: cacheContext.url
@@ -361,7 +352,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         deferred.addNotifyListener = uploadDeferred.addNotifyListener.bind(uploadDeferred);
         deferred.cancel = uploadDeferred.cancel;
         const key = getWallPaperKey(wallPaper);
-        const result = yield addWallPaper(wallPaper, false);
+        const result = await addWallPaper(wallPaper, false);
         if (!result || disposed)
             return;
         const { container } = result;
@@ -380,16 +371,16 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         deferred.catch(() => container.remove());
         const preloader = new ProgressivePreloader({ isUpload: true, cancelable: true, tryAgainOnFail: false });
         preloader.attach(container, false, deferred);
-    });
+    };
     const reset = () => {
         void theme.resetActiveTheme().then(() => emitState());
     };
-    const setBlur = (blur) => __awaiter(this, void 0, void 0, function* () {
+    const setBlur = async(blur) => {
         var _b, _c;
         const activeWallPaper = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
         if (!activeWallPaper || activeWallPaper._ === 'wallPaperNoFile' || ((_c = activeWallPaper.pFlags) === null || _c === void 0 ? void 0 : _c.pattern))
             return;
-        yield changeWallPaperBlur(activeWallPaper, blur);
+        await changeWallPaperBlur(activeWallPaper, blur);
         emitState();
         setTimeout(() => {
             if (disposed)
@@ -402,7 +393,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
                 return;
             void setBackgroundDocument(wallpaper);
         }, 100);
-    });
+    };
     const mount = () => {
         if (mounted || disposed)
             return;

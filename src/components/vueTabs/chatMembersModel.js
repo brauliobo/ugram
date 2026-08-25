@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import hasRights from '@appManagers/utils/chats/hasRights';
 import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
 import { isParticipantAdmin, isParticipantCreator } from '@lib/appManagers/utils/chats/isParticipantAdmin';
@@ -58,14 +49,13 @@ function isChatMembersChat(chat) {
 export function createChatMembersController(options) {
     let disposed = false;
     return {
-        load() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async load() {
                 if (disposed)
                     return;
-                const chat = yield options.managers.appChatsManager.getChat(options.chatId);
-                const isBroadcast = yield options.managers.appChatsManager.isBroadcast(options.chatId);
-                const channelFull = yield Promise.resolve(options.managers.appProfileManager.getChannelFull(options.chatId)).catch(() => undefined);
-                const [appConfig, canChangePermissions, canManageAdmins] = yield Promise.all([
+                const chat = await options.managers.appChatsManager.getChat(options.chatId);
+                const isBroadcast = await options.managers.appChatsManager.isBroadcast(options.chatId);
+                const channelFull = await Promise.resolve(options.managers.appProfileManager.getChannelFull(options.chatId)).catch(() => undefined);
+                const [appConfig, canChangePermissions, canManageAdmins] = await Promise.all([
                     options.managers.getAppConfig(),
                     options.managers.appChatsManager.hasRights(options.chatId, 'change_permissions'),
                     options.managers.appChatsManager.hasRights(options.chatId, 'add_admins')
@@ -79,15 +69,12 @@ export function createChatMembersController(options) {
                     canChangePermissions,
                     canManageAdmins
                 });
-            });
-        },
-        toggleParticipantsHidden(enabled) {
-            return __awaiter(this, void 0, void 0, function* () {
+            },
+        async toggleParticipantsHidden(enabled) {
                 if (disposed)
                     return;
-                yield options.managers.appChatsManager.toggleParticipantsHidden(options.chatId, enabled);
-            });
-        },
+                await options.managers.appChatsManager.toggleParticipantsHidden(options.chatId, enabled);
+            },
         dispose() {
             disposed = true;
         }

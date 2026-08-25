@@ -1,24 +1,11 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-function createDefaultChatSource(options) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const { default: createSource } = yield import('@components/sidebarRight/tabs/chatRemovedUsersSource');
+async function createDefaultChatSource(options) {
+        const { default: createSource } = await import('@components/sidebarRight/tabs/chatRemovedUsersSource');
         return createSource(options);
-    });
-}
-function createDefaultCommunitySource(options) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const { default: createSource } = yield import('@components/sidebarRight/tabs/communityRemovedUsersSource');
+    }
+async function createDefaultCommunitySource(options) {
+        const { default: createSource } = await import('@components/sidebarRight/tabs/communityRemovedUsersSource');
         return createSource(options);
-    });
-}
+    }
 const defaultSourceFactories = {
     chat: createDefaultChatSource,
     community: createDefaultCommunitySource
@@ -41,19 +28,19 @@ export function createRemovedUsersController(options) {
         emit();
     };
     const isAlive = () => !disposed && options.tab.middleware();
-    const start = () => __awaiter(this, void 0, void 0, function* () {
+    const start = async() => {
         var _a, _b;
         if (started || disposed)
             return;
         started = true;
         try {
             source = 'communityId' in options.payload ?
-                yield sourceFactories.community({
+                await sourceFactories.community({
                     tab: options.tab,
                     communityId: options.payload.communityId,
                     middleware: options.tab.middleware
                 }) :
-                yield sourceFactories.chat({
+                await sourceFactories.chat({
                     tab: options.tab,
                     chatId: options.payload.chatId,
                     middleware: options.tab.middleware
@@ -88,7 +75,7 @@ export function createRemovedUsersController(options) {
                 (_b = options.onError) === null || _b === void 0 ? void 0 : _b.call(options, error);
             }
         }
-    });
+    };
     return {
         start,
         subscribe(listener) {

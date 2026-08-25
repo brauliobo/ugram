@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import formatDuration from '@helpers/formatDuration';
 import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
 import { customTimeOptions, defaultTimeOptions, findMatchingCustomOption } from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
@@ -74,21 +65,19 @@ export function createAutoDeleteMessagesController({ initialPeriod, saveDefaultP
         hasChanges: () => period !== normalizedInitialPeriod,
         getOptions: () => createAutoDeleteOptionValues(period),
         isSaving: () => saving,
-        save() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async save() {
                 if (disposed || saving || period === normalizedInitialPeriod)
                     return false;
                 saving = true;
                 try {
-                    yield saveDefaultPeriod(period);
+                    await saveDefaultPeriod(period);
                     onSaved === null || onSaved === void 0 ? void 0 : onSaved(period);
                     return true;
                 }
                 finally {
                     saving = false;
                 }
-            });
-        },
+            },
         dispose() {
             disposed = true;
         }

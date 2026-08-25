@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import createChatAdministratorsSource from '@components/sidebarRight/tabs/chatAdministratorsSource';
 import createCommunityAdministratorsSource from '@components/sidebarRight/tabs/communityAdministratorsSource';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
@@ -37,7 +28,7 @@ export function createChatAdministratorsController(options) {
         emit();
     };
     const isAlive = () => !disposed && options.tab.middleware();
-    const syncParticipant = (participantId, updatedParticipant) => __awaiter(this, void 0, void 0, function* () {
+    const syncParticipant = async(participantId, updatedParticipant) => {
         if (!isAlive() || !selector)
             return;
         if (!updatedParticipant || !isParticipantAdmin(updatedParticipant)) {
@@ -48,9 +39,9 @@ export function createChatAdministratorsController(options) {
         const updatedParticipantId = getParticipantPeerId(updatedParticipant);
         selector.participants.set(updatedParticipantId, updatedParticipant);
         if (!selector.getElementByKey(updatedParticipantId)) {
-            yield selector.renderResultsFunc([updatedParticipantId], false);
+            await selector.renderResultsFunc([updatedParticipantId], false);
         }
-    });
+    };
     const openPermissions = (participantOrPeerId) => {
         if (!source)
             return;
@@ -66,7 +57,7 @@ export function createChatAdministratorsController(options) {
             onUpdated: (updatedParticipant) => syncParticipant(participantId, updatedParticipant)
         });
     };
-    const start = () => __awaiter(this, void 0, void 0, function* () {
+    const start = async() => {
         var _a, _b, _c, _d;
         if (started || disposed)
             return;
@@ -82,7 +73,7 @@ export function createChatAdministratorsController(options) {
                     chatId: options.payload.chatId,
                     middleware: options.tab.middleware
                 });
-            source = yield sourceOptions;
+            source = await sourceOptions;
             if (!isAlive())
                 return;
             options.tab.container.classList.add('edit-peer-container', 'chat-administrators-container');
@@ -116,7 +107,7 @@ export function createChatAdministratorsController(options) {
                 (_d = options.onError) === null || _d === void 0 ? void 0 : _d.call(options, error);
             }
         }
-    });
+    };
     return {
         start,
         subscribe(listener) {
@@ -130,8 +121,7 @@ export function createChatAdministratorsController(options) {
         openAddAdmin() {
             source === null || source === void 0 ? void 0 : source.openAddAdmin(openPermissions);
         },
-        toggleAntiSpam(checked) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async toggleAntiSpam(checked) {
                 var _a;
                 const antiSpam = source === null || source === void 0 ? void 0 : source.antiSpam;
                 if (!antiSpam || checked === snapshot.antiSpamChecked || !isAlive())
@@ -139,7 +129,7 @@ export function createChatAdministratorsController(options) {
                 const previousChecked = snapshot.antiSpamChecked;
                 setSnapshot({ antiSpamChecked: checked });
                 try {
-                    yield antiSpam.toggle(checked);
+                    await antiSpam.toggle(checked);
                     return true;
                 }
                 catch (error) {
@@ -149,8 +139,7 @@ export function createChatAdministratorsController(options) {
                     }
                     return false;
                 }
-            });
-        },
+            },
         dispose() {
             if (disposed)
                 return;

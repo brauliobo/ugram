@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import copy from '@helpers/object/copy';
 const INCLUDED_CATEGORIES = [
     { key: 'contacts', ico: 'newprivate', icoFilled: 'newprivate_filled', text: 'ChatList.Filter.Contacts' },
@@ -94,7 +85,7 @@ export function createIncludedChatsController(options) {
         selected = new Set([...categories, ...peerIds.map(normalizeSelectionKey)]);
         emit();
     };
-    const save = () => __awaiter(this, void 0, void 0, function* () {
+    const save = async() => {
         const snapshot = getSnapshot();
         const peerIds = snapshot.peerIds;
         const pFlags = draft.pFlags || (draft.pFlags = {});
@@ -129,10 +120,10 @@ export function createIncludedChatsController(options) {
         const peerIdsKey = isExcluded ? 'excludePeerIds' : 'includePeerIds';
         const peersKey = isExcluded ? 'exclude_peers' : 'include_peers';
         draft[peerIdsKey] = peerIds;
-        draft[peersKey] = yield Promise.all(peerIds.map((peerId) => options.getInputPeerById(peerId)));
+        draft[peersKey] = await Promise.all(peerIds.map((peerId) => options.getInputPeerById(peerId)));
         options.onSetFilter(draft);
         return draft;
-    });
+    };
     return {
         getSnapshot,
         subscribe(listener) {

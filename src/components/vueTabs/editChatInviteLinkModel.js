@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 function sameOptionalNumber(first, second) {
     return (first || 0) === (second || 0);
 }
@@ -47,8 +38,7 @@ export function createEditChatInviteLinkController(options) {
                 normalized.requestNeeded !== initialDraft.requestNeeded ||
                 !sameOptionalNumber(normalized.stars, initialDraft.stars);
         },
-        save(draft) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async save(draft) {
                 var _a, _b, _c;
                 if (disposed || saving)
                     return undefined;
@@ -59,7 +49,7 @@ export function createEditChatInviteLinkController(options) {
                 try {
                     let exported;
                     if (options.payload.invite) {
-                        const result = yield options.managers.appChatInvitesManager.editExportedChatInvite({
+                        const result = await options.managers.appChatInvitesManager.editExportedChatInvite({
                             chatId: options.payload.chatId,
                             link: options.payload.invite.link,
                             expireDate: normalized.expireDate,
@@ -70,7 +60,7 @@ export function createEditChatInviteLinkController(options) {
                         exported = result.invite;
                     }
                     else {
-                        exported = yield options.managers.appChatInvitesManager.exportChatInvite({
+                        exported = await options.managers.appChatInvitesManager.exportChatInvite({
                             chatId: options.payload.chatId,
                             expireDate: normalized.expireDate,
                             requestNeeded: normalized.requestNeeded,
@@ -81,7 +71,7 @@ export function createEditChatInviteLinkController(options) {
                     }
                     if (disposed || (exported === null || exported === void 0 ? void 0 : exported._) !== 'chatInviteExported')
                         return undefined;
-                    yield ((_a = options.onFinish) === null || _a === void 0 ? void 0 : _a.call(options, exported));
+                    await ((_a = options.onFinish) === null || _a === void 0 ? void 0 : _a.call(options, exported));
                     (_b = options.close) === null || _b === void 0 ? void 0 : _b.call(options);
                     return exported;
                 }
@@ -92,8 +82,7 @@ export function createEditChatInviteLinkController(options) {
                 finally {
                     saving = false;
                 }
-            });
-        },
+            },
         dispose() {
             disposed = true;
         }

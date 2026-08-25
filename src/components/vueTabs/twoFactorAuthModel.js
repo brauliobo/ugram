@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import matchEmail from '@lib/richTextProcessor/matchEmail';
 export function isTwoFactorPasswordNew(state, plainPassword) {
     return !state.pFlags.has_password || !!plainPassword;
@@ -42,20 +33,18 @@ export function mountTwoFactorTab(tab, variant) {
 }
 export function createTwoFactorPasswordController(options) {
     return {
-        checkCurrentPassword(value, state) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async checkCurrentPassword(value, state) {
                 var _a, _b;
                 if (!validateTwoFactorPassword(value))
                     return { status: 'invalid' };
-                const auth = yield options.managers.passwordManager.check(value, state);
+                const auth = await options.managers.passwordManager.check(value, state);
                 if ((auth === null || auth === void 0 ? void 0 : auth._) === 'auth.authorization') {
-                    yield options.navigation.openMain({ state, plainPassword: value });
-                    yield ((_b = (_a = options.navigation).removeFromHistory) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));
+                    await options.navigation.openMain({ state, plainPassword: value });
+                    await ((_b = (_a = options.navigation).removeFromHistory) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));
                     return { status: 'authorized', auth };
                 }
                 return { status: 'rejected', auth };
-            });
-        },
+            },
         openNewPassword(value, payload) {
             if (!validateTwoFactorPassword(value))
                 return false;
@@ -70,23 +59,23 @@ export function createTwoFactorPasswordController(options) {
 }
 export function createTwoFactorEmailController(options) {
     const { payload } = options;
-    const save = (email) => __awaiter(this, void 0, void 0, function* () {
+    const save = async(email) => {
         if (!validateTwoFactorEmail(email))
             return { status: 'invalid' };
         try {
-            yield options.managers.passwordManager.updateSettings({
+            await options.managers.passwordManager.updateSettings({
                 hint: payload.hint,
                 currentPassword: payload.plainPassword,
                 newPassword: payload.newPassword,
                 email
             });
-            yield options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
+            await options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
             return { status: 'saved' };
         }
         catch (error) {
             const length = getTwoFactorConfirmationLength(error);
             if (length) {
-                yield options.navigation.openEmailConfirmation({
+                await options.navigation.openEmailConfirmation({
                     state: payload.state,
                     email,
                     length,
@@ -96,38 +85,38 @@ export function createTwoFactorEmailController(options) {
             }
             return { status: 'error', error };
         }
-    });
-    const skip = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const skip = async() => {
         try {
-            yield options.managers.passwordManager.updateSettings({
+            await options.managers.passwordManager.updateSettings({
                 hint: payload.hint,
                 currentPassword: payload.plainPassword,
                 newPassword: payload.newPassword,
                 email: ''
             });
-            yield options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
+            await options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
             return { status: 'saved' };
         }
         catch (error) {
             return { status: 'error', error };
         }
-    });
+    };
     return { save, skip };
 }
 export function createTwoFactorEmailConfirmationController(options) {
     const { payload } = options;
-    const confirm = (code) => __awaiter(this, void 0, void 0, function* () {
+    const confirm = async(code) => {
         if (!validateTwoFactorCode(code, payload.length))
             return { status: 'invalid-input' };
         try {
             if (payload.forPasswordReset) {
-                yield options.managers.passwordManager.confirmPasswordResetEmail(code);
-                yield options.navigation.sliceToSettings(options.tab);
+                await options.managers.passwordManager.confirmPasswordResetEmail(code);
+                await options.navigation.sliceToSettings(options.tab);
                 options.tab.close();
             }
             else {
-                yield options.managers.passwordManager.confirmPasswordEmail(code);
-                yield options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
+                await options.managers.passwordManager.confirmPasswordEmail(code);
+                await options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
             }
             return { status: 'confirmed' };
         }
@@ -139,15 +128,15 @@ export function createTwoFactorEmailConfirmationController(options) {
                 return { status: 'expired', error };
             return { status: 'error', error };
         }
-    });
+    };
     const resend = () => payload.forPasswordReset ?
         options.managers.passwordManager.requestRecovery() :
         options.managers.passwordManager.resendPasswordEmail();
-    const changeEmail = () => __awaiter(this, void 0, void 0, function* () {
-        yield options.managers.passwordManager.cancelPasswordEmail();
-        yield options.navigation.sliceToEmail(options.tab);
+    const changeEmail = async() => {
+        await options.managers.passwordManager.cancelPasswordEmail();
+        await options.navigation.sliceToEmail(options.tab);
         options.tab.close();
-    });
+    };
     return { confirm, resend, changeEmail };
 }
 function nowInSeconds() {
@@ -173,12 +162,12 @@ export function createForgotPasswordController(options) {
         const next = getState();
         listeners.forEach((listener) => listener(next));
     };
-    const cancel = () => __awaiter(this, void 0, void 0, function* () {
+    const cancel = async() => {
         if (pending)
             return false;
         pending = true;
         try {
-            yield options.managers.passwordManager.declinePasswordReset();
+            await options.managers.passwordManager.declinePasswordReset();
             options.state.pending_reset_date = undefined;
             notify();
             return true;
@@ -190,8 +179,8 @@ export function createForgotPasswordController(options) {
         finally {
             pending = false;
         }
-    });
-    const reset = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const reset = async() => {
         var _a, _b;
         if (pending)
             return false;
@@ -199,8 +188,8 @@ export function createForgotPasswordController(options) {
         if (options.state.pFlags.has_recovery && !options.forEmail && view.mode !== 'ready') {
             pending = true;
             try {
-                const result = yield options.managers.passwordManager.requestRecovery();
-                yield options.navigation.openEmailConfirmation({
+                const result = await options.managers.passwordManager.requestRecovery();
+                await options.navigation.openEmailConfirmation({
                     state: options.state,
                     email: result.email_pattern,
                     length: 6,
@@ -216,11 +205,11 @@ export function createForgotPasswordController(options) {
                 pending = false;
             }
         }
-        if (!options.allowReset || !(yield options.confirmReset()))
+        if (!options.allowReset || !(await options.confirmReset()))
             return false;
         pending = true;
         try {
-            const result = yield options.managers.passwordManager.resetPassword();
+            const result = await options.managers.passwordManager.resetPassword();
             switch (result._) {
                 case 'account.resetPasswordFailedWait':
                     options.onToast('ResetPassword.Wait');
@@ -229,11 +218,11 @@ export function createForgotPasswordController(options) {
                     options.state.pending_reset_date = result.until_date;
                     notify();
                     if (options.forEmail)
-                        yield ((_b = (_a = options.navigation).sliceToPrivacy) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));
+                        await ((_b = (_a = options.navigation).sliceToPrivacy) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));
                     break;
                 case 'account.resetPasswordOk':
                     options.onToast('ResetPassword.Success');
-                    yield options.navigation.sliceToSettings(options.tab);
+                    await options.navigation.sliceToSettings(options.tab);
                     options.tab.close();
                     break;
             }
@@ -246,7 +235,7 @@ export function createForgotPasswordController(options) {
         finally {
             pending = false;
         }
-    });
+    };
     return {
         getState,
         subscribe(listener) {

@@ -1,22 +1,11 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-export function loadEditProfileData(payload) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const [bioMaxLength, user, userFull] = yield Promise.all([
+export async function loadEditProfileData(payload) {
+        const [bioMaxLength, user, userFull] = await Promise.all([
             Promise.resolve(payload.bioMaxLength),
             Promise.resolve(payload.user),
             Promise.resolve(payload.userFull)
         ]);
         return { bioMaxLength, user, userFull };
-    });
-}
+    }
 export function isEditProfileDirty(draft, data, usernameChanged, personalChannelChanged, hasAvatar) {
     return draft.firstName !== (data.user.first_name || '') ||
         draft.lastName !== (data.user.last_name || '') ||
@@ -49,10 +38,10 @@ export function createEditProfileUsernameController(options) {
         timer = undefined;
         ++requestVersion;
     };
-    const check = (username) => __awaiter(this, void 0, void 0, function* () {
+    const check = async(username) => {
         const version = ++requestVersion;
         try {
-            const available = yield options.checkUsername(username);
+            const available = await options.checkUsername(username);
             if(disposed || version !== requestVersion || value !== username)
                 return;
             status = available ? 'available' : 'taken';
@@ -65,7 +54,7 @@ export function createEditProfileUsernameController(options) {
             status = errorType === 'USERNAME_PURCHASE_AVAILABLE' || errorType === 'USERNAME_TAKEN' ? 'taken' : 'invalid';
         }
         emit();
-    });
+    };
     return {
         getSnapshot,
         subscribe(listener) {
@@ -135,8 +124,7 @@ export function createEditProfileUsernamesController(options) {
             usernames = (nextUsernames || []).map((username) => ({username: username.username, pFlags: Object.assign({}, username.pFlags)}));
             emit();
         },
-        toggle(username) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async toggle(username) {
                 const item = usernames.find((candidate) => candidate.username === username);
                 if(disposed || busyUsername || !item || item.pFlags.editable)
                     return false;
@@ -144,7 +132,7 @@ export function createEditProfileUsernamesController(options) {
                 emit();
                 const active = !item.pFlags.active;
                 try {
-                    yield options.toggleUsername({username, active});
+                    await options.toggleUsername({username, active});
                     if(!disposed)
                         item.pFlags.active = active || undefined;
                     return true;
@@ -159,10 +147,8 @@ export function createEditProfileUsernamesController(options) {
                         emit();
                     }
                 }
-            });
-        },
-        reorder(username, offset) {
-            return __awaiter(this, void 0, void 0, function* () {
+            },
+        async reorder(username, offset) {
                 if(disposed || busyUsername || !offset)
                     return false;
                 const active = usernames.filter((item) => item.pFlags.active);
@@ -183,7 +169,7 @@ export function createEditProfileUsernamesController(options) {
                 busyUsername = username;
                 emit();
                 try {
-                    yield options.reorderUsernames(activeOrder());
+                    await options.reorderUsernames(activeOrder());
                     return true;
                 }
                 catch(error) {
@@ -197,8 +183,7 @@ export function createEditProfileUsernamesController(options) {
                         emit();
                     }
                 }
-            });
-        },
+            },
         dispose() {
             disposed = true;
             listeners.clear();
@@ -210,8 +195,7 @@ export function createEditProfileController(options) {
     let disposed = false;
     return {
         isSaving: () => saving,
-        save(saveOptions) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async save(saveOptions) {
                 var _a, _b;
                 const personalChannelChanged = saveOptions.personalChannelId !== options.initialPersonalChannelId;
                 if (disposed || saving || !isEditProfileDirty(saveOptions.draft, options.data, saveOptions.usernameChanged, personalChannelChanged, !!saveOptions.uploadAvatar)) {
@@ -239,7 +223,7 @@ export function createEditProfileController(options) {
                     if (personalChannelChanged) {
                         operations.push(options.managers.appProfileManager.updatePersonalChannel(saveOptions.personalChannelId || undefined));
                     }
-                    yield Promise.all(operations);
+                    await Promise.all(operations);
                     if (!disposed)
                         options.close();
                     return true;
@@ -251,8 +235,7 @@ export function createEditProfileController(options) {
                 finally {
                     saving = false;
                 }
-            });
-        },
+            },
         dispose() {
             disposed = true;
         }
@@ -277,14 +260,13 @@ export function createEditProfileConnectedBotController(initial) {
             listener(getSnapshot());
             return () => listeners.delete(listener);
         },
-        load(source) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async load(source) {
                 const version = ++requestVersion;
                 loaded = false;
                 failed = false;
                 emit();
                 try {
-                    const nextBot = yield Promise.resolve(source);
+                    const nextBot = await Promise.resolve(source);
                     if (disposed || version !== requestVersion)
                         return false;
                     bot = nextBot;
@@ -300,8 +282,7 @@ export function createEditProfileConnectedBotController(initial) {
                     }
                     return false;
                 }
-            });
-        },
+            },
         update(nextBot) {
             if (disposed)
                 return;

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 function makeSome(reactions) {
     return {
         _: 'chatReactionsSome',
@@ -83,22 +74,20 @@ export function createChatReactionsController(initial, availableReactions, isBro
             current = makeSome([...selected]);
         },
         hasChanges: () => !equalReactions(original, current),
-        save() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async save() {
                 if (disposed || !equalReactions(original, current)) {
                     if (disposed)
                         return false;
                     const next = current._ === 'chatReactionsSome' && !current.reactions.length ?
                         { _: 'chatReactionsNone' } :
                         cloneReactions(current);
-                    yield saveReactions(next);
+                    await saveReactions(next);
                     original = cloneReactions(next);
                     current = cloneReactions(next);
                     return true;
                 }
                 return false;
-            });
-        },
+            },
         dispose() {
             disposed = true;
         }

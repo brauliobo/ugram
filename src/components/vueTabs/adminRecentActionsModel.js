@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { getFilterGroupsConfig } from '@components/sidebarRight/tabs/adminRecentActions/filters/config';
 const fetchLimit = 30;
 const adminsFetchLimit = 40;
@@ -104,8 +95,8 @@ export function createAdminRecentActionsController(options) {
             selectedAdmins: (nextCommittedFilters === null || nextCommittedFilters === void 0 ? void 0 : nextCommittedFilters.admins) ? [...nextCommittedFilters.admins] : [...admins]
         };
     };
-    const fetchLogs = (offsetId) => __awaiter(this, void 0, void 0, function* () {
-        const result = yield options.managers.appChatsManager.getAdminLogs({
+    const fetchLogs = async(offsetId) => {
+        const result = await options.managers.appChatsManager.getAdminLogs({
             channelId: options.payload.channelId,
             search: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.search,
             admins: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.admins,
@@ -114,8 +105,8 @@ export function createAdminRecentActionsController(options) {
             offsetId
         });
         return result.items;
-    });
-    const loadLogs = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const loadLogs = async() => {
         const currentRequestId = ++requestId;
         isLoading = true;
         isReady = false;
@@ -125,7 +116,7 @@ export function createAdminRecentActionsController(options) {
         expandedLogIds = new Set();
         emit();
         try {
-            const nextLogs = yield fetchLogs();
+            const nextLogs = await fetchLogs();
             if (disposed || currentRequestId !== requestId)
                 return;
             logs = nextLogs;
@@ -142,15 +133,15 @@ export function createAdminRecentActionsController(options) {
             emit();
             throw error;
         }
-    });
-    const loadAdmins = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const loadAdmins = async() => {
         var _a;
         if (adminsLoaded || isFiltersLoading)
             return;
         isFiltersLoading = true;
         emit();
         try {
-            const result = yield options.managers.appProfileManager.getChannelParticipants({
+            const result = await options.managers.appProfileManager.getChannelParticipants({
                 id: options.payload.channelId,
                 filter: { _: 'channelParticipantsAdmins' },
                 offset: 0,
@@ -174,7 +165,7 @@ export function createAdminRecentActionsController(options) {
             isFiltersLoading = false;
             emit();
         }
-    });
+    };
     const controller = {
         getSnapshot,
         getCommittedFilters: () => committedFilters,
@@ -184,26 +175,22 @@ export function createAdminRecentActionsController(options) {
             return () => listeners.delete(listener);
         },
         getFilterGroups: () => groups,
-        load() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async load() {
                 if (disposed)
                     return;
-                yield loadLogs();
-            });
-        },
-        openFilters() {
-            return __awaiter(this, void 0, void 0, function* () {
+                await loadLogs();
+            },
+        async openFilters() {
                 if (disposed)
                     return;
                 filtersOpen = true;
                 emit();
-                yield loadAdmins();
+                await loadAdmins();
                 if (disposed)
                     return;
                 resetDraft(committedFilters);
                 emit();
-            });
-        },
+            },
         closeFilters() {
             filtersOpen = false;
             emit();
@@ -237,25 +224,21 @@ export function createAdminRecentActionsController(options) {
                 [...draft.selectedAdmins, peerId];
             emit();
         },
-        applyFilters() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async applyFilters() {
                 if (disposed)
                     return;
                 committedFilters = getCommittedFilters();
                 filtersOpen = false;
-                yield loadLogs();
-            });
-        },
-        resetFilters() {
-            return __awaiter(this, void 0, void 0, function* () {
+                await loadLogs();
+            },
+        async resetFilters() {
                 if (disposed)
                     return;
                 committedFilters = null;
                 resetDraft(null);
                 filtersOpen = false;
-                yield loadLogs();
-            });
-        },
+                await loadLogs();
+            },
         commitFilters() {
             committedFilters = getCommittedFilters();
             emit();
@@ -287,8 +270,7 @@ export function createAdminRecentActionsController(options) {
             const key = peerIdKey(log.id);
             return cachedAreAllExpanded ? !expandedLogIds.has(key) : expandedLogIds.has(key);
         },
-        fetchMore() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async fetchMore() {
                 if (disposed || !isReady || isLoading || isLoadingMore || reachedEnd)
                     return;
                 const lastLog = logs[logs.length - 1];
@@ -297,7 +279,7 @@ export function createAdminRecentActionsController(options) {
                 isLoadingMore = true;
                 emit();
                 try {
-                    const nextLogs = yield fetchLogs(lastLog.id);
+                    const nextLogs = await fetchLogs(lastLog.id);
                     if (disposed)
                         return;
                     if (!nextLogs.length) {
@@ -313,8 +295,7 @@ export function createAdminRecentActionsController(options) {
                     isLoadingMore = false;
                     emit();
                 }
-            });
-        },
+            },
         dispose() {
             disposed = true;
             requestId++;

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import hasRights from '@appManagers/utils/chats/hasRights';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
@@ -75,14 +66,14 @@ export function createChatDiscussionController(options) {
         const promise = () => Promise.resolve(options.managers.appChatsManager.setDiscussionGroup(chatId, groupId));
         return options.handleChannelsTooMuch ? options.handleChannelsTooMuch(promise) : promise();
     };
-    const updateLinkedRow = (chatId) => __awaiter(this, void 0, void 0, function* () {
+    const updateLinkedRow = async(chatId) => {
         if (hasRow(rows, chatId))
             return;
-        const chat = yield options.managers.appChatsManager.getChat(chatId);
+        const chat = await options.managers.appChatsManager.getChat(chatId);
         if (disposed)
             return;
         rows = [...rows, createRow(chat)];
-    });
+    };
     const onDialogMigrate = ({ migrateFrom, migrateTo }) => {
         if (disposed)
             return;
@@ -97,38 +88,38 @@ export function createChatDiscussionController(options) {
         }
         emit();
     };
-    const onChatFullUpdate = (updatedChatId) => __awaiter(this, void 0, void 0, function* () {
+    const onChatFullUpdate = async(updatedChatId) => {
         if (disposed || !loaded || !snapshot.isBroadcast || updatedChatId !== options.payload.chatId)
             return;
         try {
-            const channelFull = yield options.managers.appProfileManager.getChannelFull(updatedChatId);
+            const channelFull = await options.managers.appProfileManager.getChannelFull(updatedChatId);
             if (disposed)
                 return;
             linkedChatId = channelFull.linked_chat_id;
             if (linkedChatId)
-                yield updateLinkedRow(linkedChatId);
+                await updateLinkedRow(linkedChatId);
             syncReady();
         }
         catch (error) {
             reportError(error);
         }
-    });
+    };
     subscribeToRootScopeEvent('dialog_migrate', onDialogMigrate, lifecycle, options.eventSource);
     subscribeToRootScopeEvent('chat_full_update', onChatFullUpdate, lifecycle, options.eventSource);
-    const load = () => __awaiter(this, void 0, void 0, function* () {
+    const load = async() => {
         if (disposed)
             return false;
         snapshot = Object.assign(Object.assign({}, snapshot), { status: 'loading', isLoading: true, error: undefined });
         emit();
         try {
-            const [isBroadcast, chat, linkedChat] = yield Promise.all([
+            const [isBroadcast, chat, linkedChat] = await Promise.all([
                 options.managers.appChatsManager.isBroadcast(options.payload.chatId),
                 options.managers.appChatsManager.getChat(options.payload.chatId),
                 linkedChatId ? options.managers.appChatsManager.getChat(linkedChatId) : Promise.resolve(undefined)
             ]);
             if (disposed)
                 return false;
-            const groups = isBroadcast ? yield options.managers.appChatsManager.getGroupsForDiscussion() : [];
+            const groups = isBroadcast ? await options.managers.appChatsManager.getGroupsForDiscussion() : [];
             if (disposed)
                 return false;
             sourceChat = chat;
@@ -144,24 +135,24 @@ export function createChatDiscussionController(options) {
             reportError(error);
             return false;
         }
-    });
-    const link = (groupId) => __awaiter(this, void 0, void 0, function* () {
+    };
+    const link = async(groupId) => {
         var _a, _b;
         if (disposed || !loaded || !snapshot.isBroadcast || linkedChatId || busyAction)
             return 'cancelled';
         busyAction = 'link';
         emit();
         try {
-            if (yield options.managers.appChatsManager.isForum(groupId))
+            if (await options.managers.appChatsManager.isForum(groupId))
                 return 'forbidden';
-            const [isPublicGroup, isPublicChannel, groupChatFull] = yield Promise.all([
+            const [isPublicGroup, isPublicChannel, groupChatFull] = await Promise.all([
                 options.managers.appChatsManager.isPublic(groupId),
                 options.managers.appChatsManager.isPublic(options.payload.chatId),
                 options.managers.appProfileManager.getChatFull(groupId)
             ]);
             if (disposed)
                 return 'cancelled';
-            const confirmed = (_b = yield ((_a = options.confirmLink) === null || _a === void 0 ? void 0 : _a.call(options, {
+            const confirmed = (_b = await ((_a = options.confirmLink) === null || _a === void 0 ? void 0 : _a.call(options, {
                 chatId: options.payload.chatId,
                 groupId,
                 isPublicChannel,
@@ -170,7 +161,7 @@ export function createChatDiscussionController(options) {
             }))) !== null && _b !== void 0 ? _b : true;
             if (!confirmed || disposed)
                 return 'cancelled';
-            yield setDiscussionGroup(options.payload.chatId, groupId);
+            await setDiscussionGroup(options.payload.chatId, groupId);
             if (disposed)
                 return 'cancelled';
             linkedChatId = groupId;
@@ -185,8 +176,8 @@ export function createChatDiscussionController(options) {
             busyAction = undefined;
             emit();
         }
-    });
-    const unlink = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const unlink = async() => {
         var _a, _b, _c, _d;
         if (disposed || !loaded || !linkedChatId || busyAction)
             return false;
@@ -194,14 +185,14 @@ export function createChatDiscussionController(options) {
         busyAction = 'unlink';
         emit();
         try {
-            const confirmed = (_b = yield ((_a = options.confirmUnlink) === null || _a === void 0 ? void 0 : _a.call(options, {
+            const confirmed = (_b = await ((_a = options.confirmUnlink) === null || _a === void 0 ? void 0 : _a.call(options, {
                 chatId: options.payload.chatId,
                 linkedChatId: previousLinkedChatId,
                 isBroadcast: snapshot.isBroadcast
             }))) !== null && _b !== void 0 ? _b : true;
             if (!confirmed || disposed)
                 return false;
-            yield setDiscussionGroup(snapshot.isBroadcast ? options.payload.chatId : previousLinkedChatId, undefined);
+            await setDiscussionGroup(snapshot.isBroadcast ? options.payload.chatId : previousLinkedChatId, undefined);
             if (disposed)
                 return false;
             if (!snapshot.isBroadcast) {
@@ -222,8 +213,8 @@ export function createChatDiscussionController(options) {
             busyAction = undefined;
             emit();
         }
-    });
-    const createGroup = () => __awaiter(this, void 0, void 0, function* () {
+    };
+    const createGroup = async() => {
         if (disposed || !loaded || !snapshot.isBroadcast || linkedChatId || !snapshot.canChangeInfo || busyAction || !options.createGroup) {
             return false;
         }
@@ -231,13 +222,13 @@ export function createChatDiscussionController(options) {
         emit();
         try {
             const title = options.getChatTitle ?
-                yield options.getChatTitle(options.payload.chatId) :
+                await options.getChatTitle(options.payload.chatId) :
                 `${sourceChat ? getChatTitle(sourceChat) || '' : ''} Chat`;
             if (disposed)
                 return false;
-            yield options.createGroup({
+            await options.createGroup({
                 title,
-                onCreated: (newChatId) => __awaiter(this, void 0, void 0, function* () {
+                onCreated: async(newChatId) => {
                     var _a;
                     if (disposed)
                         return;
@@ -245,11 +236,11 @@ export function createChatDiscussionController(options) {
                     busyAction = 'link';
                     emit();
                     try {
-                        yield setDiscussionGroup(options.payload.chatId, newChatId);
+                        await setDiscussionGroup(options.payload.chatId, newChatId);
                         if (disposed)
                             return;
                         linkedChatId = newChatId;
-                        yield updateLinkedRow(newChatId);
+                        await updateLinkedRow(newChatId);
                         snapshot = Object.assign(Object.assign({}, snapshot), { error: undefined, status: 'ready' });
                     }
                     catch (error) {
@@ -260,7 +251,7 @@ export function createChatDiscussionController(options) {
                         busyAction = undefined;
                         emit();
                     }
-                })
+                }
             });
             return true;
         }
@@ -273,7 +264,7 @@ export function createChatDiscussionController(options) {
             busyAction = undefined;
             emit();
         }
-    });
+    };
     return {
         getSnapshot: () => snapshot,
         subscribe(listener) {

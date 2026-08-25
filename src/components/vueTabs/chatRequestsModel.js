@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import '@helpers/peerIdPolyfill';
 const PAGE_SIZE = 50;
 function getUserTitle(user, peerId) {
@@ -49,7 +40,7 @@ export function createChatRequestsController(options) {
         const snapshot = getSnapshot();
         listeners.forEach((listener) => listener(snapshot));
     };
-    const load = (...args_1) => __awaiter(this, [...args_1], void 0, function* (nextQuery = query) {
+    const load = async(nextQuery = query) => {
         var _a;
         if (disposed)
             return false;
@@ -71,7 +62,7 @@ export function createChatRequestsController(options) {
         isLoading = true;
         emit();
         try {
-            const result = yield options.managers.appChatInvitesManager.getChatInviteImporters({
+            const result = await options.managers.appChatInvitesManager.getChatInviteImporters({
                 chatId: options.chatId,
                 limit: PAGE_SIZE,
                 offsetDate: lastRow === null || lastRow === void 0 ? void 0 : lastRow.date,
@@ -97,7 +88,7 @@ export function createChatRequestsController(options) {
                 void load(query);
             }
         }
-    });
+    };
     return {
         getSnapshot,
         subscribe(listener) {
@@ -109,8 +100,7 @@ export function createChatRequestsController(options) {
         loadMore() {
             return load(query);
         },
-        toggleRequest(peerId, approved) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async toggleRequest(peerId, approved) {
                 var _a;
                 if (disposed || actionPeerId !== undefined || !rows.some((row) => row.peerId === peerId)) {
                     return false;
@@ -118,7 +108,7 @@ export function createChatRequestsController(options) {
                 actionPeerId = peerId;
                 emit();
                 try {
-                    yield options.managers.appChatsManager.hideChatJoinRequest(options.chatId, peerId, approved);
+                    await options.managers.appChatsManager.hideChatJoinRequest(options.chatId, peerId, approved);
                     rows = rows.filter((row) => row.peerId !== peerId);
                     changedLength++;
                     return true;
@@ -131,8 +121,7 @@ export function createChatRequestsController(options) {
                     actionPeerId = undefined;
                     emit();
                 }
-            });
-        },
+            },
         getChangedLength: () => changedLength,
         dispose() {
             if (disposed)

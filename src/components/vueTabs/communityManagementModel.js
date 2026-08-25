@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { getCommunityAddMode } from '@appManagers/utils/communities/communityAddMode';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -48,18 +39,17 @@ export function getCommunityPeerPresentation(peer) {
         addedKey: 'Community.GroupAdded'
     };
 }
-export function saveCommunityChatSettings(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function saveCommunityChatSettings(options) {
         var _a;
         try {
             if (options.onSave) {
-                yield options.onSave(options.visibility);
+                await options.onSave(options.visibility);
             }
             else if (options.communityId) {
-                if (!(yield options.canManageLinkedPeers(options.communityId)) &&
-                    !(yield options.confirmSuggestion(options.suggestionKey)))
+                if (!(await options.canManageLinkedPeers(options.communityId)) &&
+                    !(await options.confirmSuggestion(options.suggestionKey)))
                     return false;
-                const result = yield options.togglePeerLink({
+                const result = await options.togglePeerLink({
                     communityId: options.communityId,
                     peerId: options.peerId,
                     action: options.visibility
@@ -68,7 +58,7 @@ export function saveCommunityChatSettings(options) {
             }
             const target = options.returnToEditChat ? 'editChat' :
                 (options.returnToEditCommunity ? 'editCommunity' : undefined);
-            if (target && (yield ((_a = options.closeTo) === null || _a === void 0 ? void 0 : _a.call(options, target))))
+            if (target && (await ((_a = options.closeTo) === null || _a === void 0 ? void 0 : _a.call(options, target))))
                 return true;
             options.close();
             return true;
@@ -76,7 +66,7 @@ export function saveCommunityChatSettings(options) {
         catch (error) {
             if (error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
                 try {
-                    const limit = yield options.getPeersLimit(options.peerId.isUser());
+                    const limit = await options.getPeersLimit(options.peerId.isUser());
                     options.showPeersLimit(limit, options.peerId.isUser());
                     return false;
                 }
@@ -87,8 +77,7 @@ export function saveCommunityChatSettings(options) {
             options.notify('Error.AnError');
             throw error;
         }
-    });
-}
+    }
 export function createAddGroupController(options) {
     let snapshot = {
         communities: [],
@@ -102,14 +91,13 @@ export function createAddGroupController(options) {
             listeners.forEach((listener) => listener(snapshot));
     };
     return {
-        load() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async load() {
                 if (disposed || snapshot.isLoading)
                     return;
                 snapshot = Object.assign(Object.assign({}, snapshot), { isLoading: true, error: undefined });
                 emit();
                 try {
-                    const communities = yield options.managers.getJoinedCommunities();
+                    const communities = await options.managers.getJoinedCommunities();
                     if (disposed)
                         return;
                     snapshot = {
@@ -129,8 +117,7 @@ export function createAddGroupController(options) {
                     snapshot = Object.assign(Object.assign({}, snapshot), { isLoading: false, isReady: true, error });
                     emit();
                 }
-            });
-        },
+            },
         subscribe(listener) {
             listeners.add(listener);
             listener(snapshot);
@@ -186,22 +173,19 @@ export function getCommunityEditChanges(options) {
 export function createCommunityEditController(options) {
     let disposed = false;
     return {
-        load() {
-            return __awaiter(this, void 0, void 0, function* () {
-                let community = yield options.managers.appChatsManager.getChat(options.communityId);
+        async load() {
+                let community = await options.managers.appChatsManager.getChat(options.communityId);
                 if ((community === null || community === void 0 ? void 0 : community._) !== 'community' && (community === null || community === void 0 ? void 0 : community._) !== 'communityForbidden') {
-                    yield options.managers.appCommunitiesManager.reloadCommunity(options.communityId, false);
-                    community = (yield options.managers.appChatsManager.getChat(options.communityId));
+                    await options.managers.appCommunitiesManager.reloadCommunity(options.communityId, false);
+                    community = (await options.managers.appChatsManager.getChat(options.communityId));
                 }
-                const full = yield options.managers.appProfileManager.getChatFull(options.communityId);
+                const full = await options.managers.appProfileManager.getChatFull(options.communityId);
                 if ((community === null || community === void 0 ? void 0 : community._) !== 'community' && (community === null || community === void 0 ? void 0 : community._) !== 'communityForbidden' || (full === null || full === void 0 ? void 0 : full._) !== 'communityFull') {
                     throw new Error('Community data is unavailable');
                 }
                 return { community, full };
-            });
-        },
-        save(saveOptions) {
-            return __awaiter(this, void 0, void 0, function* () {
+            },
+        async save(saveOptions) {
                 var _a;
                 if (disposed)
                     return {
@@ -226,19 +210,19 @@ export function createCommunityEditController(options) {
                 let avatarSaved = false;
                 try {
                     if (permissions.canEditInfo && saveOptions.title.trim() !== savedTitle) {
-                        yield options.managers.appChatsManager.editTitle(options.communityId, saveOptions.title.trim());
+                        await options.managers.appChatsManager.editTitle(options.communityId, saveOptions.title.trim());
                         savedTitle = saveOptions.title.trim();
                     }
                     if (permissions.canEditInfo && saveOptions.about !== savedAbout) {
-                        yield options.managers.appChatsManager.editAbout(options.communityId, saveOptions.about);
+                        await options.managers.appChatsManager.editAbout(options.communityId, saveOptions.about);
                         savedAbout = saveOptions.about;
                     }
                     if (permissions.canManageChats && saveOptions.mode !== savedMode) {
-                        yield options.managers.appCommunitiesManager.editDefaultBannedRightsMode(options.communityId, saveOptions.mode);
+                        await options.managers.appCommunitiesManager.editDefaultBannedRightsMode(options.communityId, saveOptions.mode);
                         savedMode = saveOptions.mode;
                     }
                     if (permissions.canEditInfo && saveOptions.hasAvatarPreview && saveOptions.uploadAvatar) {
-                        yield saveCurrentCommunityAvatar({
+                        await saveCurrentCommunityAvatar({
                             getPayload: () => saveOptions.uploadAvatar,
                             save: (upload) => options.managers.appChatsManager.editPhoto(options.communityId, upload),
                             clear: () => {
@@ -254,15 +238,13 @@ export function createCommunityEditController(options) {
                     options.notify('Error.AnError');
                     throw error;
                 }
-            });
-        },
-        delete(communityId) {
-            return __awaiter(this, void 0, void 0, function* () {
+            },
+        async delete(communityId) {
                 var _a;
                 if (disposed)
                     return;
                 try {
-                    yield options.managers.appChatsManager.delete(communityId);
+                    await options.managers.appChatsManager.delete(communityId);
                     options.notify('Community.Deleted');
                     options.close();
                 }
@@ -271,8 +253,7 @@ export function createCommunityEditController(options) {
                     options.notify('Error.AnError');
                     throw error;
                 }
-            });
-        },
+            },
         dispose() {
             disposed = true;
         }
@@ -416,13 +397,13 @@ export function createCommunityPendingRequestsController(options) {
         commits.add(promise);
         return promise;
     };
-    const load = () => __awaiter(this, void 0, void 0, function* () {
+    const load = async() => {
         if (disposed)
             return;
         snapshot = Object.assign(Object.assign({}, snapshot), { loading: true, retrying: true, loadFailed: false });
         emit();
         try {
-            const [nextCommunity, result] = yield Promise.all([
+            const [nextCommunity, result] = await Promise.all([
                 community ? Promise.resolve(community) : options.managers.appChatsManager.getChat(options.communityId),
                 options.managers.getPeerLinkRequests({ communityId: options.communityId })
             ]);
@@ -446,24 +427,23 @@ export function createCommunityPendingRequestsController(options) {
             options.notify('Community.RequestsLoadFailed');
             throw error;
         }
-    });
+    };
     return {
-        start: () => __awaiter(this, void 0, void 0, function* () {
+        start: async() => {
             if (state) {
                 emit();
                 return;
             }
-            yield load();
-        }),
+            await load();
+        },
         retry: load,
-        loadMore() {
-            return __awaiter(this, void 0, void 0, function* () {
+        async loadMore() {
                 if (disposed || !(state === null || state === void 0 ? void 0 : state.nextOffset) || snapshot.loadingMore)
                     return;
                 snapshot = Object.assign(Object.assign({}, snapshot), { loadingMore: true });
                 emit();
                 try {
-                    const result = yield options.managers.getPeerLinkRequests({
+                    const result = await options.managers.getPeerLinkRequests({
                         communityId: options.communityId,
                         offset: state.nextOffset
                     });
@@ -481,15 +461,14 @@ export function createCommunityPendingRequestsController(options) {
                 catch (error) {
                     if (!disposed) {
                         options.notify('Community.RequestsLoadFailed');
-                        yield options.showError(error);
+                        await options.showError(error);
                     }
                 }
                 finally {
                     snapshot = Object.assign(Object.assign({}, snapshot), { loadingMore: false });
                     emit();
                 }
-            });
-        },
+            },
         stage(request, reject) {
             const peerId = getPeerId(request.peer);
             if (disposed || stagedPeerIds.has(peerId))
@@ -520,32 +499,30 @@ export function createCommunityPendingRequestsController(options) {
                 }
             });
         },
-        applyAll(reject) {
-            return __awaiter(this, void 0, void 0, function* () {
+        async applyAll(reject) {
                 if (disposed || snapshot.bulkWorking)
                     return;
                 const count = (state === null || state === void 0 ? void 0 : state.totalCount) || snapshot.visibleRequests.length;
-                if (!(yield options.confirmAll(reject, count)))
+                if (!(await options.confirmAll(reject, count)))
                     return;
                 snapshot = Object.assign(Object.assign({}, snapshot), { bulkWorking: true });
                 emit();
                 try {
                     if (activeAction)
                         void commit(activeAction);
-                    yield Promise.all([...commits]);
-                    yield options.managers.toggleAllPeerLinkRequestApproval(options.communityId, reject);
+                    await Promise.all([...commits]);
+                    await options.managers.toggleAllPeerLinkRequestApproval(options.communityId, reject);
                     options.close();
                     options.notify(reject ? 'Community.RequestsDeclined' : 'Community.RequestsAdded');
                 }
                 catch (error) {
-                    yield options.showError(error);
+                    await options.showError(error);
                 }
                 finally {
                     snapshot = Object.assign(Object.assign({}, snapshot), { bulkWorking: false });
                     emit();
                 }
-            });
-        },
+            },
         subscribe(listener) {
             listeners.add(listener);
             listener(snapshot);

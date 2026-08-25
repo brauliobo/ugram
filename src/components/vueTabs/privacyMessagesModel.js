@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deepEqual from '@helpers/object/deepEqual';
 import setBooleanFlag from '@helpers/object/setBooleanFlag';
 import { defaultPrivacyRules, MessagesPrivacyOption, privacyRulesInputKey } from '@components/sidebarLeft/tabs/privacy/messages/config';
@@ -99,8 +90,7 @@ export function getChosenMessagesPeers(chosenPeers) {
         users: chosenPeers.filter((peerId) => peerId.isUser())
     };
 }
-export function createMessagesPrivacyRules(chosenPeers, getUserInput) {
-    return __awaiter(this, void 0, void 0, function* () {
+export async function createMessagesPrivacyRules(chosenPeers, getUserInput) {
         const { chats, users } = getChosenMessagesPeers(chosenPeers);
         const rules = [...defaultPrivacyRules];
         if (chats.length) {
@@ -112,12 +102,11 @@ export function createMessagesPrivacyRules(chosenPeers, getUserInput) {
         if (users.length) {
             rules.push({
                 _: 'inputPrivacyValueAllowUsers',
-                users: yield Promise.all(users.map((userId) => getUserInput(userId)))
+                users: await Promise.all(users.map((userId) => getUserInput(userId)))
             });
         }
         return rules;
-    });
-}
+    }
 export class MessagesPrivacyController {
     constructor(options) {
         this.listeners = new Set();
@@ -186,8 +175,7 @@ export class MessagesPrivacyController {
         this.draft = Object.assign(Object.assign({}, this.draft), { chosenPeers: [...chosenPeers] });
         this.emit();
     }
-    save() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async save() {
             var _a;
             if (this.destroyed || !this.isReady || this.isSaving || !this.getSnapshot().hasChanges || !this.globalPrivacy)
                 return false;
@@ -203,7 +191,7 @@ export class MessagesPrivacyController {
                 const privacyPromise = this.draft.option === MessagesPrivacyOption.Paid ?
                     this.savePrivacyRules() :
                     Promise.resolve();
-                yield Promise.all([globalPromise, privacyPromise]);
+                await Promise.all([globalPromise, privacyPromise]);
                 this.globalPrivacy = settings;
                 this.initialDraft = cloneDraft(this.draft);
                 this.close();
@@ -213,17 +201,15 @@ export class MessagesPrivacyController {
                 this.isSaving = false;
                 this.emit();
             }
-        });
-    }
+        }
     destroy() {
         if (this.destroyed)
             return;
         this.destroyed = true;
         this.listeners.clear();
     }
-    load() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const [privacyRules, globalPrivacy] = yield Promise.all([
+    async load() {
+            const [privacyRules, globalPrivacy] = await Promise.all([
                 this.managers.getPrivacy(privacyRulesInputKey),
                 this.managers.getGlobalPrivacySettings()
             ]);
@@ -234,14 +220,11 @@ export class MessagesPrivacyController {
             this.draft = cloneDraft(this.initialDraft);
             this.isReady = true;
             this.emit();
-        });
-    }
-    savePrivacyRules() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const rules = yield createMessagesPrivacyRules(this.draft.chosenPeers, this.managers.getUserInput);
+        }
+    async savePrivacyRules() {
+            const rules = await createMessagesPrivacyRules(this.draft.chosenPeers, this.managers.getUserInput);
             return this.managers.setPrivacy(privacyRulesInputKey, rules);
-        });
-    }
+        }
     emit() {
         if (this.destroyed)
             return;
