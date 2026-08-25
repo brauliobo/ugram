@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import createCommunityParticipantCandidatesLoader from '@components/communities/createCommunityParticipantCandidatesLoader';
 import createCommunityParticipantsLoader, { COMMUNITY_PARTICIPANTS_PAGE_SIZE } from '@components/communities/createCommunityParticipantsLoader';
 import showPickUserPopup from '@components/popups/pickUser';
@@ -33,15 +24,14 @@ const makeRemovedParticipant = (participantId) => ({
         until_date: 0
     }
 });
-export default function createCommunityRemovedUsersSource(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function createCommunityRemovedUsersSource(options) {
         const { tab, communityId, middleware } = options;
         const manager = tab.managers.appCommunitiesManager;
         const participantsManager = tab.managers.appProfileManager;
-        const canChangePermissions = yield manager.hasRights(communityId, 'ban_users');
+        const canChangePermissions = await manager.hasRights(communityId, 'ban_users');
         let selector;
         let working = false;
-        const syncParticipant = (participantId, participant) => __awaiter(this, void 0, void 0, function* () {
+        const syncParticipant = async(participantId, participant) => {
             if (!middleware()) {
                 return;
             }
@@ -53,24 +43,24 @@ export default function createCommunityRemovedUsersSource(options) {
             const updatedParticipantId = getParticipantPeerId(participant);
             selector.participants.set(updatedParticipantId, participant);
             if (!selector.getElementByKey(updatedParticipantId)) {
-                yield selector.renderResultsFunc([updatedParticipantId], false);
+                await selector.renderResultsFunc([updatedParticipantId], false);
             }
-        });
-        const getParticipant = (participantId) => __awaiter(this, void 0, void 0, function* () {
+        };
+        const getParticipant = async(participantId) => {
             try {
-                return yield participantsManager.getChannelParticipant(communityId, participantId);
+                return await participantsManager.getChannelParticipant(communityId, participantId);
             }
             catch (_a) {
                 return;
             }
-        });
-        const runMutation = (name, callback) => __awaiter(this, void 0, void 0, function* () {
+        };
+        const runMutation = async(name, callback) => {
             if (working) {
                 return;
             }
             working = true;
             try {
-                yield callback();
+                await callback();
             }
             catch (error) {
                 console.error(`${name} community participant error`, error);
@@ -79,12 +69,12 @@ export default function createCommunityRemovedUsersSource(options) {
             finally {
                 working = false;
             }
-        });
+        };
         const banParticipant = (participantId) => {
-            return runMutation('ban', () => __awaiter(this, void 0, void 0, function* () {
-                const participant = yield getParticipant(participantId);
+            return runMutation('ban', async() => {
+                const participant = await getParticipant(participantId);
                 if (isRemovedParticipant(participant)) {
-                    yield syncParticipant(participantId, participant);
+                    await syncParticipant(participantId, participant);
                     return;
                 }
                 if (isParticipantCreator(participant) ||
@@ -94,31 +84,31 @@ export default function createCommunityRemovedUsersSource(options) {
                     toastNew({ langPackKey: 'AddBannedErrorAdmin' });
                     return;
                 }
-                const title = yield getPeerTitle({
+                const title = await getPeerTitle({
                     peerId: participantId,
                     plainText: true,
                     onlyFirstName: true
                 });
-                yield manager.toggleParticipantBanned({ communityId, participantId });
-                const updatedParticipant = yield getParticipant(participantId);
-                yield syncParticipant(participantId, isRemovedParticipant(updatedParticipant) ?
+                await manager.toggleParticipantBanned({ communityId, participantId });
+                const updatedParticipant = await getParticipant(participantId);
+                await syncParticipant(participantId, isRemovedParticipant(updatedParticipant) ?
                     updatedParticipant :
                     makeRemovedParticipant(participantId));
                 toastNew({
                     langPackKey: 'Community.Banned',
                     langPackArguments: [title]
                 });
-            }));
+            });
         };
         const unbanParticipant = (participantId) => {
-            return runMutation('unban', () => __awaiter(this, void 0, void 0, function* () {
-                yield manager.toggleParticipantBanned({
+            return runMutation('unban', async() => {
+                await manager.toggleParticipantBanned({
                     communityId,
                     participantId,
                     unban: true
                 });
-                yield syncParticipant(participantId);
-            }));
+                await syncParticipant(participantId);
+            });
         };
         return {
             canChangePermissions,
@@ -165,5 +155,4 @@ export default function createCommunityRemovedUsersSource(options) {
                 });
             }
         };
-    });
-}
+    }

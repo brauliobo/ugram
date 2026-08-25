@@ -1,22 +1,12 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import isCommunityAdminCandidate from '@appManagers/utils/communities/isAdminCandidate';
 import createCommunityParticipantCandidatesLoader from '@components/communities/createCommunityParticipantCandidatesLoader';
 import createCommunityParticipantsLoader, { COMMUNITY_PARTICIPANTS_PAGE_SIZE } from '@components/communities/createCommunityParticipantsLoader';
 import showPickUserPopup from '@components/popups/pickUser';
 import { openCommunityUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { createSelectorForTab } from './participantsSelector';
-export default function createCommunityAdministratorsSource(options) {
-    return __awaiter(this, void 0, void 0, function* () {
+export default async function createCommunityAdministratorsSource(options) {
         const { tab, communityId } = options;
-        const canAddAdmins = yield tab.managers.appCommunitiesManager.hasRights(communityId, 'add_admins');
+        const canAddAdmins = await tab.managers.appCommunitiesManager.hasRights(communityId, 'add_admins');
         let selector;
         return {
             canAddAdmins,
@@ -54,5 +44,4 @@ export default function createCommunityAdministratorsSource(options) {
                 openCommunityUserPermissionsTab(tab.slider, communityId, participantId, participant, onUpdated);
             }
         };
-    });
-}
+    }

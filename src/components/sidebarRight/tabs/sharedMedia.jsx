@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import rootScope from '@lib/rootScope';
 import AppSearchSuper from '@components/appSearchSuper';
 import {getSharedMediaFilters, getSharedMediaInputFilter} from '@components/sharedMediaFilters';
@@ -66,9 +57,9 @@ const SharedMedia = () => {
             historyStorage
         });
     };
-    const cleanupHTML = () => __awaiter(void 0, void 0, void 0, function* () {
+    const cleanupHTML = async() => {
         const isAnyChat = tab.peerId.isAnyChat();
-        const [canViewMembers, hasInviteRights] = yield Promise.all([
+        const [canViewMembers, hasInviteRights] = await Promise.all([
             isAnyChat ? tab.searchSuper.canViewMembers() : false,
             isAnyChat ? tab.managers.appChatsManager.hasRights(tab.peerId.toChatId(), 'invite_users') : false
         ]);
@@ -77,12 +68,12 @@ const SharedMedia = () => {
             tab.searchSuper.cleanupHTML();
             tab.container.classList.toggle('can-add-members', canViewMembers && hasInviteRights);
         };
-    });
-    const changeTitleKey = () => __awaiter(void 0, void 0, void 0, function* () {
+    };
+    const changeTitleKey = async() => {
         const {peerId, threadId} = tab;
         const isSavedDialog = !!(peerId === rootScope.myId && threadId);
         const usePeerId = isSavedDialog ? threadId : peerId;
-        const {isForum, isBotforum, isBroadcast, isBot, peerTitle} = yield namedPromises({
+        const {isForum, isBotforum, isBroadcast, isBot, peerTitle} = await namedPromises({
             isForum: tab.managers.appPeersManager.isForum(usePeerId),
             isBotforum: tab.managers.appPeersManager.isBotforum(usePeerId),
             isBroadcast: tab.managers.appPeersManager.isBroadcast(usePeerId),
@@ -119,22 +110,21 @@ const SharedMedia = () => {
             hideButtonMenu = isSavedDialog;
             updateButtonMenuVisibility();
         };
-    });
-    function toggleEditBtn(manual) {
-        return __awaiter(this, void 0, void 0, function* () {
+    };
+    async function toggleEditBtn(manual) {
             const {peerId} = tab;
             let show;
             if(useIsFrozen()) {
                 show = false;
             }
             else if(peerId.isUser()) {
-                show = peerId !== rootScope.myId && (yield tab.managers.appUsersManager.canEdit(peerId.toUserId()));
+                show = peerId !== rootScope.myId && (await tab.managers.appUsersManager.canEdit(peerId.toUserId()));
             }
             else {
                 const chatId = peerId.toChatId();
                 const isTopic = tab.threadId && apiManagerProxy.isForum(peerId);
                 if(isTopic) {
-                    show = yield tab.managers.dialogsStorage.canManageTopic(yield tab.managers.dialogsStorage.getForumTopic(peerId, tab.threadId));
+                    show = await tab.managers.dialogsStorage.canManageTopic(await tab.managers.dialogsStorage.getForumTopic(peerId, tab.threadId));
                 }
                 else {
                     const chat = apiManagerProxy.getChat(chatId);
@@ -153,14 +143,13 @@ const SharedMedia = () => {
                 editBtn.classList.toggle('hide', !show);
             };
             return manual ? callback : callback();
-        });
-    }
-    const fillProfileElements = () => __awaiter(void 0, void 0, void 0, function* () {
+        }
+    const fillProfileElements = async() => {
         if(!tab.peerChanged) {
             return;
         }
         tab.peerChanged = false;
-        const callbacks = yield Promise.all([
+        const callbacks = await Promise.all([
             cleanupHTML(),
             toggleEditBtn(true),
             changeTitleKey(),
@@ -216,7 +205,7 @@ const SharedMedia = () => {
                 callback === null || callback === void 0 ? void 0 : callback();
             });
         };
-    });
+    };
     const loadSidebarMedia = (single, justLoad) => {
         return tab.searchSuper.load(single, justLoad);
     };
@@ -269,9 +258,9 @@ const SharedMedia = () => {
             }
         }
     };
-    const renderNewMessage = (message) => __awaiter(void 0, void 0, void 0, function* () {
+    const renderNewMessage = async(message) => {
         const {peerId} = message;
-        const isForum = yield tab.managers.appPeersManager.isForum(peerId);
+        const isForum = await tab.managers.appPeersManager.isForum(peerId);
         const threadId = getMessageThreadId(message, {isForum});
         if(tab.peerId === peerId && tab.threadId === threadId) {
             tab.searchSuper.updateMediaCountersByMessage(message, 1);
@@ -280,7 +269,7 @@ const SharedMedia = () => {
         if(threadId) {
             _renderNewMessage(message, undefined, threadId);
         }
-    });
+    };
     const _deleteDeletedMessages = (historyStorage, peerId, mids, threadId) => {
         const notFound = new Set();
         for(const mid of mids) {
@@ -592,16 +581,16 @@ const SharedMedia = () => {
             tab.slider.onCloseBtnClick();
         }
     }, {listenerSetter: tab.listenerSetter});
-    attachClickEvent(editBtn, () => __awaiter(void 0, void 0, void 0, function* () {
+    attachClickEvent(editBtn, async() => {
         let editTab;
         const {peerId, threadId} = tab;
-        if(threadId && (yield tab.managers.appPeersManager.isForum(peerId))) {
+        if(threadId && (await tab.managers.appPeersManager.isForum(peerId))) {
             editTab = tab.slider.createTab(AppEditTopicTab);
         }
         else if(peerId.isAnyChat()) {
             editTab = tab.slider.createTab(AppEditChatTab);
         }
-        else if(yield tab.managers.appUsersManager.isBot(peerId)) {
+        else if(await tab.managers.appUsersManager.isBot(peerId)) {
             editTab = tab.slider.createTab(AppEditBotTab);
         }
         else {
@@ -624,7 +613,7 @@ const SharedMedia = () => {
             // subtract from the instanceof union, so cast to the editChat one.
             editTab.open({chatId: peerId.toChatId()});
         }
-    }), {listenerSetter: tab.listenerSetter});
+    }, {listenerSetter: tab.listenerSetter});
     tab.listenerSetter.add(rootScope)('contacts_update', (userId) => {
         if(tab.peerId === userId.toPeerId(false)) {
             toggleEditBtn();
@@ -742,7 +731,7 @@ const SharedMedia = () => {
             isEditableBroadcast
         });
     };
-    const setMainProfileTab = () => __awaiter(void 0, void 0, void 0, function* () {
+    const setMainProfileTab = async() => {
         const mediaTab = mainProfileTabTarget;
         const profileTab = mediaTab && getProfileTabForMediaType(mediaTab.type);
         const mediaType = getMediaTypeForProfileTab(profileTab);
@@ -755,7 +744,7 @@ const SharedMedia = () => {
         mainProfileTabChanging = true;
         tab.searchSuper.setMainMediaTab(mediaType);
         try {
-            const result = yield tab.managers.appProfileManager.setMainProfileTab(peerId, profileTab);
+            const result = await tab.managers.appProfileManager.setMainProfileTab(peerId, profileTab);
             if(!middleware()) {
                 return;
             }
@@ -776,7 +765,7 @@ const SharedMedia = () => {
         finally {
             mainProfileTabChanging = false;
         }
-    });
+    };
     createContextMenu({
         listenTo: tab.searchSuper.nav,
         findElement: (e) => {
