@@ -66,7 +66,7 @@ function createFixture() {
     })
   };
   const appSettings = {
-    get: settingsSource.getSnapshot,
+    getSnapshot: settingsSource.getSnapshot,
     subscribe(listener) {
       const unsubscribe = settingsSource.subscribe(listener);
       return () => {
@@ -199,6 +199,6 @@ describe('settings overview profile controller', () => {
     expect(source).not.toMatch(/solid-js|from 'vue'|document\.|window\.|Popup|invokeApi|SettingsOverviewTab/);
     expect(source).toMatch(/@stores\/peers/);
     expect(source).toMatch(/@stores\/fullPeers/);
-    expect(source).toMatch(/@stores\/appSettings/);
+    expect(source).not.toMatch(/@stores\/appSettings/);
   });
 });

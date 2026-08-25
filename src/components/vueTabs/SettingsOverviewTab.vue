@@ -13,7 +13,7 @@ import PopupSendGift from '@components/popups/sendGift';
 import PopupStars from '@components/popups/stars';
 import showPickUserPopup from '@components/popups/pickUser';
 import rootScope from '@lib/rootScope';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getActiveSessionsCount, SETTINGS_NAVIGATION_ROWS, shouldShowTonStars} from '@components/vueTabs/settingsModel';
 import SettingsOverviewProfileHeader from '@components/vueTabs/SettingsOverviewProfileHeader.vue';
 import {createSettingsOverviewProfileActions} from '@/vue/settings/settingsOverviewProfileActions';
@@ -49,6 +49,7 @@ const profileMiddleware = props.tab.middlewareHelper || getMiddleware();
 const ownsProfileMiddleware = !props.tab.middlewareHelper;
 const profileController = createSettingsOverviewProfileController({
     actions: createSettingsOverviewProfileActions({openEdit: props.tab.open.editProfile}),
+    appSettings: createAppSettingsAdapter(),
     peerId: rootScope.myId
 });
 function t(key) {

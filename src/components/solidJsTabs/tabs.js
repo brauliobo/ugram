@@ -34,14 +34,20 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
 import { PRIVACY_NAVIGATION_TARGETS } from '@components/vueTabs/privacyAndSecurityNavigationTargets';
 import pause from '@helpers/schedulers/pause';
-import {setAppSettings} from '@stores/appSettings';
+import {createAppSettingsContract} from '@lib/appSettingsContract';
 import {toastNew} from '@components/toast';
 import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
+
+const appSettingsContract = createAppSettingsContract();
 export const AppPasscodeLockTab = scaffoldVueTab({
     title: 'PasscodeLock.Title',
     getComponentModule: () => import('../vueTabs/PasscodeLockTab.vue'),
     getComponentProps: function () {
-        const actions = createPasscodeActions({rootScope, apiManagerProxy, setAppSettings});
+        const actions = createPasscodeActions({
+            rootScope,
+            apiManagerProxy,
+            setAppSettings: appSettingsContract.set
+        });
         const owner = this;
         const makeHint = (title, target = owner) => setQuizHint({
             appendTo: target.scrollable.container,
@@ -276,7 +282,7 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
                 }).catch(() => toastNew({langPackKey: 'AdminRecentActions.UserNotMemberAnymore'}));
             },
             viewChat(nextPayload) {
-                setAppSettings('logsDiffView', false);
+                appSettingsContract.set('logsDiffView', false);
                 owner.close();
                 return appImManager.setInnerPeer({
                     peerId: nextPayload.channelId.toPeerId(true),

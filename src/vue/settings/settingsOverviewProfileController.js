@@ -1,5 +1,4 @@
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import {appSettingsSource} from '@stores/appSettings';
 import {fullPeersStore} from '@stores/fullPeers';
 import {peersStore} from '@stores/peers';
 
@@ -54,7 +53,7 @@ export function createSettingsOverviewProfileController(options) {
   const peerId = options.peerId;
   const peers = options.peers || peersStore;
   const fullPeers = options.fullPeers || fullPeersStore;
-  const settingsSource = options.appSettings || appSettingsSource;
+  const settingsSource = options.appSettings;
   const actionHandlers = options.actions || {};
   const fullPeerAccessor = fullPeers.getAccessor(peerId);
   const listeners = new Set();
@@ -68,7 +67,7 @@ export function createSettingsOverviewProfileController(options) {
   const getSnapshot = () => {
     const peer = peers.getPeer(peerId);
     const fullPeer = fullPeerAccessor();
-    const settings = settingsSource.get();
+    const settings = settingsSource.getSnapshot();
     const usernames = getPeerActiveUsernames(peer);
     const photo = fullPeer?.profile_photo || peer?.photo;
 
