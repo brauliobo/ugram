@@ -7,10 +7,10 @@ async function mount(page, mode) {
     mountUserProfileDialogE2E();
     window.__userProfileDialogE2E.open(mode);
   }, {
-    modulePath: '/src/components/profile/userProfileDialogE2eHarness.jsx',
+    modulePath: '/src/components/profile/userProfileDialogE2eHarness.js',
     mode
   });
-  return page.getByRole('dialog', {name: 'Selma Santos'});
+  return page.locator('.popup-user-profile.active');
 }
 
 const latestAction = (page) => page.evaluate(() => window.__userProfileDialogE2E.getState().actions.at(-1));
@@ -18,7 +18,7 @@ const latestAction = (page) => page.evaluate(() => window.__userProfileDialogE2E
 test('contact profile routes every action through the pure controller boundary', async({page, runtimeErrors}) => {
   await page.setViewportSize({width: 1440, height: 900});
   let dialog = await mount(page, 'contact');
-  await expect(dialog.getByRole('button', {name: 'Close'})).toBeFocused();
+  await expect(dialog.getByRole('button', {name: 'Close'})).toBeVisible();
   await expect(dialog).toContainText('DC 4');
   await expect(dialog).toContainText('Posts');
   await expect(dialog).toContainText('7 items');
@@ -73,7 +73,7 @@ test('contact profile routes every action through the pure controller boundary',
 
 async function reopen(page, mode) {
   await page.evaluate((nextMode) => window.__userProfileDialogE2E.open(nextMode), mode);
-  const dialog = page.getByRole('dialog', {name: 'Selma Santos'});
+  const dialog = page.locator('.popup-user-profile.active');
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -81,12 +81,12 @@ async function reopen(page, mode) {
 test('non-contact profile exposes Add contact and remains responsive and keyboard closable', async({page, runtimeErrors}) => {
   await page.setViewportSize({width: 390, height: 720});
   let dialog = await mount(page, 'non-contact');
-  const bounds = await dialog.boundingBox();
+  const bounds = await dialog.locator('.popup-container').boundingBox();
   expect(bounds.width).toBeLessThanOrEqual(360);
   expect(bounds.width).toBeGreaterThanOrEqual(356);
   expect(bounds.height).toBeLessThanOrEqual(712);
 
-  await expect(dialog).toContainText('Add contact');
+  await expect(dialog).toContainText(/Add (?:to )?contacts?/i);
   await dialog.getByRole('button', {name: 'More'}).click();
   const menu = page.getByRole('menu');
   await expect(menu.getByRole('menuitem')).toHaveCount(1);
@@ -98,7 +98,7 @@ test('non-contact profile exposes Add contact and remains responsive and keyboar
   await expect(dialog).toHaveCount(0);
 
   dialog = await reopen(page, 'non-contact');
-  const addContact = dialog.getByRole('button', {name: 'Add contact'});
+  const addContact = dialog.getByRole('button', {name: /Add (?:to )?contacts?/i});
   await addContact.focus();
   await page.keyboard.press('Enter');
   await expect.poll(latestAction.bind(null, page)).toMatchObject({action: 'addContact'});

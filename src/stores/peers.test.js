@@ -126,7 +126,6 @@ describe('peers store', () => {
     const legacyConsumers = [
       'src/components/chat/chat.js',
       'src/components/peerProfile.jsx',
-      'src/components/profile/userProfileDialogProduction.jsx',
       'src/hooks/useProfileColors.js',
       'src/lib/appImManager.js'
     ].map((file) => fs.readFileSync(path.resolve(file), 'utf8'));

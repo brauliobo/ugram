@@ -34,7 +34,10 @@ function createDeterministicManagers(fullUser, state) {
             getUserPhotos: () => Promise.resolve({count: 0, photos: []})
         },
         appProfileManager: {
-            getProfileByPeerId: () => Promise.resolve(fullUser)
+            getProfileByPeerId: () => Promise.resolve({
+                ...fullUser,
+                pFlags: {...fullUser.pFlags, blocked: state.blocked}
+            })
         },
         appMessagesManager: {
             getSearchCounters: () => Promise.resolve([
@@ -108,6 +111,7 @@ export function mountConversationUserProfileE2E() {
     const state = {
         actions: [],
         blockToggles: [],
+        blocked: false,
         conversationNavigations: 0,
         isContact: true,
         muted: false,
@@ -149,7 +153,7 @@ export function mountConversationUserProfileE2E() {
         state.conversationNavigations++;
     };
     const closeProfile = () => {
-        PopupElement.POPUPS.findLast((popup) => popup.container.classList.contains('popup-user-profile'))?.hide();
+        PopupElement.POPUPS.findLast((popup) => popup.element.classList.contains('popup-user-profile'))?.forceHide();
     };
     const recordAction = (action) => (_peerId, value) => {
         state.actions.push({action, value});
@@ -159,6 +163,12 @@ export function mountConversationUserProfileE2E() {
         if(action === 'toggleMute') {
             state.muted = value;
             state.muteToggles++;
+        }
+        if(action === 'block') {
+            state.blocked = true;
+        }
+        if(action === 'unblock') {
+            state.blocked = false;
         }
         return Promise.resolve();
     };
@@ -172,6 +182,7 @@ export function mountConversationUserProfileE2E() {
             edit: recordAction('edit'),
             message: recordAction('message'),
             openSection: recordAction('openSection'),
+            qr: recordAction('qr'),
             report: recordAction('report'),
             share: recordAction('share'),
             toggleMute: recordAction('toggleMute'),
@@ -195,12 +206,14 @@ export function mountConversationUserProfileE2E() {
         getState: () => ({...state}),
         openProfileDirectly: (mode = 'contact') => {
             state.isContact = mode === 'contact';
+            state.blocked = mode === 'blocked';
             openDialogUserProfile(peerId, {controller: profileController});
         },
-        destroy: () => {
+        destroy: async() => {
             PopupElement.POPUPS.slice().forEach((popup) => popup.forceHide());
             avatarMiddleware.destroy();
             host.remove();
+            await new Promise((resolve) => setTimeout(resolve, 300));
             document.body.classList.remove('animation-level-0');
             document.body.style.removeProperty('--ripple-duration');
             reconcilePeer(peerId);

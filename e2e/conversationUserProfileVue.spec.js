@@ -104,6 +104,9 @@ test('activates every contact profile action through the dialog controller', asy
   await expect(popup).toContainText('Shared Media');
   await expect(popup).toContainText('3 groups in common');
 
+  await popup.getByRole('button', {name: 'QR Code'}).click();
+  await expect.poll(latestAction).toMatchObject({action: 'qr'});
+
   await popup.getByRole('button', {name: 'Mute'}).click();
     await expect.poll(() => page.evaluate(() => window.__conversationUserProfileE2E.getState())).toMatchObject({
         muted: true,
@@ -150,6 +153,10 @@ test('activates every contact profile action through the dialog controller', asy
   await page.locator('.popup-user-profile.active').getByLabel(/Block user/i).click();
   await expect.poll(latestAction).toMatchObject({action: 'block'});
 
+  await page.evaluate(() => window.__conversationUserProfileE2E.openProfileDirectly('blocked'));
+  await page.locator('.popup-user-profile.active').getByLabel(/Unblock/i).click();
+  await expect.poll(latestAction).toMatchObject({action: 'unblock'});
+
   await open();
   await page.locator('.popup-user-profile.active').getByRole('button', {name: 'Call'}).click();
   await expect.poll(latestAction).toMatchObject({action: 'call'});
@@ -159,6 +166,8 @@ test('activates every contact profile action through the dialog controller', asy
   await expect.poll(latestAction).toMatchObject({action: 'message'});
 
   await page.evaluate(() => window.__conversationUserProfileE2E.destroy());
+  await expect(page.locator('[data-vue-mount-owner="conversation-user-profile-dialog"]')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__conversationUserProfileE2E)).toBeUndefined();
   expect(runtimeErrors).toEqual([]);
 });
 

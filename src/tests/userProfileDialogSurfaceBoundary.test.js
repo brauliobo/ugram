@@ -1,47 +1,54 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-describe('user profile dialog surface boundary', () => {
-  test('keeps production menu, row, sidebar and state imports in the adapter', () => {
-    const source = fs.readFileSync(
-      path.join(process.cwd(), 'src/components/profile/userProfileDialogSurface.jsx'),
-      'utf8'
-    );
+const source = (relativePath) => fs.readFileSync(
+  path.join(process.cwd(), relativePath),
+  'utf8'
+);
 
-    for(const forbidden of [
-      'buttonMenuToggle',
-      'rowTsx',
-      'createContextMenu',
-      'sidebarRight',
-      '@stores/',
-      'rootScope',
-      'appImManager'
-    ]) {
-      expect(source).not.toContain(forbidden);
+describe('conversation user profile dialog Vue boundary', () => {
+  const dialogSources = [
+    'src/components/autonomousDialogList/userProfilePopup.js',
+    'src/components/profile/UserProfileDialog.vue',
+    'src/components/profile/userProfileDialogController.js',
+    'src/components/profile/userProfileDialogModel.js',
+    'src/components/profile/userProfileDialogProduction.js'
+  ];
+
+  test('has no Solid renderer or raw API boundary in the dialog path', () => {
+    for(const relativePath of dialogSources) {
+      const content = source(relativePath);
+      for(const forbidden of [
+        "from 'solid-js'",
+        "from 'solid-js/web'",
+        'renderPeerProfile',
+        'invokeApi(',
+        'invokeApiSingle'
+      ]) {
+        expect(content, relativePath).not.toContain(forbidden);
+      }
     }
   });
 
-  test('uses the native session avatar and owns its Vue lifecycle', () => {
-    const popup = fs.readFileSync(
-      path.join(process.cwd(), 'src/components/autonomousDialogList/userProfilePopup.jsx'),
-      'utf8'
-    );
-    const header = fs.readFileSync(
-      path.join(process.cwd(), 'src/components/profile/userProfileDialogHeader.jsx'),
-      'utf8'
-    );
+  test('mounts one native Vue Pug surface with the native session avatar', () => {
+    const popup = source('src/components/autonomousDialogList/userProfilePopup.js');
+    const dialog = source('src/components/profile/UserProfileDialog.vue');
 
-    expect(popup).toContain('UserProfileDialogHeader');
-    expect(header).toContain("import SessionAvatar from '@components/vueTabs/SessionAvatar.vue'");
-    expect(header).toContain('avatarMount?.unmount()');
+    expect(popup).toContain('mountVue');
+    expect(popup).toContain('UserProfileDialog');
+    expect(popup).toContain("host.dataset.vueMountOwner = 'conversation-user-profile-dialog'");
+    expect(dialog).toContain("import SessionAvatar from '@components/vueTabs/SessionAvatar.vue'");
+    expect(dialog).toContain('<template lang="pug">');
+    expect(dialog).toContain('props.controller.dispose()');
   });
 
-  test('keeps the profile QR action keyboard accessible', () => {
-    const source = fs.readFileSync(
-      path.join(process.cwd(), 'src/components/peerProfile.jsx'),
-      'utf8'
-    );
+  test('keeps the controller framework neutral and production actions manager-owned', () => {
+    const controller = source('src/components/profile/userProfileDialogController.js');
+    const production = source('src/components/profile/userProfileDialogProduction.js');
 
-    expect(source).toContain("icon=\"qr\" tabIndex={0} aria-label={i18n('QRCode.Title').textContent}");
+    expect(controller).not.toContain("from 'vue'");
+    expect(controller).not.toContain("from 'solid-js'");
+    expect(production).toContain('rootScope.managers.appUsersManager.toggleBlock');
+    expect(production).toContain('rootScope.managers.appMessagesManager.togglePeerMute');
   });
 });

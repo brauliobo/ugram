@@ -1,0 +1,451 @@
+<script setup>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import appNavigationController from '@components/appNavigationController';
+import {getIconContent} from '@components/icon';
+import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
+import {getUserProfileDialogMoreActions} from '@components/profile/userProfileDialogController';
+import {ProfileDialogSection} from '@components/profile/userProfileDialogModel';
+
+const props = defineProps({
+  controller: {type: Object, required: true},
+  middleware: {type: [Function, Object], required: true},
+  t: {type: Function, required: true}
+});
+
+const snapshot = ref(props.controller.getSnapshot());
+const menu = ref();
+const moreButton = ref();
+const menuOpen = ref(false);
+let unsubscribe;
+let unregisterEscapeHandler;
+
+const moreActions = computed(() => getUserProfileDialogMoreActions()
+  .filter((item) => snapshot.value.capabilities[item.capability]));
+
+function entry(section) {
+  return snapshot.value.entries.find((item) => item.section === section);
+}
+
+function runAction(action, value) {
+  menuOpen.value = false;
+  return props.controller.runAction(action, value);
+}
+
+async function toggleMenu() {
+  menuOpen.value = !menuOpen.value;
+  if(menuOpen.value) {
+    await nextTick();
+    menu.value?.querySelector('[role="menuitem"]')?.focus();
+  }
+}
+
+function closeMenu({restoreFocus = false} = {}) {
+  if(!menuOpen.value) return;
+  menuOpen.value = false;
+  if(restoreFocus) nextTick(() => moreButton.value?.focus());
+}
+
+function onDocumentPointerDown(event) {
+  if(menuOpen.value && !menu.value?.contains(event.target) && event.target !== moreButton.value) {
+    closeMenu();
+  }
+}
+
+function onMenuKeydown(event) {
+  if(event.key !== 'Escape') return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeMenu({restoreFocus: true});
+}
+
+onMounted(() => {
+  unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+  unregisterEscapeHandler = appNavigationController.registerEscapeHandler(() => {
+    if(!menuOpen.value) return true;
+    closeMenu({restoreFocus: true});
+    return false;
+  });
+  document.addEventListener('pointerdown', onDocumentPointerDown);
+  void props.controller.refresh();
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
+  unregisterEscapeHandler?.();
+  unregisterEscapeHandler = undefined;
+  unsubscribe?.();
+  unsubscribe = undefined;
+  props.controller.dispose();
+});
+</script>
+
+<template lang="pug">
+.profile-content.user-profile-dialog-content(
+  data-testid="user-profile-dialog"
+  :aria-busy="snapshot.loading"
+)
+  header.user-profile-dialog-header(data-testid="user-profile-dialog-header")
+    .user-profile-dialog-avatar
+      SessionAvatar(
+        :middleware="middleware"
+        :peer-id="snapshot.peerId"
+        :size="120"
+        with-video
+      )
+    .user-profile-dialog-identity
+      h1.profile-name {{ snapshot.name }}
+      p.profile-subtitle {{ snapshot.status }}
+
+  .user-profile-dialog-actions(data-testid="profile-primary-actions")
+    button.user-profile-dialog-action(
+      type="button"
+      :disabled="!snapshot.capabilities.message"
+      :aria-label="t('Message')"
+      @click="runAction('message')"
+    )
+      span.tgico(aria-hidden="true") {{ getIconContent('message') }}
+      span {{ t('Message') }}
+    button.user-profile-dialog-action(
+      type="button"
+      :aria-label="snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute')"
+      @click="runAction('toggleMute', !snapshot.muted)"
+    )
+      span.tgico(aria-hidden="true") {{ getIconContent(snapshot.muted ? 'unmute' : 'mute') }}
+      span {{ snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute') }}
+    button.user-profile-dialog-action(
+      type="button"
+      :disabled="!snapshot.capabilities.call"
+      :aria-label="t('Call')"
+      @click="runAction('call')"
+    )
+      span.tgico(aria-hidden="true") {{ getIconContent('phone') }}
+      span {{ t('Call') }}
+    .user-profile-dialog-more
+      button.user-profile-dialog-action(
+        ref="moreButton"
+        type="button"
+        aria-haspopup="menu"
+        :aria-expanded="menuOpen"
+        :aria-label="t('More')"
+        @click.stop="toggleMenu"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent('more') }}
+        span {{ t('More') }}
+      .btn-menu.active.user-profile-dialog-menu(
+        v-if="menuOpen"
+        ref="menu"
+        role="menu"
+        @keydown="onMenuKeydown"
+      )
+        button.btn-menu-item(
+          v-for="item in moreActions"
+          :key="item.action"
+          type="button"
+          role="menuitem"
+          @click="runAction(item.action)"
+        )
+          span.tgico(:class="item.icon" aria-hidden="true") {{ getIconContent(item.icon) }}
+          span {{ t(item.text) }}
+
+  .user-profile-dialog-loading(v-if="snapshot.loading" data-testid="profile-sections-loading")
+    .user-profile-dialog-loading-line
+    .user-profile-dialog-loading-line
+  template(v-else)
+    section.user-profile-dialog-section
+      .user-profile-dialog-row(v-if="snapshot.phone")
+        span.tgico(aria-hidden="true") {{ getIconContent('phone') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.phone }}
+          .user-profile-dialog-subtitle {{ t('Phone') }}
+      .user-profile-dialog-row(v-if="snapshot.username")
+        span.tgico(aria-hidden="true") {{ getIconContent('username') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.username }}
+          .user-profile-dialog-subtitle {{ t('Username') }}
+        button.user-profile-dialog-trailing-action(
+          type="button"
+          :aria-label="t('QRCode.Title')"
+          @click="runAction('qr')"
+        )
+          span.tgico(aria-hidden="true") {{ getIconContent('qr') }}
+      .user-profile-dialog-row(v-if="snapshot.location")
+        span.tgico(aria-hidden="true") {{ getIconContent('location') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.location }}
+          .user-profile-dialog-subtitle {{ t('ChatLocation') }}
+      .user-profile-dialog-row(v-if="snapshot.about")
+        span.tgico(aria-hidden="true") {{ getIconContent('info') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.about }}
+          .user-profile-dialog-subtitle {{ t('About') }}
+      .user-profile-dialog-row(v-if="snapshot.birthday")
+        span.tgico(aria-hidden="true") {{ getIconContent('gift') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('Birthday') }}
+          .user-profile-dialog-subtitle {{ t('Birthday') }}
+
+    section.user-profile-dialog-section(v-if="snapshot.dataCenter")
+      .user-profile-dialog-row
+        span.tgico(aria-hidden="true") {{ getIconContent('info') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('Profile.DataCenterValue', [snapshot.dataCenter]) }}
+          .user-profile-dialog-subtitle {{ t('Profile.DataCenter') }}
+
+    section.user-profile-dialog-section
+      button.user-profile-dialog-row.user-profile-dialog-dedicated(
+        v-if="snapshot.capabilities.addContact"
+        type="button"
+        :aria-label="t('AddContact')"
+        @click="runAction('addContact')"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent('adduser') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('AddContact') }}
+      button.user-profile-dialog-row(
+        v-if="entry(ProfileDialogSection.posts)?.visible"
+        type="button"
+        :aria-label="t('ProfileStories')"
+        @click="runAction('openSection', ProfileDialogSection.posts)"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent('story') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('ProfileStories') }}
+          .user-profile-dialog-subtitle {{ entry(ProfileDialogSection.posts).count }}
+        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      button.user-profile-dialog-row(
+        v-if="entry(ProfileDialogSection.sharedMedia)?.visible"
+        type="button"
+        :aria-label="t('PeerInfo.SharedMedia')"
+        @click="runAction('openSection', ProfileDialogSection.sharedMedia)"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent('image') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('PeerInfo.SharedMedia') }}
+          .user-profile-dialog-subtitle {{ t('Profile.ItemsCount', [entry(ProfileDialogSection.sharedMedia).count]) }}
+        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+      button.user-profile-dialog-row(
+        v-if="entry(ProfileDialogSection.commonGroups)?.visible"
+        type="button"
+        :aria-label="t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count])"
+        @click="runAction('openSection', ProfileDialogSection.commonGroups)"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent('group') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count]) }}
+        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+
+    section.user-profile-dialog-section(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock")
+      button.user-profile-dialog-row.user-profile-dialog-danger(
+        type="button"
+        :aria-label="snapshot.capabilities.block ? t('BlockUser') : t('Unblock')"
+        @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')"
+      )
+        span.tgico(aria-hidden="true") {{ getIconContent(snapshot.capabilities.block ? 'lock' : 'lockoff') }}
+        .user-profile-dialog-copy
+          .user-profile-dialog-title {{ snapshot.capabilities.block ? t('BlockUser') : t('Unblock') }}
+</template>
+
+<style scoped>
+.user-profile-dialog-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.user-profile-dialog-header {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding: 2rem 1.5rem 1rem;
+  background: var(--surface-color, var(--background-color));
+}
+
+.user-profile-dialog-avatar {
+  width: 7.5rem;
+  height: 7.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.user-profile-dialog-avatar :deep(.session-avatar) {
+  width: 100%;
+  height: 100%;
+}
+
+.user-profile-dialog-identity {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  justify-items: center;
+  gap: .125rem;
+  text-align: center;
+}
+
+.profile-name,
+.profile-subtitle {
+  overflow: hidden;
+  max-width: 100%;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-profile-dialog-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
+  padding: 1rem 1.5rem 1.25rem;
+  background: var(--surface-color, var(--background-color));
+}
+
+.user-profile-dialog-action {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 4.5rem;
+  padding: .625rem .375rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  border: 0;
+  border-radius: .75rem;
+  color: var(--primary-text-color);
+  background: transparent;
+  cursor: pointer;
+}
+
+.user-profile-dialog-action:disabled {
+  cursor: default;
+  opacity: .45;
+}
+
+.user-profile-dialog-action:not(:disabled):hover,
+.user-profile-dialog-action:not(:disabled):focus-visible {
+  background: var(--light-secondary-text-color);
+}
+
+.user-profile-dialog-action .tgico {
+  font-size: 1.5rem;
+}
+
+.user-profile-dialog-action span:last-child {
+  overflow: hidden;
+  width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-profile-dialog-more {
+  position: relative;
+}
+
+.user-profile-dialog-menu {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: calc(100% + .25rem);
+  inset-inline-end: 0;
+  display: grid;
+  min-width: 12rem;
+}
+
+.user-profile-dialog-section {
+  margin: .625rem 0;
+  padding: .5rem 0;
+  border-radius: var(--border-radius-big);
+  background: var(--surface-color, var(--background-color));
+}
+
+.user-profile-dialog-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: .625rem 1.5rem;
+  border: 0;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+}
+
+button.user-profile-dialog-row {
+  cursor: pointer;
+}
+
+button.user-profile-dialog-row:hover,
+button.user-profile-dialog-row:focus-visible {
+  background: var(--light-secondary-text-color);
+}
+
+.user-profile-dialog-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.user-profile-dialog-title,
+.user-profile-dialog-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-profile-dialog-subtitle {
+  color: var(--secondary-text-color);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
+}
+
+.user-profile-dialog-dedicated {
+  color: var(--primary-color);
+}
+
+.user-profile-dialog-danger {
+  color: var(--danger-color);
+}
+
+.user-profile-dialog-trailing-action {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: var(--secondary-text-color);
+  background: transparent;
+  cursor: pointer;
+}
+
+.user-profile-dialog-trailing-action:hover,
+.user-profile-dialog-trailing-action:focus-visible {
+  color: var(--primary-color);
+  background: var(--light-secondary-text-color);
+}
+
+.user-profile-dialog-loading {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem 1.5rem;
+}
+
+.user-profile-dialog-loading-line {
+  height: 1rem;
+  border-radius: .5rem;
+  background: var(--light-secondary-text-color);
+}
+
+.user-profile-dialog-loading-line:last-child {
+  width: 70%;
+}
+
+@media (max-width: 600px) {
+  .user-profile-dialog-header {
+    padding-block-start: 1.5rem;
+  }
+
+  .user-profile-dialog-actions {
+    gap: .5rem;
+    padding-inline: 1rem;
+  }
+}
+</style>

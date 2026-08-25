@@ -113,8 +113,7 @@ describe('full peers store', () => {
       'src/components/chat/topbarGroupCall/container.jsx',
       'src/components/chat/topbarLive/container.jsx',
       'src/components/peerProfile.jsx',
-      'src/components/popups/chatPreview.jsx',
-      'src/components/profile/userProfileDialogProduction.jsx'
+      'src/components/popups/chatPreview.jsx'
     ].map((file) => fs.readFileSync(path.resolve(file), 'utf8'));
     expect(source).toContain("from '@helpers/observableSnapshot'");
     expect(source).not.toMatch(/solid-js|@helpers\/solid/);

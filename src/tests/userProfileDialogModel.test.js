@@ -6,6 +6,7 @@ import {
 } from '@components/profile/userProfileDialogModel';
 import {
   createUserProfileDialogController,
+  createUserProfileDialogViewController,
   getUserProfileDialogMoreActions
 } from '@components/profile/userProfileDialogController';
 
@@ -138,5 +139,44 @@ describe('user profile dialog controller', () => {
       {action: 'block', peerId: 42, value: undefined}
     ]);
     expect(closes).toBe(2);
+  });
+
+  test('publishes loaded state, owns mutable action state and cleans up deterministically', async() => {
+    const removeSubscription = vi.fn();
+    const actionController = {
+      toggleMute: vi.fn(() => Promise.resolve())
+    };
+    const load = vi.fn(() => Promise.resolve({
+      capabilities: {message: true},
+      entries: [],
+      muted: false,
+      peerId: 42
+    }));
+    const snapshots = [];
+    const controller = createUserProfileDialogViewController({
+      actionController,
+      load,
+      peerId: 42,
+      subscribe: () => removeSubscription
+    });
+    const unsubscribe = controller.subscribe((snapshot) => snapshots.push(snapshot));
+
+    await controller.refresh();
+    await controller.runAction('toggleMute', true);
+
+    expect(controller.getSnapshot()).toMatchObject({
+      loading: false,
+      muted: true,
+      peerId: 42
+    });
+    expect(snapshots).toHaveLength(2);
+    expect(actionController.toggleMute).toHaveBeenCalledWith(true);
+
+    unsubscribe();
+    controller.dispose();
+    await controller.refresh();
+
+    expect(removeSubscription).toHaveBeenCalledOnce();
+    expect(load).toHaveBeenCalledOnce();
   });
 });

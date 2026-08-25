@@ -45,3 +45,38 @@ export function getUserProfileDialogEntries({fullUser, mediaCount}) {
 export function getUserProfileDataCenter(user, fullUser) {
   return fullUser?.profile_photo?.dc_id || user?.photo?.dc_id;
 }
+
+export function getUserProfileDialogSnapshot({
+  fullUser,
+  isContact,
+  mediaCount,
+  muted,
+  myId,
+  name,
+  peerId,
+  phone,
+  status,
+  user,
+  username
+}) {
+  return {
+    about: fullUser?.about,
+    birthday: fullUser?.birthday,
+    capabilities: getUserProfileDialogCapabilities({
+      peerId,
+      myId,
+      user,
+      fullUser,
+      isContact
+    }),
+    dataCenter: getUserProfileDataCenter(user, fullUser),
+    entries: getUserProfileDialogEntries({fullUser, mediaCount}),
+    location: fullUser?.location?._ === 'channelLocation' ? fullUser.location.address : undefined,
+    muted,
+    name,
+    peerId,
+    phone,
+    status,
+    username
+  };
+}
