@@ -25,6 +25,186 @@ export function isEditProfileDirty(draft, data, usernameChanged, personalChannel
         personalChannelChanged ||
         hasAvatar;
 }
+export function createEditProfileUsernameController(options) {
+    let value = options.original || '';
+    let status = 'neutral';
+    let errorType;
+    let disposed = false;
+    let timer;
+    let requestVersion = 0;
+    const listeners = new Set();
+    const getSnapshot = () => ({
+        value,
+        status,
+        errorType,
+        changed: value !== options.original && (value === '' || status === 'available'),
+        purchaseUsername: errorType === 'USERNAME_PURCHASE_AVAILABLE' ? value : undefined
+    });
+    const emit = () => {
+        const snapshot = getSnapshot();
+        listeners.forEach((listener) => listener(snapshot));
+    };
+    const clearPending = () => {
+        clearTimeout(timer);
+        timer = undefined;
+        ++requestVersion;
+    };
+    const check = (username) => __awaiter(this, void 0, void 0, function* () {
+        const version = ++requestVersion;
+        try {
+            const available = yield options.checkUsername(username);
+            if(disposed || version !== requestVersion || value !== username)
+                return;
+            status = available ? 'available' : 'taken';
+            errorType = available ? undefined : 'USERNAME_TAKEN';
+        }
+        catch(error) {
+            if(disposed || version !== requestVersion || value !== username)
+                return;
+            errorType = error === null || error === void 0 ? void 0 : error.type;
+            status = errorType === 'USERNAME_PURCHASE_AVAILABLE' || errorType === 'USERNAME_TAKEN' ? 'taken' : 'invalid';
+        }
+        emit();
+    });
+    return {
+        getSnapshot,
+        subscribe(listener) {
+            listeners.add(listener);
+            listener(getSnapshot());
+            return () => listeners.delete(listener);
+        },
+        setValue(nextValue) {
+            if(disposed)
+                return;
+            clearPending();
+            value = nextValue.trim();
+            errorType = undefined;
+            if(value === options.original || value === '') {
+                status = 'neutral';
+            }
+            else if(!options.isValid(value)) {
+                status = 'invalid';
+            }
+            else {
+                status = 'checking';
+                timer = setTimeout(() => {
+                    timer = undefined;
+                    void check(value);
+                }, options.delay === undefined ? 150 : options.delay);
+            }
+            emit();
+        },
+        checkNow() {
+            if(status !== 'checking')
+                return Promise.resolve();
+            clearTimeout(timer);
+            timer = undefined;
+            return check(value);
+        },
+        dispose() {
+            disposed = true;
+            clearPending();
+            listeners.clear();
+        }
+    };
+}
+export function createEditProfileUsernamesController(options) {
+    let usernames = (options.usernames || []).map((username) => ({
+        username: username.username,
+        pFlags: Object.assign({}, username.pFlags)
+    }));
+    let busyUsername;
+    let disposed = false;
+    const listeners = new Set();
+    const getSnapshot = () => ({usernames, busyUsername});
+    const emit = () => {
+        const snapshot = getSnapshot();
+        listeners.forEach((listener) => listener(snapshot));
+    };
+    const activeOrder = () => usernames.filter((username) => username.pFlags.active).map((username) => username.username);
+    return {
+        getSnapshot,
+        subscribe(listener) {
+            listeners.add(listener);
+            listener(getSnapshot());
+            return () => listeners.delete(listener);
+        },
+        replace(nextUsernames) {
+            if(disposed)
+                return;
+            usernames = (nextUsernames || []).map((username) => ({username: username.username, pFlags: Object.assign({}, username.pFlags)}));
+            emit();
+        },
+        toggle(username) {
+            return __awaiter(this, void 0, void 0, function* () {
+                const item = usernames.find((candidate) => candidate.username === username);
+                if(disposed || busyUsername || !item || item.pFlags.editable)
+                    return false;
+                busyUsername = username;
+                emit();
+                const active = !item.pFlags.active;
+                try {
+                    yield options.toggleUsername({username, active});
+                    if(!disposed)
+                        item.pFlags.active = active || undefined;
+                    return true;
+                }
+                catch(error) {
+                    options.onError === null || options.onError === void 0 ? void 0 : options.onError(error);
+                    return false;
+                }
+                finally {
+                    if(!disposed) {
+                        busyUsername = undefined;
+                        emit();
+                    }
+                }
+            });
+        },
+        reorder(username, offset) {
+            return __awaiter(this, void 0, void 0, function* () {
+                if(disposed || busyUsername || !offset)
+                    return false;
+                const active = usernames.filter((item) => item.pFlags.active);
+                const index = active.findIndex((item) => item.username === username);
+                const nextIndex = index + offset;
+                if(index < 0 || nextIndex < 0 || nextIndex >= active.length)
+                    return false;
+                const previous = usernames.slice();
+                const activeSlots = usernames.reduce((slots, item, itemIndex) => {
+                    if(item.pFlags.active)
+                        slots.push(itemIndex);
+                    return slots;
+                }, []);
+                const moving = active.splice(index, 1)[0];
+                active.splice(nextIndex, 0, moving);
+                usernames = usernames.slice();
+                activeSlots.forEach((slot, itemIndex) => usernames[slot] = active[itemIndex]);
+                busyUsername = username;
+                emit();
+                try {
+                    yield options.reorderUsernames(activeOrder());
+                    return true;
+                }
+                catch(error) {
+                    usernames = previous;
+                    options.onError === null || options.onError === void 0 ? void 0 : options.onError(error);
+                    return false;
+                }
+                finally {
+                    if(!disposed) {
+                        busyUsername = undefined;
+                        emit();
+                    }
+                }
+            });
+        },
+        dispose() {
+            disposed = true;
+            listeners.clear();
+        }
+    };
+}
 export function createEditProfileController(options) {
     let saving = false;
     let disposed = false;

@@ -7,7 +7,14 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import { createEditProfileConnectedBotController, createEditProfileController, isEditProfileDirty, loadEditProfileData } from '@components/vueTabs/editProfileModel';
+import {
+    createEditProfileConnectedBotController,
+    createEditProfileController,
+    createEditProfileUsernameController,
+    createEditProfileUsernamesController,
+    isEditProfileDirty,
+    loadEditProfileData
+} from '@components/vueTabs/editProfileModel';
 function profileData(overrides = {}) {
     return Object.assign({ bioMaxLength: 128, user: {
             _: 'user',
@@ -142,4 +149,47 @@ describe('edit profile model', () => {
         unsubscribe();
         controller.dispose();
     }));
+    it('validates usernames deterministically and exposes purchasable names', async() => {
+        const checkUsername = vi.fn(async(username) => {
+            if(username === 'for_sale')
+                throw {type: 'USERNAME_PURCHASE_AVAILABLE'};
+            return username === 'available_name';
+        });
+        const controller = createEditProfileUsernameController({
+            original: 'ada',
+            checkUsername,
+            isValid: (value) => value.length >= 5,
+            delay: 0
+        });
+        controller.setValue('bad');
+        expect(controller.getSnapshot()).toMatchObject({status: 'invalid', changed: false});
+        controller.setValue('available_name');
+        await controller.checkNow();
+        expect(controller.getSnapshot()).toMatchObject({status: 'available', changed: true});
+        controller.setValue('for_sale');
+        await controller.checkNow();
+        expect(controller.getSnapshot()).toMatchObject({status: 'taken', changed: false, purchaseUsername: 'for_sale'});
+        controller.setValue('');
+        expect(controller.getSnapshot()).toMatchObject({status: 'neutral', changed: true});
+        controller.dispose();
+    });
+    it('toggles and reorders active usernames through neutral actions', async() => {
+        const toggleUsername = vi.fn(async() => {});
+        const reorderUsernames = vi.fn(async() => {});
+        const controller = createEditProfileUsernamesController({
+            usernames: [
+                {username: 'ada', pFlags: {editable: true, active: true}},
+                {username: 'engine', pFlags: {active: true}},
+                {username: 'notes', pFlags: {}}
+            ],
+            toggleUsername,
+            reorderUsernames
+        });
+        await expect(controller.toggle('notes')).resolves.toBe(true);
+        expect(toggleUsername).toHaveBeenCalledWith({username: 'notes', active: true});
+        await expect(controller.reorder('notes', -1)).resolves.toBe(true);
+        expect(reorderUsernames).toHaveBeenCalledWith(['ada', 'notes', 'engine']);
+        expect(controller.getSnapshot().usernames.map(({username}) => username)).toEqual(['ada', 'notes', 'engine']);
+        controller.dispose();
+    });
 });

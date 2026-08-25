@@ -158,7 +158,8 @@ export const AppEditProfileTab = scaffoldVueTab({
         const managers = {
             appUsersManager: this.managers.appUsersManager,
             appProfileManager: this.managers.appProfileManager,
-            appBusinessManager: this.managers.appBusinessManager
+            appBusinessManager: this.managers.appBusinessManager,
+            appUsernamesManager: this.managers.appUsernamesManager
         };
         return {
             tab,
