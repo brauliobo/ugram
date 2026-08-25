@@ -6,7 +6,7 @@ import appDialogsManager from '@lib/appDialogsManager';
 import createCommunityDialogElement from '@components/autonomousDialogList/createCommunityDialogElement';
 import {i18n} from '@lib/langPack';
 import {useCommunityFulls} from '@stores/communities';
-import {usePeer} from '@stores/peers';
+import {usePeer} from '@helpers/solid/peers';
 import {createEffect, createRoot, createSignal, onCleanup, Show} from 'solid-js';
 import {insert, render} from 'solid-js/web';
 import styles from '@components/communities/communityPeerDialogList.module.scss';

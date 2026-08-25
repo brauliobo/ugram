@@ -29,7 +29,7 @@ import hasRights from '@appManagers/utils/chats/hasRights';
 import InlinePortal from '@helpers/solid/inlinePortal';
 import {getCommunityChatSections, getCommunityLinkedChatKind} from '@components/forumTab/communityChatsModel';
 import {useCommunity, useCommunityDialog, useCommunityFull, useCommunityPendingRequestsCount, useCommunityPeerLinkRequests} from '@stores/communities';
-import {usePeers} from '@stores/peers';
+import {usePeers} from '@helpers/solid/peers';
 import styles from '@components/forumTab/communityChats.module.scss';
 const SECTION_TITLES = {
     joined: 'Community.ChatsJoined',

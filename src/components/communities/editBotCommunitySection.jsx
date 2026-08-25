@@ -13,7 +13,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import {AppAddGroupToCommunityTab} from '@components/solidJsTabs/tabs';
 import {toastNew} from '@components/toast';
 import appDialogsManager from '@lib/appDialogsManager';
-import {useUser} from '@stores/peers';
+import {useUser} from '@helpers/solid/peers';
 export default function EditBotCommunitySection(props) {
     const botId = props.peerId.toUserId();
     const storedUser = useUser(() => botId);

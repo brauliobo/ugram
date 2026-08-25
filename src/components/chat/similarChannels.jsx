@@ -28,7 +28,7 @@ import {ButtonIconTsx} from '@components/buttonIconTsx';
 import {IconTsx} from '@components/iconTsx';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import showTooltip from '@components/tooltip';
-import {usePeer} from '@stores/peers';
+import {usePeer} from '@helpers/solid/peers';
 let canvas, context;
 export function SimilarPeer(props) {
     if(!canvas) {

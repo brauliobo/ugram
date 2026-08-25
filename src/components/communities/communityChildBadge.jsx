@@ -3,7 +3,7 @@ import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommun
 import {IconTsx} from '@components/iconTsx';
 import {i18n} from '@lib/langPack';
 import classNames from '@helpers/string/classNames';
-import {usePeer} from '@stores/peers';
+import {usePeer} from '@helpers/solid/peers';
 import styles from '@components/communities/communityDialog.module.scss';
 export default function CommunityChildBadge(props) {
     const peer = usePeer(() => props.peerId);

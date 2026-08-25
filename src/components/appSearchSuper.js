@@ -95,7 +95,7 @@ import { isMessageSensitive } from '@appManagers/utils/messages/isMessageRestric
 import { StarGiftsProfileTab } from '@components/stargifts/profileList';
 import wrapSticker from '@components/wrappers/sticker';
 import { unwrap } from 'solid-js/store';
-import { usePeer } from '@stores/peers';
+import { usePeer } from '@helpers/solid/peers';
 import { useAppState } from '@stores/appState';
 import { AutonomousSavedDialogList } from '@components/autonomousDialogList/savedDialogs';
 import SetTransition from '@components/singleTransition';

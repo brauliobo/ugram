@@ -133,7 +133,7 @@ import AudioAssetPlayer from '@helpers/audioAssetPlayer';
 import { useAppSettings } from '@stores/appSettings';
 import { canUploadAsWhenEditing } from '@components/chat/utils';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import { usePeer } from '@stores/peers';
+import { usePeer } from '@helpers/solid/peers';
 import { untrack } from 'solid-js';
 import { ButtonMenuSync } from '@components/buttonMenu';
 import contextMenuController from '@helpers/contextMenuController';

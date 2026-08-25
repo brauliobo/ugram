@@ -33,7 +33,7 @@ import AppMediaViewer from '@components/mediaViewer';
 import {NULL_PEER_ID, TON_CURRENCY} from '@appManagers/constants';
 import tsNow from '@helpers/tsNow';
 import classNames from '@helpers/string/classNames';
-import {useChat} from '@stores/peers';
+import {useChat} from '@helpers/solid/peers';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import liteMode from '@helpers/liteMode';
 import PeerTitle from '@components/peerTitle';

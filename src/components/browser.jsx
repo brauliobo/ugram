@@ -42,7 +42,7 @@ import InputSearch from '@components/inputSearch';
 import rootScope from '@lib/rootScope';
 import {SimilarPeer} from '@components/chat/similarChannels';
 import SearchIndex from '@lib/searchIndex';
-import {useUser} from '@stores/peers';
+import {useUser} from '@helpers/solid/peers';
 import TelegramWebView from '@components/telegramWebView';
 import showForwardPopup from '@components/popups/forward';
 import {getOverlayRoot} from '@helpers/appWindow';

@@ -36,7 +36,7 @@ import { NULL_PEER_ID } from '@appManagers/constants';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
-import { useUser } from '@stores/peers';
+import { useUser } from '@helpers/solid/peers';
 import { avatarNew } from '@components/avatarNew';
 import Button from '@components/button';
 import CheckboxField from '@components/checkboxField';

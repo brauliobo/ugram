@@ -1,5 +1,5 @@
 import { createMemo, createSignal } from 'solid-js';
-import { usePeer } from '@stores/peers';
+import { usePeer } from '@helpers/solid/peers';
 import useIsNightTheme from '@hooks/useIsNightTheme';
 let signal;
 export default function useProfileColors() {

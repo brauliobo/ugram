@@ -14,7 +14,7 @@ import rootScope from '@lib/rootScope';
 import {useCurrentRtmpCall} from '@components/rtmp/hooks';
 import {NULL_PEER_ID} from '@appManagers/constants';
 import appImManager from '@lib/appImManager';
-import {useChat} from '@stores/peers';
+import {useChat} from '@helpers/solid/peers';
 import useFullPeer from '@hooks/useFullPeer';
 import {i18n} from '@lib/langPack';
 import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';

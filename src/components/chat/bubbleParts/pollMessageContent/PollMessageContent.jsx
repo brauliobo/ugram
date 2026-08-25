@@ -28,7 +28,7 @@ import {sliceTextWithEntities} from '@lib/richTextProcessor/sliceTextWithEntitie
 import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
 import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import {useAppConfig} from '@stores/appState';
-import {usePeer} from '@stores/peers';
+import {usePeer} from '@helpers/solid/peers';
 import {batch, createEffect, createMemo, createSelector, createSignal, For, Match, onCleanup, Show, Switch, untrack} from 'solid-js';
 import {createStore, reconcile, unwrap} from 'solid-js/store';
 import {Transition, TransitionGroup} from 'solid-transition-group';

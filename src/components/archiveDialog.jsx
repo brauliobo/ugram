@@ -19,7 +19,7 @@ import defineSolidElement from '@lib/solidjs/defineSolidElement';
 import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import {useAppSettings} from '@stores/appSettings';
 import {useCollapsedCommunityDialogsKey} from '@stores/communities';
-import {usePeers} from '@stores/peers';
+import {usePeers} from '@helpers/solid/peers';
 import {createComputed, createEffect, createMemo, createResource, createRoot, createSignal, For, onCleanup, Show} from 'solid-js';
 import {createStore, unwrap} from 'solid-js/store';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';

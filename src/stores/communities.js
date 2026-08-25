@@ -3,7 +3,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import rootScope from '@lib/rootScope';
 import {appState} from '@stores/appState';
-import {usePeers} from '@stores/peers';
+import {getPeers} from '@stores/peers';
 
 const isObject = (value) => value !== null && typeof value === 'object';
 const read = (value) => typeof value === 'function' ? value() : value;
@@ -112,13 +112,12 @@ export function createCommunitiesStore(options) {
   return store;
 }
 
-const peers = usePeers();
 const subscribeRootScope = (event, listener) => {
   rootScope.addEventListener(event, listener);
   return () => rootScope.removeEventListener(event, listener);
 };
 export const communitiesStore = createCommunitiesStore({
-  getPeers: () => peers,
+  getPeers,
   getJoinedCommunityIds: () => appState.joinedCommunityIds,
   subscribeDerived: [
     (listener) => subscribeRootScope('peer_cache_update', listener),

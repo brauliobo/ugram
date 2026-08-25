@@ -41,7 +41,7 @@ import rootScope from '@lib/rootScope';
 import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import { runWithHotReloadGuard } from '@lib/solidjs/runWithHotReloadGuard';
 import { useCommunityDialogs } from '@stores/communities';
-import { usePeers } from '@stores/peers';
+import { usePeers } from '@helpers/solid/peers';
 // A hidden peer that only moves between folders shifts a real folder's count:
 // it leaves the count of the folder it came from and joins the one it went to.
 // Peers that appear or disappear from the projection are already accounted for
