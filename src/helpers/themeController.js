@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { blendWallpaperForTinted, presetThemeId, presetToThemeSettings } from '@config/themePresets';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import { IS_APPLE_MOBILE } from '@environment/userAgent';
@@ -317,7 +308,7 @@ export class ThemeController {
             document.documentElement.classList.toggle('reverse', reverse);
             void document.documentElement.offsetLeft; // reflow
         }
-        const transition = document.startViewTransition(() => __awaiter(this, void 0, void 0, function* () {
+        const transition = document.startViewTransition(async () => {
             _log('view transition started');
             this._setTheme();
             // `_setTheme` dispatched 'theme_changed', whose listeners re-render the chat wallpaper
@@ -328,8 +319,8 @@ export class ThemeController {
             // can't freeze the whole theme switch (it just falls back to the old pop-in for that case).
             const bg = this.appChatBackground;
             if (bg)
-                yield Promise.race([bg.getReadyPromise(), pause(500)]);
-        }));
+                await Promise.race([bg.getReadyPromise(), pause(500)]);
+        });
         // Pause heavy rendering (videos, stickers, lottie) while the reveal plays so it stays
         // smooth; the timeout guarantees rendering resumes even if the transition never settles.
         // `.catch(noop)` so a rejected `finished` (thrown callback) can't deadlock the heavy-anim
@@ -378,23 +369,21 @@ export class ThemeController {
             document.documentElement.classList.remove('no-view-transition', 'reverse');
         });
     }
-    switchTheme(name, coordinates) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            const [appSettings, setAppSettings] = useAppSettings();
-            if (name === undefined) {
-                // Burger-menu Dark-Mode toggle. Resolve to the user's last explicitly-picked variant on the
-                // opposite side so e.g. tinted → classic instead of tinted → day, and back tinted again
-                // instead of falling to night. Defensive: appSettings.lastThemeNames can be missing during
-                // early bootstrap; fall back to the legacy night/day pair in that case.
-                const last = appSettings.lastThemeNames;
-                name = this.isNight() ?
-                    ((_a = last === null || last === void 0 ? void 0 : last.light) !== null && _a !== void 0 ? _a : 'day') :
-                    ((_b = last === null || last === void 0 ? void 0 : last.dark) !== null && _b !== void 0 ? _b : 'night');
-            }
-            yield setAppSettings('theme', name);
-            rootScope.dispatchEvent('theme_change', coordinates);
-        });
+    async switchTheme(name, coordinates) {
+        var _a, _b;
+        const [appSettings, setAppSettings] = useAppSettings();
+        if (name === undefined) {
+            // Burger-menu Dark-Mode toggle. Resolve to the user's last explicitly-picked variant on the
+            // opposite side so e.g. tinted → classic instead of tinted → day, and back tinted again
+            // instead of falling to night. Defensive: appSettings.lastThemeNames can be missing during
+            // early bootstrap; fall back to the legacy night/day pair in that case.
+            const last = appSettings.lastThemeNames;
+            name = this.isNight() ?
+                ((_a = last === null || last === void 0 ? void 0 : last.light) !== null && _a !== void 0 ? _a : 'day') :
+                ((_b = last === null || last === void 0 ? void 0 : last.dark) !== null && _b !== void 0 ? _b : 'night');
+        }
+        await setAppSettings('theme', name);
+        rootScope.dispatchEvent('theme_change', coordinates);
     }
     isNight() {
         var _a;
@@ -509,60 +498,58 @@ export class ThemeController {
             return Promise.resolve();
         return this.applyNewTheme(Object.assign(Object.assign({}, defaultTheme), { settings: defaultTheme.settings }));
     }
-    applyNewTheme(theme) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            const currentTheme = this.getTheme();
-            const themeName = currentTheme.name;
-            const isNight = this.isNightThemeName(themeName);
-            const baseTheme = this.getBaseThemeForName(themeName);
-            const [appSettings] = useAppSettings();
-            const themes = appSettings.themes.slice();
-            const themeSettings = (_a = theme.settings.find((s) => s.base_theme._ === baseTheme)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => s.base_theme._ === (isNight ? 'baseThemeNight' : 'baseThemeClassic'));
-            // Wallpaper handling on tinted (Dark Blue):
-            // - Curated sources (factory reset DEFAULT_THEME, accent-color picker presets) ship pre-dark
-            //   gradients designed for the tinted palette — pass through verbatim.
-            // - Any other source (cloud themes picked from the carousel, in particular) is blended with
-            //   the default tinted gradient + accent hint so the chat reads as Dark Blue regardless of the
-            //   cloud theme's wallpaper colors. Even cloud themes that ship a baseThemeTinted entry get
-            //   blended — Telegram's official tinted entries are still designed for native pattern
-            //   rendering, which tweb's overlay-render branch doesn't dim aggressively enough.
-            //   Strictly not iOS data behavior (iOS uses `forcedWallpaper` verbatim and relies on
-            //   MotionBackgroundDrawable to darken), but matches the perceived iOS visual on tweb.
-            // Curated sources are recognised by their synthetic id: empty (factory reset) or 'preset:*'
-            // (accent preset). Server cloud themes carry numeric/hash ids.
-            const themeId = String((_b = theme.id) !== null && _b !== void 0 ? _b : '');
-            const isCurated = themeId === '' || themeId.startsWith('preset:');
-            let effectiveWallpaper = themeSettings.wallpaper;
-            if (themeName === 'tinted' && !isCurated && effectiveWallpaper) {
-                effectiveWallpaper = blendWallpaperForTinted(effectiveWallpaper, themeSettings.accent_color);
-            }
-            // Preserve every base entry from the cloud theme (mirrors iOS' `[TelegramThemeSettings]`).
-            // Only the entry matching the current base gets the (optionally tinted-blended) wallpaper.
-            // The matching entry is the same object that setBackgroundDocument will mutate to fill in
-            // `highlightingColor` once the wallpaper's average color is computed.
-            const newSettings = theme.settings.map((s) => (Object.assign(Object.assign({}, s), { wallpaper: s.base_theme._ === themeSettings.base_theme._ ? effectiveWallpaper : s.wallpaper, highlightingColor: '' })));
-            const targetSettings = newSettings.find((s) => s.base_theme._ === themeSettings.base_theme._);
-            const newAppTheme = Object.assign(Object.assign({}, theme), { name: themeName, settings: newSettings });
-            yield this.AppBackgroundTab.setBackgroundDocument(effectiveWallpaper, targetSettings);
-            let idx = themes.indexOf(currentTheme);
-            if (idx < 0)
-                idx = themes.findIndex((t) => t.name === themeName);
-            if (idx < 0) {
-                themes.push(newAppTheme);
-            }
-            else {
-                themes[idx] = newAppTheme;
-            }
-            const [, setAppSettings] = useAppSettings();
-            yield setAppSettings('themes', themes);
-            // Don't dispatch 'theme_change' here. setBackgroundDocument's onReady chain already invokes
-            // appImManager.applyCurrentTheme(), which calls themeController.setTheme() — the very thing
-            // the 'theme_change' listener would re-trigger. Re-dispatching ran setTheme() (and therefore
-            // a full view-transition snapshot) twice per accent-preset / cloud-theme apply, which on tweb
-            // surfaced as a multi-second hang on click. The post-event 'theme_changed' is fired inside
-            // _setTheme() so all subscribers (worker theme params, tab pickers, etc.) still get notified.
-        });
+    async applyNewTheme(theme) {
+        var _a, _b;
+        const currentTheme = this.getTheme();
+        const themeName = currentTheme.name;
+        const isNight = this.isNightThemeName(themeName);
+        const baseTheme = this.getBaseThemeForName(themeName);
+        const [appSettings] = useAppSettings();
+        const themes = appSettings.themes.slice();
+        const themeSettings = (_a = theme.settings.find((s) => s.base_theme._ === baseTheme)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => s.base_theme._ === (isNight ? 'baseThemeNight' : 'baseThemeClassic'));
+        // Wallpaper handling on tinted (Dark Blue):
+        // - Curated sources (factory reset DEFAULT_THEME, accent-color picker presets) ship pre-dark
+        //   gradients designed for the tinted palette — pass through verbatim.
+        // - Any other source (cloud themes picked from the carousel, in particular) is blended with
+        //   the default tinted gradient + accent hint so the chat reads as Dark Blue regardless of the
+        //   cloud theme's wallpaper colors. Even cloud themes that ship a baseThemeTinted entry get
+        //   blended — Telegram's official tinted entries are still designed for native pattern
+        //   rendering, which tweb's overlay-render branch doesn't dim aggressively enough.
+        //   Strictly not iOS data behavior (iOS uses `forcedWallpaper` verbatim and relies on
+        //   MotionBackgroundDrawable to darken), but matches the perceived iOS visual on tweb.
+        // Curated sources are recognised by their synthetic id: empty (factory reset) or 'preset:*'
+        // (accent preset). Server cloud themes carry numeric/hash ids.
+        const themeId = String((_b = theme.id) !== null && _b !== void 0 ? _b : '');
+        const isCurated = themeId === '' || themeId.startsWith('preset:');
+        let effectiveWallpaper = themeSettings.wallpaper;
+        if (themeName === 'tinted' && !isCurated && effectiveWallpaper) {
+            effectiveWallpaper = blendWallpaperForTinted(effectiveWallpaper, themeSettings.accent_color);
+        }
+        // Preserve every base entry from the cloud theme (mirrors iOS' `[TelegramThemeSettings]`).
+        // Only the entry matching the current base gets the (optionally tinted-blended) wallpaper.
+        // The matching entry is the same object that setBackgroundDocument will mutate to fill in
+        // `highlightingColor` once the wallpaper's average color is computed.
+        const newSettings = theme.settings.map((s) => (Object.assign(Object.assign({}, s), { wallpaper: s.base_theme._ === themeSettings.base_theme._ ? effectiveWallpaper : s.wallpaper, highlightingColor: '' })));
+        const targetSettings = newSettings.find((s) => s.base_theme._ === themeSettings.base_theme._);
+        const newAppTheme = Object.assign(Object.assign({}, theme), { name: themeName, settings: newSettings });
+        await this.AppBackgroundTab.setBackgroundDocument(effectiveWallpaper, targetSettings);
+        let idx = themes.indexOf(currentTheme);
+        if (idx < 0)
+            idx = themes.findIndex((t) => t.name === themeName);
+        if (idx < 0) {
+            themes.push(newAppTheme);
+        }
+        else {
+            themes[idx] = newAppTheme;
+        }
+        const [, setAppSettings] = useAppSettings();
+        await setAppSettings('themes', themes);
+        // Don't dispatch 'theme_change' here. setBackgroundDocument's onReady chain already invokes
+        // appImManager.applyCurrentTheme(), which calls themeController.setTheme() — the very thing
+        // the 'theme_change' listener would re-trigger. Re-dispatching ran setTheme() (and therefore
+        // a full view-transition snapshot) twice per accent-preset / cloud-theme apply, which on tweb
+        // surfaced as a multi-second hang on click. The post-event 'theme_changed' is fired inside
+        // _setTheme() so all subscribers (worker theme params, tab pickers, etc.) still get notified.
     }
     isNightTheme(theme) {
         return this.isNightThemeName(this.getThemeName(theme));

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { getAppWindow } from '@helpers/appWindow';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
@@ -83,7 +74,7 @@ export default class DropdownHover extends EventListenerBase {
                 this.toggle(false);
             }, TOGGLE_TIMEOUT);
         };
-        this.toggle = (enable) => __awaiter(this, void 0, void 0, function* () {
+        this.toggle = async (enable) => {
             var _a;
             // if(!this.element) return;
             const willBeActive = (!!this.element.style.display && enable === undefined) || enable;
@@ -102,7 +93,7 @@ export default class DropdownHover extends EventListenerBase {
             const delay = IS_TOUCH_SUPPORTED || !liteMode.isAvailable('animations') ? 0 : ANIMATION_DURATION;
             if ((this.element.style.display && enable === undefined) || enable) {
                 const res = this.dispatchResultableEvent('open');
-                yield Promise.all(res);
+                await Promise.all(res);
                 this.element.style.display = '';
                 void this.element.offsetLeft; // reflow
                 this.element.classList.add('active');
@@ -154,7 +145,7 @@ export default class DropdownHover extends EventListenerBase {
                 } */
             }
             // animationIntersector.checkAnimations(false, EMOTICONSSTICKERGROUP);
-        });
+        };
         safeAssign(this, options);
         this.forceClose = false;
         this.inited = false;
