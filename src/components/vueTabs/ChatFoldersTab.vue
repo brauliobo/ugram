@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup vapor>import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
 import FolderTitle from '@/vue/folders/FolderTitle.vue';
@@ -58,11 +49,9 @@ function summaryText(summary) {
 function getVisibleFolders(folders, premium) {
     return folders.filter((item) => premium || item.filter.id !== 0);
 }
-function showFoldersLimit() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: showLimitPopup} = yield import('@components/popups/limit');
-        showLimitPopup('folders');
-    });
+async function showFoldersLimit() {
+    const {default: showLimitPopup} = await import('@components/popups/limit');
+    showLimitPopup('folders');
 }
 function getVisibleOrder() {
     return visibleFolders.value.map((item) => item.filter.id);
@@ -100,52 +89,44 @@ function setupReordering() {
         onOrder: (order) => void controller.commitOrder(order).catch(() => undefined)
     });
 }
-function openNewFolder() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!(yield controller.canCreate())) {
-            void showFoldersLimit();
-            return;
-        }
-        yield props.navigation.openEditFolder();
-    });
+async function openNewFolder() {
+    if(!(await controller.canCreate())) {
+        void showFoldersLimit();
+        return;
+    }
+    await props.navigation.openEditFolder();
 }
-function addSuggested(item) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!(yield controller.addSuggested(item.filter.id)))
-            void showFoldersLimit();
-    });
+async function addSuggested(item) {
+    if(!(await controller.addSuggested(item.filter.id)))
+        void showFoldersLimit();
 }
 function openFolder(filter) {
     if(filter.id === 0)
         return;
     void props.navigation.openEditFolder(filter);
 }
-function updateTabsInSidebar(value) {
-    return __awaiter(this, void 0, void 0, function* () {
-        controller.setTabsInSidebar(value);
-        yield props.settings.setTabsInSidebar(value);
-    });
+async function updateTabsInSidebar(value) {
+    controller.setTabsInSidebar(value);
+    await props.settings.setTabsInSidebar(value);
 }
-function loadAnimation() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!stickerContainer.value)
-            return;
-        try {
-            animationCleanup = yield mountLegacyAnimation({
-                animationData: props.payload.animationData,
-                container: stickerContainer.value,
-                isDisposed: () => lifecycle.disposed,
-                loop: false,
-                autoplay: false,
-                width: 86,
-                height: 86
-            });
-        }
-        catch(error) {
-            if(!lifecycle.disposed)
-                console.error('chat folders animation error', error);
-        }
-    });
+async function loadAnimation() {
+    if(!stickerContainer.value)
+        return;
+    try {
+        animationCleanup = await mountLegacyAnimation({
+            animationData: props.payload.animationData,
+            container: stickerContainer.value,
+            isDisposed: () => lifecycle.disposed,
+            loop: false,
+            autoplay: false,
+            width: 86,
+            height: 86
+        });
+    }
+    catch(error) {
+        if(!lifecycle.disposed)
+            console.error('chat folders animation error', error);
+    }
 }
 onMounted(() => {
     props.tab.container.classList.add('chat-folders-container');
