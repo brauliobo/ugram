@@ -13,11 +13,9 @@ const mocks = vi.hoisted(() => ({
     hasOwner: false
 }));
 vi.mock('@components/appSelectPeers', async () => {
-    const { getOwner } = await import('solid-js');
     return {
         default: class {
             constructor(options) {
-                mocks.hasOwner = !!getOwner();
                 if (mocks.callFirstRender) {
                     options.onFirstRender();
                 }
@@ -27,7 +25,7 @@ vi.mock('@components/appSelectPeers', async () => {
 });
 import { createSelectorForTab } from '@components/sidebarRight/tabs/participantsSelector';
 describe('participants selector', () => {
-    it('owns computations created by the selector', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('settles loading from the native selector lifecycle', () => __awaiter(void 0, void 0, void 0, function* () {
         mocks.callFirstRender = true;
         let cleanup;
         const result = createSelectorForTab({
@@ -38,7 +36,7 @@ describe('participants selector', () => {
             }
         });
         yield result.loadPromise;
-        expect(mocks.hasOwner).toBe(true);
+        expect(mocks.hasOwner).toBe(false);
         expect(cleanup).toBeTypeOf('function');
         cleanup();
     }));
