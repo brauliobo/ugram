@@ -1,23 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var __rest = (this && this.__rest) || function (s, e) {
-    var t = {};
-    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
-        t[p] = s[p];
-    if (s != null && typeof Object.getOwnPropertySymbols === "function")
-        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
-            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
-                t[p[i]] = s[p[i]];
-        }
-    return t;
-};
 import { isDialog } from '@appManagers/utils/dialogs/isDialog';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 import { ChatType } from '@components/chat/chatType';
@@ -31,8 +11,7 @@ import rootScope from '@lib/rootScope';
 import {communitiesStore} from '@stores/communities';
 import styles from '@components/forumTab/communityChats.module.scss';
 export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
-    constructor(_a) {
-        var { communityId, middleware } = _a, options = __rest(_a, ["communityId", "middleware"]);
+    constructor({communityId, middleware, ...options}) {
         super(options);
         this.dialogElements = new Map();
         this.items = new Map();
@@ -75,23 +54,23 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 this.syncDialogActive(peerId, dialogElement, chat);
             }
         });
-        this.listenerSetter.add(rootScope)('peer_typings', (_a) => __awaiter(this, [_a], void 0, function* ({ peerId, typings }) {
+        this.listenerSetter.add(rootScope)('peer_typings', (_a) => (async({ peerId, typings }) => {
             if (!this.dialogElements.has(peerId)) {
                 return;
             }
-            const dialog = yield this.managers.appMessagesManager
+            const dialog = await this.managers.appMessagesManager
                 .getDialogOnly(peerId)
                 .catch(() => undefined);
             if (!dialog) {
                 return;
             }
             if (typings.length) {
-                yield this.setTyping(dialog).catch(noop);
+                await this.setTyping(dialog).catch(noop);
             }
             else {
                 this.unsetTyping(dialog);
             }
-        }));
+        })(...[_a]));
         this.listenerSetter.add(rootScope)('dialog_flush', ({ dialog }) => {
             if (isDialog(dialog)) {
                 this.updateDialog(dialog);
@@ -158,20 +137,20 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 this.queueViewablePreviewHydration(peerId, true);
             }
         });
-        this.listenerSetter.add(rootScope)('user_update', (userId) => __awaiter(this, void 0, void 0, function* () {
+        this.listenerSetter.add(rootScope)('user_update', (userId) => (async() => {
             var _a, _b;
             const peerId = userId.toPeerId();
             const dialogElement = this.dialogElements.get(peerId);
             if (!((_a = dialogElement === null || dialogElement === void 0 ? void 0 : dialogElement.dom.avatarEl) === null || _a === void 0 ? void 0 : _a.node)) {
                 return;
             }
-            const status = yield this.managers.appUsersManager
+            const status = await this.managers.appUsersManager
                 .getUserStatus(userId)
                 .catch(() => undefined);
             if (this.dialogElements.get(peerId) === dialogElement) {
                 (_b = this.appDialogsManager.xd) === null || _b === void 0 ? void 0 : _b.setOnlineStatus(dialogElement.dom.avatarEl.node, (status === null || status === void 0 ? void 0 : status._) === 'userStatusOnline');
             }
-        }));
+        })());
         this.listenerSetter.add(rootScope)('chat_update', (chatId) => {
             var _a;
             const peerId = chatId.toPeerId(true);
@@ -270,14 +249,14 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
         }
     }
     setViewablePreview(peerId, lastMessage, generation) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             var _a, _b;
             const dialogElement = this.dialogElements.get(peerId);
             if (!dialogElement ||
                 dialogElement.dom.listEl.dataset.communityChatKind !== 'viewable') {
                 return;
             }
-            yield ((_a = this.dialogInitPromises.get(peerId)) === null || _a === void 0 ? void 0 : _a.catch(noop));
+            await ((_a = this.dialogInitPromises.get(peerId)) === null || _a === void 0 ? void 0 : _a.catch(noop));
             const dialog = ((_b = this.items.get(peerId)) === null || _b === void 0 ? void 0 : _b.dialog) || {
                 _: 'dialog',
                 peerId,
@@ -288,7 +267,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 dialogElement.dom.listEl.dataset.communityChatKind !== 'viewable') {
                 return;
             }
-            yield this.appDialogsManager.setLastMessageN({
+            await this.appDialogsManager.setLastMessageN({
                 dialog,
                 dialogElement,
                 lastMessage,
@@ -301,7 +280,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 this.syncCommunityPreviewSubscription(peerId, lastMessage, dialogElement);
                 this.sortList('viewable');
             }
-        });
+        })();
     }
     clearCommunityPreviewSubscription(peerId) {
         const subscription = this.previewCommunitySubscriptions.get(peerId);
@@ -359,7 +338,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
         return generation;
     }
     clearViewablePreview(peerId, generation) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const dialogElement = this.dialogElements.get(peerId);
             if (!this.previewMids.has(peerId) ||
                 this.previewGenerations.get(peerId) !== generation ||
@@ -369,7 +348,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             this.previewMids.delete(peerId);
             this.previewDates.delete(peerId);
             this.clearCommunityPreviewSubscription(peerId);
-            yield this.appDialogsManager.setLastMessageN({
+            await this.appDialogsManager.setLastMessageN({
                 dialog: {
                     _: 'dialog',
                     peerId,
@@ -379,7 +358,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 setUnread: true
             });
             this.sortList('viewable');
-        });
+        })();
     }
     queueViewablePreviewHydration(peerId, force = false) {
         if (!force &&
@@ -418,9 +397,9 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
         if (!peerIds.length) {
             return;
         }
-        const applyPreviews = (previews, clearMissing) => __awaiter(this, void 0, void 0, function* () {
+        const applyPreviews = (previews, clearMissing) => (async() => {
             const previewsByPeerId = new Map(previews.map((preview) => [preview.peerId, preview]));
-            yield Promise.all(peerIds.map((peerId) => __awaiter(this, void 0, void 0, function* () {
+            await Promise.all(peerIds.map((peerId) => (async() => {
                 const generation = generations.get(peerId);
                 const preview = previewsByPeerId.get(peerId);
                 const item = this.items.get(peerId);
@@ -431,16 +410,16 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 }
                 if ((preview === null || preview === void 0 ? void 0 : preview.lastMessage) &&
                     this.previewMids.get(peerId) !== preview.lastMessage.mid) {
-                    yield this.setViewablePreview(peerId, preview.lastMessage, generation);
+                    await this.setViewablePreview(peerId, preview.lastMessage, generation);
                 }
                 else if (clearMissing &&
                     !(preview === null || preview === void 0 ? void 0 : preview.lastMessage) &&
                     (forcedPeerIds.has(peerId) ||
                         this.previewMids.has(peerId))) {
-                    yield this.clearViewablePreview(peerId, generation);
+                    await this.clearViewablePreview(peerId, generation);
                 }
-            })));
-        });
+            })()));
+        })();
         const cachedPromise = Promise.resolve(this.managers.appMessagesManager.getConversationPreviews(peerIds)).then((previews) => applyPreviews(previews, false)).catch(noop);
         const loadPromise = Promise.resolve(this.managers.appMessagesManager.loadConversationPreviews(peerIds)).then((previews) => applyPreviews(previews, true)).catch(noop);
         const promise = Promise.all([
@@ -535,7 +514,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 else if (this.previewMids.get(item.peerId) !== item.dialog.top_message) {
                     const generation = this.bumpPreviewGeneration(item.peerId);
                     this.previewMids.set(item.peerId, item.dialog.top_message);
-                    void Promise.resolve(this.managers.appMessagesManager.getMessageByPeer(item.peerId, item.dialog.top_message)).then((message) => __awaiter(this, void 0, void 0, function* () {
+                    void Promise.resolve(this.managers.appMessagesManager.getMessageByPeer(item.peerId, item.dialog.top_message)).then((message) => (async() => {
                         if (!message &&
                             this.previewGenerations.get(item.peerId) === generation &&
                             this.previewMids.get(item.peerId) === item.dialog.top_message &&
@@ -545,9 +524,9 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                             return;
                         }
                         if (message) {
-                            yield this.setViewablePreview(item.peerId, message, generation);
+                            await this.setViewablePreview(item.peerId, message, generation);
                         }
-                    })).catch(noop);
+                    })()).catch(noop);
                 }
             }
             else {

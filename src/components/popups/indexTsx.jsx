@@ -320,7 +320,7 @@ PopupElement.FooterButton = (props) => {
 PopupElement.Button = (props) => {
     const context = useContext(PopupContext);
     const [disabled, setDisabled] = createSignal(false);
-    const handleClick = async (e) => {
+    const handleClick = async(e) => {
         var _a;
         if(context.destroyed)
             return;

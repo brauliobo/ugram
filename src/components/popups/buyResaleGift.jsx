@@ -30,9 +30,7 @@ export default class PopupBuyResaleGift extends PopupElement {
         this.construct();
     }
     async construct() {
-        
             this.appendSolidBody(() => this._construct());
-        
     }
     _construct() {
         var _a;
@@ -47,7 +45,7 @@ export default class PopupBuyResaleGift extends PopupElement {
                             paymentsWrapCurrencyAmount(this.gift.resellPriceTon, TON_CURRENCY) :
                             paymentsWrapCurrencyAmount(this.gift.resellPriceStars, STARS_CURRENCY)
                     ],
-                    callback: async () => {
+                    callback: async() => {
                         const popup = await PopupPayment.create({
                             inputInvoice: {
                                 _: 'inputInvoiceStarGiftResale',

@@ -119,7 +119,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
             container.append(itemsContainer);
             return {container, headerRow, updateAdded: setUpdateAdded, itemsContainer};
         };
-        const onStickersClick = async (e) => {
+        const onStickersClick = async(e) => {
             if(!chatInput.chat.peerId)
                 return;
             const target = findUpClassName(e.target, 'sticker-set-sticker') || findUpClassName(e.target, 'custom-emoji');
@@ -138,7 +138,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
             if(shouldHide)
                 handle.hide();
         };
-        const loadStickerSet = async () => {
+        const loadStickerSet = async() => {
             const inputs = toArray(stickerSetInput);
             const setsPromises = inputs.map((input) => managers.appStickersManager.getStickerSet(input));
             let rawSets = await Promise.all(setsPromises);
@@ -167,7 +167,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
             animationIntersector.setOnlyOnePlayableGroup(ANIMATION_GROUP);
             const lazyLoadQueue = new LazyLoadQueue();
             const loadPromises = [];
-            const containersPromises = rawSets.map(async (set) => {
+            const containersPromises = rawSets.map(async(set) => {
                 const {container, itemsContainer, headerRow, updateAdded: setUpdateAdded} = createStickerSetElements(rawSets.length > 1 ? set.set : undefined);
                 if(headerRow) {
                     attachClickEvent(headerRow.buttonRight, () => {
@@ -196,7 +196,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
                     itemsContainer.classList.add('is-emojis');
                 }
                 else {
-                    divs = await Promise.all(docs.map(async (doc) => {
+                    divs = await Promise.all(docs.map(async(doc) => {
                         const div = document.createElement('div');
                         div.classList.add('sticker-set-sticker');
                         const size = mediaSizes.active.popupSticker.width;
@@ -240,7 +240,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
                 buttons.push({
                     icon: 'download',
                     text: 'MediaViewer.Context.Download',
-                    onClick: async () => {
+                    onClick: async() => {
                         for(const set of rawSets) {
                             for(const doc of set.documents) {
                                 appDownloadManager.downloadToDisc({media: doc});
@@ -293,7 +293,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
           </PopupElement.Scrollable>
         </PopupElement.Body>
         <PopupElement.Footer floating={isLoaded()}>
-          <PopupElement.FooterButton noRipple color={isLoaded() ? (isAdd() ? 'primary' : 'danger') : 'secondary'} callback={async () => {
+          <PopupElement.FooterButton noRipple color={isLoaded() ? (isAdd() ? 'primary' : 'danger') : 'secondary'} callback={async() => {
                 await managers.appStickersManager.toggleStickerSets(rawSetsRef.map((set) => set.set));
             }} disabled={!isLoaded()}>
             <MyShow when={isLoaded()} fallback={i18n('Loading')}>

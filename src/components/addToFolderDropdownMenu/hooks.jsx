@@ -58,7 +58,7 @@ export const createFolderItems = ({filters, isInFilter, isSelected, onToggle, cu
             onClick: noop
         };
         const buttonMenuItem = ButtonMenuItem(options);
-        (_a = options.element) === null || _a === void 0 ? void 0 : _a.addEventListener(CLICK_EVENT_NAME, async (e) => {
+        (_a = options.element) === null || _a === void 0 ? void 0 : _a.addEventListener(CLICK_EVENT_NAME, async(e) => {
             if(e.shiftKey && currentFilter() !== filter.id)
                 e.stopPropagation();
             onToggle(filter);
@@ -82,7 +82,7 @@ export const createFolderItems = ({filters, isInFilter, isSelected, onToggle, cu
 });
 export const useToggleDialogInFilter = ({dialog, onNewDialog, isInFilter}) => {
     let hasRequestInProgress = false;
-    return async (filter) => {
+    return async(filter) => {
         if(hasRequestInProgress || !filter)
             return;
         const unwrapped = unwrap(filter);

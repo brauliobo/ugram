@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import canVideoBeAnimated from '@appManagers/utils/docs/canVideoBeAnimated';
 import {getOverlayRoot} from '@helpers/appWindow';
 import {ButtonIconTsx} from '@components/buttonIconTsx';
@@ -114,10 +105,10 @@ export const MediaAttachment = (props) => {
             types.push('video');
         return types;
     };
-    const onChoose = wrapAsyncClickHandler(() => __awaiter(void 0, void 0, void 0, function* () {
+    const onChoose = wrapAsyncClickHandler(() => (async() => {
         blurActiveElement();
         // there is a dynamic import there
-        yield getFileAndOpenEditor({
+        await getFileAndOpenEditor({
             canImageResultInGIF: supportsMedia('gif'),
             acceptMediaTypes: acceptMediaTypes(),
             // Videos above the editable size limit are attached directly without going through the editor.
@@ -125,8 +116,8 @@ export const MediaAttachment = (props) => {
             onSkipEditor: (file) => void attachVideoDirectly(file, startOperation()),
             onFinish: (args) => handleFinish(args.editorResult, args.originalFile, startOperation())
         });
-    }));
-    const attachVideoDirectly = (file, token) => __awaiter(void 0, void 0, void 0, function* () {
+    })());
+    const attachVideoDirectly = (file, token) => (async() => {
         var _a;
         const videoObjectUrl = objectURLs.create(file);
         if(!isOperationCurrent(token)) {
@@ -138,7 +129,7 @@ export const MediaAttachment = (props) => {
         probeVideo.muted = true;
         probeVideo.preload = 'metadata';
         try {
-            yield onMediaLoad(probeVideo);
+            await onMediaLoad(probeVideo);
         }
         catch(err) {
             objectURLs.release(videoObjectUrl);
@@ -148,7 +139,7 @@ export const MediaAttachment = (props) => {
             objectURLs.release(videoObjectUrl);
             return;
         }
-        const hasSound = yield detectVideoHasSound(probeVideo).catch(() => true);
+        const hasSound = await detectVideoHasSound(probeVideo).catch(() => true);
         if(!isOperationCurrent(token)) {
             objectURLs.release(videoObjectUrl);
             return;
@@ -161,7 +152,7 @@ export const MediaAttachment = (props) => {
         let poster;
         let thumbUrl;
         try {
-            poster = yield createPosterFromVideo(probeVideo);
+            poster = await createPosterFromVideo(probeVideo);
             thumbUrl = objectURLs.create(poster.blob);
         }
         catch(err) {
@@ -191,7 +182,7 @@ export const MediaAttachment = (props) => {
         };
         persistingState = undefined;
         (_a = props.onAttach) === null || _a === void 0 ? void 0 : _a.call(props, attachedVideo);
-    });
+    })();
     const onChooseSticker = (pivot) => {
         if(!pivot)
             return;
@@ -199,9 +190,9 @@ export const MediaAttachment = (props) => {
         setStickersDropdownPivot(pivot);
     };
     const getAttachedLink = () => { var _a; return ((_a = props.attachedMedia) === null || _a === void 0 ? void 0 : _a.type) === 'link' ? props.attachedMedia : undefined; };
-    const resolveLinkPreview = (url, token) => __awaiter(void 0, void 0, void 0, function* () {
+    const resolveLinkPreview = (url, token) => (async() => {
         var _a;
-        const preview = yield rootScope.managers.appWebPagesManager.getWebPagePreview(url).catch(() => undefined);
+        const preview = await rootScope.managers.appWebPagesManager.getWebPagePreview(url).catch(() => undefined);
         if(!preview || !isOperationCurrent(token))
             return;
         const attachedLink = getAttachedLink();
@@ -209,7 +200,7 @@ export const MediaAttachment = (props) => {
             return;
         const canonicalUrl = preview.webpage._ === 'webPage' && preview.webpage.url ? preview.webpage.url : url;
         (_a = props.onAttach) === null || _a === void 0 ? void 0 : _a.call(props, Object.assign(Object.assign({}, attachedLink), {url: canonicalUrl, preview}));
-    });
+    })();
     const onChooseLink = () => {
         var _a;
         blurActiveElement();
@@ -242,9 +233,9 @@ export const MediaAttachment = (props) => {
         if(!webpage || webpage._ === 'webPageNotModified' || !webpage.id)
             return;
         const webpageId = webpage.id;
-        const refreshPreview = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (onlyIfResolved = false) {
+        const refreshPreview = (...args_1) => (async(onlyIfResolved = false) => {
             var _a, _b;
-            const updatedWebPage = yield rootScope.managers.appWebPagesManager.getCachedWebPage(webpageId);
+            const updatedWebPage = await rootScope.managers.appWebPagesManager.getCachedWebPage(webpageId);
             if(!updatedWebPage || (onlyIfResolved && updatedWebPage._ === 'webPagePending'))
                 return;
             const currentLink = getAttachedLink();
@@ -252,7 +243,7 @@ export const MediaAttachment = (props) => {
             if(!currentWebPage || currentWebPage._ === 'webPageNotModified' || currentWebPage.id !== webpageId)
                 return;
             (_b = props.onAttach) === null || _b === void 0 ? void 0 : _b.call(props, Object.assign(Object.assign({}, currentLink), {url: updatedWebPage._ === 'webPage' && updatedWebPage.url ? updatedWebPage.url : currentLink.url, preview: Object.assign(Object.assign({}, currentLink.preview), {webpage: updatedWebPage})}));
-        });
+        })(...[...args_1]);
         if(webpage._ === 'webPagePending')
             void refreshPreview(true);
         subscribeOn(rootScope)('webpage_updated', ({id}) => {
@@ -261,7 +252,7 @@ export const MediaAttachment = (props) => {
             void refreshPreview();
         });
     });
-    const onEdit = wrapAsyncClickHandler(() => __awaiter(void 0, void 0, void 0, function* () {
+    const onEdit = wrapAsyncClickHandler(() => (async() => {
         if(!props.attachedMedia || !persistingState)
             return;
         if(props.attachedMedia.type !== 'photo' && props.attachedMedia.type !== 'video')
@@ -274,7 +265,7 @@ export const MediaAttachment = (props) => {
             return;
         const sourceWidth = willAnimateFromVideo ? sourceEl.videoWidth : sourceEl.naturalWidth;
         const sourceHeight = willAnimateFromVideo ? sourceEl.videoHeight : sourceEl.naturalHeight;
-        const {openMediaEditorFromMedia} = yield import('@components/mediaEditor');
+        const {openMediaEditorFromMedia} = await import('@components/mediaEditor');
         const mediaSrc = objectURLs.create(editingState.initialFile);
         openMediaEditorFromMedia({
             source: sourceEl,
@@ -282,23 +273,23 @@ export const MediaAttachment = (props) => {
             animatedCanvasSize: [sourceWidth, sourceHeight],
             mediaType: wasInitiallyVideo ? 'video' : 'image',
             mediaSrc,
-            getMediaBlob: () => __awaiter(void 0, void 0, void 0, function* () { return editingState.initialFile; }),
+            getMediaBlob: () => (async() => { return editingState.initialFile; })(),
             managers: rootScope.managers,
             onEditFinish: (editorResult) => handleFinish(editorResult, editingState.initialFile, startOperation()),
             editingMediaState: editingState.editingState,
             onClose: () => objectURLs.release(mediaSrc),
             canImageResultInGIF: supportsMedia('gif')
         });
-    }));
-    const handleFinish = (editorResult, initialFile, token) => __awaiter(void 0, void 0, void 0, function* () {
+    })());
+    const handleFinish = (editorResult, initialFile, token) => (async() => {
         var _a, _b, _c, _d;
         if(editorResult.isVideo) {
-            yield handleVideoFinish(editorResult, initialFile, token);
+            await handleVideoFinish(editorResult, initialFile, token);
             return;
         }
         let result;
         try {
-            result = yield editorResult.getResult();
+            result = await editorResult.getResult();
         }
         catch(err) {
             (_a = editorResult.animatedPreview) === null || _a === void 0 ? void 0 : _a.remove();
@@ -329,7 +320,7 @@ export const MediaAttachment = (props) => {
         });
         if(!editorResult.animatedPreview)
             return;
-        requestRAF(() => __awaiter(void 0, void 0, void 0, function* () {
+        requestRAF(() => (async() => {
             if(!img() || !isOperationCurrent(token)) {
                 editorResult.animatedPreview.remove();
                 return;
@@ -339,11 +330,11 @@ export const MediaAttachment = (props) => {
                 target: img()
             });
             cancelAnimation = cancel;
-            yield promise.catch(noop);
+            await promise.catch(noop);
             editorResult.animatedPreview.remove();
-        }));
-    });
-    const handleVideoFinish = (editorResult, initialFile, token) => __awaiter(void 0, void 0, void 0, function* () {
+        })());
+    })();
+    const handleVideoFinish = (editorResult, initialFile, token) => (async() => {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t;
         if(!isOperationCurrent(token)) {
             (_a = editorResult.animatedPreview) === null || _a === void 0 ? void 0 : _a.remove();
@@ -359,7 +350,7 @@ export const MediaAttachment = (props) => {
         // No-changes path: behave like the photo flow — no creation overlay or progress,
         // animate the preview into the attached <video> slot.
         if(!editorResult.creationProgress) {
-            yield handleUnchangedVideoFinish(editorResult, token, nextPersistingState);
+            await handleUnchangedVideoFinish(editorResult, token, nextPersistingState);
             return;
         }
         const previewObjectUrl = objectURLs.create(editorResult.preview);
@@ -378,7 +369,7 @@ export const MediaAttachment = (props) => {
         (_d = props.onAttach) === null || _d === void 0 ? void 0 : _d.call(props, {type: 'pending'});
         const animateDeferred = deferredPromise();
         if(editorResult.animatedPreview) {
-            requestRAF(() => __awaiter(void 0, void 0, void 0, function* () {
+            requestRAF(() => (async() => {
                 if(!videoPreviewImg() || !isOperationCurrent(token)) {
                     editorResult.animatedPreview.remove();
                     animateDeferred.reject();
@@ -389,18 +380,18 @@ export const MediaAttachment = (props) => {
                     target: videoPreviewImg()
                 });
                 cancelAnimation = cancel;
-                yield promise.catch(() => animateDeferred.reject());
+                await promise.catch(() => animateDeferred.reject());
                 editorResult.animatedPreview.remove();
                 animateDeferred.resolve();
-            }));
+            })());
         }
         else {
             animateDeferred.resolve();
         }
         let resultPayload;
         try {
-            resultPayload = yield editorResult.getResult();
-            yield animateDeferred;
+            resultPayload = await editorResult.getResult();
+            await animateDeferred;
         }
         catch(err) {
             // Cancelled or failed: revert to nothing attached.
@@ -441,7 +432,7 @@ export const MediaAttachment = (props) => {
             probeVideo.pause();
         }, {once: true});
         try {
-            yield onMediaLoad(probeVideo);
+            await onMediaLoad(probeVideo);
         }
         catch(err) {
             // Failed to probe; treat as cancel.
@@ -473,7 +464,7 @@ export const MediaAttachment = (props) => {
         let thumb;
         let thumbUrl;
         try {
-            thumb = resultPayload.thumb || (yield createPosterFromVideo(probeVideo));
+            thumb = resultPayload.thumb || (await createPosterFromVideo(probeVideo));
             thumbUrl = objectURLs.create(thumb.blob);
         }
         catch(err) {
@@ -520,12 +511,12 @@ export const MediaAttachment = (props) => {
         }
         persistingState = nextPersistingState;
         (_t = props.onAttach) === null || _t === void 0 ? void 0 : _t.call(props, attachedVideo);
-    });
-    const handleUnchangedVideoFinish = (editorResult, token, nextPersistingState) => __awaiter(void 0, void 0, void 0, function* () {
+    })();
+    const handleUnchangedVideoFinish = (editorResult, token, nextPersistingState) => (async() => {
         var _a, _b, _c, _d, _e, _f, _g, _h;
         let resultPayload;
         try {
-            resultPayload = yield editorResult.getResult();
+            resultPayload = await editorResult.getResult();
         }
         catch(err) {
             (_a = editorResult.animatedPreview) === null || _a === void 0 ? void 0 : _a.remove();
@@ -547,7 +538,7 @@ export const MediaAttachment = (props) => {
         probeVideo.muted = true;
         probeVideo.preload = 'metadata';
         try {
-            yield onMediaLoad(probeVideo);
+            await onMediaLoad(probeVideo);
         }
         catch(err) {
             objectURLs.release(videoObjectUrl);
@@ -567,7 +558,7 @@ export const MediaAttachment = (props) => {
         let thumb;
         let thumbUrl;
         try {
-            thumb = resultPayload.thumb || (yield createPosterFromVideo(probeVideo));
+            thumb = resultPayload.thumb || (await createPosterFromVideo(probeVideo));
             thumbUrl = objectURLs.create(thumb.blob);
         }
         catch(err) {
@@ -601,7 +592,7 @@ export const MediaAttachment = (props) => {
         (_h = props.onAttach) === null || _h === void 0 ? void 0 : _h.call(props, attachedVideo);
         if(!editorResult.animatedPreview)
             return;
-        requestRAF(() => __awaiter(void 0, void 0, void 0, function* () {
+        requestRAF(() => (async() => {
             const target = videoEl();
             if(!target || !isOperationCurrent(token)) {
                 editorResult.animatedPreview.remove();
@@ -612,10 +603,10 @@ export const MediaAttachment = (props) => {
                 target
             });
             cancelAnimation = cancel;
-            yield promise.catch(noop);
+            await promise.catch(noop);
             editorResult.animatedPreview.remove();
-        }));
-    });
+        })());
+    })();
     const removeAttached = () => {
         var _a;
         invalidateOperation();
@@ -810,10 +801,10 @@ function useMenu(args) {
             if(isCleaned())
                 return;
             positionFloatingMenu(args.pivot().getBoundingClientRect(), buttonMenu, 'right-center', [12, 0]);
-            contextMenuController.openBtnMenu(buttonMenu, () => __awaiter(this, void 0, void 0, function* () {
-                yield pause(400);
+            contextMenuController.openBtnMenu(buttonMenu, () => (async() => {
+                await pause(400);
                 setIsMenuOpen(false);
-            }));
+            })());
         });
         onCleanup(() => {
             buttonMenu.remove();

@@ -44,7 +44,6 @@ export default class PopupReassignBoost extends PopupPeer {
         });
     }
     async construct() {
-        
             var _a;
             const [selected, setSelected] = createSignal([]);
             const [count, setCount] = createSignal(0);
@@ -197,7 +196,7 @@ export default class PopupReassignBoost extends PopupPeer {
             this.attachScrollableListeners();
             this.selector.renderResultsFunc(keys);
             let processing = false;
-            const onClick = async (e) => {
+            const onClick = async(e) => {
                 cancelEvent(e);
                 processing = true;
                 const toggle = toggleDisability(this.btnConfirm, true);
@@ -243,6 +242,5 @@ export default class PopupReassignBoost extends PopupPeer {
             ]));
             this.footer.append(this.btnConfirm);
             this.body.after(this.footer);
-        
     }
 }

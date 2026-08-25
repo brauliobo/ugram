@@ -12,7 +12,6 @@ import rootScope from '@lib/rootScope';
  * expect chat migration
  */
 export async function handleChannelsTooMuch(getPromise) {
-    
         try {
             return await getPromise();
         }
@@ -23,13 +22,11 @@ export async function handleChannelsTooMuch(getPromise) {
             }
             throw err;
         }
-    
 }
 export async function showChannelsTooMuchPopup() {
-    
         const inactiveChannels = await rootScope.managers.appChatsManager.getInactiveChannels();
         const deferred = deferredPromise();
-        showLimitPopup('channels', async (popup) => {
+        showLimitPopup('channels', async(popup) => {
             const middlewareHelper = getMiddleware();
             popup.addEventListener('closeAfterTimeout', () => {
                 deferred.reject();
@@ -47,7 +44,7 @@ export async function showChannelsTooMuchPopup() {
                     }
                     else if(value) {
                         mainButton.element.replaceChildren(i18n('LeaveCommunities', [value]));
-                        mainButton.callback = async () => {
+                        mainButton.callback = async() => {
                             const peerIds = selector.getSelected();
                             for(const peerId of peerIds) {
                                 await rootScope.managers.appChatsManager.leave(peerId.toChatId());
@@ -67,7 +64,7 @@ export async function showChannelsTooMuchPopup() {
                 avatarSize: 'abitbigger',
                 managers: rootScope.managers,
                 peerType: [],
-                getSubtitleForElement: async (peerId) => {
+                getSubtitleForElement: async(peerId) => {
                     const date = datesMap.get(peerId);
                     const duration = tsNow(true) - date;
                     return i18n('InactiveChannel', [
@@ -91,5 +88,4 @@ export async function showChannelsTooMuchPopup() {
             const mainButtonCallback = mainButton.callback;
         });
         return deferred;
-    
 }

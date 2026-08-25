@@ -8,7 +8,7 @@ const KEY = 'Login.ContinueOnLanguage';
 let cachedPromise;
 let appliedAlready = false;
 function getLang() {
-    return cachedPromise || (cachedPromise = rootScope.managers.apiManager.getConfig().then(async (config) => {
+    return cachedPromise || (cachedPromise = rootScope.managers.apiManager.getConfig().then(async(config) => {
         if(config.suggested_lang_code === I18n.getLastRequestedLangCode()) {
             return undefined;
         }
@@ -42,7 +42,7 @@ export default function LanguageChangeButton() {
     const onLanguageApply = () => setVisible(false);
     rootScope.addEventListener('language_apply', onLanguageApply, {once: true});
     onCleanup(() => rootScope.removeEventListener('language_apply', onLanguageApply));
-    onMount(async () => {
+    onMount(async() => {
         if(appliedAlready)
             return;
         const payload = await getLang();

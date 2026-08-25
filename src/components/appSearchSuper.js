@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import {getOverlayRoot} from '@helpers/appWindow';
 import appDialogsManager, {DIALOG_LIST_ELEMENT_TAG} from '@lib/appDialogsManager';
 import {logger} from '@lib/logger';
@@ -173,28 +164,28 @@ class SearchContextMenu {
             }
             if(!('touches' in e))
                 e.cancelBubble = true;
-            const r = () => __awaiter(this, void 0, void 0, function* () {
+            const r = () => (async() => {
                 this.target = item;
                 this.peerId = item.dataset.peerId.toPeerId();
                 this.mid = +item.dataset.mid;
                 this.isSelected = searchSuper.selection.isMidSelected(this.peerId, this.mid);
-                this.message = yield this.managers.appMessagesManager.getMessageByPeer(this.peerId, this.mid);
+                this.message = await this.managers.appMessagesManager.getMessageByPeer(this.peerId, this.mid);
                 this.noForwards = searchSuper.selection.isSelecting ?
                     this.searchSuper.selection.selectionForwardBtn.classList.contains('hide') :
-                    !(yield this.managers.appMessagesManager.canForward(this.message));
-                this.selectedMessages = searchSuper.selection.isSelecting ? yield searchSuper.selection.getSelectedMessages() : undefined;
+                    !(await this.managers.appMessagesManager.canForward(this.message));
+                this.selectedMessages = searchSuper.selection.isSelecting ? await searchSuper.selection.getSelectedMessages() : undefined;
                 // this.isSavedDialog = !!(searchSuper.searchContext.peerId === rootScope.myId && searchSuper.searchContext.threadId);
-                const f = yield Promise.all(this.buttons.map((button) => __awaiter(this, void 0, void 0, function* () {
+                const f = await Promise.all(this.buttons.map((button) => (async() => {
                     let good;
                     if(this.searchSuper.selection.isSelecting && !button.withSelection) {
                         good = false;
                     }
                     else {
-                        good = button.verify ? !!(yield button.verify()) : true;
+                        good = button.verify ? !!(await button.verify()) : true;
                     }
                     button.element.classList.toggle('hide', !good);
                     return good;
-                })));
+                })()));
                 if(!f.some((v) => v)) {
                     return;
                 }
@@ -203,7 +194,7 @@ class SearchContextMenu {
                 contextMenuController.openBtnMenu(this.element, () => {
                     item.classList.remove('menu-open');
                 });
-            });
+            })();
             r();
         };
         attachContextMenuListener({
@@ -523,7 +514,7 @@ export default class AppSearchSuper {
                 this.selection.toggleByElement(findUpClassName(e.target, 'search-super-item'));
             }
         }, {capture: true, passive: false, listenerSetter: this.listenerSetter});
-        const onMediaClick = (className, targetClassName, inputFilter, e) => __awaiter(this, void 0, void 0, function* () {
+        const onMediaClick = (className, targetClassName, inputFilter, e) => (async() => {
             const target = findUpClassName(e.target, className);
             if(!target)
                 return;
@@ -541,7 +532,7 @@ export default class AppSearchSuper {
                 return;
             }
             const peerId = target.dataset.peerId.toPeerId();
-            const message = yield this.managers.appMessagesManager.getMessageByPeer(peerId, mid);
+            const message = await this.managers.appMessagesManager.getMessageByPeer(peerId, mid);
             if(!target.isConnected) {
                 return;
             }
@@ -570,7 +561,7 @@ export default class AppSearchSuper {
                 prevTargets: targets.slice(0, idx),
                 nextTargets: targets.slice(idx + 1)
             });
-        });
+        })();
         const mediaTab = this.mediaTabsMap.get('media');
         (mediaTab === null || mediaTab === void 0 ? void 0 : mediaTab.itemsTab) && attachClickEvent(mediaTab.itemsTab, (e) => {
             if(this.mediaFilterStagingItemsTab)
@@ -656,13 +647,13 @@ export default class AppSearchSuper {
         });
     }
     refreshMediaCounters() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             var _a, _b;
             const refreshId = ++this.mediaCountersRefreshId;
             const version = this.mediaCountersVersion;
             const middleware = this.middleware.get();
             try {
-                const counters = yield this.getSearchCounters([{
+                const counters = await this.getSearchCounters([{
                         _: 'inputMessagesFilterPhotos'
                     }, {
                         _: 'inputMessagesFilterVideo'
@@ -679,14 +670,14 @@ export default class AppSearchSuper {
             catch(err) {
                 this.log.error('refresh media counters error:', err);
             }
-        });
+        })();
     }
     setMediaInputFilter(inputFilter) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             var _a, _b;
             const changeId = ++this.mediaFilterChangeId;
             const wasChanging = !!this.mediaFilterCommittedState;
-            yield this.loadPromises.media;
+            await this.loadPromises.media;
             const mediaTab = this.mediaTabsMap.get('media');
             if(!mediaTab || changeId !== this.mediaFilterChangeId) {
                 return;
@@ -720,7 +711,7 @@ export default class AppSearchSuper {
             mediaTab.scroll = undefined;
             let loadResult;
             try {
-                loadResult = yield this.load(true);
+                loadResult = await this.load(true);
             }
             catch(err) {
                 this.log.error('media filter load error:', err);
@@ -734,7 +725,7 @@ export default class AppSearchSuper {
                 this.restoreCommittedMediaFilterState(mediaTab, itemsTab);
                 return committedInputFilter;
             }
-            yield new Promise((resolve) => fastRaf(() => {
+            await new Promise((resolve) => fastRaf(() => {
                 if(changeId !== this.mediaFilterChangeId) {
                     this.discardMediaFilterStagingItemsTab(stagingItemsTab);
                     resolve();
@@ -757,7 +748,7 @@ export default class AppSearchSuper {
                 this.mediaFilterStagingItemsTab = undefined;
                 resolve();
             }));
-        });
+        })();
     }
     restoreCommittedMediaFilterState(mediaTab, itemsTab) {
         const state = this.mediaFilterCommittedState;
@@ -799,13 +790,13 @@ export default class AppSearchSuper {
         return filterMessagesByInputFilter({inputFilter: type, messages: messages, limit: messages.length});
     }
     processEmptyFilter(_a) {
-        return __awaiter(this, arguments, void 0, function* ({message, searchGroup, mediaTab}) {
+        return (async({message, searchGroup, mediaTab}) => {
             const isSaved = mediaTab.type === 'saved';
             let peerId = message.peerId;
             if(isSaved) {
                 peerId = message.fromId;
             }
-            peerId = (yield this.managers.appPeersManager.getPeerMigratedTo(peerId)) || peerId;
+            peerId = (await this.managers.appPeersManager.getPeerMigratedTo(peerId)) || peerId;
             const middleware = this.middleware.get();
             const loadPromises = [];
             const dialogElement = appDialogsManager.addDialogNew({
@@ -839,10 +830,10 @@ export default class AppSearchSuper {
                 }
                 return {element: dialogElement.container, message};
             });
-        });
+        })(...arguments);
     }
     processPhotoVideoFilter(_a) {
-        return __awaiter(this, arguments, void 0, function* ({message, promises, middleware}) {
+        return (async({message, promises, middleware}) => {
             const media = getMediaFromMessage(message, true);
             const div = document.createElement('div');
             div.classList.add('grid-item');
@@ -850,7 +841,7 @@ export default class AppSearchSuper {
             let wrapped;
             const size = choosePhotoSize(media, 200, 200);
             if(media._ !== 'photo') {
-                wrapped = (yield wrapVideo({
+                wrapped = (await wrapVideo({
                     doc: media,
                     message,
                     container: div,
@@ -865,7 +856,7 @@ export default class AppSearchSuper {
                 })).thumb;
             }
             else {
-                wrapped = yield wrapPhoto({
+                wrapped = await wrapPhoto({
                     photo: media,
                     message,
                     container: div,
@@ -880,7 +871,7 @@ export default class AppSearchSuper {
             }
             const sensitive = this.isMessageSensitive(message);
             if(message.media.pFlags.spoiler || sensitive) {
-                const mediaSpoiler = yield wrapMediaSpoiler({
+                const mediaSpoiler = await wrapMediaSpoiler({
                     animationGroup: 'chat',
                     media,
                     middleware,
@@ -899,13 +890,13 @@ export default class AppSearchSuper {
             });
             promises.push(wrapped.loadPromises.thumb);
             return {element: div, message};
-        });
+        })(...arguments);
     }
     processDocumentFilter(_a) {
-        return __awaiter(this, arguments, void 0, function* ({message, inputFilter, middleware}) {
+        return (async({message, inputFilter, middleware}) => {
             const document = getMediaFromMessage(message, true);
             const showSender = this.showSender || ['voice', 'round'].includes(document.type);
-            const div = yield wrapDocument({
+            const div = await wrapDocument({
                 message,
                 middleware,
                 withTime: !showSender,
@@ -921,10 +912,10 @@ export default class AppSearchSuper {
                 div.classList.add('audio-48');
             }
             return {message, element: div};
-        });
+        })(...arguments);
     }
     processUrlFilter(_a) {
-        return __awaiter(this, arguments, void 0, function* ({message, promises, middleware}) {
+        return (async({message, promises, middleware}) => {
             var _b;
             let webPage = (_b = message.media) === null || _b === void 0 ? void 0 : _b.webpage;
             if(!webPage) {
@@ -1008,7 +999,7 @@ export default class AppSearchSuper {
             }
             subtitleFragment.append(a);
             if(this.showSender) {
-                subtitleFragment.append('\n', yield wrapSenderToPeer(message));
+                subtitleFragment.append('\n', await wrapSenderToPeer(message));
             }
             if(!title.textContent) {
                 // title = new URL(webpage.url).hostname;
@@ -1035,10 +1026,10 @@ export default class AppSearchSuper {
             if(row.container.innerText.trim().length) {
                 return {message, element: row.container};
             }
-        });
+        })(...arguments);
     }
     performSearchResult(_a) {
-        return __awaiter(this, arguments, void 0, function* ({messages, mediaTab, canAnimateIn = false, append = true}) {
+        return (async({messages, mediaTab, canAnimateIn = false, append = true}) => {
             var _b;
             const elemsToAppend = [];
             const sharedMediaDiv = mediaTab.contentTab;
@@ -1046,7 +1037,7 @@ export default class AppSearchSuper {
             const middleware = this.middleware.get();
             const isSaved = mediaTab.type === 'saved';
             let inputFilter = mediaTab.inputFilter;
-            yield getHeavyAnimationPromise();
+            await getHeavyAnimationPromise();
             let searchGroup;
             if(inputFilter === 'inputMessagesFilterPhotoVideo' && !!this.searchContext.query.trim()) {
                 inputFilter = 'inputMessagesFilterEmpty';
@@ -1108,16 +1099,16 @@ export default class AppSearchSuper {
             }
             if(processCallback) {
                 processCallback = processCallback.bind(this);
-                const results = messages.map((message) => __awaiter(this, void 0, void 0, function* () {
+                const results = messages.map((message) => (async() => {
                     try {
                         options.message = message;
-                        return yield processCallback(options);
+                        return await processCallback(options);
                     }
                     catch(err) {
                         this.log.error('error rendering filter', inputFilter, options, message, err);
                     }
-                }));
-                const awaited = (yield Promise.all(results)).filter(Boolean);
+                })());
+                const awaited = (await Promise.all(results)).filter(Boolean);
                 elemsToAppend.push(...awaited);
             }
             const showSearchGroupAnyway = mediaTab.type === 'chats' && searchGroup.createPlaceholder;
@@ -1130,7 +1121,7 @@ export default class AppSearchSuper {
                 promises.push(this.loadMutex);
             }
             if(promises.length) {
-                yield Promise.all(promises);
+                await Promise.all(promises);
                 if(!middleware()) {
                     // this.log.warn('peer changed');
                     return 0;
@@ -1180,7 +1171,7 @@ export default class AppSearchSuper {
             this.afterPerforming(inputFilter === 'inputMessagesFilterEmpty' ? 1 : length, mediaTab);
             // }
             return length;
-        });
+        })(...arguments);
     }
     afterPerforming(length, mediaTab) {
         const contentTab = mediaTab.contentTab;
@@ -1212,15 +1203,15 @@ export default class AppSearchSuper {
         }
         const query = this.searchContext.query;
         if(query && !this.searchContext.peerId && !this.searchContext.communityId) {
-            const addDialogSubtitle = (dom, peerId) => __awaiter(this, void 0, void 0, function* () {
-                const peer = yield this.managers.appPeersManager.getPeer(peerId);
+            const addDialogSubtitle = (dom, peerId) => (async() => {
+                const peer = await this.managers.appPeersManager.getPeer(peerId);
                 if(peerId === rootScope.myId) {
                     dom.lastMessageSpan.append(i18n('Presence.YourChat'));
                 }
                 else {
-                    let username = yield this.managers.appPeersManager.getPeerUsername(peerId);
+                    let username = await this.managers.appPeersManager.getPeerUsername(peerId);
                     if(!username) {
-                        const user = yield this.managers.appUsersManager.getUser(peerId);
+                        const user = await this.managers.appUsersManager.getUser(peerId);
                         if(user === null || user === void 0 ? void 0 : user.phone) {
                             username = '+' + formatPhoneNumber(user.phone).formatted;
                         }
@@ -1236,11 +1227,11 @@ export default class AppSearchSuper {
                         username
                     ];
                     if( /* showMembersCount &&  */(peer.participants_count || peer.participants)) {
-                        toJoin.push(yield getChatMembersString(peerId.toChatId()));
+                        toJoin.push(await getChatMembersString(peerId.toChatId()));
                     }
                     dom.lastMessageSpan.append(...join(toJoin.filter(Boolean), false));
                 }
-            });
+            })();
             const setResults = (results, group, showMembersCount = false) => {
                 results.map((peerId) => {
                     if(renderedPeerIds.has(peerId)) {
@@ -1258,7 +1249,7 @@ export default class AppSearchSuper {
                         withStories: true
                     });
                     return {dom, peerId};
-                }).filter(Boolean).forEach((_a) => __awaiter(this, [_a], void 0, function* ({dom, peerId}) { return addDialogSubtitle(dom, peerId); }));
+                }).filter(Boolean).forEach((_a) => (async({dom, peerId}) => { return addDialogSubtitle(dom, peerId); })(...[_a]));
                 group.toggle();
             };
             const onLoad = (arg) => {
@@ -1397,14 +1388,14 @@ export default class AppSearchSuper {
             return Promise.resolve();
     }
     loadMembers(_a) {
-        return __awaiter(this, arguments, void 0, function* ({mediaTab}) {
+        return (async({mediaTab}) => {
             const chatId = mediaTab.type === 'members' ? this.searchContext.peerId.toChatId() : undefined;
             const userId = mediaTab.type === 'groups' ? this.searchContext.peerId.toUserId() : undefined;
             const middleware = this.middleware.get();
             let promise;
-            const renderParticipants = (participants) => __awaiter(this, void 0, void 0, function* () {
+            const renderParticipants = (participants) => (async() => {
                 if(this.loadMutex) {
-                    yield this.loadMutex;
+                    await this.loadMutex;
                     if(!middleware()) {
                         return;
                     }
@@ -1458,11 +1449,11 @@ export default class AppSearchSuper {
                             this.setCounter(mediaTab.type, this.counters[mediaTab.type] + 1);
                         };
                         if(apiManagerProxy.getChat(chatId)._ === 'chat') {
-                            const onChatFullUpdate = (_chatId) => __awaiter(this, void 0, void 0, function* () {
+                            const onChatFullUpdate = (_chatId) => (async() => {
                                 if(chatId !== _chatId) {
                                     return;
                                 }
-                                const chatFull = yield this.managers.appProfileManager.getChatFull(chatId);
+                                const chatFull = await this.managers.appProfileManager.getChatFull(chatId);
                                 if(!middleware()) {
                                     return;
                                 }
@@ -1478,7 +1469,7 @@ export default class AppSearchSuper {
                                         deleteByPeerId(peerId);
                                     }
                                 });
-                            });
+                            })();
                             rootScope.addEventListener('chat_full_update', onChatFullUpdate);
                             middleware.onClean(() => {
                                 rootScope.removeEventListener('chat_full_update', onChatFullUpdate);
@@ -1517,8 +1508,8 @@ export default class AppSearchSuper {
                         participant
                     };
                 }).filter(Boolean);
-                const filtered = yield filterAsync(peerIds, (_a) => __awaiter(this, [_a], void 0, function* ({peerId}) {
-                    const peer = yield this.managers.appPeersManager.getPeer(peerId);
+                const filtered = await filterAsync(peerIds, (_a) => (async({peerId}) => {
+                    const peer = await this.managers.appPeersManager.getPeer(peerId);
                     if(!middleware()) {
                         return false;
                     }
@@ -1526,7 +1517,7 @@ export default class AppSearchSuper {
                         return false;
                     }
                     return true;
-                }));
+                })(...[_a]));
                 for(const {peerId, rank, participant} of filtered) {
                     if(rank) {
                         membersList.ranks.set(peerId, rank);
@@ -1542,7 +1533,7 @@ export default class AppSearchSuper {
                         membersList.add(peerId);
                     }
                 }
-            });
+            })();
             if(userId) {
                 const LOAD_COUNT = !this.membersList ? 50 : 200;
                 promise = this.managers.appUsersManager.getCommonChats(userId, LOAD_COUNT, this.nextRates[mediaTab.type]).then((messagesChats) => {
@@ -1563,7 +1554,7 @@ export default class AppSearchSuper {
                     return renderParticipants(messagesChats.chats);
                 });
             }
-            else if(yield this.managers.appChatsManager.isChannel(chatId)) {
+            else if(await this.managers.appChatsManager.isChannel(chatId)) {
                 const LOAD_COUNT = !this.membersList ? 50 : 200;
                 promise = this.managers.appProfileManager.getChannelParticipants({
                     id: chatId,
@@ -1598,7 +1589,7 @@ export default class AppSearchSuper {
                 });
             }
             return promise;
-        });
+        })(...arguments);
     }
     loadStories({mediaTab}) {
         if(this.storiesActions) {
@@ -1640,11 +1631,11 @@ export default class AppSearchSuper {
         return promise;
     }
     loadSimilarChannels(_a) {
-        return __awaiter(this, arguments, void 0, function* ({mediaTab}) {
+        return (async({mediaTab}) => {
             const middlewareHelper = this.middleware.get().create();
-            const renderChats = (chats, middleware) => __awaiter(this, void 0, void 0, function* () {
+            const renderChats = (chats, middleware) => (async() => {
                 const chatlist = appDialogsManager.createChatList({new: true});
-                const promises = chats.map((chat) => __awaiter(this, void 0, void 0, function* () {
+                const promises = chats.map((chat) => (async() => {
                     const loadPromises = [];
                     const {dom} = appDialogsManager.addDialogNew({
                         peerId: chat.id.toPeerId(true),
@@ -1656,13 +1647,13 @@ export default class AppSearchSuper {
                         },
                         loadPromises
                     });
-                    dom.lastMessageSpan.append(yield getChatMembersString(chat.id, this.managers, chat));
+                    dom.lastMessageSpan.append(await getChatMembersString(chat.id, this.managers, chat));
                     return Promise.all(loadPromises);
-                }));
+                })());
                 appDialogsManager.setListClickListener({list: chatlist, autonomous: true});
-                yield Promise.all(promises);
+                await Promise.all(promises);
                 return chatlist;
-            });
+            })();
             const createPaywall = (limit) => {
                 const wall = document.createElement('div');
                 wall.classList.add('similar-channels-paywall');
@@ -1678,19 +1669,19 @@ export default class AppSearchSuper {
                 return wall;
             };
             let paywall, wasPremium;
-            const onPremium = (isPremium) => __awaiter(this, void 0, void 0, function* () {
+            const onPremium = (isPremium) => (async() => {
                 var _a;
                 if(wasPremium === isPremium) {
                     return;
                 }
                 middlewareHelper.clean();
                 const middleware = middlewareHelper.get();
-                const [messagesChats, premiumLimit, isPremiumFeaturesHidden] = yield Promise.all([
+                const [messagesChats, premiumLimit, isPremiumFeaturesHidden] = await Promise.all([
                     this.managers.appChatsManager.getChannelRecommendations(this.searchContext.peerId.toChatId()),
                     this.managers.apiManager.getLimit('recommendedChannels', true),
                     apiManagerProxy.isPremiumFeaturesHidden()
                 ]);
-                const chatlist = yield renderChats(messagesChats.chats, middleware);
+                const chatlist = await renderChats(messagesChats.chats, middleware);
                 if(!middleware()) {
                     return;
                 }
@@ -1703,16 +1694,16 @@ export default class AppSearchSuper {
                     paywall || (paywall = createPaywall(premiumLimit));
                     mediaTab.itemsTab.append(paywall);
                 }
-            });
+            })();
             rootScope.addEventListener('premium_toggle', onPremium);
             this.middleware.get().onClean(() => {
                 rootScope.removeEventListener('premium_toggle', onPremium);
             });
             return onPremium(rootScope.premium);
-        });
+        })(...arguments);
     }
     loadSavedDialogs(_a) {
-        return __awaiter(this, arguments, void 0, function* ({mediaTab, middleware, side}) {
+        return (async({mediaTab, middleware, side}) => {
             if(this._loadSavedDialogs) {
                 return this._loadSavedDialogs(side);
             }
@@ -1736,16 +1727,16 @@ export default class AppSearchSuper {
                 withContext: true,
                 openInner: this.openSavedDialogsInner
             });
-            const getCount = () => __awaiter(this, void 0, void 0, function* () {
-                const result = yield this.managers.dialogsStorage.getDialogs({filterId: rootScope.myId});
+            const getCount = () => (async() => {
+                const result = await this.managers.dialogsStorage.getDialogs({filterId: rootScope.myId});
                 return result.count;
-            });
-            const onAnyUpdate = xd.onAnyUpdate = () => __awaiter(this, void 0, void 0, function* () {
+            })();
+            const onAnyUpdate = xd.onAnyUpdate = () => (async() => {
                 if(!middleware())
                     return;
-                const count = yield getCount();
+                const count = await getCount();
                 this.setCounter(mediaTab.type, count);
-            });
+            })();
             onAnyUpdate();
             mediaTab.itemsTab.append(list);
             this.afterPerforming(1, mediaTab);
@@ -1755,10 +1746,10 @@ export default class AppSearchSuper {
                 this._loadSavedDialogs = undefined;
             });
             return xd.onChatsScroll();
-        });
+        })(...arguments);
     }
     renderPeerDialogs(peerIds, group, middleware, type) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             if(!middleware())
                 return;
             for(const peerId of peerIds) {
@@ -1770,10 +1761,10 @@ export default class AppSearchSuper {
                         middleware
                     }
                 });
-                const peer = yield this.managers.appPeersManager.getPeer(peerId);
-                const username = yield this.managers.appPeersManager.getPeerUsername(peerId);
+                const peer = await this.managers.appPeersManager.getPeer(peerId);
+                const username = await this.managers.appPeersManager.getPeerUsername(peerId);
                 if('participants_count' in peer) {
-                    dom.lastMessageSpan.append(yield getChatMembersString(peerId.toChatId()));
+                    dom.lastMessageSpan.append(await getChatMembersString(peerId.toChatId()));
                 }
                 else if('bot_active_users' in peer) {
                     dom.lastMessageSpan.append(i18n('BotUsers', [numberThousandSplitter(peer.bot_active_users)]));
@@ -1786,17 +1777,17 @@ export default class AppSearchSuper {
                 }
             }
             ;
-        });
+        })();
     }
     loadChannels(_a) {
-        return __awaiter(this, arguments, void 0, function* ({mediaTab, middleware}) {
+        return (async({mediaTab, middleware}) => {
             if(this.searchContext.query) {
                 const group = createSearchGroup({name: 'Channels', type: 'channels', middleware});
                 group.setActive();
                 group.nameEl.style.display = 'none';
                 const SEARCH_LIMIT = 200; // will get filtered anyway
-                const {results: globalResults} = yield this.managers.appUsersManager.searchContacts(this.searchContext.query, SEARCH_LIMIT);
-                const filteredResultsWithUndefined = yield Promise.all(globalResults.map((user) => __awaiter(this, void 0, void 0, function* () { return (yield this.managers.appPeersManager.isBroadcast(user)) ? user : undefined; })));
+                const {results: globalResults} = await this.managers.appUsersManager.searchContacts(this.searchContext.query, SEARCH_LIMIT);
+                const filteredResultsWithUndefined = await Promise.all(globalResults.map((user) => (async() => { return (await this.managers.appPeersManager.isBroadcast(user)) ? user : undefined; })()));
                 const filteredResults = filteredResultsWithUndefined.filter(Boolean);
                 this.renderPeerDialogs(filteredResults.map((user) => user.toPeerId(true)), group, middleware);
                 if(filteredResults.length) {
@@ -1806,8 +1797,8 @@ export default class AppSearchSuper {
                 this.loaded[mediaTab.type] = true;
                 return;
             }
-            const dialogs = yield this.managers.dialogsStorage.getCachedDialogs();
-            const channelDialogsWithUndefined = yield Promise.all(dialogs.map((dialog) => __awaiter(this, void 0, void 0, function* () { return (yield this.managers.appPeersManager.isBroadcast(dialog.peerId)) ? dialog : undefined; })));
+            const dialogs = await this.managers.dialogsStorage.getCachedDialogs();
+            const channelDialogsWithUndefined = await Promise.all(dialogs.map((dialog) => (async() => { return (await this.managers.appPeersManager.isBroadcast(dialog.peerId)) ? dialog : undefined; })()));
             const channelDialogs = channelDialogsWithUndefined.filter(Boolean);
             if(channelDialogs.length) {
                 const group = createSearchGroup({name: 'Chat.Search.JoinedChannels', type: 'channels', middleware});
@@ -1818,7 +1809,7 @@ export default class AppSearchSuper {
                     group.needShowMoreButton();
                 this.renderPeerDialogs(channelDialogs.map((dialog) => dialog.peerId), group, middleware);
             }
-            const recommendations = yield this.managers.appChatsManager.getChannelRecommendations();
+            const recommendations = await this.managers.appChatsManager.getChannelRecommendations();
             if(recommendations.chats.length) {
                 const group = createSearchGroup({name: 'SimilarChannels', type: 'channels', middleware});
                 group.setActive();
@@ -1827,17 +1818,17 @@ export default class AppSearchSuper {
             }
             this.afterPerforming(1, mediaTab);
             this.loaded[mediaTab.type] = true;
-        });
+        })(...arguments);
     }
     loadApps(_a) {
-        return __awaiter(this, arguments, void 0, function* ({mediaTab, middleware}) {
+        return (async({mediaTab, middleware}) => {
             if(this._loadMoreApps) {
                 return this._loadMoreApps();
             }
             const onClick = (el) => {
-                (() => __awaiter(this, void 0, void 0, function* () {
+                (() => (async() => {
                     const peerId = el.dataset.peerId.toPeerId();
-                    const userFull = yield this.managers.appProfileManager.getProfile(peerId);
+                    const userFull = await this.managers.appProfileManager.getProfile(peerId);
                     appImManager.openWebApp({
                         botId: peerId.toUserId(),
                         url: userFull.bot_info.menu_button.url,
@@ -1845,15 +1836,15 @@ export default class AppSearchSuper {
                         fromBotMenu: true,
                         peerId
                     });
-                }))();
+                })())();
                 return false;
             };
             if(this.searchContext.query) {
                 const group = createSearchGroup({name: 'ChatList.Filter.Bots', type: 'apps', onFound: onClick, middleware});
                 group.setActive();
                 const SEARCH_LIMIT = 200; // will get filtered anyway
-                const {results: globalResults} = yield this.managers.appUsersManager.searchContacts(this.searchContext.query, SEARCH_LIMIT);
-                const filteredResultsWithUndefined = yield Promise.all(globalResults.map((user) => __awaiter(this, void 0, void 0, function* () { return (yield this.managers.appPeersManager.isBot(user)) ? user : undefined; })));
+                const {results: globalResults} = await this.managers.appUsersManager.searchContacts(this.searchContext.query, SEARCH_LIMIT);
+                const filteredResultsWithUndefined = await Promise.all(globalResults.map((user) => (async() => { return (await this.managers.appPeersManager.isBot(user)) ? user : undefined; })()));
                 const filteredResults = filteredResultsWithUndefined.filter(Boolean);
                 this.renderPeerDialogs(filteredResults.map((user) => user.toPeerId(false)), group, middleware, 'bots');
                 if(filteredResults.length) {
@@ -1863,7 +1854,7 @@ export default class AppSearchSuper {
                 this.loaded[mediaTab.type] = true;
                 return;
             }
-            const myTopApps = yield rootScope.managers.appUsersManager.getTopPeers('bots_app');
+            const myTopApps = await rootScope.managers.appUsersManager.getTopPeers('bots_app');
             if(myTopApps.length) {
                 const group = createSearchGroup({name: 'MiniApps.Apps', type: 'apps', onFound: onClick, middleware});
                 group.setActive();
@@ -1878,30 +1869,30 @@ export default class AppSearchSuper {
             mediaTab.itemsTab.append(group.container);
             let currentOffset = '', loadPromise;
             const APPS_LIMIT_PER_LOAD = 20;
-            const loadMoreApps = () => __awaiter(this, void 0, void 0, function* () {
+            const loadMoreApps = () => (async() => {
                 if(loadPromise ||
                     !middleware() ||
                     currentOffset === undefined)
                     return;
                 loadPromise = rootScope.managers.appAttachMenuBotsManager.getPopularAppBots(currentOffset, APPS_LIMIT_PER_LOAD);
-                const {nextOffset, userIds} = yield loadPromise;
-                yield this.renderPeerDialogs(userIds.map((id) => id.toPeerId(false)), group, middleware, 'bots');
+                const {nextOffset, userIds} = await loadPromise;
+                await this.renderPeerDialogs(userIds.map((id) => id.toPeerId(false)), group, middleware, 'bots');
                 currentOffset = nextOffset || undefined;
                 loadPromise = undefined;
                 if(!currentOffset) {
                     this.loaded[mediaTab.type] = true;
                 }
-            });
+            })();
             this._loadMoreApps = loadMoreApps;
-            yield loadMoreApps();
+            await loadMoreApps();
             middleware.onClean(() => {
                 this._loadMoreApps = undefined;
             });
             this.afterPerforming(1, mediaTab);
-        });
+        })(...arguments);
     }
     loadPosts(_a) {
-        return __awaiter(this, arguments, void 0, function* ({mediaTab, middleware}) {
+        return (async({mediaTab, middleware}) => {
             if(!this.globalPostsSearch) {
                 this.globalPostsSearch = wrapGlobalPostsSearch({
                     middleware,
@@ -1910,7 +1901,7 @@ export default class AppSearchSuper {
                 mediaTab.itemsTab.append(this.globalPostsSearch.dom);
             }
             this.globalPostsSearch.loadMore();
-        });
+        })(...arguments);
     }
     loadGifts() {
         const mediaTab = this.mediaTabsMap.get('gifts');
@@ -2014,7 +2005,7 @@ export default class AppSearchSuper {
                 return Promise.resolve();
             }
         }
-        promise = this.loadPromises[type] = Promise.resolve().then(() => __awaiter(this, void 0, void 0, function* () {
+        promise = this.loadPromises[type] = Promise.resolve().then(() => (async() => {
             var _a;
             var _b;
             // render from cache
@@ -2051,7 +2042,7 @@ export default class AppSearchSuper {
             const offsetPeerId = (lastItem === null || lastItem === void 0 ? void 0 : lastItem.peerId) || NULL_PEER_ID;
             const options = Object.assign(Object.assign(Object.assign({}, this.searchContext), {inputFilter: {_: inputFilter}, offsetId,
                 offsetPeerId, limit: loadCount, nextRate: (_a = (_b = this.nextRates)[type]) !== null && _a !== void 0 ? _a : (_b[type] = 0)}), (type === 'saved' ? {inputFilter: undefined, peerId: rootScope.myId, threadId: this.searchContext.peerId} : {}));
-            const value = yield this.managers.appMessagesManager.getHistory(options);
+            const value = await this.managers.appMessagesManager.getHistory(options);
             let messages = value.messages;
             if(!messages && value.history /*  && mediaTab.type === 'saved' */) {
                 messages = value.history.map((mid) => apiManagerProxy.getMessageByPeer(options.peerId, mid));
@@ -2105,7 +2096,7 @@ export default class AppSearchSuper {
             // if(value.history.length) {
             return this.performSearchResult({messages: this.filterMessagesByType(messages, inputFilter), mediaTab, canAnimateIn: !offsetId});
             // }
-        })).catch((err) => {
+        })()).catch((err) => {
             this.log.error('load error:', err);
         }).finally(() => {
             this.loadPromises[type] = null;
@@ -2127,7 +2118,7 @@ export default class AppSearchSuper {
         return this.managers.appMessagesManager.getSearchCounters(peerId, filters, canCache, threadId);
     }
     loadFirstTime() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             var _a, _b, _c;
             const middleware = this.middleware.get();
             const {peerId, threadId} = this.searchContext;
@@ -2141,7 +2132,7 @@ export default class AppSearchSuper {
                 filterTypes.add('inputMessagesFilterVideo');
             }
             const filters = Array.from(filterTypes, (inputFilter) => ({_: inputFilter}));
-            const [counters, canViewSavedDialogs, canViewSaved, canViewMembers, canViewGroups, canViewStories, canViewSimilar, canViewGifts, profileTabsData, maybePinnedGifts] = yield Promise.all([
+            const [counters, canViewSavedDialogs, canViewSaved, canViewMembers, canViewGroups, canViewStories, canViewSimilar, canViewGifts, profileTabsData, maybePinnedGifts] = await Promise.all([
                 this.getSearchCounters(filters),
                 this.canViewSavedDialogs(),
                 this.canViewSaved(),
@@ -2157,7 +2148,7 @@ export default class AppSearchSuper {
                 return;
             }
             if(this.loadMutex) {
-                yield this.loadMutex;
+                await this.loadMutex;
                 if(!middleware()) {
                     return;
                 }
@@ -2240,7 +2231,7 @@ export default class AppSearchSuper {
                 this.navScrollableContainer.classList.toggle('is-single', isSingle);
                 this.menuGradient.classList.toggle('hide', isSingle);
             }
-        });
+        })();
     }
     toggleContainerHidden(hidden) {
         this.container.classList.toggle('hide', hidden);
@@ -2258,13 +2249,13 @@ export default class AppSearchSuper {
         }
     }
     load() {
-        return __awaiter(this, arguments, void 0, function* (single = false, justLoad = false, side = 'bottom') {
+        return (async(single = false, justLoad = false, side = 'bottom') => {
             var _a;
             const peerId = this.searchContext.peerId;
             this.log('load', single, peerId, this.loadPromises);
             const middleware = this.middleware.get();
             if(this.firstLoad) {
-                yield ((_a = this.loadFirstTimePromise) !== null && _a !== void 0 ? _a : (this.loadFirstTimePromise = this.loadFirstTime()));
+                await ((_a = this.loadFirstTimePromise) !== null && _a !== void 0 ? _a : (this.loadFirstTimePromise = this.loadFirstTime()));
                 if(!middleware()) {
                     return;
                 }
@@ -2297,7 +2288,7 @@ export default class AppSearchSuper {
             return Promise.all(promises).catch((err) => {
                 this.log.error('Load error all promises:', err);
             });
-        });
+        })(...arguments);
     }
     setPinnedGifts(gifts) {
         const giftsTab = this.mediaTabsMap.get('gifts');
@@ -2305,9 +2296,9 @@ export default class AppSearchSuper {
         if(!menuTabName)
             return;
         menuTabName.classList.add('search-super-pinned-gifts-wrap');
-        Promise.all(gifts.slice(0, 3).map((gift) => __awaiter(this, void 0, void 0, function* () {
+        Promise.all(gifts.slice(0, 3).map((gift) => (async() => {
             const div = document.createElement('div');
-            yield wrapSticker({
+            await wrapSticker({
                 div,
                 static: true,
                 doc: gift.sticker,
@@ -2316,7 +2307,7 @@ export default class AppSearchSuper {
                 height: 18
             }).then(({render}) => render);
             return div;
-        }))).then((gifts) => {
+        })())).then((gifts) => {
             let wrap = menuTabName.querySelector('.search-super-pinned-gifts');
             if(gifts.length === 0) {
                 wrap === null || wrap === void 0 ? void 0 : wrap.remove();
@@ -2331,12 +2322,12 @@ export default class AppSearchSuper {
         });
     }
     canViewSavedDialogs() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             if(this.searchContext.peerId !== rootScope.myId || this.searchContext.threadId || !this.mediaTabsMap.has('savedDialogs')) {
                 return false;
             }
             try {
-                yield this.managers.dialogsStorage.getDialogs({
+                await this.managers.dialogsStorage.getDialogs({
                     filterId: rootScope.myId
                 });
                 return true;
@@ -2344,7 +2335,7 @@ export default class AppSearchSuper {
             catch(err) {
                 return false;
             }
-        });
+        })();
     }
     canViewSaved() {
         const {peerId, threadId} = this.searchContext;
@@ -2376,16 +2367,16 @@ export default class AppSearchSuper {
         });
     }
     canViewGroups() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const {peerId} = this.searchContext;
             if(!peerId.isUser() || !this.mediaTabsMap.has('groups'))
                 return false;
-            const userFull = yield this.managers.appProfileManager.getProfile(peerId.toUserId());
+            const userFull = await this.managers.appProfileManager.getProfile(peerId.toUserId());
             return !!userFull.common_chats_count;
-        });
+        })();
     }
     canViewStories() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const {peerId, threadId} = this.searchContext;
             if(!this.mediaTabsMap.has('stories') || threadId /*  || !this.onStoriesLengthChange */) {
                 return false;
@@ -2399,42 +2390,42 @@ export default class AppSearchSuper {
                     this.managers.appStoriesManager.getPinnedStories(peerId, 1);
                 return promise.then(({count}) => !!count).catch(() => false);
             }
-            const chatFull = yield this.managers.appProfileManager.getChatFull(peerId.toChatId());
+            const chatFull = await this.managers.appProfileManager.getChatFull(peerId.toChatId());
             return !!chatFull.pFlags.stories_pinned_available;
-        });
+        })();
     }
     canViewSimilar() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const {peerId} = this.searchContext;
             if(peerId.isUser()) {
                 return false;
             }
             try {
-                const messagesChats = yield this.managers.appChatsManager.getChannelRecommendations(peerId.toChatId());
+                const messagesChats = await this.managers.appChatsManager.getChannelRecommendations(peerId.toChatId());
                 return !!messagesChats.chats.length;
             }
             catch(err) {
                 return false;
             }
-        });
+        })();
     }
     canViewGifts() {
         return !this.searchContext.threadId && this.mediaTabsMap.has('gifts');
     }
     getProfileTabsData() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             var _a;
             const {peerId, threadId} = this.searchContext;
             if(threadId) {
                 return {};
             }
-            const full = yield this.managers.appProfileManager.getProfileByPeerId(peerId);
+            const full = await this.managers.appProfileManager.getProfileByPeerId(peerId);
             const profile = full;
             return {
                 giftsCount: (_a = profile.stargifts_count) !== null && _a !== void 0 ? _a : 0,
                 mainTab: this.useMainProfileTab ? profile.main_tab : undefined
             };
-        });
+        })();
     }
     cleanup() {
         var _a, _b, _c;

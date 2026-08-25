@@ -11,7 +11,6 @@ import {slowModeTimer} from '@components/chat/utils';
 import {onCleanup} from 'solid-js';
 import createFeatureDetailsIconSticker from '@components/featureDetailsIconSticker';
 export default async function showStoriesStealthModePopup(props = {}) {
-    
         const appConfig = useAppConfig();
         const isPremium = usePremium();
         const stealthMode = await rootScope.managers.appStoriesManager.getStealthMode();
@@ -35,7 +34,7 @@ export default async function showStoriesStealthModePopup(props = {}) {
             else {
                 return {
                     text: i18n('Stories.StealthMode.Button'),
-                    onClick: async () => {
+                    onClick: async() => {
                         var _a;
                         const needToActivate = (stealthMode.active_until_date || 0) <= tsNow(true);
                         if(needToActivate) {
@@ -73,5 +72,4 @@ export default async function showStoriesStealthModePopup(props = {}) {
             },
             onClose: props.onClose
         });
-    
 }

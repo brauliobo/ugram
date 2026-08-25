@@ -33,7 +33,6 @@ function getCommunityId(managers, peerId) {
     return (_a = managers.appCommunitiesManager) === null || _a === void 0 ? void 0 : _a.getPeerLinkedCommunityId(peerId);
 }
 async function getCommunityModerateOptions(managers, peerId) {
-    
         const communitiesManager = managers.appCommunitiesManager;
         if(!communitiesManager) {
             return {};
@@ -54,7 +53,6 @@ async function getCommunityModerateOptions(managers, peerId) {
                 communityFull.linked_peers.length :
                 undefined
         };
-    
 }
 export default class PopupDeleteMegagroupMessages extends PopupElement {
     updateReactionTitle() {
@@ -93,7 +91,6 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         this.construct();
     }
     async onConfirmClick() {
-        
             var _a, _b, _c, _d, _e;
             const byPeers = this.fields.reduce((acc, field) => {
                 if(field.peerId === undefined || field.action === 'deleteOptions' || !field.checkboxField.checked) {
@@ -163,10 +160,8 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
             }
             (_e = this.onConfirm) === null || _e === void 0 ? void 0 : _e.call(this);
             return true;
-        
     }
     async banFromCommunity(communityId, participantId) {
-        
             try {
                 const joinedChats = await this.managers.appCommunitiesManager
                     .getParticipantJoinedChats({communityId, participantId});
@@ -215,10 +210,8 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                 toastNew({langPackKey: 'Error.AnError'});
                 return false;
             }
-        
     }
     async getModerateOptions(peerId) {
-        
             if(!this.reaction) {
                 return Object.assign({reportSpam: true, reportReaction: false, deleteAllMessages: true, deleteAllReactions: true, banOrRestrict: true}, await getCommunityModerateOptions(this.managers, peerId));
             }
@@ -254,10 +247,8 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
                 }
             }
             return Object.assign({reportSpam: isChannel, reportReaction: isMegagroup && isPublic, deleteAllMessages: isChannel && canDeleteMessages, deleteAllReactions: canDeleteMessages, banOrRestrict}, (isChannel ? await getCommunityModerateOptions(this.managers, peerId) : {}));
-        
     }
     async construct() {
-        
             var _a, _b;
             const fromPeerIds = this.reaction ?
                 [this.reaction.participantPeerId] :
@@ -532,6 +523,5 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
             });
             await Promise.all(loadPromises);
             this.show();
-        
     }
 }

@@ -22,7 +22,6 @@ import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {FloatingStarsBalance} from './floatingStarsBalance';
 import PopupStars from './stars';
 export async function showCreateStarGiftOfferPopup(options) {
-    
         const gift = options.gift.raw;
         const peerTitle = await wrapPeerTitle({peerId: getPeerId(gift.owner_id), onlyFirstName: true});
         const [show, setShow] = createSignal(true);
@@ -49,7 +48,7 @@ export async function showCreateStarGiftOfferPopup(options) {
                     inputRef.focus();
                 });
             });
-            const handleSubmit = async () => {
+            const handleSubmit = async() => {
                 var _a;
                 const starsAmount = ton() ? {
                     _: 'starsTonAmount',
@@ -74,7 +73,7 @@ export async function showCreateStarGiftOfferPopup(options) {
                         PopupElementOld.createPopup(PopupStars, {
                             itemPrice: starsAmount.amount,
                             ton: ton(),
-                            onTopup: async () => {
+                            onTopup: async() => {
                                 await handleSubmit();
                             },
                             purpose: 'stargift'
@@ -165,5 +164,4 @@ export async function showCreateStarGiftOfferPopup(options) {
         </PopupElement.Footer>
       </PopupElement>);
         });
-    
 }

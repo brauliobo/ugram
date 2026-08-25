@@ -67,7 +67,7 @@ const PollLinkPreviewPopup = (props) => {
         onCleanup(() => {
             active = false;
         });
-        const refreshPreview = async (onlyIfResolved = false) => {
+        const refreshPreview = async(onlyIfResolved = false) => {
             const updatedWebPage = await rootScope.managers.appWebPagesManager.getCachedWebPage(webpageId);
             if(!active || !updatedWebPage || (onlyIfResolved && updatedWebPage._ === 'webPagePending'))
                 return;

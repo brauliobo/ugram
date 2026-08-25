@@ -29,7 +29,7 @@ export default function PasskeyLoginButton(props = {}) {
             setVisible(true);
         });
     };
-    const onClick = async () => {
+    const onClick = async() => {
         setSubmitting(true);
         try {
             const userIds = await AccountController.getUserIds();

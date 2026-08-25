@@ -17,7 +17,6 @@ import {getMiddleware} from '@helpers/middleware';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import {createForwardFooterController, getForwardSelectionPeerIds, getForwardUseTopics} from '@components/popups/forwardShareSelection';
 async function resolveChatRightsActions(peerIdMids) {
-    
         const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
             const mids = peerIdMids[peerId];
             return mids.map((mid) => {
@@ -81,10 +80,8 @@ async function resolveChatRightsActions(peerIdMids) {
             }
         });
         return Array.from(actions);
-    
 }
 export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, onClose) {
-    
         var _a;
         const chatRightsActions = peerIdMids ? await resolveChatRightsActions(peerIdMids) : [];
         if(!chatRightsActions.length) {
@@ -110,7 +107,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         let scheduleDate;
         let scheduleRepeatPeriod;
         let finalizingThroughButton = false;
-        const handleCopyLink = async () => {
+        const handleCopyLink = async() => {
             const fromPeerIdStr = Object.keys(peerIdMids)[0];
             const fromPeerId = fromPeerIdStr.toPeerId();
             const mid = peerIdMids[fromPeerIdStr][0];
@@ -127,7 +124,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
             toastNew({langPackKey: 'LinkCopied'});
             handle.hide();
         };
-        const processSingle = async ({peerId, threadId, monoforumThreadId}, openChat) => {
+        const processSingle = async({peerId, threadId, monoforumThreadId}, openChat) => {
             if(_onSelect) {
                 const res = _onSelect(peerId, threadId);
                 if(res instanceof Promise) {
@@ -203,7 +200,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
                     finalizingThroughButton = true;
                     handle.finalize();
                 },
-                canSendWhenOnline: async () => {
+                canSendWhenOnline: async() => {
                     var _a, _b, _c;
                     const peerIds = getForwardSelectionPeerIds((_a = handle === null || handle === void 0 ? void 0 : handle.getSelected()) !== null && _a !== void 0 ? _a : []);
                     if(peerIds.length !== 1)
@@ -244,7 +241,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
             onSelect = (chosen) => _onSelect(chosen[0].peerId, chosen[0].threadId);
         }
         else {
-            onSelect = async (chosen) => {
+            onSelect = async(chosen) => {
                 const sentToPeerIds = new Set();
                 const succeeded = [];
                 const isSavedMessagesNoText = chosen.length === 1 &&
@@ -309,7 +306,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
                 footerController.setSelectedPeerIds(getForwardSelectionPeerIds(selected));
                 updateSendMenuPeerParams();
             }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: getForwardUseTopics(noTopics), showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: false, recipientGrid: true}, (useIsFrozen() && {
-            getMoreCustom: async () => {
+            getMoreCustom: async() => {
                 const appConfig = useAppConfig();
                 const peer = await rootScope.managers.appUsersManager.resolveUsername(appConfig.freeze_appeal_url.split('/').pop());
                 return {
@@ -332,5 +329,4 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         if(handle.selector) {
             handle.selector.onStarsAmountUpdate = footerController.updateStars;
         }
-    
 }

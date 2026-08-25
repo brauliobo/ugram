@@ -28,7 +28,7 @@ export const Result = (props) => {
             setSkeletonHeight(scrollableRef.clientHeight);
         }
     });
-    const onCopyClick = async () => {
+    const onCopyClick = async() => {
         if(translation.state !== 'ready')
             return;
         const {text, html} = prepareTextWithEntitiesForCopying(translation());

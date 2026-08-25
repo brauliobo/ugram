@@ -37,14 +37,12 @@ export default class PopupSellStarGift extends PopupElement {
         this.construct();
     }
     async construct() {
-        
             const [appConfig, floorPrice] = await Promise.all([
                 this.managers.apiManager.getAppConfig(),
                 this.managers.appGiftsManager.getFloorPrice(this.gift.raw.title)
             ]);
             this.appendSolid(() => this._construct({appConfig, floorPrice}));
             this.show();
-        
     }
     _construct({appConfig, floorPrice}) {
         var _a, _b, _c;

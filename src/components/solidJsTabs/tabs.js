@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { SliderSuperTab } from '@components/slider';
 import { SliderSuperTabEventable } from '@components/sliderTab';
 import appDialogsManager from '@lib/appDialogsManager';
@@ -83,10 +74,10 @@ export const AppPasscodeLockTab = scaffoldVueTab({
         return {tab, actions};
     },
     onOpenAfterTimeout: function () {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             // Remove the previous enter password tab
             this.slider.sliceTabsUntilTab(tabRegistry.AppPrivacyAndSecurityTab, this);
-        });
+        })();
     }
 });
 export const AppPasscodeEnterPasswordTab = scaffoldVueTab({
@@ -420,8 +411,8 @@ function createSettingsTabOpener(fromTab, tabConstructor) {
     const getInitArgs = tabConstructor.getInitArgs;
     let args = getInitArgs ? Promise.resolve(getInitArgs(fromTab)).then((value) => [value]) : undefined;
     return () => {
-        void (() => __awaiter(this, void 0, void 0, function* () {
-            const resolvedArgs = args ? yield args : [];
+        void (() => (async() => {
+            const resolvedArgs = args ? await args : [];
             const subTab = fromTab.slider.createTab(tabConstructor);
             subTab.open(...resolvedArgs);
             if (subTab instanceof SliderSuperTabEventable && getInitArgs) {
@@ -429,7 +420,7 @@ function createSettingsTabOpener(fromTab, tabConstructor) {
                     args = promise.then(() => Promise.resolve(getInitArgs(fromTab)).then((value) => [value]));
                 });
             }
-        }))();
+        })())();
     };
 }
 function createSettingsNavigation(fromTab) {
@@ -980,10 +971,10 @@ export const AppChatRequestsTab = scaffoldVueTabEventable({
                 appChatsManager: this.managers.appChatsManager
             },
             navigation: {
-                openPeer: (peerId) => __awaiter(this, void 0, void 0, function* () {
-                    const { default: appImManager } = yield import('@lib/appImManager');
-                    yield appImManager.setInnerPeer({ peerId });
-                })
+                openPeer: (peerId) => (async() => {
+                    const { default: appImManager } = await import('@lib/appImManager');
+                    await appImManager.setInnerPeer({ peerId });
+                })()
             }
         };
     }
@@ -1148,23 +1139,23 @@ export const AppChatDiscussionTab = scaffoldVueTabEventable({
                 appProfileManager: this.managers.appProfileManager
             },
             navigation: {
-                openPeer: (peerId) => __awaiter(this, void 0, void 0, function* () {
-                    const { default: appImManager } = yield import('@lib/appImManager');
-                    yield appImManager.setInnerPeer({ peerId });
-                })
+                openPeer: (peerId) => (async() => {
+                    const { default: appImManager } = await import('@lib/appImManager');
+                    await appImManager.setInnerPeer({ peerId });
+                })()
             },
             handleChannelsTooMuch: (getPromise) => import('@components/popups/channelsTooMuch')
                 .then(({ handleChannelsTooMuch }) => handleChannelsTooMuch(getPromise)),
-            createGroup: (_a) => __awaiter(this, [_a], void 0, function* ({ title, onCreated }) {
+            createGroup: (_a) => (async({ title, onCreated }) => {
                 const subTab = this.slider.createTab(AppNewGroupTab);
-                yield subTab.open({
+                await subTab.open({
                     peerIds: [],
                     onCreate: onCreated,
                     openAfter: false,
                     title,
                     asChannel: true
                 });
-            }),
+            })(...[_a]),
             removeFromHistory: () => this.slider.removeTabFromHistory(this)
         };
     }
@@ -1300,7 +1291,7 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
     vapor: true,
     getComponentModule: () => import('../vueTabs/PrivacyAndSecurityTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const tab = { header: this.header, close: () => this.close(), setConfirmationGuard: (guard) => {
                     this.isConfirmationNeededOnClose = guard;
                 }, container: this.container, slider: this.slider };
@@ -1330,7 +1321,7 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
                 navigation: createPrivacyAndSecurityNavigation(this),
                 eventSource: rootScope
             };
-        });
+        })();
     }
 });
 // Preload (appConfig / globalPrivacy / webAuthorizations) read off the constructor
@@ -1341,8 +1332,8 @@ export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
     vapor: false,
     getComponentModule: () => import('../vueTabs/EditChatInviteLinkTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const appConfig = yield this.managers.apiManager.getAppConfig();
+        return (async() => {
+            const appConfig = await this.managers.apiManager.getAppConfig();
             const tab = {
                 header: this.header,
                 close: () => this.close(),
@@ -1367,7 +1358,7 @@ export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
                 },
                 onFinish: (chatInvite) => this.eventListener.dispatchEvent('finish', chatInvite)
             };
-        });
+        })();
     }
 });
 export const AppChatInviteLinkTab = scaffoldVueTabEventable({
@@ -1398,10 +1389,10 @@ export const AppChatInviteLinkTab = scaffoldVueTabEventable({
                     const editor = this.slider.createTab(AppEditChatInviteLinkTab);
                     return editor.open({ chatId: payload.chatId, invite });
                 },
-                openPeer: (peerId) => __awaiter(this, void 0, void 0, function* () {
-                    const { default: appImManager } = yield import('@lib/appImManager');
-                    yield appImManager.setInnerPeer({ peerId });
-                })
+                openPeer: (peerId) => (async() => {
+                    const { default: appImManager } = await import('@lib/appImManager');
+                    await appImManager.setInnerPeer({ peerId });
+                })()
             }
         };
     }
@@ -1514,12 +1505,12 @@ export const AppEditChatTab = scaffoldVueTab({
             payload,
             managers,
             navigation,
-            onDelete: () => __awaiter(this, void 0, void 0, function* () {
-                const { default: PopupDeleteDialog } = yield import('@components/popups/deleteDialog');
+            onDelete: () => (async() => {
+                const { default: PopupDeleteDialog } = await import('@components/popups/deleteDialog');
                 PopupElement.createPopup(PopupDeleteDialog, payload.chatId.toPeerId(true), undefined, (promise) => {
                     promise.then(() => this.close(), () => { });
                 });
-            })
+            })()
         };
     }
 });
@@ -1562,28 +1553,28 @@ function createCommunityManagementNavigation(tab) {
             openAfter: false,
             onCreate: options.onCreate
         }),
-        closeTo: (target) => __awaiter(this, void 0, void 0, function* () {
+        closeTo: (target) => (async() => {
             const targetTab = target === 'editChat' ?
                 tab.slider.getTab(AppEditChatTab) :
                 tab.slider.getTab(AppEditCommunityTab);
-            return !!targetTab && (yield tab.slider.closeTabsUntilTab(targetTab));
-        }),
+            return !!targetTab && (await tab.slider.closeTabsUntilTab(targetTab));
+        })(),
         openAdministrators: (communityId) => tab.slider.createTab(AppChatAdministratorsTab).open({ communityId }),
         openRemovedUsers: (communityId) => tab.slider.createTab(AppRemovedUsersTab).open({ communityId }),
         openPendingRequests: (communityId) => tab.slider.createTab(AppCommunityPendingRequestsTab).open({ communityId }),
-        openLinkedChat: (options) => __awaiter(this, void 0, void 0, function* () {
-            const { default: openCommunityLinkedChat } = yield import('@components/communities/openCommunityLinkedChat');
-            yield openCommunityLinkedChat(Object.assign(Object.assign({}, options), { managers: tab.managers }));
-        }),
-        removeLinkedChat: (options) => __awaiter(this, void 0, void 0, function* () {
-            const { default: removeChatFromCommunity } = yield import('@components/communities/removeChatFromCommunity');
-            return yield removeChatFromCommunity(Object.assign(Object.assign({}, options), { managers: tab.managers }));
-        }),
-        sliceToEditChat: (editCommunityTab) => __awaiter(this, void 0, void 0, function* () {
+        openLinkedChat: (options) => (async() => {
+            const { default: openCommunityLinkedChat } = await import('@components/communities/openCommunityLinkedChat');
+            await openCommunityLinkedChat(Object.assign(Object.assign({}, options), { managers: tab.managers }));
+        })(),
+        removeLinkedChat: (options) => (async() => {
+            const { default: removeChatFromCommunity } = await import('@components/communities/removeChatFromCommunity');
+            return await removeChatFromCommunity(Object.assign(Object.assign({}, options), { managers: tab.managers }));
+        })(),
+        sliceToEditChat: (editCommunityTab) => (async() => {
             if (tab.slider.getTab(AppEditChatTab)) {
                 tab.slider.sliceTabsUntilTab(AppEditChatTab, editCommunityTab);
             }
-        })
+        })()
     };
 }
 function createCommunityManagementProps(tab) {
@@ -1599,9 +1590,9 @@ export const AppAddGroupToCommunityTab = scaffoldVueTab({
     vapor: true,
     getComponentModule: () => import('../vueTabs/AddGroupToCommunityTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return Object.assign(Object.assign({}, (yield createCommunityManagementProps(this))), { payload, peer: apiManagerProxy.getPeer(payload.peerId) });
-        });
+        return (async() => {
+            return Object.assign(Object.assign({}, (await createCommunityManagementProps(this))), { payload, peer: apiManagerProxy.getPeer(payload.peerId) });
+        })();
     }
 });
 export const AppCreateCommunityTab = scaffoldVueTab({
@@ -1609,9 +1600,9 @@ export const AppCreateCommunityTab = scaffoldVueTab({
     vapor: true,
     getComponentModule: () => import('../vueTabs/CreateCommunityTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             return Object.assign(Object.assign({}, createCommunityManagementProps(this)), { payload });
-        });
+        })();
     }
 });
 export const AppCommunityChatSettingsTab = scaffoldVueTab({
@@ -1621,9 +1612,9 @@ export const AppCommunityChatSettingsTab = scaffoldVueTab({
     vapor: true,
     getComponentModule: () => import('../vueTabs/CommunityChatSettingsTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             return Object.assign(Object.assign({}, createCommunityManagementProps(this)), { payload, peer: apiManagerProxy.getPeer(payload.peerId) });
-        });
+        })();
     }
 });
 export const AppEditCommunityTab = scaffoldVueTab({
@@ -1631,9 +1622,9 @@ export const AppEditCommunityTab = scaffoldVueTab({
     vapor: true,
     getComponentModule: () => import('../vueTabs/EditCommunityTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return Object.assign(Object.assign({}, (yield createCommunityManagementProps(this))), { payload });
-        });
+        return (async() => {
+            return Object.assign(Object.assign({}, (await createCommunityManagementProps(this))), { payload });
+        })();
     }
 });
 export const AppAddChatToCommunityTab = scaffoldVueTab({
@@ -1641,9 +1632,9 @@ export const AppAddChatToCommunityTab = scaffoldVueTab({
     vapor: true,
     getComponentModule: () => import('../vueTabs/AddChatToCommunityTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return Object.assign(Object.assign({}, (yield createCommunityManagementProps(this))), { payload });
-        });
+        return (async() => {
+            return Object.assign(Object.assign({}, (await createCommunityManagementProps(this))), { payload });
+        })();
     }
 });
 export const AppCommunityPendingRequestsTab = scaffoldVueTab({
@@ -1651,9 +1642,9 @@ export const AppCommunityPendingRequestsTab = scaffoldVueTab({
     vapor: true,
     getComponentModule: () => import('../vueTabs/CommunityPendingRequestsTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return Object.assign(Object.assign({}, (yield createCommunityManagementProps(this))), { payload });
-        });
+        return (async() => {
+            return Object.assign(Object.assign({}, (await createCommunityManagementProps(this))), { payload });
+        })();
     }
 });
 function createChatFoldersTabBridge(tab) {
@@ -1682,39 +1673,39 @@ function createChatFoldersNavigation(tab) {
     };
 }
 function createChatFoldersSettings(tab) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const state = yield tab.managers.appStateManager.getState();
+    return (async() => {
+        const state = await tab.managers.appStateManager.getState();
         return {
             tabsInSidebar: !!state.settings.tabsInSidebar,
-            setTabsInSidebar: (value) => __awaiter(this, void 0, void 0, function* () {
+            setTabsInSidebar: (value) => (async() => {
                 const [, setHasFoldersSidebar] = useHasFoldersSidebar();
                 setHasFoldersSidebar(value);
-                yield tab.managers.appStateManager.setByKey('settings.tabsInSidebar', value);
-                const [{ default: appImManager }, { default: appSidebarLeft }] = yield Promise.all([
+                await tab.managers.appStateManager.setByKey('settings.tabsInSidebar', value);
+                const [{ default: appImManager }, { default: appSidebarLeft }] = await Promise.all([
                     import('@lib/appImManager'),
                     import('@components/sidebarLeft')
                 ]);
                 appImManager.adjustChatPatternBackground();
                 if (!value)
                     appSidebarLeft.showCtrlFTip();
-            })
+            })()
         };
-    });
+    })();
 }
 function createEditFolderTabBridge(tab) {
     const managers = {
         filtersStorage: {
             reloadMissingPeerIds: (filterId, type) => tab.managers.filtersStorage.reloadMissingPeerIds(filterId, type),
             getExportedInvites: (filterId) => tab.managers.filtersStorage.getExportedInvites(filterId),
-            createDialogFilter: (filter) => __awaiter(this, void 0, void 0, function* () { return yield tab.managers.filtersStorage.createDialogFilter(filter); }),
-            updateDialogFilter: (filter) => __awaiter(this, void 0, void 0, function* () { return yield tab.managers.filtersStorage.updateDialogFilter(filter); }),
-            exportChatlistInvite: (filter) => __awaiter(this, void 0, void 0, function* () {
-                const exported = yield tab.managers.filtersStorage.exportChatlistInvite(filter);
+            createDialogFilter: (filter) => (async() => { return await tab.managers.filtersStorage.createDialogFilter(filter); })(),
+            updateDialogFilter: (filter) => (async() => { return await tab.managers.filtersStorage.updateDialogFilter(filter); })(),
+            exportChatlistInvite: (filter) => (async() => {
+                const exported = await tab.managers.filtersStorage.exportChatlistInvite(filter);
                 return {
                     filter: exported.filter,
                     invite: exported.invite
                 };
-            }),
+            })(),
             deleteExportedInvite: (filterId, slug) => tab.managers.filtersStorage.deleteExportedInvite(filterId, slug)
         },
         apiManager: tab.managers.apiManager
@@ -1768,11 +1759,11 @@ function createMyStoriesNavigation(tab) {
             target,
             middleware: tab.middlewareHelper.get()
         }),
-        getArchiveCaption: (chatId) => __awaiter(this, void 0, void 0, function* () {
-            return (yield tab.managers.appChatsManager.isBroadcast(chatId)) ?
+        getArchiveCaption: (chatId) => (async() => {
+            return (await tab.managers.appChatsManager.isBroadcast(chatId)) ?
                 'ProfileStoriesArchiveChannelHint' :
                 'ProfileStoriesArchiveGroupHint';
-        })
+        })()
     };
 }
 function createMyStoriesAdapter(tab, payload) {
@@ -1824,14 +1815,14 @@ export const AppChatFoldersTab = Object.assign(scaffoldVueTab({
     vapor: true,
     getComponentModule: () => import('../vueTabs/ChatFoldersTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             return {
                 tab: createChatFoldersTabBridge(this),
                 payload,
                 navigation: createChatFoldersNavigation(this),
-                settings: yield createChatFoldersSettings(this)
+                settings: await createChatFoldersSettings(this)
             };
-        });
+        })();
     }
 }), { getInitArgs: getChatFoldersInitArgs });
 // getInitArgs (preload) + deleteFolder (called from createFolderContextMenu and

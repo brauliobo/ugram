@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import appDialogsManager, { findDialogListElement } from '@lib/appDialogsManager';
 import rootScope from '@lib/rootScope';
 import { useAppSettings } from '@helpers/solid/appSettings';
@@ -37,11 +28,11 @@ export default class DialogsContextMenu {
         this.managers = managers;
         this.isCommunityDialog = false;
         this.isCommunityCollapsed = false;
-        this.createAddToFolderSubmenu = (_a) => __awaiter(this, [_a], void 0, function* ({ middleware }) {
+        this.createAddToFolderSubmenu = (_a) => (async({ middleware }) => {
             if (!isDialog(this.dialog))
                 return;
-            const { default: AddToFolderDropdownMenu, fetchDialogFilters } = yield import('./addToFolderDropdownMenu');
-            const filters = yield fetchDialogFilters();
+            const { default: AddToFolderDropdownMenu, fetchDialogFilters } = await import('./addToFolderDropdownMenu');
+            const filters = await fetchDialogFilters();
             if (!middleware())
                 return;
             const menu = new AddToFolderDropdownMenu;
@@ -57,7 +48,7 @@ export default class DialogsContextMenu {
                 }
             });
             return this.addToFolderMenu = menu;
-        });
+        })(...[_a]);
         this.hasAddToFolderOpen = () => !!this.addToFolderMenu;
         /**
          * A Community lists chats we can't open at all: one that would take a join request, or
@@ -69,16 +60,16 @@ export default class DialogsContextMenu {
                 this.communityChatKind === 'joined' ||
                 this.communityChatKind === 'viewable';
         };
-        this.hasFilters = memoizeAsyncWithTTL(() => __awaiter(this, void 0, void 0, function* () {
-            const filters = yield this.managers.filtersStorage.getDialogFilters();
+        this.hasFilters = memoizeAsyncWithTTL(() => (async() => {
+            const filters = await this.managers.filtersStorage.getDialogFilters();
             return !!filters.filter(filter => !REAL_FOLDERS.has(filter.id)).length;
-        }), () => 1, 5000);
-        this.onArchiveClick = () => __awaiter(this, void 0, void 0, function* () {
-            const dialog = yield this.managers.appMessagesManager.getDialogOnly(this.peerId);
+        })(), () => 1, 5000);
+        this.onArchiveClick = () => (async() => {
+            const dialog = await this.managers.appMessagesManager.getDialogOnly(this.peerId);
             if (dialog) {
                 this.managers.appMessagesManager.editPeerFolders([dialog.peerId], +!dialog.folder_id);
             }
-        });
+        })();
         this.onHideTopicClick = () => {
             this.managers.appMessagesManager.editForumTopic({
                 peerId: this.peerId,
@@ -110,7 +101,7 @@ export default class DialogsContextMenu {
                 peerId,
                 filterId,
                 topicOrSavedId: threadId
-            }).catch((err) => __awaiter(this, void 0, void 0, function* () {
+            }).catch((err) => (async() => {
                 if (err.type === 'PINNED_DIALOGS_TOO_MUCH' || err.type === 'PINNED_TOO_MUCH') {
                     if (isSaved) {
                         showLimitPopup('savedPin');
@@ -127,7 +118,7 @@ export default class DialogsContextMenu {
                         showLimitPopup('pin');
                     }
                 }
-            }));
+            })());
         };
         this.onUnmuteClick = () => {
             if (this.isCommunityDialog) {
@@ -151,10 +142,10 @@ export default class DialogsContextMenu {
                 anchor: chatPreviewAnchorFromDialogRow(this.li)
             });
         };
-        this.onUnreadClick = () => __awaiter(this, void 0, void 0, function* () {
+        this.onUnreadClick = () => (async() => {
             const { peerId, dialog } = this;
             if (this.isCommunityDialog) {
-                yield this.managers.appCommunitiesManager.markCommunityRead(this.communityId);
+                await this.managers.appCommunitiesManager.markCommunityRead(this.communityId);
                 return;
             }
             if (!isDialog(dialog) && !isForumTopic(dialog) && !isMonoforumDialog(dialog))
@@ -177,27 +168,27 @@ export default class DialogsContextMenu {
             else if (!this.threadId) {
                 this.managers.appMessagesManager.markDialogUnread({ peerId });
             }
-        });
-        this.verifyToggleFee = (requirePayment) => __awaiter(this, void 0, void 0, function* () {
+        })();
+        this.verifyToggleFee = (requirePayment) => (async() => {
             var _a, _b;
             if (!this.monoforumParentPeerId || this.dialog._ !== 'monoForumDialog')
                 return false;
-            const chat = yield this.managers.appChatsManager.getChat(this.monoforumParentPeerId.toChatId());
+            const chat = await this.managers.appChatsManager.getChat(this.monoforumParentPeerId.toChatId());
             console.log('my-debug', { chat, requirePayment });
             if ((chat === null || chat === void 0 ? void 0 : chat._) !== 'channel' || !(chat === null || chat === void 0 ? void 0 : chat.send_paid_messages_stars))
                 return false;
             return requirePayment ? !!((_a = this.dialog.pFlags) === null || _a === void 0 ? void 0 : _a.nopaid_messages_exception) : !((_b = this.dialog.pFlags) === null || _b === void 0 ? void 0 : _b.nopaid_messages_exception);
-        });
-        this.onToggleFeeClick = (requirePayment) => __awaiter(this, void 0, void 0, function* () {
+        })();
+        this.onToggleFeeClick = (requirePayment) => (async() => {
             const peerId = this.peerId;
             const parentPeerId = this.monoforumParentPeerId;
             if (!peerId || !parentPeerId)
                 return;
             try {
-                yield openRemoveFeePopup({ peerId, parentPeerId, requirePayment, managers: this.managers });
+                await openRemoveFeePopup({ peerId, parentPeerId, requirePayment, managers: this.managers });
             }
             catch (_a) { }
-        });
+        })();
         this.onRemoveFromCommunityClick = () => {
             const communityId = this.communityId;
             const peerId = this.peerId;
@@ -224,7 +215,7 @@ export default class DialogsContextMenu {
         createContextMenu({
             listenTo: element,
             buttons: this.getButtons(),
-            onOpen: (e, li) => __awaiter(this, void 0, void 0, function* () {
+            onOpen: (e, li) => (async() => {
                 this.li = li;
                 li.classList.add('menu-open');
                 this.peerId = li.dataset.peerId.toPeerId();
@@ -248,24 +239,24 @@ export default class DialogsContextMenu {
                 this.dialog = this.isCommunityDialog ?
                     undefined :
                     this.monoforumParentPeerId ?
-                        yield this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, this.peerId) :
-                        yield this.managers.dialogsStorage.getAnyDialog(this.peerId, this.threadId);
+                        await this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, this.peerId) :
+                        await this.managers.dialogsStorage.getAnyDialog(this.peerId, this.threadId);
                 this.filterId = this.threadId ? undefined : appDialogsManager.filterId;
-                this.canManageTopics = isForumTopic(this.dialog) ? yield this.managers.dialogsStorage.canManageTopic(this.dialog) : undefined;
-                this.canDelete = yield this.checkIfCanDelete();
+                this.canManageTopics = isForumTopic(this.dialog) ? await this.managers.dialogsStorage.canManageTopic(this.dialog) : undefined;
+                this.canDelete = await this.checkIfCanDelete();
                 this.canRemoveFromCommunity = !!this.communityId &&
                     canRemoveCommunityPeer(apiManagerProxy.getChat(this.communityId), apiManagerProxy.getPeer(this.peerId));
-            }),
-            onOpenBefore: () => __awaiter(this, void 0, void 0, function* () {
+            })(),
+            onOpenBefore: () => (async() => {
                 var _a;
                 (_a = this.buttons) === null || _a === void 0 ? void 0 : _a.forEach(button => { var _a; return (_a = button === null || button === void 0 ? void 0 : button.onOpen) === null || _a === void 0 ? void 0 : _a.call(button); });
                 // delete button
-                const langPackKey = this.threadId ? 'Delete' : yield this.managers.appPeersManager.getDeleteButtonText(this.peerId);
+                const langPackKey = this.threadId ? 'Delete' : await this.managers.appPeersManager.getDeleteButtonText(this.peerId);
                 const lastButton = this.buttons[this.buttons.length - 1];
                 if (lastButton === null || lastButton === void 0 ? void 0 : lastButton.element) {
                     lastButton.element.lastChild.replaceWith(i18n(langPackKey));
                 }
-            }),
+            })(),
             onClose: () => {
                 var _a;
                 (_a = this.buttons) === null || _a === void 0 ? void 0 : _a.forEach(button => { var _a; return (_a = button === null || button === void 0 ? void 0 : button.onClose) === null || _a === void 0 ? void 0 : _a.call(button); });
@@ -345,12 +336,12 @@ export default class DialogsContextMenu {
                 icon: 'unread',
                 text: 'MarkAsUnread',
                 onClick: this.onUnreadClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: () => (async() => {
                     return !!this.dialog &&
                         !this.isCommunityDialog &&
                         !this.threadId &&
-                        !(yield this.managers.appMessagesManager.isDialogUnread(this.dialog));
-                })
+                        !(await this.managers.appMessagesManager.isDialogUnread(this.dialog));
+                })()
             }, {
                 icon: 'readchats',
                 text: 'MarkAsRead',
@@ -380,7 +371,7 @@ export default class DialogsContextMenu {
                 text: 'ChatList.Context.Pin',
                 communityChat: 'expanded',
                 onClick: this.onPinClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: () => (async() => {
                     var _a, _b;
                     if (this.isCommunityDialog) {
                         return !((_a = this.communityDialog) === null || _a === void 0 ? void 0 : _a.pFlags.pinned);
@@ -396,16 +387,16 @@ export default class DialogsContextMenu {
                         return false;
                     }
                     const isPinned = this.filterId !== undefined && this.filterId > 1 ?
-                        (yield this.managers.appMessagesManager.getFilter(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
+                        (await this.managers.appMessagesManager.getFilter(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
                         !!((_b = this.dialog.pFlags) === null || _b === void 0 ? void 0 : _b.pinned);
                     return !isPinned;
-                })
+                })()
             }, {
                 icon: 'unpin',
                 text: 'ChatList.Context.Unpin',
                 communityChat: 'expanded',
                 onClick: this.onPinClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: () => (async() => {
                     var _a, _b;
                     if (this.isCommunityDialog) {
                         return !!((_a = this.communityDialog) === null || _a === void 0 ? void 0 : _a.pFlags.pinned);
@@ -421,28 +412,28 @@ export default class DialogsContextMenu {
                         return false;
                     }
                     const isPinned = this.filterId !== undefined && this.filterId > 1 ?
-                        (yield this.managers.appMessagesManager.getFilter(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
+                        (await this.managers.appMessagesManager.getFilter(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
                         !!((_b = this.dialog.pFlags) === null || _b === void 0 ? void 0 : _b.pinned);
                     return isPinned;
-                })
+                })()
             }, {
                 icon: 'mute',
                 text: 'ChatList.Context.Mute',
                 onClick: this.onMuteClick,
-                verify: () => __awaiter(this, void 0, void 0, function* () {
+                verify: () => (async() => {
                     if (this.isCommunityDialog) {
                         // await it: the managers are async proxies, and `!promise` is always false
-                        return !(yield this.managers.appCommunitiesManager
+                        return !(await this.managers.appCommunitiesManager
                             .isCommunityMuted(this.communityId));
                     }
                     return !!this.dialog &&
                         !this.monoforumParentPeerId &&
                         this.peerId !== rootScope.myId &&
-                        !(yield this.managers.appNotificationsManager.isPeerLocalMuted({
+                        !(await this.managers.appNotificationsManager.isPeerLocalMuted({
                             peerId: this.peerId,
                             threadId: this.threadId
                         }));
-                })
+                })()
             }, {
                 icon: 'unmute',
                 text: 'ChatList.Context.Unmute',
@@ -562,12 +553,12 @@ export default class DialogsContextMenu {
         return this.buttons;
     }
     checkIfCanDelete() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             var _a, _b, _c;
             if (!this.dialog) {
                 return false;
             }
-            const chat = yield this.managers.appChatsManager.getChat(this.peerId.toChatId());
+            const chat = await this.managers.appChatsManager.getChat(this.peerId.toChatId());
             if ((chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && ((_a = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum) && (((_b = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _b === void 0 ? void 0 : _b.left) || ((_c = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _c === void 0 ? void 0 : _c.creator)))
                 return false;
             if (this.threadId) {
@@ -580,6 +571,6 @@ export default class DialogsContextMenu {
                 return this.dialog.id !== GENERAL_TOPIC_ID;
             }
             return true;
-        });
+        })();
     }
 }

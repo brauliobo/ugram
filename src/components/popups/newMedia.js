@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { Portal, render } from 'solid-js/web';
 import { getOverlayRoot } from '@helpers/appWindow';
 import { createStore } from 'solid-js/store';
@@ -217,7 +208,7 @@ export default class PopupNewMedia extends PopupElement {
         this.construct(willAttachType);
     }
     static canSend(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ peerId, onlyVisible, threadId }) {
+        return (async({ peerId, onlyVisible, threadId }) => {
             const actions = [
                 'send_photos',
                 'send_videos',
@@ -231,28 +222,28 @@ export default class PopupNewMedia extends PopupElement {
                     true;
             });
             const out = {};
-            const results = yield Promise.all(actionsPromises);
+            const results = await Promise.all(actionsPromises);
             actions.forEach((action, idx) => {
                 out[action] = results[idx];
             });
             return out;
-        });
+        })(...arguments);
     }
     construct(willAttachType) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             var _a;
             this.willAttach = {
                 type: willAttachType,
                 sendFileDetails: [],
                 group: true
             };
-            const captionMaxLength = yield this.managers.apiManager.getLimit('caption');
+            const captionMaxLength = await this.managers.apiManager.getLimit('caption');
             this.captionLengthMax = captionMaxLength;
-            const canSend = yield PopupNewMedia.canSend(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { onlyVisible: true }));
+            const canSend = await PopupNewMedia.canSend(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { onlyVisible: true }));
             const canSendPhotos = canSend.send_photos;
             const canSendVideos = canSend.send_videos;
             const canSendDocs = canSend.send_docs;
-            attachClickEvent(this.btnConfirm, () => __awaiter(this, void 0, void 0, function* () { return (yield pause(0), this.send()); }), { listenerSetter: this.listenerSetter });
+            attachClickEvent(this.btnConfirm, () => (async() => { return (await pause(0), this.send()); })(), { listenerSetter: this.listenerSetter });
             const btnMenu = ButtonMenuToggle({
                 listenerSetter: this.listenerSetter,
                 direction: 'bottom-left',
@@ -411,9 +402,9 @@ export default class PopupNewMedia extends PopupElement {
             if (this.chat.type === ChatType.Scheduled && this.isEditing()) {
                 attachContextMenuListener({
                     element: this.btnConfirm,
-                    callback: (e) => __awaiter(this, void 0, void 0, function* () {
+                    callback: (e) => (async() => {
                         cancelEvent(e);
-                        const element = yield ButtonMenu({
+                        const element = await ButtonMenu({
                             buttons: [{
                                     text: 'MessageScheduleEditTime',
                                     icon: 'schedule',
@@ -426,13 +417,13 @@ export default class PopupNewMedia extends PopupElement {
                         });
                         element.classList.add('menu-send', 'top-left');
                         this.container.append(element);
-                        yield fastRafPromise();
+                        await fastRafPromise();
                         contextMenuController.openBtnMenu(element, () => {
                             setTimeout(() => {
                                 element.remove();
                             }, 400);
                         });
-                    }),
+                    })(),
                     listenerSetter: this.listenerSetter
                 });
             }
@@ -475,7 +466,7 @@ export default class PopupNewMedia extends PopupElement {
                 sendMenu === null || sendMenu === void 0 ? void 0 : sendMenu.setPeerParams({ peerId: this.chat.peerId, isPaid: !!this.chat.starsAmount });
             }
             currentPopup = this;
-        });
+        })();
     }
     canConvertGif(file) {
         return canConvertGifToVideoSync() &&
@@ -543,12 +534,12 @@ export default class PopupNewMedia extends PopupElement {
         }
     }
     canSendPaidMedia() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             if (this.ephemeralComposer || this.isEditing() || this.hasUnpayableMedia())
                 return false;
-            return (yield this.managers.appPeersManager.isBroadcast(this.chat.peerId)) &&
-                !!(yield this.managers.appProfileManager.getChannelFull(this.chat.peerId.toChatId())).pFlags.paid_media_allowed;
-        });
+            return (await this.managers.appPeersManager.isBroadcast(this.chat.peerId)) &&
+                !!(await this.managers.appProfileManager.getChannelFull(this.chat.peerId.toChatId())).pFlags.paid_media_allowed;
+        })();
     }
     willSendPaidMedia() {
         return this.willAttach.stars &&
@@ -577,7 +568,7 @@ export default class PopupNewMedia extends PopupElement {
         });
     }
     applyMediaSpoiler(item, noAnimation) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const spoilerToggle = item.itemDiv.querySelector('.spoiler-toggle');
             if (spoilerToggle)
                 spoilerToggle.dataset.disabled = 'true';
@@ -595,7 +586,7 @@ export default class PopupNewMedia extends PopupElement {
                 width = parseInt(widthStr);
                 height = parseInt(heightStr);
             }
-            const { url } = yield scaleMediaElement({
+            const { url } = await scaleMediaElement({
                 media: item.itemDiv.firstElementChild,
                 boxSize: makeMediaSize(40, 40),
                 mediaSize: makeMediaSize(width, height),
@@ -621,7 +612,7 @@ export default class PopupNewMedia extends PopupElement {
                 file_reference: [],
                 pFlags: {}
             };
-            const mediaSpoiler = yield wrapMediaSpoiler({
+            const mediaSpoiler = await wrapMediaSpoiler({
                 middleware,
                 width,
                 height,
@@ -636,7 +627,7 @@ export default class PopupNewMedia extends PopupElement {
             }
             item.mediaSpoiler = mediaSpoiler;
             item.itemDiv.append(mediaSpoiler);
-            yield doubleRaf();
+            await doubleRaf();
             if (!middleware()) {
                 return;
             }
@@ -648,7 +639,7 @@ export default class PopupNewMedia extends PopupElement {
                 spoilerToggle.dataset.toggled = 'true';
                 delete spoilerToggle.dataset.disabled;
             }
-        });
+        })();
     }
     removeMediaSpoiler(item) {
         const spoilerToggle = item.itemDiv.querySelector('.spoiler-toggle');
@@ -795,17 +786,17 @@ export default class PopupNewMedia extends PopupElement {
     // * onMessageSent — so drop them once the attempt is over, sent or rejected,
     // * otherwise the next message inherits them
     send() {
-        return __awaiter(this, arguments, void 0, function* (force = false) {
+        return (async(force = false) => {
             try {
-                return yield this.performSend(force);
+                return await this.performSend(force);
             }
             finally {
                 this.chat.input.resetSendingFlags();
             }
-        });
+        })(...arguments);
     }
     performSend() {
-        return __awaiter(this, arguments, void 0, function* (force = false) {
+        return (async(force = false) => {
             var _a, _b, _c;
             if (this.fileConversions.size) { // * the file to send doesn't exist yet
                 return;
@@ -840,10 +831,10 @@ export default class PopupNewMedia extends PopupElement {
                 container: this.btnConfirm.parentElement,
                 element: this.btnConfirm
             });
-            if (!this.isEditing() && !isEphemeral && (yield isSlowModeActive())) {
+            if (!this.isEditing() && !isEphemeral && (await isSlowModeActive())) {
                 return;
             }
-            const canSend = yield PopupNewMedia.canSend(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { onlyVisible: isEphemeral }));
+            const canSend = await PopupNewMedia.canSend(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { onlyVisible: isEphemeral }));
             const willAttach = this.willAttach;
             willAttach.isMedia = willAttach.type === 'media' || undefined;
             const { sendFileDetails, isMedia } = willAttach;
@@ -901,7 +892,7 @@ export default class PopupNewMedia extends PopupElement {
                 sendingParams.ephemeralReceiverId = undefined;
             }
             const preparedPaymentResult = !isEphemeral && !input.editMsgId ?
-                yield input.paidMessageInterceptor.prepareStarsForPayment(this.starsState.totalMessages()) :
+                await input.paidMessageInterceptor.prepareStarsForPayment(this.starsState.totalMessages()) :
                 undefined;
             if (preparedPaymentResult === PAYMENT_REJECTED)
                 return;
@@ -956,13 +947,13 @@ export default class PopupNewMedia extends PopupElement {
             // input.onMessageSent();
             this.wasDraft = undefined;
             this.hide();
-        });
+        })(...arguments);
     }
     modifyMimeTypeForTelegram(mimeType) {
         return SERVER_IMAGE_MIME_TYPES.has(mimeType) ? 'image/jpeg' : mimeType;
     }
     scaleImageForTelegram(image, mimeType, fileSize, objectURLs, convertIncompatible) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const PHOTO_SIDE_LIMIT = 2560;
             // PNG/BMP are lossless and can be huge even when ≤2560px (a detailed 2560px
             // screenshot/map is ~10MB), which the server rejects as a compressed photo with
@@ -974,7 +965,7 @@ export default class PopupNewMedia extends PopupElement {
             let url = image.src, scaledBlob;
             if (mimeType !== 'image/gif' &&
                 (needsResize || isHeavyLossless || (convertIncompatible && !SERVER_IMAGE_MIME_TYPES.has(mimeType)))) {
-                const { blob } = yield scaleMediaElement({
+                const { blob } = await scaleMediaElement({
                     media: image,
                     // Cap each side at PHOTO_SIDE_LIMIT, but never upscale a smaller image
                     // (aspectFitted would otherwise blow a small PNG up to 2560px).
@@ -988,10 +979,10 @@ export default class PopupNewMedia extends PopupElement {
                 scaledBlob = blob;
                 objectURLs.release(url);
                 url = objectURLs.create(blob);
-                yield renderImageFromUrlPromise(image, url);
+                await renderImageFromUrlPromise(image, url);
             }
             return scaledBlob && { url, blob: scaledBlob };
-        });
+        })();
     }
     // * the confirm button is locked while anything is still producing the file
     // * to send — gif/mov conversions and media-editor renders share it
@@ -1048,21 +1039,21 @@ export default class PopupNewMedia extends PopupElement {
         return conversion;
     }
     convertGifMedia(params) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const { itemDiv } = params;
             const file = params.file;
             const img = new Image();
             itemDiv.append(img);
             const url = params.objectURL = params.objectURLs.create(file);
-            yield renderImageFromUrlPromise(img, url);
+            await renderImageFromUrlPromise(img, url);
             params.width = img.naturalWidth;
             params.height = img.naturalHeight;
             const conversion = this.getMediaConversion(file);
             this.mountItemProgress(itemDiv, conversion.progress, conversion.promise);
-        });
+        })();
     }
     convertMovMedia(params) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const { itemDiv } = params;
             const file = params.file;
             const conversion = this.getMediaConversion(file);
@@ -1077,14 +1068,14 @@ export default class PopupNewMedia extends PopupElement {
                 video.pause();
             }, { once: true });
             itemDiv.append(video);
-            const info = yield conversion.info;
+            const info = await conversion.info;
             params.width = (info === null || info === void 0 ? void 0 : info.width) || 320;
             params.height = (info === null || info === void 0 ? void 0 : info.height) || 240;
             this.mountItemProgress(itemDiv, conversion.progress, conversion.promise);
-        });
+        })();
     }
     attachMedia(params) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const { itemDiv } = params;
             itemDiv.classList.add('popup-item-media');
             let file = params.file;
@@ -1101,7 +1092,7 @@ export default class PopupNewMedia extends PopupElement {
                     params.duration = converted.duration;
                     params.isAnimated = true;
                 }
-                else if (yield canConvertGifToVideo()) {
+                else if (await canConvertGifToVideo()) {
                     return this.convertGifMedia(params);
                 }
             }
@@ -1142,49 +1133,49 @@ export default class PopupNewMedia extends PopupElement {
                 const result = editResult.getResult();
                 if (!(result instanceof Promise)) {
                     if (editResult.isVideo) {
-                        yield putEditedImage(editResult.preview);
-                        yield putEditedVideo(result);
+                        await putEditedImage(editResult.preview);
+                        await putEditedVideo(result);
                         addGifLabel();
                         addVideoTime();
                     }
                     else {
-                        yield putEditedImage(result.blob, true);
+                        await putEditedImage(result.blob, true);
                     }
                 }
                 else {
-                    yield putEditedImage(editResult.preview);
+                    await putEditedImage(editResult.preview);
                     this.mountItemProgress(itemDiv, editResult.creationProgress, result);
                     this.updateConfirmLock();
                     result.then(() => {
                         if (!this.destroyed) {
                             pause(0).then(() => !this.destroyed && this.attachFiles());
                         }
-                    }).catch(() => __awaiter(this, void 0, void 0, function* () {
+                    }).catch(() => (async() => {
                         params.editResult = undefined;
                         if (!this.destroyed) {
                             pause(0).then(() => !this.destroyed && this.attachFiles());
                         }
                         this.hideActiveActionsMenu();
-                    })).finally(() => {
+                    })()).finally(() => {
                         this.updateConfirmLock();
                         this.hideActiveActionsMenu();
                     });
                 }
                 function putEditedImage(blob_1) {
-                    return __awaiter(this, arguments, void 0, function* (blob, saveObjectURL = false) {
+                    return (async(blob, saveObjectURL = false) => {
                         const url = params.objectURLs.create(blob);
                         if (saveObjectURL)
                             params.objectURL = url;
                         const img = new Image();
-                        yield renderImageFromUrlPromise(img, url);
+                        await renderImageFromUrlPromise(img, url);
                         img.className = 'popup-item-media-extend-full';
                         itemDiv.append(img);
                         params.width = editResult.width;
                         params.height = editResult.height;
-                    });
+                    })(...arguments);
                 }
                 function putEditedVideo(result) {
-                    return __awaiter(this, void 0, void 0, function* () {
+                    return (async() => {
                         const video = createVideo({ middleware: params.middlewareHelper.get() });
                         const url = params.objectURLs.create(result.blob);
                         video.src = params.objectURL = url;
@@ -1194,7 +1185,7 @@ export default class PopupNewMedia extends PopupElement {
                         video.loop = true;
                         video.className = 'popup-item-media-extend-full';
                         itemDiv.append(video);
-                        yield onMediaLoad(video);
+                        await onMediaLoad(video);
                         params.width = editResult.width;
                         params.height = editResult.height;
                         params.duration = video.duration;
@@ -1203,9 +1194,9 @@ export default class PopupNewMedia extends PopupElement {
                             size: result.blob.size,
                             isEditingMediaFromAlbum: myself.isEditingMediaFromAlbum()
                         });
-                        const thumb = result.thumb || (yield createPosterFromVideo(video));
+                        const thumb = result.thumb || (await createPosterFromVideo(video));
                         params.thumb = Object.assign({ url: params.objectURLs.create(thumb.blob), isCover: !params.isAnimated && !!result.thumb }, thumb);
-                    });
+                    })();
                 }
             }
             else if (isVideo) {
@@ -1221,7 +1212,7 @@ export default class PopupNewMedia extends PopupElement {
                 let error;
                 try {
                     const promise = onMediaLoad(video);
-                    yield handleVideoLeak(video, promise);
+                    await handleVideoLeak(video, promise);
                 }
                 catch (err) {
                     error = err;
@@ -1241,7 +1232,7 @@ export default class PopupNewMedia extends PopupElement {
                         isEditingMediaFromAlbum: this.isEditingMediaFromAlbum()
                     });
                 }
-                const thumb = yield createPosterFromVideo(video);
+                const thumb = await createPosterFromVideo(video);
                 params.thumb = Object.assign({ url: params.objectURLs.create(thumb.blob) }, thumb);
                 addGifLabel();
                 addVideoTime();
@@ -1250,9 +1241,9 @@ export default class PopupNewMedia extends PopupElement {
                 const img = new Image();
                 itemDiv.append(img);
                 const url = params.objectURL = params.objectURLs.create(file);
-                yield renderImageFromUrlPromise(img, url);
+                await renderImageFromUrlPromise(img, url);
                 const mimeType = getFileMimeType(params.file);
-                const scaled = yield this.scaleImageForTelegram(img, mimeType, file.size, params.objectURLs, true);
+                const scaled = await this.scaleImageForTelegram(img, mimeType, file.size, params.objectURLs, true);
                 if (scaled) {
                     params.objectURL = scaled.url;
                     params.scaledBlob = scaled.blob;
@@ -1272,7 +1263,7 @@ export default class PopupNewMedia extends PopupElement {
                 }
             }
             {
-                const showActions = () => __awaiter(this, void 0, void 0, function* () {
+                const showActions = () => (async() => {
                     var _a;
                     if (this.activeActionsMenuItemDiv === itemDiv || !this.canShowActions || this.destroyed)
                         return;
@@ -1285,12 +1276,12 @@ export default class PopupNewMedia extends PopupElement {
                     this.activeActionsMenu = actions;
                     actions.classList.add('popup-item-media-action-menu');
                     const itemCls = 'popup-item-media-action';
-                    const canEditVideo = (yield supportsVideoEncoding()) && file.size <= MAX_EDITABLE_VIDEO_SIZE;
+                    const canEditVideo = (await supportsVideoEncoding()) && file.size <= MAX_EDITABLE_VIDEO_SIZE;
                     let equalizeIcon;
                     if (!this.willAttach.stars && getFileMimeType(file) !== 'image/gif' && (!isVideo || canEditVideo)) {
                         import('../mediaEditor'); // prefetch
                         equalizeIcon = Icon('equalizer', itemCls);
-                        equalizeIcon.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+                        equalizeIcon.addEventListener('click', () => (async() => {
                             var _a;
                             this.hideActiveActionsMenu();
                             MarkupTooltip.getInstance().hide();
@@ -1298,7 +1289,7 @@ export default class PopupNewMedia extends PopupElement {
                             const source = itemDiv.querySelector('video') || itemDiv.querySelector('img');
                             if (!source)
                                 return;
-                            const { openMediaEditorFromMedia } = yield import('../mediaEditor');
+                            const { openMediaEditorFromMedia } = await import('../mediaEditor');
                             this.isMediaEditorOpen = true;
                             const mediaSrc = params.objectURLs.create(file);
                             openMediaEditorFromMedia({
@@ -1307,7 +1298,7 @@ export default class PopupNewMedia extends PopupElement {
                                 animatedCanvasSize: [params.width, params.height],
                                 mediaType: isVideo ? 'video' : 'image',
                                 mediaSrc,
-                                getMediaBlob: () => __awaiter(this, void 0, void 0, function* () { return file; }),
+                                getMediaBlob: () => (async() => { return file; })(),
                                 managers: this.managers,
                                 // Compressed-photo output: JPEG, and only drop quality for a heavy
                                 // source (same policy/threshold as the direct send) — a small edit
@@ -1327,7 +1318,7 @@ export default class PopupNewMedia extends PopupElement {
                                 },
                                 canImageResultInGIF: !this.isEditingMediaFromAlbum() && canEditVideo
                             });
-                        }));
+                        })());
                     }
                     let spoilerToggle;
                     if (!this.willAttach.stars) {
@@ -1361,7 +1352,7 @@ export default class PopupNewMedia extends PopupElement {
                     actions.style.left = bcr.left + bcr.width / 2 + 'px';
                     actions.style.top = bcr.bottom + 'px';
                     getOverlayRoot().append(actions);
-                    yield doubleRaf();
+                    await doubleRaf();
                     actions.style.opacity = '1';
                     const listener = (e) => {
                         var _a, _b;
@@ -1378,12 +1369,12 @@ export default class PopupNewMedia extends PopupElement {
                     if (IS_MOBILE) {
                         this.actionsMenuListenerSetter.add(document)('pointerdown', listener);
                     }
-                });
+                })();
                 itemDiv.addEventListener('pointermove', showActions);
                 itemDiv.addEventListener('pointerup', showActions);
             }
             return promise;
-        });
+        })();
     }
     removeFile(params) {
         const idx = this.files.findIndex((file) => file === params.file);
@@ -1394,7 +1385,7 @@ export default class PopupNewMedia extends PopupElement {
         this.files.length ? this.attachFiles() : this.destroy();
     }
     hideActiveActionsMenu() {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             this.actionsMenuListenerSetter.removeAll();
             const el = this.activeActionsMenu;
             this.activeActionsMenu = this.activeActionsMenuItemDiv = undefined;
@@ -1402,9 +1393,9 @@ export default class PopupNewMedia extends PopupElement {
                 return;
             el.style.opacity = '0';
             el.style.pointerEvents = 'none';
-            yield delay(200);
+            await delay(200);
             el === null || el === void 0 ? void 0 : el.remove();
-        });
+        })();
     }
     wrapMediaEditorBlobInFile(originalFile, editedBlob, isVideo) {
         if (this.cachedMediaEditorFiles.has(editedBlob))
@@ -1429,11 +1420,11 @@ export default class PopupNewMedia extends PopupElement {
         return result;
     }
     attachDocument(params) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             var _a, _b;
             const { itemDiv } = params;
             itemDiv.classList.add('popup-item-document');
-            const editResult = yield ((_a = params.editResult) === null || _a === void 0 ? void 0 : _a.getResult());
+            const editResult = await ((_a = params.editResult) === null || _a === void 0 ? void 0 : _a.getResult());
             const file = editResult ?
                 this.wrapMediaEditorBlobInFile(params.file, editResult.blob, (_b = params.editResult) === null || _b === void 0 ? void 0 : _b.isVideo) :
                 params.file;
@@ -1446,8 +1437,8 @@ export default class PopupNewMedia extends PopupElement {
             let img;
             if (isPhoto && params.objectURL) {
                 img = new Image();
-                yield renderImageFromUrlPromise(img, params.objectURL);
-                const scaled = yield this.scaleImageForTelegram(img, file.type, file.size, params.objectURLs);
+                await renderImageFromUrlPromise(img, params.objectURL);
+                const scaled = await this.scaleImageForTelegram(img, file.type, file.size, params.objectURLs);
                 if (scaled) {
                     params.objectURL = scaled.url;
                 }
@@ -1459,7 +1450,7 @@ export default class PopupNewMedia extends PopupElement {
                     audio.src = params.objectURL;
                     audio.muted = true;
                     audio.autoplay = true;
-                    yield onMediaLoad(audio);
+                    await onMediaLoad(audio);
                     params.duration = audio.duration;
                     attributes.push({
                         _: 'documentAttributeAudio',
@@ -1494,7 +1485,7 @@ export default class PopupNewMedia extends PopupElement {
                     type: THUMB_TYPE_FULL
                 };
             }
-            const docDiv = yield wrapDocument({
+            const docDiv = await wrapDocument({
                 message: {
                     _: 'message',
                     pFlags: {
@@ -1528,10 +1519,10 @@ export default class PopupNewMedia extends PopupElement {
                     ref: (ref) => itemDiv.append(ref)
                 });
             });
-        });
+        })();
     }
     attachGifDocument(params) {
-        return __awaiter(this, void 0, void 0, function* () {
+        return (async() => {
             const itemDiv = params.itemDiv;
             itemDiv.classList.add('popup-item-media');
             const doc = params.file;
@@ -1543,7 +1534,7 @@ export default class PopupNewMedia extends PopupElement {
             itemDiv.style.width = size.width + 'px';
             itemDiv.style.height = size.height + 'px';
             const loadPromises = [];
-            yield wrapVideo({
+            await wrapVideo({
                 doc,
                 container: itemDiv,
                 boxWidth: size.width,
@@ -1555,12 +1546,12 @@ export default class PopupNewMedia extends PopupElement {
                 withoutPreloader: true,
                 loadPromises
             });
-            yield Promise.all(loadPromises);
+            await Promise.all(loadPromises);
             const gifLabel = i18n('AttachGif');
             gifLabel.classList.add('video-time');
             itemDiv.append(gifLabel);
             return params;
-        });
+        })();
     }
     shouldCompress(file) {
         return this.willAttach.type === 'media' && this.isMediaFile(file);

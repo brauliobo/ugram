@@ -222,7 +222,6 @@ export default class PopupStarReaction extends PopupElement {
       </>);
     }
     async construct() {
-        
             const [peerTitle, message, privacy] = await Promise.all([
                 wrapPeerTitle({peerId: this.peerId}),
                 rootScope.managers.appMessagesManager.getMessageByPeer(this.peerId, this.mid),
@@ -234,6 +233,5 @@ export default class PopupStarReaction extends PopupElement {
                 defaultSendAs: privacy
             }));
             this.show();
-        
     }
 }

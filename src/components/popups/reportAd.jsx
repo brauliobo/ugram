@@ -146,7 +146,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
             onCleanup(() => transitions.delete(container));
             if(isComment) {
                 const [disabled, setDisabled] = createSignal(false);
-                (<Button ref={sendButton} disabled={disabled()} class="btn-primary btn-color-primary popup-report-ad-send-button" text="Report2Send" onClick={async () => {
+                (<Button ref={sendButton} disabled={disabled()} class="btn-primary btn-color-primary popup-report-ad-send-button" text="Report2Send" onClick={async() => {
                         setDisabled(true);
                         inputField.input.contentEditable = 'false';
                         try {
@@ -274,7 +274,6 @@ export function showSelectedMessagesReport(peerId, mids, option, text, onFinish)
     showReportAdPopup('peer', (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, mids, option, text), onFinish, undefined, {option, text});
 }
 async function selectMessagesToReport(peerId, option, text) {
-    
         const {default: appImManager} = await import('@lib/appImManager');
         const chat = appImManager.chat;
         if((chat === null || chat === void 0 ? void 0 : chat.peerId) !== peerId || chat.type !== ChatType.Chat) {
@@ -282,7 +281,6 @@ async function selectMessagesToReport(peerId, option, text) {
         }
         chat.selection.enterReportSelection({option, text});
         toastNew({langPackKey: 'Report2SelectMessages'});
-    
 }
 export function showStoryReport(peerId, ids, onFinish) {
     showReportAdPopup('story', (option, text) => rootScope.managers.appStoriesManager.report(peerId, ids, option, text), onFinish);

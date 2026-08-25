@@ -140,7 +140,6 @@ export default function transferStarGift(gift, toPeerId) {
     const deferred = deferredPromise();
     let peerSelectorResolved = false;
     async function handleSelection(peerId) {
-        
             if(peerSelectorResolved)
                 return;
             peerSelectorResolved = true;
@@ -174,7 +173,7 @@ export default function transferStarGift(gift, toPeerId) {
             transferStarGiftConfirmationPopup({
                 gift,
                 recipient: peerId,
-                handleSubmit: async () => {
+                handleSubmit: async() => {
                     var _a;
                     const inputPeer = await rootScope.managers.appPeersManager.getInputPeerById(peerId);
                     if(Number((_a = saved === null || saved === void 0 ? void 0 : saved.transfer_stars) !== null && _a !== void 0 ? _a : '0') === 0) {
@@ -206,7 +205,6 @@ export default function transferStarGift(gift, toPeerId) {
                 },
                 handleCancel: () => deferred.resolve(false)
             });
-        
     }
     if(toPeerId) {
         handleSelection(toPeerId);
