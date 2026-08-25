@@ -1,4 +1,4 @@
-import {createEffect, createRoot, on} from 'solid-js';
+import {createEffect, createRoot, createSignal, on, onCleanup} from 'solid-js';
 import {unwrap} from 'solid-js/store';
 
 export function createSolidCompatibilityRoot(callback) {
@@ -11,6 +11,16 @@ export function observeSolidCompatibility(source, callback, onCleanup) {
     createEffect(on(source, callback));
     return dispose;
   });
+}
+
+export function createSolidCompatibilityAccessor(source) {
+  const [value, setValue] = createSignal(source());
+  createEffect(on(source, setValue));
+  return value;
+}
+
+export function registerSolidCompatibilityCleanup(callback) {
+  onCleanup(callback);
 }
 
 export function unwrapSolidCompatibility(value) {

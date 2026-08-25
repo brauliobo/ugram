@@ -1,0 +1,163 @@
+<script setup vapor>
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
+import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
+import rootScope from '@lib/rootScope';
+
+const props = defineProps({
+  channelId: {type: [String, Number], required: true},
+  isBroadcast: {type: Boolean, default: false},
+  committedFilters: {type: Object, required: false},
+  managers: {type: Object, required: false},
+  onFinish: {type: Function, required: true}
+});
+const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const snapshot = ref({
+  draft: {search: '', selectedFlags: {}, selectedAdmins: []},
+  admins: [],
+  adminCount: 0,
+  isFiltersLoading: true
+});
+const expanded = ref({});
+const controller = createAdminRecentActionsController({
+  payload: {channelId: props.channelId, isBroadcast: props.isBroadcast},
+  managers: props.managers || rootScope.managers
+});
+let unsubscribe;
+
+function t(key, args) {
+  return i18n.t(key, args);
+}
+
+function selectedCount(group) {
+  return group.items.filter((item) => snapshot.value.draft.selectedFlags[item.pFlag]).length;
+}
+
+function isAdminSelected(peerId) {
+  return snapshot.value.draft.selectedAdmins.some((selected) => String(selected) === String(peerId));
+}
+
+function finish() {
+  props.onFinish({committedFilters: controller.commitFilters()});
+}
+
+function reset() {
+  controller.resetFilters();
+  props.onFinish({committedFilters: undefined});
+}
+
+onMounted(() => {
+  unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+  controller.setCommittedFilters(props.committedFilters);
+  i18n.subscribe(() => {}, lifecycle);
+  void controller.openFilters();
+});
+
+onBeforeUnmount(() => {
+  unsubscribe?.();
+  controller.dispose();
+  lifecycle.dispose();
+});
+</script>
+
+<template lang="pug">
+.log-filters-popup-content
+  form.log-filters-popup-search(@submit.prevent="finish")
+    input.input-field-input(
+      type="search"
+      :value="snapshot.draft.search"
+      :placeholder="t('Search')"
+      :aria-label="t('Search')"
+      @input="controller.setSearch($event.target.value)"
+    )
+  .log-filters-popup-groups
+    .log-filters-popup-title {{ t('AdminRecentActionsFilters.ByType') }}
+    div(v-for="group in controller.getFilterGroups()" :key="group.i18nKey")
+      button.log-filters-popup-group(type="button" @click="expanded[group.i18nKey] = !expanded[group.i18nKey]")
+        input(type="checkbox" :checked="selectedCount(group) === group.items.length" :aria-label="t(group.i18nKey)" @click.stop @change.stop="controller.toggleFlagGroup(group)")
+        span {{ t(group.i18nKey) }}
+        span.log-filters-popup-count {{ selectedCount(group) }}/{{ group.items.length }}
+      .log-filters-popup-items(v-if="expanded[group.i18nKey]")
+        label.log-filters-popup-item(v-for="item in group.items" :key="item.pFlag")
+          input(type="checkbox" :checked="snapshot.draft.selectedFlags[item.pFlag]" @change="controller.toggleFlag(item.pFlag)")
+          span {{ t(item.i18nKey) }}
+    .log-filters-popup-title {{ t('AdminRecentActionsFilters.ByAdmin') }}
+    .log-filters-popup-loading(v-if="snapshot.isFiltersLoading") {{ t('Loading') }}
+    template(v-else)
+      label.log-filters-popup-item
+        input(type="checkbox" :checked="snapshot.draft.selectedAdmins.length === snapshot.admins.length" @change="controller.toggleAllAdmins()")
+        span {{ t('AdminRecentActionsFilters.ShowAllAdminActions') }}
+      label.log-filters-popup-item(v-for="admin in snapshot.admins" :key="String(admin)")
+        input(:checked="isAdminSelected(admin)" type="checkbox" @change="controller.toggleAdmin(admin)")
+        span {{ String(admin) }}
+  .log-filters-popup-footer
+    button.btn-primary(type="button" @click="reset") {{ t('AdminRecentActionsFilters.ResetFilters') }}
+    button.btn-primary(type="button" @click="finish") {{ t('Apply') }}
+</template>
+
+<style lang="scss">
+.log-filters-popup-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 20rem;
+  max-height: 36rem;
+  min-height: 0;
+}
+
+.log-filters-popup-search {
+  padding: .75rem 1rem;
+}
+
+.log-filters-popup-groups {
+  overflow: auto;
+  padding: 0 1rem .75rem;
+}
+
+.log-filters-popup-title {
+  padding: .75rem 0 .35rem;
+  color: var(--secondary-text-color);
+  font-size: var(--type-caption-size);
+  text-transform: uppercase;
+}
+
+.log-filters-popup-group,
+.log-filters-popup-item {
+  display: flex;
+  width: 100%;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: .65rem;
+  border: 0;
+  color: var(--primary-text-color);
+  background: transparent;
+  text-align: start;
+}
+
+.log-filters-popup-group {
+  cursor: pointer;
+}
+
+.log-filters-popup-group input,
+.log-filters-popup-item input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--primary-color);
+}
+
+.log-filters-popup-count {
+  margin-inline-start: auto;
+  color: var(--secondary-text-color);
+}
+
+.log-filters-popup-items {
+  padding-inline-start: 1.5rem;
+}
+
+.log-filters-popup-footer {
+  display: flex;
+  gap: .5rem;
+  justify-content: flex-end;
+  padding: .75rem 1rem 1rem;
+}
+</style>

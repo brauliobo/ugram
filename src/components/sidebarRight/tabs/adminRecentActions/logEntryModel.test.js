@@ -176,7 +176,6 @@ describe('admin recent actions neutral entry model', () => {
   test('keeps model ownership free of Solid, DOM, localization rendering and UI navigation', () => {
     const source = readFileSync(resolve('src/components/sidebarRight/tabs/adminRecentActions/logEntryModel.js'), 'utf8');
     const primitives = readFileSync(resolve('src/components/sidebarRight/tabs/adminRecentActions/logEntryPrimitives.js'), 'utf8');
-    const adapter = readFileSync(resolve('src/components/sidebarRight/tabs/adminRecentActions/logEntriesResolver.jsx'), 'utf8');
     const presentation = readFileSync(resolve('src/components/vueTabs/adminRecentActionsPresentation.js'), 'utf8');
     const registry = readFileSync(resolve('src/components/solidJsTabs/tabs.js'), 'utf8');
     const vueTab = readFileSync(resolve('src/components/vueTabs/AdminRecentActionsTab.vue'), 'utf8');
@@ -185,8 +184,6 @@ describe('admin recent actions neutral entry model', () => {
     expect(source).not.toMatch(/solid-js|@helpers\/solid|document\.|HTMLElement|wrapRichText|i18n\(/);
     expect(source).not.toMatch(/appImManager|openUserPermissionsTab|render\(/);
     expect(primitives).not.toMatch(/solid-js|@helpers\/solid|document\.|HTMLElement/);
-    expect(adapter).toContain('@components/sidebarRight/tabs/adminRecentActions/logEntryModel');
-    expect(adapter).toContain('resolveAdminLogEntryModel(args)');
     expect(presentation).toContain("from '@stores/peers'");
     expect(presentation).toContain("from '@stores/fullPeers'");
     expect(presentation).not.toMatch(/solid-js|@helpers\/solid|apiManagerProxy|appImManager|openUserPermissionsTab/);

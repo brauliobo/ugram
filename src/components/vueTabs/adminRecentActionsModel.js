@@ -177,6 +177,7 @@ export function createAdminRecentActionsController(options) {
     });
     const controller = {
         getSnapshot,
+        getCommittedFilters: () => committedFilters,
         subscribe(listener) {
             listeners.add(listener);
             listener(getSnapshot());
@@ -254,6 +255,16 @@ export function createAdminRecentActionsController(options) {
                 filtersOpen = false;
                 yield loadLogs();
             });
+        },
+        commitFilters() {
+            committedFilters = getCommittedFilters();
+            emit();
+            return committedFilters;
+        },
+        setCommittedFilters(nextFilters) {
+            committedFilters = nextFilters || null;
+            resetDraft(committedFilters);
+            emit();
         },
         toggleLog(log) {
             const key = peerIdKey(log.id);

@@ -10,8 +10,8 @@ var __rest = (this && this.__rest) || function (s, e) {
     return t;
 };
 import PopupElement from '@components/popups';
-import LogFiltersPopupContent from '@components/chat/logFiltersPopup/content';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
+import LogFiltersPopupContent from '@components/chat/logFiltersPopup/Content.vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 export default class LogFiltersPopup extends PopupElement {
     constructor(_a) {
         var { onFinish } = _a, rest = __rest(_a, ["onFinish"]);
@@ -21,12 +21,18 @@ export default class LogFiltersPopup extends PopupElement {
             body: true,
             title: 'RecentActions'
         });
-        const content = new LogFiltersPopupContent;
-        content.HotReloadGuard = SolidJSHotReloadGuardProvider;
-        content.feedProps(Object.assign(Object.assign({}, rest), { onFinish: (payload) => {
+        this.mountHandle = mountVueRegion({
+            component: LogFiltersPopupContent,
+            mode: VueRegionMode.PURE_VAPOR,
+            target: this.body,
+            props: Object.assign(Object.assign({}, rest), { managers: this.managers, onFinish: (payload) => {
                 onFinish(payload);
                 this.hide();
-            } }));
-        this.body.append(content);
+            } })
+        });
+    }
+    cleanup() {
+        this.mountHandle?.unmount();
+        super.cleanup();
     }
 }
