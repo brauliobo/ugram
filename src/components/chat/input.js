@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import { APP_TABS } from '@lib/appImManager';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
@@ -197,10 +188,10 @@ class ChatInput {
         this.replyIsEphemeral = false;
         this.ephemeralComposer = false;
         this.ephemeralCommandResolution = { state: 'none' };
-        this.onAttachClick = (documents, photos, videos) => __awaiter(this, void 0, void 0, function* () {
+        this.onAttachClick = async(documents, photos, videos) => {
             var _a;
             const initialEphemeralSnapshot = this.getEphemeralSendingSnapshot();
-            if (!initialEphemeralSnapshot && !this.editMessage && (yield this.showSlowModeTooltipIfNeeded({
+            if (!initialEphemeralSnapshot && !this.editMessage && (await this.showSlowModeTooltipIfNeeded({
                 element: this.attachMenu,
                 container: this.btnSendContainer.parentElement
             }))) {
@@ -242,7 +233,7 @@ class ChatInput {
             this.fileSelectionEphemeralSnapshot = initialEphemeralSnapshot || this.getEphemeralSendingSnapshot();
             this.fileInput.click();
             (_a = this.onFileSelection) === null || _a === void 0 ? void 0 : _a.call(this, this.fileSelectionPromise);
-        });
+        };
         this.unblockUser = () => {
             const toggle = this.toggleControlButtonDisability = toggleDisability([this.unblockBtn], true);
             const peerId = this.chat.peerId;
@@ -298,25 +289,25 @@ class ChatInput {
         this.onEmoticonsClose = () => {
             this.onEmoticonsToggle(false);
         };
-        this.canSendWhenOnline = () => __awaiter(this, void 0, void 0, function* () {
+        this.canSendWhenOnline = async() => {
             var _a;
             const peerId = this.chat.peerId;
             if (rootScope.myId === peerId || !peerId.isUser()) {
                 return false;
             }
-            if (!(yield this.managers.appUsersManager.isUserOnlineVisible(peerId))) {
+            if (!(await this.managers.appUsersManager.isUserOnlineVisible(peerId))) {
                 return false;
             }
             const user = this.chat.peer;
             return ((_a = user.status) === null || _a === void 0 ? void 0 : _a._) !== 'userStatusOnline';
-        });
-        this.scheduleSending = (...args_1) => __awaiter(this, [...args_1], void 0, function* (callback = this.sendMessage.bind(this, true), initDate, initRepeatPeriod) {
+        };
+        this.scheduleSending = async(callback = this.sendMessage.bind(this, true), initDate, initRepeatPeriod) => {
             if (this.ephemeralComposer) {
                 toastNew({ langPackKey: 'Ephemeral.CantSchedule' });
                 return;
             }
             const middleware = this.getMiddleware();
-            const canSendWhenOnline = yield this.canSendWhenOnline();
+            const canSendWhenOnline = await this.canSendWhenOnline();
             if (!middleware()) {
                 return;
             }
@@ -331,7 +322,7 @@ class ChatInput {
                 canSendWhenOnline,
                 initRepeatPeriod
             });
-        });
+        };
         this.syncMessageInputMaxHeight = () => {
             var _a;
             (_a = this.messageInputField) === null || _a === void 0 ? void 0 : _a.setMaxHeight(this.computeMessageInputMaxHeight());
@@ -411,7 +402,7 @@ class ChatInput {
             this.insertAtCaret(emoji.emoji, entity, autocomplete, replaceText);
             return true;
         };
-        this.onBtnSendClick = (e) => __awaiter(this, void 0, void 0, function* () {
+        this.onBtnSendClick = async(e) => {
             var _a, _b;
             cancelEvent(e);
             // This click is the release of a long-press that already opened the
@@ -439,8 +430,8 @@ class ChatInput {
                 // (right-click / long-press), not by clicking.
                 this.recordingController.startActive();
             }
-        });
-        this.onHelperCancel = (e, force) => __awaiter(this, void 0, void 0, function* () {
+        };
+        this.onHelperCancel = async(e, force) => {
             var _a, _b, _c, _d, _e, _f;
             if (e) {
                 cancelEvent(e);
@@ -450,7 +441,7 @@ class ChatInput {
                 let needReturn = false;
                 if (this.helperType) {
                     // if(this.helperFunc) {
-                    yield this.helperFunc();
+                    await this.helperFunc();
                     // }
                     needReturn = true;
                 }
@@ -530,7 +521,7 @@ class ChatInput {
             }
             this.clearHelper();
             this.updateSendBtn();
-        });
+        };
         this.onHelperClick = (e) => {
             var _a, _b, _c;
             e && cancelEvent(e);
@@ -557,15 +548,15 @@ class ChatInput {
                 this.openReplyLineMenuTouch(possibleBtnMenuContainer);
             }
         };
-        this.throttledSetMessageCountToBadgeState = asyncThrottle((value) => __awaiter(this, void 0, void 0, function* () {
+        this.throttledSetMessageCountToBadgeState = asyncThrottle(async(value) => {
             if (!(value === null || value === void 0 ? void 0 : value.trim())) {
                 this.inputState.set({ messageCount: 0 });
                 return;
             }
-            const config = yield this.managers.apiManager.getConfig();
+            const config = await this.managers.apiManager.getConfig();
             const splitted = splitStringByLength(value, config.message_length_max);
             this.inputState.set({ messageCount: splitted.length });
-        }), 120);
+        }, 120);
         this.listenerSetter = new ListenerSetter();
         this.hoverListenerSetter = new ListenerSetter();
         this.middlewareHelper = getMiddleware();
@@ -914,7 +905,7 @@ class ChatInput {
             cancelEvent(e);
             const middleware = this.getMiddleware();
             const peerId = this.chat.peerId;
-            this.managers.appMessagesManager.goToNextMention({ peerId, threadId: this.chat.threadId, isReaction, isPollVote }).then((mid) => __awaiter(this, void 0, void 0, function* () {
+            this.managers.appMessagesManager.goToNextMention({ peerId, threadId: this.chat.threadId, isReaction, isPollVote }).then(async(mid) => {
                 var _a;
                 if (!middleware() || !mid) {
                     return;
@@ -928,15 +919,15 @@ class ChatInput {
                 // excluded. setMessageId resolves before render/scroll finish — that's
                 // the inner `promise` field, which we await (swallowing middleware
                 // cancellation) so the bubble exists and is positioned before re-arming.
-                const result = yield this.chat.setMessageId({ lastMsgId: mid });
-                yield ((_a = result === null || result === void 0 ? void 0 : result.promise) === null || _a === void 0 ? void 0 : _a.catch(() => { }));
+                const result = await this.chat.setMessageId({ lastMsgId: mid });
+                await ((_a = result === null || result === void 0 ? void 0 : result.promise) === null || _a === void 0 ? void 0 : _a.catch(() => { }));
                 if (!middleware()) {
                     return;
                 }
                 if (!isPollVote) {
                     this.chat.bubbles.reobserveUnreadContent(peerId, mid);
                 }
-            }));
+            });
         }, { listenerSetter: this.listenerSetter });
         createContextMenu({
             buttons: [{
@@ -1172,16 +1163,16 @@ class ChatInput {
             }, {
                 icon: 'poll',
                 text: 'Poll',
-                onClick: () => __awaiter(this, void 0, void 0, function* () {
+                onClick: async() => {
                     if (this.ephemeralComposer) {
                         return;
                     }
                     const pollsAction = 'send_polls';
-                    if (!(yield this.chat.canSend(pollsAction))) {
+                    if (!(await this.chat.canSend(pollsAction))) {
                         toastNew({ langPackKey: POSTING_NOT_ALLOWED_MAP[pollsAction] });
                         return;
                     }
-                    const { default: openComposerPollPopup } = yield import('./composerPollPopup');
+                    const { default: openComposerPollPopup } = await import('./composerPollPopup');
                     const supportedMediaTypes = ['link'];
                     const supportedPromises = [
                         [this.chat.canSend('send_photos'), 'photo'],
@@ -1190,7 +1181,7 @@ class ChatInput {
                         [this.chat.canSend('send_gifs'), 'gif']
                     ];
                     for (const [canSendPromise, type] of supportedPromises) {
-                        if (yield canSendPromise)
+                        if (await canSendPromise)
                             supportedMediaTypes.push(type);
                     }
                     if (this.ephemeralComposer) {
@@ -1199,7 +1190,7 @@ class ChatInput {
                     openComposerPollPopup({
                         isBroadcast: this.chat.isBroadcast,
                         supportedMediaTypes: supportedMediaTypes,
-                        onSubmit: (payload) => __awaiter(this, void 0, void 0, function* () {
+                        onSubmit: async(payload) => {
                             if (this.ephemeralComposer) {
                                 return;
                             }
@@ -1225,7 +1216,7 @@ class ChatInput {
                                 }
                             }
                             for (const right of requiredRights) {
-                                if (!(yield this.chat.canSend(right))) {
+                                if (!(await this.chat.canSend(right))) {
                                     toastNew({ langPackKey: POSTING_NOT_ALLOWED_MAP[right] });
                                     return;
                                 }
@@ -1234,15 +1225,15 @@ class ChatInput {
                                 return;
                             }
                             const sendingParams = this.chat.getMessageSendingParams();
-                            const preparedPaymentResult = yield this.chat.input.paidMessageInterceptor.prepareStarsForPayment(1);
+                            const preparedPaymentResult = await this.chat.input.paidMessageInterceptor.prepareStarsForPayment(1);
                             if (preparedPaymentResult === PAYMENT_REJECTED)
                                 return;
                             sendingParams.confirmedPaymentResult = preparedPaymentResult;
-                            yield this.managers.appPollsManager.sendPollMessage(sendingParams, payload);
-                        })
+                            await this.managers.appPollsManager.sendPollMessage(sendingParams, payload);
+                        }
                     });
                     // PopupElement.createPopup(PopupCreatePoll, this.chat).show();
-                }),
+                },
                 verify: () => {
                     if (this.editMsgId || this.ephemeralComposer)
                         return;
@@ -1251,13 +1242,13 @@ class ChatInput {
             }, {
                 icon: 'checkround',
                 text: 'Checklist',
-                onClick: () => __awaiter(this, void 0, void 0, function* () {
+                onClick: async() => {
                     if (this.ephemeralComposer) {
                         return;
                     }
                     if (this.chat.peerId.isAnyChat()) {
                         const action = 'send_polls';
-                        if (!(yield this.chat.canSend(action))) {
+                        if (!(await this.chat.canSend(action))) {
                             toastNew({ langPackKey: POSTING_NOT_ALLOWED_MAP[action] });
                             return;
                         }
@@ -1270,7 +1261,7 @@ class ChatInput {
                         return;
                     }
                     showChecklistPopup({ chat: this.chat });
-                }),
+                },
                 verify: () => !this.editMsgId && !this.chat.isMonoforum && !this.ephemeralComposer
             }];
         const attachMenuButtons = this.attachMenuButtons.slice();
@@ -1280,8 +1271,8 @@ class ChatInput {
             listenerSetter: this.listenerSetter,
             direction: 'top-right',
             buttons: this.attachMenuButtons,
-            onOpenBefore: this.excludeParts.attachMenu ? undefined : () => __awaiter(this, void 0, void 0, function* () {
-                const attachMenuBots = (this.chat.isMonoforum || this.editMsgId) ? [] : yield this.managers.appAttachMenuBotsManager.getAttachMenuBots();
+            onOpenBefore: this.excludeParts.attachMenu ? undefined : async() => {
+                const attachMenuBots = (this.chat.isMonoforum || this.editMsgId) ? [] : await this.managers.appAttachMenuBotsManager.getAttachMenuBots();
                 const buttons = attachMenuButtons.slice();
                 const attachMenuBotsButtons = attachMenuBots.filter((attachMenuBot) => {
                     return attachMenuBot.pFlags.show_in_attach_menu;
@@ -1293,7 +1284,7 @@ class ChatInput {
                             this.chat.openWebApp({ attachMenuBot, fromAttachMenu: true });
                         },
                         iconDoc: icon === null || icon === void 0 ? void 0 : icon.icon,
-                        verify: () => __awaiter(this, void 0, void 0, function* () {
+                        verify: async() => {
                             let found = false;
                             const verifyMap = {
                                 attachMenuPeerTypeSameBotPM: () => this.chat.peerId.toUserId() === attachMenuBot.bot_id,
@@ -1304,19 +1295,19 @@ class ChatInput {
                             };
                             for (const peerType of attachMenuBot.peer_types) {
                                 const verify = verifyMap[peerType._];
-                                found = yield verify();
+                                found = await verify();
                                 if (found) {
                                     break;
                                 }
                             }
                             return found;
-                        })
+                        }
                     };
                     return button;
                 });
                 buttons.splice(buttons.length, 0, ...attachMenuBotsButtons);
                 this.attachMenuButtons.splice(0, this.attachMenuButtons.length, ...buttons);
-            }),
+            },
             onOpen: () => {
                 var _a, _b;
                 (_a = this.emoticonsDropdown) === null || _a === void 0 ? void 0 : _a.toggle(false);
@@ -1329,13 +1320,13 @@ class ChatInput {
         });
         this.attachMenu.classList.add('attach-file');
         this.btnSuggestPost = ButtonIcon('suggested hide');
-        attachClickEvent(this.btnSuggestPost, wrapAsyncClickHandler(() => __awaiter(this, void 0, void 0, function* () {
-            yield this.openSuggestPostPopup();
-        })));
+        attachClickEvent(this.btnSuggestPost, wrapAsyncClickHandler(async() => {
+            await this.openSuggestPostPopup();
+        }));
         this.btnAutoDeletePeriod = ButtonIcon('auto_delete_circle_clock hide');
-        attachClickEvent(this.btnAutoDeletePeriod, wrapAsyncClickHandler(() => __awaiter(this, void 0, void 0, function* () {
-            yield this.chat.openAutoDeleteMessagesCustomTimePopup();
-        })));
+        attachClickEvent(this.btnAutoDeletePeriod, wrapAsyncClickHandler(async() => {
+            await this.chat.openAutoDeleteMessagesCustomTimePopup();
+        }));
         this.fileInput = document.createElement('input');
         this.fileInput.type = 'file';
         this.fileInput.multiple = true;
@@ -1737,15 +1728,13 @@ class ChatInput {
             widthTo
         };
     }
-    center() {
-        return __awaiter(this, arguments, void 0, function* (animate = false) {
+    async center() {
             // While a peer change is in progress the plate must switch instantly —
             // otherwise an animated centering (e.g. from `dialogs_multiupdate`) races
             // `finishPeerChange` and the control plate flickers on chat switch.
             // Captured before the await so it reflects the moment `center` was called.
             const animated = animate && !this.peerChanging;
-            return this._center(yield this.getNeededFakeContainer(), animated);
-        });
+            return this._center(await this.getNeededFakeContainer(), animated);
     }
     setStartParam(startParam) {
         if (this.startParam === startParam) {
@@ -1781,8 +1770,7 @@ class ChatInput {
      * A broadcast channel the user can't post in — whether a plain subscriber or
      * not subscribed at all. Drives the "can't write" plate (join / mute + gift).
      */
-    isChannelControlNeeded() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async isChannelControlNeeded() {
             var _a, _b;
             if (!this.joinBtn || this.chat.type !== ChatType.Chat || this.chat.peerId.isUser() || this.chat.isMonoforum) {
                 return false;
@@ -1790,8 +1778,7 @@ class ChatInput {
             if (!((_b = (_a = this.chat.peer) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.broadcast)) {
                 return false;
             }
-            return !(yield this.chat.canSend('send_messages'));
-        });
+            return !(await this.chat.canSend('send_messages'));
     }
     // Nobody can write to the Replies chat — official clients replace the
     // composer with the same Mute/Unmute plate as for channels.
@@ -1811,8 +1798,7 @@ class ChatInput {
             this.channelMuteBtn.replaceChildren(i18n(muted ? 'ChatList.Context.Unmute' : 'ChatList.Context.Mute'));
         });
     }
-    getNeededFakeContainer() {
-        return __awaiter(this, arguments, void 0, function* (startParam = this.startParam) {
+    async getNeededFakeContainer() {
             var _a;
             if ((_a = this.chat.selection) === null || _a === void 0 ? void 0 : _a.isSelecting) {
                 return this.fakeSelectionWrapper;
@@ -1822,16 +1808,15 @@ class ChatInput {
             // !(await this.chat.canSend()) || // ! WARNING, TEMPORARILY COMMENTED
             this.chat.type === ChatType.Pinned ||
                 (this.chat.type === ChatType.Saved && this.chat.threadId !== this.chat.peerId) ||
-                (yield this.chat.isStartButtonNeeded()) ||
+                (await this.chat.isStartButtonNeeded()) ||
                 this.isReplyInTopicOverlayNeeded() ||
                 (this.chat.peerId.isUser() && (this.chat.isUserBlocked || this.chat.isPremiumRequired)) ||
                 this.getJoinButtonType() ||
-                (yield this.isChannelControlNeeded()) ||
+                (await this.isChannelControlNeeded()) ||
                 this.isRepliesChat() ||
-                (this.frozenBtn && this.chat.appConfig.freeze_since_date && !(yield this.chat.canSend()))) {
+                (this.frozenBtn && this.chat.appConfig.freeze_since_date && !(await this.chat.canSend()))) {
                 return this.controlContainer;
             }
-        });
     }
     getReadyToSend(callback) {
         return this.chat.type === ChatType.Scheduled ? (this.scheduleSending(callback), true) : (callback(), false);
@@ -1858,21 +1843,20 @@ class ChatInput {
     getMiddleware(...args) {
         return this.chat.bubbles.getMiddleware(...args);
     }
-    setUnreadCount() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async setUnreadCount() {
             if (!this.goDownUnreadBadge) {
                 return;
             }
             const dialog = this.chat.monoforumThreadId ?
-                yield this.managers.monoforumDialogsStorage.getDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
-                yield this.managers.dialogsStorage.getAnyDialog(this.chat.peerId, this.chat.type === ChatType.Discussion ? undefined : this.chat.threadId);
+                await this.managers.monoforumDialogsStorage.getDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
+                await this.managers.dialogsStorage.getAnyDialog(this.chat.peerId, this.chat.type === ChatType.Discussion ? undefined : this.chat.threadId);
             if (isSavedDialog(dialog)) {
                 return;
             }
             assumeType(dialog);
             const count = dialog === null || dialog === void 0 ? void 0 : dialog.unread_count;
             setBadgeContent(this.goDownUnreadBadge, '' + (count || ''));
-            const isPeerLocalMuted = yield this.managers.appNotificationsManager.isPeerLocalMuted({
+            const isPeerLocalMuted = await this.managers.appNotificationsManager.isPeerLocalMuted({
                 peerId: this.chat.peerId,
                 respectType: true,
                 threadId: this.chat.threadId
@@ -1893,7 +1877,6 @@ class ChatInput {
                 setBadgeContent(this.goPollVoteUnreadBadge, hasPollVotes ? '' + (dialog.unread_poll_votes_count) : '');
                 this.goPollVoteBtn.classList.toggle('is-visible', hasPollVotes);
             }
-        });
     }
     getCurrentInputAsDraft(ignoreEmptyValue) {
         var _a;
@@ -2017,8 +2000,7 @@ class ChatInput {
             helperToo && this.clearHelper();
         }
     }
-    setDraft(draft_1) {
-        return __awaiter(this, arguments, void 0, function* (draft, fromUpdate = true, force = false) {
+    async setDraft(draft_1) {
             if ((!force && draft && !isInputEmpty(this.messageInput)) ||
                 PEER_EXCEPTIONS.has(this.chat.type)) {
                 return false;
@@ -2026,7 +2008,7 @@ class ChatInput {
             if (!draft) {
                 const isMonoforumParent = this.chat.isMonoforum && !this.chat.monoforumThreadId;
                 draft = !isMonoforumParent ?
-                    yield this.managers.appDraftsManager.getDraft(this.chat.peerId, this.chat.threadId || this.chat.monoforumThreadId) :
+                    await this.managers.appDraftsManager.getDraft(this.chat.peerId, this.chat.threadId || this.chat.monoforumThreadId) :
                     undefined;
                 if (!draft) {
                     if (force) { // this situation can only happen when sending message with clearDraft
@@ -2077,7 +2059,6 @@ class ChatInput {
             }
             this.setInputValue(wrappedDraft, fromUpdate, fromUpdate, draft);
             return true;
-        });
     }
     createSendAs() {
         this.sendAsPeerId = undefined;
@@ -2111,8 +2092,7 @@ class ChatInput {
         }
         return this.sendAs;
     }
-    finishPeerChange(options) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async finishPeerChange(options) {
             var _a, _b;
             const { peerId, startParam, middleware } = options;
             this.peerChanging = true;
@@ -2120,7 +2100,7 @@ class ChatInput {
             const previousSendAs = this.sendAs;
             const sendAs = this.createSendAs();
             const filteredAttachMenuButtons = this.filterAttachMenuButtons();
-            const [isBroadcast, isBroadcastGroup, canPinMessage, isBot, canSend, canSendPlain, neededFakeContainer, ackedPeerFull, ackedScheduledMids, setSendAsCallback, peerTitleShort, isPremiumRequired, appConfig, autoDeletePeriod, canManageAutoDelete, peerMuted, ackedGlobalPrivacy] = yield Promise.all([
+            const [isBroadcast, isBroadcastGroup, canPinMessage, isBot, canSend, canSendPlain, neededFakeContainer, ackedPeerFull, ackedScheduledMids, setSendAsCallback, peerTitleShort, isPremiumRequired, appConfig, autoDeletePeriod, canManageAutoDelete, peerMuted, ackedGlobalPrivacy] = await Promise.all([
                 this.managers.appPeersManager.isBroadcast(peerId),
                 this.managers.appPeersManager.isBroadcastGroup(peerId),
                 this.managers.appPeersManager.canPinMessage(peerId),
@@ -2141,7 +2121,7 @@ class ChatInput {
                     modifyAckedPromise(this.managers.acknowledged.appPrivacyManager.getGlobalPrivacySettings()) :
                     undefined
             ]);
-            const placeholderParams = this.messageInput ? yield this.getPlaceholderParams(canSendPlain) : undefined;
+            const placeholderParams = this.messageInput ? await this.getPlaceholderParams(canSendPlain) : undefined;
             return () => {
                 var _a, _b, _c, _d, _e;
                 const { isMonoforum, canManageDirectMessages, monoforumThreadId } = this.chat;
@@ -2327,7 +2307,6 @@ class ChatInput {
                 this.peerChanging = false;
                 // console.warn('[input] finishpeerchange ends');
             };
-        });
     }
     updateOffset(type, forwards, skipAnimation, useRafs, applySameType // ! WARNING
     ) {
@@ -2380,8 +2359,7 @@ class ChatInput {
         const peerDisplay = !!userFull.pFlags.display_gifts_button;
         return ownDisplay || peerDisplay;
     }
-    updateGiftButtonVisibility() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async updateGiftButtonVisibility() {
             var _a;
             if (!this.btnSendGift || !this.chat)
                 return;
@@ -2390,7 +2368,7 @@ class ChatInput {
                 this.btnSendGift.classList.add('hide');
                 return;
             }
-            const [isBot, userFull, globalPrivacy] = yield Promise.all([
+            const [isBot, userFull, globalPrivacy] = await Promise.all([
                 this.managers.appPeersManager.isBot(peerId),
                 this.managers.appProfileManager.getProfile(peerId.toUserId()),
                 this.managers.appPrivacyManager.getGlobalPrivacySettings()
@@ -2398,7 +2376,6 @@ class ChatInput {
             if (((_a = this.chat) === null || _a === void 0 ? void 0 : _a.peerId) !== peerId)
                 return;
             this.btnSendGift.classList.toggle('hide', isBot || !this.shouldShowGiftButton(userFull, globalPrivacy));
-        });
     }
     updateBotCommands(userFull, skipAnimation) {
         var _a;
@@ -2439,11 +2416,10 @@ class ChatInput {
         }
         this.updateOffset('commands', forwards, skipAnimation, useRafs, true);
     }
-    getPlaceholderParams(canSend) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async getPlaceholderParams(canSend) {
             var _a;
             this.placeholderParamsMiddlewareHelper.clean();
-            canSend !== null && canSend !== void 0 ? canSend : (canSend = yield this.chat.canSend('send_plain'));
+            canSend !== null && canSend !== void 0 ? canSend : (canSend = await this.chat.canSend('send_plain'));
             const { peerId, threadId, isForum, type } = this.chat;
             let key, args, inputStarsCountEl;
             if (!canSend) {
@@ -2452,8 +2428,8 @@ class ChatInput {
             else if (threadId && !isForum && !peerId.isUser()) {
                 key = 'Comment';
             }
-            else if ((yield this.managers.appPeersManager.isBroadcast(peerId)) ||
-                (yield this.managers.appPeersManager.isBroadcastGroup(peerId))) {
+            else if ((await this.managers.appPeersManager.isBroadcast(peerId)) ||
+                (await this.managers.appPeersManager.isBroadcastGroup(peerId))) {
                 key = 'ChannelBroadcast';
             }
             else if (this.chat.isMonoforum && this.chat.canManageDirectMessages) {
@@ -2467,7 +2443,7 @@ class ChatInput {
                 key = 'OffThreadMessage';
             }
             else if ((this.sendAsPeerId !== undefined && this.sendAsPeerId !== rootScope.myId) ||
-                (yield this.managers.appMessagesManager.isAnonymousSending(peerId))) {
+                (await this.managers.appMessagesManager.isAnonymousSending(peerId))) {
                 key = 'SendAnonymously';
             }
             else if (type === ChatType.Stories) {
@@ -2483,7 +2459,7 @@ class ChatInput {
                 }
             }
             else if (isForum && type === ChatType.Chat && !threadId) {
-                const topic = yield this.managers.dialogsStorage.getForumTopic(peerId, GENERAL_TOPIC_ID);
+                const topic = await this.managers.dialogsStorage.getForumTopic(peerId, GENERAL_TOPIC_ID);
                 if (topic) {
                     key = 'TypeMessageIn';
                     args = [wrapEmojiText(topic.title)];
@@ -2503,7 +2479,6 @@ class ChatInput {
                 key = 'Message';
             }
             return { key, args, inputStarsCountEl };
-        });
     }
     updateMessageInputPlaceholder({ key, args = [], inputStarsCountEl }) {
         // console.warn('[input] update placeholder');
@@ -3063,8 +3038,7 @@ class ChatInput {
         }
         return value.slice(emojiEntity.offset);
     }
-    checkAutocomplete(value, caretPos, entities) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async checkAutocomplete(value, caretPos, entities) {
             // return;
             const hadValue = value !== undefined;
             if (!hadValue) {
@@ -3100,7 +3074,7 @@ class ChatInput {
                 const firstChar = query[0];
                 if (this.stickersHelper &&
                     this.chat.appSettings.stickers.suggest !== 'none' &&
-                    (yield this.chat.canSend('send_stickers')) &&
+                    (await this.chat.canSend('send_stickers')) &&
                     ((entity === null || entity === void 0 ? void 0 : entity._) === 'messageEntityEmoji' || (entity === null || entity === void 0 ? void 0 : entity._) === 'messageEntityCustomEmoji') &&
                     entity.length === value.length &&
                     !entity.offset) {
@@ -3119,7 +3093,7 @@ class ChatInput {
                     }
                 }
                 else if (!foundHelpers.size && !matches[1] && firstChar === '/') { // commands
-                    if (this.commandsHelper && (yield this.commandsHelper.checkQuery(query, this.chat.peerId))) {
+                    if (this.commandsHelper && (await this.commandsHelper.checkQuery(query, this.chat.peerId))) {
                         foundHelpers.add(this.commandsHelper);
                     }
                 }
@@ -3140,7 +3114,7 @@ class ChatInput {
             }
             let canSendInline;
             if (!this.ephemeralComposer && !foundHelpers.size) {
-                canSendInline = yield this.chat.canSend('send_inline');
+                canSendInline = await this.chat.canSend('send_inline');
             }
             const inlineResult = !this.ephemeralComposer &&
                 this.checkInlineAutocomplete(value, canSendInline, foundHelpers.values().next().value);
@@ -3148,7 +3122,6 @@ class ChatInput {
                 foundHelpers.add(this.inlineHelper);
             }
             this.autocompleteHelperController.hideOtherHelpers(foundHelpers);
-        });
     }
     // * guest-chat messages (a message that begins with a guest bot's @username) can be sent
     // * everywhere except broadcast channels and monoforums
@@ -3233,14 +3206,13 @@ class ChatInput {
         this.canForwardStory = value || true;
         this.updateSendBtn();
     }
-    static showSlowModeTooltipIfNeeded(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ peerId, managers, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown }) {
+    static async showSlowModeTooltipIfNeeded(_a) {
             if (peerId.isUser()) {
                 return false;
             }
             _emoticonsDropdown !== null && _emoticonsDropdown !== void 0 ? _emoticonsDropdown : (_emoticonsDropdown = emoticonsDropdown);
             const chatId = peerId.toChatId();
-            const chat = yield managers.appChatsManager.getChat(chatId);
+            const chat = await managers.appChatsManager.getChat(chatId);
             if (!chat.pFlags.slowmode_enabled) {
                 return false;
             }
@@ -3251,11 +3223,11 @@ class ChatInput {
             else if (sendingFew) {
                 textElement = i18n('SlowmodeSendError');
             }
-            else if (yield managers.appMessagesManager.hasOutgoingMessage(peerId)) {
+            else if (await managers.appMessagesManager.hasOutgoingMessage(peerId)) {
                 textElement = i18n('SlowmodeSendError');
             }
             else {
-                const chatFull = yield managers.appProfileManager.getChatFull(chatId);
+                const chatFull = await managers.appProfileManager.getChatFull(chatId);
                 const getLeftDuration = () => Math.max(0, (chatFull.slowmode_next_send_date || 0) - tsNow(true));
                 if (!getLeftDuration()) {
                     return false;
@@ -3277,7 +3249,6 @@ class ChatInput {
             });
             _emoticonsDropdown.setIgnoreMouseOut('tooltip', true);
             return true;
-        });
     }
     getDefaultParamsForSlowModeTooltip() {
         return {
@@ -3307,8 +3278,7 @@ class ChatInput {
             }
         });
     }
-    changeReplyRecipient() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async changeReplyRecipient() {
             var _a;
             if (this.helperWaitingReply)
                 return;
@@ -3319,22 +3289,19 @@ class ChatInput {
             this.clearHelper();
             this.updateSendBtn();
             try {
-                yield this.createReplyPicker(replyTo);
+                await this.createReplyPicker(replyTo);
             }
             catch (err) {
                 helperFunc();
             }
             this.helperWaitingReply = false;
-        });
     }
-    createReplyPicker(replyTo) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { peerId, threadId, monoforumThreadId } = yield showReplyPickerPopup(Object.assign({ excludeBotforums: true }, (this.chat.isMonoforum ? { excludeMonoforums: true } : undefined)));
+    async createReplyPicker(replyTo) {
+            const { peerId, threadId, monoforumThreadId } = await showReplyPickerPopup(Object.assign({ excludeBotforums: true }, (this.chat.isMonoforum ? { excludeMonoforums: true } : undefined)));
             this.appImManager.setInnerPeer({ peerId, threadId, monoforumThreadId }).then(() => {
                 replyTo.replyToMonoforumPeerId = monoforumThreadId;
                 this.appImManager.chat.input.initMessageReply(replyTo);
             });
-        });
     }
     getReplyTo() {
         if (!this.replyToMsgId && !this.replyToStoryId) {
@@ -3343,8 +3310,7 @@ class ChatInput {
         const { replyToMsgId, replyToStoryId, replyToQuote, replyToPollOption, replyToPeerId, replyToMonoforumPeerId } = this;
         return { replyToMsgId, replyToStoryId, replyToQuote, replyToPollOption, replyToPeerId, replyToMonoforumPeerId };
     }
-    clearInput() {
-        return __awaiter(this, arguments, void 0, function* (canSetDraft = true, fireEvent = true, clearValue = '') {
+    async clearInput() {
             if (document.activeElement === this.messageInput && IS_MOBILE_SAFARI) { // fix first char uppercase
                 const i = document.createElement('input');
                 document.body.append(i);
@@ -3367,12 +3333,11 @@ class ChatInput {
             this.setEffect();
             let set = false;
             if (canSetDraft) {
-                set = yield this.setDraft(undefined, false);
+                set = await this.setDraft(undefined, false);
             }
             if (!set && fireEvent) {
                 this.onMessageInput();
             }
-        });
     }
     isInputEmpty() {
         return isInputEmpty(this.messageInput);
@@ -3408,24 +3373,20 @@ class ChatInput {
         // learn the new variant.
         (_c = this.onUpdateSendBtn) === null || _c === void 0 ? void 0 : _c.call(this, icon === 'record-video' ? 'record' : icon);
     }
-    addStarsBadge() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async addStarsBadge() {
             const starsBadge = this.starsBadge = document.createElement('span');
             starsBadge.classList.add('btn-send-stars-badge', 'stars-badge-base');
             const starsBadgeStars = this.starsBadgeStars = document.createElement('span');
             starsBadge.append(Icon('star', 'stars-badge-base__icon'), starsBadgeStars);
             this.btnSendContainer.append(starsBadge);
             this.inputState.set({ starsBadgeInited: true });
-        });
     }
-    setStarsAmount(starsAmount) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async setStarsAmount(starsAmount) {
             var _a;
             this.inputState.set({ starsAmount });
             // TODO: review this `|| true` WTF?
-            const params = yield this.getPlaceholderParams((yield ((_a = this.chat) === null || _a === void 0 ? void 0 : _a.canSend('send_plain'))) || true);
+            const params = await this.getPlaceholderParams((await ((_a = this.chat) === null || _a === void 0 ? void 0 : _a.canSend('send_plain'))) || true);
             this.updateMessageInputPlaceholder(params);
-        });
     }
     getValueAndEntities(input) {
         const { entities: apiEntities, value } = getRichValueWithCaret(input, true, false);
@@ -3474,8 +3435,7 @@ class ChatInput {
         this.updateSendBtn();
         (_a = this.onMessageSent2) === null || _a === void 0 ? void 0 : _a.call(this);
     }
-    static sendMessageWithForward(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ sendingParams, inputField, chatType, forwarding, sendTextParams = {}, forwardParams = {}, slowModeParams, paidMessageInterceptor, ephemeral, text }) {
+    static async sendMessageWithForward(_a) {
             var _b, _c;
             const { value, entities } = inputField ?
                 getRichValueWithCaret(inputField.input, true, false) :
@@ -3493,13 +3453,13 @@ class ChatInput {
                         messageCount += forwarding[fromPeerId].length;
                     }
                 }
-                const config = yield rootScope.managers.apiManager.getConfig();
+                const config = await rootScope.managers.apiManager.getConfig();
                 const MAX_LENGTH = config.message_length_max;
                 const textOverflow = value.length > MAX_LENGTH;
                 messageCount += trimmedValue ?
                     splitStringByLength(value, MAX_LENGTH).length :
                     0;
-                if (!ephemeral && (yield this.showSlowModeTooltipIfNeeded(Object.assign(Object.assign({}, slowModeParams), { sendingFew: messageCount > 1, textOverflow })))) {
+                if (!ephemeral && (await this.showSlowModeTooltipIfNeeded(Object.assign(Object.assign({}, slowModeParams), { sendingFew: messageCount > 1, textOverflow })))) {
                     return false;
                 }
             }
@@ -3508,7 +3468,7 @@ class ChatInput {
                 const promise = paidMessageInterceptor ?
                     paidMessageInterceptor.prepareStarsForPayment(messageCount) :
                     PaidMessagesInterceptor.prepareStarsForPayment({ peerId: sendingParams.peerId, messageCount });
-                preparedPaymentResult = yield promise;
+                preparedPaymentResult = await promise;
             }
             if (preparedPaymentResult === PAYMENT_REJECTED)
                 return false;
@@ -3520,7 +3480,7 @@ class ChatInput {
             for (const fromPeerId in forwarding) {
                 const mids = forwarding[fromPeerId];
                 if (mids.length === 1) {
-                    const msg = yield rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId.toPeerId(), mids[0]);
+                    const msg = await rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId.toPeerId(), mids[0]);
                     if ((_c = msg === null || msg === void 0 ? void 0 : msg.pFlags) === null || _c === void 0 ? void 0 : _c.fakeForSavedMusic) {
                         const doc = msg.media.document;
                         rootScope.managers.appMessagesManager.sendOther(Object.assign(Object.assign({}, sendingParams), { inputMedia: { _: 'inputMediaDocument', id: getDocumentInput(doc), pFlags: {} } }));
@@ -3528,20 +3488,18 @@ class ChatInput {
                         continue;
                     }
                 }
-                rootScope.managers.appMessagesManager.forwardMessages(Object.assign(Object.assign(Object.assign({}, forwardParams), sendingParams), { fromPeerId: fromPeerId.toPeerId(), mids })).catch((err) => __awaiter(this, void 0, void 0, function* () {
+                rootScope.managers.appMessagesManager.forwardMessages(Object.assign(Object.assign(Object.assign({}, forwardParams), sendingParams), { fromPeerId: fromPeerId.toPeerId(), mids })).catch(async(err) => {
                     if (err.type === 'VOICE_MESSAGES_FORBIDDEN') {
                         toastNew({
                             langPackKey: 'Chat.SendVoice.PrivacyError',
-                            langPackArguments: [yield wrapPeerTitle({ peerId: sendingParams.peerId })]
+                            langPackArguments: [await wrapPeerTitle({ peerId: sendingParams.peerId })]
                         });
                     }
-                }));
+                });
             }
             return { value, messageCount };
-        });
     }
-    sendMessage() {
-        return __awaiter(this, arguments, void 0, function* (force = false, ephemeralCommandReceiverId) {
+    async sendMessage() {
             var _a, _b;
             const { editMsgId, chat } = this;
             if (!editMsgId && !ephemeralCommandReceiverId && !this.verifyEphemeralCommand()) {
@@ -3559,7 +3517,7 @@ class ChatInput {
             } : {}));
             if (!editMsgId) {
                 const isEphemeral = !!sendingParams.ephemeral;
-                const result = yield ChatInput.sendMessageWithForward({
+                const result = await ChatInput.sendMessageWithForward({
                     inputField: this.messageInputField,
                     sendingParams,
                     chatType: chat.type,
@@ -3616,22 +3574,20 @@ class ChatInput {
                 PopupElement.createPopup(PopupDeleteMessages, peerId, [editMsgId], chat.type);
                 return;
             }
-        });
     }
-    sendMessageWithDocument(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ document, force = false, clearDraft = false, silent = false, target, ignoreNoPremium }) {
+    async sendMessageWithDocument(_a) {
             if (!this.verifyEphemeralCommand()) {
                 return false;
             }
             const pinnedEphemeralSendingParams = this.getEphemeralSendingSnapshot();
-            document = yield this.managers.appDocsManager.getDoc(document);
+            document = await this.managers.appDocsManager.getDoc(document);
             if (!document) {
                 return false;
             }
             const sendingParams = Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), pinnedEphemeralSendingParams);
             const isEphemeral = !!sendingParams.ephemeral;
             const flag = document.type === 'sticker' ? 'send_stickers' : (document.type === 'gif' ? 'send_gifs' : 'send_media');
-            if (!isEphemeral && this.chat.peerId.isAnyChat() && !(yield this.chat.canSend(flag))) {
+            if (!isEphemeral && this.chat.peerId.isAnyChat() && !(await this.chat.canSend(flag))) {
                 toastNew({ langPackKey: POSTING_NOT_ALLOWED_MAP[flag] });
                 return false;
             }
@@ -3647,7 +3603,7 @@ class ChatInput {
                 PopupPremium.show({ feature: 'premium_stickers' });
                 return false;
             }
-            if (!isEphemeral && (yield this.showSlowModeTooltipIfNeeded({
+            if (!isEphemeral && (await this.showSlowModeTooltipIfNeeded({
                 peerId: this.chat.peerId,
                 managers: this.managers,
                 element: target,
@@ -3656,7 +3612,7 @@ class ChatInput {
                 return false;
             }
             if (!isEphemeral) {
-                const preparedPaymentResult = yield this.paidMessageInterceptor.prepareStarsForPayment(1);
+                const preparedPaymentResult = await this.paidMessageInterceptor.prepareStarsForPayment(1);
                 if (preparedPaymentResult === PAYMENT_REJECTED)
                     return;
                 sendingParams.confirmedPaymentResult = preparedPaymentResult;
@@ -3672,7 +3628,6 @@ class ChatInput {
                 this.managers.appGifsManager.addRecentGif(document.id);
             }
             return true;
-        });
     }
     canToggleHideAuthor() {
         const { forwardElements } = this;
@@ -3699,10 +3654,10 @@ class ChatInput {
     initMessageEditing(mid) {
         const message = this.chat.getMessage(mid);
         let input = wrapDraftText(message.message, { entities: message.totalEntities, wrappingForPeerId: this.chat.peerId });
-        const f = () => __awaiter(this, void 0, void 0, function* () {
+        const f = async() => {
             let restoreInputLock;
             if (!this.messageInput.isContentEditable) {
-                const placeholderParams = yield this.getPlaceholderParams(true);
+                const placeholderParams = await this.getPlaceholderParams(true);
                 const { contentEditable } = this.messageInput;
                 this.messageInput.contentEditable = 'true';
                 const { oldKey, oldArgs } = this.updateMessageInputPlaceholder(placeholderParams);
@@ -3711,7 +3666,7 @@ class ChatInput {
                     this.updateMessageInputPlaceholder({ key: oldKey, args: oldArgs });
                 };
             }
-            const replyFragment = yield wrapMessageForReply({ message, usingMids: [message.mid] });
+            const replyFragment = await wrapMessageForReply({ message, usingMids: [message.mid] });
             this.setTopInfo({
                 type: 'edit',
                 callerFunc: f,
@@ -3724,7 +3679,7 @@ class ChatInput {
             this.editMessage = message;
             input = undefined;
             this.restoreInputLock = restoreInputLock;
-        });
+        };
         f();
     }
     initSuggestPostChange(mid) {
@@ -3761,16 +3716,16 @@ class ChatInput {
         }
     }
     initMessagesForward(fromPeerIdsMids) {
-        const f = () => __awaiter(this, void 0, void 0, function* () {
+        const f = async() => {
             var _a;
             // const peerTitles: string[]
             const fromPeerIds = Object.keys(fromPeerIdsMids).map((fromPeerId) => fromPeerId.toPeerId());
             const smth = new Set();
             let length = 0, messagesWithCaptionsLength = 0;
-            const p = fromPeerIds.map((fromPeerId) => __awaiter(this, void 0, void 0, function* () {
+            const p = fromPeerIds.map(async(fromPeerId) => {
                 const mids = fromPeerIdsMids[fromPeerId];
-                const promises = mids.map((mid) => __awaiter(this, void 0, void 0, function* () {
-                    const message = (yield this.managers.appMessagesManager.getMessageByPeer(fromPeerId, mid));
+                const promises = mids.map(async(mid) => {
+                    const message = (await this.managers.appMessagesManager.getMessageByPeer(fromPeerId, mid));
                     if (getFwdFromName(message.fwd_from) && !message.fromId && !message.fwdFromId) {
                         smth.add('N' + getFwdFromName(message.fwd_from));
                     }
@@ -3782,11 +3737,11 @@ class ChatInput {
                         message.message) {
                         ++messagesWithCaptionsLength;
                     }
-                }));
-                yield Promise.all(promises);
+                });
+                await Promise.all(promises);
                 length += mids.length;
-            }));
-            yield Promise.all(p);
+            });
+            await Promise.all(p);
             const onlyFirstName = smth.size > 2;
             const peerTitles = [...smth].map((smth) => {
                 const type = smth[0];
@@ -3830,10 +3785,10 @@ class ChatInput {
             if (fromPeerIds.length === 1) {
                 const fromPeerId = fromPeerIds[0];
                 const mids = fromPeerIdsMids[fromPeerId];
-                firstMessage = (yield this.managers.appMessagesManager.getMessageByPeer(fromPeerId, mids[0]));
+                firstMessage = (await this.managers.appMessagesManager.getMessageByPeer(fromPeerId, mids[0]));
                 usingFullGrouped = !!firstMessage.grouped_id;
                 if (usingFullGrouped) {
-                    const groupedMids = yield this.managers.appMessagesManager.getMidsByMessage(firstMessage);
+                    const groupedMids = await this.managers.appMessagesManager.getMidsByMessage(firstMessage);
                     if (groupedMids.length !== length || groupedMids.find((mid) => !mids.includes(mid))) {
                         usingFullGrouped = false;
                     }
@@ -3843,7 +3798,7 @@ class ChatInput {
             const delimiter = ': ';
             if (usingFullGrouped || length === 1) {
                 const mids = fromPeerIdsMids[fromPeerIds[0]];
-                const replyFragment = yield wrapMessageForReply({ message: firstMessage, usingMids: mids });
+                const replyFragment = await wrapMessageForReply({ message: firstMessage, usingMids: mids });
                 subtitleFragment.append(senderTitles, delimiter, replyFragment);
             }
             else {
@@ -3863,7 +3818,7 @@ class ChatInput {
             });
             this.setCurrentHover(this.forwardHover, newReply);
             this.forwarding = fromPeerIdsMids;
-        });
+        };
         f();
     }
     getChatInputReplyToFromMessage(message, quote) {
@@ -3879,14 +3834,13 @@ class ChatInput {
         }
         return result;
     }
-    initMessageReply(replyTo) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async initMessageReply(replyTo) {
             if (deepEqual(this.getReplyTo(), replyTo)) {
                 return;
             }
             let { replyToMsgId, replyToQuote, replyToPeerId, replyToPollOption } = replyTo;
             replyToPeerId !== null && replyToPeerId !== void 0 ? replyToPeerId : (replyToPeerId = this.chat.peerId);
-            let message = yield (replyToPeerId ?
+            let message = await (replyToPeerId ?
                 this.managers.appMessagesManager.getMessageByPeer(replyToPeerId, replyToMsgId) :
                 this.chat.getMessage(replyToMsgId));
             if (isEphemeralMessage(message) && message.pFlags.out) {
@@ -3957,10 +3911,8 @@ class ChatInput {
                 this.setCurrentHover(this.replyHover, newReply);
             };
             f();
-        });
     }
-    setSavedReplyToPollOption(msgId, option, message) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async setSavedReplyToPollOption(msgId, option, message) {
             var _a;
             if (!msgId || !option || (message === null || message === void 0 ? void 0 : message._) !== 'message' || ((_a = message === null || message === void 0 ? void 0 : message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll') {
                 this.savedReplyToPollOption = undefined;
@@ -3972,7 +3924,6 @@ class ChatInput {
                 return;
             }
             this.savedReplyToPollOption = { msgId, option, text: pollOption.text };
-        });
     }
     setCurrentHover(dropdownHover, newReply) {
         if (this.currentHover) {
@@ -4161,9 +4112,8 @@ class ChatInput {
         const canSuggest = this.chat.isMonoforum && (!!this.chat.monoforumThreadId || !this.chat.canManageDirectMessages);
         return canSuggest && !hasSuggestedHeader;
     }
-    openSuggestPostPopup(initial) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { showSuggestPostPopup } = yield import('./suggestPostPopup');
+    async openSuggestPostPopup(initial) {
+            const { showSuggestPostPopup } = await import('./suggestPostPopup');
             showSuggestPostPopup({ suggestChange: !!(initial === null || initial === void 0 ? void 0 : initial.changeMid), initialStars: initial === null || initial === void 0 ? void 0 : initial.stars, initialTimestamp: initial === null || initial === void 0 ? void 0 : initial.timestamp, canManageDirectMessages: this.chat.canManageDirectMessages, spendPurposePeerId: this.chat.peerId, onFinish: (payload) => {
                     const message = (initial === null || initial === void 0 ? void 0 : initial.changeMid) ? this.chat.getMessage(initial.changeMid) : undefined;
                     this.setTopInfo({
@@ -4178,7 +4128,6 @@ class ChatInput {
                         this.sendMessage();
                     }
                 } });
-        });
     }
     createSuggestedPostSubtitle(payload) {
         if (!payload.stars && !payload.timestamp) {
@@ -4200,11 +4149,10 @@ class ChatInput {
         }
         return element;
     }
-    tryGetEditMediaElementFromChat() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async tryGetEditMediaElementFromChat() {
             var _a;
             const groupedId = (_a = this.editMessage) === null || _a === void 0 ? void 0 : _a.grouped_id;
-            const groupedMessages = groupedId ? yield this.managers.appMessagesManager.getMessagesByGroupedId(groupedId) : undefined;
+            const groupedMessages = groupedId ? await this.managers.appMessagesManager.getMessagesByGroupedId(groupedId) : undefined;
             const mainMessage = groupedId ? getMainGroupedMessage(groupedMessages) : this.editMessage;
             const mainMessageMid = mainMessage === null || mainMessage === void 0 ? void 0 : mainMessage.mid;
             if (!mainMessage)
@@ -4231,14 +4179,12 @@ class ChatInput {
             if (bcr.top < bubblesBcr.top || bcr.bottom > bubblesBcr.bottom)
                 return;
             return mediaElement;
-        });
     }
-    editMediaWithEditor() {
-        return __awaiter(this, void 0, void 0, function* () {
+    async editMediaWithEditor() {
             if (!this.editMessage)
                 return;
             const media = this.editMessage.media;
-            const mediaElement = yield this.tryGetEditMediaElementFromChat();
+            const mediaElement = await this.tryGetEditMediaElementFromChat();
             const payload = getOpenMediaPayload(media);
             if (!payload)
                 return;
@@ -4248,18 +4194,18 @@ class ChatInput {
             let downloadPromise;
             let watched;
             try {
-                watched = yield this.watchDownloadProgress({
+                watched = await this.watchDownloadProgress({
                     getDownloadPromise: () => (downloadPromise = payload.downloadMediaBlob()),
-                    getResult: () => __awaiter(this, void 0, void 0, function* () {
-                        const mediaBlob = yield downloadPromise;
+                    getResult: async() => {
+                        const mediaBlob = await downloadPromise;
                         const mediaUrl = objectURLs.create(mediaBlob);
                         let createdMediaElement;
                         try {
-                            createdMediaElement = !mediaElement ? yield payload.createCanvasSource(mediaUrl, middleware) : undefined;
+                            createdMediaElement = !mediaElement ? await payload.createCanvasSource(mediaUrl, middleware) : undefined;
                         }
                         catch (_a) { }
                         return { mediaBlob, mediaUrl, createdMediaElement };
-                    }),
+                    },
                     middleware,
                     cancel: () => middlewareHelper.destroy()
                 });
@@ -4280,7 +4226,7 @@ class ChatInput {
             }
             let mediaEditor;
             try {
-                mediaEditor = yield import('@components/mediaEditor');
+                mediaEditor = await import('@components/mediaEditor');
             }
             catch (error) {
                 objectURLs.dispose();
@@ -4306,7 +4252,7 @@ class ChatInput {
                 animatedCanvasSize: getSourceSize(usedMediaElement),
                 source: usedMediaElement,
                 onClose: () => objectURLs.dispose(),
-                onEditFinish: (result) => __awaiter(this, void 0, void 0, function* () {
+                onEditFinish: async(result) => {
                     const popup = new PopupNewMedia(this.chat, [
                         {
                             file: new File([mediaBlob], payload.fileName, { type: mediaBlob.type }),
@@ -4314,15 +4260,13 @@ class ChatInput {
                         }
                     ], 'media');
                     popup.show(false);
-                }),
+                },
                 canImageResultInGIF: !this.isEditingMediaFromAlbum()
             });
-        });
     }
-    watchDownloadProgress(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ getDownloadPromise, getResult, middleware, cancel }) {
+    async watchDownloadProgress(_a) {
             const minProgress = 0.1;
-            let result, wasLoading = false, timeout, waitBeforeCleanup = () => __awaiter(this, void 0, void 0, function* () { });
+            let result, wasLoading = false, timeout, waitBeforeCleanup = async() => { };
             try {
                 const downloadPromise = getDownloadPromise();
                 middleware.onDestroy(() => {
@@ -4354,7 +4298,7 @@ class ChatInput {
                         }
                     });
                 }, 120);
-                result = yield getResult();
+                result = await getResult();
             }
             finally {
                 self.clearTimeout(timeout);
@@ -4362,12 +4306,11 @@ class ChatInput {
                     this.composerControls.setAttachmentState({
                         loadingProgress: 1
                     });
-                    yield pause(150); // wait for the loading animation to animate to full
+                    await pause(150); // wait for the loading animation to animate to full
                     waitBeforeCleanup = () => pause(400);
                 }
             }
             return { result, waitBeforeCleanup };
-        });
     }
     isEditingMediaFromAlbum() {
         var _a;
@@ -4428,15 +4371,12 @@ function getOpenMediaVideoPayload(document) {
         })
     };
 }
-function createImageSource(url) {
-    return __awaiter(this, void 0, void 0, function* () {
+async function createImageSource(url) {
         const img = new Image();
-        yield renderImageFromUrlPromise(img, url);
+        await renderImageFromUrlPromise(img, url);
         return img;
-    });
 }
-function createVideoSource(url, middleware) {
-    return __awaiter(this, void 0, void 0, function* () {
+async function createVideoSource(url, middleware) {
         const video = createVideo({ middleware });
         video.playsInline = true;
         video.src = url;
@@ -4447,10 +4387,9 @@ function createVideoSource(url, middleware) {
         video.requestVideoFrameCallback(() => {
             deferred.resolve();
         });
-        yield onMediaLoad(video);
-        yield deferred;
+        await onMediaLoad(video);
+        await deferred;
         return video;
-    });
 }
 function getSourceSize(source) {
     return source instanceof HTMLVideoElement ? [source.videoWidth, source.videoHeight] : [source.naturalWidth, source.naturalHeight];
