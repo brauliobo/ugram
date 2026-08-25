@@ -80,7 +80,7 @@ import { hasSensitiveSpoiler } from '@components/wrappers/mediaSpoiler';
 import { useIsFrozen } from '@stores/appState';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
 import { runWithHotReloadGuard } from '@lib/solidjs/runWithHotReloadGuard';
-import { ContextMenuDeleteOptionText } from '@components/chat/contextMenuDeleteOptionText';
+import {ContextMenuDeleteOptionText} from '@components/chat/contextMenuDeleteOptionText';
 import getMarkupInSelection from '@helpers/dom/getMarkupInSelection';
 import isNodeFullyInsideRange from '@helpers/dom/isNodeFullyInsideRange';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
