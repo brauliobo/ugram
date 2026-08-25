@@ -2,7 +2,7 @@ import CTR from '@lib/crypto/utils/aesCTR';
 import subtle from '@lib/crypto/subtle';
 const aesCTRs = new Map();
 let lastCTRId = -1;
-export async function aesCtrPrepare(_a) {
+export async function aesCtrPrepare({encKey, encIv, decKey, decIv}) {
     const id = ++lastCTRId;
     const a = [['encrypt', encKey], ['decrypt', decKey]];
     const promises = a.map(([mode, key]) => {
@@ -18,7 +18,7 @@ export async function aesCtrPrepare(_a) {
     aesCTRs.set(id, k);
     return id;
 }
-export async function aesCtrProcess(_a) {
+export async function aesCtrProcess({id, data, operation}) {
     const ctrs = aesCTRs.get(id);
     const result = await (operation === 'encrypt' ? ctrs.enc : ctrs.dec).update(data);
     return result;
