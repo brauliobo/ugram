@@ -528,7 +528,13 @@ export const AppStickersAndEmojiTab = scaffoldVueTab({
                 openQuickReaction: () => {
                     this.slider.createTab(AppQuickReactionTab).open();
                 }
-            }
+            },
+            managers: {
+                stickersManager: this.managers.appStickersManager,
+                reactionsManager: this.managers.appReactionsManager,
+                emojiManager: this.managers.appEmojiManager
+            },
+            eventSource: rootScope
         };
     },
     onOpenAfterTimeout: function () {
@@ -1190,6 +1196,7 @@ export const AppStickersTab = scaffoldVueTab({
             managers: {
                 appStickersManager: this.managers.appStickersManager
             },
+            eventSource: rootScope,
             navigation: {
                 ensureSidebarOpen: () => import('@components/sidebarRight').then(({ default: appSidebarRight }) => appSidebarRight.toggleSidebar(true)),
                 sendDocument: (document, target) => import('@lib/appImManager').then(({ default: appImManager }) => appImManager.chat.input.sendMessageWithDocument({ document, target })),

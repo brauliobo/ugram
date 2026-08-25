@@ -8,9 +8,11 @@
     });
 };
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getStickerSetInputByStickerSet} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
+import rootScope from '@lib/rootScope';
 import {getIconContent} from '@components/icon';
+import StickerMedia from '@components/vueTabs/StickerMedia.vue';
+import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createGroupStickersController, isGroupStickerSetCurrent} from '@components/vueTabs/groupStickersModel';
 import styles from '@components/sidebarRight/tabs/groupStickers.module.scss';
@@ -20,7 +22,7 @@ const props = defineProps({
     payload: {type: Object, required: true},
     managers: {type: Object, required: false},
     eventSource: {type: Object, required: false},
-    renderThumb: {type: Function, required: false},
+    mediaControllerFactory: {type: Function, required: false},
     openSetAction: {type: Function, required: false},
     showToastAction: {type: Function, required: false},
     showLevelToastAction: {type: Function, required: false},
@@ -47,11 +49,7 @@ const state = shallowRef({
 const languageVersion = ref(0);
 const isEmoji = !!props.payload.isEmoji;
 const createInfoHost = ref();
-const thumbHosts = new Map();
-const thumbHostKeys = new WeakMap();
-const renderingThumbHosts = new WeakSet();
-let thumbQueue;
-let thumbRenderer;
+const previewSet = ref();
 let disposed = false;
 function t(key, args) {
     languageVersion.value;
@@ -77,67 +75,13 @@ const searchPlaceholder = computed(() => isEmoji ? 'GroupEmojiPack.LinkPlacehold
 const notFoundCaption = computed(() => isEmoji ? 'AddEmojiNotFound' : 'GroupStickers.NotFound');
 const displayedSet = computed(() => state.value.searching || state.value.searchFinished ? state.value.foundSet : state.value.currentSet);
 const requiredLevel = computed(() => { var _a; return (_a = state.value.appConfig.group_emoji_stickers_level_min) !== null && _a !== void 0 ? _a : 0; });
-function getThumbRenderer() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(props.renderThumb)
-            return props.renderThumb;
-        if(thumbRenderer)
-            return thumbRenderer;
-        const [{default: LazyLoadQueue}, {default: wrapStickerSetThumb}] = yield Promise.all([
-            import('@components/lazyLoadQueue'),
-            import('@components/wrappers/stickerSetThumb')
-        ]);
-        if(disposed)
-            return;
-        thumbQueue = new LazyLoadQueue();
-        thumbRenderer = (set, host) => {
-            wrapStickerSetThumb({
-                set,
-                container: host,
-                group: 'GENERAL-SETTINGS',
-                lazyLoadQueue: thumbQueue,
-                width: 36,
-                height: 36,
-                autoplay: true,
-                middleware: props.tab.middleware
-            });
-        };
-        return thumbRenderer;
-    });
-}
-function setThumbHost(set, element) {
-    if(!set)
-        return;
-    const key = setKey(set);
-    if(!(element instanceof HTMLElement)) {
-        const host = thumbHosts.get(key);
-        if(host)
-            thumbHostKeys.delete(host);
-        thumbHosts.delete(key);
-        return;
-    }
-    if(thumbHostKeys.get(element) === key && (element.childNodes.length || renderingThumbHosts.has(element)))
-        return;
-    element.replaceChildren();
-    thumbHostKeys.set(element, key);
-    thumbHosts.set(key, element);
-    renderingThumbHosts.add(element);
-    void getThumbRenderer().then((renderer) => {
-        if(!renderer || disposed || !thumbHosts.has(key))
-            return;
-        renderer(set, element);
-    }).finally(() => renderingThumbHosts.delete(element));
-}
 function openSet(set) {
     return __awaiter(this, void 0, void 0, function* () {
         if(props.openSetAction) {
             yield props.openSetAction(set, isEmoji);
             return;
         }
-        const {default: showStickersPopup} = yield import('@components/popups/stickers');
-        if(disposed)
-            return;
-        showStickersPopup(getStickerSetInputByStickerSet(set), isEmoji);
+        previewSet.value = set;
     });
 }
 function openStickersBot() {
@@ -249,10 +193,9 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     disposed = true;
+    previewSet.value = undefined;
     unsubscribe();
     controller.dispose();
-    thumbQueue === null || thumbQueue === void 0 ? void 0 : thumbQueue.clear();
-    thumbHosts.clear();
     props.tab.container.classList.remove('group-stickers-container');
     lifecycle.dispose();
 });
@@ -311,7 +254,8 @@ div.group-stickers-tab(
                   data-testid="group-stickers-apply-search"
                   @click.stop="applySet(displayedSet)"
                 ) {{ t('Stickers.SearchAdd') }}
-              .row-media(:ref="(element) => setThumbHost(displayedSet, element)" :data-testid="`group-stickers-thumb-${setKey(displayedSet)}`")
+              .row-media(:data-testid="`group-stickers-thumb-${setKey(displayedSet)}`")
+                StickerMedia(:set="displayedSet" :manager="managers.appStickersManager" :controller-factory="mediaControllerFactory" :size="36")
           .group-stickers-search-empty(v-if="state.searchFinished && !state.foundSet" role="status" aria-live="polite" data-testid="group-stickers-not-found") {{ t(notFoundCaption) }}
         .sidebar-left-section-caption {{ t(searchCaption) }}
     .sidebar-left-section-container(data-group-stickers-section="own")
@@ -334,6 +278,17 @@ div.group-stickers-tab(
               .row-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [set.count]) }}
             .row-right(:class="styles.setAction")
               span(:class="[radioStyles.Radio, {[radioStyles.checked]: isCurrent(set)}]" aria-hidden="true")
-            .row-media(:ref="(element) => setThumbHost(set, element)" :data-testid="`group-stickers-own-thumb-${setKey(set)}`")
+            .row-media(:data-testid="`group-stickers-own-thumb-${setKey(set)}`")
+              StickerMedia(:set="set" :manager="managers.appStickersManager" :controller-factory="mediaControllerFactory" :size="36")
         .sidebar-left-section-caption(ref="createInfoHost")
+  StickerSetPreview(
+    v-if="previewSet"
+    :set="previewSet"
+    :manager="managers.appStickersManager"
+    :event-source="eventSource || rootScope"
+    :is-emoji="isEmoji"
+    :media-controller-factory="mediaControllerFactory"
+    @close="previewSet = undefined"
+    @error="(error) => console.error('group sticker preview error', error)"
+  )
 </template>

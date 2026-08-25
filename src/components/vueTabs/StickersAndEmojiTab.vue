@@ -1,293 +1,127 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
-import {getMiddleware} from '@helpers/middleware';
-import LazyLoadQueue from '@components/lazyLoadQueue';
-import showStickersPopup from '@components/popups/stickers';
 import Sortable from '@helpers/dom/sortable';
+import {getMiddleware} from '@helpers/middleware';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import wrapSticker from '@components/wrappers/sticker';
-import wrapStickerSetThumb from '@components/wrappers/stickerSetThumb';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {applyStickerSetOrder, moveStickerSetToTop, removeStickerSet, STICKER_SUGGESTION_LABELS, updateStickersAndEmojiSettings, upsertStickerSet} from '@components/vueTabs/stickersAndEmojiModel';
+import rootScope from '@lib/rootScope';
+import StickerMedia from '@components/vueTabs/StickerMedia.vue';
+import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
+import {createStickersAndEmojiController} from '@components/vueTabs/stickersAndEmojiController';
+import {STICKER_SUGGESTION_LABELS, updateStickersAndEmojiSettings} from '@components/vueTabs/stickersAndEmojiModel';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+
 const props = defineProps({
-    tab: {type: Object, required: true}
+  controllerFactory: {type: Function, required: false},
+  eventSource: {type: Object, required: false},
+  managers: {type: Object, required: false},
+  mediaControllerFactory: {type: Function, required: false},
+  settingsAdapter: {type: Object, required: false},
+  tab: {type: Object, required: true}
 });
-const settingsAdapter = createAppSettingsAdapter();
-const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
-const stickersManager = managerAccess.get('appStickersManager');
-const reactionsManager = managerAccess.get('appReactionsManager');
-const emojiManager = managerAccess.get('appEmojiManager');
+
 const lifecycle = createAdapterLifecycle();
+const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const i18n = createI18nAdapter();
+const managerAccess = props.managers ? undefined : createManagerAccess();
+const managers = props.managers || {
+  stickersManager: managerAccess.get('appStickersManager'),
+  reactionsManager: managerAccess.get('appReactionsManager'),
+  emojiManager: managerAccess.get('appEmojiManager')
+};
 const settings = shallowRef(settingsAdapter.getSnapshot());
-const stickerSets = ref([]);
 const languageVersion = ref(0);
-const stickersLoadError = ref(false);
-const quickReactionLoadError = ref(false);
-const quickReactionHost = ref();
-const suggestionRowHost = ref();
-const stickerListHost = ref();
-const stickerSetHosts = new Map();
-const stickerSetMiddleware = new Map();
-const quickReactionMiddleware = getMiddleware();
+const stickerList = ref();
+const suggestionRow = ref();
+const previewSet = ref();
 const contextMenuMiddleware = getMiddleware();
 const sortableMiddleware = getMiddleware();
-const lazyLoadQueue = new LazyLoadQueue();
+const controller = (props.controllerFactory || createStickersAndEmojiController)({
+  stickersManager: managers.stickersManager,
+  reactionsManager: managers.reactionsManager,
+  emojiManager: managers.emojiManager,
+  eventSource: props.eventSource || rootScope,
+  onError: (error) => console.error('stickers and emoji error', error)
+});
+const snapshot = ref(controller.getSnapshot());
+const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
 let suggestionContextMenu;
-settingsAdapter.subscribe(({settings: nextSettings}) => {
-    settings.value = nextSettings;
-}, lifecycle);
-i18nAdapter.subscribe(() => {
-    languageVersion.value += 1;
-}, lifecycle);
+
 const isRTL = computed(() => {
-    languageVersion.value;
-    return i18nAdapter.getSnapshot().isRTL;
+  languageVersion.value;
+  return i18n.getSnapshot().isRTL;
 });
-const suggestionLabel = computed(() => {
-    languageVersion.value;
-    return t(STICKER_SUGGESTION_LABELS[settings.value.stickers.suggest]);
-});
+const suggestionLabel = computed(() => t(STICKER_SUGGESTION_LABELS[settings.value.stickers.suggest]));
+
 function t(key, args) {
-    languageVersion.value;
-    return i18nAdapter.t(key, args);
+  languageVersion.value;
+  return i18n.t(key, args);
 }
-function getChecked(event) {
-    return event.currentTarget.checked;
-}
+
 function setSetting(path, value) {
-    const nextSettings = updateStickersAndEmojiSettings(settings.value, path, value);
-    settings.value = Object.assign(Object.assign({}, settings.value), {stickers: nextSettings.stickers, emoji: nextSettings.emoji});
-    void settingsAdapter.setPath(path, value);
+  const nextSettings = updateStickersAndEmojiSettings(settings.value, path, value);
+  settings.value = {...settings.value, stickers: nextSettings.stickers, emoji: nextSettings.emoji};
+  void settingsAdapter.setPath(path, value);
 }
+
 function setBooleanSetting(path, event) {
-    setSetting(path, getChecked(event));
+  setSetting(path, event.currentTarget.checked);
 }
+
 function setStickerSuggestion(value) {
-    if(settings.value.stickers.suggest === value)
-        return;
+  if(settings.value.stickers.suggest !== value)
     setSetting(['stickers', 'suggest'], value);
 }
-function setStickerHost(id, element) {
-    const key = String(id);
-    if(element) {
-        stickerSetHosts.set(key, element);
-    }
-    else {
-        stickerSetHosts.delete(key);
-    }
-}
-function cleanupStickerSetMedia(id) {
-    var _a;
-    const key = String(id);
-    const host = stickerSetHosts.get(key);
-    if(host) {
-        lazyLoadQueue.delete({div: host});
-        host.replaceChildren();
-    }
-    (_a = stickerSetMiddleware.get(key)) === null || _a === void 0 ? void 0 : _a.destroy();
-    stickerSetMiddleware.delete(key);
-}
-function renderStickerSetMedia(stickerSet) {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield nextTick();
-        if(lifecycle.disposed)
-            return;
-        const key = String(stickerSet.id);
-        const host = stickerSetHosts.get(key);
-        if(!host)
-            return;
-        cleanupStickerSetMedia(stickerSet.id);
-        const middleware = getMiddleware();
-        stickerSetMiddleware.set(key, middleware);
-        void wrapStickerSetThumb({
-            set: stickerSet,
-            container: host,
-            group: 'GENERAL-SETTINGS',
-            lazyLoadQueue,
-            width: 36,
-            height: 36,
-            autoplay: true,
-            middleware: middleware.get()
-        });
-    });
-}
-function renderStickerSetMediaForCurrentList() {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield nextTick();
-        if(lifecycle.disposed)
-            return;
-        const ids = new Set(stickerSets.value.map((stickerSet) => String(stickerSet.id)));
-        [...stickerSetMiddleware.keys()]
-            .filter((id) => !ids.has(id))
-            .forEach((id) => cleanupStickerSetMedia(id));
-        stickerSets.value.forEach((stickerSet) => {
-            void renderStickerSetMedia(stickerSet);
-        });
-    });
-}
-function renderQuickReaction(reaction) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!quickReactionHost.value)
-            return;
-        quickReactionMiddleware.clean();
-        quickReactionHost.value.replaceChildren();
-        try {
-            const doc = reaction._ === 'availableReaction' ?
-                reaction.static_icon :
-                yield emojiManager.getCustomEmojiDocument(reaction.document_id);
-            if(!doc || lifecycle.disposed || !quickReactionHost.value)
-                return;
-            yield wrapSticker({
-                doc,
-                div: quickReactionHost.value,
-                width: 32,
-                height: 32,
-                static: true,
-                withThumb: false,
-                group: 'none',
-                middleware: quickReactionMiddleware.get()
-            });
-        }
-        catch(_a) {
-            if(!lifecycle.disposed)
-                quickReactionLoadError.value = true;
-        }
-    });
-}
-function loadQuickReaction() {
-    return __awaiter(this, void 0, void 0, function* () {
-        quickReactionLoadError.value = false;
-        try {
-            const reaction = yield reactionsManager.getQuickReaction();
-            if(lifecycle.disposed)
-                return;
-            yield renderQuickReaction(reaction);
-        }
-        catch(_a) {
-            if(!lifecycle.disposed)
-                quickReactionLoadError.value = true;
-        }
-    });
-}
-function mergeInitialStickerSets(nextSets) {
-    const current = stickerSets.value;
-    if(!current.length) {
-        stickerSets.value = nextSets.slice();
-        return;
-    }
-    const byId = new Map(nextSets.map((stickerSet) => [String(stickerSet.id), stickerSet]));
-    const currentIds = new Set(current.map((stickerSet) => String(stickerSet.id)));
-    const updatedCurrent = current.map((stickerSet) => byId.get(String(stickerSet.id)) || stickerSet);
-    const missing = nextSets.filter((stickerSet) => !currentIds.has(String(stickerSet.id)));
-    stickerSets.value = [...updatedCurrent, ...missing];
-}
-function loadStickerSets() {
-    return __awaiter(this, void 0, void 0, function* () {
-        stickersLoadError.value = false;
-        try {
-            const allStickers = yield stickersManager.getAllStickers();
-            if(lifecycle.disposed || allStickers._ !== 'messages.allStickers')
-                return;
-            mergeInitialStickerSets(allStickers.sets);
-        }
-        catch(_a) {
-            if(!lifecycle.disposed)
-                stickersLoadError.value = true;
-        }
-    });
-}
-function openStickerSet(stickerSet) {
-    showStickersPopup(getStickerSetInputById(stickerSet));
-}
-function getOrderFromDOM() {
-    var _a;
-    return Array.from(((_a = stickerListHost.value) === null || _a === void 0 ? void 0 : _a.children) || [])
-        .map((element) => element.dataset.id)
-        .filter((id) => !!id);
-}
+
 function reorderStickerSets() {
-    const order = getOrderFromDOM();
-    stickerSets.value = applyStickerSetOrder(stickerSets.value, order);
-    void stickersManager.reorderStickerSets(order);
+  const order = [...(stickerList.value?.children || [])].map((element) => element.dataset.id).filter(Boolean);
+  void controller.reorder(order);
 }
-subscribeToRootScopeEvent('quick_reaction', () => {
-    void loadQuickReaction();
-}, lifecycle);
-subscribeToRootScopeEvent('stickers_installed', (stickerSet) => {
-    stickerSets.value = upsertStickerSet(stickerSets.value, stickerSet, true);
-}, lifecycle);
-subscribeToRootScopeEvent('stickers_deleted', (stickerSet) => {
-    stickerSets.value = removeStickerSet(stickerSets.value, stickerSet.id);
-}, lifecycle);
-subscribeToRootScopeEvent('stickers_order', ({type, order}) => {
-    if(type !== 'stickers')
-        return;
-    stickerSets.value = applyStickerSetOrder(stickerSets.value, order);
-}, lifecycle);
-subscribeToRootScopeEvent('stickers_top', (id) => {
-    stickerSets.value = moveStickerSetToTop(stickerSets.value, id);
-}, lifecycle);
-watch(stickerSets, () => {
-    void renderStickerSetMediaForCurrentList();
-}, {flush: 'post'});
+
+settingsAdapter.subscribe(({settings: nextSettings}) => settings.value = nextSettings, lifecycle);
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+
 onMounted(() => {
-    const suggestionRow = suggestionRowHost.value;
-    if(suggestionRow) {
-        suggestionContextMenu = createContextMenu({
-            buttons: [{
-                    icon: 'stickers_face',
-                    text: 'SuggestStickersAll',
-                    onClick: () => setStickerSuggestion('all')
-                }, {
-                    icon: 'newprivate',
-                    text: 'SuggestStickersInstalled',
-                    onClick: () => setStickerSuggestion('installed')
-                }, {
-                    icon: 'stop',
-                    text: 'SuggestStickersNone',
-                    onClick: () => setStickerSuggestion('none')
-                }],
-            listenTo: suggestionRow,
-            middleware: contextMenuMiddleware.get(),
-            listenForClick: true
-        });
-    }
-    if(stickerListHost.value) {
-        new Sortable({
-            list: stickerListHost.value,
-            middleware: sortableMiddleware.get(),
-            onSort: reorderStickerSets
-        });
-    }
-    void loadQuickReaction();
-    void loadStickerSets();
+  if(suggestionRow.value) {
+    suggestionContextMenu = createContextMenu({
+      buttons: [{icon: 'stickers_face', text: 'SuggestStickersAll', onClick: () => setStickerSuggestion('all')}, {
+        icon: 'newprivate',
+        text: 'SuggestStickersInstalled',
+        onClick: () => setStickerSuggestion('installed')
+      }, {icon: 'stop', text: 'SuggestStickersNone', onClick: () => setStickerSuggestion('none')}],
+      listenTo: suggestionRow.value,
+      middleware: contextMenuMiddleware.get(),
+      listenForClick: true
+    });
+  }
+  if(stickerList.value) {
+    new Sortable({
+      list: stickerList.value,
+      middleware: sortableMiddleware.get(),
+      onSort: reorderStickerSets
+    });
+  }
+  void controller.load();
 });
+
 onBeforeUnmount(() => {
-    lifecycle.dispose();
-    suggestionContextMenu === null || suggestionContextMenu === void 0 ? void 0 : suggestionContextMenu.destroy();
-    contextMenuMiddleware.destroy();
-    sortableMiddleware.destroy();
-    lazyLoadQueue.clear();
-    stickerSetMiddleware.forEach((middleware) => middleware.destroy());
-    stickerSetMiddleware.clear();
-    quickReactionMiddleware.destroy();
-    stickerSetHosts.clear();
+  previewSet.value = undefined;
+  unsubscribe();
+  controller.dispose();
+  suggestionContextMenu?.destroy();
+  contextMenuMiddleware.destroy();
+  sortableMiddleware.destroy();
+  lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.stickers-emoji-settings(data-testid="stickers-emoji-settings" :dir="isRTL ? 'rtl' : 'ltr'" :data-stickers-load-error="stickersLoadError ? 'true' : 'false'" :data-quick-reaction-load-error="quickReactionLoadError ? 'true' : 'false'")
+div.stickers-emoji-settings(
+  data-testid="stickers-emoji-settings"
+  :dir="isRTL ? 'rtl' : 'ltr'"
+  :data-stickers-load-error="snapshot.stickersError ? 'true' : 'false'"
+  :data-quick-reaction-load-error="snapshot.quickReactionError ? 'true' : 'false'"
+)
   .sidebar-left-section-container(data-testid="stickers-options-section")
     .sidebar-left
       .sidebar-left-section
@@ -295,9 +129,10 @@ div.stickers-emoji-settings(data-testid="stickers-emoji-settings" :dir="isRTL ? 
           button.row.row-with-icon.no-subtitle.row-clickable.hover-effect.row-with-padding(type="button" data-testid="stickers-quick-reaction" @click="props.tab.openQuickReaction")
             .row-title-row.row-row
               .row-title {{ t('DoubleTapSetting') }}
-            .row-media.row-media-small(data-testid="stickers-quick-reaction-media" ref="quickReactionHost")
+            .row-media.row-media-small(data-testid="stickers-quick-reaction-media")
+              StickerMedia(v-if="snapshot.quickReactionDocument" :document="snapshot.quickReactionDocument" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="32" group="none")
             span.row-icon.tgico.stickers_face(aria-hidden="true")
-          button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="stickers-suggestion" ref="suggestionRowHost")
+          button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="stickers-suggestion" ref="suggestionRow")
             .row-title-row.row-row
               .row-title {{ t('Stickers.SuggestStickers') }}
               .row-title.row-title-right.row-title-right-secondary {{ suggestionLabel }}
@@ -306,7 +141,7 @@ div.stickers-emoji-settings(data-testid="stickers-emoji-settings" :dir="isRTL ? 
             .row-title-row.row-row
               .row-title {{ t('InstalledStickers.LoopAnimated') }}
               .row-title.row-title-right
-                label.checkbox-field.checkbox-field-toggle
+                .checkbox-field.checkbox-field-toggle
                   input.checkbox-field-input(type="checkbox" data-testid="stickers-loop" :checked="settings.stickers.loop" :aria-label="t('InstalledStickers.LoopAnimated')" @change="setBooleanSetting(['stickers', 'loop'], $event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
@@ -322,7 +157,7 @@ div.stickers-emoji-settings(data-testid="stickers-emoji-settings" :dir="isRTL ? 
             .row-title-row.row-row
               .row-title {{ t('GeneralSettings.EmojiPrediction') }}
               .row-title.row-title-right
-                label.checkbox-field.checkbox-field-toggle
+                .checkbox-field.checkbox-field-toggle
                   input.checkbox-field-input(type="checkbox" data-testid="stickers-emoji-prediction" :checked="settings.emoji.suggest" :aria-label="t('GeneralSettings.EmojiPrediction')" @change="setBooleanSetting(['emoji', 'suggest'], $event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
@@ -331,7 +166,7 @@ div.stickers-emoji-settings(data-testid="stickers-emoji-settings" :dir="isRTL ? 
             .row-title-row.row-row
               .row-title {{ t('GeneralSettings.BigEmoji') }}
               .row-title.row-title-right
-                label.checkbox-field.checkbox-field-toggle
+                .checkbox-field.checkbox-field-toggle
                   input.checkbox-field-input(type="checkbox" data-testid="stickers-big-emoji" :checked="settings.emoji.big" :aria-label="t('GeneralSettings.BigEmoji')" @change="setBooleanSetting(['emoji', 'big'], $event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
@@ -346,7 +181,7 @@ div.stickers-emoji-settings(data-testid="stickers-emoji-settings" :dir="isRTL ? 
             .row-title-row.row-row
               .row-title {{ t('DynamicPackOrder') }}
               .row-title.row-title-right
-                label.checkbox-field.checkbox-field-toggle
+                .checkbox-field.checkbox-field-toggle
                   input.checkbox-field-input(type="checkbox" data-testid="stickers-dynamic-pack-order" :checked="settings.stickers.dynamicPackOrder" :aria-label="t('DynamicPackOrder')" @change="setBooleanSetting(['stickers', 'dynamicPackOrder'], $event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
@@ -358,19 +193,43 @@ div.stickers-emoji-settings(data-testid="stickers-emoji-settings" :dir="isRTL ? 
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Telegram.InstalledStickerPacksController') }}
-          div.stickers-installed-list(data-testid="stickers-installed-list" ref="stickerListHost")
+          .stickers-settings-status(v-if="snapshot.status === 'loading'" role="status" data-testid="stickers-installed-loading") {{ t('Loading') }}
+          .stickers-settings-status(v-else-if="snapshot.status === 'error'" role="alert" data-testid="stickers-installed-error") {{ t('Error.AnError') }}
+          .stickers-settings-status(v-else-if="snapshot.status === 'empty'" role="status" data-testid="stickers-installed-empty") {{ t('GroupStickers.NotFound') }}
+          .stickers-installed-list(v-else ref="stickerList" data-testid="stickers-installed-list")
             button.row.row-with-padding.no-subtitle.row-clickable.hover-effect(
-              v-for="stickerSet in stickerSets"
+              v-for="stickerSet in snapshot.stickerSets"
               :key="String(stickerSet.id)"
               type="button"
               :data-id="String(stickerSet.id)"
               :data-testid="'stickers-installed-set-' + String(stickerSet.id)"
-              @click="openStickerSet(stickerSet)"
+              @click="previewSet = stickerSet"
             )
               .row-title-row.row-row
                 .row-title(v-html="wrapEmojiText(stickerSet.title)")
               .row-subtitle-row.row-row
                 .row-subtitle {{ t('Stickers', [stickerSet.count]) }}
-              .row-media.row-media-small(:ref="element => setStickerHost(stickerSet.id, element)")
+              .row-media.row-media-small
+                StickerMedia(:set="stickerSet" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="36")
     .sidebar-left-section-caption {{ t('StickersBotInfo') }}
+  StickerSetPreview(
+    v-if="previewSet"
+    :set="previewSet"
+    :manager="managers.stickersManager"
+    :event-source="eventSource || rootScope"
+    :media-controller-factory="mediaControllerFactory"
+    @close="previewSet = undefined"
+    @error="(error) => console.error('sticker preview error', error)"
+  )
 </template>
+
+<style scoped>
+.stickers-settings-status {
+  display: grid;
+  min-height: 5rem;
+  place-items: center;
+  padding: .75rem;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+</style>

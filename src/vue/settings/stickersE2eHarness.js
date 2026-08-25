@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVue } from '@/vue';
 import StickersTab from '@components/vueTabs/StickersTab.vue';
+import createStickerMediaE2eController from './stickerMediaE2eController';
 function createSet(installed_date) {
     return {
         _: 'stickerSet',
@@ -41,6 +42,7 @@ export function mountStickersE2E() {
     let installed = false;
     let sidebarOpenCalls = 0;
     let sidebarCloseCalls = 0;
+    let mediaDisposals = 0;
     let mount;
     const state = {
         get installed() {
@@ -53,9 +55,13 @@ export function mountStickersE2E() {
         get sidebarCloseCalls() {
             return sidebarCloseCalls;
         },
+        get mediaDisposals() {
+            return mediaDisposals;
+        },
         destroy() {
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
+            window.__stickersVueCleanup = mediaDisposals;
             scrollable.container.remove();
             host.remove();
             delete window.__stickersVueE2E;
@@ -92,6 +98,7 @@ export function mountStickersE2E() {
             return true;
         })
     };
+    const mediaControllerFactory = () => createStickerMediaE2eController(() => mediaDisposals++);
     mount = mountVue({
         component: StickersTab,
         target,
@@ -103,6 +110,7 @@ export function mountStickersE2E() {
                 scrollable
             },
             managers,
+            mediaControllerFactory,
             navigation: {
                 ensureSidebarOpen: () => {
                     sidebarOpenCalls++;
@@ -115,12 +123,6 @@ export function mountStickersE2E() {
                     sidebarCloseCalls++;
                 },
                 closeAfterSend: true
-            },
-            renderSticker: (stickerDocument, element) => {
-                const rendered = window.document.createElement('span');
-                rendered.className = 'sticker-rendered';
-                rendered.dataset.docId = String(stickerDocument.id);
-                element.append(rendered);
             }
         }
     });

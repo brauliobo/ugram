@@ -1,0 +1,150 @@
+import {describe, expect, it, vi} from 'vitest';
+
+import {createStickersController} from '@components/vueTabs/stickersController';
+import {createStickerSetPreviewController} from '@components/vueTabs/stickerSetPreviewController';
+import {createStickersAndEmojiController} from '@components/vueTabs/stickersAndEmojiController';
+import {createStickerMediaController} from '@components/vueTabs/stickerMediaController';
+
+function eventSource() {
+  const listeners = new Map();
+  return {
+    addEventListener: vi.fn((name, listener) => {
+      const values = listeners.get(name) || new Set();
+      values.add(listener);
+      listeners.set(name, values);
+    }),
+    removeEventListener: vi.fn((name, listener) => listeners.get(name)?.delete(listener)),
+    emit(name, value) {
+      listeners.get(name)?.forEach((listener) => listener(value));
+    }
+  };
+}
+
+const set = (id, installed = false) => ({
+  _: 'stickerSet',
+  id,
+  access_hash: 1,
+  title: `Set ${id}`,
+  short_name: `set_${id}`,
+  count: 1,
+  hash: 1,
+  installed_date: installed ? 1 : undefined
+});
+const document = (id) => ({_: 'document', id, attributes: [], pFlags: {}});
+const covered = (value) => ({_: 'stickerSetCovered', set: value, pFlags: {}});
+
+describe('sticker settings controllers', () => {
+  it('ignores stale catalog searches and tracks manager installation events', async() => {
+    const source = eventSource();
+    let resolveFirst;
+    const first = new Promise((resolve) => resolveFirst = resolve);
+    const manager = {
+      getFeaturedStickers: vi.fn(() => first),
+      searchStickerSets: vi.fn(async() => [covered(set(2))]),
+      getStickerSet: vi.fn(async(input) => ({set: set(input.id), documents: [document(Number(input.id) + 100)]})),
+      toggleStickerSet: vi.fn(async() => true)
+    };
+    const controller = createStickersController({manager, eventSource: source});
+    const snapshots = [];
+    controller.subscribe((snapshot) => snapshots.push(snapshot));
+    const initial = controller.load();
+    await controller.load('Set');
+    resolveFirst([covered(set(1))]);
+    await initial;
+    expect(controller.getSnapshot().sets.map(({id}) => id)).toEqual([2]);
+    source.emit('stickers_installed', set(2, true));
+    expect(controller.getSnapshot().installed['2']).toBe(true);
+    controller.dispose();
+    expect(source.removeEventListener).toHaveBeenCalledTimes(2);
+    expect(snapshots.length).toBeGreaterThan(0);
+  });
+
+  it('loads, toggles, updates, and disposes the preview through manager contracts', async() => {
+    const source = eventSource();
+    const previewSet = set(3);
+    const manager = {
+      getStickerSet: vi.fn(async() => ({set: previewSet, documents: [document(103)]})),
+      toggleStickerSet: vi.fn(async(value) => {
+        value.installed_date = 1;
+        source.emit('stickers_installed', value);
+        return true;
+      })
+    };
+    const controller = createStickerSetPreviewController({manager, eventSource: source, set: previewSet});
+    await controller.load();
+    expect(controller.getSnapshot()).toMatchObject({status: 'ready', documents: [{id: 103}]});
+    await controller.toggle();
+    expect(controller.getSnapshot().set.installed_date).toBe(1);
+    controller.dispose();
+    expect(source.removeEventListener).toHaveBeenCalledTimes(2);
+  });
+
+  it('represents empty and failed catalog and preview loads explicitly', async() => {
+    const emptyCatalog = createStickersController({
+      manager: {getFeaturedStickers: vi.fn(async() => [])}
+    });
+    await emptyCatalog.load();
+    expect(emptyCatalog.getSnapshot().status).toBe('empty');
+    emptyCatalog.dispose();
+
+    const catalogError = new Error('catalog failed');
+    const failedCatalog = createStickersController({
+      manager: {getFeaturedStickers: vi.fn(async() => { throw catalogError; })}
+    });
+    await failedCatalog.load();
+    expect(failedCatalog.getSnapshot()).toMatchObject({status: 'error'});
+    failedCatalog.dispose();
+
+    const emptyPreview = createStickerSetPreviewController({
+      manager: {getStickerSet: vi.fn(async() => undefined)},
+      set: set(4)
+    });
+    await emptyPreview.load();
+    expect(emptyPreview.getSnapshot().status).toBe('empty');
+    emptyPreview.dispose();
+
+    const previewError = new Error('preview failed');
+    const failedPreview = createStickerSetPreviewController({
+      manager: {getStickerSet: vi.fn(async() => { throw previewError; })},
+      set: set(5)
+    });
+    await failedPreview.load();
+    expect(failedPreview.getSnapshot()).toMatchObject({status: 'error', error: previewError});
+    failedPreview.dispose();
+  });
+
+  it('maintains installed ordering and tears down every settings subscription', async() => {
+    const source = eventSource();
+    const manager = {
+      getAllStickers: vi.fn(async() => ({_: 'messages.allStickers', sets: [set(1, true), set(2, true)]})),
+      reorderStickerSets: vi.fn(async() => true)
+    };
+    const controller = createStickersAndEmojiController({
+      stickersManager: manager,
+      reactionsManager: {getQuickReaction: vi.fn(async() => ({_: 'availableReaction', static_icon: document(9)}))},
+      emojiManager: {},
+      eventSource: source
+    });
+    await controller.load();
+    await controller.reorder(['2', '1']);
+    expect(controller.getSnapshot().stickerSets.map(({id}) => id)).toEqual([2, 1]);
+    expect(manager.reorderStickerSets).toHaveBeenCalledWith(['2', '1']);
+    source.emit('stickers_deleted', set(2));
+    expect(controller.getSnapshot().stickerSets.map(({id}) => id)).toEqual([1]);
+    controller.dispose();
+    expect(source.removeEventListener).toHaveBeenCalledTimes(5);
+  });
+
+  it('removes an active Lottie player when sticker media is disposed', async() => {
+    const remove = vi.fn();
+    const controller = createStickerMediaController({
+      manager: {},
+      downloadManager: {downloadMedia: vi.fn(async() => new Blob(['animation']))},
+      lottieLoader: {loadAnimationWorker: vi.fn(async() => ({remove}))}
+    });
+    await controller.loadDocument({...document(5), sticker: 2});
+    await controller.mountLottie(globalThis.document.createElement('div'), 36, true, true);
+    controller.dispose();
+    expect(remove).toHaveBeenCalledOnce();
+  });
+});

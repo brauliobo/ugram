@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVue } from '@/vue';
 import GroupStickersTab from '@components/vueTabs/GroupStickersTab.vue';
+import createStickerMediaE2eController from './stickerMediaE2eController';
 function stickerSet(id, shortName, emojis) {
     return {
         _: 'stickerSet',
@@ -50,6 +51,15 @@ function full(stickerSetValue, isEmoji) {
         emojiset: isEmoji ? stickerSetValue : undefined
     };
 }
+function stickerDocument(id) {
+    return {
+        _: 'document',
+        id,
+        attributes: [],
+        pFlags: {},
+        sticker: 1
+    };
+}
 function createManagers(currentSet, foundSet, isEmoji, applied) {
     const otherSet = stickerSet(isEmoji ? 5 : 6, isEmoji ? 'other_faces' : 'other_animals', isEmoji);
     return {
@@ -63,7 +73,11 @@ function createManagers(currentSet, foundSet, isEmoji, applied) {
         appStickersManager: {
             getAllStickers: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [currentSet, otherSet] }); }),
             getEmojiStickers: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [currentSet, otherSet] }); }),
-            getStickerSet: () => __awaiter(this, void 0, void 0, function* () { return ({ set: foundSet }); })
+            getStickerSet: () => __awaiter(this, void 0, void 0, function* () { return ({ set: foundSet, documents: [stickerDocument(Number(foundSet.id) + 100)] }); }),
+            toggleStickerSet: (set) => __awaiter(this, void 0, void 0, function* () {
+                set.installed_date = set.installed_date ? undefined : 1;
+                return true;
+            })
         },
         getAppConfig: () => __awaiter(this, void 0, void 0, function* () { return ({ group_emoji_stickers_level_min: 2 }); })
     };
@@ -79,7 +93,7 @@ function createTab(container) {
         setConfirmationGuard: () => { }
     };
 }
-function mountMode(parent, payload, managers, renderThumb, state) {
+function mountMode(parent, payload, managers, state) {
     const host = document.createElement('div');
     host.className = `group-stickers-e2e-host group-stickers-e2e-${payload.isEmoji ? 'emoji' : 'stickers'}`;
     parent.append(host);
@@ -93,10 +107,7 @@ function mountMode(parent, payload, managers, renderThumb, state) {
             tab: createTab(host),
             payload,
             managers,
-            renderThumb,
-            openSetAction: (_set, isEmoji) => __awaiter(this, void 0, void 0, function* () {
-                state.openedSetModes.push(isEmoji ? 'emoji' : 'stickers');
-            }),
+            mediaControllerFactory: () => createStickerMediaE2eController(() => state.mediaDisposals++),
             showToastAction: (key) => __awaiter(this, void 0, void 0, function* () {
                 state.toasts.push(key);
             }),
@@ -121,23 +132,19 @@ export function mountGroupStickersE2E() {
         openedSetModes: [],
         toasts: [],
         botOpenCalls: 0,
+        mediaDisposals: 0,
         destroy: () => { }
     };
-    const renderThumb = (set, host) => __awaiter(this, void 0, void 0, function* () {
-        const rendered = document.createElement('span');
-        rendered.className = 'group-stickers-thumb-rendered';
-        rendered.dataset.setId = String(set.id);
-        host.append(rendered);
-    });
     const cleanupStickers = mountMode(root, { chatId: 77 }, createManagers(stickerSet(1, 'animals', false), stickerSet(2, 'search_animals', false), false, () => {
         state.stickersApplied = true;
-    }), renderThumb, state);
+    }), state);
     const cleanupEmoji = mountMode(root, { chatId: 77, isEmoji: true }, createManagers(stickerSet(3, 'faces', true), stickerSet(4, 'search_faces', true), true, () => {
         state.emojiApplied = true;
-    }), renderThumb, state);
+    }), state);
     state.destroy = () => {
         cleanupStickers();
         cleanupEmoji();
+        window.__groupStickersVueCleanup = state.mediaDisposals;
         root.remove();
         delete window.__groupStickersVueE2E;
     };
