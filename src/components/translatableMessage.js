@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deferredPromise from '@helpers/cancellablePromise';
 import {modifyAckedPromise} from '@helpers/modifyAckedResult';
 import getPeerTranslation from '@hooks/usePeerTranslation';
@@ -75,14 +66,14 @@ export function TranslatableMessageTsx(props) {
         mid: props.message.mid,
         lang
     }));
-    const refresh = () => __awaiter(this, void 0, void 0, function* () {
+    const refresh = async() => {
         const revision = ++requestRevision;
         const summarizing = !!props.summarizing?.();
         if(!summarizing && ((!translation.enabled() && !props.enabled))) {
             setOriginalText(false, revision);
             return;
         }
-        const result = yield (summarizing ? summarize(translation.enabled() ? translation.language() : undefined) : translate(translation.language(), false));
+        const result = await (summarizing ? summarize(translation.enabled() ? translation.language() : undefined) : translate(translation.language(), false));
         if(!props.middleware() || revision !== requestRevision) return;
         if(!result.cached) {
             if(!dontShowOriginalFirst && !hadText) setOriginalText(true, revision);
@@ -93,7 +84,7 @@ export function TranslatableMessageTsx(props) {
             return;
         }
         try {
-            const translated = yield result.result;
+            const translated = await result.result;
             if(!props.middleware() || revision !== requestRevision) return;
             if(!translated) {
                 setOriginalText(false, revision);
@@ -106,7 +97,7 @@ export function TranslatableMessageTsx(props) {
             setOriginalText(false, revision);
             props.onError?.(error);
         }
-    });
+    };
 
     subscriptions.push(translation.subscribe(refresh));
     if(props.summarizing?.subscribe) subscriptions.push(props.summarizing.subscribe(refresh));

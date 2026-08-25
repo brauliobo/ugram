@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import deferredPromise from '@helpers/cancellablePromise';
 import { doubleRaf } from '@helpers/schedulers';
 import rootScope from '@lib/rootScope';
@@ -37,7 +28,7 @@ export default class GifsMasonry {
             }, 150);
         };
         this.processInvisibleDiv = (div) => {
-            return this.scrollPromise.then(() => __awaiter(this, void 0, void 0, function* () {
+            return this.scrollPromise.then(async() => {
                 // return;
                 if (this.lazyLoadQueue.intersector.isVisible(div)) {
                     return;
@@ -45,13 +36,13 @@ export default class GifsMasonry {
                 const thumb = div.querySelector('img, canvas');
                 if (thumb) {
                     thumb.classList.remove('hide');
-                    yield doubleRaf();
+                    await doubleRaf();
                 }
                 if (this.lazyLoadQueue.intersector.isVisible(div)) {
                     return;
                 }
                 div.middlewareHelper.clean();
-            }));
+            });
         };
         this.managers = rootScope.managers;
         this.middlewareHelper = getMiddleware();
@@ -86,14 +77,14 @@ export default class GifsMasonry {
         }
         const load = () => {
             const docId = div.dataset.docId;
-            const promise = Promise.all([this.managers.appDocsManager.getDoc(docId), this.scrollPromise]).then((_a) => __awaiter(this, [_a], void 0, function* ([doc]) {
+            const promise = Promise.all([this.managers.appDocsManager.getDoc(docId), this.scrollPromise]).then(async([doc]) => {
                 if (!this.lazyLoadQueue.intersector.isVisible(div)) {
                     this.processInvisibleDiv(div);
                     return;
                 }
                 div.middlewareHelper.clean();
                 const middleware = div.middlewareHelper.get().create().get();
-                const res = yield wrapVideo({
+                const res = await wrapVideo({
                     doc,
                     container: div,
                     lazyLoadQueue: null,
@@ -117,7 +108,7 @@ export default class GifsMasonry {
                     thumb && thumb.classList.add('hide');
                 });
                 return promise;
-            }));
+            });
             return promise;
         };
         // return load();

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import rootScope from '@lib/rootScope';
 import { i18n } from '@lib/langPack';
 import replaceContent from '@helpers/dom/replaceContent';
@@ -72,8 +63,7 @@ export default class PeerTitle {
             this.element.classList.toggle('with-icons', hasInner);
         }
     }
-    update(options) {
-        return __awaiter(this, void 0, void 0, function* () {
+    async update(options) {
             var _a, _b, _c, _d, _e;
             var _f;
             this.setOptions(options);
@@ -120,7 +110,7 @@ export default class PeerTitle {
             }
             else {
                 if (threadId) {
-                    const [topic, isForum, isBotforum, isMonoforum] = yield Promise.all([
+                    const [topic, isForum, isBotforum, isMonoforum] = await Promise.all([
                         rootScope.managers.dialogsStorage.getForumTopic(peerId, threadId),
                         rootScope.managers.appPeersManager.isForum(peerId),
                         rootScope.managers.appPeersManager.isBotforum(peerId),
@@ -153,7 +143,7 @@ export default class PeerTitle {
                 const getTopicIconPromise = threadId && this.options.withIcons ?
                     rootScope.managers.dialogsStorage.getForumTopic(peerId, threadId).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
                     undefined;
-                const [title, icons, topicIcon] = yield Promise.all([
+                const [title, icons, topicIcon] = await Promise.all([
                     getPeerTitle(Object.assign(Object.assign({}, this.options), { peerId,
                         threadId })),
                     (this.options.withIcons && generateTitleIcons({ peerId, clickableEmojiStatus: this.options.clickableEmojiStatus, wrapOptions: Object.assign(Object.assign({}, this.options.wrapOptions), { textColor: this.options.iconsColor || ((_b = this.options.wrapOptions) === null || _b === void 0 ? void 0 : _b.textColor) }) })) ||
@@ -185,7 +175,6 @@ export default class PeerTitle {
                 }
             }
             this.setHasInner(hasInner);
-        });
     }
 }
 export function changeTitleEmojiColor(element, color) {
