@@ -1,5 +1,6 @@
-import {createApp, defineComponent, h, nextTick, reactive} from 'vue';
+import {h, nextTick, reactive} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {mountVue} from '@/vue';
 
 const manager = vi.hoisted(() => ({
   getCustomEmojiDocument: vi.fn()
@@ -50,12 +51,8 @@ function deferred() {
 function mountReactive(component, initialProps) {
   const props = reactive(initialProps);
   const host = document.createElement('div');
-  const root = defineComponent({
-    setup: () => () => h(component, props)
-  });
-  const app = createApp(root);
-  app.mount(host);
-  return {app, host, props};
+  const mount = mountVue({component, target: host, props});
+  return {app: mount, host, props};
 }
 
 async function settle() {

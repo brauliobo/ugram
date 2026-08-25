@@ -1,5 +1,6 @@
-import {createApp, nextTick, ref, shallowRef} from 'vue';
+import {nextTick, ref, shallowRef} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {mountVue} from '@/vue';
 
 const sortableState = vi.hoisted(() => ({instances: []}));
 const middlewareState = vi.hoisted(() => ({instances: []}));
@@ -69,9 +70,8 @@ const makeItems = () => [
 
 function mountSidebar(props = {}) {
   const host = document.createElement('div');
-  const app = createApp(FoldersSidebar, props);
-  app.mount(host);
-  return {app, host};
+  const mount = mountVue({component: FoldersSidebar, target: host, props});
+  return {app: mount, host};
 }
 
 async function settle() {

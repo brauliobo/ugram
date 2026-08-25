@@ -1,4 +1,5 @@
-import {createApp, nextTick} from 'vue';
+import {nextTick} from 'vue';
+import {mountVue} from '@/vue';
 import CreationAvatarEditor from '@components/vueTabs/CreationAvatarEditor.vue';
 
 describe('CreationAvatarEditor', () => {
@@ -14,8 +15,12 @@ describe('CreationAvatarEditor', () => {
       getUpload: () => upload,
       clear: vi.fn()
     };
-    const app = createApp(CreationAvatarEditor, {editor, label: 'Choose photo'});
-    const instance = app.mount(target);
+    const mounted = mountVue({
+      component: CreationAvatarEditor,
+      target,
+      props: {editor, label: 'Choose photo'}
+    });
+    const instance = mounted.instance;
     await nextTick();
     const host = target.querySelector('.creation-avatar-editor');
     expect(host.getAttribute('role')).toBe('button');
@@ -23,7 +28,7 @@ describe('CreationAvatarEditor', () => {
     host.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
     expect(click).toHaveBeenCalledOnce();
     expect(instance.getUpload()).toBe(upload);
-    app.unmount();
+    mounted.unmount();
     expect(editor.clear).toHaveBeenCalledOnce();
     expect(container.isConnected).toBe(false);
     target.remove();

@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {createApp, h} from 'vue';
+import {h} from 'vue';
 import '@helpers/peerIdPolyfill';
+import {mountVue} from '@/vue';
 
 vi.mock('@/vue/adapters', () => ({
   createI18nAdapter: () => ({
@@ -60,17 +61,20 @@ describe('CommunityPendingRequestRow Vue', () => {
         pFlags: {}
       }
     };
-    app = createApp(CommunityPendingRequestRow, {
-      request: makeRequest(visible),
-      middleware: vi.fn(),
-      peersAdapter: {
-        getPeer: (nextPeerId) => peers[nextPeerId],
-        subscribe: (_listener, lifecycle) => lifecycle.onDispose(() => {})
-      },
-      onActivate,
-      onApply
+    app = mountVue({
+      component: CommunityPendingRequestRow,
+      target: container,
+      props: {
+        request: makeRequest(visible),
+        middleware: vi.fn(),
+        peersAdapter: {
+          getPeer: (nextPeerId) => peers[nextPeerId],
+          subscribe: (_listener, lifecycle) => lifecycle.onDispose(() => {})
+        },
+        onActivate,
+        onApply
+      }
     });
-    app.mount(container);
   }
 
   beforeEach(() => {
