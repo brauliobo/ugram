@@ -82,11 +82,12 @@ describe('emoticons dropdown Vue boundary', () => {
     }
   });
 
-  it('keeps the public class on mountVue without shell-specific Solid or imperative markup', () => {
+  it('keeps the public class on a pure Vapor shell without Solid or imperative markup', () => {
     const owner = read('./index.js');
     expect(owner).toContain('export class EmoticonsDropdown extends DropdownHover');
     expect(owner).toContain('const emoticonsDropdown = new EmoticonsDropdown()');
-    expect(owner).toContain('mountVue({');
+    expect(owner).toContain('mountVueRegion({');
+    expect(owner).toContain('mode: VueRegionMode.PURE_VAPOR');
     expect(owner).toContain('EmoticonsDropdownController');
     expect(owner).toContain('createEmoticonsSearchNavigation');
     expect(owner).toContain('getSidebar: getAppSidebarRight');
@@ -132,7 +133,7 @@ describe('emoticons dropdown Vue boundary', () => {
       'src/components/emoticonsDropdown/emoticonsSearchController.js',
       'src/components/emoticonsDropdown/groupSet.js',
       'src/components/emoticonsDropdown/groupSetSection.js',
-      'src/components/emoticonsDropdown/emojiTonePicker.jsx',
+      'src/components/emoticonsDropdown/emojiTonePicker.js',
       'src/components/emoticonsDropdown/tabs/SuperStickerRenderer.js',
       'src/components/vueTabs/GroupStickersTab.vue',
       'src/components/vueTabs/groupStickersModel.js',
@@ -161,5 +162,27 @@ describe('emoticons dropdown Vue boundary', () => {
     expect(existsSync(resolve(root, 'src/components/emoticonsDropdown/search.jsx'))).toBe(false);
     expect(readFileSync(resolve(root, 'src/lib/solidjs/hotReloadGuardProvider.jsx'), 'utf8'))
       .not.toContain('@components/emoticonsDropdown/search');
+  });
+
+  it('keeps the live dropdown integration free of legacy mount and Solid cleanup owners', () => {
+    const sources = [
+      './index.js',
+      './tab.js',
+      './emoticonsDropdownE2eHarness.js',
+      '../emojiDropdownButton.js',
+      '../wrappers/sticker.js',
+      '../../lib/customEmoji/renderer.js',
+      '../../lib/lottie/lottiePlayer.js',
+      '../wrappers/webPageDescription.js',
+      '../mediaViewer/base.js',
+      '../mediaViewer/storyboard.js'
+    ].map(read);
+    const joined = sources.join('\n');
+    expect(joined).not.toMatch(/from ['"]solid-js(?:\/web)?['"]/);
+    expect(joined).not.toMatch(/\bmountVue\s*\(/);
+    expect(joined).not.toMatch(/\b(?:createRoot|createResource|createMemo|createSignal|createEffect|onCleanup|untrack)\s*\(/);
+    expect(read('../emojiDropdownButton.js')).toContain('new ListenerSetter()');
+    expect(read('../wrappers/webPageDescription.js')).toContain('getAppState');
+    expect(read('../mediaViewer/base.js')).toContain('async function prepareStoryboard');
   });
 });

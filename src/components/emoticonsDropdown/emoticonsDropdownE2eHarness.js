@@ -1,4 +1,4 @@
-import {mountVue} from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 import EmoticonsDropdownShell from '@components/emoticonsDropdown/EmoticonsDropdown.vue';
 import EmoticonsDropdownController from '@components/emoticonsDropdown/emoticonsDropdownController';
 import {createEmoticonsSearchNavigation, EMOTICONS_SEARCH_ROUTE} from '@components/sidebarRight/tabs/emoticonsSearchRoutes';
@@ -9,7 +9,7 @@ class StickersSearchRoute {}
 export function mountEmoticonsDropdownE2E() {
   const host = document.createElement('div');
   host.className = 'emoticons-dropdown-e2e-host';
-  host.style.cssText = 'position:fixed;inset:0;--chat-input-height:3rem;';
+  host.style.cssText = 'position:fixed;inset:0;z-index:1000;pointer-events:auto;--chat-input-height:3rem;';
   document.body.append(host);
 
   const composer = document.createElement('input');
@@ -50,8 +50,9 @@ export function mountEmoticonsDropdownE2E() {
     }
   });
   const controller = new EmoticonsDropdownController();
-  const mount = mountVue({
+  const mount = mountVueRegion({
     component: EmoticonsDropdownShell,
+    mode: VueRegionMode.PURE_VAPOR,
     target: mountHost,
     props: {controller}
   });

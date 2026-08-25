@@ -3,6 +3,7 @@ import clamp from '@helpers/number/clamp';
 import contextMenuController from '@helpers/contextMenuController';
 import {getOverlayRoot} from '@helpers/appWindow';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
+
 function createEmojiTonePickerButton(options) {
     const button = options.document.createElement('button');
     const emojiElement = options.renderEmoji(options.emoji);
@@ -20,6 +21,7 @@ function createEmojiTonePickerButton(options) {
     });
     return {button, detachClickEvent};
 }
+
 function createEmojiTonePicker(options) {
     const container = options.document.createElement('div');
     const wrapper = options.document.createElement('div');
@@ -55,6 +57,7 @@ function createEmojiTonePicker(options) {
         }
     };
 }
+
 export default function showEmojiTonePicker({event, variants, selectedTone, renderEmoji, onSelect}) {
     cancelEvent(event);
     const overlayRoot = getOverlayRoot();
@@ -79,22 +82,17 @@ export default function showEmojiTonePicker({event, variants, selectedTone, rend
             const left = clamp(targetRect.left - overlayRect.left + (targetRect.width - menuRect.width) / 2, margin, Math.max(margin, viewWidth - menuRect.width - margin));
             const above = targetRect.top - overlayRect.top - menuRect.height - margin;
             const below = targetRect.bottom - overlayRect.top + margin;
-            const top = above >= margin ?
-                above :
-                clamp(below, margin, Math.max(margin, viewHeight - menuRect.height - margin));
+            const top = above >= margin ? above : clamp(below, margin, Math.max(margin, viewHeight - menuRect.height - margin));
             container.style.transform = `translate3d(${left}px, ${top}px, 0)`;
             void container.offsetLeft;
             container.classList.remove('no-transition');
             container.classList.add('is-visible');
         },
         cleanup: () => {
-            if(cleanupTimeout) {
+            if(cleanupTimeout)
                 return;
-            }
             container.classList.remove('is-visible');
-            cleanupTimeout = doc.defaultView.setTimeout(() => {
-                dispose();
-            }, 200);
+            cleanupTimeout = doc.defaultView.setTimeout(dispose, 200);
         }
     };
 }

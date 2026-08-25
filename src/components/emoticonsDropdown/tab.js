@@ -14,7 +14,7 @@ import EmoticonsSearch from '@components/emoticonsDropdown/EmoticonsSearch.vue';
 import EmoticonsSearchController from '@components/emoticonsDropdown/emoticonsSearchController';
 import wrapStickerSetThumb from '@components/wrappers/stickerSetThumb';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
-import { mountVue } from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 export default class EmoticonsTabC {
     constructor(options) {
         this.mounted = false;
@@ -104,8 +104,9 @@ export default class EmoticonsTabC {
         };
         this.disposeSearchSubscription = this.searchController.subscribe(applySnapshot);
         applySnapshot(this.searchController.getSnapshot());
-        this.searchMount = mountVue({
+        this.searchMount = mountVueRegion({
             component: EmoticonsSearch,
+            mode: VueRegionMode.PURE_VAPOR,
             target: searchContainer,
             props: {
                 animatedItemGroup: this.animationGroup,

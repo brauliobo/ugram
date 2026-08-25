@@ -32,7 +32,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import { toastNew } from '@components/toast';
 import { POSTING_NOT_ALLOWED_MAP } from '@components/chat/input';
 import safeAssign from '@helpers/object/safeAssign';
-import { mountVue } from '@/vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 export const EMOTICONSSTICKERGROUP = 'emoticons-dropdown';
 const easing = BezierEasing(0.42, 0.0, 0.58, 1.0);
 const scrollOptions = {
@@ -46,8 +46,9 @@ export class EmoticonsDropdown extends DropdownHover {
         const shellController = new EmoticonsDropdownController({isStandalone: !!options.tabsToRender});
         const vueHost = document.createElement('div');
         vueHost.dataset.vueMountOwner = 'emoticons-dropdown';
-        const vueMount = mountVue({
+        const vueMount = mountVueRegion({
             component: EmoticonsDropdownShell,
+            mode: VueRegionMode.PURE_VAPOR,
             target: vueHost,
             props: {controller: shellController}
         });

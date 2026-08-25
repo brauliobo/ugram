@@ -14,24 +14,19 @@ import styles from '@components/emojiDropdownButton.module.scss';
 import { EmoticonsDropdown } from '@components/emoticonsDropdown';
 import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import { insertRichTextAsHTML } from '@components/inputField';
-import createListenerSetter from '@helpers/solid/createListenerSetter';
+import ListenerSetter from '@helpers/listenerSetter';
 import { getMessageEntityForEmojiWithDocId } from '@lib/richTextProcessor/getMessageEntityFromDocIdOrEmoji';
 import rootScope from '@lib/rootScope';
-import { createRoot, onCleanup } from 'solid-js';
 const createEmojiDropdownButton = (_a) => {
     var { class: _class, onEmoticonsDropdown } = _a, rest = __rest(_a, ["class", "onEmoticonsDropdown"]);
-    return createRoot((dispose) => {
-        let button;
-        Button.Icon({
+    const button = Button.Icon({
             icon: 'smile',
             class: _class,
-            noRipple: true,
-            ref: (ref) => button = ref
+            noRipple: true
         });
-        const { emoticonsDropdown } = useEmojiDropdown(Object.assign({ element: button }, rest));
-        onEmoticonsDropdown === null || onEmoticonsDropdown === void 0 ? void 0 : onEmoticonsDropdown(emoticonsDropdown);
-        return { button, dispose };
-    });
+    const {emoticonsDropdown, dispose} = useEmojiDropdown(Object.assign({element: button}, rest));
+    onEmoticonsDropdown === null || onEmoticonsDropdown === void 0 ? void 0 : onEmoticonsDropdown(emoticonsDropdown);
+    return {button, dispose};
 };
 export const useEmojiDropdown = (_a) => {
     var { inputField, onClick = inputField ? getDefaultOnClick(inputField) : undefined, element, noPacks, noSearchGroups, noRegularEmoji, canUsePremiumEmojiAlways } = _a, rest = __rest(_a, ["inputField", "onClick", "element", "noPacks", "noSearchGroups", "noRegularEmoji", "canUsePremiumEmojiAlways"]);
@@ -45,15 +40,18 @@ export const useEmojiDropdown = (_a) => {
         canUsePremiumEmojiAlways
     });
     const emoticonsDropdown = new EmoticonsDropdown(Object.assign({ tabsToRender: [emojiTab] }, rest));
-    emoticonsDropdown.attachButtonListener(element, createListenerSetter());
+    const listenerSetter = new ListenerSetter();
+    emoticonsDropdown.attachButtonListener(element, listenerSetter);
     emoticonsDropdown.getElement().classList.add(styles.EmoticonsDropdown);
     emoticonsDropdown.setTextColor('primary-text-color');
-    onCleanup(() => {
-        emoticonsDropdown === null || emoticonsDropdown === void 0 ? void 0 : emoticonsDropdown.hideAndDestroy();
-    });
+    const dispose = () => {
+        listenerSetter.removeAll();
+        return emoticonsDropdown.hideAndDestroy();
+    };
     return {
         emojiTab,
-        emoticonsDropdown
+        emoticonsDropdown,
+        dispose
     };
 };
 const getDefaultOnClick = (inputField) => (emoji) => {
