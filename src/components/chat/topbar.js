@@ -19,7 +19,6 @@ import { showPeerReport } from '@components/popups/reportAd';
 import { LEFT_COLUMN_ACTIVE_CLASSNAME } from '@components/sidebarLeft';
 import PeerTitle from '@components/peerTitle';
 import I18n, { i18n } from '@lib/langPack';
-import findUpClassName from '@helpers/dom/findUpClassName';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
@@ -77,6 +76,8 @@ import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction
 import canReportBot from '@appManagers/utils/bots/canReportBot';
 import { handleChannelsTooMuch } from '@components/popups/channelsTooMuch';
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
+import { mountChatTopbarShell } from '@components/chat/topbarVue';
+import { createAsyncVerificationGuard, createTopbarShellModel, getTopbarIdentity } from '@components/chat/topbarShellModel';
 export default class ChatTopbar {
     constructor(chat, appSidebarRight, managers) {
         this.chat = chat;
@@ -85,20 +86,8 @@ export default class ChatTopbar {
         this.verifyButtons = (e) => {
             const isMenuOpen = !!e || !!(this.btnMore && this.btnMore.classList.contains('menu-open'));
             e && cancelEvent(e);
-            const r = () => __awaiter(this, void 0, void 0, function* () {
-                const buttons = this.buttonsToVerify.concat(isMenuOpen ? this.menuButtons : []);
-                const results = yield Promise.all(buttons.map((button) => __awaiter(this, void 0, void 0, function* () {
-                    return {
-                        result: yield button.verify(),
-                        button
-                    };
-                })));
-                results.forEach(({ button, result }) => {
-                    var _a;
-                    (_a = button.element) === null || _a === void 0 ? void 0 : _a.classList.toggle('hide', !result);
-                });
-            });
-            r();
+            const buttons = this.buttonsToVerify.concat(isMenuOpen ? this.menuButtons : []);
+            void this.buttonVerificationGuard.verify(buttons);
         };
         this.verifyRtmpButton = () => __awaiter(this, void 0, void 0, function* () {
             var _a;
@@ -334,47 +323,35 @@ export default class ChatTopbar {
         this.listenerSetter = new ListenerSetter();
         this.menuButtons = [];
         this.buttonsToVerify = [];
+        this.buttonVerificationGuard = createAsyncVerificationGuard(() => getTopbarIdentity(this.chat));
+        this.peerChangeGeneration = 0;
     }
     construct() {
         // this.chat.log.error('Topbar construction');
-        this.container = document.createElement('div');
-        this.container.classList.add('sidebar-header', 'topbar', 'hide');
-        this.container.dataset.floating = '0';
-        // Preview mode swaps the back arrow for a close icon — the popup wires this up to its
-        // own hide() via `chat.onPreviewClose`, and the folder back-unread badge is irrelevant
-        // here (there's no folder navigation behind a floating preview).
-        const backIcon = this.chat.isPreview ? 'close' : 'left';
-        this.btnBack = ButtonIcon(`${backIcon} sidebar-close-button`, { noRipple: true });
+        const shellModel = createTopbarShellModel({
+            activateBack: this.onBtnBackClick.bind(this),
+            activateProfile: this.onProfileClick.bind(this)
+        });
+        this.shell = mountChatTopbarShell({
+            isPreview: this.chat.isPreview,
+            model: shellModel
+        });
+        ({
+            container: this.container,
+            btnBack: this.btnBack,
+            chatInfo: this.chatInfo,
+            chatInfoContainer: this.chatInfoContainer,
+            chatUtils: this.chatUtils,
+            floatingPlatesWrapper: this.floatingPlatesWrapper,
+            person: this.person,
+            subtitle: this.subtitle,
+            title: this.title
+        } = this.shell);
         if (!this.chat.isPreview) {
             this.btnBackBadge = createBadge('span', 20, 'primary');
             this.btnBackBadge.classList.add('back-unread-badge');
             this.btnBack.append(this.btnBackBadge);
         }
-        // * chat info section
-        this.chatInfoContainer = document.createElement('div');
-        this.chatInfoContainer.classList.add('chat-info-container');
-        this.chatInfo = document.createElement('div');
-        this.chatInfo.classList.add('chat-info');
-        const person = this.person = document.createElement('div');
-        person.classList.add('person');
-        const content = document.createElement('div');
-        content.classList.add('content');
-        const top = document.createElement('div');
-        top.classList.add('top');
-        this.title = document.createElement('div');
-        this.title.classList.add('user-title');
-        top.append(this.title);
-        const bottom = document.createElement('div');
-        bottom.classList.add('bottom');
-        if (this.subtitle) {
-            bottom.append(this.subtitle);
-        }
-        content.append(top, bottom);
-        person.append(content);
-        this.chatInfo.append(person);
-        // * chat utils section
-        this.chatUtils = document.createElement('div');
-        this.chatUtils.classList.add('chat-utils');
         this.plates = createTopbarPlates(this, this.chat, this.managers);
         if (this.menuButtons.length) {
             this.btnMore = ButtonMenuToggle({
@@ -423,14 +400,6 @@ export default class ChatTopbar {
         // translation / action bar) are built so the rest of the JS can call methods on
         // them, but never attached to the live DOM tree. They sit detached, so nothing
         // visible leaks into the popup.
-        this.chatInfoContainer.append(this.btnBack, this.chatInfo);
-        if (!this.chat.isPreview)
-            this.chatInfoContainer.append(this.chatUtils);
-        this.container.append(this.chatInfoContainer);
-        this.floatingPlatesWrapper = document.createElement('div');
-        this.floatingPlatesWrapper.classList.add('topbar-floating-plates', 'hide');
-        if (!this.chat.isPreview)
-            this.container.append(this.floatingPlatesWrapper);
         if (this.pinnedMessage) {
             this.appendPinnedMessage(this.pinnedMessage);
         }
@@ -439,49 +408,37 @@ export default class ChatTopbar {
         // * fix topbar overflow section
         this.listenerSetter.add(window)('resize', this.onResize);
         this.listenerSetter.add(mediaSizes)('changeScreen', this.onChangeScreen);
-        attachClickEvent(this.container, (e) => {
-            if (findUpClassName(e.target, 'topbar-search-container') ||
-                !e.target.isConnected ||
-                findUpClassName(e.target, 'chat-search-top')) {
+    }
+    onBtnBackClick(e) {
+        var _a, _b;
+        if (e) {
+            cancelEvent(e);
+        }
+        if (this.chat.isPreview) {
+            (_b = (_a = this.chat).onPreviewClose) === null || _b === void 0 ? void 0 : _b.call(_a);
+            return;
+        }
+        if (this.chat.type === ChatType.Search) {
+            this.chat.resetSearch();
+            return;
+        }
+        this.chat.pop();
+    }
+    onProfileClick(e) {
+        const avatar = findUpAvatar(e.target);
+        blurActiveElement();
+        if (mediaSizes.activeScreen === ScreenSize.medium && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME)) {
+            this.onBtnBackClick();
+        }
+        else if (avatar) {
+            if (avatar.classList.contains('has-stories')) {
                 return;
             }
-            const container = findUpClassName(e.target, 'pinned-container');
-            blurActiveElement();
-            if (container) {
-                return;
-            }
-            else {
-                const avatar = findUpAvatar(e.target);
-                if (mediaSizes.activeScreen === ScreenSize.medium && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME)) {
-                    onBtnBackClick();
-                }
-                else if (avatar) {
-                    if (avatar.classList.contains('has-stories')) {
-                        return;
-                    }
-                    this.appSidebarRight.toggleSidebar(!document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME));
-                }
-                else {
-                    this.appSidebarRight.toggleSidebar(true);
-                }
-            }
-        }, { listenerSetter: this.listenerSetter });
-        const onBtnBackClick = (e) => {
-            var _a, _b;
-            if (e) {
-                cancelEvent(e);
-            }
-            if (this.chat.isPreview) {
-                (_b = (_a = this.chat).onPreviewClose) === null || _b === void 0 ? void 0 : _b.call(_a);
-                return;
-            }
-            if (this.chat.type === ChatType.Search) {
-                this.chat.resetSearch();
-                return;
-            }
-            this.chat.pop();
-        };
-        attachClickEvent(this.btnBack, onBtnBackClick, { listenerSetter: this.listenerSetter });
+            this.appSidebarRight.toggleSidebar(!document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME));
+        }
+        else {
+            this.appSidebarRight.toggleSidebar(true);
+        }
     }
     pushButtonToVerify(element, verify) {
         if (!element) {
@@ -981,7 +938,7 @@ export default class ChatTopbar {
         this.listenerSetter.add(rootScope)('right_sidebar_toggle', () => {
             this.setFloating(); // * to calculate sponsored height
         });
-        this.chat.addEventListener('setPeer', (mid, isTopMessage) => {
+        this.onChatSetPeer = (mid, isTopMessage) => {
             const middleware = this.chat.bubbles.getMiddleware();
             if (!middleware() || !this.pinnedMessage)
                 return;
@@ -994,7 +951,8 @@ export default class ChatTopbar {
                 this.pinnedMessage.handleFollowingPinnedMessage();
                 this.pinnedMessage.testMid(mid);
             }
-        });
+        };
+        this.chat.addEventListener('setPeer', this.onChatSetPeer);
         this.listenerSetter.add(rootScope)('peer_pinned_messages', ({ peerId, mids }) => {
             if (this.chat.type !== ChatType.Pinned || peerId !== this.peerId) {
                 return;
@@ -1027,16 +985,24 @@ export default class ChatTopbar {
         });
     }
     destroy() {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f;
         // this.chat.log.error('Topbar destroying');
+        this.peerChangeGeneration++;
+        this.buttonVerificationGuard.invalidate();
+        if (this.onChatSetPeer) {
+            this.chat.removeEventListener('setPeer', this.onChatSetPeer);
+            this.onChatSetPeer = undefined;
+        }
         this.listenerSetter.removeAll();
         (_a = this.status) === null || _a === void 0 ? void 0 : _a.destroy();
         (_b = this.titleMiddlewareHelper) === null || _b === void 0 ? void 0 : _b.destroy();
         (_c = this.avatarMiddlewareHelper) === null || _c === void 0 ? void 0 : _c.destroy();
         (_d = this.pinnedMessage) === null || _d === void 0 ? void 0 : _d.destroy();
         (_e = this.plates) === null || _e === void 0 ? void 0 : _e.destroy();
+        (_f = this.shell) === null || _f === void 0 ? void 0 : _f.destroy();
         delete this.pinnedMessage;
         delete this.plates;
+        delete this.shell;
     }
     cleanup() {
         if (!this.chat.peerId) {
@@ -1071,12 +1037,13 @@ export default class ChatTopbar {
     setupPinnedMessageForPeer() {
         var _a, _b;
         const peerId = this.chat.peerId;
-        if (this.pinnedMessageSetupForPeerId === peerId) {
+        const identity = getTopbarIdentity(this.chat);
+        if (this.pinnedMessageSetupIdentity === identity) {
             return ((_a = this.pendingPinnedSetup) === null || _a === void 0 ? void 0 : _a.kind) === 'install' ?
                 this.pendingPinnedSetup.prepareInitialPromise :
                 undefined;
         }
-        this.pinnedMessageSetupForPeerId = peerId;
+        this.pinnedMessageSetupIdentity = identity;
         // Drop an orphaned pending plate from an even earlier peer change.
         if (((_b = this.pendingPinnedSetup) === null || _b === void 0 ? void 0 : _b.kind) === 'install') {
             this.pendingPinnedSetup.newPlate.destroy();
@@ -1146,6 +1113,9 @@ export default class ChatTopbar {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
             const { peerId, threadId, monoforumThreadId } = this.chat;
+            const identity = getTopbarIdentity(this.chat);
+            const generation = ++this.peerChangeGeneration;
+            this.buttonVerificationGuard.invalidate();
             const { middleware } = options;
             let newAvatar, newAvatarMiddlewareHelper;
             const isSaved = this.chat.type === ChatType.Saved;
@@ -1191,11 +1161,19 @@ export default class ChatTopbar {
                 this.setupPinnedMessageForPeer()
             ];
             const [isBroadcast, isAnyChat, chat, _, setTitleCallback, setStatusCallback, setRequestsCallback, setActionsCallback, setChatRemoveFeeCallback, autoDeletePeriod, _pinnedReady] = yield Promise.all(promises);
+            if (generation !== this.peerChangeGeneration || identity !== getTopbarIdentity(this.chat)) {
+                status === null || status === void 0 ? void 0 : status.destroy();
+                newAvatarMiddlewareHelper === null || newAvatarMiddlewareHelper === void 0 ? void 0 : newAvatarMiddlewareHelper.destroy();
+                return () => { };
+            }
             if (!middleware() && newAvatarMiddlewareHelper) {
                 newAvatarMiddlewareHelper.destroy();
             }
             return () => {
                 var _a, _b;
+                if (generation !== this.peerChangeGeneration || identity !== getTopbarIdentity(this.chat)) {
+                    return;
+                }
                 const canHaveSomeButtons = !(this.chat.type === ChatType.Pinned || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Static || this.chat.type === ChatType.Logs);
                 const canHaveSearch = canHaveSomeButtons || this.chat.type === ChatType.Logs;
                 if (this.btnSearch) {
