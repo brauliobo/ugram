@@ -1,0 +1,70 @@
+.popup {
+  width: min(26.25rem, calc(100vw - 2rem));
+  min-height: 26rem;
+  padding: 1.25rem;
+}
+
+.header {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 2.5rem;
+}
+
+.header button {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.illustration {
+  display: grid;
+  place-items: center;
+  min-height: 7.5rem;
+  font-size: 5rem;
+}
+
+.title {
+  margin: 1rem 0 0;
+  text-align: center;
+}
+
+.subtitle {
+  margin: .75rem auto 0;
+  max-width: 20rem;
+  color: var(--secondary-text-color);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.form {
+  display: grid;
+  gap: .75rem;
+  margin-top: 2rem;
+}
+
+.input {
+  width: 100%;
+  min-height: 3rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--border-color, rgba(127, 127, 127, .35));
+  border-radius: .75rem;
+  background: var(--secondary-bg-color);
+  color: var(--text-color);
+  font: inherit;
+  text-align: center;
+}
+
+.input:focus {
+  border-color: var(--primary-color);
+  outline: 2px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
+  outline-offset: 1px;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-color, #e04f5f);
+  text-align: center;
+}
+
+.form button {
+  min-height: 3rem;
+}
