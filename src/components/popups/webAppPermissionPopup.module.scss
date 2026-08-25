@@ -1,0 +1,72 @@
+.popup {
+  min-width: min(24rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+}
+
+.content {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  text-align: center;
+}
+
+.graph {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.avatar {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: var(--primary-color);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.locationIcon,
+.next {
+  color: var(--secondary-text-color);
+  font-size: 1.25rem;
+}
+
+.locationIcon {
+  margin-inline-end: -2.25rem;
+  color: var(--primary-color);
+}
+
+.emoji {
+  display: grid;
+  width: 6rem;
+  height: 6rem;
+  place-items: center;
+  border-radius: 1.5rem;
+  background: var(--surface-color);
+  font-size: 3rem;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--type-heading-size);
+}
+
+.description {
+  max-width: 26rem;
+  margin: 0;
+  color: var(--secondary-text-color);
+  line-height: 1.45;
+}
+
+.actions {
+  display: grid;
+  gap: .5rem;
+  margin-top: 1.5rem;
+}
+
+button {
+  min-height: 2.75rem;
+}
