@@ -69,7 +69,7 @@ describe('ugram ux control plane', () => {
         expect(root.style.getPropertyValue('--ugram-ux-shell-font-family')).toContain('-apple-system');
         applyUgramUx(Object.assign(Object.assign({}, SETTINGS_INIT.ugram), { ux: Object.assign(Object.assign({}, SETTINGS_INIT.ugram.ux), { preset: 'webk' }) }), root);
         expect(root.style.getPropertyValue('--ugram-ux-shell-titlebar-height')).toBe('');
-        expect(root.style.getPropertyValue('--ugram-ux-chat-list-row-height')).toBe('72px');
+        expect(root.style.getPropertyValue('--ugram-ux-chat-list-row-height')).toBe('68px');
     });
     test('toggles streamer mode on the root', () => {
         const root = document.createElement('div');

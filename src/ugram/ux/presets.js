@@ -42,7 +42,7 @@ export const UGRAM_UX_PRESETS = {
             }
         },
         css: {
-            '--ugram-ux-chat-list-row-height': '72px',
+            '--ugram-ux-chat-list-row-height': '68px',
             '--ugram-ux-chat-list-avatar-size': '54px',
             '--ugram-ux-composer-min-height': '54px',
             '--ugram-ux-density-scale': '1',
@@ -94,7 +94,7 @@ export const UGRAM_UX_PRESETS = {
         },
         css: {
             ...getShellCssVariables(),
-            '--ugram-ux-chat-list-row-height': '72px',
+            '--ugram-ux-chat-list-row-height': '68px',
             '--ugram-ux-chat-list-avatar-size': '48px',
             '--ugram-ux-composer-min-height': '52px',
             '--ugram-ux-density-scale': '1',

@@ -61,7 +61,7 @@ test('renders application content and initializes the chat picker graph', async(
 
     expect(shellGeometry).toEqual({
       detailGap: 8,
-      folderItemHeight: 64,
+      folderItemHeight: 60,
       folderListGap: 8,
       folderWidth: 72,
       outerInset: 8

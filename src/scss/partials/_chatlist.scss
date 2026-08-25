@@ -95,6 +95,7 @@ ul.chatlist {
     --row-subtitle-size: var(--type-body-size);
     --row-subtitle-leading: var(--type-body-leading);
     --background: unset;
+    min-height: var(--ugram-ux-chat-list-row-height, 4.25rem);
 
     .row-title-right-secondary {
       font-size: var(--type-caption-size);

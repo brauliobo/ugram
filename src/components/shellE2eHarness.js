@@ -16,17 +16,19 @@ export function mountShellE2eHarness() {
   const detail = element('main', 'ugram-shell-pane ugram-shell-detail-pane', 'detail-pane');
   const right = element('aside', 'ugram-shell-pane ugram-shell-right-pane', 'right-pane');
 
-  const folderItem = element('div', 'folders-sidebar__folder-item', 'folder-item-sample');
-  const folderActivation = element('button', 'folders-sidebar__folder-activation');
-  folderActivation.type = 'button';
-  folderActivation.setAttribute('aria-label', 'All Chats');
-  const folderIcon = element('span', 'folders-sidebar__folder-item-icon tgico');
-  folderIcon.textContent = 'A';
-  const folderName = element('span', 'folders-sidebar__folder-item-name');
-  folderName.textContent = 'All Chats';
-  folderActivation.append(folderIcon, folderName);
-  folderItem.append(folderActivation);
-  folders.append(folderItem);
+  for(const [testId, label, glyph] of [['folder-item-sample', 'All Chats', 'A'], ['folder-item-secondary', 'Pv', 'P'], ['folder-item-tertiary', 'Bots', 'B']]) {
+    const folderItem = element('div', 'folders-sidebar__folder-item', testId);
+    const folderActivation = element('button', 'folders-sidebar__folder-activation');
+    folderActivation.type = 'button';
+    folderActivation.setAttribute('aria-label', label);
+    const folderIcon = element('span', 'folders-sidebar__folder-item-icon tgico');
+    folderIcon.textContent = glyph;
+    const folderName = element('span', 'folders-sidebar__folder-item-name');
+    folderName.textContent = label;
+    folderActivation.append(folderIcon, folderName);
+    folderItem.append(folderActivation);
+    folders.append(folderItem);
+  }
 
   const header = element('header', 'sidebar-header main-search-sidebar-header', 'list-header');
   const search = element('div', 'input-search', 'list-search');

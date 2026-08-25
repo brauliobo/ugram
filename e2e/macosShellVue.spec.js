@@ -54,6 +54,15 @@ test('uses equal macOS pane gutters, radii, and connected chat chrome', async({p
   expect(composer.left - detail.left).toBeCloseTo(8, 0);
   expect(bottomBar.height).toBeCloseTo(50, 0);
 
+  const folderDensity = await page.evaluate(() => [...document.querySelectorAll('.folders-sidebar__folder-item')].map((node) => {
+    const bounds = node.getBoundingClientRect();
+    return {height: bounds.height, top: bounds.top};
+  }));
+  expect(folderDensity).toHaveLength(3);
+  expect(folderDensity.map(({height}) => height)).toEqual([60, 60, 60]);
+  expect(folderDensity.slice(1).map(({top}, index) => top - folderDensity[index].top)).toEqual([60, 60]);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(900);
+
   await page.evaluate(() => window.__shellE2E.setRightOpen(true));
   const [detailWithRight, right] = await Promise.all([rect(page, 'detail-pane'), rect(page, 'right-pane')]);
   expect(right.left - detailWithRight.right).toBeCloseTo(8, 0);

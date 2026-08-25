@@ -36,7 +36,7 @@ describe('central shell geometry', () => {
             listDefaultWidth: 360,
             listMinWidth: 300,
             listMaxWidth: 480,
-            conversationMinWidth: 380,
+            conversationMinWidth: 420,
             toolbarHeight: 50,
             searchHeight: 36,
             bottomBarHeight: 50,
@@ -47,13 +47,13 @@ describe('central shell geometry', () => {
         expect(getShellCssVariables()['--ugram-ux-shell-titlebar-height']).toBe(getShellCssVariables()['--ugram-ux-shell-toolbar-height']);
         expect(getShellCssVariables()).toMatchObject({
             '--ugram-ux-shell-control-size': '44px',
-            '--ugram-ux-shell-folder-item-gap': '8px',
-            '--ugram-ux-shell-folder-item-padding-block-start': '8px',
-            '--ugram-ux-shell-folder-item-padding-block-end': '4px',
+            '--ugram-ux-shell-folder-item-gap': '2px',
+            '--ugram-ux-shell-folder-item-padding-block-start': '0px',
+            '--ugram-ux-shell-folder-item-padding-block-end': '0px',
             '--ugram-ux-shell-folder-icon-size': '32px',
-            '--ugram-ux-shell-folder-item-height': '64px',
-            '--ugram-ux-shell-folder-label-size': '10px',
-            '--ugram-ux-shell-folder-label-leading': '12px',
+            '--ugram-ux-shell-folder-item-height': '60px',
+            '--ugram-ux-shell-folder-label-size': '11px',
+            '--ugram-ux-shell-folder-label-leading': '14px',
             '--ugram-ux-shell-folder-menu-icon-size': '24px'
         });
     });
