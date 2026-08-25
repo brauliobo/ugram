@@ -51,7 +51,7 @@ import CommandsHelper from '@components/chat/commandsHelper';
 import AutocompleteHelperController from '@components/chat/autocompleteHelperController';
 import MentionsHelper from '@components/chat/mentionsHelper';
 import fixSafariStickyInput from '@helpers/dom/fixSafariStickyInput';
-import ReplyKeyboard from '@components/chat/replyKeyboard';
+import ReplyKeyboard from '@components/chat/replyKeyboard.js';
 import InlineHelper from '@components/chat/inlineHelper';
 import debounce from '@helpers/schedulers/debounce';
 import { putPreloader } from '@components/putPreloader';

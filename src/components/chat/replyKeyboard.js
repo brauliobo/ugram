@@ -1,0 +1,103 @@
+import DropdownHover from '@helpers/dropdownHover';
+import rootScope from '@lib/rootScope';
+import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
+import findUpAsChild from '@helpers/dom/findUpAsChild';
+import cancelEvent from '@helpers/dom/cancelEvent';
+import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
+import safeAssign from '@helpers/object/safeAssign';
+import Scrollable from '@components/scrollable';
+import wrapKeyboardButton from '@components/wrappers/keyboardButton';
+import classNames from '@helpers/string/classNames';
+import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
+
+class ReplyKeyboard extends DropdownHover {
+  constructor(options) {
+    super({element: document.createElement('div')});
+    this.ephemeralMode = false;
+    this.onBodyTouchStart = (event) => {
+      const target = event.touches[0].target;
+      if(!findUpAsChild(target, this.element) && target !== this.btnHover) {
+        cancelEvent(event);
+        this.toggle(false);
+      }
+    };
+    safeAssign(this, options);
+    this.element.classList.add(ReplyKeyboard.BASE_CLASS);
+    this.element.style.display = 'none';
+    this.scrollable = new Scrollable();
+    this.middlewareHelper = options.middleware.create();
+    this.element.append(this.scrollable.container);
+    this.attachButtonListener(this.btnHover, this.listenerSetter);
+    this.listenerSetter.add(rootScope)('history_reply_markup', async({peerId}) => {
+      if(this.peerId !== peerId) return;
+      if(await this.checkAvailability() && this.isActive()) await this.render();
+      getHeavyAnimationPromise().then(() => this.checkForceReply());
+    });
+  }
+
+  init() {
+    this.appendTo.append(this.element);
+    this.listenerSetter.add(this)('open', async() => {
+      await this.render();
+      if(IS_TOUCH_SUPPORTED) {
+        this.touchListener = this.listenerSetter.add(document.body)('touchstart', this.onBodyTouchStart, {passive: false, capture: true});
+        this.listenerSetter.add(this)('close', () => this.listenerSetter.remove(this.touchListener), {once: true});
+      }
+    });
+    return super.init();
+  }
+
+  async checkForceReply() {
+    const replyMarkup = await this.getReplyMarkup();
+    if(this.ephemeralMode) return;
+    if(replyMarkup._ === 'replyKeyboardForceReply' && !replyMarkup.pFlags.hidden && !replyMarkup.pFlags.used) {
+      replyMarkup.pFlags.used = true;
+      this.chatInput.initMessageReply({replyToMsgId: replyMarkup.mid});
+    }
+  }
+
+  async getReplyMarkup() {
+    return this.chatInput.chat.historyStorageNoThreadId.replyMarkup ?? {_: 'replyKeyboardHide', pFlags: {}};
+  }
+
+  async render(replyMarkup) {
+    if(replyMarkup === undefined) replyMarkup = await this.getReplyMarkup();
+    this.scrollable.replaceChildren();
+    this.middlewareHelper.clean();
+    if(!replyMarkup.rows?.length) return;
+    const rows = replyMarkup.rows.map((row) => ReplyMarkupLayout.Row({
+      class: `${ReplyKeyboard.BASE_CLASS}-row`,
+      children: row.buttons.map((button) => wrapKeyboardButton({
+        button,
+        chat: this.chatInput.chat,
+        replyMarkup,
+        wrapOptions: {textColor: 'primary-color'},
+        onClick: () => this.toggle(false),
+        className: classNames(`${ReplyKeyboard.BASE_CLASS}-button`, 'btn')
+      }))
+    }));
+    this.scrollable.container.append(ReplyMarkupLayout({children: rows}));
+  }
+
+  async checkAvailability(replyMarkup) {
+    if(replyMarkup === undefined) replyMarkup = await this.getReplyMarkup();
+    const hide = this.ephemeralMode || replyMarkup._ === 'replyKeyboardHide' || !replyMarkup.rows?.length;
+    this.btnHover.classList.toggle('hide', hide);
+    if(hide) this.toggle(false);
+    return !hide;
+  }
+
+  setEphemeralMode(ephemeralMode) {
+    this.ephemeralMode = ephemeralMode;
+    this.checkAvailability();
+  }
+
+  setPeer(peerId) {
+    this.peerId = peerId;
+    this.checkAvailability();
+    this.checkForceReply();
+  }
+}
+
+ReplyKeyboard.BASE_CLASS = 'reply-keyboard';
+export default ReplyKeyboard;
