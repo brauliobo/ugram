@@ -1120,10 +1120,10 @@ export default class WebApp {
                     this.telegramWebView.dispatchWebViewEvent('prepared_message_failed', {error: err.code});
                     return;
                 }
-                const popup = PopupElement.createPopup(PopupWebAppPreparedMessage, {
+                const popup = new PopupWebAppPreparedMessage({
                     message,
                     botId: this.webViewOptions.botId
-                });
+                }).show();
                 popup.addEventListener('finish', (error) => __awaiter(this, void 0, void 0, function* () {
                     if(error) {
                         this.telegramWebView.dispatchWebViewEvent('prepared_message_failed', {error});
@@ -1133,7 +1133,6 @@ export default class WebApp {
                         this.forceHide();
                     }
                 }));
-                popup.show();
             }), 'prepared_message_failed', {error: 'USER_DECLINED'}),
             web_app_verify_age: (_a) => __awaiter(this, [_a], void 0, function* ({passed, age}) {
                 var _b, _c;

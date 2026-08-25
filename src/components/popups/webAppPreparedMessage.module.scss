@@ -42,3 +42,60 @@
   padding-inline: 1rem;
   font-size: var(--type-secondary-size);
 }
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1rem 1.25rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.header :global(.btn-icon) {
+  flex: 0 0 auto;
+}
+
+.body {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.preview {
+  min-height: 8rem;
+  padding: 1rem;
+  border-radius: .9rem;
+  background: var(--surface-color, #1f2937);
+}
+
+.previewBadge {
+  display: inline-flex;
+  padding: .25rem .55rem;
+  border-radius: .5rem;
+  background: rgb(139 92 246 / 24%);
+  color: #c4b5fd;
+  font-size: .8rem;
+  text-transform: capitalize;
+}
+
+.previewText,
+.description {
+  margin: .75rem 0 0;
+  line-height: 1.45;
+}
+
+.muted,
+.description {
+  color: var(--secondary-text-color, rgb(255 255 255 / 68%));
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: .75rem;
+  padding: 0 1.25rem 1.25rem;
+}
