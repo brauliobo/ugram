@@ -20,13 +20,26 @@ function BotConnectionReviewSuggestion() {
 export function renderPendingSuggestion(toElement) {
     toElement.classList.add(styles.container);
     render(() => {
-        const birthdaySuggestions = createBirthdaySuggestions();
+        const [birthdayVersion, setBirthdayVersion] = createSignal(0);
+        const birthdaySuggestions = createBirthdaySuggestions({onDestroy: onCleanup});
+        const unsubscribeBirthdays = birthdaySuggestions.subscribe(() => setBirthdayVersion((value) => value + 1));
+        onCleanup(unsubscribeBirthdays);
+        const birthdayAvailable = (available) => () => {
+            birthdayVersion();
+            return available();
+        };
         const suggestions = {
             frozen: createFrozenSuggestion(),
             notifications: createNotificationsSuggestion(),
             passkey: createPasskeySetupSuggestion(),
-            birthdayContacts: birthdaySuggestions.contacts,
-            birthdaySetup: birthdaySuggestions.setup
+            birthdayContacts: {
+                ...birthdaySuggestions.contacts,
+                available: birthdayAvailable(birthdaySuggestions.contacts.available)
+            },
+            birthdaySetup: {
+                ...birthdaySuggestions.setup,
+                available: birthdayAvailable(birthdaySuggestions.setup.available)
+            }
         };
         createEmailSetupSuggestion();
         const [element, setElement] = createSignal();

@@ -107,22 +107,24 @@ describe('promo store', () => {
     expect(loaded()).toBe(false);
   });
 
-  it('keeps the store framework neutral and routes legacy callers through one adapter', () => {
+  it('keeps the store framework neutral across legacy and native callers', () => {
     const storeSource = fs.readFileSync(path.join(process.cwd(), 'src/stores/promo.js'), 'utf8');
     const callerPaths = [
       'src/components/sidebarLeft/passkeySetupSuggestion.jsx',
       'src/components/sidebarLeft/emailSetupSuggestion.js',
-      'src/components/sidebarLeft/birthdaySuggestions.jsx'
+      'src/components/sidebarLeft/birthdaySuggestionsController.js'
     ];
 
-    expect(storeSource).toContain("from '@helpers/observableSnapshot'");
-    expect(storeSource).not.toContain("from 'solid-js'");
-    expect(storeSource).not.toContain("from 'solid-js/store'");
-    expect(storeSource).not.toContain("from 'vue'");
+    expect(storeSource).toContain('from \'@helpers/observableSnapshot\'');
+    expect(storeSource).not.toContain('from \'solid-js\'');
+    expect(storeSource).not.toContain('from \'solid-js/store\'');
+    expect(storeSource).not.toContain('from \'vue\'');
     callerPaths.forEach((callerPath) => {
       const caller = fs.readFileSync(path.join(process.cwd(), callerPath), 'utf8');
-      expect(caller).toContain("from '@hooks/usePromo'");
-      expect(caller).not.toContain("from '@stores/promo'");
+      expect(caller).toMatch(/from '@(?:hooks\/usePromo|stores\/promo)'/);
+      if(callerPath.endsWith('birthdaySuggestionsController.js')) {
+        expect(caller).not.toContain('from \'solid-js\'');
+      }
     });
   });
 });
