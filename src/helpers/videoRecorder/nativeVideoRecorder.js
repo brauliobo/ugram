@@ -24,15 +24,6 @@
 //
 // Mirrors the parts of the NativeVoiceRecorder API that input.ts uses (state,
 // onstart/onstop/onpause/onresume/ondataavailable, getSnapshot).
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { IS_APPLE_MOBILE, IS_SAFARI } from '@environment/userAgent';
 import acquireStream from '@lib/calls/helpers/acquireStream';
 // Codec preferences, ordered most → least preferred. mp4/h264 matches what
@@ -131,132 +122,130 @@ class NativeVideoRecorder {
         this.config.videoDeviceId = videoDeviceId || undefined;
         this.config.audioDeviceId = audioDeviceId || undefined;
     }
-    start() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            if (this.state !== 'inactive')
-                return;
-            // The recorder is reused across recordings — drop prior chunks and release
-            // a stream the caller may have left alive for the stop animation.
-            this.chunks = [];
-            this.previewChunks = [];
-            this.finished = false;
-            this.releaseStream();
-            // Source a bit larger than the square output so the centre-crop stays sharp
-            // (`ideal`, never `min` — a hard min paired with `deviceId:{exact}` becomes
-            // OverconstrainedError). Honour the camera/mic the caller selected (Settings
-            // → Speakers and Camera) via videoDeviceId/audioDeviceId.
-            const video = {
-                width: { ideal: 720 },
-                height: { ideal: 720 },
-                frameRate: { ideal: this.config.frameRate }
+    async start() {
+        var _a;
+        if (this.state !== 'inactive')
+            return;
+        // The recorder is reused across recordings — drop prior chunks and release
+        // a stream the caller may have left alive for the stop animation.
+        this.chunks = [];
+        this.previewChunks = [];
+        this.finished = false;
+        this.releaseStream();
+        // Source a bit larger than the square output so the centre-crop stays sharp
+        // (`ideal`, never `min` — a hard min paired with `deviceId:{exact}` becomes
+        // OverconstrainedError). Honour the camera/mic the caller selected (Settings
+        // → Speakers and Camera) via videoDeviceId/audioDeviceId.
+        const video = {
+            width: { ideal: 720 },
+            height: { ideal: 720 },
+            frameRate: { ideal: this.config.frameRate }
+        };
+        if (this.config.videoDeviceId) {
+            video.deviceId = { exact: this.config.videoDeviceId };
+        }
+        else {
+            video.facingMode = this.config.facingMode;
+        }
+        const audio = {};
+        if (this.config.audioDeviceId) {
+            audio.deviceId = { exact: this.config.audioDeviceId };
+        }
+        // Reuse the call stack's getUserMedia chokepoint: if a selected device is
+        // gone it strips the deviceId, clears the stale appSettings.callDevices.*
+        // entry and retries on the OS default — round notes get the exact same
+        // self-healing device fallback as calls.
+        const acquisition = this.acquisition = acquireStream({ video, audio: Object.keys(audio).length ? audio : true });
+        const stream = await acquisition.promise;
+        // Released (cancel / ChatRecording.destroy()) while getUserMedia was
+        // resolving — dispose() already stopped the orphaned stream; bail so the
+        // camera doesn't go live with no owner.
+        if (!stream)
+            return;
+        this.stream = stream;
+        // Off-DOM <video> that decodes the raw camera feed for the canvas.
+        this.drawVideo = document.createElement('video');
+        this.drawVideo.muted = true;
+        this.drawVideo.playsInline = true;
+        this.drawVideo.srcObject = this.stream;
+        this.canvas = document.createElement('canvas');
+        this.canvas.width = this.config.width;
+        this.canvas.height = this.config.height;
+        this.canvasCtx = this.canvas.getContext('2d', { willReadFrequently: true });
+        await this.drawVideo.play().catch(() => { });
+        // Don't begin recording on the camera's black warm-up frames — wait until
+        // it outputs a visible (non-black) frame, so the clip doesn't start black.
+        await this.waitForVisibleFrame();
+        if (!this.stream)
+            return; // released (cancel/destroy) while we waited
+        // Prime the canvas with the first real frame, then keep it fed.
+        this.drawCroppedFrame();
+        this.startDrawLoop();
+        this.mimeType = pickMimeType();
+        try {
+            this.canvasStream = this.canvas.captureStream(this.config.frameRate);
+            const videoTrack = this.canvasStream.getVideoTracks()[0];
+            if (!videoTrack || videoTrack.readyState !== 'live') {
+                // e.g. a broken canvas.captureStream — bail rather than record a black/empty clip.
+                throw new Error('canvas.captureStream produced no live video track');
+            }
+            const recordStream = new MediaStream([
+                videoTrack,
+                ...this.stream.getAudioTracks()
+            ]);
+            const options = {
+                videoBitsPerSecond: this.config.videoBitsPerSecond,
+                audioBitsPerSecond: this.config.audioBitsPerSecond
             };
-            if (this.config.videoDeviceId) {
-                video.deviceId = { exact: this.config.videoDeviceId };
+            if (this.mimeType)
+                options.mimeType = this.mimeType;
+            this.mediaRecorder = new MediaRecorder(recordStream, options);
+            // Prefer the container WE requested (and verified) over the recorder's
+            // possibly-empty reported mimeType; drop `;codecs=…` so appMessagesManager's
+            // exact-string VIDEO_MIME_TYPES_SUPPORTED lookup matches.
+            const fullMime = this.mimeType || this.mediaRecorder.mimeType || 'video/webm';
+            this.mimeType = fullMime.split(';')[0].trim();
+            this.mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0)
+                    this.chunks.push(e.data);
+            };
+            // The stream is intentionally NOT released in emitResult — the caller keeps
+            // the preview alive through the fade-out and calls releaseStream() after.
+            this.mediaRecorder.onstop = () => this.emitResult();
+            // Paused-preview snapshot source. If the sent container is already a
+            // streamable webm, timeslice the main recorder and read its own chunks.
+            // Otherwise (mp4 — no mid-stream data) spin up a parallel webm recorder on
+            // the same stream whose timeslice chunks are independently playable.
+            const mainIsStreamable = this.mimeType.startsWith('video/webm');
+            if (mainIsStreamable) {
+                this.snapshotContainer = this.mimeType;
             }
             else {
-                video.facingMode = this.config.facingMode;
-            }
-            const audio = {};
-            if (this.config.audioDeviceId) {
-                audio.deviceId = { exact: this.config.audioDeviceId };
-            }
-            // Reuse the call stack's getUserMedia chokepoint: if a selected device is
-            // gone it strips the deviceId, clears the stale appSettings.callDevices.*
-            // entry and retries on the OS default — round notes get the exact same
-            // self-healing device fallback as calls.
-            const acquisition = this.acquisition = acquireStream({ video, audio: Object.keys(audio).length ? audio : true });
-            const stream = yield acquisition.promise;
-            // Released (cancel / ChatRecording.destroy()) while getUserMedia was
-            // resolving — dispose() already stopped the orphaned stream; bail so the
-            // camera doesn't go live with no owner.
-            if (!stream)
-                return;
-            this.stream = stream;
-            // Off-DOM <video> that decodes the raw camera feed for the canvas.
-            this.drawVideo = document.createElement('video');
-            this.drawVideo.muted = true;
-            this.drawVideo.playsInline = true;
-            this.drawVideo.srcObject = this.stream;
-            this.canvas = document.createElement('canvas');
-            this.canvas.width = this.config.width;
-            this.canvas.height = this.config.height;
-            this.canvasCtx = this.canvas.getContext('2d', { willReadFrequently: true });
-            yield this.drawVideo.play().catch(() => { });
-            // Don't begin recording on the camera's black warm-up frames — wait until
-            // it outputs a visible (non-black) frame, so the clip doesn't start black.
-            yield this.waitForVisibleFrame();
-            if (!this.stream)
-                return; // released (cancel/destroy) while we waited
-            // Prime the canvas with the first real frame, then keep it fed.
-            this.drawCroppedFrame();
-            this.startDrawLoop();
-            this.mimeType = pickMimeType();
-            try {
-                this.canvasStream = this.canvas.captureStream(this.config.frameRate);
-                const videoTrack = this.canvasStream.getVideoTracks()[0];
-                if (!videoTrack || videoTrack.readyState !== 'live') {
-                    // e.g. a broken canvas.captureStream — bail rather than record a black/empty clip.
-                    throw new Error('canvas.captureStream produced no live video track');
+                this.previewMimeType = pickPreviewMimeType();
+                if (this.previewMimeType) {
+                    this.previewRecorder = new MediaRecorder(recordStream, {
+                        mimeType: this.previewMimeType,
+                        videoBitsPerSecond: this.config.videoBitsPerSecond,
+                        audioBitsPerSecond: this.config.audioBitsPerSecond
+                    });
+                    this.snapshotContainer = (this.previewRecorder.mimeType || this.previewMimeType).split(';')[0].trim();
+                    this.previewRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0)
+                            this.previewChunks.push(e.data);
+                    };
                 }
-                const recordStream = new MediaStream([
-                    videoTrack,
-                    ...this.stream.getAudioTracks()
-                ]);
-                const options = {
-                    videoBitsPerSecond: this.config.videoBitsPerSecond,
-                    audioBitsPerSecond: this.config.audioBitsPerSecond
-                };
-                if (this.mimeType)
-                    options.mimeType = this.mimeType;
-                this.mediaRecorder = new MediaRecorder(recordStream, options);
-                // Prefer the container WE requested (and verified) over the recorder's
-                // possibly-empty reported mimeType; drop `;codecs=…` so appMessagesManager's
-                // exact-string VIDEO_MIME_TYPES_SUPPORTED lookup matches.
-                const fullMime = this.mimeType || this.mediaRecorder.mimeType || 'video/webm';
-                this.mimeType = fullMime.split(';')[0].trim();
-                this.mediaRecorder.ondataavailable = (e) => {
-                    if (e.data && e.data.size > 0)
-                        this.chunks.push(e.data);
-                };
-                // The stream is intentionally NOT released in emitResult — the caller keeps
-                // the preview alive through the fade-out and calls releaseStream() after.
-                this.mediaRecorder.onstop = () => this.emitResult();
-                // Paused-preview snapshot source. If the sent container is already a
-                // streamable webm, timeslice the main recorder and read its own chunks.
-                // Otherwise (mp4 — no mid-stream data) spin up a parallel webm recorder on
-                // the same stream whose timeslice chunks are independently playable.
-                const mainIsStreamable = this.mimeType.startsWith('video/webm');
-                if (mainIsStreamable) {
-                    this.snapshotContainer = this.mimeType;
-                }
-                else {
-                    this.previewMimeType = pickPreviewMimeType();
-                    if (this.previewMimeType) {
-                        this.previewRecorder = new MediaRecorder(recordStream, {
-                            mimeType: this.previewMimeType,
-                            videoBitsPerSecond: this.config.videoBitsPerSecond,
-                            audioBitsPerSecond: this.config.audioBitsPerSecond
-                        });
-                        this.snapshotContainer = (this.previewRecorder.mimeType || this.previewMimeType).split(';')[0].trim();
-                        this.previewRecorder.ondataavailable = (e) => {
-                            if (e.data && e.data.size > 0)
-                                this.previewChunks.push(e.data);
-                        };
-                    }
-                }
-                // mp4: one final chunk at stop() (no timeslice). Streamable webm: periodic
-                // chunks so getSnapshot() has playable data mid-recording.
-                this.mediaRecorder.start(mainIsStreamable ? 250 : undefined);
-                (_a = this.previewRecorder) === null || _a === void 0 ? void 0 : _a.start(250);
             }
-            catch (err) {
-                this.releaseStream(); // tear down the half-initialised pipeline + camera
-                throw err;
-            }
-            this.state = 'recording';
-            this.onstart();
-        });
+            // mp4: one final chunk at stop() (no timeslice). Streamable webm: periodic
+            // chunks so getSnapshot() has playable data mid-recording.
+            this.mediaRecorder.start(mainIsStreamable ? 250 : undefined);
+            (_a = this.previewRecorder) === null || _a === void 0 ? void 0 : _a.start(250);
+        }
+        catch (err) {
+            this.releaseStream(); // tear down the half-initialised pipeline + camera
+            throw err;
+        }
+        this.state = 'recording';
+        this.onstart();
     }
     // Centre-crop the camera feed to a square and scale it into the output canvas.
     drawCroppedFrame() {
@@ -354,29 +343,27 @@ class NativeVideoRecorder {
             schedule();
         });
     }
-    pause() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            if (this.state !== 'recording' || !this.mediaRecorder)
-                return;
-            // Flush a pending chunk on whichever recorder backs getSnapshot() so the
-            // paused preview includes everything captured so far.
-            const snapshotRecorder = this.previewRecorder || this.mediaRecorder;
-            try {
-                (_a = snapshotRecorder.requestData) === null || _a === void 0 ? void 0 : _a.call(snapshotRecorder);
-            }
-            catch (e) { }
-            try {
-                (_b = this.previewRecorder) === null || _b === void 0 ? void 0 : _b.pause();
-            }
-            catch (e) { }
-            this.mediaRecorder.pause();
-            // Stop feeding the canvas while paused — no recorder is consuming it, so the
-            // rAF crop loop would just burn CPU/GPU for the whole (possibly long) pause.
-            this.drawing = false;
-            this.state = 'paused';
-            this.onpause();
-        });
+    async pause() {
+        var _a, _b;
+        if (this.state !== 'recording' || !this.mediaRecorder)
+            return;
+        // Flush a pending chunk on whichever recorder backs getSnapshot() so the
+        // paused preview includes everything captured so far.
+        const snapshotRecorder = this.previewRecorder || this.mediaRecorder;
+        try {
+            (_a = snapshotRecorder.requestData) === null || _a === void 0 ? void 0 : _a.call(snapshotRecorder);
+        }
+        catch (e) { }
+        try {
+            (_b = this.previewRecorder) === null || _b === void 0 ? void 0 : _b.pause();
+        }
+        catch (e) { }
+        this.mediaRecorder.pause();
+        // Stop feeding the canvas while paused — no recorder is consuming it, so the
+        // rAF crop loop would just burn CPU/GPU for the whole (possibly long) pause.
+        this.drawing = false;
+        this.state = 'paused';
+        this.onpause();
     }
     resume() {
         var _a;
