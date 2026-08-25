@@ -1,42 +1,66 @@
-import PopupElement from '.';
+import {VueRegionMode} from '@/vue';
+import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import TelegramWebView from '@components/telegramWebView';
+import PaymentVerificationPopup from './PaymentVerificationPopup.vue';
+import {createVuePopup} from './vuePopupLifecycle';
+
 export function createVerificationIframe(options) {
-    const result = new TelegramWebView(Object.assign(Object.assign({}, options), { sandbox: 'allow-forms allow-scripts allow-same-origin allow-modals' }));
-    const { iframe } = result;
-    iframe.allow = 'payment';
-    iframe.classList.add('payment-verification');
-    return result;
+  const result = new TelegramWebView({...options, sandbox: 'allow-forms allow-scripts allow-same-origin allow-modals'});
+  result.iframe.allow = 'payment';
+  result.iframe.classList.add('payment-verification');
+  return result;
 }
-export default class PopupPaymentVerification extends PopupElement {
-    constructor(url, openPathAfter) {
-        super('popup-payment popup-payment-verification', {
-            closable: true,
-            overlayClosable: true,
-            body: true,
-            title: 'Checkout.WebConfirmation.Title'
-        });
-        this.url = url;
-        this.openPathAfter = openPathAfter;
-        this.d();
-    }
-    d() {
-        const telegramWebView = this.telegramWebView = createVerificationIframe({
-            url: this.url
-        });
-        telegramWebView.addEventListener('web_app_open_tg_link', (e) => {
-            this.dispatchEvent('finish');
-            this.hide();
-            if (this.openPathAfter) {
-                appImManager.openUrl('https://t.me' + e.path_full);
-            }
-        });
-        this.body.append(telegramWebView.iframe);
-        this.show();
-        telegramWebView.onMount();
-    }
-    destroy() {
-        this.telegramWebView.destroy();
-        return super.destroy();
-    }
+
+export default class PopupPaymentVerification {
+  constructor(url, openPathAfter) {
+    this.url = url;
+    this.openPathAfter = openPathAfter;
+    this.popup = createVuePopup({
+      className: 'popup-payment popup-payment-verification',
+      closable: true,
+      layoutComponent: PaymentVerificationPopup,
+      layoutProps: {url, openPathAfter, onComplete: (path) => this.complete(path)},
+      managers: rootScope.managers,
+      mode: VueRegionMode.PURE_VAPOR,
+      overlayClosable: true,
+      showAvatar: false,
+      testId: 'payment-verification-popup'
+    });
+    this.popup.show();
+  }
+
+  get managers() {
+    return this.popup.managers;
+  }
+
+  complete(path) {
+    this.dispatchEvent('finish');
+    this.popup.hide();
+    if(this.openPathAfter && path) appImManager.openUrl(`https://t.me${path}`);
+  }
+
+  addEventListener(...args) {
+    return this.popup.addEventListener(...args);
+  }
+
+  dispatchEvent(...args) {
+    return this.popup.dispatchEvent(...args);
+  }
+
+  hide() {
+    this.popup.hide();
+  }
+
+  forceHide() {
+    this.popup.forceHide();
+  }
+
+  destroy() {
+    this.popup.destroy();
+  }
+
+  get destroyed() {
+    return this.popup.destroyed;
+  }
 }
