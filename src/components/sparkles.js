@@ -1,5 +1,3 @@
-import { createEffect, on } from 'solid-js';
-import { template } from 'solid-js/web';
 const BUTTON_SPARKLES = [
     { x: 20, y: 0, scale: 1, delay: 500 },
     { x: 15, y: 15, scale: 0.75, delay: 3500 },
@@ -23,7 +21,18 @@ export function generateProgressSparkle() {
         delay: Math.random() * 5000
     };
 }
-const sparkleTemplate = template(`<svg viewBox="0 0 7 7" xmlns="http://www.w3.org/2000/svg" height="1em" width="1em"><use href="#star-sparkle"></use></svg>`);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function createSparkleSvg() {
+    const element = document.createElementNS(SVG_NS, 'svg');
+    element.setAttribute('height', '1em');
+    element.setAttribute('viewBox', '0 0 7 7');
+    element.setAttribute('width', '1em');
+    const use = document.createElementNS(SVG_NS, 'use');
+    use.setAttribute('href', '#star-sparkle');
+    element.append(use);
+    return element;
+}
 function renderSparkle(sparkle, { isDiv, containerSize, fixedScale } = {}) {
     let element;
     if (isDiv) {
@@ -31,7 +40,7 @@ function renderSparkle(sparkle, { isDiv, containerSize, fixedScale } = {}) {
         element.textContent = '✦';
     }
     else {
-        element = sparkleTemplate();
+        element = createSparkleSvg();
     }
     element.classList.add('sparkles-sparkle');
     element.style.setProperty('--sparkle-tx', containerSize ? sparkle.translateX / 100 * containerSize.width + 'px' : sparkle.translateX + '%');
@@ -56,21 +65,8 @@ export function Sparkles(props) {
         }
         container.append(...(props.sparkles || BUTTON_SPARKLES).map((sparkle) => renderSparkle(sparkle, sparkleOptions)));
     }
-    else {
-        createEffect(on(() => props.count, (next, prev = 0) => {
-            const diff = next - prev;
-            if (diff > 0) {
-                for (let i = 0; i < diff; i++) {
-                    container.appendChild(renderSparkle(generateProgressSparkle(), sparkleOptions));
-                }
-            }
-            else if (diff < 0) {
-                for (let i = 0; i < -diff; i++) {
-                    const div = container.lastChild;
-                    div.remove();
-                }
-            }
-        }));
+    else for (let i = 0; i < props.count; i++) {
+        container.appendChild(renderSparkle(generateProgressSparkle(), sparkleOptions));
     }
     return container;
 }
