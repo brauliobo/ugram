@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { isMessageSensitive } from '@appManagers/utils/messages/isMessageRestricted';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
@@ -16,12 +7,12 @@ import ListLoader from '@helpers/listLoader';
 export default class SearchListLoader extends ListLoader {
     constructor(options = {}) {
         var _a;
-        super(Object.assign(Object.assign({}, options), { loadMore: (anchor, older, loadCount) => __awaiter(this, void 0, void 0, function* () {
+        super(Object.assign(Object.assign({}, options), { loadMore: async (anchor, older, loadCount) => {
                 var _a;
                 const backLimit = older ? 0 : loadCount;
                 let offsetId = (_a = anchor === null || anchor === void 0 ? void 0 : anchor.mid) !== null && _a !== void 0 ? _a : this.searchContext.maxId;
                 if (!older)
-                    offsetId = yield this.managers.appMessagesIdsManager.incrementMessageId(offsetId, 1);
+                    offsetId = await this.managers.appMessagesIdsManager.incrementMessageId(offsetId, 1);
                 const peerId = this.searchContext.peerId || (anchor === null || anchor === void 0 ? void 0 : anchor.peerId);
                 return this.managers.appMessagesManager.getHistory(Object.assign(Object.assign({}, this.searchContext), { peerId,
                     offsetId, offsetPeerId: !peerId ? anchor === null || anchor === void 0 ? void 0 : anchor.peerId : undefined, limit: backLimit ? 0 : loadCount, backLimit })).then((value) => {
@@ -40,13 +31,13 @@ export default class SearchListLoader extends ListLoader {
                     }
                     return { count: value.count, items: value.messages };
                 });
-            }), processItem: (message) => __awaiter(this, void 0, void 0, function* () {
-                const filtered = yield this.filterMids([message.mid]);
+            }, processItem: async (message) => {
+                const filtered = await this.filterMids([message.mid]);
                 if (!filtered.length) {
                     return;
                 }
                 return options.processItem(message);
-            }) }));
+            } }));
         this.onHistoryDelete = ({ peerId, msgs }) => {
             const shouldBeDeleted = (item) => item.peerId === peerId && msgs.has(item.mid);
             const filter = (item, idx, arr) => {
@@ -67,7 +58,7 @@ export default class SearchListLoader extends ListLoader {
                 }
             }
         };
-        this.onHistoryMultiappend = (message) => __awaiter(this, void 0, void 0, function* () {
+        this.onHistoryMultiappend = async (message) => {
             const { searchContext } = this;
             if (searchContext.folderId !== undefined) {
                 return;
@@ -79,10 +70,10 @@ export default class SearchListLoader extends ListLoader {
             if (message.peerId !== searchContext.peerId) {
                 return;
             }
-            const filtered = yield this.filterMids([message.mid]);
+            const filtered = await this.filterMids([message.mid]);
             if (this.searchContext !== searchContext)
                 return;
-            const targets = (yield Promise.all(filtered.map((message) => this.processItem(message)))).filter(Boolean);
+            const targets = (await Promise.all(filtered.map((message) => this.processItem(message)))).filter(Boolean);
             if (this.searchContext !== searchContext)
                 return;
             if (!targets.length) {
@@ -99,7 +90,7 @@ export default class SearchListLoader extends ListLoader {
             else {
                 this.next.push(...targets);
             }
-        });
+        };
         this.onMessageSent = ({ message }) => {
             this.onHistoryMultiappend(message);
         };
@@ -113,15 +104,13 @@ export default class SearchListLoader extends ListLoader {
             // };
         }
     }
-    filterMids(mids) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const storageKey = `${this.searchContext.peerId}_${this.searchContext.isScheduled ? 'scheduled' : 'history'}`;
-            let filtered = (yield this.managers.appMessagesManager.filterMessagesByInputFilterFromStorage(this.searchContext.inputFilter._, mids, storageKey, mids.length));
-            if (this.searchContext.skipSensitive) {
-                filtered = filtered.filter((message) => !isMessageSensitive(message));
-            }
-            return filtered;
-        });
+    async filterMids(mids) {
+        const storageKey = `${this.searchContext.peerId}_${this.searchContext.isScheduled ? 'scheduled' : 'history'}`;
+        let filtered = (await this.managers.appMessagesManager.filterMessagesByInputFilterFromStorage(this.searchContext.inputFilter._, mids, storageKey, mids.length));
+        if (this.searchContext.skipSensitive) {
+            filtered = filtered.filter((message) => !isMessageSensitive(message));
+        }
+        return filtered;
     }
     setSearchContext(context) {
         this.searchContext = context;

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import forEachReverse from '@helpers/array/forEachReverse';
 import safeAssign from '@helpers/object/safeAssign';
 export default class ListLoader {
@@ -128,7 +119,7 @@ export default class ListLoader {
             anchor = this.reverse ? this.next[this.next.length - 1] : this.previous[0];
         }
         anchor !== null && anchor !== void 0 ? anchor : (anchor = this.current);
-        promise = this.loadMore(anchor, older, this.loadCount).then((result) => __awaiter(this, void 0, void 0, function* () {
+        promise = this.loadMore(anchor, older, this.loadCount).then(async (result) => {
             var _a;
             if ((older ? this.loadPromiseDown : this.loadPromiseUp) !== promise) {
                 return;
@@ -150,7 +141,7 @@ export default class ListLoader {
                     return;
                 processedArr.push(processed);
             });
-            const results = (yield Promise.all(processedArr)).filter(Boolean);
+            const results = (await Promise.all(processedArr)).filter(Boolean);
             if ((older ? this.loadPromiseDown : this.loadPromiseUp) !== promise) {
                 return;
             }
@@ -167,7 +158,7 @@ export default class ListLoader {
                     this.previous.unshift(...results);
             }
             (_a = this.onLoadedMore) === null || _a === void 0 ? void 0 : _a.call(this);
-        }), () => { }).then(() => {
+        }, () => { }).then(() => {
             if (older)
                 this.loadPromiseDown = null;
             else

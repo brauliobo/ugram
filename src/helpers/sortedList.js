@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import { logger, LogTypes } from '@lib/logger';
 import insertInDescendSortedArray from '@helpers/array/insertInDescendSortedArray';
 import { getMiddleware } from '@helpers/middleware';
@@ -52,7 +43,7 @@ export class BatchProcessor {
         const middleware = this.middlewareHelper.get();
         const log = this.log.bindPrefix('queue');
         const m = middlewarePromise(middleware, this.possibleError);
-        const processQueue = () => __awaiter(this, void 0, void 0, function* () {
+        const processQueue = async () => {
             log('start', this.queue.length);
             const queue = this.queue.splice(0, this.queue.length);
             const perf = performance.now();
@@ -64,8 +55,8 @@ export class BatchProcessor {
                 }
                 return promise;
             });
-            const renderedQueue = yield m(Promise.all(promises));
-            yield m(this.process(renderedQueue, m, log));
+            const renderedQueue = await m(Promise.all(promises));
+            await m(this.process(renderedQueue, m, log));
             log('queue rendered');
             if (this.queue.length) {
                 log('have new items to render');
@@ -74,7 +65,7 @@ export class BatchProcessor {
             else {
                 log('end');
             }
-        });
+        };
         log('setting pause');
         const promise = this.promise = m(pause(0))
             .then(() => processQueue().catch((err) => {
@@ -105,12 +96,12 @@ export default class SortedList {
         this.middlewareHelper = ((_a = options.middleware) === null || _a === void 0 ? void 0 : _a.create()) || getMiddleware();
         this.batchProcessor = new BatchProcessor({
             log: this.log,
-            process: (batch, m, log) => __awaiter(this, void 0, void 0, function* () {
+            process: async (batch, m, log) => {
                 // const elements = await Promise.all(batch.map((element) => this.onElementCreate(element)));
                 const elements = batch;
                 const promises = elements.map((element) => this.update(element.id, element));
-                yield m(Promise.all(promises));
-            })
+                await m(Promise.all(promises));
+            }
         });
     }
     clear() {
@@ -149,37 +140,35 @@ export default class SortedList {
     getAll() {
         return this.elements;
     }
-    add(id) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const element = this.get(id);
-            if (element) {
-                return;
-                // return element;
-            }
-            const base = {
-                id,
-                index: 0
-            };
-            this.elements.set(id, base);
-            let result = this.onElementCreate(base);
-            if (result instanceof Promise) {
-                let processed = false;
-                result = Promise.race([
-                    result.then((result) => {
-                        processed = true;
-                        return result;
-                    }),
-                    pause(1000).then(() => {
-                        if (!processed) {
-                            console.error('loadPromises are still pending?', base);
-                            return base;
-                        }
-                    })
-                ]);
-            }
-            return this.batchProcessor.addToQueue(result);
+    async add(id) {
+        const element = this.get(id);
+        if (element) {
+            return;
             // return element;
-        });
+        }
+        const base = {
+            id,
+            index: 0
+        };
+        this.elements.set(id, base);
+        let result = this.onElementCreate(base);
+        if (result instanceof Promise) {
+            let processed = false;
+            result = Promise.race([
+                result.then((result) => {
+                    processed = true;
+                    return result;
+                }),
+                pause(1000).then(() => {
+                    if (!processed) {
+                        console.error('loadPromises are still pending?', base);
+                        return base;
+                    }
+                })
+            ]);
+        }
+        return this.batchProcessor.addToQueue(result);
+        // return element;
     }
     delete(id, noScheduler) {
         const element = this.elements.get(id);
@@ -207,19 +196,17 @@ export default class SortedList {
         }
         return true;
     }
-    update(id_1) {
-        return __awaiter(this, arguments, void 0, function* (id, element = this.get(id)) {
-            var _a;
-            if (!element) {
-                return;
-            }
-            element.index = yield this.getIndex(element);
-            if (this.get(id) !== element) {
-                return;
-            }
-            (_a = this.onUpdate) === null || _a === void 0 ? void 0 : _a.call(this, element);
-            const idx = insertInDescendSortedArray(this.sorted, element, 'index');
-            this.onSort(element, idx);
-        });
+    async update(id, element = this.get(id)) {
+        var _a;
+        if (!element) {
+            return;
+        }
+        element.index = await this.getIndex(element);
+        if (this.get(id) !== element) {
+            return;
+        }
+        (_a = this.onUpdate) === null || _a === void 0 ? void 0 : _a.call(this, element);
+        const idx = insertInDescendSortedArray(this.sorted, element, 'index');
+        this.onSort(element, idx);
     }
 }
