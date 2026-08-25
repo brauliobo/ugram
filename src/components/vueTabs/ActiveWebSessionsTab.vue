@@ -1,106 +1,94 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {onBeforeUnmount, onMounted, ref} from 'vue';
-import wrapPeerTitle from '@components/wrappers/peerTitle';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
+import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfirmDialog.vue';
+import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
 import {createActiveWebSessionsController} from '@components/vueTabs/activeWebSessionsController';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createManagerAccess} from '@/vue/adapters/managers';
+import usePeers from '@/vue/composables/usePeers';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    authorizations: {type: Array, required: true},
-    managers: {type: Object, required: false}
+  authorizations: {type: Array, required: true},
+  managers: {type: Object, required: false},
+  onError: {type: Function, required: false},
+  peersAdapter: {type: Object, required: false},
+  tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
-const i18nAdapter = createI18nAdapter();
+const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const snapshot = ref({rows: [], isResetting: false});
+const dialog = ref({open: false});
+const dialogBusy = ref(false);
+const {peer} = usePeers({adapter: props.peersAdapter});
+const selectedPeer = peer(() => dialog.value.row?.peerId);
 let unsubscribe;
 let controller;
-i18nAdapter.subscribe(() => {
-    languageVersion.value++;
-}, lifecycle);
-function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
 }
-function showError() {
-    toastNew({langPackKey: 'Error.AnError'});
+
+function showError(error) {
+  if(props.onError) props.onError({error, langPackKey: 'Error.AnError'});
+  else toastNew({langPackKey: 'Error.AnError'});
 }
+
 function confirmAndTerminateAll() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-        if(lifecycle.disposed)
-            return;
-        try {
-            yield confirmationPopup({
-                descriptionLangKey: 'AreYouSureWebSessions',
-                button: {
-                    langKey: 'Disconnect',
-                    isDanger: true
-                }
-            });
-        }
-        catch(_a) {
-            return;
-        }
-        void controller.terminateAll();
-    });
+  if(!snapshot.value.isResetting) dialog.value = {mode: 'all', open: true};
 }
+
 function confirmAndTerminate(row) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const peerTitle = yield wrapPeerTitle({peerId: row.peerId});
-        if(lifecycle.disposed)
-            return;
-        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-        try {
-            yield confirmationPopup({
-                descriptionLangKey: 'TerminateWebSessionText',
-                descriptionLangArgs: [peerTitle],
-                button: {
-                    langKey: 'Disconnect',
-                    isDanger: true
-                }
-            });
-        }
-        catch(_a) {
-            return;
-        }
-        void controller.terminate(row);
-    });
+  if(!row.disabled) dialog.value = {mode: 'single', open: true, row};
 }
-function activateRow(row) {
-    void confirmAndTerminate(row);
+
+async function confirmTermination() {
+  if(dialogBusy.value || !controller) return;
+  dialogBusy.value = true;
+  if(dialog.value.mode === 'all') await controller.terminateAll();
+  else if(dialog.value.row) await controller.terminate(dialog.value.row);
+  dialogBusy.value = false;
+  dialog.value = {open: false};
 }
-onMounted(() => {
-    props.tab.container.classList.add('active-sessions-container');
-    const managerAccess = props.managers ? undefined : createManagerAccess();
-    controller = createActiveWebSessionsController({
-        authorizations: props.authorizations,
-        managers: props.managers || {
-            seamlessLoginManager: managerAccess.get('appSeamlessLoginManager')
-        },
-        onClose: props.tab.close,
-        onError: showError
-    });
-    unsubscribe = controller.subscribe((nextSnapshot) => {
-        snapshot.value = nextSnapshot;
-    });
+
+function closeDialog() {
+  if(!dialogBusy.value) dialog.value = {open: false};
+}
+
+const dialogDescription = computed(() => {
+  if(dialog.value.mode === 'all') return t('AreYouSureWebSessions');
+  const row = dialog.value.row;
+  const title = getActiveSessionPeerTitle(selectedPeer.value, row?.peerId, {t});
+  return t('TerminateWebSessionText', [title]);
 });
+const dialogTestId = computed(() => dialog.value.mode === 'all' ? 'active-web-sessions-terminate-all-dialog' : 'active-web-sessions-terminate-dialog');
+const dialogTitle = computed(() => t(dialog.value.mode === 'all' ? 'AreYouSureSessionsTitle' : 'AreYouSureSessionTitle'));
+
+onMounted(() => {
+  props.tab.container.classList.add('active-sessions-container');
+  const managerAccess = props.managers ? undefined : createManagerAccess();
+  controller = createActiveWebSessionsController({
+    authorizations: props.authorizations,
+    managers: props.managers || {
+      seamlessLoginManager: managerAccess.get('appSeamlessLoginManager')
+    },
+    onClose: props.tab.close,
+    onError: showError
+  });
+  unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+});
+
 onBeforeUnmount(() => {
-    unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
-    controller === null || controller === void 0 ? void 0 : controller.dispose();
-    props.tab.container.classList.remove('active-sessions-container');
-    lifecycle.dispose();
+  unsubscribe?.();
+  controller?.dispose();
+  props.tab.container.classList.remove('active-sessions-container');
+  lifecycle.dispose();
 });
 </script>
 
@@ -117,7 +105,7 @@ div.active-web-sessions-settings(data-testid="active-web-sessions-settings")
             :aria-busy="snapshot.isResetting"
             @click="confirmAndTerminateAll"
           )
-            span.tgico.button-icon {{ getIconContent('stop') }}
+            span.tgico.button-icon(aria-hidden="true") {{ getIconContent('stop') }}
             | {{ t('TerminateAllWebSessions') }}
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('ClearOtherWebSessionsHelp') }}
 
@@ -132,7 +120,19 @@ div.active-web-sessions-settings(data-testid="active-web-sessions-settings")
             :row="row"
             :middleware="props.tab.middleware"
             :avatar-size="48"
-            @activate="activateRow"
+            @activate="confirmAndTerminate"
           )
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('TerminateWebSessionInfo') }}
+
+  ActiveSessionsConfirmDialog(
+    :open="dialog.open"
+    :busy="dialogBusy"
+    :title="dialogTitle"
+    :description="dialogDescription"
+    :confirm-label="t('Disconnect')"
+    :cancel-label="t('Cancel')"
+    :test-id="dialogTestId"
+    @close="closeDialog"
+    @confirm="confirmTermination"
+  )
 </template>

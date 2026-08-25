@@ -1,114 +1,86 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {formatDate} from '@helpers/date';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import mediaHeaderStyles from '@components/mediaHeader.module.scss';
 import styles from '@components/sidebarLeft/tabs/connectedBotSession.module.scss';
+import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfirmDialog.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createConnectedBotSessionController, getConnectedBotPeerId} from '@components/vueTabs/connectedBotSessionModel';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    connectedBot: {type: Object, required: true},
-    navigation: {type: Object, required: true},
-    managers: {type: Object, required: false},
-    eventSource: {type: Object, required: false},
-    confirmTermination: {type: Function, required: false},
-    botTitle: {type: String, required: false},
-    botUsername: {type: String, required: false},
-    onError: {type: Function, required: false}
+  botTitle: {type: String, required: false},
+  botUsername: {type: String, required: false},
+  connectedBot: {type: Object, required: true},
+  eventSource: {type: Object, required: false},
+  managers: {type: Object, required: false},
+  navigation: {type: Object, required: true},
+  onError: {type: Function, required: false},
+  tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
-const i18nAdapter = createI18nAdapter();
+const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({
-    connectedBot: props.connectedBot,
-    isTerminating: false
-});
+const dialogOpen = ref(false);
+const snapshot = ref({connectedBot: props.connectedBot, isTerminating: false});
 const managerAccess = props.managers ? undefined : createManagerAccess();
 const managers = props.managers || {
-    appBusinessManager: managerAccess.get('appBusinessManager')
+  appBusinessManager: managerAccess.get('appBusinessManager')
 };
-i18nAdapter.subscribe(() => {
-    languageVersion.value++;
-}, lifecycle);
+
+i18n.subscribe(() => languageVersion.value++, lifecycle);
+
 function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+  languageVersion.value;
+  return i18n.t(key);
 }
-function confirmTermination() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-        if(lifecycle.disposed)
-            return false;
-        try {
-            yield confirmationPopup({
-                titleLangKey: 'AreYouSureSessionTitle',
-                descriptionLangKey: 'TerminateSessionText',
-                button: {
-                    langKey: 'Terminate',
-                    isDanger: true
-                }
-            });
-            return true;
-        }
-        catch(_a) {
-            return false;
-        }
-    });
-}
+
 function showError(error) {
-    var _a;
-    (_a = props.onError) === null || _a === void 0 ? void 0 : _a.call(props, error);
-    if(!props.onError) {
-        toastNew({langPackKey: 'Error.AnError'});
-    }
+  if(props.onError) props.onError({error, langPackKey: 'Error.AnError'});
+  else toastNew({langPackKey: 'Error.AnError'});
 }
+
 const controller = createConnectedBotSessionController({
-    connectedBot: props.connectedBot,
-    managers,
-    confirmTermination: props.confirmTermination || confirmTermination,
-    eventSource: props.eventSource,
-    onClose: props.tab.close,
-    onError: showError
+  connectedBot: props.connectedBot,
+  eventSource: props.eventSource,
+  managers,
+  onClose: props.tab.close,
+  onError: showError
 });
-const unsubscribe = controller.subscribe((nextSnapshot) => {
-    snapshot.value = nextSnapshot;
-});
+const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
 const botPeerId = computed(() => getConnectedBotPeerId(snapshot.value.connectedBot));
 const sessionDate = computed(() => {
-    const date = snapshot.value.connectedBot.date;
-    return date ? formatDate(new Date(date * 1000), {withTime: true, shortMonth: true}) : '';
+  const date = snapshot.value.connectedBot.date;
+  return date ? formatDate(new Date(date * 1000), {withTime: true, shortMonth: true}) : '';
 });
+
 function openAutomation() {
-    props.navigation.openAutomation(snapshot.value.connectedBot);
+  props.navigation.openAutomation(snapshot.value.connectedBot);
 }
+
 function openProfile() {
-    props.navigation.openProfile(botPeerId.value);
+  props.navigation.openProfile(botPeerId.value);
 }
+
 function handleManageKeydown(event) {
-    if(event.key !== 'Enter' && event.key !== ' ')
-        return;
-    event.preventDefault();
-    openAutomation();
+  if(event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  openAutomation();
 }
-function terminate() {
-    void controller.terminate();
+
+async function terminate() {
+  if(snapshot.value.isTerminating) return;
+  await controller.terminate();
+  dialogOpen.value = false;
 }
+
 onBeforeUnmount(() => {
-    unsubscribe();
-    controller.dispose();
-    lifecycle.dispose();
+  unsubscribe();
+  controller.dispose();
+  lifecycle.dispose();
 });
 </script>
 
@@ -176,8 +148,20 @@ div.connected-bot-session(data-testid="connected-bot-session")
             data-testid="connected-bot-session-terminate"
             :disabled="snapshot.isTerminating"
             :aria-busy="snapshot.isTerminating"
-            @click="terminate"
+            @click="dialogOpen = true"
           )
-            span.tgico.button-icon {{ getIconContent('stop') }}
+            span.tgico.button-icon(aria-hidden="true") {{ getIconContent('stop') }}
             | {{ t('ChatAutomation.TerminateSession') }}
+
+  ActiveSessionsConfirmDialog(
+    :open="dialogOpen"
+    :busy="snapshot.isTerminating"
+    :title="t('AreYouSureSessionTitle')"
+    :description="t('TerminateSessionText')"
+    :confirm-label="t('Terminate')"
+    :cancel-label="t('Cancel')"
+    test-id="connected-bot-session-terminate-dialog"
+    @close="dialogOpen = false"
+    @confirm="terminate"
+  )
 </template>

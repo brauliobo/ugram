@@ -1,101 +1,97 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 import '@helpers/peerIdPolyfill';
-import { createActiveSessionsController } from '@components/vueTabs/activeSessionsController';
+import {createActiveSessionsController} from '@components/vueTabs/activeSessionsController';
+
 function eventSource() {
-    const listeners = new Map();
-    return {
-        addEventListener(name, listener) {
-            listeners.set(name, listener);
-        },
-        removeEventListener(name, listener) {
-            if (listeners.get(name) === listener)
-                listeners.delete(name);
-        },
-        dispatch(name, value) {
-            var _a;
-            (_a = listeners.get(name)) === null || _a === void 0 ? void 0 : _a(value);
-        }
-    };
+  const listeners = new Map();
+  return {
+    addEventListener: (name, listener) => listeners.set(name, listener),
+    removeEventListener(name, listener) {
+      if(listeners.get(name) === listener) listeners.delete(name);
+    },
+    dispatch: (name, value) => listeners.get(name)?.(value)
+  };
 }
+
 function authorization(hash, current) {
-    return {
-        _: 'authorization',
-        hash,
-        app_name: 'Test app',
-        app_version: '1.0',
-        ip: '192.0.2.1',
-        country: 'Testland',
-        date_active: 1700000000,
-        date_created: 1690000000,
-        device_model: 'Browser',
-        system_version: 'Test OS',
-        platform: 'Web',
-        pFlags: { current }
-    };
+  return {
+    _: 'authorization',
+    app_name: 'Test app',
+    app_version: '1.0',
+    country: 'Testland',
+    date_active: 1700000000,
+    date_created: 1690000000,
+    device_model: 'Browser',
+    hash,
+    ip: '192.0.2.1',
+    pFlags: {current},
+    platform: 'Web',
+    system_version: 'Test OS'
+  };
 }
-function connectedBot() {
-    return {
-        _: 'connectedBot',
-        bot_id: 77,
-        date: 1700000000,
-        device: 'Browser',
-        location: 'Testland'
-    };
+
+function connectedBot(botId = 77) {
+  return {_: 'connectedBot', bot_id: botId, date: 1700000000, device: 'Browser', location: 'Testland'};
 }
+
+function setup(overrides = {}) {
+  const resetAuthorization = overrides.resetAuthorization || vi.fn(async() => true);
+  const resetAuthorizations = overrides.resetAuthorizations || vi.fn(async() => true);
+  const updateConnectedBot = overrides.updateConnectedBot || vi.fn(async() => undefined);
+  const onError = vi.fn();
+  const controller = createActiveSessionsController({
+    authorizations: [authorization(0, true), authorization(11, false)],
+    connectedBot: connectedBot(),
+    eventSource: overrides.eventSource,
+    managers: {
+      accountManager: {resetAuthorization, resetAuthorizations},
+      businessManager: {updateConnectedBot}
+    },
+    onError
+  });
+  return {controller, onError, resetAuthorization, resetAuthorizations, updateConnectedBot};
+}
+
 describe('active sessions controller', () => {
-    it('routes manager mutations through the controller and removes rows after success', () => __awaiter(void 0, void 0, void 0, function* () {
-        const resetAuthorization = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; }));
-        const resetAuthorizations = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; }));
-        const updateConnectedBot = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; }));
-        const managers = {
-            accountManager: { resetAuthorization, resetAuthorizations },
-            businessManager: { updateConnectedBot }
-        };
-        const snapshots = [];
-        const controller = createActiveSessionsController({
-            authorizations: [authorization(0, true), authorization(11, false)],
-            connectedBot: connectedBot(),
-            managers,
-            onRequestTerminate: vi.fn(),
-            onError: vi.fn()
-        });
-        controller.subscribe((snapshot) => snapshots.push(snapshot));
-        const session = controller.getSnapshot().rows.find((row) => row.kind === 'authorization');
-        expect(session).toBeDefined();
-        yield controller.terminateAuthorization(session);
-        expect(resetAuthorization).toHaveBeenCalledWith('11');
-        expect(controller.getSnapshot().rows.map((row) => row.kind)).toEqual(['connectedBot']);
-        yield controller.terminateAll(true);
-        expect(resetAuthorizations).toHaveBeenCalledOnce();
-        expect(updateConnectedBot).toHaveBeenCalledWith({ previousBotId: 77 });
-        expect(controller.getSnapshot().rows).toEqual([]);
-        expect(snapshots.length).toBeGreaterThan(2);
-    }));
-    it('updates connected-bot state from root events and unregisters on disposal', () => {
-        var _a;
-        const source = eventSource();
-        const controller = createActiveSessionsController({
-            authorizations: [authorization(0, true)],
-            eventSource: source,
-            onRequestTerminate: vi.fn(),
-            onError: vi.fn()
-        });
-        const snapshots = [];
-        controller.subscribe((snapshot) => snapshots.push(snapshot));
-        const nextBot = connectedBot();
-        source.dispatch('chat_automation_update', nextBot);
-        expect((_a = snapshots[snapshots.length - 1]) === null || _a === void 0 ? void 0 : _a.connectedBot).toBe(nextBot);
-        const snapshotCount = snapshots.length;
-        controller.dispose();
-        source.dispatch('chat_automation_update', undefined);
-        expect(snapshots).toHaveLength(snapshotCount);
-    });
+  it('routes individual and all-session mutations through managers', async() => {
+    const state = setup();
+    const session = state.controller.getSnapshot().rows.find((row) => row.kind === 'authorization');
+    expect(await state.controller.terminateAuthorization(session)).toBe(true);
+    expect(state.resetAuthorization).toHaveBeenCalledWith('11');
+    expect(state.controller.getSnapshot().rows.map((row) => row.kind)).toEqual(['connectedBot']);
+
+    expect(await state.controller.terminateAll(true)).toBe(true);
+    expect(state.resetAuthorizations).toHaveBeenCalledOnce();
+    expect(state.updateConnectedBot).toHaveBeenCalledWith({previousBotId: 77});
+    expect(state.controller.getSnapshot().rows).toEqual([]);
+  });
+
+  it('guards duplicate mutations and reports manager errors', async() => {
+    let resolveReset;
+    const resetAuthorization = vi.fn(() => new Promise((resolve) => resolveReset = resolve));
+    const state = setup({resetAuthorization});
+    const row = state.controller.getSnapshot().rows.find((item) => item.kind === 'authorization');
+    const first = state.controller.terminateAuthorization(row);
+    expect(state.controller.getSnapshot().rows.find((item) => item.id === row.id).disabled).toBe(true);
+    expect(await state.controller.terminateAuthorization(row)).toBe(false);
+    resolveReset(false);
+    expect(await first).toBe(false);
+    expect(state.onError).toHaveBeenCalledWith(undefined);
+
+    const freshError = {type: 'FRESH_RESET_AUTHORISATION_FORBIDDEN'};
+    state.resetAuthorizations.mockRejectedValueOnce(freshError);
+    expect(await state.controller.terminateAll(false)).toBe(false);
+    expect(state.onError).toHaveBeenLastCalledWith(freshError);
+    expect(state.controller.getSnapshot().isTerminatingAll).toBe(false);
+  });
+
+  it('refreshes the connected bot from events and unregisters on disposal', () => {
+    const source = eventSource();
+    const state = setup({eventSource: source});
+    const nextBot = connectedBot(88);
+    source.dispatch('chat_automation_update', nextBot);
+    expect(state.controller.getSnapshot().connectedBot).toBe(nextBot);
+    state.controller.dispose();
+    source.dispatch('chat_automation_update', undefined);
+    expect(state.controller.getSnapshot().connectedBot).toBe(nextBot);
+  });
 });

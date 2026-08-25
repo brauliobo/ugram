@@ -1,4 +1,5 @@
-<script setup>import {onBeforeUnmount, ref} from 'vue';
+<script setup>
+import {onBeforeUnmount, ref} from 'vue';
 import {formatDateAccordingToTodayNew} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
@@ -20,15 +21,17 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function handleKeydown(event) {
-    if(!props.row.interactive || (event.key !== 'Enter' && event.key !== ' '))
-        return;
+    if(!props.row.interactive || props.row.disabled || (event.key !== 'Enter' && event.key !== ' ')) return;
     event.preventDefault();
     emit('activate', props.row);
 }
 function handleClick() {
-    if(!props.row.interactive || ('disabled' in props.row && props.row.disabled))
-        return;
+    if(!props.row.interactive || props.row.disabled) return;
     emit('activate', props.row);
+}
+function handleContextMenu(event) {
+    if(!props.row.interactive || props.row.disabled) return;
+    emit('contextmenu', event, props.row);
 }
 function rowTestId() {
     if(props.row.kind === 'web')
@@ -45,17 +48,18 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 div.row.row-clickable.hover-effect.session-row.row-with-padding(
-  :class="{ 'is-disabled': 'disabled' in row && row.disabled }"
+  :class="{'is-disabled': row.disabled}"
   :data-testid="rowTestId()"
   :data-session-id="row.id"
   :data-hash="row.kind === 'web' ? row.id : row.hash"
   :data-business-bot="row.kind === 'connectedBot' ? String(row.connectedBot?.bot_id) : undefined"
   :data-peer-id="row.peerId"
   :role="row.interactive ? 'button' : undefined"
-  :tabindex="row.interactive ? 0 : undefined"
+  :tabindex="row.interactive && !row.disabled ? 0 : undefined"
+  :aria-disabled="row.disabled || undefined"
   @click="handleClick"
   @keydown="handleKeydown"
-  @contextmenu="emit('contextmenu', $event, row)"
+  @contextmenu="handleContextMenu"
 )
   .row-media(v-if="row.peerId" :class="`row-media-${avatarSize || (row.kind === 'web' ? 'big' : '40')}`")
     SessionAvatar(:peer-id="row.peerId" :size="avatarSize || (row.kind === 'web' ? 48 : 40)" :middleware="middleware")

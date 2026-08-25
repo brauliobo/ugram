@@ -830,7 +830,12 @@ export const AppActiveSessionsTab = scaffoldVueTabEventable({
                 }
             },
             authorizations: payload.authorizations,
-            connectedBot: payload.connectedBot
+            connectedBot: payload.connectedBot,
+            eventSource: rootScope,
+            managers: {
+                accountManager: this.managers.appAccountManager,
+                businessManager: this.managers.appBusinessManager
+            }
         };
     }
 });
@@ -849,6 +854,7 @@ export const AppConnectedBotSessionTab = scaffoldVueTabEventable({
                 middleware: this.middlewareHelper.get()
             },
             connectedBot: payload.connectedBot,
+            eventSource: rootScope,
             managers: {
                 appBusinessManager: this.managers.appBusinessManager
             },
@@ -879,7 +885,10 @@ export const AppActiveWebSessionsTab = scaffoldVueTabEventable({
                 container: this.container,
                 middleware: this.middlewareHelper.get()
             },
-            authorizations
+            authorizations,
+            managers: {
+                seamlessLoginManager: this.managers.appSeamlessLoginManager
+            }
         };
     }
 });

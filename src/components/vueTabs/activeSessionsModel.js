@@ -1,59 +1,62 @@
 export function createAuthorizationRow(authorization) {
-    const current = !!authorization.pFlags.current;
-    return {
-        id: String(authorization.hash),
-        kind: 'authorization',
-        hash: String(authorization.hash),
-        title: [authorization.app_name, authorization.app_version].join(' '),
-        subtitle: [authorization.ip, authorization.country].filter(Boolean).join(' - '),
-        details: [authorization.device_model, authorization.system_version || authorization.platform].filter(Boolean).join(', '),
-        dateTimestamp: current ? undefined : Math.max(authorization.date_active, authorization.date_created),
-        current,
-        interactive: !current,
-        authorization
-    };
+  const current = !!authorization.pFlags.current;
+  return {
+    authorization,
+    current,
+    dateTimestamp: current ? undefined : Math.max(authorization.date_active, authorization.date_created),
+    details: [authorization.device_model, authorization.system_version || authorization.platform].filter(Boolean).join(', '),
+    hash: String(authorization.hash),
+    id: String(authorization.hash),
+    interactive: !current,
+    kind: 'authorization',
+    subtitle: [authorization.ip, authorization.country].filter(Boolean).join(' - '),
+    title: [authorization.app_name, authorization.app_version].join(' ')
+  };
 }
+
 export function createConnectedBotRow(connectedBot) {
-    const botId = connectedBot.bot_id;
-    return {
-        id: 'business-bot-' + String(botId),
-        kind: 'connectedBot',
-        peerId: botId.toPeerId(false),
-        subtitleLangKey: 'ChatAutomation.Session',
-        details: [connectedBot.device, connectedBot.location].filter(Boolean).join(', '),
-        dateTimestamp: connectedBot.date,
-        current: false,
-        interactive: true,
-        connectedBot
-    };
+  const botId = connectedBot.bot_id;
+  return {
+    connectedBot,
+    current: false,
+    dateTimestamp: connectedBot.date,
+    details: [connectedBot.device, connectedBot.location].filter(Boolean).join(', '),
+    id: `business-bot-${String(botId)}`,
+    interactive: true,
+    kind: 'connectedBot',
+    peerId: botId.toPeerId(false),
+    subtitleLangKey: 'ChatAutomation.Session'
+  };
 }
+
 export function createActiveSessionsSnapshot(authorizations, connectedBot) {
-    const currentAuthorization = authorizations.find((authorization) => authorization.pFlags.current);
-    const otherAuthorizations = authorizations.filter((authorization) => !authorization.pFlags.current);
-    return {
-        current: currentAuthorization && createAuthorizationRow(currentAuthorization),
-        rows: [
-            ...(connectedBot ? [createConnectedBotRow(connectedBot)] : []),
-            ...otherAuthorizations.map(createAuthorizationRow)
-        ],
-        connectedBot
-    };
+  const currentAuthorization = authorizations.find((authorization) => authorization.pFlags.current);
+  const otherAuthorizations = authorizations.filter((authorization) => !authorization.pFlags.current);
+  return {
+    connectedBot,
+    current: currentAuthorization && createAuthorizationRow(currentAuthorization),
+    rows: [
+      ...(connectedBot ? [createConnectedBotRow(connectedBot)] : []),
+      ...otherAuthorizations.map(createAuthorizationRow)
+    ]
+  };
 }
+
 export function createWebSessionRow(authorization) {
-    const peerId = authorization.bot_id.toPeerId();
-    return {
-        id: String(authorization.hash),
-        kind: 'web',
-        hash: authorization.hash,
-        peerId,
-        subtitle: [authorization.ip, authorization.region].join(' - '),
-        details: [authorization.domain, authorization.browser, authorization.platform].filter(Boolean).join(', '),
-        dateTimestamp: Math.max(authorization.date_active, authorization.date_created),
-        interactive: true,
-        disabled: false,
-        authorization
-    };
+  return {
+    authorization,
+    dateTimestamp: Math.max(authorization.date_active, authorization.date_created),
+    details: [authorization.domain, authorization.browser, authorization.platform].filter(Boolean).join(', '),
+    disabled: false,
+    hash: authorization.hash,
+    id: String(authorization.hash),
+    interactive: true,
+    kind: 'web',
+    peerId: authorization.bot_id.toPeerId(),
+    subtitle: [authorization.ip, authorization.region].join(' - ')
+  };
 }
+
 export function createWebSessionRows(authorizations) {
-    return authorizations.map(createWebSessionRow);
+  return authorizations.map(createWebSessionRow);
 }

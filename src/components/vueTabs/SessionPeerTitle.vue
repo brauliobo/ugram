@@ -1,27 +1,33 @@
-<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
-import PeerTitle from '@components/peerTitle';
+<script setup>
+import {computed, onBeforeUnmount, ref} from 'vue';
+import usePeers from '@/vue/composables/usePeers';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
+
 const props = defineProps({
     peerId: {type: Number, required: true},
+    peersAdapter: {type: Object, required: false},
     username: {type: Boolean, required: false}
 });
-const host = ref();
-let peerTitle;
-onMounted(() => {
-    if(!host.value)
-        return;
-    peerTitle = new PeerTitle();
-    host.value.append(peerTitle.element);
-    void peerTitle.update({
-        peerId: props.peerId,
+const i18n = createI18nAdapter();
+const lifecycle = createAdapterLifecycle();
+const languageVersion = ref(0);
+const unsubscribe = i18n.subscribe(() => languageVersion.value++, lifecycle);
+const {peer} = usePeers({adapter: props.peersAdapter});
+const value = peer(() => props.peerId);
+const title = computed(() => {
+    languageVersion.value;
+    return getActiveSessionPeerTitle(value.value, props.peerId, {
+        t: (key) => i18n.t(key),
         username: props.username
     });
 });
 onBeforeUnmount(() => {
-    peerTitle === null || peerTitle === void 0 ? void 0 : peerTitle.element.remove();
-    peerTitle = undefined;
+    unsubscribe();
+    lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-span.session-peer-title(ref="host")
+span.session-peer-title {{ title }}
 </template>
