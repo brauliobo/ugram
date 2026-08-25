@@ -211,8 +211,7 @@ export class InternalLinkProcessor {
                 showViewTonePopup({
                     tone,
                     isSaved,
-                    savedTones,
-                    HotReloadGuard: SolidJSHotReloadGuardProvider
+                    savedTones
                 });
             }
             catch (_a) {

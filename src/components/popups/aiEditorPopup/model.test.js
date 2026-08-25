@@ -62,6 +62,23 @@ describe('AI editor model', () => {
     model.removeTone(first);
     expect(model.getSnapshot().tones).toEqual([{...second, title: 'Edited'}]);
   });
+
+  it('retries failed tone loading and ignores work completed after disposal', async() => {
+    let resolveCompose;
+    const compose = vi.fn(() => new Promise((resolve) => resolveCompose = resolve));
+    const getTones = vi.fn()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce([{_: 'aiComposeTone', id: 4}]);
+    const model = createAiEditorModel({text}, {compose, getTones, language: 'en'});
+    await vi.waitFor(() => expect(model.getSnapshot().tonesStatus).toBe('error'));
+    await model.retryTones();
+    expect(model.getSnapshot().tonesStatus).toBe('ready');
+    const pending = model.selectTab('fix');
+    model.dispose();
+    resolveCompose({ok: true, data: {resultText: text}});
+    await pending;
+    expect(model.getSnapshot().composeStatus).toBe('loading');
+  });
 });
 
 describe('AI tone models', () => {
@@ -76,6 +93,21 @@ describe('AI tone models', () => {
     expect(await model.submit()).toBe(false);
     expect(model.getSnapshot().error).toBe(true);
     expect(await model.submit()).toBe(true);
+  });
+
+  it('prevents unchanged edits and duplicate submissions while saving', async() => {
+    let resolveSubmit;
+    const onSubmit = vi.fn(() => new Promise((resolve) => resolveSubmit = resolve));
+    const initialValues = {title: 'Warm', prompt: 'Be kind', emojiId: 5, displayAuthor: true};
+    const model = createToneFormModel({initialValues, limits, onSubmit});
+    expect(model.canSubmit()).toBe(false);
+    model.update({styleName: 'Warmer'});
+    const first = model.submit();
+    expect(model.canSubmit()).toBe(false);
+    expect(await model.submit()).toBe(false);
+    resolveSubmit();
+    expect(await first).toBe(true);
+    expect(onSubmit).toHaveBeenCalledOnce();
   });
 
   it('allows unsaving at the limit, gates new saves and cycles examples', async() => {
@@ -95,5 +127,21 @@ describe('AI tone models', () => {
     expect(saved.canSave()).toBe(true);
     expect(await saved.submit()).toBe(true);
     expect(saveTone).toHaveBeenCalledWith(tone, true);
+  });
+
+  it('deletes creator tones and exposes a retryable example error', async() => {
+    const fetchExample = vi.fn()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({from: text, to: text});
+    const deleteTone = vi.fn();
+    const tone = {_: 'aiComposeTone', id: 9, pFlags: {creator: true}};
+    const model = createViewToneModel({
+      tone, isSaved: false, savedTones: limits.saved, limits, fetchExample, saveTone: vi.fn(), deleteTone
+    });
+    await vi.waitFor(() => expect(model.getSnapshot().exampleStatus).toBe('error'));
+    await model.retryExample();
+    expect(model.getSnapshot().exampleStatus).toBe('ready');
+    expect(await model.submit()).toBe(true);
+    expect(deleteTone).toHaveBeenCalledWith(tone);
   });
 });

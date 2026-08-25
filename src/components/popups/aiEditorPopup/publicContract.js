@@ -1,9 +1,37 @@
-import {openAiEditorPopupSolidBoundary} from './solidBoundary';
+import AiEditorPopup from '@components/popups/aiEditorPopup/AiEditorPopup.vue';
+import {createAiEditorController} from '@components/popups/aiEditorPopup/controller';
+import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import getPeerTranslation from '@hooks/usePeerTranslation';
+import rootScope from '@lib/rootScope';
 
-/**
- * Framework-neutral composer contract. The legacy renderer is isolated behind
- * solidBoundary.js until the complete tone/result/send subtree can move as one.
- */
+let activePopup;
+
 export function openAiEditorPopup(options) {
-  return openAiEditorPopupSolidBoundary(options);
+  activePopup?.hide();
+  const peerTranslation = getPeerTranslation(options.peerId);
+  const unsubscribeTranslation = peerTranslation.subscribe(() => undefined);
+  const popupOptions = {
+    ...options,
+    language: peerTranslation.language(),
+    setLanguage: (language) => peerTranslation.setLanguage(language)
+  };
+  const model = createAiEditorController(popupOptions);
+  const popup = createVuePopup({
+    className: 'ai-editor-popup',
+    layoutComponent: AiEditorPopup,
+    layoutProps: {
+      model,
+      myId: rootScope.myId,
+      options: popupOptions
+    },
+    managers: rootScope.managers,
+    testId: options.testId || 'ai-editor-popup'
+  });
+  popup.addEventListener('closeAfterTimeout', unsubscribeTranslation, {once: true});
+  popup.addEventListener('closeAfterTimeout', () => {
+    if(activePopup === popup) activePopup = undefined;
+  }, {once: true});
+  activePopup = popup;
+  popup.show();
+  return popup;
 }
