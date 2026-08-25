@@ -29,7 +29,7 @@ const props = defineProps({
   payload: {type: Object, required: true},
   managers: {type: Object, required: false},
   actions: {type: Object, required: false},
-  openChatAutomation: {type: Function, required: false},
+  navigation: {type: Object, required: true},
   confirmUnsaved: {type: Function, required: false},
   eventSource: {type: Object, required: false}
 });
@@ -168,13 +168,8 @@ async function openChatAutomation() {
   }
   if(!connectedBotSnapshot.value.loaded)
     return;
-  if(props.openChatAutomation) {
-    props.openChatAutomation(connectedBotSnapshot.value.bot);
-    return;
-  }
-  const {AppChatAutomationTab} = await import('@components/solidJsTabs/tabs');
   if(!lifecycle.disposed)
-    void props.tab.slider.createTab(AppChatAutomationTab).open({connectedBot: connectedBotSnapshot.value.bot});
+    props.navigation.openChatAutomation(connectedBotSnapshot.value.bot);
 }
 
 async function confirmUsernameToggle(item) {

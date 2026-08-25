@@ -11,6 +11,11 @@ import '@helpers/peerIdPolyfill';
 import { getMiddleware } from '@helpers/middleware';
 import { mountVue } from '@/vue';
 import ChatAutomationTab from '@components/vueTabs/ChatAutomationTab.vue';
+import BotConnectionReviewSuggestion from '@components/vueTabs/BotConnectionReviewSuggestion.vue';
+import ChatAutomationPlate from '@/vue/chat/ChatAutomationPlate.vue';
+import {createObservableSnapshot} from '@helpers/observableSnapshot';
+import {createChatAutomationConnectionReviewController} from '@components/vueTabs/chatAutomationConnectionReviewModel';
+import {createChatAutomationPlateController} from '@components/chat/chatAutomationPlateModel';
 function makeConnectedBot() {
     return {
         _: 'connectedBot',
@@ -42,6 +47,8 @@ export function mountChatAutomationE2E() {
     const managerCalls = [];
     const searchCalls = [];
     const pickerCalls = [];
+    const openedPeers = [];
+    const permissionWarnings = [];
     let pickerSelection;
     let closed = false;
     let closeCalls = 0;
@@ -51,6 +58,8 @@ export function mountChatAutomationE2E() {
         managerCalls,
         searchCalls,
         pickerCalls,
+        openedPeers,
+        permissionWarnings,
         cancelCalls,
         closeCalls,
         closed,
@@ -89,27 +98,15 @@ export function mountChatAutomationE2E() {
             })
         }
     };
-    const primitives = {
+    const navigation = {
         openRecipientsPicker(options, onSelected) {
             pickerCalls.push(options);
             state.pickerCalls = pickerCalls;
             pickerSelection = onSelected;
         },
-        renderBotDialog({ container, userId, onAdd }) {
-            const dialog = document.createElement('a');
-            dialog.className = 'chatlist-chat';
-            dialog.dataset.userId = String(userId);
-            dialog.textContent = userId === 42 ? 'Preview bot @preview_bot' : 'Candidate bot @candidate_bot';
-            if (onAdd) {
-                const add = document.createElement('button');
-                add.type = 'button';
-                add.dataset.testid = 'chat-automation-add-bot';
-                add.textContent = 'Add';
-                add.addEventListener('click', onAdd);
-                dialog.append(add);
-            }
-            container.append(dialog);
-            return () => dialog.remove();
+        openPeer(peerId) {
+            openedPeers.push(peerId);
+            state.openedPeers = openedPeers;
         }
     };
     let tabGuard;
@@ -135,8 +132,12 @@ export function mountChatAutomationE2E() {
             tab,
             connectedBot: makeConnectedBot(),
             managers,
-            primitives,
-            confirmPermissionWarning: () => __awaiter(this, void 0, void 0, function* () { return true; }),
+            navigation,
+            confirmPermissionWarning: (warningKey) => __awaiter(this, void 0, void 0, function* () {
+                permissionWarnings.push(warningKey);
+                state.permissionWarnings = permissionWarnings;
+                return true;
+            }),
             confirmPendingBot: () => __awaiter(this, void 0, void 0, function* () { return state.confirmClose; }),
             confirmUnsaved: () => __awaiter(this, void 0, void 0, function* () {
                 cancelCalls++;
@@ -158,5 +159,121 @@ export function mountChatAutomationE2E() {
         }
     });
     window.__chatAutomationVueE2E = state;
+    return state;
+}
+
+export function mountChatAutomationReviewE2E() {
+    const target = document.createElement('div');
+    target.className = 'chat-automation-review-e2e-host';
+    Object.assign(target.style, {
+        background: 'var(--surface-color, white)',
+        inset: '0 auto auto 0',
+        position: 'fixed',
+        width: '600px',
+        zIndex: '99999'
+    });
+    document.body.append(target);
+    const reviewsSource = createObservableSnapshot([
+        {botId: 42, device: 'Desktop', location: 'Testland'},
+        {botId: 77, device: 'Phone', location: 'Elsewhere'}
+    ]);
+    const collapsedListeners = new Set();
+    let collapsedValue = true;
+    const collapsed = () => collapsedValue;
+    collapsed.subscribe = (listener) => {
+        collapsedListeners.add(listener);
+        return () => collapsedListeners.delete(listener);
+    };
+    const setCollapsed = (next) => {
+        collapsedValue = next;
+        collapsedListeners.forEach((listener) => listener(next));
+    };
+    const state = {confirmed: [], rejected: []};
+    const removeReview = (botId) => {
+        reviewsSource.setSnapshot(reviewsSource.getSnapshot().filter((review) => review.botId !== botId));
+    };
+    const controller = createChatAutomationConnectionReviewController({
+        reviewsSource,
+        managers: {
+            appBusinessManager: {
+                confirmBotConnection: (botId) => __awaiter(this, void 0, void 0, function* () {
+                    state.confirmed.push(botId);
+                    removeReview(botId);
+                    return true;
+                }),
+                rejectBotConnection: (botId) => __awaiter(this, void 0, void 0, function* () {
+                    state.rejected.push(botId);
+                    removeReview(botId);
+                    return true;
+                })
+            }
+        }
+    });
+    const mount = mountVue({
+        component: BotConnectionReviewSuggestion,
+        target,
+        props: {collapsed, controller, expand: () => setCollapsed(false)}
+    });
+    state.destroy = () => {
+        controller.dispose();
+        mount.unmount();
+        target.remove();
+        delete window.__chatAutomationReviewVueE2E;
+    };
+    window.__chatAutomationReviewVueE2E = state;
+    return state;
+}
+
+export function mountChatAutomationPlateE2E() {
+    const middlewareHelper = getMiddleware();
+    const target = document.createElement('div');
+    target.className = 'chat-automation-plate-e2e-host';
+    Object.assign(target.style, {
+        background: 'var(--surface-color, white)',
+        inset: '300px auto auto 0',
+        position: 'fixed',
+        width: '600px',
+        zIndex: '99999'
+    });
+    document.body.append(target);
+    const state = {toggleCalls: [], removeCalls: [], openedUrls: []};
+    const controller = createChatAutomationPlateController({
+        managers: {
+            appBusinessManager: {
+                toggleConnectedBotPaused: (peerId, paused, botId) => {
+                    state.toggleCalls.push({peerId, paused, botId});
+                    return Promise.resolve();
+                },
+                disablePeerConnectedBot: (peerId, botId) => {
+                    state.removeCalls.push({peerId, botId});
+                    return Promise.resolve();
+                }
+            },
+            appProfileManager: {
+                refreshPeerSettings: () => Promise.resolve(),
+                refreshPeerSettingsIfNeeded: () => Promise.resolve()
+            }
+        },
+        navigation: {openUrl: (url) => state.openedUrls.push(url)}
+    });
+    controller.set(88..toPeerId(false), {
+        _: 'peerSettings',
+        pFlags: {business_bot_can_reply: true},
+        business_bot_id: 42,
+        business_bot_manage_url: 'https://t.me/automation'
+    })();
+    const mount = mountVue({
+        component: ChatAutomationPlate,
+        target,
+        props: {controller, middleware: middlewareHelper.get()}
+    });
+    state.destroy = () => {
+        controller.dispose();
+        mount.unmount();
+        middlewareHelper.destroy();
+        target.remove();
+        delete window.__chatAutomationPlateVueE2E;
+    };
+    window.__chatAutomationPlateVueE2E = state;
     return state;
 }

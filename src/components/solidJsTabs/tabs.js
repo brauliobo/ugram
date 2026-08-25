@@ -35,6 +35,7 @@ import { PRIVACY_NAVIGATION_TARGETS } from '@components/vueTabs/privacyAndSecuri
 import pause from '@helpers/schedulers/pause';
 import {setAppSettings} from '@stores/appSettings';
 import {toastNew} from '@components/toast';
+import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
 export const AppPasscodeLockTab = scaffoldVueTab({
     title: 'PasscodeLock.Title',
     getComponentModule: () => import('../vueTabs/PasscodeLockTab.vue'),
@@ -166,8 +167,10 @@ export const AppEditProfileTab = scaffoldVueTab({
             payload,
             managers,
             eventSource: rootScope,
-            openChatAutomation: (connectedBot) => {
-                void this.slider.createTab(AppChatAutomationTab).open({ connectedBot });
+            navigation: {
+                openChatAutomation: (connectedBot) => {
+                    void this.slider.createTab(AppChatAutomationTab).open({ connectedBot });
+                }
             }
         };
     }
@@ -177,34 +180,35 @@ export const AppChatAutomationTab = scaffoldVueTab({
     title: 'ChatAutomation.Title',
     getComponentModule: () => import('../vueTabs/ChatAutomationTab.vue'),
     getComponentProps: function (payload) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const { createChatAutomationLegacyBridge } = yield import('@components/vueTabs/chatAutomationBridge');
-            const middleware = this.middlewareHelper.get();
-            const tab = {
-                header: this.header,
-                close: () => this.close(),
-                setConfirmationGuard: (guard) => {
-                    this.isConfirmationNeededOnClose = guard;
-                },
-                container: this.container,
-                middleware,
-                slider: this.slider
-            };
-            const managers = {
+        const tab = {
+            header: this.header,
+            close: () => this.close(),
+            setConfirmationGuard: (guard) => {
+                this.isConfirmationNeededOnClose = guard;
+            },
+            container: this.container,
+            middleware: this.middlewareHelper.get()
+        };
+        return {
+            tab,
+            connectedBot: payload.connectedBot,
+            managers: {
                 appBusinessManager: this.managers.appBusinessManager,
                 appUsersManager: this.managers.appUsersManager
-            };
-            return {
-                tab,
-                connectedBot: payload.connectedBot,
-                managers,
-                primitives: createChatAutomationLegacyBridge({
-                    slider: this.slider,
-                    middleware,
-                    managers: this.managers
-                })
-            };
-        });
+            },
+            navigation: {
+                openRecipientsPicker: (options, onSelected) => {
+                    void this.slider.createTab(AppAddMembersTab).open(
+                        createChatAutomationRecipientsPayload(options, onSelected)
+                    );
+                },
+                openPeer: (peerId) => {
+                    void import('@lib/appImManager').then(({ default: appImManager }) => {
+                        appImManager.setInnerPeer({ peerId });
+                    });
+                }
+            }
+        };
     }
 });
 AppChatAutomationTab.noSame = true;

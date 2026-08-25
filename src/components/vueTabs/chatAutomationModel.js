@@ -334,9 +334,6 @@ export function createChatAutomationController(options) {
         isGroupChecked(group) {
             return group.rights.every(({ key }) => state.rights[key]);
         },
-        isGroupFullySelected(group) {
-            return group.rights.every(({ key }) => state.rights[key]);
-        },
         toggleGroup(group, confirm) {
             const checked = controller.isGroupChecked(group);
             const rights = Object.assign({}, state.rights);

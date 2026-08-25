@@ -118,7 +118,9 @@ export function mountEditProfileE2E() {
       },
       confirmUsernameToggle: async() => true
     },
-    openChatAutomation: () => state.chatAutomationOpened++,
+    navigation: {
+      openChatAutomation: () => state.chatAutomationOpened++
+    },
     confirmUnsaved: async() => {
       state.confirmationChecks++;
       return true;

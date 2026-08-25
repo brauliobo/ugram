@@ -1,186 +1,140 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
-import createChatAutomationPlate from '@components/chat/chatAutomation';
-import { AppProfileManager } from '@appManagers/appProfileManager';
-const mocks = vi.hoisted(() => ({
-    setHidden: vi.fn(),
-    renderPlate: undefined,
-    menuButtons: []
-}));
-vi.mock('@components/avatarNew', () => ({
-    AvatarNewTsx: vi.fn()
-}));
-vi.mock('@components/buttonMenuToggleTsx', () => ({
-    ButtonMenuToggleTsx: (props) => {
-        mocks.menuButtons = props.buttons;
-        return null;
-    }
-}));
-vi.mock('@components/chat/chat', () => ({
-    default: class Chat {
-    }
-}));
-vi.mock('@components/chat/topbar', () => ({
-    default: class ChatTopbar {
-    }
-}));
-vi.mock('@components/chat/topbarPlate', () => ({
-    default: {
-        Body: (props) => props.children,
-        ActionButton: (props) => props.children
+import {createChatAutomationPlateController} from '@components/chat/chatAutomationPlateModel';
+import {AppProfileManager} from '@appManagers/appProfileManager';
+
+function createController(overrides = {}) {
+  const managers = {
+    appProfileManager: {
+      refreshPeerSettings: vi.fn().mockResolvedValue(undefined),
+      refreshPeerSettingsIfNeeded: vi.fn().mockResolvedValue(undefined),
+      ...overrides.appProfileManager
     },
-    createTopbarPlate: (options) => {
-        mocks.renderPlate = options.render;
-        return {
-            container: document.createElement('div'),
-            destroy: vi.fn(),
-            isHidden: vi.fn(),
-            setHidden: mocks.setHidden
-        };
+    appBusinessManager: {
+      toggleConnectedBotPaused: vi.fn().mockResolvedValue(undefined),
+      disablePeerConnectedBot: vi.fn().mockResolvedValue(undefined),
+      ...overrides.appBusinessManager
     }
-}));
-vi.mock('@components/peerTitleTsx', () => ({
-    PeerTitleTsx: vi.fn()
-}));
-vi.mock('@lib/langPack', () => ({
-    i18n: (key) => document.createTextNode(key)
-}));
-afterEach(() => {
-    vi.clearAllMocks();
-    mocks.renderPlate = undefined;
-    mocks.menuButtons = [];
-});
-describe('chat automation peer settings refresh', () => {
-    it('forces a refresh for an open user without plate state and reveals refreshed settings', () => __awaiter(void 0, void 0, void 0, function* () {
-        const peerId = 30..toPeerId(false);
-        const refreshPeerSettings = vi.fn().mockResolvedValue(undefined);
-        const plate = createChatAutomationPlate({ setFloating: vi.fn() }, { peerId }, {
-            appProfileManager: {
-                refreshPeerSettings,
-                refreshPeerSettingsIfNeeded: vi.fn()
-            },
-            appBusinessManager: {}
-        });
-        plate.handleConnectedBotUpdate(10);
-        expect(refreshPeerSettings).toHaveBeenCalledWith(peerId);
-        plate.set(peerId, {
-            _: 'peerSettings',
-            pFlags: { business_bot_can_reply: true },
-            business_bot_id: 10
-        })();
-        expect(mocks.setHidden).toHaveBeenLastCalledWith(false);
-    }));
-    it('does not refresh stale peer settings while removing the bot from the chat', () => __awaiter(void 0, void 0, void 0, function* () {
-        const peerId = 30..toPeerId(false);
-        const refreshPeerSettings = vi.fn().mockResolvedValue(undefined);
-        let resolveDisable;
-        const disablePromise = new Promise((resolve) => resolveDisable = resolve);
-        const plate = createChatAutomationPlate({ setFloating: vi.fn() }, { peerId }, {
-            appProfileManager: {
-                refreshPeerSettings,
-                refreshPeerSettingsIfNeeded: vi.fn()
-            },
-            appBusinessManager: {
-                disablePeerConnectedBot: vi.fn(() => disablePromise)
-            }
-        });
-        const container = document.createElement('div');
-        const dispose = render(() => mocks.renderPlate(), container);
-        try {
-            plate.set(peerId, {
-                _: 'peerSettings',
-                pFlags: { business_bot_can_reply: true },
-                business_bot_id: 10
-            })();
-            const removeButton = mocks.menuButtons.find((button) => button.text === 'ChatAutomation.RemoveFromChat');
-            const removing = removeButton.onClick();
-            plate.handleConnectedBotUpdate(10);
-            expect(refreshPeerSettings).not.toHaveBeenCalled();
-            expect(mocks.setHidden).toHaveBeenLastCalledWith(true);
-            resolveDisable(true);
-            yield removing;
-        }
-        finally {
-            dispose();
-        }
-    }));
-    it('does not request user peer settings for an open group', () => {
-        const refreshPeerSettings = vi.fn().mockResolvedValue(undefined);
-        const plate = createChatAutomationPlate({ setFloating: vi.fn() }, { peerId: 30..toPeerId(true) }, {
-            appProfileManager: {
-                refreshPeerSettings,
-                refreshPeerSettingsIfNeeded: vi.fn()
-            },
-            appBusinessManager: {}
-        });
-        plate.handleConnectedBotUpdate(10);
-        expect(refreshPeerSettings).not.toHaveBeenCalled();
+  };
+  const navigation = {openUrl: vi.fn()};
+  const onVisibilityChange = vi.fn();
+  return {
+    controller: createChatAutomationPlateController({managers, navigation, onVisibilityChange}),
+    managers,
+    navigation,
+    onVisibilityChange
+  };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('chat automation plate controller', () => {
+  it('forces a refresh for an open user without plate state and reveals refreshed settings', () => {
+    const peerId = 30..toPeerId(false);
+    const {controller, managers, onVisibilityChange} = createController();
+    controller.handleConnectedBotUpdate(10, peerId);
+    expect(managers.appProfileManager.refreshPeerSettings).toHaveBeenCalledWith(peerId);
+    controller.set(peerId, {
+      _: 'peerSettings',
+      pFlags: {business_bot_can_reply: true},
+      business_bot_id: 10
+    })();
+    expect(controller.getSnapshot()).toMatchObject({botId: 10, canReply: true, hidden: false});
+    expect(onVisibilityChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('does not refresh stale peer settings while removing the bot from the chat', async() => {
+    const peerId = 30..toPeerId(false);
+    let resolveDisable;
+    const disablePromise = new Promise((resolve) => resolveDisable = resolve);
+    const {controller, managers} = createController({
+      appBusinessManager: {disablePeerConnectedBot: vi.fn(() => disablePromise)}
     });
-    it('publishes and caches peer settings returned by a forced manager refresh', () => __awaiter(void 0, void 0, void 0, function* () {
-        const peerId = 30..toPeerId(false);
-        const settings = {
-            _: 'peerSettings',
-            pFlags: { business_bot_can_reply: true },
-            business_bot_id: 10
-        };
-        const dispatchEvent = vi.fn();
-        let updateListeners;
-        const processLocalUpdate = vi.fn((update) => {
-            updateListeners.updatePeerSettings(update);
-        });
-        const invokeApiSingleProcess = vi.fn((request) => __awaiter(void 0, void 0, void 0, function* () {
-            return request.processResult({
-                _: 'messages.peerSettings',
-                settings,
-                chats: [],
-                users: []
-            });
-        }));
-        const manager = new AppProfileManager();
-        Object.assign(manager, {
-            apiManager: { invokeApiSingleProcess },
-            apiUpdatesManager: {
-                addMultipleEventsListeners: (listeners) => updateListeners = listeners,
-                processLocalUpdate
-            },
-            appChatsManager: { saveApiChats: vi.fn() },
-            appPeersManager: {
-                getInputPeerById: vi.fn(() => ({ _: 'inputPeerUser' })),
-                getOutputPeer: vi.fn(() => ({ _: 'peerUser', user_id: 30 })),
-                getPeerId: vi.fn(() => peerId),
-                isMonoforum: vi.fn(() => false)
-            },
-            appStateManager: {
-                getState: vi.fn().mockResolvedValue({ botCommands: {} })
-            },
-            appUsersManager: { saveApiUsers: vi.fn() },
-            rootScope: {
-                addEventListener: vi.fn(),
-                dispatchEvent
-            }
-        });
-        yield manager.after();
-        yield manager.refreshPeerSettings(peerId);
-        expect(invokeApiSingleProcess).toHaveBeenCalledWith(expect.objectContaining({
-            method: 'messages.getPeerSettings',
-            options: { overwrite: true }
-        }));
-        expect(processLocalUpdate).toHaveBeenCalledWith({
-            _: 'updatePeerSettings',
-            peer: { _: 'peerUser', user_id: 30 },
-            settings
-        });
-        expect(manager.peerSettings[peerId]).toBe(settings);
-        expect(dispatchEvent).toHaveBeenCalledWith('peer_settings', { peerId, settings });
+    controller.set(peerId, {
+      _: 'peerSettings',
+      pFlags: {business_bot_can_reply: true},
+      business_bot_id: 10
+    })();
+    const removing = controller.remove();
+    controller.handleConnectedBotUpdate(10, peerId);
+    expect(managers.appProfileManager.refreshPeerSettings).not.toHaveBeenCalled();
+    expect(controller.getSnapshot()).toMatchObject({hidden: true, busy: true});
+    resolveDisable(true);
+    await removing;
+  });
+
+  it('restores failed toggles and opens manager URLs', async() => {
+    const peerId = 30..toPeerId(false);
+    const toggleConnectedBotPaused = vi.fn().mockRejectedValue(new Error('offline'));
+    const {controller, navigation} = createController({appBusinessManager: {toggleConnectedBotPaused}});
+    controller.set(peerId, {
+      _: 'peerSettings',
+      pFlags: {business_bot_can_reply: true},
+      business_bot_id: 10,
+      business_bot_manage_url: 'https://t.me/example'
+    })();
+    const toggling = controller.togglePaused();
+    expect(controller.getSnapshot()).toMatchObject({paused: true, busy: true});
+    await toggling;
+    expect(controller.getSnapshot()).toMatchObject({paused: false, canReply: true, busy: false});
+    controller.openManage();
+    expect(navigation.openUrl).toHaveBeenCalledWith('https://t.me/example');
+  });
+
+  it('does not request user peer settings for an open group', () => {
+    const {controller, managers} = createController();
+    controller.handleConnectedBotUpdate(10, 30..toPeerId(true));
+    expect(managers.appProfileManager.refreshPeerSettings).not.toHaveBeenCalled();
+  });
+});
+
+describe('chat automation peer settings refresh', () => {
+  it('publishes and caches peer settings returned by a forced manager refresh', async() => {
+    const peerId = 30..toPeerId(false);
+    const settings = {
+      _: 'peerSettings',
+      pFlags: {business_bot_can_reply: true},
+      business_bot_id: 10
+    };
+    const dispatchEvent = vi.fn();
+    let updateListeners;
+    const processLocalUpdate = vi.fn((update) => updateListeners.updatePeerSettings(update));
+    const invokeApiSingleProcess = vi.fn(async(request) => request.processResult({
+      _: 'messages.peerSettings',
+      settings,
+      chats: [],
+      users: []
     }));
+    const manager = new AppProfileManager();
+    Object.assign(manager, {
+      apiManager: {invokeApiSingleProcess},
+      apiUpdatesManager: {
+        addMultipleEventsListeners: (listeners) => updateListeners = listeners,
+        processLocalUpdate
+      },
+      appChatsManager: {saveApiChats: vi.fn()},
+      appPeersManager: {
+        getInputPeerById: vi.fn(() => ({_: 'inputPeerUser'})),
+        getOutputPeer: vi.fn(() => ({_: 'peerUser', user_id: 30})),
+        getPeerId: vi.fn(() => peerId),
+        isMonoforum: vi.fn(() => false)
+      },
+      appStateManager: {getState: vi.fn().mockResolvedValue({botCommands: {}})},
+      appUsersManager: {saveApiUsers: vi.fn()},
+      rootScope: {addEventListener: vi.fn(), dispatchEvent}
+    });
+    await manager.after();
+    await manager.refreshPeerSettings(peerId);
+    expect(invokeApiSingleProcess).toHaveBeenCalledWith(expect.objectContaining({
+      method: 'messages.getPeerSettings',
+      options: {overwrite: true}
+    }));
+    expect(processLocalUpdate).toHaveBeenCalledWith({
+      _: 'updatePeerSettings',
+      peer: {_: 'peerUser', user_id: 30},
+      settings
+    });
+    expect(manager.peerSettings[peerId]).toBe(settings);
+    expect(dispatchEvent).toHaveBeenCalledWith('peer_settings', {peerId, settings});
+  });
 });

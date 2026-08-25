@@ -154,4 +154,33 @@ describe('chat automation controller', () => {
         });
         controller.dispose();
     }));
+    it('reports search and save failures without mutating the persisted draft', () => __awaiter(void 0, void 0, void 0, function* () {
+        vi.useFakeTimers();
+        const saveError = { type: 'CONNECTED_BOT_CHANGED' };
+        const onSaveError = vi.fn();
+        const controller = createChatAutomationController({
+            connectedBot: connectedBot(),
+            managers: managers({
+                appBusinessManager: {
+                    searchBusinessBots: vi.fn().mockRejectedValue(new Error('offline')),
+                    updateConnectedBot: vi.fn().mockRejectedValue(saveError)
+                }
+            }),
+            searchDelay: 1,
+            onSaveError
+        });
+        controller.removeBot();
+        controller.updateBotQuery('missing_bot');
+        yield vi.advanceTimersByTimeAsync(1);
+        expect(controller.getSnapshot()).toMatchObject({
+            searching: false,
+            searchFailed: true,
+            searchFinished: true
+        });
+        controller.selectBot(77);
+        yield expect(controller.save()).rejects.toBe(saveError);
+        expect(onSaveError).toHaveBeenCalledWith(saveError);
+        expect(controller.hasChanges()).toBe(true);
+        controller.dispose();
+    }));
 });

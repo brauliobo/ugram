@@ -29,4 +29,10 @@ describe('Edit Profile Vue boundary', () => {
         expect(model).not.toMatch(/from ['"]vue['"]|solid-js/);
         expect(registry).toMatch(/AppEditProfileTab[\s\S]*?appUsernamesManager: this\.managers\.appUsernamesManager/);
     });
+    it('opens Chat Automation through injected neutral navigation', () => {
+        const source = read('./EditProfileTab.vue');
+        expect(source).toContain('props.navigation.openChatAutomation');
+        expect(source).not.toContain("import('@components/solidJsTabs/tabs')");
+        expect(source).not.toContain('props.tab.slider.createTab');
+    });
 });
