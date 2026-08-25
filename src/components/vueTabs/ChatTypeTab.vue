@@ -1,13 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -71,107 +62,99 @@ function getExportedLink() {
     const invite = props.payload.chatFull.exported_invite;
     return (invite === null || invite === void 0 ? void 0 : invite._) === 'chatInviteExported' ? invite.link : '';
 }
-function load() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b, _c;
-        const [currentChat, broadcast] = yield Promise.all([
-            managers.appChatsManager.getChat(props.payload.chatId),
-            managers.appChatsManager.isBroadcast(props.payload.chatId)
-        ]);
-        chat.value = currentChat;
-        isBroadcast.value = broadcast;
-        const full = props.payload.chatFull;
-        linkedChatId.value = full.linked_chat_id;
-        const editableUsername = broadcast && chat.value._ === 'channel' ?
-            getPeerEditableUsername(chat.value) || '' : '';
-        username.value = editableUsername;
-        visibility.value = editableUsername ? 'public' : 'private';
-        joinToSend.value = !!((_a = chat.value.pFlags) === null || _a === void 0 ? void 0 : _a.join_to_send);
-        joinRequest.value = !!((_b = chat.value.pFlags) === null || _b === void 0 ? void 0 : _b.join_request);
-        noForwards.value = !!((_c = chat.value.pFlags) === null || _c === void 0 ? void 0 : _c.noforwards);
-        privateLink.value = getExportedLink();
-        original = getDraft();
-        isReady.value = true;
-    });
+async function load() {
+    var _a, _b, _c;
+    const [currentChat, broadcast] = await Promise.all([
+        managers.appChatsManager.getChat(props.payload.chatId),
+        managers.appChatsManager.isBroadcast(props.payload.chatId)
+    ]);
+    chat.value = currentChat;
+    isBroadcast.value = broadcast;
+    const full = props.payload.chatFull;
+    linkedChatId.value = full.linked_chat_id;
+    const editableUsername = broadcast && chat.value._ === 'channel' ?
+        getPeerEditableUsername(chat.value) || '' : '';
+    username.value = editableUsername;
+    visibility.value = editableUsername ? 'public' : 'private';
+    joinToSend.value = !!((_a = chat.value.pFlags) === null || _a === void 0 ? void 0 : _a.join_to_send);
+    joinRequest.value = !!((_b = chat.value.pFlags) === null || _b === void 0 ? void 0 : _b.join_request);
+    noForwards.value = !!((_c = chat.value.pFlags) === null || _c === void 0 ? void 0 : _c.noforwards);
+    privateLink.value = getExportedLink();
+    original = getDraft();
+    isReady.value = true;
 }
-function revokeLink() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-            yield confirmationPopup({
-                titleLangKey: 'RevokeLink',
-                descriptionLangKey: 'RevokeAlert',
-                button: {langKey: 'RevokeButton', isDanger: true}
-            });
-            privateLink.value = yield managers.appProfileManager.getChatInviteLink(props.payload.chatId, true);
-        }
-        catch(_a) { }
-    });
+async function revokeLink() {
+    try {
+        const {default: confirmationPopup} = await import('@components/confirmationPopup');
+        await confirmationPopup({
+            titleLangKey: 'RevokeLink',
+            descriptionLangKey: 'RevokeAlert',
+            button: {langKey: 'RevokeButton', isDanger: true}
+        });
+        privateLink.value = await managers.appProfileManager.getChatInviteLink(props.payload.chatId, true);
+    }
+    catch(_a) { }
 }
-function toggleNoForwards() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(noForwardsBusy.value)
-            return;
-        const next = noForwards.value;
-        noForwardsBusy.value = true;
-        try {
-            yield managers.appProfileManager.toggleNoForwards(props.payload.chatId.toPeerId(true), next);
-            original.noForwards = next;
-        }
-        catch(error) {
-            noForwards.value = !next;
-            console.error('toggle no forwards error', error);
-        }
-        finally {
-            noForwardsBusy.value = false;
-        }
-    });
+async function toggleNoForwards() {
+    if(noForwardsBusy.value)
+        return;
+    const next = noForwards.value;
+    noForwardsBusy.value = true;
+    try {
+        await managers.appProfileManager.toggleNoForwards(props.payload.chatId.toPeerId(true), next);
+        original.noForwards = next;
+    }
+    catch(error) {
+        noForwards.value = !next;
+        console.error('toggle no forwards error', error);
+    }
+    finally {
+        noForwardsBusy.value = false;
+    }
 }
-function save() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!canApply.value || isSaving.value)
-            return;
-        const draft = getDraft();
-        const currentChanges = getChatTypeChanges(draft, original);
-        isSaving.value = true;
-        try {
-            if(currentChanges.privacy) {
-                if(draft.username && !(yield managers.appChatsManager.checkUsername(props.payload.chatId, draft.username))) {
-                    usernameValid.value = false;
-                    return;
-                }
-                if(draft.visibility === 'private' && original.username) {
-                    const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-                    yield confirmationPopup({
-                        descriptionLangKey: isBroadcast.value ? 'ChannelVisibility.Confirm.MakePrivate.Channel' : 'ChannelVisibility.Confirm.MakePrivate.Group',
-                        descriptionLangArgs: [original.username],
-                        button: {langKey: 'OK'}
-                    });
-                }
-                const channelId = yield managers.appChatsManager.migrateChat(props.payload.chatId);
-                if(draft.username) {
-                    yield managers.appChatsManager.updateUsername(channelId, draft.username);
-                }
-                else {
-                    yield managers.appChatsManager.makeChannelPrivate(channelId);
-                }
+async function save() {
+    if(!canApply.value || isSaving.value)
+        return;
+    const draft = getDraft();
+    const currentChanges = getChatTypeChanges(draft, original);
+    isSaving.value = true;
+    try {
+        if(currentChanges.privacy) {
+            if(draft.username && !(await managers.appChatsManager.checkUsername(props.payload.chatId, draft.username))) {
+                usernameValid.value = false;
+                return;
             }
-            if(currentChanges.joinToSend) {
-                yield managers.appChatsManager.toggleJoinToSend(props.payload.chatId, draft.joinToSend);
+            if(draft.visibility === 'private' && original.username) {
+                const {default: confirmationPopup} = await import('@components/confirmationPopup');
+                await confirmationPopup({
+                    descriptionLangKey: isBroadcast.value ? 'ChannelVisibility.Confirm.MakePrivate.Channel' : 'ChannelVisibility.Confirm.MakePrivate.Group',
+                    descriptionLangArgs: [original.username],
+                    button: {langKey: 'OK'}
+                });
             }
-            if(currentChanges.joinRequest) {
-                yield managers.appChatsManager.toggleJoinRequest(props.payload.chatId, draft.joinRequest);
+            const channelId = await managers.appChatsManager.migrateChat(props.payload.chatId);
+            if(draft.username) {
+                await managers.appChatsManager.updateUsername(channelId, draft.username);
             }
-            original = draft;
-            props.tab.close();
+            else {
+                await managers.appChatsManager.makeChannelPrivate(channelId);
+            }
         }
-        catch(error) {
-            console.error('change chat type error', error);
+        if(currentChanges.joinToSend) {
+            await managers.appChatsManager.toggleJoinToSend(props.payload.chatId, draft.joinToSend);
         }
-        finally {
-            isSaving.value = false;
+        if(currentChanges.joinRequest) {
+            await managers.appChatsManager.toggleJoinRequest(props.payload.chatId, draft.joinRequest);
         }
-    });
+        original = draft;
+        props.tab.close();
+    }
+    catch(error) {
+        console.error('change chat type error', error);
+    }
+    finally {
+        isSaving.value = false;
+    }
 }
 function copyLink() {
     copyTextToClipboard(privateLink.value);

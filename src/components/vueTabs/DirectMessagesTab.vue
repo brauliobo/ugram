@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var _a;
+<script setup vapor>var _a;
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Icon from '@components/icon';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
@@ -47,59 +38,53 @@ function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
 }
-function loadSettings() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const linkedChat = props.payload.chat.linked_monoforum_id ?
-            yield Promise.resolve(manager.getChat(props.payload.chat.linked_monoforum_id)) :
-            undefined;
-        if(lifecycle.disposed)
-            return;
-        const draft = createDirectMessagesDraft(linkedChat);
-        initial.value = draft;
-        enabled.value = draft.enabled;
-        stars.value = draft.stars;
-        isReady.value = true;
-    });
+async function loadSettings() {
+    const linkedChat = props.payload.chat.linked_monoforum_id ?
+        await Promise.resolve(manager.getChat(props.payload.chat.linked_monoforum_id)) :
+        undefined;
+    if(lifecycle.disposed)
+        return;
+    const draft = createDirectMessagesDraft(linkedChat);
+    initial.value = draft;
+    enabled.value = draft.enabled;
+    stars.value = draft.stars;
+    isReady.value = true;
 }
-function saveSettings() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!isReady.value || !hasChanges.value || isSaving.value)
-            return;
-        isSaving.value = true;
-        try {
-            const values = getDirectMessagesSaveValues({enabled: enabled.value, stars: stars.value});
-            yield manager.updateChannelPaidMessagesPrice(props.payload.chat.id, values.stars, values.enabled);
-            initial.value = {enabled: enabled.value, stars: stars.value};
-            props.tab.close();
-        }
-        finally {
-            isSaving.value = false;
-        }
-    });
+async function saveSettings() {
+    if(!isReady.value || !hasChanges.value || isSaving.value)
+        return;
+    isSaving.value = true;
+    try {
+        const values = getDirectMessagesSaveValues({enabled: enabled.value, stars: stars.value});
+        await manager.updateChannelPaidMessagesPrice(props.payload.chat.id, values.stars, values.enabled);
+        initial.value = {enabled: enabled.value, stars: stars.value};
+        props.tab.close();
+    }
+    finally {
+        isSaving.value = false;
+    }
 }
-function confirmClose() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!hasChanges.value)
-            return;
-        const saveButtonOptions = {langKey: 'Save'};
-        try {
-            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-            yield confirmationPopup({
-                titleLangKey: 'UnsavedChanges',
-                descriptionLangKey: 'UnsavedChangesDescription.Channel',
-                button: saveButtonOptions,
-                buttons: [saveButtonOptions, {isCancel: true, langKey: 'Discard'}],
-                rejectWithReason: true
-            });
-        }
-        catch(reason) {
-            if(reason === 'closed')
-                throw new Error();
-            return;
-        }
-        yield saveSettings();
-        return true;
-    });
+async function confirmClose() {
+    if(!hasChanges.value)
+        return;
+    const saveButtonOptions = {langKey: 'Save'};
+    try {
+        const {default: confirmationPopup} = await import('@components/confirmationPopup');
+        await confirmationPopup({
+            titleLangKey: 'UnsavedChanges',
+            descriptionLangKey: 'UnsavedChangesDescription.Channel',
+            button: saveButtonOptions,
+            buttons: [saveButtonOptions, {isCancel: true, langKey: 'Discard'}],
+            rejectWithReason: true
+        });
+    }
+    catch(reason) {
+        if(reason === 'closed')
+            throw new Error();
+        return;
+    }
+    await saveSettings();
+    return true;
 }
 function setStarsFromEvent(event) {
     stars.value = Math.round(unitsToStars(event.currentTarget.valueAsNumber));

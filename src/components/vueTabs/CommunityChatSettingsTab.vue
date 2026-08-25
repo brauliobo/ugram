@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {getCommunityPeerPresentation, saveCommunityChatSettings} from '@components/vueTabs/communityManagementModel';
@@ -42,23 +33,21 @@ function notify(key) {
     }
     void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: key}));
 }
-function confirmSuggestion(suggestionKey) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(props.confirmSuggestion)
-            return props.confirmSuggestion(suggestionKey);
-        try {
-            const {default: confirmationPopup} = yield import('@components/confirmationPopup');
-            yield confirmationPopup({
-                titleLangKey: 'Community.AddTo',
-                descriptionLangKey: suggestionKey,
-                button: {langKey: 'Add'}
-            });
-            return true;
-        }
-        catch(_a) {
-            return false;
-        }
-    });
+async function confirmSuggestion(suggestionKey) {
+    if(props.confirmSuggestion)
+        return props.confirmSuggestion(suggestionKey);
+    try {
+        const {default: confirmationPopup} = await import('@components/confirmationPopup');
+        await confirmationPopup({
+            titleLangKey: 'Community.AddTo',
+            descriptionLangKey: suggestionKey,
+            button: {langKey: 'Add'}
+        });
+        return true;
+    }
+    catch(_a) {
+        return false;
+    }
 }
 function showPeersLimit(limit, isBot) {
     if(props.showPeersLimit) {
@@ -70,39 +59,37 @@ function showPeersLimit(limit, isBot) {
         langPackArguments: [limit]
     }));
 }
-function save() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!canSave.value)
-            return;
-        saving.value = true;
-        try {
-            yield saveCommunityChatSettings({
-                communityId: props.payload.communityId,
-                peerId: props.payload.peerId,
-                mode: mode.value,
-                visibility: visibility.value,
-                onSave: props.payload.onSave,
-                canManageLinkedPeers: (communityId) => props.managers.appCommunitiesManager.canManageLinkedPeers(communityId),
-                togglePeerLink: (options) => props.managers.appCommunitiesManager.togglePeerLink(options),
-                getPeersLimit: (isBot) => props.managers.appCommunitiesManager.getPeersLimit(isBot),
-                confirmSuggestion,
-                suggestionKey: presentation.value.suggestionKey,
-                showPeersLimit,
-                returnToEditChat: props.payload.returnToEditChat,
-                returnToEditCommunity: props.payload.returnToEditCommunity,
-                closeTo: props.navigation.closeTo,
-                close: () => props.tab.close(),
-                notify,
-                addedKey: presentation.value.addedKey
-            });
-        }
-        catch(error) {
-            console.error('save community chat settings error', error);
-        }
-        finally {
-            saving.value = false;
-        }
-    });
+async function save() {
+    if(!canSave.value)
+        return;
+    saving.value = true;
+    try {
+        await saveCommunityChatSettings({
+            communityId: props.payload.communityId,
+            peerId: props.payload.peerId,
+            mode: mode.value,
+            visibility: visibility.value,
+            onSave: props.payload.onSave,
+            canManageLinkedPeers: (communityId) => props.managers.appCommunitiesManager.canManageLinkedPeers(communityId),
+            togglePeerLink: (options) => props.managers.appCommunitiesManager.togglePeerLink(options),
+            getPeersLimit: (isBot) => props.managers.appCommunitiesManager.getPeersLimit(isBot),
+            confirmSuggestion,
+            suggestionKey: presentation.value.suggestionKey,
+            showPeersLimit,
+            returnToEditChat: props.payload.returnToEditChat,
+            returnToEditCommunity: props.payload.returnToEditCommunity,
+            closeTo: props.navigation.closeTo,
+            close: () => props.tab.close(),
+            notify,
+            addedKey: presentation.value.addedKey
+        });
+    }
+    catch(error) {
+        console.error('save community chat settings error', error);
+    }
+    finally {
+        saving.value = false;
+    }
 }
 function cancel() {
     if(!saving.value)

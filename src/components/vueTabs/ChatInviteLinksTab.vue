@@ -1,13 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createChatInviteLinksController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
@@ -42,10 +33,10 @@ function t(key, args) {
 const controller = createChatInviteLinksController({
     payload: props.payload,
     managers,
-    onUpdate: (invite) => __awaiter(void 0, void 0, void 0, function* () {
+    onUpdate: async(invite) => {
         var _a, _b;
-        yield ((_b = (_a = props.actions) === null || _a === void 0 ? void 0 : _a.editLink) === null || _b === void 0 ? void 0 : _b.call(_a, invite));
-    })
+        await ((_b = (_a = props.actions) === null || _a === void 0 ? void 0 : _a.editLink) === null || _b === void 0 ? void 0 : _b.call(_a, invite));
+    }
 });
 const activeRows = computed(() => controller.getVisibleRows(snapshot.value.active));
 const revokedRows = computed(() => controller.getVisibleRows(snapshot.value.revoked));

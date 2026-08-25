@@ -1,13 +1,4 @@
-<script setup vapor>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createChatReactionsController, getInitialChatReactions, getReactionMode} from '@components/vueTabs/chatReactionsModel';
 const props = defineProps({
@@ -95,20 +86,18 @@ function onEmoticonChange(emoticon, event) {
 function isSelected(emoticon) {
     return selectedEmoticons.value.has(emoticon);
 }
-function load() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const [reactions, chatFull, broadcast] = yield Promise.all([
-            managers.reactionsManager.getActiveAvailableReactions(),
-            managers.profileManager.getChatFull(props.chatId),
-            managers.chatsManager.isBroadcast(props.chatId)
-        ]);
-        availableReactions.value = reactions;
-        isBroadcast.value = broadcast;
-        const initial = getInitialChatReactions(chatFull);
-        controller = createChatReactionsController(initial, reactions, broadcast, (next) => managers.chatsManager.setChatAvailableReactions(props.chatId, next));
-        loaded.value = true;
-        sync();
-    });
+async function load() {
+    const [reactions, chatFull, broadcast] = await Promise.all([
+        managers.reactionsManager.getActiveAvailableReactions(),
+        managers.profileManager.getChatFull(props.chatId),
+        managers.chatsManager.isBroadcast(props.chatId)
+    ]);
+    availableReactions.value = reactions;
+    isBroadcast.value = broadcast;
+    const initial = getInitialChatReactions(chatFull);
+    controller = createChatReactionsController(initial, reactions, broadcast, (next) => managers.chatsManager.setChatAvailableReactions(props.chatId, next));
+    loaded.value = true;
+    sync();
 }
 onMounted(() => {
     props.tab.container.classList.add('edit-peer-container', 'chat-reactions-container');

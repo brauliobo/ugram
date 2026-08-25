@@ -1,13 +1,4 @@
-<script setup>var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function(resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch(e) { reject(e); } }
-        function rejected(value) { try { step(generator['throw'](value)); } catch(e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createEditChatInviteLinkController} from '@components/vueTabs/editChatInviteLinkModel';
@@ -78,36 +69,32 @@ function updateSaveButton() {
     saveButton.disabled = isSaving.value || isLoading.value || !title.value.trim();
     saveButton.setAttribute('aria-label', t('Save'));
 }
-function load() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const initial = controller.getInitialDraft();
-        title.value = initial.title;
-        expiration.value = toDateInput(initial.expireDate);
-        usageLimit.value = initial.usageLimit ? String(initial.usageLimit) : '';
-        requestNeeded.value = initial.requestNeeded;
-        paid.value = !!initial.stars;
-        stars.value = initial.stars ? String(initial.stars) : '500';
-        isBroadcast.value = yield managers.appChatsManager.isBroadcast(props.payload.chatId);
-        if(!lifecycle.disposed) {
-            isLoading.value = false;
-            updateSaveButton();
-        }
-    });
-}
-function save() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if(!isDirty.value || isSaving.value || !title.value.trim())
-            return;
-        isSaving.value = true;
+async function load() {
+    const initial = controller.getInitialDraft();
+    title.value = initial.title;
+    expiration.value = toDateInput(initial.expireDate);
+    usageLimit.value = initial.usageLimit ? String(initial.usageLimit) : '';
+    requestNeeded.value = initial.requestNeeded;
+    paid.value = !!initial.stars;
+    stars.value = initial.stars ? String(initial.stars) : '500';
+    isBroadcast.value = await managers.appChatsManager.isBroadcast(props.payload.chatId);
+    if(!lifecycle.disposed) {
+        isLoading.value = false;
         updateSaveButton();
-        try {
-            yield controller.save(currentDraft());
-        }
-        finally {
-            isSaving.value = false;
-            updateSaveButton();
-        }
-    });
+    }
+}
+async function save() {
+    if(!isDirty.value || isSaving.value || !title.value.trim())
+        return;
+    isSaving.value = true;
+    updateSaveButton();
+    try {
+        await controller.save(currentDraft());
+    }
+    finally {
+        isSaving.value = false;
+        updateSaveButton();
+    }
 }
 watch([isDirty, isLoading, isSaving, languageVersion], updateSaveButton, {immediate: true});
 i18nAdapter.subscribe(() => {
