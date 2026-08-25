@@ -56,10 +56,6 @@ describe('community-management Vue boundary', () => {
   it('renders Pending Requests natively in Vue', () => {
     const source = read('./CommunityPendingRequestsTab.vue');
     const errorAction = read('../communities/communityPendingRequestError.js');
-    const legacyCallers = [
-      read('../communities/communityPendingRequests.jsx'),
-      read('../forumTab/communityChats.jsx')
-    ];
     expect(source).not.toContain('props.bridge');
     expect(source).not.toContain('solid-js');
     expect(source).not.toContain("import('@components/communities/communityPendingRequest')");
@@ -67,9 +63,8 @@ describe('community-management Vue boundary', () => {
     expect(source).toContain("from '@components/communities/communityPendingRequestError'");
     expect(errorAction).not.toContain('solid-js');
     expect(errorAction).not.toContain('communityPendingRequest.jsx');
-    for(const legacySource of legacyCallers) {
-      expect(legacySource).toContain("from '@components/communities/communityPendingRequestError'");
-    }
+    expect(existsSync(new URL('../communities/communityPendingRequests.jsx', import.meta.url))).toBe(false);
+    expect(existsSync(new URL('../forumTab/communityChats.jsx', import.meta.url))).toBe(false);
     expect(source).toContain('CommunityPendingRequestRow');
     expect(source).toContain('Teleport(:to="tab.container")');
   });
