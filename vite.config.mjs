@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite';
 import vuePlugin from '@vitejs/plugin-vue';
+import * as vueCompilerSfc from '@vue/compiler-sfc';
 import solidPlugin from 'vite-plugin-solid';
 import handlebars from 'vite-plugin-handlebars';
 import basicSsl from '@vitejs/plugin-basic-ssl';
@@ -16,6 +17,29 @@ const rootDir = resolve(path.dirname(fileURLToPath(import.meta.url)));
 const certsDir = path.join(rootDir, 'certs');
 const ENV_LOCAL_FILE_PATH = path.join(rootDir, '.env.local');
 const LANG_PACK_LOCAL_FILE_PATH = path.join(rootDir, 'src', 'langPackLocalVersion.js');
+const VDOM_COMPILER_EXCEPTIONS = new Set([
+  resolve(rootDir, 'src/vue/chat/messages/MessageSummaryButton.vue')
+]);
+
+function isVdomCompilerException(filename) {
+  return VDOM_COMPILER_EXCEPTIONS.has(filename.replace(/\?.*$/, ''));
+}
+
+const vaporFirstVueCompiler = {
+  ...vueCompilerSfc,
+  compileScript(descriptor, options) {
+    return vueCompilerSfc.compileScript(descriptor, {
+      ...options,
+      vapor: isVdomCompilerException(descriptor.filename) ? false : options.vapor
+    });
+  },
+  compileTemplate(options) {
+    return vueCompilerSfc.compileTemplate({
+      ...options,
+      vapor: isVdomCompilerException(options.filename) ? false : options.vapor
+    });
+  }
+};
 
 const isDEV = process.env.NODE_ENV === 'development';
 if(!existsSync(LANG_PACK_LOCAL_FILE_PATH)) {
@@ -129,7 +153,12 @@ export default defineConfig({
     //   autoname: true // e.g. enable autoname
     // }),
     process.env.VITEST || process.env.TWEB_PREVIEW ? undefined : devChecks(rootDir),
-    vuePlugin(),
+    vuePlugin({
+      compiler: vaporFirstVueCompiler,
+      features: {
+        vapor: true
+      }
+    }),
     solidPlugin(),
     handlebarsPlugin,
     USE_SELF_SIGNED_CERTS ? basicSsl(BASIC_SSL_CONFIG) : undefined,
