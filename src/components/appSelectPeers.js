@@ -911,6 +911,13 @@ class AppSelectPeers {
                 card.setAttribute('role', 'button');
                 card.setAttribute('aria-pressed', String(this.selected.has(key)));
                 card.tabIndex = 0;
+                this.listenerSetter.add(card)('keydown', (event) => {
+                    if(event.repeat || (event.key !== 'Enter' && event.key !== ' ')) {
+                        return;
+                    }
+                    cancelEvent(event);
+                    simulateClickEvent(card);
+                });
                 this.list.append(card);
                 const avatarContainer = document.createElement('div');
                 avatarContainer.classList.add('selector-recipient-grid-avatar-container');
@@ -928,12 +935,14 @@ class AppSelectPeers {
                 if (this.multiSelect !== 'disabled') {
                     const checkbox = this.checkbox(this.selected.has(key));
                     checkbox.classList.add('selector-recipient-grid-selection');
+                    checkbox.setAttribute('aria-hidden', 'true');
                     avatarContainer.append(checkbox);
                 }
                 card.append(avatarContainer);
                 const title = yield wrapPeerTitle({ peerId, dialog: true });
                 title.classList.add('selector-recipient-grid-title');
                 card.append(title);
+                card.setAttribute('aria-label', title.textContent);
                 yield avatar.readyThumbPromise;
             })));
         });

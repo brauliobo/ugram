@@ -7,7 +7,6 @@ var __awaiter = (this && this.__awaiter) || function(thisArg, _arguments, P, gen
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import flatten from '@helpers/array/flatten';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
@@ -346,7 +345,7 @@ export default function showForwardPopup(peerIdMids, _onSelect, noTopics, onClos
             }, onSelectionChange: (selected) => {
                 starsState.set('selectedPeers', getForwardSelectionPeerIds(selected));
                 updateSendMenuPeerParams();
-            }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: getForwardUseTopics(noTopics), showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: IS_TOUCH_SUPPORTED, recipientGrid: !IS_TOUCH_SUPPORTED}, (useIsFrozen() && {
+            }, multiSelect: 'enabled', placeholder: 'ShareModal.Search.ForwardPlaceholder', chatRightsActions, selfPresence: 'ChatYourSelf', useTopics: getForwardUseTopics(noTopics), showSelectedChips: false, titleLangKey: 'ShareTo', showTopPeers: false, recipientGrid: true}, (useIsFrozen() && {
             getMoreCustom: () => __awaiter(this, void 0, void 0, function* () {
                 const appConfig = useAppConfig();
                 const peer = yield rootScope.managers.appUsersManager.resolveUsername(appConfig.freeze_appeal_url.split('/').pop());

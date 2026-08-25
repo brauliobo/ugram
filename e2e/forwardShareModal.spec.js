@@ -66,3 +66,88 @@ test('selects a forum directly when noTopics disables drilldown', async({page, r
     });
     expect(runtimeErrors).toEqual([]);
 });
+
+test('composes a caption, sends explicitly, cancels, and copies a share link', async({page, runtimeErrors}) => {
+    await mount(page, {canCopyLink: true});
+    await expect(page.getByTestId('forward-share-copy-link')).toBeVisible();
+    await page.getByTestId('forward-share-copy-link').click();
+    await expect(page.getByRole('dialog', {name: 'Share to'})).toHaveCount(0);
+    expect(await page.evaluate(() => window.__forwardShareE2E.getState())).toMatchObject({copyCount: 1});
+
+    await mount(page, {canCopyLink: true});
+    await page.getByTestId('forward-recipient--100200').click();
+    await expect(page.getByTestId('forward-share-copy-link')).toHaveCount(0);
+    await page.getByTestId('forward-share-caption').fill('Release notes');
+    expect(await page.evaluate(() => window.__forwardShareE2E.getState())).toMatchObject({
+        closeCount: 0,
+        sentPayloads: []
+    });
+    await page.getByTestId('forward-share-send').click();
+    expect(await page.evaluate(() => window.__forwardShareE2E.getState())).toMatchObject({
+        closeCount: 1,
+        sentCaptions: ['Release notes'],
+        sentPayloads: [[{key: '-100200', peerId: -100200}]]
+    });
+
+    await mount(page);
+    await page.getByTestId('forward-share-close').click();
+    expect(await page.evaluate(() => window.__forwardShareE2E.getState())).toMatchObject({cancelCount: 1});
+    expect(runtimeErrors).toEqual([]);
+});
+
+test('mounts the connected production picker and never sends on keyboard selection', async({page}) => {
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    await page.evaluate(async() => {
+        const {showForwardShareModalE2E} = await import('/src/components/popups/forwardE2eHarness.js');
+        showForwardShareModalE2E();
+    });
+    const modal = page.locator('.popup-forward.active');
+    await expect(modal).toBeVisible({timeout: 20_000});
+    await expect(modal.locator('.selector-search .selector-user')).toHaveCount(0);
+    const search = modal.getByTestId('forward-share-search');
+    const folders = modal.getByTestId('forward-share-folder-filters');
+    await expect(folders).toBeAttached();
+    expect(await search.evaluate((element, folder) => !!(element.compareDocumentPosition(folder) & Node.DOCUMENT_POSITION_FOLLOWING), await folders.elementHandle())).toBe(true);
+    const grid = modal.locator('.recipient-grid .chatlist');
+    expect((await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns)).split(' ')).toHaveLength(4);
+    const recipient = modal.locator('.selector-recipient-grid-card').first();
+    await expect(recipient).toBeVisible();
+    await recipient.focus();
+    await page.keyboard.press('Enter');
+    await expect(recipient).toHaveAttribute('aria-pressed', 'true');
+    const [badgeBox, avatarBox] = await Promise.all([
+        recipient.locator('.selector-recipient-grid-selection').boundingBox(),
+        recipient.locator('.selector-recipient-grid-avatar').boundingBox()
+    ]);
+    expect(badgeBox.x + badgeBox.width / 2).toBeGreaterThan(avatarBox.x + avatarBox.width / 2);
+    expect(badgeBox.y + badgeBox.height / 2).toBeGreaterThan(avatarBox.y + avatarBox.height / 2);
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole('button', {name: 'Close'})).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
+});
+
+for(const viewport of [
+    {name: 'phone', width: 390, height: 844},
+    {name: 'tablet', width: 820, height: 1180}
+]) {
+    test(`keeps the production picker responsive on ${viewport.name}`, async({page}) => {
+        await page.setViewportSize({width: viewport.width, height: viewport.height});
+        await page.goto(url, {waitUntil: 'domcontentloaded'});
+        await page.evaluate(async() => {
+            const {showForwardShareModalE2E} = await import('/src/components/popups/forwardE2eHarness.js');
+            showForwardShareModalE2E();
+        });
+        const modal = page.locator('.popup-forward.active');
+        await expect(modal).toBeVisible({timeout: 20_000});
+        const box = await modal.locator('.popup-container').boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        const columns = await modal.locator('.recipient-grid .chatlist').evaluate((element) => getComputedStyle(element).gridTemplateColumns);
+        expect(columns.split(' ')).toHaveLength(4);
+        await modal.getByRole('button', {name: 'Close'}).click();
+        await expect(modal).toHaveCount(0);
+    });
+}

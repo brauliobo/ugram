@@ -292,7 +292,7 @@ PopupElement.CloseButton = (props) => {
             context.hide();
         }
     };
-    return context.register('closeButton', (<button class={classNames('btn-icon popup-close', props.class)} onClick={handleClick}>
+    return context.register('closeButton', (<button aria-label={i18n(props.ariaLabel || (props.canGoBack ? 'Back' : 'Close')).textContent} class={classNames('btn-icon popup-close', props.class)} onClick={handleClick}>
       <Show when={props.onBackClick} fallback={<IconTsx icon="close"/>}>
         <div class={classNames('animated-close-icon', props.canGoBack && 'state-back')}/>
       </Show>

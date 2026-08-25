@@ -21,6 +21,7 @@ import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import deferredPromise from '@helpers/cancellablePromise';
 import findUpAttribute from '@helpers/dom/findUpAttribute';
 import cancelEvent from '@helpers/dom/cancelEvent';
+import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import rootScope from '@lib/rootScope';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import createTopPeersList from '@components/topPeersList';
@@ -45,6 +46,16 @@ function wrapTopicRow(_a) {
         });
         row.container.dataset.peerId = [peerId, threadId].filter(Boolean).join('_');
         row.container.classList.add('selector-forum-topic');
+        row.container.setAttribute('aria-label', row.title.textContent);
+        row.container.setAttribute('role', 'button');
+        row.container.tabIndex = 0;
+        row.container.addEventListener('keydown', (event) => {
+            if(event.repeat || (event.key !== 'Enter' && event.key !== ' ')) {
+                return;
+            }
+            cancelEvent(event);
+            simulateClickEvent(row.container);
+        });
         const media = row.createMedia('abitbigger');
         if(threadId) {
             const avatar = avatarNew({
@@ -378,12 +389,12 @@ export default function showPickUserPopup(options) {
                 (_a = options.onChange) === null || _a === void 0 ? void 0 : _a.call(options, length, changes);
             }, onSelect: (peerId, adding, e) => __awaiter(this, void 0, void 0, function* () {
                 var _a;
-                if(!options.useTopics || !e.isTrusted) {
+                if(!options.useTopics) {
                     return;
                 }
                 const isForum = apiManagerProxy.isForum(peerId);
                 const isBotforum = apiManagerProxy.isBotforum(peerId);
-                const isMonoforum = !isForum && !isBotforum &&
+                const isMonoforum = peerId.isAnyChat() && !isForum && !isBotforum &&
                     (yield managers.appPeersManager.canManageDirectMessages(peerId)) &&
                     (yield managers.appPeersManager.isMonoforum(peerId));
                 if(!adding && (isForum || isBotforum || isMonoforum)) {
@@ -509,7 +520,7 @@ export default function showPickUserPopup(options) {
                 (_a = options.onCloseAfterTimeout) === null || _a === void 0 ? void 0 : _a.call(options);
             }} btnConfirmOnEnter={options.btnConfirmOnEnter}>
         <PopupElement.Header>
-          <PopupElement.CloseButton canGoBack={canGoBack()} onBackClick={onBackClick}/>
+          <PopupElement.CloseButton ariaLabel={canGoBack() ? 'Back' : 'Close'} canGoBack={canGoBack()} onBackClick={onBackClick}/>
           <PopupElement.Title title={options.titleLangKey}/>
         </PopupElement.Header>
         <PopupElement.Body>
@@ -597,7 +608,7 @@ export function showSharingPickerPopup(options) {
     (_a = options.chatRightsActions) !== null && _a !== void 0 ? _a : (options.chatRightsActions = ['send_plain']);
     (_b = options.placeholder) !== null && _b !== void 0 ? _b : (options.placeholder = 'ShareModal.Search.Placeholder');
     (_c = options.selfPresence) !== null && _c !== void 0 ? _c : (options.selfPresence = 'ChatYourSelf');
-    return showPickUserPopup(Object.assign(Object.assign({titleLangKey: 'ShareWith', showTopPeers: IS_TOUCH_SUPPORTED, recipientGrid: !IS_TOUCH_SUPPORTED,
+    return showPickUserPopup(Object.assign(Object.assign({titleLangKey: 'ShareWith', showTopPeers: false, recipientGrid: true,
         // Default the floating footer button's label to "Send" — without this the
         // PopupElement.FooterButton renders as an empty purple bar in multi-select
         // mode (single-select callers complete via row click and never see it).

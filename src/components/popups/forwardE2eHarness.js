@@ -108,7 +108,11 @@ export function mountForwardShareModalE2E(options = {}) {
     const existing = window.__forwardShareE2E;
     existing === null || existing === void 0 ? void 0 : existing.destroy();
     const sentPayloads = [];
+    const sentCaptions = [];
     let closeCount = 0;
+    let cancelCount = 0;
+    let copyCount = 0;
+    let caption = '';
     const root = document.createElement('section');
     root.className = 'popup popup-forward active';
     root.dataset.testid = 'forward-share-e2e';
@@ -155,6 +159,7 @@ export function mountForwardShareModalE2E(options = {}) {
                 controller.back();
             }
             else {
+                cancelCount++;
                 root.remove();
             }
         });
@@ -197,6 +202,26 @@ export function mountForwardShareModalE2E(options = {}) {
 
         const footer = document.createElement('footer');
         footer.className = 'popup-footer popup-forward-footer';
+        if(options.canCopyLink && !snapshot.selected.length && !caption) {
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.dataset.testid = 'forward-share-copy-link';
+            copy.textContent = 'Copy Share Link';
+            copy.addEventListener('click', () => {
+                copyCount++;
+                root.remove();
+            });
+            footer.append(copy);
+        }
+        if(snapshot.selected.length) {
+            const composer = document.createElement('textarea');
+            composer.dataset.testid = 'forward-share-caption';
+            composer.setAttribute('aria-label', 'Caption');
+            composer.placeholder = 'Add a caption';
+            composer.value = caption;
+            composer.addEventListener('input', () => caption = composer.value);
+            footer.append(composer);
+        }
         const send = document.createElement('button');
         send.type = 'button';
         send.className = 'btn-primary popup-footer-button';
@@ -204,7 +229,9 @@ export function mountForwardShareModalE2E(options = {}) {
         send.disabled = !snapshot.selected.length || snapshot.sending;
         send.textContent = 'Send';
         send.addEventListener('click', () => controller.send());
-        footer.append(send);
+        if(snapshot.selected.length || !options.canCopyLink) {
+            footer.append(send);
+        }
         modal.append(header, body, footer);
     };
 
@@ -213,7 +240,10 @@ export function mountForwardShareModalE2E(options = {}) {
         recipients,
         topicsByPeerId,
         onChange: render,
-        onSend: async(payload) => sentPayloads.push(payload),
+        onSend: async(payload) => {
+            sentPayloads.push(payload);
+            sentCaptions.push(caption);
+        },
         onClose: () => {
             closeCount++;
             root.remove();
@@ -229,7 +259,10 @@ export function mountForwardShareModalE2E(options = {}) {
         getState() {
             return {
                 closeCount,
+                cancelCount,
+                copyCount,
                 controller: controller.getSnapshot(),
+                sentCaptions,
                 sentPayloads
             };
         }

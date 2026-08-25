@@ -12,13 +12,13 @@ describe('tdesktop-style share and forward surface', () => {
         expect(pickerSource).toContain('mount.dataset.testid = \'forward-share-folder-filters\'');
         expect(pickerSource).toMatch(/else\s+if\s*\(\s*options\.recipientGrid\s*\)/);
         expect(pickerSource).toContain('selector.section.container.dataset.testid = \'forward-share-recipient-list\'');
-        expect(pickerSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
+        expect(pickerSource).toContain('recipientGrid: true');
         expect(pickerSource).toContain('showSelectedChips: options.showSelectedChips');
         expect(selectorSource).toContain('if (!this.showSelectedChips)');
     });
     it('keeps forwarding and copy-link semantics on the existing manager-backed picker', () => {
         expect(forwardSource).toContain('titleLangKey: \'ShareTo\'');
-        expect(forwardSource).toContain('recipientGrid: !IS_TOUCH_SUPPORTED');
+        expect(forwardSource).toContain('recipientGrid: true');
         expect(forwardSource).toContain('multiSelect: \'enabled\'');
         expect(forwardSource).toContain('useTopics: getForwardUseTopics(noTopics)');
         expect(forwardSource).toContain('showSelectedChips: false');
@@ -36,6 +36,19 @@ describe('tdesktop-style share and forward surface', () => {
         expect(styleSource).toContain(':not(:has(.menu-horizontal-div-item + .menu-horizontal-div-item))');
         expect(styleSource).toContain('.popup-forward-footer');
         expect(styleSource).toContain('background-color: var(--background-color)');
+        expect(styleSource).toContain('object-fit: cover');
+        expect(styleSource).toContain('align-items: center');
+        expect(styleSource).toContain('justify-content: center');
+    });
+    it('keeps recipient cards keyboard-operable and the modal controls named', () => {
+        expect(selectorSource).toContain("listenerSetter.add(card)('keydown'");
+        expect(selectorSource).toContain("event.key !== 'Enter'");
+        expect(selectorSource).toContain("event.key !== ' '");
+        expect(pickerSource).toContain("ariaLabel={canGoBack() ? 'Back' : 'Close'}");
+        expect(pickerSource).not.toContain('|| !e.isTrusted');
+        expect(pickerSource).toContain('const isMonoforum = peerId.isAnyChat()');
+        expect(pickerSource).toContain("row.container.setAttribute('role', 'button')");
+        expect(pickerSource).toContain('row.container.tabIndex = 0');
     });
     it('keeps topic navigation behind an explicit picker option', () => {
         expect(pickerSource).toContain('shouldOpenForumTopicSelector');
