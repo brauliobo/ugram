@@ -67,6 +67,7 @@ vi.mock('@components/chat/controlPlate.js', () => ({ default: () => document.cre
 import ListenerSetter from '@helpers/listenerSetter';
 import '@helpers/peerIdPolyfill';
 import ChatSelection from '@components/chat/selection';
+import {canSelectMessageBubble} from '@components/chat/selectionPolicy';
 const rect = (top) => ({
     x: 0,
     y: top,
@@ -267,5 +268,27 @@ describe('chat native text selection handoff', () => {
         await flushPromises();
         expect(selection.getSelectedMids()).toEqual([201, 202]);
         expect(window.getSelection().toString()).toBe('');
+    });
+
+    it('selects an outgoing message when its complete text is selected', async() => {
+        const {first, selection} = createHarness();
+        first.bubble.classList.add('is-outgoing');
+        first.message.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0}));
+        setTextSelection(first.message, 0, first.message.textContent.length);
+        first.message.dispatchEvent(new MouseEvent('mousemove', {bubbles: true}));
+        document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+        await flushPromises();
+        expect(selection.getSelectedMids()).toEqual([201]);
+    });
+});
+
+describe('chat selection policy', () => {
+    it('keeps service and invalid bubbles out while allowing outgoing messages', () => {
+        const selectedMids = new Map();
+        const bubble = document.createElement('div');
+        bubble.classList.add('is-outgoing');
+        expect(canSelectMessageBubble(bubble, selectedMids)).toBe(true);
+        bubble.classList.add('service');
+        expect(canSelectMessageBubble(bubble, selectedMids)).toBe(false);
     });
 });

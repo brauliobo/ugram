@@ -34,7 +34,8 @@ import IS_STANDALONE from '@environment/standalone';
 import { expandAlbumSelectionRange, isSameGroupedSelectionUnit, setAlbumItemsSelection } from '@components/chat/selectionRange';
 import { ChatType } from './chatType';
 import ChatInputPlate from '@components/chat/controlPlate.js';
-import isSameMessageSelectionGroup, { getMessageSelectionGroup } from '@components/chat/isSameMessageSelectionGroup';
+import { getMessageSelectionGroup } from '@components/chat/isSameMessageSelectionGroup';
+import { canSelectMessageBubble } from '@components/chat/selectionPolicy';
 const accumulateMapSet = (map) => {
     return [...map.values()].reduce((acc, v) => acc + v.size, 0);
 };
@@ -1072,13 +1073,7 @@ export default class ChatSelection extends AppSelection {
             super.getCheckboxInputFromElement(bubble);
     }
     canSelectBubble(bubble) {
-        return bubble &&
-            !bubble.classList.contains('service') &&
-            !bubble.classList.contains('is-outgoing') &&
-            !bubble.classList.contains('is-error') &&
-            !bubble.classList.contains('bubble-first') &&
-            !bubble.classList.contains('avoid-selection') &&
-            isSameMessageSelectionGroup(this.selectedMids, bubble.classList.contains('is-ephemeral'));
+        return canSelectMessageBubble(bubble, this.selectedMids);
     }
     refreshSelectionGroup() {
         const isEphemeral = getMessageSelectionGroup(this.selectedMids);
