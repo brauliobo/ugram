@@ -55,6 +55,10 @@ test('uses equal macOS pane gutters, radii, and connected chat chrome', async({p
   expect(folders.width).toBeCloseTo(72, 0);
   expect(list.left - folders.right).toBeCloseTo(8, 0);
   expect(detail.left - list.right).toBeCloseTo(8, 0);
+  expect(list.left).toBeGreaterThanOrEqual(folders.right);
+  expect(list.right).toBeLessThanOrEqual(detail.left);
+  expect(detail.left).toBeGreaterThanOrEqual(0);
+  expect(detail.right).toBeLessThanOrEqual(1440);
   expect([folders.radius, list.radius, detail.radius]).toEqual([16, 16, 16]);
   expect(topbar.left - detail.left).toBeCloseTo(8, 0);
   expect(detail.right - topbar.right).toBeCloseTo(8, 0);
@@ -89,6 +93,7 @@ test('switches from docked desktop to a non-shifting tablet drawer at 925px', as
   const dockedList = await rect(page, 'list-pane');
   expect(dockedFolders.width).toBeCloseTo(72, 0);
   expect(dockedList.left - dockedFolders.right).toBeCloseTo(8, 0);
+  expect(dockedList.right).toBeLessThanOrEqual(926);
 
   await page.setViewportSize({width: 925, height: 760});
   await waitForScreen(page, 'tablet');

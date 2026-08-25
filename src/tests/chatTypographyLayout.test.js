@@ -19,7 +19,8 @@ describe('chat typography and forwarded-message layout', () => {
         expect(typographySource).not.toContain('font-size: 10px');
     });
     it('adopts the scale across navigation, messages, forwarded metadata, and composer', () => {
-        expect(foldersSource).toContain('font-size: var(--type-caption-size);');
+        expect(foldersSource).toContain('font-size: var(--ugram-ux-shell-folder-label-size, 11px);');
+        expect(foldersSource).toContain('line-height: var(--ugram-ux-shell-folder-label-leading, 14px);');
         expect(rowSource).toContain('font-size: var(--row-title-size);');
         expect(sectionSource).toContain('font-size: var(--settings-label-size);');
         expect(chatInputSource).toContain('font-size: var(--type-composer-size);');

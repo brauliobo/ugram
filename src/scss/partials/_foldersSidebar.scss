@@ -17,7 +17,7 @@
   position: absolute;
   inset-block: var(--page-chats-padding);
   inset-inline-start: var(--page-chats-padding);
-  width: var(--ugram-ux-shell-folder-rail-width, var(--folders-sidebar-width, 80px));
+  width: var(--ugram-ux-shell-folder-rail-width, var(--folders-sidebar-width, 72px));
 
   display: flex;
   flex-direction: column;
@@ -51,7 +51,7 @@
   }
 
   &__folder-item {
-    --size: var(--ugram-ux-shell-folder-icon-size, 1.875rem);
+    --size: var(--ugram-ux-shell-folder-icon-size, 2rem);
     box-sizing: border-box;
     position: relative;
     flex-shrink: 0;
@@ -64,16 +64,16 @@
     align-items: center;
 
     flex-direction: column;
-    gap: var(--ugram-ux-shell-folder-item-gap, .375rem);
+    gap: var(--ugram-ux-shell-folder-item-gap, 2px);
 
-    height: var(--ugram-ux-shell-folder-item-height, 3.75rem);
+    height: var(--ugram-ux-shell-folder-item-height, 60px);
     padding-block: var(--ugram-ux-shell-folder-item-padding-block-start, 0)
       var(--ugram-ux-shell-folder-item-padding-block-end, 0);
     padding-inline: 0;
-    min-height: var(--ugram-ux-shell-folder-item-height, 3.75rem);
+    min-height: var(--ugram-ux-shell-folder-item-height, 60px);
 
-    font-size: var(--ugram-ux-shell-folder-label-size, .625rem);
-    line-height: var(--ugram-ux-shell-folder-label-leading, .75rem);
+    font-size: var(--ugram-ux-shell-folder-label-size, 11px);
+    line-height: var(--ugram-ux-shell-folder-label-leading, 14px);
     font-weight: var(--font-weight-bold);
 
     cursor: pointer;
@@ -119,8 +119,8 @@
       position: absolute;
       top: 4px;
       inset-inline-end: 8px;
-      font-size: var(--ugram-ux-shell-folder-label-size, .625rem);
-      line-height: var(--ugram-ux-shell-folder-label-leading, .75rem) !important;
+      font-size: var(--ugram-ux-shell-folder-label-size, 11px);
+      line-height: var(--ugram-ux-shell-folder-label-leading, 14px) !important;
       transition: none !important;
       pointer-events: none;
       box-shadow: 0 0 0 2px var(--folders-sidebar-surface);
@@ -154,7 +154,7 @@
   }
 
   &__menu-button {
-    min-height: var(--ugram-shell-bottom-bar-height, 3.125rem);
+    min-height: var(--ugram-shell-bottom-bar-height, 50px);
     padding-block: 0;
 
     &.is-first {
@@ -194,7 +194,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--ugram-ux-shell-folder-item-gap, .375rem);
+    gap: var(--ugram-ux-shell-folder-item-gap, 2px);
 
     width: 4.5rem;
     height: 5.5rem;
@@ -204,8 +204,8 @@
     border-inline-start: 1px solid var(--folders-sidebar-divider);
     background-color: var(--folders-sidebar-surface);
 
-    font-size: var(--ugram-ux-shell-folder-label-size, .625rem);
-    line-height: var(--ugram-ux-shell-folder-label-leading, .75rem);
+    font-size: var(--ugram-ux-shell-folder-label-size, 11px);
+    line-height: var(--ugram-ux-shell-folder-label-leading, 14px);
     font-weight: var(--font-weight-bold);
 
     color: var(--folders-sidebar-item-color);
@@ -232,7 +232,7 @@
     }
 
     &-icon {
-      font-size: var(--ugram-ux-shell-folder-icon-size, 30px);
+      font-size: var(--ugram-ux-shell-folder-icon-size, 32px);
     }
   }
 
@@ -241,7 +241,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--ugram-ux-shell-folder-item-gap, .375rem);
+    gap: var(--ugram-ux-shell-folder-item-gap, 2px);
     width: 100%;
     min-height: 0;
     padding: 0;

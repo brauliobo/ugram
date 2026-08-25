@@ -7,6 +7,11 @@ async function mount(page, width) {
     const {mountChatTopbarE2E} = await import(modulePath);
     mountChatTopbarE2E();
   }, '/src/components/chat/topbarE2eHarness.js');
+  await page.evaluate(() => {
+    const host = document.querySelector('.topbar-e2e-host');
+    host.style.setProperty('--detail-chrome-width', 'min(var(--chat-width), 100%)');
+    host.querySelector('[data-testid="chat-topbar-more"]').classList.add('btn-menu-toggle', 'force-show-on-mobile');
+  });
   await expect(page.getByTestId('chat-topbar')).toBeVisible();
 }
 

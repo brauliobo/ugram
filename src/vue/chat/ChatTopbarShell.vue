@@ -55,7 +55,7 @@ defineExpose({getElements});
 </script>
 
 <template lang="pug">
-.sidebar-header.topbar.hide(ref="root" data-floating="0" data-testid="chat-topbar" style="width: var(--chat-width); max-width: 100%;")
+.sidebar-header.topbar.hide(ref="root" data-floating="0" data-testid="chat-topbar")
   .chat-info-container(ref="chatInfoContainer")
     button.btn-icon.sidebar-close-button(
       ref="btnBack"

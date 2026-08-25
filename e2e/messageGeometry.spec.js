@@ -58,6 +58,8 @@ for(const [width, screen] of [[1440, 'desktop'], [768, 'tablet'], [390, 'mobile'
     expect(policy.lane.width).toBeCloseTo(policy.laneVariable, 0);
     expect(incoming.left).toBeCloseTo(policy.lane.left + 46, 0);
     expect(outgoing.right).toBeCloseTo(policy.lane.right, 0);
+    expect(incoming.left).toBeGreaterThanOrEqual(policy.lane.left - 1);
+    expect(outgoing.right).toBeLessThanOrEqual(policy.lane.right + 1);
     expect(Math.abs(service.left + service.width / 2 - (policy.lane.left + policy.lane.width / 2))).toBeLessThanOrEqual(24);
     expect(incoming.width).toBeLessThanOrEqual(policy.bubbleMax + 1);
     expect(outgoing.width).toBeLessThanOrEqual(policy.bubbleMax + 1);
@@ -69,6 +71,8 @@ for(const [width, screen] of [[1440, 'desktop'], [768, 'tablet'], [390, 'mobile'
     expect(replied.width).toBeGreaterThan(bare.width);
     expect(attachment.width).toBeCloseTo(180, 0);
     expect(video.width).toBeCloseTo(Math.min(420, policy.mediaMax), 0);
+    expect(video.width).toBeLessThanOrEqual(policy.mediaMax + 1);
+    expect(videoAttachment.height).toBeLessThanOrEqual(video.width + 1);
     expect(videoAttachment.width / videoAttachment.height).toBeCloseTo(420 / 236, 2);
     const broadContentMin = policy.screen === 'mobile' ? policy.bubbleMax * 0.8 : 320;
     for(const value of [audio, documentMessage, webpage]) {
