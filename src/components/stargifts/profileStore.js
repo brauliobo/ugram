@@ -1,239 +1,359 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { createStore, unwrap } from 'solid-js/store';
-import { batch, onMount } from 'solid-js';
+import ListenerSetter from '@helpers/listenerSetter';
 import rootScope from '@lib/rootScope';
-import createListenerSetter from '@helpers/solid/createListenerSetter';
 import { updateStarGift } from '@appManagers/utils/gifts/updateStarGift';
 import { inputStarGiftEquals } from '@appManagers/utils/gifts/inputStarGiftEquals';
-import untrackActions from '@helpers/solid/untrackActions';
 import setBooleanFlag from '@helpers/object/setBooleanFlag';
 import { getCanManagePeerGifts } from '@components/stargifts/canManageGifts';
 export const ALL_COLLECTIONS_ID = -1;
+
+const FILTER_KEYS = ['sort', 'unlimited', 'limited', 'upgradable', 'unique', 'displayed', 'hidden', 'chosenCollection'];
+
+function copyItems(items) {
+    return items ? items.slice() : [];
+}
+
+function createSnapshot(state) {
+    return {
+        collections: state.collections ? state.collections.slice() : undefined,
+        items: copyItems(state.items),
+        loading: state.loading,
+        loaded: state.loaded,
+        error: state.error,
+        canManageGifts: state.canManageGifts,
+        chosenCollection: state.chosenCollection,
+        sort: state.sort,
+        unlimited: state.unlimited,
+        limited: state.limited,
+        upgradable: state.upgradable,
+        unique: state.unique,
+        displayed: state.displayed,
+        hidden: state.hidden,
+        hasCollections: !!state.collections?.length
+    };
+}
+
 export function createProfileGiftsStore(props) {
-    const initialState = Object.assign(Object.assign({ collections: undefined, items: [], loading: false, loaded: false, canManageGifts: props.peerId === rootScope.myId, chosenCollection: ALL_COLLECTIONS_ID, sort: 'date', unlimited: true, limited: true, upgradable: true, unique: true, displayed: true, hidden: true }, props.initialFilters), { get hasCollections() {
-            return store.collections !== undefined && store.collections.length > 0;
-        } });
-    const [store, setStore] = createStore(initialState);
+    const state = Object.assign({
+        collections: undefined,
+        items: [],
+        loading: false,
+        loaded: false,
+        error: undefined,
+        canManageGifts: props.peerId === rootScope.myId,
+        chosenCollection: ALL_COLLECTIONS_ID,
+        sort: 'date',
+        unlimited: true,
+        limited: true,
+        upgradable: true,
+        unique: true,
+        displayed: true,
+        hidden: true
+    }, props.initialFilters);
+    const listeners = new Set();
+    const listenerSetter = new ListenerSetter();
+    const timers = new Set();
+    let disposed = false;
+    const store = {};
+    FILTER_KEYS.forEach((key) => Object.defineProperty(store, key, {
+        enumerable: true,
+        get: () => state[key]
+    }));
+    Object.defineProperty(store, 'collections', {
+        enumerable: true,
+        get: () => state.collections
+    });
+    Object.defineProperty(store, 'items', {
+        enumerable: true,
+        get: () => state.items
+    });
+    Object.defineProperty(store, 'loading', {
+        enumerable: true,
+        get: () => state.loading
+    });
+    Object.defineProperty(store, 'loaded', {
+        enumerable: true,
+        get: () => state.loaded
+    });
+    Object.defineProperty(store, 'error', {
+        enumerable: true,
+        get: () => state.error
+    });
+    Object.defineProperty(store, 'canManageGifts', {
+        enumerable: true,
+        get: () => state.canManageGifts
+    });
+    Object.defineProperty(store, 'hasCollections', {
+        enumerable: true,
+        get: () => !!state.collections?.length
+    });
+    const publish = () => {
+        if(disposed)
+            return;
+        const snapshot = createSnapshot(state);
+        listeners.forEach((listener) => listener(snapshot));
+    };
+    const update = (patch) => {
+        Object.assign(state, patch);
+        publish();
+    };
+    const getSnapshot = () => createSnapshot(state);
+    const subscribe = (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+    };
     let currentOffset = '';
     let nextReqId = 0;
     let fetchedCanManageGifts = false;
     const fetchCanManageGifts = () => getCanManagePeerGifts(props.peerId);
     const collectionCache = new Map();
-    function loadNext() {
-        return __awaiter(this, arguments, void 0, function* (reload = false) {
-            var _a;
-            if (!reload && (store.loading || store.loaded))
-                return;
-            setStore('loading', true);
-            const id = ++nextReqId;
-            const collectionId = store.chosenCollection === ALL_COLLECTIONS_ID ? undefined : store.chosenCollection;
-            const [res, canManageGifts] = yield Promise.all([
+    async function loadNext(reload = false) {
+        if(disposed || (!reload && (state.loading || state.loaded)))
+            return;
+        update({loading: true, error: undefined});
+        const id = ++nextReqId;
+        const collectionId = state.chosenCollection === ALL_COLLECTIONS_ID ? undefined : state.chosenCollection;
+        try {
+            const [res, canManageGifts] = await Promise.all([
                 rootScope.managers.appGiftsManager.getProfileGifts({
                     peerId: props.peerId,
                     offset: currentOffset,
-                    sort: store.sort,
-                    unlimited: store.unlimited,
-                    limited: store.limited,
-                    upgradable: store.upgradable,
-                    unique: store.unique,
-                    displayed: store.displayed,
-                    hidden: store.hidden,
-                    withCollections: store.collections === undefined,
+                    sort: state.sort,
+                    unlimited: state.unlimited,
+                    limited: state.limited,
+                    upgradable: state.upgradable,
+                    unique: state.unique,
+                    displayed: state.displayed,
+                    hidden: state.hidden,
+                    withCollections: state.collections === undefined,
                     collectionId,
-                    limit: 99 // divisible by 3 to avoid grid jumping
+                    limit: 99
                 }),
-                fetchedCanManageGifts ? Promise.resolve(store.canManageGifts) : fetchCanManageGifts()
+                fetchedCanManageGifts ? Promise.resolve(state.canManageGifts) : fetchCanManageGifts()
             ]);
-            if (id !== nextReqId)
+            if(disposed || id !== nextReqId)
                 return;
-            currentOffset = res.next;
-            batch(() => {
-                if (!fetchedCanManageGifts) {
-                    fetchedCanManageGifts = true;
-                    setStore('canManageGifts', canManageGifts);
-                }
-                setStore('items', reload ? res.gifts : store.items.concat(res.gifts));
-                setStore('loaded', !res.next);
-                setStore('loading', false);
-                if (res.collections) {
-                    setStore('collections', res.collections);
-                }
-            });
-            if (collectionId === undefined &&
-                store.unlimited &&
-                store.limited &&
-                store.upgradable &&
-                store.unique &&
-                store.displayed &&
-                store.hidden) {
-                (_a = props.onCountChange) === null || _a === void 0 ? void 0 : _a.call(props, res.count);
+            currentOffset = res.next || '';
+            if(!fetchedCanManageGifts) {
+                fetchedCanManageGifts = true;
+                state.canManageGifts = canManageGifts;
             }
-        });
+            state.items = reload ? copyItems(res.gifts) : state.items.concat(res.gifts || []);
+            state.loaded = !res.next;
+            state.loading = false;
+            state.error = undefined;
+            if(res.collections)
+                state.collections = res.collections;
+            publish();
+            if(collectionId === undefined && state.unlimited && state.limited && state.upgradable && state.unique && state.displayed && state.hidden)
+                props.onCountChange?.(res.count);
+        } catch(error) {
+            if(disposed || id !== nextReqId)
+                return;
+            update({loading: false, error});
+        }
     }
     function reload(background = false) {
+        if(disposed)
+            return;
         currentOffset = '';
         fetchedCanManageGifts = false;
-        batch(() => {
-            setStore('loading', true);
-            setStore('loaded', false);
-            if (!background) {
-                setStore('items', []);
-            }
-        });
-        loadNext(true);
+        update({loading: false, loaded: false, error: undefined, items: background ? state.items : []});
+        void loadNext(true);
     }
     const actions = {
         loadNext,
         setFilters: (filters) => {
             const onlyCollectionChange = Object.keys(filters).length === 1 && filters.chosenCollection !== undefined;
-            const switchingCollection = onlyCollectionChange && filters.chosenCollection !== store.chosenCollection;
+            const switchingCollection = onlyCollectionChange && filters.chosenCollection !== state.chosenCollection;
             if (!onlyCollectionChange) {
                 collectionCache.clear();
             }
             if (switchingCollection) {
-                // save current collection state
-                collectionCache.set(store.chosenCollection, {
-                    items: unwrap(store.items),
+                collectionCache.set(state.chosenCollection, {
+                    items: copyItems(state.items),
                     offset: currentOffset,
-                    loaded: store.loaded
+                    loaded: state.loaded
                 });
             }
-            setStore(filters);
+            update(filters);
             if (switchingCollection) {
-                const cached = collectionCache.get(store.chosenCollection);
+                const cached = collectionCache.get(state.chosenCollection);
                 if (cached) {
                     currentOffset = cached.offset;
-                    batch(() => {
-                        setStore('items', cached.items);
-                        setStore('loaded', cached.loaded);
-                        setStore('loading', false);
-                    });
+                    update({items: copyItems(cached.items), loaded: cached.loaded, loading: false, error: undefined});
                     return;
                 }
             }
             reload();
         },
-        deleteCollection: (collectionId) => {
-            collectionCache.delete(collectionId);
-            const deletingChosenCollection = store.chosenCollection === collectionId;
-            batch(() => {
-                if (deletingChosenCollection) {
-                    setStore('chosenCollection', ALL_COLLECTIONS_ID);
-                }
-                setStore('collections', store.collections.filter((it) => it.collection_id !== collectionId));
+        createCollection: async(title, peerId = props.peerId) => {
+            const collection = await rootScope.managers.apiManager.invokeApi('payments.createStarGiftCollection', {
+                title,
+                peer: await rootScope.managers.appPeersManager.getInputPeerById(peerId),
+                stargift: []
             });
-            if (deletingChosenCollection) {
+            actions.updateCollection(collection);
+            return collection;
+        },
+        renameCollection: async(collection, title, peerId = props.peerId) => {
+            const next = await rootScope.managers.appGiftsManager.updateCollection({
+                peerId,
+                collectionId: collection.collection_id,
+                title
+            });
+            actions.updateCollection(next, {switch: false, reload: false});
+            return next;
+        },
+        addGiftsToCollection: async(collectionId, peerId, add, remove) => {
+            const collection = await rootScope.managers.appGiftsManager.updateCollection({
+                peerId,
+                collectionId,
+                add,
+                delete: remove
+            });
+            actions.updateCollection(collection);
+            return collection;
+        },
+        deleteCollection: async(collectionId, peerId = props.peerId) => {
+            await rootScope.managers.apiManager.invokeApi('payments.deleteStarGiftCollection', {
+                collection_id: collectionId,
+                peer: await rootScope.managers.appPeersManager.getInputPeerById(peerId)
+            });
+            collectionCache.delete(collectionId);
+            const deletingChosenCollection = state.chosenCollection === collectionId;
+            state.collections = (state.collections || []).filter((it) => it.collection_id !== collectionId);
+            if(deletingChosenCollection)
+                state.chosenCollection = ALL_COLLECTIONS_ID;
+            publish();
+            if(deletingChosenCollection)
                 reload();
-            }
         },
         updateCollection: (collection, options) => {
-            var _a, _b;
             collectionCache.delete(collection.collection_id);
-            const needSwitch = (_a = options === null || options === void 0 ? void 0 : options.switch) !== null && _a !== void 0 ? _a : true;
-            let needReload = (_b = options === null || options === void 0 ? void 0 : options.reload) !== null && _b !== void 0 ? _b : needSwitch;
-            batch(() => {
-                const newArray = store.collections.slice();
-                const idx = newArray.findIndex((it) => it.collection_id === collection.collection_id);
-                if (idx !== -1) {
-                    newArray[idx] = collection;
-                }
-                else {
-                    newArray.push(collection);
-                }
-                setStore('collections', newArray);
-                if (needSwitch) {
-                    setStore('chosenCollection', collection.collection_id);
-                    needReload = true;
-                }
-            });
-            if (needReload) {
-                reload();
+            const needSwitch = options?.switch ?? true;
+            let needReload = options?.reload ?? needSwitch;
+            const newArray = (state.collections || []).slice();
+            const idx = newArray.findIndex((it) => it.collection_id === collection.collection_id);
+            if(idx !== -1)
+                newArray[idx] = collection;
+            else
+                newArray.push(collection);
+            state.collections = newArray;
+            if(needSwitch) {
+                state.chosenCollection = collection.collection_id;
+                needReload = true;
             }
+            publish();
+            if(needReload)
+                reload();
         },
         handleSwipe: (xDiff, setCollectionOverride) => {
-            if (!store.hasCollections)
+            if(!store.hasCollections)
                 return false;
             const direction = xDiff > 0 ? 1 : -1;
-            const collections$ = store.collections;
-            const chosenCollection$ = store.chosenCollection;
-            const currentIndex = chosenCollection$ === ALL_COLLECTIONS_ID ? -1 :
-                collections$.findIndex((it) => it.collection_id === chosenCollection$);
+            const collections = state.collections;
+            const currentIndex = state.chosenCollection === ALL_COLLECTIONS_ID ? -1 : collections.findIndex((it) => it.collection_id === state.chosenCollection);
             const newIndex = currentIndex + direction;
-            if (newIndex < -1 || newIndex >= collections$.length)
+            if(newIndex < -1 || newIndex >= collections.length)
                 return false;
-            const newCollectionId = newIndex === -1 ? ALL_COLLECTIONS_ID : collections$[newIndex].collection_id;
-            if (setCollectionOverride) {
+            const newCollectionId = newIndex === -1 ? ALL_COLLECTIONS_ID : collections[newIndex].collection_id;
+            if(setCollectionOverride)
                 setCollectionOverride(newCollectionId);
-            }
-            else {
-                actions.setFilters({ chosenCollection: newCollectionId });
-            }
+            else
+                actions.setFilters({chosenCollection: newCollectionId});
             return true;
+        },
+        getCollectionLink: async(collectionId, peerId = props.peerId) => {
+            const username = await rootScope.managers.appPeersManager.getPeerUsername(peerId);
+            return username ? `https://t.me/${username}/c/${collectionId}` : undefined;
+        },
+        sendGiftLink: async(chosen, slug) => {
+            await rootScope.managers.appMessagesManager.sendText({
+                peerId: chosen.peerId,
+                threadId: chosen.threadId,
+                replyToMonoforumPeerId: chosen.monoforumThreadId,
+                text: `https://t.me/nft/${slug}`
+            });
+        },
+        togglePinnedGift: (input, peerId = props.peerId) => rootScope.managers.appGiftsManager.togglePinnedGift(input, peerId),
+        updateGiftCollection: (options) => rootScope.managers.appGiftsManager.updateCollection(options),
+        toggleGiftHidden: (input, hidden) => rootScope.managers.appGiftsManager.toggleGiftHidden(input, hidden),
+        setEmojiStatus: async(peerId, emojiStatus) => {
+            if(peerId === rootScope.myId)
+                return rootScope.managers.appUsersManager.updateEmojiStatus(emojiStatus);
+            const updates = await rootScope.managers.apiManager.invokeApiSingleProcess({
+                method: 'channels.updateEmojiStatus',
+                params: {
+                    channel: await rootScope.managers.appChatsManager.getChannelInput(peerId.toChatId()),
+                    emoji_status: emojiStatus
+                }
+            });
+            rootScope.managers.apiUpdatesManager.processUpdateMessage(updates);
         }
     };
-    untrackActions(actions);
-    const listenerSetter = createListenerSetter();
-    onMount(() => {
-        listenerSetter.add(rootScope)('star_gift_update', (event) => {
-            collectionCache.clear();
-            const items = unwrap(store.items);
-            const idx = items.findIndex((it) => inputStarGiftEquals(it, event.input));
-            if (idx !== -1) {
-                const newList = items.slice();
-                // create a new object to force re-render
-                const newItem = Object.assign({}, newList[idx]);
-                newList[idx] = newItem;
-                updateStarGift(newItem, event);
-                setStore('items', newList);
-            }
-        });
-        listenerSetter.add(rootScope)('pinned_stargifts', (event) => {
-            if (event.peerId !== props.peerId)
-                return;
-            collectionCache.clear();
-            const items = unwrap(store.items).slice();
-            for (let i = 0; i < items.length; i++) {
-                const item = items[i];
-                const shouldBePinned = event.gifts.some((it) => inputStarGiftEquals(item, it));
-                const wasPinned = !!item.saved.pFlags.pinned_to_top;
-                if (shouldBePinned !== wasPinned) {
-                    items[i] = Object.assign({}, item); // force re-render
-                    setBooleanFlag(items[i].saved.pFlags, 'pinned_to_top', shouldBePinned);
-                }
-            }
-            items.sort((a, b) => {
-                if (a.saved.pFlags.pinned_to_top && !b.saved.pFlags.pinned_to_top)
-                    return -1;
-                if (!a.saved.pFlags.pinned_to_top && b.saved.pFlags.pinned_to_top)
-                    return 1;
-                if (a.saved.pFlags.pinned_to_top && b.saved.pFlags.pinned_to_top) {
-                    const idxA = event.gifts.findIndex((it) => inputStarGiftEquals(a, it));
-                    const idxB = event.gifts.findIndex((it) => inputStarGiftEquals(b, it));
-                    return idxA - idxB;
-                }
-                ;
-                return b.saved.date - a.saved.date;
-            });
-            setStore('items', items);
-        });
-        listenerSetter.add(rootScope)('star_gift_list_update', ({ peerId }) => {
-            if (peerId !== props.peerId)
-                return;
-            collectionCache.clear();
-            // refetch list. wait a bit so that the server can process it.
-            setTimeout(() => {
-                currentOffset = '';
-                loadNext(true);
-            }, 500);
-        });
+    listenerSetter.add(rootScope)('star_gift_update', (event) => {
+        collectionCache.clear();
+        const idx = state.items.findIndex((it) => inputStarGiftEquals(it, event.input));
+        if(idx !== -1) {
+            const newList = state.items.slice();
+            const newItem = {...newList[idx]};
+            newList[idx] = newItem;
+            updateStarGift(newItem, event);
+            state.items = newList;
+            publish();
+        }
     });
-    return [store, actions];
+    listenerSetter.add(rootScope)('pinned_stargifts', (event) => {
+        if(event.peerId !== props.peerId)
+            return;
+        collectionCache.clear();
+        const items = state.items.slice();
+        for(let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const shouldBePinned = event.gifts.some((it) => inputStarGiftEquals(item, it));
+            const wasPinned = !!item.saved?.pFlags?.pinned_to_top;
+            if(shouldBePinned !== wasPinned) {
+                items[i] = {...item, saved: {...item.saved, pFlags: {...item.saved?.pFlags}}};
+                setBooleanFlag(items[i].saved.pFlags, 'pinned_to_top', shouldBePinned);
+            }
+        }
+        items.sort((a, b) => {
+            const pinnedA = !!a.saved?.pFlags?.pinned_to_top;
+            const pinnedB = !!b.saved?.pFlags?.pinned_to_top;
+            if(pinnedA !== pinnedB)
+                return pinnedA ? -1 : 1;
+            if(pinnedA && pinnedB) {
+                const idxA = event.gifts.findIndex((it) => inputStarGiftEquals(a, it));
+                const idxB = event.gifts.findIndex((it) => inputStarGiftEquals(b, it));
+                return idxA - idxB;
+            }
+            return (b.saved?.date || 0) - (a.saved?.date || 0);
+        });
+        state.items = items;
+        publish();
+    });
+    listenerSetter.add(rootScope)('star_gift_list_update', ({peerId}) => {
+        if(peerId !== props.peerId)
+            return;
+        collectionCache.clear();
+        const timer = setTimeout(() => {
+            timers.delete(timer);
+            if(disposed)
+                return;
+            currentOffset = '';
+            void loadNext(true);
+        }, 500);
+        timers.add(timer);
+    });
+    const destroy = () => {
+        if(disposed)
+            return;
+        disposed = true;
+        nextReqId++;
+        timers.forEach((timer) => clearTimeout(timer));
+        timers.clear();
+        listenerSetter.removeAll();
+        listeners.clear();
+    };
+    return {peerId: props.peerId, scrollParent: props.scrollParent, store, actions, subscribe, getSnapshot, destroy};
 }
