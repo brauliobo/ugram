@@ -22,13 +22,16 @@ const defaultServices = Object.freeze({
   scheduleAuthDisposal: (callback) => setTimeout(callback, 1000)
 });
 
-let bootstrapped = false;
-let services = defaultServices;
+const BOOTSTRAP_STATE_KEY = Symbol.for('ugram.bootstrapIm.state');
+const bootstrapState = globalThis[BOOTSTRAP_STATE_KEY] || (globalThis[BOOTSTRAP_STATE_KEY] = {
+  bootstrapped: false,
+  services: defaultServices
+});
 
 export function setBootstrapImTestServices(overrides) {
   if(!Modes.test) throw new Error('Bootstrap IM test services require test mode');
-  services = Object.freeze({...defaultServices, ...overrides});
-  bootstrapped = false;
+  bootstrapState.services = Object.freeze({...defaultServices, ...overrides});
+  bootstrapState.bootstrapped = false;
 }
 
 /**
@@ -36,19 +39,19 @@ export function setBootstrapImTestServices(overrides) {
  * manager, and tears down the active Vapor auth host after the cross-fade.
  */
 export async function bootstrapIm() {
-  if(bootstrapped) return;
-  bootstrapped = true;
+  if(bootstrapState.bootstrapped) return;
+  bootstrapState.bootstrapped = true;
 
-  await services.persistSignedInState();
+  await bootstrapState.services.persistSignedInState();
   const pageChatsEl = document.getElementById('page-chats');
   if(pageChatsEl) pageChatsEl.style.display = '';
   blurActiveElement();
 
   const [loadedDialogsManager, recorder] = await Promise.all([
-    services.loadDialogsManager(),
-    services.loadRecorder(),
-    services.loadFonts(),
-    services.loadVideoFrameCallback()
+    bootstrapState.services.loadDialogsManager(),
+    bootstrapState.services.loadRecorder(),
+    bootstrapState.services.loadFonts(),
+    bootstrapState.services.loadVideoFrameCallback()
   ]);
 
   if(recorder) window.Recorder = recorder.default;
@@ -59,7 +62,7 @@ export async function bootstrapIm() {
   // handheld entrance transform while the auth surface cross-fades away.
   await doubleRaf();
   document.body.classList.remove('has-auth-pages');
-  services.scheduleAuthDisposal(disposeActiveAuthFlow);
+  bootstrapState.services.scheduleAuthDisposal(disposeActiveAuthFlow);
 }
 
 export default bootstrapIm;

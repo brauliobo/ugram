@@ -73,4 +73,23 @@ describe('authenticated application handoff', () => {
 
     expect(disposeActiveAuthFlow).toHaveBeenCalledOnce();
   });
+
+  it('shares test services across hot-reloaded module copies', async() => {
+    const loadDialogsManager = vi.fn().mockResolvedValue({start: vi.fn()});
+    const {setBootstrapImTestServices} = await import('@/pages/bootstrapIm');
+    const hotReloadedModule = await import('@/pages/bootstrapIm?hmr=1');
+
+    setBootstrapImTestServices({
+      loadDialogsManager,
+      loadFonts: vi.fn().mockResolvedValue(undefined),
+      loadRecorder: vi.fn().mockResolvedValue(null),
+      loadVideoFrameCallback: vi.fn().mockResolvedValue(undefined),
+      persistSignedInState: vi.fn().mockResolvedValue(undefined),
+      scheduleAuthDisposal: vi.fn()
+    });
+
+    await hotReloadedModule.bootstrapIm();
+
+    expect(loadDialogsManager).toHaveBeenCalledOnce();
+  });
 });
