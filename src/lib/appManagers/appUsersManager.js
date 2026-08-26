@@ -30,6 +30,18 @@ const SEARCH_OPTIONS = {
     latinize: true,
     includeTag: true
 };
+const TOP_PEER_CATEGORIES = new Set([
+    'bots_pm',
+    'bots_inline',
+    'correspondents',
+    'groups',
+    'channels',
+    'phone_calls',
+    'forward_users',
+    'forward_chats',
+    'bots_app',
+    'bots_guestchat'
+]);
 export class AppUsersManager extends AppManager {
     constructor() {
         super(...arguments);
@@ -855,6 +867,46 @@ export class AppUsersManager extends AppManager {
                 return topPeers;
             });
         });
+    }
+    editCloseFriends(userIds) {
+        const id = userIds.map((userId) => typeof userId === 'object' ? userId.id : userId);
+        return this.apiManager.invokeApi('contacts.editCloseFriends', { id }).then((result) => {
+            if (result._ !== 'boolFalse') {
+                this.rootScope.dispatchEvent('close_friends_update', id);
+            }
+            return result;
+        });
+    }
+    resetTopPeerRating(category, peerId) {
+        const categoryType = typeof category === 'string' ? category : category?._;
+        const categoryName = categoryType && categoryType.replace(/^topPeerCategory/, '').replace(/[A-Z]/g, (letter) => '_' + letter.toLowerCase()).replace(/^_/, '');
+        if (!TOP_PEER_CATEGORIES.has(categoryName)) {
+            throw new Error('Unsupported top-peer category');
+        }
+        const topPeerCategory = typeof category === 'string' ? {
+            _: category.startsWith('topPeerCategory') ? category : 'topPeerCategory' + categoryName.split('_').map((part) => part[0].toUpperCase() + part.slice(1)).join('')
+        } : category;
+        return this.apiManager.invokeApi('contacts.resetTopPeerRating', {
+            category: topPeerCategory,
+            peer: this.appPeersManager.getInputPeerById(peerId)
+        }).then((result) => {
+            if (result._ !== 'boolFalse') {
+                this.getTopPeersPromises = {};
+                this.rootScope.dispatchEvent('top_peers_update', { category: categoryName, peerId });
+            }
+            return result;
+        });
+    }
+    async toggleTopPeers(enabled) {
+        const result = await this.apiManager.invokeApi('contacts.toggleTopPeers', { enabled });
+        if (result._ !== 'boolFalse') {
+            this.getTopPeersPromises = {};
+            const state = await this.appStateManager.getState();
+            state.topPeersCache = {};
+            await this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
+            this.rootScope.dispatchEvent('top_peers_toggle', enabled);
+        }
+        return result;
     }
     getBlocked(offset = 0, limit = 0) {
         return this.apiManager.invokeApiSingle('contacts.getBlocked', { offset, limit }).then((contactsBlocked) => {

@@ -37,6 +37,15 @@ export default class AppSeamlessLoginManager extends AppManager {
             return urlAuthResult;
         });
     }
+    declineUrlAuth(url) {
+        return this.apiManager.invokeApi('messages.declineUrlAuth', { url });
+    }
+    checkUrlAuthMatchCode(url, matchCode) {
+        return this.apiManager.invokeApi('messages.checkUrlAuthMatchCode', {
+            url,
+            match_code: matchCode
+        });
+    }
     getWebAuthorizations() {
         return this.apiManager.invokeApi('account.getWebAuthorizations').then((webAuthorizations) => {
             this.appUsersManager.saveApiUsers(webAuthorizations.users);

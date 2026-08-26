@@ -1413,6 +1413,7 @@ export class AppImManager extends EventListenerBase {
                 }
                 const [logInChecked, allowMessagesChecked] = await confirmationPromise;
                 if (!logInChecked) {
+                    await this.managers.appSeamlessLoginManager.declineUrlAuth(url).catch(() => { });
                     openWindow(url);
                     return;
                 }

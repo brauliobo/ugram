@@ -7,6 +7,7 @@ import AccountController from '@lib/accounts/accountController';
 import { AppManager } from '@appManagers/manager';
 import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutoconfirmPeriod } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 import { attachAuthCodePhone } from '@appManagers/utils/authCode';
+import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 export { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 export function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
     var _a, _b, _c;
@@ -55,6 +56,7 @@ export default class AppAccountManager extends AppManager {
         this.unconfirmedAuthorizationMutations = new Map();
         this.authorizationAutoconfirmPeriod = DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD;
         this.authorizationAutoconfirmPeriodVersion = 0;
+        this.savedRingtones = undefined;
     }
     after() {
         const pendingUpdates = [];
@@ -66,6 +68,10 @@ export default class AppAccountManager extends AppManager {
                     return;
                 }
                 this.processNewAuthorizationUpdate(update);
+            },
+            updateSavedRingtones: () => {
+                this.savedRingtones = undefined;
+                this.rootScope.dispatchEvent('saved_ringtones_update');
             }
         });
         this.rootScope.addEventListener('app_config', (appConfig) => {
@@ -288,6 +294,13 @@ export default class AppAccountManager extends AppManager {
         }
         return loginToken;
     }
+    async acceptLoginToken(token) {
+        const authorization = await this.apiManager.invokeApi('auth.acceptLoginToken', { token });
+        if (authorization._ === 'auth.authorization') {
+            await this.apiManager.setUser(authorization.user);
+        }
+        return authorization;
+    }
     resetLoginEmail(phoneNumber, phoneCodeHash) {
         return this.apiManager.invokeApi('auth.resetLoginEmail', {
             phone_number: phoneNumber,
@@ -348,6 +361,110 @@ export default class AppAccountManager extends AppManager {
     }
     getSuggestedLanguageCode() {
         return Promise.resolve(this.apiManager.getConfig()).then((config) => config.suggested_lang_code);
+    }
+    getAccountTTL() {
+        return this.apiManager.invokeApiSingle('account.getAccountTTL');
+    }
+    setAccountTTL(days) {
+        return this.apiManager.invokeApi('account.setAccountTTL', {
+            ttl: {
+                _: 'accountDaysTTL',
+                days
+            }
+        });
+    }
+    setAuthorizationTTL(days) {
+        return this.apiManager.invokeApi('account.setAuthorizationTTL', {
+            authorization_ttl_days: days
+        });
+    }
+    sendVerifyPhoneCode(phoneNumber, settings = { _: 'codeSettings', pFlags: {} }) {
+        return this.apiManager.invokeApi('account.sendVerifyPhoneCode', {
+            phone_number: phoneNumber,
+            settings
+        }).then((code) => attachAuthCodePhone(code, phoneNumber));
+    }
+    verifyPhone(phoneNumber, phoneCodeHash, phoneCode) {
+        return this.apiManager.invokeApi('account.verifyPhone', {
+            phone_number: phoneNumber,
+            phone_code_hash: phoneCodeHash,
+            phone_code: phoneCode
+        });
+    }
+    sendChangePhoneCode(phoneNumber, settings = { _: 'codeSettings', pFlags: {} }) {
+        return this.apiManager.invokeApi('account.sendChangePhoneCode', {
+            phone_number: phoneNumber,
+            settings
+        }).then((code) => attachAuthCodePhone(code, phoneNumber));
+    }
+    async changePhone(phoneNumber, phoneCodeHash, phoneCode) {
+        const user = await this.apiManager.invokeApi('account.changePhone', {
+            phone_number: phoneNumber,
+            phone_code_hash: phoneCodeHash,
+            phone_code: phoneCode
+        });
+        this.appUsersManager.saveApiUser(user);
+        return user;
+    }
+    sendConfirmPhoneCode(hash, settings = { _: 'codeSettings', pFlags: {} }) {
+        return this.apiManager.invokeApi('account.sendConfirmPhoneCode', {
+            hash,
+            settings
+        });
+    }
+    confirmPhone(phoneCodeHash, phoneCode) {
+        return this.apiManager.invokeApi('account.confirmPhone', {
+            phone_code_hash: phoneCodeHash,
+            phone_code: phoneCode
+        });
+    }
+    getTermsOfServiceUpdate() {
+        return this.apiManager.invokeApiSingle('help.getTermsOfServiceUpdate');
+    }
+    acceptTermsOfService(id) {
+        return this.apiManager.invokeApi('help.acceptTermsOfService', { id });
+    }
+    async getSavedRingtones(overwrite = false) {
+        if (!overwrite && this.savedRingtones) {
+            return this.savedRingtones;
+        }
+        const result = await this.apiManager.invokeApiHashable({
+            method: 'account.getSavedRingtones',
+            overwrite,
+            processResult: (savedRingtones) => {
+                if (savedRingtones._ === 'account.savedRingtones') {
+                    savedRingtones.ringtones.forEach((document) => this.appDocsManager.saveDoc(document, { type: 'savedRingtones' }));
+                }
+                return savedRingtones;
+            }
+        });
+        this.savedRingtones = result;
+        return result;
+    }
+    async saveRingtone(document, unsave = false) {
+        const id = document._ === 'inputDocument' ? document : getDocumentInput(document);
+        const result = await this.apiManager.invokeApi('account.saveRingtone', {
+            id,
+            unsave
+        });
+        this.savedRingtones = undefined;
+        this.rootScope.dispatchEvent('saved_ringtones_update');
+        return result;
+    }
+    async uploadRingtone(file) {
+        const inputFile = await this.apiFileManager.upload({
+            file,
+            fileName: file.name
+        });
+        const document = await this.apiManager.invokeApi('account.uploadRingtone', {
+            file: inputFile,
+            file_name: file.name,
+            mime_type: file.type || 'audio/ogg'
+        });
+        this.appDocsManager.saveDoc(document, { type: 'savedRingtones' });
+        this.savedRingtones = undefined;
+        this.rootScope.dispatchEvent('saved_ringtones_update');
+        return document;
     }
     sendVerifyEmailCode(purpose, email) {
         return this.apiManager.invokeApi('account.sendVerifyEmailCode', { purpose, email });

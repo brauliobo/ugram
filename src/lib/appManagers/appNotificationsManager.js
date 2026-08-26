@@ -181,6 +181,39 @@ export class AppNotificationsManager extends AppManager {
         });
         return this.getNotifyPeerTypePromise = Promise.all(promises);
     }
+    getNotifyExceptions({ compareSound = false, compareStories = false, peerId } = {}) {
+        const params = {
+            compare_sound: compareSound || undefined,
+            compare_stories: compareStories || undefined,
+            peer: peerId ? {
+                _: 'inputNotifyPeer',
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            } : undefined
+        };
+        return this.apiManager.invokeApi('account.getNotifyExceptions', params).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
+        });
+    }
+    async resetNotifySettings() {
+        const result = await this.apiManager.invokeApi('account.resetNotifySettings');
+        if (result && result._ === 'boolFalse') {
+            return result;
+        }
+        this.peerSettings = {
+            notifyPeer: {},
+            notifyCommunity: {},
+            notifyUsers: null,
+            notifyChats: null,
+            notifyBroadcasts: null,
+            notifyForumTopic: {}
+        };
+        this.getNotifyPeerTypePromise = undefined;
+        this.notifyContactsSignUp = undefined;
+        this.reactionsNotifySettings = undefined;
+        this.rootScope.dispatchEvent('notify_settings_reset');
+        return result;
+    }
     generateLocalNotifySettingsUpdate(peer, settings) {
         const notifyPeer = peer._ === 'inputNotifyCommunity' ? {
             _: 'notifyCommunity',
