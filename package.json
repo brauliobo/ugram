@@ -11,6 +11,8 @@
     "build": "pnpm run generate-changelog && vite build && pnpm run check-font-assets && pnpm run check-bundle",
     "check-font-assets": "node scripts/check-font-assets.mjs dist",
     "check-bundle": "node scripts/check-bundle-mangling.mjs dist",
+    "api-registry": "node scripts/api-registry.mjs --json",
+    "api-registry:check": "node scripts/api-registry.mjs --check",
     "test": "vitest",
     "test:ephemeral-bot": "node ./src/tests/fixtures/ephemeralBot/bot.mjs",
     "test:lottie": "playwright test",
