@@ -169,6 +169,11 @@ async function waitForRenderer(socket) {
         expression: `JSON.stringify({
           auth: !!document.querySelector('#auth-flow-root'),
           body: document.body.innerText.trim(),
+          qrVisible: (() => {
+            const card = document.querySelector('[data-testid="auth-sign-qr-card"]');
+            const rect = card?.getBoundingClientRect();
+            return !!rect && rect.width > 0 && rect.height > 0;
+          })(),
           qrText: document.querySelector('[data-testid="auth-sign-qr-card"]')?.innerText.trim() || '',
           qrCodepoints: [...(document.querySelector('[data-testid="auth-sign-qr-card"]')?.innerText || '')]
             .filter((character) => /[\uFFFD\u25A0\u25A1]/u.test(character))
@@ -191,11 +196,114 @@ async function waitForRenderer(socket) {
     });
     state = JSON.parse(value.value);
 
-    if(state.body) return state;
+    if(state.qrVisible && state.qrText.includes('Log in by QR Code')) return state;
     await delay(100);
   }
 
   throw new Error(`Renderer stayed blank: ${JSON.stringify(state)}`);
+}
+
+async function readArchiveState(socket) {
+  const value = await sendControl(socket, {
+    id: Date.now(),
+    method: 'renderer.evaluate',
+    params: {
+      expression: `(async() => {
+        const {mountArchiveDialogE2E} = await import('/src/components/archiveDialog/archiveDialogE2eHarness.js');
+        mountArchiveDialogE2E();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const media = document.querySelector('[data-testid="native-archive-dialog"] .archive-dialog-media-content');
+        const icon = media?.querySelector('.tgico');
+        const result = {
+          directText: [...(media?.childNodes || [])]
+            .filter((node) => node.nodeType === Node.TEXT_NODE)
+            .map((node) => node.textContent)
+            .join('')
+            .trim(),
+          fontReady: document.fonts.check('28px tgico'),
+          iconCodepoints: [...(icon?.textContent || '')]
+            .map((character) => 'U+' + character.codePointAt(0).toString(16).toUpperCase()),
+          iconClass: icon?.className || ''
+        };
+        window.__archiveDialogE2E.destroy();
+        return JSON.stringify(result);
+      })()`
+    }
+  });
+
+  return JSON.parse(value.value);
+}
+
+async function readDialogHydrationState(socket) {
+  const value = await sendControl(socket, {
+    id: Date.now(),
+    method: 'renderer.evaluate',
+    params: {
+      expression: `(async() => {
+        const {default: SortedDialogList} = await import('/src/components/sortedDialogList.js');
+        const host = document.createElement('div');
+        host.style.cssText = 'height: 360px; width: 640px; overflow: auto;';
+        document.body.append(host);
+        const callbackEvents = [];
+        const list = new SortedDialogList({
+          appDialogsManager: {},
+          indexKey: 'index_0',
+          itemSize: 72,
+          log: () => {},
+          managers: {dialogsStorage: {getDialogIndex: () => 0}},
+          onListLengthChange: () => callbackEvents.push('list'),
+          requestItemForIdx: () => callbackEvents.push('request'),
+          scrollable: {container: host}
+        });
+        host.append(list.list);
+        const dialogRow = document.createElement('li');
+        dialogRow.className = 'e2e-hydrated-dialog-row';
+        const dialog = {dom: {listEl: dialogRow}, destroy() {}};
+        list.addDeferredItems([{id: 'hydration-peer', index: 0, value: dialog}], 1);
+        const skeletonsDuringHydration = host.querySelectorAll('.loading-dialog-skeleton').length;
+        const hydrationDeadline = Date.now() + 500;
+        while(host.querySelectorAll('.loading-dialog-skeleton').length && Date.now() < hydrationDeadline) {
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        const skeletonsAfterHydration = host.querySelectorAll('.loading-dialog-skeleton').length;
+        const hydratedRows = host.querySelectorAll('.e2e-hydrated-dialog-row').length;
+
+        let resolveCreateItem;
+        let canFinish = false;
+        list.createItemForKey = () => new Promise((resolve) => resolveCreateItem = resolve);
+        const addPromise = list.add('invalidated-add', () => canFinish);
+        resolveCreateItem({
+          id: 'invalidated-add',
+          index: 1,
+          value: {dom: {listEl: document.createElement('li')}, destroy() {}}
+        });
+        await addPromise;
+        const invalidatedAddBlocked = !list.has('invalidated-add');
+
+        let resolveIndex;
+        list.getIndexForKey = () => new Promise((resolve) => resolveIndex = resolve);
+        const updatePromise = list.update('hydration-peer', () => canFinish);
+        resolveIndex(2);
+        await updatePromise;
+        const invalidatedUpdateBlocked = list.getSortedItems().find((item) => item.id === 'hydration-peer').index === 0;
+
+        const result = {
+          callbackCount: callbackEvents.length,
+          hydratedRows,
+          invalidatedAddBlocked,
+          invalidatedUpdateBlocked,
+          requestCount: callbackEvents.filter((event) => event === 'request').length,
+          skeletonsAfterHydration,
+          skeletonsDuringHydration
+        };
+        list.destroy();
+        host.remove();
+        return JSON.stringify(result);
+      })()`
+    }
+  });
+
+  return JSON.parse(value.value);
 }
 
 async function readPersistenceState(socket) {
@@ -262,6 +370,7 @@ test('starts the real Electron dev wrapper with a rendered auth surface', async(
     expect(state).toMatchObject({
       auth: true,
       pageChats: true,
+      qrVisible: true,
       ready: 'complete',
       title: 'Ugram'
     });
@@ -271,6 +380,21 @@ test('starts the real Electron dev wrapper with a rendered auth surface', async(
     expect(state.qrCodepoints).toEqual([]);
     expect(state.qrPrivateUseCodepoints).toEqual([]);
     expect(state.fonts).toEqual({roboto: true, tgico: true});
+    const archive = await readArchiveState(socket);
+    expect(archive).toMatchObject({
+      directText: '',
+      fontReady: true,
+      iconClass: expect.stringContaining('tgico')
+    });
+    expect(archive.iconCodepoints).toHaveLength(1);
+    expect(archive.iconCodepoints[0]).toMatch(/^U\+[E-F][0-9A-F]{3,4}$/);
+    const hydration = await readDialogHydrationState(socket);
+    expect(hydration).toMatchObject({
+      hydratedRows: 1,
+      invalidatedAddBlocked: true,
+      invalidatedUpdateBlocked: true,
+      skeletonsAfterHydration: 0
+    });
     expect(output.join('')).not.toContain('Failed to fetch dynamically imported module');
   } finally {
     socket?.close();
