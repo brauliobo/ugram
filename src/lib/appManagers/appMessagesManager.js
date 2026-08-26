@@ -104,6 +104,28 @@ const EPHEMERAL_MESSAGE_PRUNE_INTERVAL = 3600e3;
 const EPHEMERAL_REPLY_RESOLVE_DELAY = 2e3;
 const EPHEMERAL_RETRY_KEEP_DURATION = 15 * 60e3;
 const EPHEMERAL_RETRY_MAX_COUNT = 20;
+const getInputGeoPoint = ({latitude, longitude, accuracyRadius}) => {
+    const geoPoint = {
+        _: 'inputGeoPoint',
+        lat: latitude,
+        long: longitude
+    };
+    if (accuracyRadius !== undefined) {
+        geoPoint.accuracy_radius = accuracyRadius;
+    }
+    return geoPoint;
+};
+const getGeoPoint = ({latitude, longitude, accuracyRadius}) => {
+    const geoPoint = {
+        _: 'geoPoint',
+        lat: latitude,
+        long: longitude
+    };
+    if (accuracyRadius !== undefined) {
+        geoPoint.accuracy_radius = accuracyRadius;
+    }
+    return geoPoint;
+};
 export const SUGGESTED_POST_MIN_THRESHOLD_SECONDS = 60; // avoid last minute suggests, or if the user was thinking a lot before clicking send
 export var HistoryType;
 (function (HistoryType) {
@@ -3646,6 +3668,126 @@ export class AppMessagesManager extends AppManager {
             return invoke(inputs);
         });
     }
+    // Send a static location through the normal media pipeline.
+    sendLocation({ peerId, latitude, longitude, accuracyRadius, ...options }) {
+        const coordinates = { latitude, longitude, accuracyRadius };
+        return this.sendOther(Object.assign(Object.assign({}, options), {
+            peerId,
+            inputMedia: {
+                _: 'inputMediaGeoPoint',
+                geo_point: getInputGeoPoint(coordinates)
+            },
+            geoPoint: getGeoPoint(coordinates)
+        }));
+    }
+    sendVenue({ peerId, latitude, longitude, accuracyRadius, title, address, provider = '', venueId = '', venueType = '', ...options }) {
+        const coordinates = { latitude, longitude, accuracyRadius };
+        return this.sendOther(Object.assign(Object.assign({}, options), {
+            peerId,
+            inputMedia: {
+                _: 'inputMediaVenue',
+                geo_point: getInputGeoPoint(coordinates),
+                title,
+                address,
+                provider,
+                venue_id: venueId,
+                venue_type: venueType
+            },
+            geoPoint: getGeoPoint(coordinates)
+        }));
+    }
+    sendLiveLocation({ peerId, latitude, longitude, accuracyRadius, period = 900, heading, proximityNotificationRadius, stopped = false, ...options }) {
+        const coordinates = { latitude, longitude, accuracyRadius };
+        const pFlags = {};
+        if (stopped) {
+            pFlags.stopped = true;
+        }
+        if (heading !== undefined) {
+            pFlags.heading = true;
+        }
+        if (period !== undefined) {
+            pFlags.period = true;
+        }
+        if (proximityNotificationRadius !== undefined) {
+            pFlags.proximity_notification_radius = true;
+        }
+        return this.sendOther(Object.assign(Object.assign({}, options), {
+            peerId,
+            inputMedia: {
+                _: 'inputMediaGeoLive',
+                pFlags,
+                stopped: stopped || undefined,
+                geo_point: getInputGeoPoint(coordinates),
+                heading,
+                period,
+                proximity_notification_radius: proximityNotificationRadius
+            },
+            geoPoint: getGeoPoint(coordinates)
+        }));
+    }
+    updateLiveLocation({ message, latitude, longitude, accuracyRadius, period, heading, proximityNotificationRadius, stopped = false }) {
+        const currentGeo = message.media && message.media._ === 'messageMediaGeoLive' ? message.media.geo : undefined;
+        const coordinates = {
+            latitude: latitude !== undefined ? latitude : currentGeo.lat,
+            longitude: longitude !== undefined ? longitude : currentGeo.long,
+            accuracyRadius: accuracyRadius !== undefined ? accuracyRadius : currentGeo.accuracy_radius
+        };
+        const currentPeriod = period !== undefined ? period : message.media.period;
+        const pFlags = {};
+        if (stopped) {
+            pFlags.stopped = true;
+        }
+        if (heading !== undefined) {
+            pFlags.heading = true;
+        }
+        if (currentPeriod !== undefined) {
+            pFlags.period = true;
+        }
+        if (proximityNotificationRadius !== undefined) {
+            pFlags.proximity_notification_radius = true;
+        }
+        return this.editMessage(message, message.message || '', {
+            newMedia: {
+                _: 'inputMediaGeoLive',
+                pFlags,
+                stopped: stopped || undefined,
+                geo_point: getInputGeoPoint(coordinates),
+                heading,
+                period: currentPeriod,
+                proximity_notification_radius: proximityNotificationRadius
+            }
+        });
+    }
+    stopLiveLocation(message) {
+        return this.updateLiveLocation({ message, stopped: true });
+    }
+    getRecentLocations({ peerId, limit = 50, hash = '0' }) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getRecentLocations',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                limit,
+                hash
+            },
+            processResult: (result) => {
+                this.saveApiResult(result);
+                return result;
+            }
+        });
+    }
+    exportMessageLink({ peerId, mid, isThread = false, grouped = true }) {
+        if (!this.appPeersManager.isChannel(peerId)) {
+            return Promise.resolve();
+        }
+        const flags = (grouped ? 1 : 0) | (isThread ? 2 : 0);
+        return this.apiManager.invokeApiSingle('channels.exportMessageLink', {
+            flags,
+            grouped: grouped || undefined,
+            thread: isThread || undefined,
+            channel: this.appChatsManager.getChannelInput(peerId.toChatId()),
+            id: getServerMessageId(mid)
+        }).then((result) => result === null || result === void 0 ? void 0 : result.link);
+    }
     sendContact({ peerId, contactPeerId, monoforumThreadId, confirmedPaymentResult }) {
         return this.sendOther({
             peerId,
@@ -3745,6 +3887,20 @@ export class AppMessagesManager extends AppManager {
                 media = {
                     _: 'messageMediaGeo',
                     geo: options.geoPoint
+                };
+                break;
+            }
+            case 'inputMediaGeoLive': {
+                media = {
+                    _: 'messageMediaGeoLive',
+                    geo: options.geoPoint,
+                    heading: inputMedia.heading,
+                    period: inputMedia.period,
+                    proximity_notification_radius: inputMedia.proximity_notification_radius,
+                    pFlags: {
+                        heading: inputMedia.heading,
+                        proximity_notification_radius: inputMedia.proximity_notification_radius
+                    }
                 };
                 break;
             }

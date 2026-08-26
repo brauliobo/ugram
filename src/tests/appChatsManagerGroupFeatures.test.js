@@ -15,6 +15,7 @@ function createManager(chat = {
     const invokeApiSingleProcess = vi.fn();
     const saveApiUsers = vi.fn();
     const getUserInput = vi.fn((userId) => ({_: 'inputUser', user_id: userId, access_hash: 'user-hash'}));
+    const saveApiChats = vi.fn();
     const processUpdateMessage = vi.fn();
     const dispatchEvent = vi.fn();
     const fullChat = {
@@ -42,7 +43,8 @@ function createManager(chat = {
     });
     manager.onChatUpdated = vi.fn();
     manager.onChatUpdatedForce = vi.fn();
-    return {manager, invokeApi, invokeApiSingleProcess, getUserInput, saveApiUsers, processUpdateMessage, dispatchEvent, fullChat, onChatUpdatedForce: manager.onChatUpdatedForce};
+    manager.saveApiChats = saveApiChats;
+    return {manager, invokeApi, invokeApiSingleProcess, getUserInput, saveApiUsers, saveApiChats, processUpdateMessage, dispatchEvent, fullChat, onChatUpdatedForce: manager.onChatUpdatedForce};
 }
 
 describe('AppChatsManager group and channel features', () => {
@@ -177,5 +179,25 @@ describe('AppChatsManager group and channel features', () => {
         });
         expect(onChatUpdatedForce).toHaveBeenNthCalledWith(1, 40, updates);
         expect(onChatUpdatedForce).toHaveBeenNthCalledWith(2, 40, updates);
+    });
+
+    it('loads and caches channels left by the account', async() => {
+        const {manager, invokeApiSingleProcess, saveApiChats} = createManager();
+        const chats = [{_: 'channel', id: 41, pFlags: {left: true}}];
+        invokeApiSingleProcess.mockImplementation(({processResult}) => Promise.resolve(processResult({
+            _: 'messages.chats',
+            chats
+        })));
+
+        await expect(manager.getLeftChannels(40)).resolves.toEqual({
+            _: 'messages.chats',
+            chats
+        });
+        expect(invokeApiSingleProcess).toHaveBeenCalledWith({
+            method: 'channels.getLeftChannels',
+            params: {offset: 40},
+            processResult: expect.any(Function)
+        });
+        expect(saveApiChats).toHaveBeenCalledWith(chats);
     });
 });

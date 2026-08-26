@@ -481,6 +481,17 @@ export class AppChatsManager extends AppManager {
             }
         });
     }
+    // Load channels the account has left so account management can offer recovery.
+    getLeftChannels(offset = 0) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'channels.getLeftChannels',
+            params: { offset },
+            processResult: (result) => {
+                this.saveApiChats(result.chats);
+                return result;
+            }
+        });
+    }
     createChannel(options) {
         return this.apiManager.invokeApi('channels.createChannel', options).then((updates) => {
             this.apiUpdatesManager.processUpdateMessage(updates);

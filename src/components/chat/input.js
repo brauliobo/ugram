@@ -1113,6 +1113,44 @@ class ChatInput {
         if (!this.excludeParts.botCommands) {
             this.constructBotCommands();
         }
+        this.sendCurrentLocation = async(live = false) => {
+            if (!navigator.geolocation) {
+                toastNew({ langPackKey: 'Error.AnError' });
+                return;
+            }
+            let position;
+            try {
+                position = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, {
+                        enableHighAccuracy: true,
+                        maximumAge: 30000,
+                        timeout: 15000
+                    });
+                });
+            }
+            catch (error) {
+                toastNew({ langPackKey: 'Error.AnError' });
+                return;
+            }
+            const { latitude, longitude, accuracy } = position.coords;
+            const sendingParams = this.chat.getMessageSendingParams();
+            const locationOptions = Object.assign(Object.assign({}, sendingParams), {
+                latitude,
+                longitude,
+                accuracyRadius: Number.isFinite(accuracy) ? Math.round(accuracy) : undefined
+            });
+            try {
+                if (live) {
+                    await this.managers.appMessagesManager.sendLiveLocation(locationOptions);
+                }
+                else {
+                    await this.managers.appMessagesManager.sendLocation(locationOptions);
+                }
+            }
+            catch (error) {
+                toastNew({ langPackKey: 'Error.AnError' });
+            }
+        };
         // const getSendMediaRights = () => Promise.all([this.chat.canSend('send_photos'), this.chat.canSend('send_videos')]).then(([photos, videos]) => ({photos, videos}));
         const inputThis = this;
         this.attachMenuButtons = [{
@@ -1138,6 +1176,16 @@ class ChatInput {
                 onClick: () => this.onAttachClick(true),
                 verify: () => canUploadAsWhenEditing({ asWhat: 'document', message: this.editMessage })
                 // verify: () => this.chat.canSend('send_docs')
+            }, {
+                icon: 'location',
+                text: 'AttachLocation',
+                onClick: () => this.sendCurrentLocation(),
+                verify: () => !this.editMsgId && !this.ephemeralComposer && !!navigator.geolocation
+            }, {
+                icon: 'livelocation',
+                text: 'AttachLiveLocation',
+                onClick: () => this.sendCurrentLocation(true),
+                verify: () => !this.editMsgId && !this.ephemeralComposer && !!navigator.geolocation
             }, {
                 icon: 'brush',
                 get text() {

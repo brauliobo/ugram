@@ -1960,7 +1960,17 @@ export default class ChatContextMenu {
             threadMessage = (await this.managers.appMessagesManager.getMessageByPeer(peerId, threadId));
         }
         const isDiscussionFromChannel = !!(((_a = threadMessage === null || threadMessage === void 0 ? void 0 : threadMessage.fwd_from) === null || _a === void 0 ? void 0 : _a.channel_post) && threadMessage.fwd_from.saved_from_msg_id);
-        const username = await this.managers.appPeersManager.getPeerUsername(isDiscussionFromChannel ? threadMessage.fromId : peerId);
+        const sourcePeerId = isDiscussionFromChannel ? threadMessage.fromId : peerId;
+        const sourceMid = isDiscussionFromChannel ? threadMessage.fwd_from.channel_post : mid;
+        const username = await this.managers.appPeersManager.getPeerUsername(sourcePeerId);
+        const exportedLink = await this.managers.appMessagesManager.exportMessageLink({
+            peerId: sourcePeerId,
+            mid: sourceMid,
+            isThread: !!threadId || isDiscussionFromChannel
+        }).catch(() => undefined);
+        if (exportedLink) {
+            return { url: exportedLink, isPrivate: !username };
+        }
         const msgId = getServerMessageId(mid);
         let url = 'https://t.me/';
         if (username) {
