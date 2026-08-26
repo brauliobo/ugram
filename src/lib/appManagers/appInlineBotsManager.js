@@ -73,6 +73,56 @@ export class AppInlineBotsManager extends AppManager {
             return botResults;
         });
     }
+    editInlineBotMessage({id, message, media, replyMarkup, entities, noWebPage = false, invertMedia = false, richMessage} = {}) {
+        const flags = (noWebPage ? 2 : 0) |
+            (replyMarkup === undefined ? 0 : 4) |
+            (entities === undefined ? 0 : 8) |
+            (message === undefined ? 0 : 2048) |
+            (media === undefined ? 0 : 16384) |
+            (invertMedia ? 65536 : 0) |
+            (richMessage === undefined ? 0 : 8388608);
+        return this.apiManager.invokeApiSingle('messages.editInlineBotMessage', {
+            flags,
+            no_webpage: noWebPage || undefined,
+            invert_media: invertMedia || undefined,
+            id,
+            message,
+            media,
+            reply_markup: replyMarkup,
+            entities,
+            rich_message: richMessage
+        });
+    }
+    getInlineGameHighScores(inlineMessageId, userId) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getInlineGameHighScores',
+            params: {
+                id: inlineMessageId,
+                user_id: this.appUsersManager.getUserInput(userId)
+            },
+            processResult: (result) => {
+                this.appUsersManager.saveApiUsers(result.users);
+                return result;
+            }
+        });
+    }
+    setInlineGameScore({id, userId, score, editMessage = false, force = false} = {}) {
+        const flags = (editMessage ? 1 : 0) | (force ? 2 : 0);
+        return this.apiManager.invokeApiSingle('messages.setInlineGameScore', {
+            flags,
+            edit_message: editMessage || undefined,
+            force: force || undefined,
+            id,
+            user_id: this.appUsersManager.getUserInput(userId),
+            score
+        });
+    }
+    sendWebViewResultMessage(botQueryId, result) {
+        return this.apiManager.invokeApiSingle('messages.sendWebViewResultMessage', {
+            bot_query_id: botQueryId,
+            result
+        });
+    }
     pushPopularBot(botId) {
         this.appUsersManager.getTopPeers('bots_inline').then((topPeers) => {
             const botPeerId = botId.toPeerId();

@@ -205,6 +205,14 @@ export default class AppBotsManager extends AppManager {
         }
         return res;
     }
+    savePreparedInlineMessage({result, userId, peerTypes} = {}) {
+        return this.apiManager.invokeApiSingle('messages.savePreparedInlineMessage', {
+            flags: peerTypes === undefined ? 0 : 1,
+            result,
+            user_id: this.appUsersManager.getUserInput(userId),
+            peer_types: peerTypes
+        });
+    }
     savePreviewMedia(previewMedia) {
         const media = previewMedia?.media;
         if (media?._ === 'messageMediaDocument') {
