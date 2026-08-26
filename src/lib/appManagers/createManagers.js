@@ -14,6 +14,7 @@ import { AppGroupCallsManager } from '@appManagers/appGroupCallsManager';
 import { AppInlineBotsManager } from '@appManagers/appInlineBotsManager';
 import { AppMessagesIdsManager } from '@appManagers/appMessagesIdsManager';
 import { AppMessagesManager } from '@appManagers/appMessagesManager';
+import { AppSecretChatsManager } from '@appManagers/appSecretChatsManager';
 import { AppNotificationsManager } from '@appManagers/appNotificationsManager';
 import { AppPeersManager } from '@appManagers/appPeersManager';
 import { AppPhotosManager } from '@appManagers/appPhotosManager';
@@ -80,6 +81,7 @@ export default function createManagers(appStoragesManager, stateManager, account
         appReactionsManager: new AppReactionsManager,
         appMessagesManager: new AppMessagesManager,
         appMessagesIdsManager: new AppMessagesIdsManager,
+        appSecretChatsManager: new AppSecretChatsManager,
         appPrivacyManager: new AppPrivacyManager,
         appInlineBotsManager: new AppInlineBotsManager,
         appStickersManager: new AppStickersManager,

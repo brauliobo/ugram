@@ -350,6 +350,14 @@ export const STATE_INIT = {
     // contactsList: [],
     contactsListCachedTime: 0,
     updates: {},
+    secretChatTransport: {
+        chats: [],
+        queue: {
+            requestedMaxQts: 0,
+            acknowledgedMaxQts: 0,
+            lastResultCount: 0
+        }
+    },
     filtersArr: [],
     maxSeenMsgId: 0,
     stateCreatedTime: Date.now(),
