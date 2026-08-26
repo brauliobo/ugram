@@ -33,6 +33,20 @@ test('Electron mounts and cleans the native archive dialog', async() => {
       mountArchiveDialogE2E();
     });
     await expect(page.getByTestId('native-archive-dialog')).toBeVisible();
+    const iconState = await page.locator('[data-testid="native-archive-dialog"] .archive-dialog-media-content').evaluate((media) => ({
+      directText: [...media.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join('')
+        .trim(),
+      iconClass: media.firstElementChild?.className,
+      iconText: media.firstElementChild?.textContent
+    }));
+    expect(iconState).toMatchObject({
+      directText: '',
+      iconClass: expect.stringContaining('tgico')
+    });
+    expect(iconState.iconText).toBeTruthy();
     await page.evaluate(() => document.querySelector('[data-testid="native-archive-dialog"] .archive-dialog-media').click());
     await expect.poll(() => page.evaluate(() => window.__archiveDialogE2E.openedStories)).toBe(1);
     await page.evaluate(() => window.__archiveDialogE2E.destroy());

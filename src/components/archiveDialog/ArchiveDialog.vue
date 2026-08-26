@@ -44,7 +44,8 @@ const archiveTarget = ref();
     ref="archiveTarget"
     @click="props.controls.openStory"
   )
-    .archive-dialog-media-content {{ archiveIcon }}
+    .archive-dialog-media-content
+      span.tgico(aria-hidden="true") {{ archiveIcon }}
   .row-row.row-title-row
     .archive-dialog-title {{ I18n.format('ArchivedChats', true) }}
   .row-row.row-subtitle-row

@@ -24,4 +24,11 @@ describe('archive dialog native boundary', () => {
     expect(owner).toContain('customElements.define(archiveDialogTagName, ArchiveDialog)');
     expect(owner).toContain('controls: this.controls');
   });
+
+  it('renders the archive glyph through the shared icon font element', () => {
+    const surface = read('./ArchiveDialog.vue');
+
+    expect(surface).toMatch(/\.archive-dialog-media-content\s+span\.tgico\(aria-hidden="true"\)\s+\{\{ archiveIcon \}\}/);
+    expect(surface).not.toMatch(/\.archive-dialog-media-content\s+\{\{ archiveIcon \}\}/);
+  });
 });
