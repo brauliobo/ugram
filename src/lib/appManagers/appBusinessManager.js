@@ -3,6 +3,7 @@ import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutoconfirmPeriod } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 import ctx from '@environment/ctx';
 import isSameUserId from '@helpers/isSameUserId';
+import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 const MAX_TIMEOUT = 0x7fffffff;
 export function applyBotConnectionReviewUpdate(reviews, update) {
     const withoutBot = reviews.filter((review) => !isSameUserId(review.botId, update.bot_id));
@@ -47,6 +48,95 @@ export function revokeBusinessBotRecipientAccess(recipients, userId) {
         withUser(recipients.exclude_users);
     return Object.assign(Object.assign({}, recipients), { pFlags: Object.assign({}, recipients.pFlags), users: users.length ? users : undefined, exclude_users: excludeUsers.length ? excludeUsers : undefined });
 }
+export function toInputBusinessRecipients(recipients, getUserInput) {
+    if (!recipients) {
+        return {
+            _: 'inputBusinessRecipients',
+            pFlags: {}
+        };
+    }
+    if (recipients._ === 'inputBusinessRecipients') {
+        return recipients;
+    }
+    const pFlags = Object.assign({}, recipients.pFlags);
+    for (const name of ['existing_chats', 'new_chats', 'contacts', 'non_contacts', 'exclude_selected']) {
+        if (pFlags[name] === undefined) {
+            const camelName = name.replace(/_([a-z])/g, (_match, letter) => letter.toUpperCase());
+            if (recipients[name] !== undefined) pFlags[name] = recipients[name];
+            else if (recipients[camelName] !== undefined) pFlags[name] = recipients[camelName];
+        }
+    }
+    const users = recipients.users?.map((userId) => getUserInput(userId));
+    return {
+        _: 'inputBusinessRecipients',
+        pFlags,
+        users
+    };
+}
+export function toInputBusinessWorkHours(hours) {
+    if (!hours) return undefined;
+    if (hours._ === 'businessWorkHours') return hours;
+    const timezoneId = hours.timezoneId ?? hours.timezone_id ?? '';
+    const weeklyOpen = hours.weeklyOpen ?? hours.weekly_open ?? [];
+    return {
+        _: 'businessWorkHours',
+        pFlags: { open_now: !!(hours.openNow ?? hours.open_now) },
+        timezone_id: timezoneId,
+        weekly_open: weeklyOpen.map((period) => ({
+            _: 'businessWeeklyOpen',
+            start_minute: period.startMinute ?? period.start_minute,
+            end_minute: period.endMinute ?? period.end_minute
+        }))
+    };
+}
+export function toInputBusinessLocation(location) {
+    if (!location) return undefined;
+    const coordinates = location.coordinates ?? location.geoPoint;
+    const serverGeoPoint = location.geo_point;
+    const geoPoint = coordinates ? {
+        _: 'inputGeoPoint',
+        lat: coordinates.latitude ?? coordinates.lat,
+        long: coordinates.longitude ?? coordinates.long
+    } : serverGeoPoint && serverGeoPoint._ !== 'geoPointEmpty' ? {
+        _: 'inputGeoPoint',
+        lat: serverGeoPoint.lat,
+        long: serverGeoPoint.long
+    } : undefined;
+    return {
+        address: location.address ?? '',
+        geo_point: geoPoint
+    };
+}
+export function toInputBusinessAwaySchedule(schedule) {
+    if (!schedule) return {_:'businessAwayMessageScheduleAlways'};
+    if (schedule._?.startsWith('businessAwayMessageSchedule')) return schedule;
+    if (schedule.type === 'outsideWorkingHours' || schedule.type === 'outside_work_hours') {
+        return {_:'businessAwayMessageScheduleOutsideWorkHours'};
+    }
+    if (schedule.type === 'custom') {
+        return {
+            _:'businessAwayMessageScheduleCustom',
+            start_date: schedule.startDate ?? schedule.start_date,
+            end_date: schedule.endDate ?? schedule.end_date
+        };
+    }
+    return {_:'businessAwayMessageScheduleAlways'};
+}
+export function toInputBusinessIntro(intro, getDocument = getDocumentInput) {
+    if (!intro) return undefined;
+    if (intro._ === 'inputBusinessIntro') return intro;
+    const sticker = intro.sticker ? (intro.sticker._ === 'inputDocument' ? intro.sticker : getDocument(intro.sticker)) : undefined;
+    return {
+        _: 'inputBusinessIntro',
+        pFlags: {sticker: !!sticker},
+        title: intro.title ?? '',
+        description: intro.description ?? '',
+        sticker
+    };
+}
+function apiResultSucceeded(result) {
+    return result?._ !== 'boolFalse';
+}
 export default class AppBusinessManager extends AppManager {
     constructor() {
         super(...arguments);
@@ -82,6 +172,220 @@ export default class AppBusinessManager extends AppManager {
         }
         intro.sticker = this.appDocsManager.saveDoc(intro.sticker, { type: 'userFull', userId });
         return intro;
+    }
+    getBusinessChatLinks(overwrite = false) {
+        if (!overwrite && this.businessChatLinks) return Promise.resolve(this.businessChatLinks);
+        if (!overwrite && this.businessChatLinksPromise) return this.businessChatLinksPromise;
+        const promise = this.apiManager.invokeApiSingleProcess({
+            method: 'account.getBusinessChatLinks',
+            params: {},
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                this.businessChatLinks = result.links || [];
+                this.rootScope.dispatchEvent('business_chat_links_update', this.businessChatLinks);
+                return result;
+            },
+            options: {overwrite}
+        }).finally(() => {
+            if (this.businessChatLinksPromise === promise) this.businessChatLinksPromise = undefined;
+        });
+        this.businessChatLinksPromise = promise;
+        return promise;
+    }
+    createBusinessChatLink({message = '', entities, title} = {}) {
+        const input = {
+            _: 'inputBusinessChatLink',
+            pFlags: {entities: !!entities?.length, title: title !== undefined},
+            message,
+            entities,
+            title
+        };
+        return this.apiManager.invokeApiSingle('account.createBusinessChatLink', {link: input}).then((link) => {
+            this.businessChatLinks = [...(this.businessChatLinks || []).filter((item) => item.link !== link.link), link];
+            this.rootScope.dispatchEvent('business_chat_links_update', this.businessChatLinks);
+            return link;
+        });
+    }
+    editBusinessChatLink(slug, {message = '', entities, title} = {}) {
+        const input = {
+            _: 'inputBusinessChatLink',
+            pFlags: {entities: !!entities?.length, title: title !== undefined},
+            message,
+            entities,
+            title
+        };
+        return this.apiManager.invokeApiSingle('account.editBusinessChatLink', {slug, link: input}).then((link) => {
+            this.businessChatLinks = [...(this.businessChatLinks || []).filter((item) => item.link !== slug && item.link !== link.link), link];
+            this.rootScope.dispatchEvent('business_chat_links_update', this.businessChatLinks);
+            return link;
+        });
+    }
+    deleteBusinessChatLink(slug) {
+        return this.apiManager.invokeApiSingle('account.deleteBusinessChatLink', {slug}).then((result) => {
+            if (apiResultSucceeded(result)) {
+                this.businessChatLinks = (this.businessChatLinks || []).filter((link) => link.link !== slug);
+                this.rootScope.dispatchEvent('business_chat_links_update', this.businessChatLinks);
+            }
+            return result;
+        });
+    }
+    updateBusinessWorkHours(hours) {
+        const businessWorkHours = toInputBusinessWorkHours(hours);
+        const params = {
+            flags: businessWorkHours ? 1 : 0,
+            business_work_hours: businessWorkHours
+        };
+        return this.apiManager.invokeApiSingle('account.updateBusinessWorkHours', params).then((result) => {
+            if (apiResultSucceeded(result)) {
+                this.updateCachedBusinessField('business_work_hours', hours);
+            }
+            return result;
+        });
+    }
+    updateBusinessLocation(location) {
+        const businessLocation = toInputBusinessLocation(location);
+        const flags = (businessLocation?.address !== undefined ? 1 : 0) | (businessLocation?.geo_point ? 2 : 0);
+        return this.apiManager.invokeApiSingle('account.updateBusinessLocation', {
+            flags,
+            address: businessLocation?.address,
+            geo_point: businessLocation?.geo_point
+        }).then((result) => {
+            if (apiResultSucceeded(result)) {
+                this.updateCachedBusinessField('business_location', location);
+            }
+            return result;
+        });
+    }
+    updateBusinessGreetingMessage(message) {
+        const input = message ? {
+            _: 'inputBusinessGreetingMessage',
+            shortcut_id: message.shortcutId ?? message.shortcut_id,
+            recipients: toInputBusinessRecipients(message.recipients, (userId) => this.appUsersManager.getUserInput(userId)),
+            no_activity_days: message.noActivityDays ?? message.no_activity_days ?? 0
+        } : undefined;
+        return this.apiManager.invokeApiSingle('account.updateBusinessGreetingMessage', {
+            flags: input ? 1 : 0,
+            message: input
+        }).then((result) => {
+            if (apiResultSucceeded(result)) this.updateCachedBusinessField('business_greeting_message', message);
+            return result;
+        });
+    }
+    updateBusinessAwayMessage(message) {
+        const input = message ? {
+            _: 'inputBusinessAwayMessage',
+            pFlags: {offline_only: !!(message.offlineOnly ?? message.offline_only)},
+            shortcut_id: message.shortcutId ?? message.shortcut_id,
+            schedule: toInputBusinessAwaySchedule(message.schedule),
+            recipients: toInputBusinessRecipients(message.recipients, (userId) => this.appUsersManager.getUserInput(userId))
+        } : undefined;
+        return this.apiManager.invokeApiSingle('account.updateBusinessAwayMessage', {
+            flags: input ? 1 : 0,
+            message: input
+        }).then((result) => {
+            if (apiResultSucceeded(result)) this.updateCachedBusinessField('business_away_message', message);
+            return result;
+        });
+    }
+    updateBusinessIntro(intro) {
+        const input = toInputBusinessIntro(intro);
+        return this.apiManager.invokeApiSingle('account.updateBusinessIntro', {
+            flags: input ? 1 : 0,
+            intro: input
+        }).then((result) => {
+            if (apiResultSucceeded(result)) this.updateCachedBusinessField('business_intro', intro);
+            return result;
+        });
+    }
+    updateCachedBusinessField(field, value) {
+        const myId = this.rootScope.myId;
+        if (!myId?.isUser?.()) return;
+        this.appProfileManager.modifyCachedFullUser(myId.toUserId(), (fullUser) => {
+            fullUser[field] = value;
+        });
+        this.rootScope.dispatchEvent('business_settings_update', {field, value});
+    }
+    getQuickReplies({hash = 0, overwrite = false} = {}) {
+        if (!overwrite && this.quickReplies && hash === this.quickRepliesHash) return Promise.resolve(this.quickReplies);
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getQuickReplies',
+            params: {hash},
+            processResult: (result) => {
+                if (result?._ === 'messages.quickRepliesNotModified') return this.quickReplies;
+                if (result?.chats || result?.users) this.appPeersManager.saveApiPeers(result);
+                if (Array.isArray(result?.messages)) this.appMessagesManager.saveMessages(result.messages);
+                this.quickReplies = result?.quick_replies || [];
+                this.quickRepliesHash = hash;
+                this.rootScope.dispatchEvent('quick_replies_update', this.quickReplies);
+                return result;
+            },
+            options: {overwrite}
+        });
+    }
+    checkQuickReplyShortcut(shortcut) {
+        return this.apiManager.invokeApiSingle('messages.checkQuickReplyShortcut', {shortcut});
+    }
+    editQuickReplyShortcut(shortcutId, shortcut) {
+        return this.apiManager.invokeApiSingle('messages.editQuickReplyShortcut', {shortcut_id: shortcutId, shortcut}).then((result) => {
+            if (apiResultSucceeded(result)) this.invalidateQuickReplies();
+            return result;
+        });
+    }
+    deleteQuickReplyShortcut(shortcutId) {
+        return this.apiManager.invokeApiSingle('messages.deleteQuickReplyShortcut', {shortcut_id: shortcutId}).then((result) => {
+            if (apiResultSucceeded(result)) this.invalidateQuickReplies();
+            return result;
+        });
+    }
+    reorderQuickReplies(order) {
+        return this.apiManager.invokeApiSingle('messages.reorderQuickReplies', {order}).then((result) => {
+            if (apiResultSucceeded(result)) {
+                const byId = new Map((this.quickReplies || []).map((reply) => [reply.shortcut_id, reply]));
+                this.quickReplies = order.map((id) => byId.get(id)).filter(Boolean);
+                this.rootScope.dispatchEvent('quick_replies_update', this.quickReplies);
+            }
+            return result;
+        });
+    }
+    getQuickReplyMessages({shortcutId, ids, hash = 0} = {}) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getQuickReplyMessages',
+            params: {flags: ids?.length ? 1 : 0, shortcut_id: shortcutId, id: ids, hash},
+            processResult: (result) => {
+                if (result?.chats || result?.users) this.appPeersManager.saveApiPeers(result);
+                if (Array.isArray(result?.messages)) this.appMessagesManager.saveMessages(result.messages);
+                return result;
+            }
+        });
+    }
+    sendQuickReplyMessages({peerId, shortcutId, ids = [], randomIds = []}) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.sendQuickReplyMessages',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                shortcut_id: shortcutId,
+                id: ids,
+                random_id: randomIds
+            },
+            processResult: (result) => {
+                this.apiUpdatesManager.processUpdateMessage(result);
+                return result;
+            }
+        });
+    }
+    deleteQuickReplyMessages(shortcutId, ids) {
+        return this.apiManager.invokeApiSingle('messages.deleteQuickReplyMessages', {
+            shortcut_id: shortcutId,
+            id: ids
+        }).then((result) => {
+            if (apiResultSucceeded(result)) this.invalidateQuickReplies();
+            return result;
+        });
+    }
+    invalidateQuickReplies() {
+        this.quickReplies = undefined;
+        this.quickRepliesHash = undefined;
+        this.rootScope.dispatchEvent('quick_replies_invalidated');
     }
     resolveBusinessChatLink(slug) {
         return this.apiManager.invokeApiSingleProcess({

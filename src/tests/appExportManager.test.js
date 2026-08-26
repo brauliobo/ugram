@@ -3,7 +3,7 @@ import AppExportManager from '@appManagers/appExportManager';
 function createManager() {
     const manager = new AppExportManager();
     Object.assign(manager, {
-        apiManager: {invokeApi: vi.fn()},
+        apiManager: {invokeApi: vi.fn(), invokeApiSingle: vi.fn()},
         appMessagesManager: {saveMessages: vi.fn()},
         appPeersManager: {
             getInputPeerById: vi.fn(() => ({_: 'inputPeerUser', user_id: 17, access_hash: 'hash'})),
@@ -70,5 +70,39 @@ describe('AppExportManager contracts', () => {
         const manager = createManager();
         await expect(manager.initTakeoutSession({files: true})).rejects.toThrow('FILE_MAX_SIZE_REQUIRED');
         expect(manager.apiManager.invokeApi).not.toHaveBeenCalled();
+    });
+
+    it('paginates takeout history by the lowest message id and deduplicates collection', async() => {
+        const manager = createManager();
+        const pages = [
+            {messages: [{id: 5}, {id: 4}]},
+            {messages: [{id: 4}, {id: 3}]},
+            {messages: [{id: 2}]}
+        ];
+        manager.getTakeoutHistory = vi.fn(({offsetId}) => Promise.resolve({0: pages[0], 4: pages[1], 3: pages[2]}[offsetId]));
+        const result = await manager.collectTakeoutHistory({limit: 2, peerId: 17});
+        expect(manager.getTakeoutHistory).toHaveBeenNthCalledWith(1, {limit: 2, peerId: 17, offsetId: 0}, {});
+        expect(manager.getTakeoutHistory).toHaveBeenNthCalledWith(2, {limit: 2, peerId: 17, offsetId: 4}, {});
+        expect(manager.getTakeoutHistory).toHaveBeenNthCalledWith(3, {limit: 2, peerId: 17, offsetId: 3}, {});
+        expect(result.messages).toEqual([{id: 5}, {id: 4}, {id: 3}, {id: 2}]);
+    });
+
+    it('routes history import methods through their exact manager contracts', async() => {
+        const manager = createManager();
+        manager.apiManager.invokeApiSingle.mockResolvedValue({_: 'boolTrue'});
+        const media = {_: 'inputMediaEmpty'};
+        const file = {_: 'inputFile', id: 1};
+        await manager.checkHistoryImport('head');
+        await manager.checkHistoryImportPeer(17);
+        await manager.initHistoryImport({peerId: 17, file, mediaCount: 2});
+        await manager.uploadImportedMedia({peerId: 17, importId: 99, fileName: 'photo.jpg', media});
+        await manager.startHistoryImport({peerId: 17, importId: 99});
+        expect(manager.apiManager.invokeApiSingle.mock.calls).toEqual([
+            ['messages.checkHistoryImport', {import_head: 'head'}],
+            ['messages.checkHistoryImportPeer', {peer: {_: 'inputPeerUser', user_id: 17, access_hash: 'hash'}}],
+            ['messages.initHistoryImport', {peer: {_: 'inputPeerUser', user_id: 17, access_hash: 'hash'}, file, media_count: 2}],
+            ['messages.uploadImportedMedia', {peer: {_: 'inputPeerUser', user_id: 17, access_hash: 'hash'}, import_id: 99, file_name: 'photo.jpg', media}],
+            ['messages.startHistoryImport', {peer: {_: 'inputPeerUser', user_id: 17, access_hash: 'hash'}, import_id: 99}]
+        ]);
     });
 });

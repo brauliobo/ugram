@@ -54,14 +54,20 @@ export class AppExportManager extends AppManager {
         return promise;
     }
     async finishTakeoutSession(success = false) {
-        if (!this.takeoutSession) return undefined;
-        const result = await this.apiManager.invokeApi('account.finishTakeoutSession', {
-            flags: success ? 1 : 0,
-            success: success || undefined
-        });
-        this.takeoutSession = undefined;
-        this.rootScope.dispatchEvent('takeout_session_update', undefined);
-        return result;
+        const session = this.takeoutSession;
+        if (!session) return undefined;
+        try {
+            return await this.apiManager.invokeApi('account.finishTakeoutSession', {
+                flags: success ? 1 : 0,
+                success: success || undefined
+            });
+        }
+        finally {
+            if (this.takeoutSession === session) {
+                this.takeoutSession = undefined;
+                this.rootScope.dispatchEvent('takeout_session_update', undefined);
+            }
+        }
     }
     getSplitRanges({overwrite = false} = {}) {
         if (!overwrite && this.splitRanges) return Promise.resolve(this.splitRanges);
@@ -108,6 +114,62 @@ export class AppExportManager extends AppManager {
             location: {_: 'inputTakeoutFileLocation'},
             offset
         }, options);
+    }
+    async getTakeoutHistoryPages({limit = 100, maxPages = 10000, ...options} = {}, apiOptions = {}) {
+        const pages = [];
+        let offsetId = options.offsetId || 0;
+        for (let page = 0; page < maxPages; ++page) {
+            const result = await this.getTakeoutHistory({...options, limit, offsetId}, apiOptions);
+            pages.push(result);
+            const messages = result?.messages || [];
+            if (messages.length < limit) break;
+            const nextOffsetId = messages.reduce((minimum, message) => Math.min(minimum, message.id), Number.MAX_SAFE_INTEGER);
+            if (!Number.isSafeInteger(nextOffsetId) || nextOffsetId <= 0 || (offsetId && nextOffsetId >= offsetId)) break;
+            offsetId = nextOffsetId;
+        }
+        return pages;
+    }
+    async collectTakeoutHistory(options = {}, apiOptions = {}) {
+        const pages = await this.getTakeoutHistoryPages(options, apiOptions);
+        const messages = [];
+        const seen = new Set();
+        for (const page of pages) {
+            for (const message of page?.messages || []) {
+                if (seen.has(message.id)) continue;
+                seen.add(message.id);
+                messages.push(message);
+            }
+        }
+        return {messages, pages};
+    }
+    checkHistoryImport(importHead) {
+        return this.apiManager.invokeApiSingle('messages.checkHistoryImport', {import_head: importHead});
+    }
+    checkHistoryImportPeer(peerId) {
+        return this.apiManager.invokeApiSingle('messages.checkHistoryImportPeer', {
+            peer: this.appPeersManager.getInputPeerById(peerId)
+        });
+    }
+    initHistoryImport({peerId, file, mediaCount = 0}) {
+        return this.apiManager.invokeApiSingle('messages.initHistoryImport', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            file,
+            media_count: mediaCount
+        });
+    }
+    uploadImportedMedia({peerId, importId, fileName, media}) {
+        return this.apiManager.invokeApiSingle('messages.uploadImportedMedia', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            import_id: importId,
+            file_name: fileName,
+            media
+        });
+    }
+    startHistoryImport({peerId, importId}) {
+        return this.apiManager.invokeApiSingle('messages.startHistoryImport', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            import_id: importId
+        });
     }
 }
 
