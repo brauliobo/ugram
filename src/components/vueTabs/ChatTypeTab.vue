@@ -3,7 +3,7 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import rootScope from '@lib/rootScope';
-import {getChatTypeChanges, hasChatTypeChanges, isJoinRequestVisible} from '@components/vueTabs/chatTypeModel';
+import {getChatTypeChanges, hasChatTypeChanges, isJoinRequestVisible, needsLegacyGroupMigration} from '@components/vueTabs/chatTypeModel';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -58,6 +58,7 @@ const canApply = computed(() => {
 });
 const joinRequestVisible = computed(() => isJoinRequestVisible(isBroadcast.value, linkedChatId.value, visibility.value, joinToSend.value));
 const joinToSendVisible = computed(() => !isBroadcast.value && !!linkedChatId.value);
+const legacyGroup = computed(() => !isBroadcast.value && (chat.value === null || chat.value === void 0 ? void 0 : chat.value._) === 'chat');
 function getExportedLink() {
     const invite = props.payload.chatFull.exported_invite;
     return (invite === null || invite === void 0 ? void 0 : invite._) === 'chatInviteExported' ? invite.link : '';
@@ -118,8 +119,23 @@ async function save() {
     const currentChanges = getChatTypeChanges(draft, original);
     isSaving.value = true;
     try {
+        let targetChatId = props.payload.chatId;
+        if(needsLegacyGroupMigration(chat.value, isBroadcast.value, currentChanges)) {
+            const {default: confirmationPopup} = await import('@components/confirmationPopup');
+            try {
+                await confirmationPopup({
+                    titleLangKey: 'ChatMigration.ConfirmTitle',
+                    descriptionLangKey: 'ChatMigration.ConfirmText',
+                    button: {langKey: 'ChatMigration.ConfirmAction'}
+                });
+            }
+            catch(error) {
+                return;
+            }
+            targetChatId = await managers.appChatsManager.migrateChat(props.payload.chatId);
+        }
         if(currentChanges.privacy) {
-            if(draft.username && !(await managers.appChatsManager.checkUsername(props.payload.chatId, draft.username))) {
+            if(draft.username && !(await managers.appChatsManager.checkUsername(targetChatId, draft.username))) {
                 usernameValid.value = false;
                 return;
             }
@@ -131,19 +147,18 @@ async function save() {
                     button: {langKey: 'OK'}
                 });
             }
-            const channelId = await managers.appChatsManager.migrateChat(props.payload.chatId);
             if(draft.username) {
-                await managers.appChatsManager.updateUsername(channelId, draft.username);
+                await managers.appChatsManager.updateUsername(targetChatId, draft.username);
             }
             else {
-                await managers.appChatsManager.makeChannelPrivate(channelId);
+                await managers.appChatsManager.makeChannelPrivate(targetChatId);
             }
         }
         if(currentChanges.joinToSend) {
-            await managers.appChatsManager.toggleJoinToSend(props.payload.chatId, draft.joinToSend);
+            await managers.appChatsManager.toggleJoinToSend(targetChatId, draft.joinToSend);
         }
         if(currentChanges.joinRequest) {
-            await managers.appChatsManager.toggleJoinRequest(props.payload.chatId, draft.joinRequest);
+            await managers.appChatsManager.toggleJoinRequest(targetChatId, draft.joinRequest);
         }
         original = draft;
         props.tab.close();
@@ -186,6 +201,8 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 div.chat-type-tab(data-testid="chat-type-tab" :data-ready="isReady ? 'true' : 'false'")
+  .sidebar-left-section-container
+    .sidebar-left-section-caption.sidebar-left-section-content(v-if="legacyGroup") {{ t('ChatMigration.BasicGroupInfo') }}
   .sidebar-left-section-container
     .sidebar-left-section
       .sidebar-left-section-content

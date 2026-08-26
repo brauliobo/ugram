@@ -18,3 +18,8 @@ export function isJoinRequestVisible(isBroadcast, linkedChatId, visibility, join
 export function normalizeChatTypeUsername(value, head = 't.me/') {
     return value.startsWith(head) ? value.slice(head.length) : value;
 }
+export function needsLegacyGroupMigration(chat, isBroadcast, changes) {
+    if(isBroadcast || (chat === null || chat === void 0 ? void 0 : chat._) !== 'chat')
+        return false;
+    return !!(changes.privacy || changes.joinToSend || changes.joinRequest);
+}

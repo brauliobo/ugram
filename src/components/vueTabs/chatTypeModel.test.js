@@ -1,4 +1,4 @@
-import { getChatTypeChanges, hasChatTypeChanges, isJoinRequestVisible, normalizeChatTypeUsername } from '@components/vueTabs/chatTypeModel';
+import {getChatTypeChanges, hasChatTypeChanges, isJoinRequestVisible, needsLegacyGroupMigration, normalizeChatTypeUsername} from '@components/vueTabs/chatTypeModel';
 const original = {
     visibility: 'private',
     username: '',
@@ -23,5 +23,13 @@ describe('chatTypeModel', () => {
     it('normalizes the username input head', () => {
         expect(normalizeChatTypeUsername('t.me/news')).toBe('news');
         expect(normalizeChatTypeUsername('news')).toBe('news');
+    });
+    it('only requires migration for channel-backed settings on basic groups', () => {
+        const chat = {_: 'chat'};
+        expect(needsLegacyGroupMigration(chat, false, {privacy: true, joinToSend: false, joinRequest: false})).toBe(true);
+        expect(needsLegacyGroupMigration(chat, false, {privacy: false, joinToSend: true, joinRequest: false})).toBe(true);
+        expect(needsLegacyGroupMigration(chat, false, {privacy: false, joinToSend: false, joinRequest: true})).toBe(true);
+        expect(needsLegacyGroupMigration(chat, false, {privacy: false, joinToSend: false, joinRequest: false})).toBe(false);
+        expect(needsLegacyGroupMigration({_: 'channel'}, true, {privacy: true, joinToSend: false, joinRequest: false})).toBe(false);
     });
 });

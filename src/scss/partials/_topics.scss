@@ -250,3 +250,40 @@
   min-height: 4rem;
   padding-inline-start: .75rem;
 }
+
+.topic-dialogs-override .chatlist-chat.forum-topic-pinned {
+  padding-inline-end: 2.75rem;
+}
+
+.forum-topic-reorder-handle {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0;
+  cursor: grab;
+
+  &:focus-visible,
+  &:active {
+    opacity: 1;
+    outline: 2px solid var(--primary-color);
+    outline-offset: -3px;
+  }
+}
+
+.forum-topic-reorder-handle__grip {
+  display: inline-block;
+  width: 1rem;
+  height: .75rem;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / .375rem .375rem;
+}
+
+.topic-dialogs-override .chatlist-chat.forum-topic-pinned:hover .forum-topic-reorder-handle {
+  opacity: 1;
+}
