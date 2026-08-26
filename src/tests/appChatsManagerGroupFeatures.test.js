@@ -48,6 +48,45 @@ function createManager(chat = {
 }
 
 describe('AppChatsManager group and channel features', () => {
+    it('loads legacy chats in deduplicated manager-sized pages', async() => {
+        const {manager, invokeApiSingleProcess, saveApiChats} = createManager();
+        const chats = [{_: 'chat', id: 1, pFlags: {}}];
+        invokeApiSingleProcess.mockImplementation(({processResult}) => Promise.resolve(processResult({
+            _: 'messages.chats',
+            chats
+        })));
+
+        const result = await manager.getChatsByIds([1, 1, 2], {chunkSize: 1});
+
+        expect(invokeApiSingleProcess).toHaveBeenCalledTimes(2);
+        expect(invokeApiSingleProcess).toHaveBeenNthCalledWith(1, expect.objectContaining({
+            method: 'messages.getChats',
+            params: {id: ['1']}
+        }));
+        expect(invokeApiSingleProcess).toHaveBeenNthCalledWith(2, expect.objectContaining({
+            method: 'messages.getChats',
+            params: {id: ['2']}
+        }));
+        expect(saveApiChats).toHaveBeenCalledTimes(2);
+        expect(result.chats).toHaveLength(2);
+    });
+
+    it('hides all pending join requests with approved and invite-link flags', async() => {
+        const {manager, invokeApi} = createManager();
+        const updates = {_: 'updates', updates: []};
+        invokeApi.mockResolvedValue(updates);
+
+        await manager.hideAllChatJoinRequests(groupId, {approved: true, link: 'join-link'});
+
+        expect(invokeApi).toHaveBeenCalledWith('messages.hideAllChatJoinRequests', {
+            flags: 3,
+            approved: true,
+            peer: {_: 'inputPeerChat', chat_id: groupId},
+            link: 'join-link'
+        });
+        expect(manager.onChatUpdated).toHaveBeenCalledWith(groupId, updates, true);
+    });
+
     it('preflights future ownership and transfers a creator with an SRP password', async() => {
         const {manager, invokeApi, invokeApiSingleProcess, getUserInput, saveApiUsers} = createManager();
         const futureOwner = {_: 'user', id: 30, pFlags: {}};

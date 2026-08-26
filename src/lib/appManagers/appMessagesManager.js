@@ -9033,7 +9033,10 @@ export class AppMessagesManager extends AppManager {
     getScheduledMessageByPeer(peerId, mid) {
         return this.getMessageFromStorage(this.getScheduledMessagesStorage(peerId), mid);
     }
-    async getScheduledMessages(peerId) {
+    async getScheduledMessages(peerId, mids) {
+        if (mids !== undefined) {
+            return this.getScheduledMessagesByIds(peerId, mids);
+        }
         if (!(await this.canSendToPeer(peerId)))
             return;
         if (this.appPeersManager.isMonoforum(peerId))
@@ -9054,6 +9057,31 @@ export class AppMessagesManager extends AppManager {
                 return [...storage.keys()];
             }
             return [];
+        });
+    }
+    getScheduledMessagesByIds(peerId, mids) {
+        mids = (mids || []).filter((mid) => mid !== undefined && mid !== null);
+        if (!mids.length) {
+            return Promise.resolve({
+                _: 'messages.messages',
+                messages: [],
+                chats: [],
+                users: []
+            });
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getScheduledMessages',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                id: mids.map((mid) => getServerMessageId(mid))
+            },
+            processResult: (result) => {
+                this.appUsersManager.saveApiUsers(result.users);
+                this.appChatsManager.saveApiChats(result.chats);
+                const storage = this.getScheduledMessagesStorage(peerId);
+                this.saveMessages(result.messages, {storage, isScheduled: true});
+                return result;
+            }
         });
     }
     sendScheduledMessages(peerId, mids) {
@@ -10253,6 +10281,20 @@ export class AppMessagesManager extends AppManager {
         return this.apiManager.invokeApi('messages.reportMusicListen', {
             id,
             listened_duration: listenedDuration
+        });
+    }
+    reportMessagesDelivery(peerId, mids, {push = false} = {}) {
+        mids = (mids || []).filter((mid) => !this.isEphemeralMessageId(mid) &&
+            !this.isEphemeralMessage(this.getMessageByPeer(peerId, mid)));
+        if (!mids.length) {
+            return Promise.resolve(true);
+        }
+        const flags = push ? 1 : 0;
+        return this.apiManager.invokeApiSingle('messages.reportMessagesDelivery', {
+            flags,
+            push: push || undefined,
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            id: mids.map((mid) => getServerMessageId(mid))
         });
     }
     // Enqueues a finalized post-engagement metric (msg_id is a local mid, converted on flush) and

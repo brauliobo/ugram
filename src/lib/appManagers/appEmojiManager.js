@@ -101,10 +101,14 @@ export class AppEmojiManager extends AppManager {
             // important
             pack.langCode = langCode;
             this.keywordLangPacks[langCode] = pack;
-            return this.apiManager.invokeApi('messages.getEmojiKeywordsDifference', {
+            const method = pack.version ? 'messages.getEmojiKeywordsDifference' : 'messages.getEmojiKeywords';
+            const params = pack.version ? {
                 lang_code: pack.langCode,
                 from_version: pack.version
-            }).then((keywordsDifference) => {
+            } : {
+                lang_code: pack.langCode
+            };
+            return this.apiManager.invokeApiSingle(method, params).then((keywordsDifference) => {
                 pack.version = keywordsDifference.version;
                 const packKeywords = pack.keywords;
                 const keywords = keywordsDifference.keywords;
@@ -333,7 +337,18 @@ export class AppEmojiManager extends AppManager {
     getCustomEmojis() {
         return this.appStickersManager.getEmojiStickers();
     }
-    getEmojiGroups(type) {
+    getEmojiKeywordsLanguages(langCodes = [App.langPackCode], {overwrite = false} = {}) {
+        langCodes = [...new Set((Array.isArray(langCodes) ? langCodes : [langCodes]).filter(Boolean))];
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getEmojiKeywordsLanguages',
+            params: {lang_codes: langCodes},
+            options: {
+                cacheKey: JSON.stringify(langCodes),
+                overwrite
+            }
+        });
+    }
+    getEmojiGroups(type, {hash = 0, overwrite = false} = {}) {
         var _a;
         var _b;
         const pushPremiumGroup = (groups) => {
@@ -346,9 +361,20 @@ export class AppEmojiManager extends AppManager {
                 icon_emoji_id: '5269590556232664327'
             });
         };
-        return (_a = (_b = this.emojiGroups)[type]) !== null && _a !== void 0 ? _a : (_b[type] = this.apiManager.invokeApiSingleProcess({
-            method: type === 'esg' || type === 'stickers' ? 'messages.getEmojiGroups' : (type === 'status' ? 'messages.getEmojiStatusGroups' : 'messages.getEmojiProfilePhotoGroups'),
-            params: { hash: 0 },
+        const cached = this.emojiGroups[type];
+        if (cached && !overwrite && hash === 0) {
+            return cached;
+        }
+        const method = type === 'stickers' ? 'messages.getEmojiStickerGroups' :
+            type === 'esg' ? 'messages.getEmojiGroups' :
+                type === 'status' ? 'messages.getEmojiStatusGroups' : 'messages.getEmojiProfilePhotoGroups';
+        const promise = this.apiManager.invokeApiSingleProcess({
+            method,
+            params: {hash},
+            options: {
+                cacheKey: `${type}:${hash}`,
+                overwrite
+            },
             processResult: async(messagesEmojiGroups) => {
                 assumeType(messagesEmojiGroups);
                 if (type === 'esg' || type === 'stickers') {
@@ -359,7 +385,14 @@ export class AppEmojiManager extends AppManager {
                     return { group, document: documents[idx] };
                 });
             }
-        }));
+        });
+        if (hash === 0 && !overwrite) {
+            this.emojiGroups[type] = promise;
+        }
+        return promise;
+    }
+    getEmojiStickerGroups(hash = 0, options) {
+        return this.getEmojiGroups('stickers', Object.assign({}, options, {hash}));
     }
     searchCustomEmoji(emoticon) {
         return this.apiManager.invokeApiCacheable('messages.searchCustomEmoji', { hash: 0, emoticon }, { cacheSeconds: 3600, syncIfHasResult: true });

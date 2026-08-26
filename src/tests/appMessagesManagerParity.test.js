@@ -36,6 +36,46 @@ function createManager() {
 }
 
 describe('AppMessagesManager messaging parity wrappers', () => {
+    it('loads selected scheduled messages into the scheduled storage', async() => {
+        const {manager, invokeApiSingleProcess} = createManager();
+        const storage = new Map;
+        const result = {
+            _: 'messages.messages',
+            messages: [{_: 'message', id: 7, pFlags: {}}],
+            chats: [],
+            users: []
+        };
+        manager.appUsersManager = {saveApiUsers: vi.fn()};
+        manager.appChatsManager = {saveApiChats: vi.fn()};
+        manager.getScheduledMessagesStorage = vi.fn(() => storage);
+        manager.saveMessages = vi.fn();
+        invokeApiSingleProcess.mockImplementation(({processResult}) => Promise.resolve(processResult(result)));
+
+        await manager.getScheduledMessagesByIds(peerId, [7]);
+
+        expect(invokeApiSingleProcess).toHaveBeenCalledWith(expect.objectContaining({
+            method: 'messages.getScheduledMessages',
+            params: {peer: inputPeer, id: [7]}
+        }));
+        expect(manager.saveMessages).toHaveBeenCalledWith(result.messages, {storage, isScheduled: true});
+    });
+
+    it('reports delivered message ids with the optional push flag', async() => {
+        const {manager, invokeApiSingle} = createManager();
+        manager.getMessageByPeer = vi.fn(() => undefined);
+        manager.isEphemeralMessage = vi.fn(() => false);
+        invokeApiSingle.mockResolvedValue(true);
+
+        await manager.reportMessagesDelivery(peerId, [7, 8], {push: true});
+
+        expect(invokeApiSingle).toHaveBeenCalledWith('messages.reportMessagesDelivery', {
+            flags: 1,
+            push: true,
+            peer: inputPeer,
+            id: [7, 8]
+        });
+    });
+
     it('sets chat theme and wallpaper using the official flag layout', async() => {
         const {manager, invokeApi, processUpdateMessage} = createManager();
         const updates = {_: 'updates', updates: []};

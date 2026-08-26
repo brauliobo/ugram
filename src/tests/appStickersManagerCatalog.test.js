@@ -1,11 +1,12 @@
 import {describe, expect, it, vi} from 'vitest';
 import {AppStickersManager} from '@appManagers/appStickersManager';
 
-function createManager({invokeApi = vi.fn().mockResolvedValue(true), invokeApiHashable} = {}) {
+function createManager({invokeApi = vi.fn().mockResolvedValue(true), invokeApiHashable, invokeApiSingle = invokeApi} = {}) {
     const manager = new AppStickersManager();
     Object.assign(manager, {
         apiManager: {
             invokeApi,
+            invokeApiSingle,
             invokeApiHashable
         },
         appDocsManager: {
@@ -100,5 +101,19 @@ describe('AppStickersManager reaction and emoji catalog wrappers', () => {
                 hash: 9
             }
         }));
+    });
+
+    it('uses the server bulk toggle for archive operations', async() => {
+        const {manager, invokeApi} = createManager();
+
+        await manager.toggleStickerSets([{id: 11, access_hash: 'hash'}], {archive: true});
+
+        expect(invokeApi).toHaveBeenCalledWith('messages.toggleStickerSets', {
+            flags: 2,
+            uninstall: undefined,
+            archive: true,
+            unarchive: undefined,
+            stickersets: [{_: 'inputStickerSetID', id: 11, access_hash: 'hash'}]
+        });
     });
 });
