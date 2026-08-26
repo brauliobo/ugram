@@ -11,6 +11,7 @@ import { setDirection } from '@helpers/dom/setInnerHTML';
 import setBlankToAnchor from '@lib/richTextProcessor/setBlankToAnchor';
 import commonStateStorage from '@lib/commonStateStorage';
 import Icon from '@components/icon';
+import Icons from '@/icons';
 import { createLanguageRuntime } from '@lib/languageRuntime';
 export const langPack = {
     'messageActionChatCreate': 'ActionCreateGroup',
@@ -326,6 +327,10 @@ var I18n;
         '<': 'previous'
         // '⭐️': currencyStarIcon as () => HTMLElement
     };
+    const plainTextIconMap = new Map([
+        [String.fromCharCode(parseInt(Icons.next, 16)), '›'],
+        [String.fromCharCode(parseInt(Icons.previous, 16)), '‹']
+    ]);
     const iconsNoWhitespace = '><';
     const iconsKeys = Object.keys(IconMap);
     function superFormatter(input, args, indexHolder) {
@@ -424,6 +429,14 @@ var I18n;
         return out;
     }
     I18n.superFormatter = superFormatter;
+    function formatPlainTextItem(item) {
+        if (item instanceof HTMLBRElement)
+            return '\n';
+        const text = item instanceof Node ? item.textContent : item;
+        if (typeof (text) !== 'string')
+            return text;
+        return Array.from(plainTextIconMap.entries()).reduce((value, [icon, replacement]) => value.replaceAll(icon, replacement), text);
+    }
     function format(key, plain, args) {
         const str = I18n.strings.get(key);
         let input;
@@ -450,7 +463,7 @@ var I18n;
         }
         const result = superFormatter(input, args);
         if (plain) { // * let's try a hack now... (don't want to replace []() entity)
-            return result.map((item) => item instanceof HTMLBRElement ? '\n' : (item instanceof Node ? item.textContent : item)).join('');
+            return result.map(formatPlainTextItem).join('');
         }
         else {
             return result;
