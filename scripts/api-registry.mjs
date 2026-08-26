@@ -16,7 +16,7 @@ import {basename, dirname, extname, join, relative, resolve, sep} from 'node:pat
 import {pathToFileURL} from 'node:url';
 
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..');
-const REGISTRY_VERSION = 2;
+const REGISTRY_VERSION = 3;
 const METHOD_RE = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?$/;
 const INVOKE_NAMES = new Set([
   'invokeApi',
@@ -36,6 +36,17 @@ const FORWARDING_FILES = new Set([
   'src/lib/getProxiedManagers.js'
 ]);
 const TRANSPORT_CALL_FILES = new Set(['src/lib/mtproto/networker.js']);
+
+// Telegram renamed forum operations between the pinned client layers.
+const REFERENCE_METHOD_ALIASES = new Map([
+  ['channels.createForumTopic', 'messages.createForumTopic'],
+  ['channels.deleteTopicHistory', 'messages.deleteTopicHistory'],
+  ['channels.editCreator', 'messages.editChatCreator'],
+  ['channels.editForumTopic', 'messages.editForumTopic'],
+  ['channels.getForumTopics', 'messages.getForumTopics'],
+  ['channels.getForumTopicsByID', 'messages.getForumTopicsByID'],
+  ['channels.reorderPinnedForumTopics', 'messages.reorderPinnedForumTopics']
+]);
 
 const NAMESPACE_COMMENTS = {
   account: 'Account, session, security and profile lifecycle',
@@ -675,6 +686,7 @@ function normalizeReferenceData(data) {
       const current = methods.get(method) || [];
       current.push({
         client: name,
+        reference_method: method,
         layer: client.api_layer ?? null,
         revision: client.revision || null,
         call_sites: (client.call_sites || []).filter(site => site.method === method)
@@ -709,7 +721,12 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
   const records = [];
   for(const entry of schema.methods.values()) {
     const sites = usage.get(entry.method) || [];
-    const refs = references.methods.get(entry.method) || [];
+    const refs = [
+      ...(references.methods.get(entry.method) || []),
+      ...[...REFERENCE_METHOD_ALIASES]
+        .filter(([, target]) => target === entry.method)
+        .flatMap(([alias]) => references.methods.get(alias) || [])
+    ];
     const excluded = exclusions.has(entry.method);
     const status = excluded ? 'excluded' : sites.length ? 'used' : 'unused';
     const tags = [status];
@@ -736,7 +753,10 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
       references: refs
     });
   }
-  const referenceOnly = [...references.methods.keys()].filter(method => !schema.methods.has(method)).sort();
+  const referenceOnly = [...references.methods.keys()]
+    .filter(method => !schema.methods.has(method) &&
+      (!REFERENCE_METHOD_ALIASES.has(method) || !schema.methods.has(REFERENCE_METHOD_ALIASES.get(method))))
+    .sort();
   for(const method of referenceOnly) {
     const refs = references.methods.get(method) || [];
     records.push({
