@@ -139,6 +139,21 @@ describe('myStoriesModel', () => {
     expect(openStory.mock.calls[0][0].stories.map(({id}) => id)).toEqual([2, 1]);
   });
 
+  it('loads albums after render and opens an album in the story viewer', async () => {
+    const openStory = vi.fn();
+    const manager = createManager({
+      getAlbums: vi.fn(async () => [{album_id: 4, title: 'Trips'}]),
+      getAlbumStories: vi.fn(async () => ({count: 1, stories: [story(9)]}))
+    });
+    const {controller} = setup({manager, openStory});
+    await controller.start();
+    await vi.waitFor(() => expect(controller.getSnapshot().albums).toEqual([{album_id: 4, title: 'Trips'}]));
+    const target = document.createElement('button');
+    await expect(controller.openAlbum(4, target)).resolves.toBe(true);
+    expect(manager.getAlbumStories).toHaveBeenCalledWith(99, 4, 30, 0);
+    expect(openStory).toHaveBeenCalledWith(expect.objectContaining({peerId: 99, index: 0, target}));
+  });
+
   it('removes all event listeners and suppresses async preview updates on disposal', async () => {
     let resolvePreview;
     const preview = new Promise((resolve) => resolvePreview = resolve);

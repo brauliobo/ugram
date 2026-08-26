@@ -202,8 +202,15 @@ export class BoostsViaGiftsController {
   }
 
   async addChannel() {
+    let eligiblePeerIds;
+    try {
+      eligiblePeerIds = new Set((await this.managers.appStoriesManager.getChatsToSend()).map((peerId) => String(peerId)));
+    } catch(error) {
+      this.update({error: error.message || this.t('Error.AnError')});
+      return;
+    }
     const popup = showPickUserPopup({
-      filterPeerTypeBy: ['isBroadcast'],
+      filterPeerTypeBy: (peer) => peer?._ === 'channel' && !!peer.pFlags?.broadcast && eligiblePeerIds.has(String(peer.id.toPeerId(true))),
       onSelect: (arr) => this.update({peerIds: [this.peerId, ...arr.map(({peerId}) => peerId).filter((id) => id !== this.peerId)]}),
       multiSelect: true,
       placeholder: 'SearchPlaceholder',

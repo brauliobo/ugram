@@ -4,7 +4,7 @@ import { createImageAndURLFromBlob } from '@helpers/createImageAndURLFromBlob';
 import { getAppWindow } from '@helpers/appWindow';
 import { createObjectURL, revokeObjectURL } from '@helpers/objectUrl';
 import rootScope from '@lib/rootScope';
-export async function getFileAndOpenEditor({ onFinish, dontCreatePreview, isEditingForAvatar, isEditingForumAvatar, canImageResultInGIF = false, acceptMediaTypes = ['photo'], shouldOpenEditor, onSkipEditor }) {
+export async function getFileAndOpenEditor({ onFinish, onClose, dontCreatePreview, isEditingForAvatar, isEditingForumAvatar, canImageResultInGIF = false, acceptMediaTypes = ['photo'], shouldOpenEditor, onSkipEditor, managers = rootScope.managers }) {
     const input = createHiddenFileInput(acceptMediaTypes);
     document.body.append(input);
     const file = await getFileFromInput(input).finally(() => {
@@ -35,13 +35,13 @@ export async function getFileAndOpenEditor({ onFinish, dontCreatePreview, isEdit
         revokeObjectURL(mediaSrc);
         throw error;
     }
-    openMediaEditorFromMediaRaw({
+    return openMediaEditorFromMediaRaw({
         isEditingForAvatar,
         isEditingForumAvatar,
         canFinishWithoutChanges: true,
         canImageResultInGIF,
         getMediaBlob: async () => { return file; },
-        managers: rootScope.managers,
+        managers,
         mediaSrc,
         mediaType: isVideo ? 'video' : 'image',
         // Editing an avatar with a video → avatar-video mode (≤10s trim, forced mute,
@@ -50,7 +50,10 @@ export async function getFileAndOpenEditor({ onFinish, dontCreatePreview, isEdit
         initialTab: isVideo ? 'adjustments' : 'crop',
         onEditFinish: (editorResult) => onFinish({ editorResult, originalFile: file }),
         dontCreatePreview,
-        onClose: () => revokeObjectURL(mediaSrc)
+        onClose: (hasGif) => {
+            revokeObjectURL(mediaSrc);
+            onClose?.(hasGif);
+        }
     });
 }
 function createHiddenFileInput(acceptMediaTypes) {

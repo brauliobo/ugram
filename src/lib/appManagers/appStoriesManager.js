@@ -15,6 +15,7 @@ import { AppManager } from '@appManagers/manager';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import StoriesCacheType from '@appManagers/utils/stories/cacheType';
 import insertStory from '@appManagers/utils/stories/insertStory';
+import { randomLong } from '@helpers/random';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 const TEST_SKIPPED = false;
 const TEST_READ = false;
@@ -29,6 +30,8 @@ export default class AppStoriesManager extends AppManager {
                 archive: []
             };
             this.expiring = [];
+            this.chatsToSend = undefined;
+            this.chatsToSendPromise = undefined;
         };
         this.setChangelogPeerIdFromAppConfig = (appConfig) => {
             const userId = appConfig.stories_changelog_user_id;
@@ -96,11 +99,14 @@ export default class AppStoriesManager extends AppManager {
         });
         this.rootScope.addEventListener('app_config', this.setChangelogPeerIdFromAppConfig);
         this.rootScope.addEventListener('contacts_update', (userId) => {
+            this.invalidateChatsToSend();
             this.onSubscriptionUpdate(userId.toPeerId(false));
         });
         this.rootScope.addEventListener('chat_participation', ({ chatId }) => {
+            this.invalidateChatsToSend();
             this.onSubscriptionUpdate(chatId.toPeerId(true));
         });
+        this.rootScope.addEventListener('chat_update', this.invalidateChatsToSend);
         this.rootScope.addEventListener('peer_stories_hidden', ({ peerId }) => {
             const cache = this.getPeerStoriesCache(peerId, false);
             if (!cache) {
@@ -570,6 +576,140 @@ export default class AppStoriesManager extends AppManager {
                 segments: await this.getPeerStoriesSegments(peerId)
             });
         }));
+    }
+    invalidateChatsToSend() {
+        this.chatsToSend = undefined;
+    }
+    // One server-authoritative destination catalog feeds story send-as and giveaways.
+    getChatsToSend(overwrite = false) {
+        if (typeof overwrite === 'object') {
+            overwrite = !!(overwrite.overwrite || overwrite.revalidate);
+        }
+        if (!overwrite && this.chatsToSend) {
+            return Promise.resolve(this.chatsToSend.slice());
+        }
+        if (this.chatsToSendPromise) {
+            return this.chatsToSendPromise;
+        }
+        const request = this.apiManager.invokeApiSingleProcess({
+            method: 'stories.getChatsToSend',
+            params: {},
+            options: { overwrite },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                return this.chatsToSend = (result.chats || [])
+                    .map((chat) => chat.id && chat.id.toPeerId(chat._ === 'channel'))
+                    .filter((peerId) => peerId && peerId.isAnyChat());
+            }
+        });
+        this.chatsToSendPromise = request;
+        request.then(() => {
+            if (this.chatsToSendPromise === request) {
+                this.chatsToSendPromise = undefined;
+            }
+        }, () => {
+            if (this.chatsToSendPromise === request) {
+                this.chatsToSendPromise = undefined;
+            }
+        });
+        return request;
+    }
+    async canSendStory(peerId, overwrite = false) {
+        if (!peerId) {
+            return false;
+        }
+        if (peerId.isUser()) {
+            return String(peerId) === String(this.appPeersManager.peerId);
+        }
+        const eligiblePeerIds = await this.getChatsToSend(overwrite);
+        return eligiblePeerIds.some((eligiblePeerId) => String(eligiblePeerId) === String(peerId));
+    }
+    // Uploads reuse the message media path so editor-produced blobs follow one pipeline.
+    async uploadStoryMedia({peerId, file, uploadingFileName, fileType, apiFileName, attachType, attributes, thumb, spoiler, actionName, duration, width, height, isAnimated, onUploadDeferred, onThumbnailUploadDeferred}) {
+        if (!file) {
+            throw makeError('MEDIA_EMPTY');
+        }
+        const type = attachType || (file.type && file.type.startsWith('video/') ? 'video' : 'photo');
+        const mediaMeta = type === 'video' && this.appMessagesManager.makeDocumentAndMetaForSendingFile ?
+            this.appMessagesManager.makeDocumentAndMetaForSendingFile({file, isMedia: true, duration, width, height, thumb, isAnimated}) :
+            undefined;
+        return this.appMessagesManager.uploadMediaFile({
+            peerId: peerId || this.appPeersManager.peerId,
+            file,
+            uploadingFileName,
+            fileType: fileType || mediaMeta?.fileType || file.type,
+            apiFileName: apiFileName || mediaMeta?.apiFileName || uploadingFileName || file.name,
+            attachType: type,
+            attributes: attributes || mediaMeta?.attributes,
+            thumb,
+            spoiler,
+            actionName: actionName || mediaMeta?.actionName,
+            onUploadDeferred,
+            onThumbnailUploadDeferred
+        });
+    }
+    async sendStory(options = {}) {
+        const peerId = options.peerId || this.appPeersManager.peerId;
+        if (!await this.canSendStory(peerId)) {
+            throw makeError('STORY_SEND_AS_FORBIDDEN');
+        }
+        const media = options.media || (options.file && await this.uploadStoryMedia(Object.assign({ peerId }, options)));
+        if (!media) {
+            throw makeError('MEDIA_EMPTY');
+        }
+        const forwardPeer = options.forwardPeer || options.forwardPeerId;
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.sendStory',
+            params: {
+                pinned: options.pinned,
+                noforwards: options.noforwards !== undefined ? options.noforwards : options.noForwards,
+                fwd_modified: options.fwdModified,
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                media,
+                media_areas: options.mediaAreas,
+                caption: options.caption,
+                entities: options.entities,
+                privacy_rules: options.privacyRules || [],
+                random_id: options.randomId || randomLong(),
+                period: options.period,
+                fwd_from_id: forwardPeer && (forwardPeer._ ? forwardPeer : this.appPeersManager.getInputPeerById(forwardPeer)),
+                fwd_from_story: options.forwardStoryId,
+                albums: options.albums,
+                music: options.music
+            },
+            processResult: (updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
+                return updates;
+            }
+        });
+    }
+    async editStory(options = {}) {
+        const peerId = options.peerId || this.appPeersManager.peerId;
+        const media = options.media || (options.file && await this.uploadStoryMedia(Object.assign({ peerId }, options)));
+        const params = {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            id: options.id,
+            media,
+            media_areas: options.mediaAreas,
+            caption: options.caption,
+            entities: options.entities,
+            privacy_rules: options.privacyRules,
+            music: options.music
+        };
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.editStory',
+            params,
+            processResult: (updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
+                return updates;
+            }
+        });
+    }
+    editStoryPrivacy(peerId, id, privacyRules) {
+        return this.editStory({ peerId, id, privacyRules });
+    }
+    deleteStory(peerId, id) {
+        return this.deleteStories(peerId, [id]);
     }
     deleteStories(peerId, ids) {
         const cache = this.getPeerStoriesCache(peerId);
@@ -1085,7 +1225,7 @@ export default class AppStoriesManager extends AppManager {
             }
         });
     }
-    getStoryViewsList(peerId, id, limit, offset = '', q, justContacts) {
+    getStoryViewsList(peerId, id, limit, offset = '', q, justContacts, reactionsFirst = true, forwardsFirst = false) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'stories.getStoryViewsList',
             params: {
@@ -1094,13 +1234,16 @@ export default class AppStoriesManager extends AppManager {
                 limit,
                 offset,
                 q,
-                just_contacts: justContacts
+                just_contacts: justContacts,
+                reactions_first: reactionsFirst,
+                forwards_first: forwardsFirst
             },
             processResult: (storiesStoryViews) => {
                 this.appPeersManager.saveApiPeers(storiesStoryViews);
                 storiesStoryViews.views.forEach((storyView) => {
-                    storyView.message = this.appMessagesManager.saveMessage(storyView.message);
-                    storyView.story = storyView.story && this.appStoriesManager.saveStoryItem(storyView.story, this.appStoriesManager.getPeerStoriesCache(this.appPeersManager.getPeerId(storyView.peer_id)));
+                    if (storyView.message) {
+                        storyView.message = this.appMessagesManager.saveMessage(storyView.message);
+                    }
                 });
                 const views = storiesStoryViews.views.filter((storyView) => {
                     return storyView._ === 'storyView';
@@ -1113,6 +1256,56 @@ export default class AppStoriesManager extends AppManager {
             }
         });
     }
+    getStoryReactionsList(peerId, id, limit, reaction, offset = '', forwardsFirst = false) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.getStoryReactionsList',
+            params: {
+                forwards_first: forwardsFirst,
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                id,
+                reaction,
+                offset,
+                limit
+            },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                return {
+                    count: result.count,
+                    reactions: result.reactions,
+                    nextOffset: result.next_offset
+                };
+            }
+        });
+    }
+    reorderAlbums(peerId, order) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.reorderAlbums',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                order
+            },
+            processResult: (result) => {
+                const cache = this.getPeerStoriesCache(peerId);
+                cache.albumsOrder = order.slice();
+                cache.albumsHash = undefined;
+                this.rootScope.dispatchEvent('story_albums_reordered', {
+                    peerId,
+                    order: cache.albumsOrder.slice()
+                });
+                return result;
+            }
+        });
+    }
+    exportStoryLink(peerId, id) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.exportStoryLink',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                id
+            },
+            processResult: (result) => result.link || result.url || result
+        });
+    }
     getStoriesViews(peerId, ids) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'stories.getStoriesViews',
@@ -1122,7 +1315,7 @@ export default class AppStoriesManager extends AppManager {
             },
             processResult: (storiesStoryViews) => {
                 this.appPeersManager.saveApiPeers(storiesStoryViews);
-                const cache = this.getPeerStoriesCache(this.appPeersManager.peerId);
+                const cache = this.getPeerStoriesCache(peerId);
                 storiesStoryViews.views.forEach((views, idx) => {
                     const id = ids[idx];
                     const storyItem = cache.storiesMap.get(id);

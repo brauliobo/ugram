@@ -1,4 +1,5 @@
 import {createStoryMediaController} from '@components/stories/storyMediaController';
+import rootScope from '@lib/rootScope';
 
 function getCaption(story) {
   const caption = story?.caption;
@@ -16,6 +17,22 @@ export function createStoryViewerController(options) {
   let disposed = false;
   let loading = false;
   let error;
+  let viewers = [];
+  let viewersCount;
+  let viewersLoading = false;
+  let viewersError;
+  let viewersVisible = false;
+  let viewersStoryId;
+  let viewersLoaded = false;
+  const managers = options.managers || rootScope.managers;
+
+  const getViewerTitle = (peer, userId) => {
+    if(!peer)
+      return String(userId);
+    if(peer._ === 'user')
+      return [peer.first_name, peer.last_name].filter(Boolean).join(' ') || peer.username || String(userId);
+    return peer.title || String(userId);
+  };
 
   const getSnapshot = () => ({
     index,
@@ -24,6 +41,12 @@ export function createStoryViewerController(options) {
     caption: getCaption(stories[index]),
     loading,
     error,
+    canViewers: !!stories[index]?.pFlags?.out,
+    viewers,
+    viewersCount,
+    viewersLoading,
+    viewersError,
+    viewersVisible,
     hasPrevious: index > 0,
     hasNext: index < stories.length - 1
   });
@@ -40,6 +63,63 @@ export function createStoryViewerController(options) {
     mediaController = undefined;
     if(mediaHost)
       mediaHost.replaceChildren();
+  };
+
+  const resetViewers = () => {
+    viewers = [];
+    viewersCount = undefined;
+    viewersLoading = false;
+    viewersError = undefined;
+    viewersVisible = false;
+    viewersStoryId = undefined;
+    viewersLoaded = false;
+  };
+
+  const loadViewers = async(force = false) => {
+    const story = stories[index];
+    if(!story || !options.peerId || (!force && viewersLoaded && viewersStoryId === story.id))
+      return;
+    viewersLoading = true;
+    viewersError = undefined;
+    emit();
+    try {
+      const result = await managers.appStoriesManager.getStoryViewsList(
+        options.peerId,
+        story.id,
+        50,
+        '',
+        undefined,
+        undefined,
+        true,
+        false
+      );
+      if(disposed || stories[index]?.id !== story.id)
+        return;
+      viewers = await Promise.all(result.views.map(async(view) => {
+        const userId = view.user_id;
+        const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
+        const peer = peerId ? await managers.appPeersManager.getPeer(peerId) : undefined;
+        return {
+          date: view.date,
+          peerId,
+          reaction: view.reaction,
+          title: getViewerTitle(peer, userId)
+        };
+      }));
+      viewersCount = result.count;
+      viewersStoryId = story.id;
+      viewersLoaded = true;
+    }
+    catch(nextError) {
+      if(!disposed)
+        viewersError = nextError;
+    }
+    finally {
+      if(!disposed) {
+        viewersLoading = false;
+        emit();
+      }
+    }
   };
 
   const mountMedia = async() => {
@@ -89,6 +169,7 @@ export function createStoryViewerController(options) {
       if(nextIndex < 0 || nextIndex >= stories.length || nextIndex === index)
         return false;
       index = nextIndex;
+      resetViewers();
       void mountMedia();
       emit();
       return true;
@@ -109,6 +190,21 @@ export function createStoryViewerController(options) {
         event.preventDefault();
         this.move(1);
       }
+    },
+    toggleViewers() {
+      if(!stories[index]?.pFlags?.out)
+        return false;
+      viewersVisible = !viewersVisible;
+      if(viewersVisible)
+        void loadViewers();
+      emit();
+      return true;
+    },
+    reloadViewers() {
+      if(!viewersVisible)
+        return false;
+      void loadViewers(true);
+      return true;
     },
     dispose() {
       if(disposed)

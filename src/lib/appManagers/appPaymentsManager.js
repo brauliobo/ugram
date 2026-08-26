@@ -7,6 +7,7 @@ import makeError from '@helpers/makeError';
 export default class AppPaymentsManager extends AppManager {
     constructor() {
         super(...arguments);
+        this.starsRevenueStats = new Map();
         this.saveStarsStatus = (starsStatus) => {
             var _a;
             this.appPeersManager.saveApiPeers(starsStatus);
@@ -304,6 +305,177 @@ export default class AppPaymentsManager extends AppManager {
         return this.apiManager.invokeApi('payments.getStarGiftWithdrawalUrl', {
             stargift,
             password
+        });
+    }
+    // Revenue and affiliate calls stay here so UI code consumes one entitlement/error surface.
+    getStarsRevenueStats(peerId = this.rootScope.myId, dark = false, ton = false, overwrite = false) {
+        if (peerId && typeof peerId === 'object' && !peerId.isPeerId) {
+            const options = peerId;
+            peerId = options.peerId !== undefined ? options.peerId : this.rootScope.myId;
+            dark = !!options.dark;
+            ton = !!options.ton;
+            overwrite = !!(options.overwrite || options.revalidate);
+        }
+        const key = `${peerId}:${dark ? 1 : 0}:${ton ? 1 : 0}`;
+        if (!overwrite && this.starsRevenueStats.has(key)) {
+            return this.starsRevenueStats.get(key);
+        }
+        const request = this.apiManager.invokeApiSingleProcess({
+            method: 'payments.getStarsRevenueStats',
+            params: {
+                dark,
+                ton,
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                this.rootScope.dispatchEvent('stars_revenue_stats', { peerId, dark, ton, stats: result });
+                return result;
+            },
+            options: { overwrite }
+        });
+        this.starsRevenueStats.set(key, request);
+        request.then(undefined, () => {
+            if (this.starsRevenueStats.get(key) === request) {
+                this.starsRevenueStats.delete(key);
+            }
+        });
+        return request;
+    }
+    getStarsRevenueAdsAccountUrl(peerId = this.rootScope.myId) {
+        if (peerId && typeof peerId === 'object' && !peerId.isPeerId) {
+            peerId = peerId.peerId !== undefined ? peerId.peerId : this.rootScope.myId;
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'payments.getStarsRevenueAdsAccountUrl',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            },
+            processResult: (result) => result.url
+        });
+    }
+    getStarsRevenueWithdrawalUrl(options = {}) {
+        if (options && options.isPeerId) {
+            options = { peerId: options };
+        }
+        const peerId = options.peerId !== undefined ? options.peerId : this.rootScope.myId;
+        const ton = !!options.ton;
+        const peer = options.peer || this.appPeersManager.getInputPeerById(peerId);
+        const password = options.password || { _: 'inputCheckPasswordEmpty' };
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'payments.getStarsRevenueWithdrawalUrl',
+            params: {
+                ton,
+                peer,
+                amount: ton ? undefined : options.amount,
+                password
+            },
+            processResult: (result) => result.url
+        });
+    }
+    checkStarsRevenueWithdrawalAvailability() {
+        return this.getStarsRevenueWithdrawalUrl({
+            peer: { _: 'inputPeerEmpty' },
+            password: { _: 'inputCheckPasswordEmpty' }
+        });
+    }
+    getInputStarRefBot(bot) {
+        if (bot && bot._) {
+            return bot;
+        }
+        return this.appUsersManager.getUserInput(bot && bot.toUserId ? bot.toUserId() : bot);
+    }
+    getConnectedStarRefBots(options = {}) {
+        const peerId = options.peerId !== undefined ? options.peerId : this.rootScope.myId;
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'payments.getConnectedStarRefBots',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                offset_date: options.offsetDate,
+                offset_link: options.offsetLink,
+                limit: options.limit || 50
+            },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                return result;
+            },
+            options: { overwrite: !!options.overwrite }
+        });
+    }
+    getConnectedStarRefBot(peerId, bot) {
+        if (peerId && typeof peerId === 'object' && !peerId.isPeerId) {
+            bot = peerId.bot;
+            peerId = peerId.peerId !== undefined ? peerId.peerId : this.rootScope.myId;
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'payments.getConnectedStarRefBot',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                bot: this.getInputStarRefBot(bot)
+            },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                return result;
+            }
+        });
+    }
+    getSuggestedStarRefBots(options = {}) {
+        const peerId = options.peerId !== undefined ? options.peerId : this.rootScope.myId;
+        const byDate = options.orderByDate || options.sort === 'date';
+        const byRevenue = options.orderByRevenue || options.sort === 'revenue';
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'payments.getSuggestedStarRefBots',
+            params: {
+                order_by_revenue: byRevenue,
+                order_by_date: byDate,
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                offset: options.offset || '',
+                limit: options.limit || 50
+            },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                return result;
+            },
+            options: { overwrite: !!options.overwrite }
+        });
+    }
+    connectStarRefBot(peerId, bot) {
+        if (peerId && typeof peerId === 'object' && !peerId.isPeerId) {
+            bot = peerId.bot;
+            peerId = peerId.peerId !== undefined ? peerId.peerId : this.rootScope.myId;
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'payments.connectStarRefBot',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                bot: this.getInputStarRefBot(bot)
+            },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                this.rootScope.dispatchEvent('star_ref_bots_update', { peerId, result });
+                return result;
+            }
+        });
+    }
+    editConnectedStarRefBot(peerId, link, revoked) {
+        if (peerId && typeof peerId === 'object' && !peerId.isPeerId) {
+            const options = peerId;
+            peerId = options.peerId !== undefined ? options.peerId : this.rootScope.myId;
+            link = options.link;
+            revoked = options.revoked;
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'payments.editConnectedStarRefBot',
+            params: {
+                revoked,
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                link
+            },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                this.rootScope.dispatchEvent('star_ref_bots_update', { peerId, result });
+                return result;
+            }
         });
     }
     updateLocalStarsBalance(balance, fulfilledReservedStars) {

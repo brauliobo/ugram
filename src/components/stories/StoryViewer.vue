@@ -50,6 +50,7 @@ onBeforeUnmount(() => {
   .story-viewer-shell
     header.story-viewer-toolbar
       span.story-viewer-counter(data-testid="story-viewer-counter") {{ snapshot.index + 1 }} / {{ snapshot.total }}
+      button.story-viewer-viewers(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-viewers" @click="props.controller.toggleViewers()") {{ snapshot.viewersVisible ? 'Hide viewers' : 'View viewers' }}
       button.story-viewer-close(type="button" aria-label="Close" data-testid="story-viewer-close" @click="close") ×
     main.story-viewer-stage
       button.story-viewer-navigation.story-viewer-navigation-previous(
@@ -64,6 +65,12 @@ onBeforeUnmount(() => {
           span.story-viewer-loading(v-if="snapshot.loading" role="status") Loading…
           span.story-viewer-error(v-else-if="snapshot.error" role="alert") Unable to load this story.
         p.story-viewer-caption(v-if="snapshot.caption") {{ snapshot.caption }}
+        aside.story-viewer-viewers-panel(v-if="snapshot.viewersVisible" data-testid="story-viewer-viewers-panel" aria-live="polite")
+          span.story-viewer-loading(v-if="snapshot.viewersLoading" role="status") Loading viewers…
+          span.story-viewer-error(v-else-if="snapshot.viewersError" role="alert") Unable to load viewers.
+          span.story-viewer-viewers-empty(v-else-if="!snapshot.viewers.length") No viewers yet.
+          ul.story-viewer-viewers-list(v-else)
+            li(v-for="viewer in snapshot.viewers" :key="viewer.peerId || viewer.title") {{ viewer.title }}
       button.story-viewer-navigation.story-viewer-navigation-next(
         type="button"
         aria-label="Next story"
@@ -114,6 +121,7 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-close,
+.story-viewer-viewers,
 .story-viewer-navigation {
   display: grid;
   width: 2.75rem;
@@ -127,8 +135,16 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
+.story-viewer-viewers {
+  width: auto;
+  padding: 0 .85rem;
+  font-size: .9rem;
+}
+
 .story-viewer-close:hover,
 .story-viewer-close:focus-visible,
+.story-viewer-viewers:hover,
+.story-viewer-viewers:focus-visible,
 .story-viewer-navigation:not(:disabled):hover,
 .story-viewer-navigation:not(:disabled):focus-visible {
   background: #2c4057;
@@ -202,6 +218,25 @@ onBeforeUnmount(() => {
   padding: .9rem 1rem 1rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.story-viewer-viewers-panel {
+  max-height: 12rem;
+  overflow: auto;
+  padding: .65rem 1rem .9rem;
+  border-top: 1px solid rgb(183 197 213 / 16%);
+}
+
+.story-viewer-viewers-list {
+  display: grid;
+  gap: .35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-viewer-viewers-empty {
+  color: #b7c5d5;
 }
 
 @media (max-width: 700px) {

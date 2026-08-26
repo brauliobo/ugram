@@ -43,6 +43,10 @@ export function createMyStoriesController(options) {
   let selectionGeneration = 0;
   let canPin = false;
   let canDelete = false;
+  let albums = [];
+  let albumsLoading = false;
+  let albumsError;
+  let albumsGeneration = 0;
   let archiveCaption = isArchive && !payload.chatId ? 'ProfileStoriesArchiveHint' : undefined;
 
   const getSnapshot = () => ({
@@ -63,6 +67,9 @@ export function createMyStoriesController(options) {
     selectedCount: selected.size,
     canPin,
     canDelete,
+    albums,
+    albumsLoading,
+    albumsError,
     pendingAction
   });
 
@@ -173,6 +180,33 @@ export function createMyStoriesController(options) {
     }
   };
 
+  const loadAlbums = async() => {
+    if(disposed || isArchive || typeof manager.getAlbums !== 'function' || albumsLoading)
+      return false;
+    const generation = ++albumsGeneration;
+    albumsLoading = true;
+    albumsError = undefined;
+    emit();
+    try {
+      albums = await manager.getAlbums(peerId);
+      if(disposed || generation !== albumsGeneration)
+        return false;
+      return true;
+    }
+    catch(nextError) {
+      if(disposed || generation !== albumsGeneration)
+        return false;
+      albumsError = nextError;
+      return false;
+    }
+    finally {
+      if(!disposed && generation === albumsGeneration) {
+        albumsLoading = false;
+        emit();
+      }
+    }
+  };
+
   const reconcileStory = ({peerId: eventPeerId, story, modifiedPinned, modifiedPinnedToTop}) => {
     if(disposed || eventPeerId !== peerId || !story)
       return;
@@ -263,6 +297,7 @@ export function createMyStoriesController(options) {
       addEvent('story_update', reconcileStory);
       addEvent('story_new', reconcileStory);
       addEvent('story_deleted', deleteStory);
+      void loadAlbums();
       return load();
     },
     retry() {
@@ -323,9 +358,19 @@ export function createMyStoriesController(options) {
         return;
       return options.openStory({peerId, id, stories: items.slice(), index, count, target});
     },
+    async openAlbum(albumId, target) {
+      if(disposed || typeof manager.getAlbumStories !== 'function' || !options.openStory)
+        return false;
+      const result = await manager.getAlbumStories(peerId, albumId, PAGE_SIZE, 0);
+      if(disposed || !result?.stories?.length)
+        return false;
+      options.openStory({peerId, stories: result.stories, index: 0, count: result.count, target});
+      return true;
+    },
     dispose() {
       disposed = true;
       ++requestGeneration;
+      ++albumsGeneration;
       eventCleanups.splice(0).forEach((cleanup) => cleanup());
       listeners.clear();
       selected.clear();

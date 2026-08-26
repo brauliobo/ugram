@@ -1,0 +1,164 @@
+import {describe, expect, it, vi} from 'vitest';
+import '@helpers/peerIdPolyfill';
+import AppStoriesManager from '@appManagers/appStoriesManager';
+
+function makeManager(response = {_: 'updates', updates: []}) {
+    const calls = [];
+    const invokeApiSingleProcess = vi.fn(({method, params, processResult}) => {
+        calls.push({method, params});
+        return Promise.resolve(processResult ? processResult(response) : response);
+    });
+    const getInputPeerById = vi.fn((peerId) => ({_: 'inputPeer', peerId}));
+    const processUpdateMessage = vi.fn();
+    const dispatchEvent = vi.fn();
+    const manager = new AppStoriesManager();
+    Object.assign(manager, {
+        apiManager: {invokeApiSingleProcess},
+        apiUpdatesManager: {processUpdateMessage},
+        appMessagesManager: {saveMessage: vi.fn((message) => message), uploadMediaFile: vi.fn()},
+        appPeersManager: {
+            peerId: (10).toPeerId(false),
+            getInputPeerById,
+            getPeerId: vi.fn((peer) => peer.id.toPeerId(peer._ === 'channel')),
+            saveApiPeers: vi.fn()
+        },
+        rootScope: {dispatchEvent}
+    });
+    manager.clear();
+    return {manager, calls, dispatchEvent, getInputPeerById, invokeApiSingleProcess, processUpdateMessage};
+}
+
+describe('AppStoriesManager publishing and destination APIs', () => {
+    it('caches server-authoritative story destinations and invalidates them', async() => {
+        const result = {
+            _: 'messages.chats',
+            chats: [
+                {_: 'channel', id: 20, pFlags: {broadcast: true}},
+                {_: 'chat', id: 30, pFlags: {}}
+            ]
+        };
+        const {manager, invokeApiSingleProcess} = makeManager(result);
+
+        const first = await manager.getChatsToSend();
+        const second = await manager.getChatsToSend();
+        expect(first.map((peerId) => String(peerId))).toEqual(['-20']);
+        expect(second).toEqual(first);
+        await expect(manager.canSendStory((-20).toPeerId(true))).resolves.toBe(true);
+        expect(invokeApiSingleProcess).toHaveBeenCalledTimes(1);
+
+        manager.invalidateChatsToSend();
+        await manager.getChatsToSend();
+        expect(invokeApiSingleProcess).toHaveBeenCalledTimes(2);
+    });
+
+    it('uploads editor output through the message media uploader and sends a story', async() => {
+        const updates = {_: 'updates', updates: []};
+        const {manager, calls, processUpdateMessage} = makeManager(updates);
+        const media = {_: 'inputMediaUploadedPhoto'};
+        manager.appMessagesManager.uploadMediaFile.mockResolvedValue(media);
+
+        await manager.sendStory({
+            peerId: (10).toPeerId(false),
+            file: new Blob(['photo'], {type: 'image/jpeg'}),
+            privacyRules: [{_: 'inputPrivacyValueAllowAll'}],
+            caption: 'hello',
+            pinned: true,
+            noForwards: true,
+            period: 86400,
+            randomId: 'story-random',
+            albums: [4]
+        });
+
+        expect(manager.appMessagesManager.uploadMediaFile).toHaveBeenCalledWith(expect.objectContaining({
+            attachType: 'photo',
+            fileType: 'image/jpeg'
+        }));
+        expect(calls[0]).toEqual({
+            method: 'stories.sendStory',
+            params: expect.objectContaining({
+                peer: expect.objectContaining({peerId: (10).toPeerId(false)}),
+                media,
+                caption: 'hello',
+                noforwards: true,
+                pinned: true,
+                period: 86400,
+                random_id: 'story-random',
+                albums: [4]
+            })
+        });
+        expect(processUpdateMessage).toHaveBeenCalledWith(updates);
+    });
+
+    it('derives required video document attributes before upload', async() => {
+        const {manager} = makeManager();
+        const makeDocumentAndMetaForSendingFile = vi.fn(() => ({
+            actionName: 'sendMessageUploadVideoAction',
+            apiFileName: 'video.mp4',
+            attributes: [{_: 'documentAttributeVideo'}],
+            fileType: 'video/mp4'
+        }));
+        manager.appMessagesManager.makeDocumentAndMetaForSendingFile = makeDocumentAndMetaForSendingFile;
+        manager.appMessagesManager.uploadMediaFile.mockResolvedValue({_: 'inputMediaUploadedDocument'});
+
+        await manager.uploadStoryMedia({
+            attachType: 'video',
+            duration: 3,
+            file: new Blob(['video'], {type: 'video/mp4'}),
+            height: 20,
+            peerId: (10).toPeerId(false),
+            width: 10
+        });
+        expect(makeDocumentAndMetaForSendingFile).toHaveBeenCalledWith(expect.objectContaining({isMedia: true, width: 10, height: 20}));
+        expect(manager.appMessagesManager.uploadMediaFile).toHaveBeenCalledWith(expect.objectContaining({
+            actionName: 'sendMessageUploadVideoAction',
+            apiFileName: 'video.mp4',
+            attributes: [{_: 'documentAttributeVideo'}]
+        }));
+    });
+
+    it('edits privacy/media fields and exposes links, reactions, and album order', async() => {
+        const {manager, calls, dispatchEvent} = makeManager({_: 'updates', updates: []});
+        await manager.editStory({peerId: (10).toPeerId(false), id: 7, caption: '', privacyRules: []});
+        expect(calls[0]).toEqual({
+            method: 'stories.editStory',
+            params: expect.objectContaining({id: 7, caption: '', privacy_rules: []})
+        });
+
+        const reactionsResult = {_: 'stories.storyReactionsList', count: 1, reactions: [{_: 'storyReaction'}], next_offset: 'next'};
+        manager.apiManager.invokeApiSingleProcess.mockImplementationOnce(({processResult}) => Promise.resolve(processResult(reactionsResult)));
+        await expect(manager.getStoryReactionsList((10).toPeerId(false), 7, 20)).resolves.toEqual({
+            count: 1,
+            reactions: reactionsResult.reactions,
+            nextOffset: 'next'
+        });
+
+        manager.apiManager.invokeApiSingleProcess.mockImplementationOnce(({processResult}) => Promise.resolve(processResult({link: 'https://t.me/story'})));
+        await expect(manager.exportStoryLink((10).toPeerId(false), 7)).resolves.toBe('https://t.me/story');
+
+        manager.apiManager.invokeApiSingleProcess.mockImplementationOnce(({processResult}) => Promise.resolve(processResult(true)));
+        await manager.reorderAlbums((10).toPeerId(false), [4, 2]);
+        expect(dispatchEvent).toHaveBeenCalledWith('story_albums_reordered', {
+            peerId: (10).toPeerId(false),
+            order: [4, 2]
+        });
+    });
+
+    it('passes reactions-first view-list flags and updates the requested peer cache', async() => {
+        const {manager, calls} = makeManager({
+            _: 'stories.storyViewsList',
+            count: 1,
+            views: [{_: 'storyView', user_id: 20, date: 1}],
+            next_offset: undefined
+        });
+        const result = await manager.getStoryViewsList((10).toPeerId(false), 7, 50);
+        expect(result.views).toHaveLength(1);
+        expect(calls[0]).toEqual({
+            method: 'stories.getStoryViewsList',
+            params: expect.objectContaining({
+                reactions_first: true,
+                forwards_first: false,
+                limit: 50
+            })
+        });
+    });
+});

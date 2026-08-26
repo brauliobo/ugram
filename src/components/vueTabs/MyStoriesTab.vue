@@ -17,6 +17,7 @@ const languageVersion = ref(0);
 const animationHost = ref();
 const grid = ref();
 const menuOpen = ref(false);
+const authoring = ref(false);
 const snapshot = ref({
   isArchive: !!props.payload.isArchive,
   archiveCaption: props.payload.isArchive && !props.payload.chatId ? 'ProfileStoriesArchiveHint' : undefined,
@@ -31,7 +32,10 @@ const snapshot = ref({
   isEmpty: false,
   hasMore: false,
   loadingMore: false,
-  pendingAction: false
+  pendingAction: false,
+  albums: [],
+  albumsLoading: false,
+  albumsError: undefined
 });
 let controller;
 let animationCleanup;
@@ -62,11 +66,38 @@ function selectAll() {
   controller.selectAll();
 }
 
+async function createStory() {
+  closeMenu();
+  if(authoring.value || !props.navigation.openStoryAuthoring)
+    return;
+  authoring.value = true;
+  try {
+    const sent = await props.navigation.openStoryAuthoring({peerId: props.adapter.peerId});
+    if(sent)
+      await controller.retry();
+  }
+  catch(_) {
+    toastNew({langPackKey: 'Error.AnError'});
+  }
+  finally {
+    authoring.value = false;
+  }
+}
+
 function activateStory(story, event) {
   if(snapshot.value.selecting)
     controller.toggleSelection(story.id);
   else
     controller.openStory(story.id, event.currentTarget);
+}
+
+async function openAlbum(album, event) {
+  try {
+    await controller.openAlbum(album.album_id, event.currentTarget);
+  }
+  catch(_) {
+    toastNew({langPackKey: 'Error.AnError'});
+  }
 }
 
 function storyKeydown(story, index, event) {
@@ -191,6 +222,7 @@ Teleport(:to="tab.header")
     )
       span.tgico.tgico-more {{ getIconContent('more') }}
     .btn-menu.bottom-left.active(v-if="menuOpen" role="menu" data-testid="my-stories-menu-options")
+      button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-create" :disabled="authoring" @click="createStory") {{ t(authoring ? 'Loading' : 'Story') }}
       button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-open-archive" @click="openArchive") {{ t('MyStories.ShowArchive') }}
       button.btn-menu-item(type="button" role="menuitem" data-testid="my-stories-select" @click="selectAll") {{ t('Message.Context.Select') }}
   .my-stories-selection(v-else role="toolbar" :aria-label="t('StoriesCount', [snapshot.selectedCount])")
@@ -232,6 +264,9 @@ div.my-stories-tab(
   :aria-busy="snapshot.status === 'loading' || snapshot.loadingMore"
 )
   .stories-archive-caption(v-if="snapshot.archiveCaption" data-testid="my-stories-caption") {{ t(snapshot.archiveCaption) }}
+  .my-stories-albums(v-if="!snapshot.isArchive && snapshot.albums.length" role="list" :aria-busy="snapshot.albumsLoading")
+    button.my-stories-album(v-for="album in snapshot.albums" :key="album.album_id" type="button" role="listitem" :data-testid="'my-stories-album-' + album.album_id" :disabled="snapshot.albumsLoading" @click="openAlbum(album, $event)")
+      span.my-stories-album-title {{ album.title || t('StoryAlbumAll') }}
   .my-stories-state(v-if="snapshot.status === 'loading'" role="status" data-testid="my-stories-loading") {{ t('Loading') }}
   .my-stories-state(v-else-if="snapshot.status === 'error'" role="alert" data-testid="my-stories-error")
     span {{ t('Error.AnError') }}
@@ -239,6 +274,13 @@ div.my-stories-tab(
   .my-stories-placeholder(v-else-if="snapshot.isEmpty" data-testid="my-stories-empty")
     .sticker-container(v-if="!snapshot.isArchive" ref="animationHost")
     .caption {{ t(snapshot.isArchive ? 'ProfileStoriesArchiveHint' : 'MyStories.Subtitle') }}
+    button.btn-primary.btn-color-primary.btn-control(
+      v-if="!snapshot.isArchive"
+      type="button"
+      data-testid="my-stories-empty-create"
+      :disabled="authoring"
+      @click="createStory"
+    ) {{ t(authoring ? 'Loading' : 'Story') }}
     button.btn-primary.btn-color-primary.btn-control(
       v-if="!snapshot.isArchive"
       type="button"
@@ -294,6 +336,28 @@ div.my-stories-tab(
   min-width: 5rem;
   text-align: center;
   font-weight: 500;
+}
+
+.my-stories-albums {
+  display: flex;
+  gap: .5rem;
+  overflow-x: auto;
+  padding: .75rem;
+}
+
+.my-stories-album {
+  flex: 0 0 auto;
+  padding: .45rem .8rem;
+  border: 0;
+  border-radius: 1rem;
+  color: var(--primary-color);
+  background: var(--surface-color);
+  cursor: pointer;
+}
+
+.my-stories-album:disabled {
+  cursor: default;
+  opacity: .6;
 }
 
 .my-stories-state,
