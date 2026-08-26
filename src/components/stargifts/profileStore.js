@@ -187,9 +187,9 @@ export function createProfileGiftsStore(props) {
             reload();
         },
         createCollection: async(title, peerId = props.peerId) => {
-            const collection = await rootScope.managers.apiManager.invokeApi('payments.createStarGiftCollection', {
+            const collection = await rootScope.managers.appGiftsManager.createCollection({
+                peerId,
                 title,
-                peer: await rootScope.managers.appPeersManager.getInputPeerById(peerId),
                 stargift: []
             });
             actions.updateCollection(collection);
@@ -215,9 +215,9 @@ export function createProfileGiftsStore(props) {
             return collection;
         },
         deleteCollection: async(collectionId, peerId = props.peerId) => {
-            await rootScope.managers.apiManager.invokeApi('payments.deleteStarGiftCollection', {
-                collection_id: collectionId,
-                peer: await rootScope.managers.appPeersManager.getInputPeerById(peerId)
+            await rootScope.managers.appGiftsManager.deleteCollection({
+                peerId,
+                collectionId
             });
             collectionCache.delete(collectionId);
             const deletingChosenCollection = state.chosenCollection === collectionId;
@@ -281,14 +281,7 @@ export function createProfileGiftsStore(props) {
         setEmojiStatus: async(peerId, emojiStatus) => {
             if(peerId === rootScope.myId)
                 return rootScope.managers.appUsersManager.updateEmojiStatus(emojiStatus);
-            const updates = await rootScope.managers.apiManager.invokeApiSingleProcess({
-                method: 'channels.updateEmojiStatus',
-                params: {
-                    channel: await rootScope.managers.appChatsManager.getChannelInput(peerId.toChatId()),
-                    emoji_status: emojiStatus
-                }
-            });
-            rootScope.managers.apiUpdatesManager.processUpdateMessage(updates);
+            return rootScope.managers.appChatsManager.updateEmojiStatus(peerId.toChatId(), emojiStatus);
         }
     };
     listenerSetter.add(rootScope)('star_gift_update', (event) => {

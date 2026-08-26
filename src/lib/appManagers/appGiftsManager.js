@@ -499,6 +499,23 @@ export default class AppGiftsManager extends AppManager {
         var _a, _b, _c;
         return (_c = (_b = (_a = this.cachedStarGiftOptions) === null || _a === void 0 ? void 0 : _a.find(option => option.raw._ === 'starGift' && option.raw.title === giftName)) === null || _b === void 0 ? void 0 : _b.raw) === null || _c === void 0 ? void 0 : _c.resell_min_stars;
     }
+    createCollection(options) {
+        return this.apiManager.invokeApiSingle('payments.createStarGiftCollection', {
+            peer: this.appPeersManager.getInputPeerById(options.peerId),
+            title: options.title,
+            stargift: options.stargift || []
+        }).then((collection) => {
+            if (collection.icon)
+                this.appDocsManager.saveDoc(collection.icon);
+            return collection;
+        });
+    }
+    deleteCollection(options) {
+        return this.apiManager.invokeApiSingle('payments.deleteStarGiftCollection', {
+            peer: this.appPeersManager.getInputPeerById(options.peerId),
+            collection_id: options.collectionId
+        });
+    }
     async updateCollection(options) {
         var _a, _b, _c, _d, _e, _f;
         // optimistically update collection_id on affected gifts

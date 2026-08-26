@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import rootScope from '@lib/rootScope';
+import '@helpers/peerIdPolyfill';
 import {ALL_COLLECTIONS_ID, createProfileGiftsStore} from './profileStore';
 
 describe('profile star-gift store', () => {
@@ -62,6 +63,38 @@ describe('profile star-gift store', () => {
       model.destroy();
     } finally {
       rootScope.managers = oldManagers;
+    }
+  });
+
+  it('routes collection and emoji actions through domain managers', async() => {
+    const oldManagers = rootScope.managers;
+    const oldMyId = rootScope.myId;
+    const collection = {collection_id: 7, title: 'Saved'};
+    const getProfileGifts = vi.fn(async() => ({gifts: [], collections: [], next: ''}));
+    const createCollection = vi.fn(async() => collection);
+    const deleteCollection = vi.fn(async() => true);
+    const updateEmojiStatus = vi.fn(async() => undefined);
+    rootScope.myId = 10;
+    rootScope.managers = {
+      appGiftsManager: {getProfileGifts, createCollection, deleteCollection},
+      appChatsManager: {hasRights: vi.fn(async() => false), updateEmojiStatus},
+      appUsersManager: {updateEmojiStatus: vi.fn(async() => undefined)}
+    };
+
+    try {
+      const model = createProfileGiftsStore({peerId: 10});
+      await model.actions.createCollection('Saved');
+      await model.actions.deleteCollection(7);
+      const channelPeerId = 20..toPeerId(true);
+      const emojiStatus = {_: 'inputEmojiStatusCollectible', collectible_id: 99};
+      await model.actions.setEmojiStatus(channelPeerId, emojiStatus);
+      expect(createCollection).toHaveBeenCalledWith({peerId: 10, title: 'Saved', stargift: []});
+      expect(deleteCollection).toHaveBeenCalledWith({peerId: 10, collectionId: 7});
+      expect(updateEmojiStatus).toHaveBeenCalledWith(channelPeerId.toChatId(), emojiStatus);
+      model.destroy();
+    } finally {
+      rootScope.managers = oldManagers;
+      rootScope.myId = oldMyId;
     }
   });
 });

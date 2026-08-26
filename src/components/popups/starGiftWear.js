@@ -50,14 +50,7 @@ export default class PopupStarGiftWear {
       if(peerId === rootScope.myId) {
         await this.popup.managers.appUsersManager.updateEmojiStatus(emojiStatus);
       } else {
-        const updates = await this.popup.managers.apiManager.invokeApiSingleProcess({
-          method: 'channels.updateEmojiStatus',
-          params: {
-            channel: await this.popup.managers.appChatsManager.getChannelInput(peerId.toChatId()),
-            emoji_status: emojiStatus
-          }
-        });
-        this.popup.managers.apiUpdatesManager.processUpdateMessage(updates);
+        await this.popup.managers.appChatsManager.updateEmojiStatus(peerId.toChatId(), emojiStatus);
       }
       this.popup.hide();
     } catch(error) {
