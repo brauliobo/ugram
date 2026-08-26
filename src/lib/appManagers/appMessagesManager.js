@@ -186,6 +186,9 @@ export class AppMessagesManager extends AppManager {
         this.paidMessagesQueue = new PaidMessagesQueue;
         this.typingBotforumMessages = new Map();
         this.pendingEditingMessages = new Map();
+        this.transcriptionIds = new Map();
+        this.ratedTranscriptions = new Set();
+        this.pendingTranscriptionRatings = new Map();
         this.clear = (init) => {
             if (this.middleware) {
                 this.middleware.clean();
@@ -207,6 +210,9 @@ export class AppMessagesManager extends AppManager {
             this.threadsToReplies = {};
             this.references = {};
             this.waitingTranscriptions = new Map();
+            this.transcriptionIds.clear();
+            this.ratedTranscriptions.clear();
+            this.pendingTranscriptionRatings.clear();
             this.pendingNewBotforumTopics = {};
             this.pendingEditingMessages = new Map();
             this.messageAuthors.clear();
@@ -1447,6 +1453,13 @@ export class AppMessagesManager extends AppManager {
             const text = update.text;
             const mid = this.appMessagesIdsManager.generateMessageId(update.msg_id, channelId);
             const key = `${peerId}_${mid}`;
+            if (update.transcription_id) {
+                this.transcriptionIds.set(key, update.transcription_id);
+                const message = this.getMessageByPeer(peerId, mid);
+                if (message) {
+                    message.transcription_id = update.transcription_id;
+                }
+            }
             const waitingPromise = this.waitingTranscriptions.get(key);
             if (!update.pFlags.pending && waitingPromise) {
                 waitingPromise.resolve({
@@ -2625,6 +2638,11 @@ export class AppMessagesManager extends AppManager {
         }
         const { id, peerId } = message;
         const process = (result) => {
+            if (result.transcription_id) {
+                const key = `${peerId}_${message.mid}`;
+                this.transcriptionIds.set(key, result.transcription_id);
+                message.transcription_id = result.transcription_id;
+            }
             this.apiUpdatesManager.processLocalUpdate({
                 _: 'updateTranscribedAudio',
                 msg_id: message.id,
@@ -2666,6 +2684,49 @@ export class AppMessagesManager extends AppManager {
             }
         });
         return promise || ret;
+    }
+    getTranscriptionState(message) {
+        if (!message || this.isEphemeralMessage(message)) {
+            return;
+        }
+        const key = `${message.peerId}_${message.mid}`;
+        const transcriptionId = message.transcription_id || this.transcriptionIds.get(key);
+        if (!transcriptionId) {
+            return;
+        }
+        return {
+            transcriptionId,
+            rated: this.ratedTranscriptions.has(String(transcriptionId))
+        };
+    }
+    rateTranscribedAudio(message, good) {
+        const state = this.getTranscriptionState(message);
+        if (!state || state.rated) {
+            return Promise.resolve(false);
+        }
+        const key = `${message.peerId}_${message.mid}`;
+        const pending = this.pendingTranscriptionRatings.get(key);
+        if (pending) {
+            return pending;
+        }
+        const promise = this.apiManager.invokeApi('messages.rateTranscribedAudio', {
+            peer: this.appPeersManager.getInputPeerById(message.peerId),
+            msg_id: message.id,
+            transcription_id: state.transcriptionId,
+            good: !!good
+        }).then(() => {
+            this.ratedTranscriptions.add(String(state.transcriptionId));
+            this.rootScope.dispatchEvent('message_transcription_rated', {
+                peerId: message.peerId,
+                mid: message.mid,
+                good: !!good
+            });
+            return true;
+        }).finally(() => {
+            this.pendingTranscriptionRatings.delete(key);
+        });
+        this.pendingTranscriptionRatings.set(key, promise);
+        return promise;
     }
     getCommonThingsForSending() {
         return namedPromises({

@@ -572,6 +572,32 @@ export default class ChatContextMenu {
                 });
             });
         };
+        this.createTranscriptionRatingSubmenu = async({middleware}) => {
+            const buttons = [
+                {
+                    icon: 'up',
+                    text: 'Chat.AudioTranscription.Good',
+                    onClick: () => this.rateTranscription(true)
+                },
+                {
+                    icon: 'down',
+                    text: 'Chat.AudioTranscription.Bad',
+                    onClick: () => this.rateTranscription(false)
+                }
+            ];
+            if (!middleware()) {
+                return ButtonMenu({buttons: []});
+            }
+            return ButtonMenu({buttons});
+        };
+        this.rateTranscription = (good) => {
+            const message = this.message;
+            this.managers.appMessagesManager.rateTranscribedAudio(message, good).then((rated) => {
+                if (rated) {
+                    toastNew({langPackKey: 'Chat.AudioTranscription.FeedbackTip'});
+                }
+            }).catch(noop);
+        };
         this.onCopyClick = async() => {
             if (isSelectionEmpty()) {
                 const { text, html } = this.selectedMessagesText;
@@ -1395,7 +1421,18 @@ export default class ChatContextMenu {
                 },
                 verify: () => this.target.classList.contains('anchor-hashtag'),
                 withSelection: true
-            }, {
+            }, createSubmenuTrigger({
+                options: {
+                    icon: 'transcribe',
+                    text: 'Chat.AudioTranscription.Rate',
+                    verify: () => {
+                        const state = this.managers.appMessagesManager.getTranscriptionState(this.message);
+                        return !!state && !state.rated;
+                    },
+                    separatorDown: true
+                },
+                createSubmenu: this.createTranscriptionRatingSubmenu
+            }), {
                 icon: 'premium_translate',
                 text: 'TranslateMessage',
                 onClick: async() => {
