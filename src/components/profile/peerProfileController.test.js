@@ -160,4 +160,28 @@ describe('peer profile controller', () => {
     expect(state.eventSource.listenerCount()).toBe(initialListenerCount);
     unsubscribe();
   });
+
+  it('loads recommended bots lazily for bot profiles', async() => {
+    const botPeer = {...state.peer, pFlags: {bot: true}};
+    const recommended = [{_: 'user', first_name: 'Helper', id: 31, pFlags: {bot: true}, username: 'helper'}];
+    const managers = {
+      ...state.managers,
+      appBotsManager: {getBotRecommendations: vi.fn(async() => ({count: 1, users: recommended}))}
+    };
+    const controller = createPeerProfileController({peerId: state.peerId}, {
+      eventSource: state.eventSource,
+      fullPeer: {...state.fullPeer, stargifts_count: 0},
+      fullPeerAccessor: Object.assign(() => ({...state.fullPeer, stargifts_count: 0}), {subscribe: () => () => {}}),
+      managers,
+      myId: state.eventSource.myId,
+      peer: botPeer,
+      peerAccessor: Object.assign(() => botPeer, {subscribe: () => () => {}})
+    });
+    await controller.refresh();
+
+    expect(managers.appBotsManager.getBotRecommendations).toHaveBeenCalledWith(state.peerId);
+    expect(controller.getSnapshot().recommendedBots).toEqual(recommended);
+    expect(controller.getSnapshot().recommendedBotsCount).toBe(1);
+    controller.dispose();
+  });
 });

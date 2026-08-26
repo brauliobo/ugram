@@ -169,6 +169,7 @@ const SharedMedia = () => {
                             message: () => appImManager.setInnerPeer({peerId: tab.peerId}),
                             openAvatar: () => openAvatarPhotoViewer({peerId: tab.peerId}),
                             openGift: (_peerId, gift) => openPinnedGiftViewer({gift, peerId: tab.peerId}),
+                            openRecommendedBot: (_peerId, recommendedBotPeerId) => appImManager.setInnerPeer({peerId: recommendedBotPeerId}),
                             report: () => showPeerReport(tab.peerId),
                             share: () => showShareContactPicker({
                                 appImManager,

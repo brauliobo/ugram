@@ -9,8 +9,11 @@ function createSnapshot() {
   return {
     status: 'loading',
     stickerSets: [],
+    myStickerSets: [],
+    myStickersCount: 0,
     quickReactionDocument: undefined,
     stickersError: false,
+    myStickersError: false,
     quickReactionError: false
   };
 }
@@ -33,6 +36,7 @@ export function createStickersAndEmojiController(options) {
   };
   const onDeleted = (set) => {
     snapshot.stickerSets = removeStickerSet(snapshot.stickerSets, set.id);
+    snapshot.myStickerSets = removeStickerSet(snapshot.myStickerSets, set.id);
     emit();
   };
   const onOrder = ({type, order}) => {
@@ -45,6 +49,13 @@ export function createStickersAndEmojiController(options) {
     snapshot.stickerSets = moveStickerSetToTop(snapshot.stickerSets, id);
     emit();
   };
+  const onAuthoringUpdate = (result) => {
+    const set = result?.set || result;
+    if(!set?.id)
+      return;
+    snapshot.myStickerSets = upsertStickerSet(snapshot.myStickerSets, set);
+    emit();
+  };
   const onQuickReaction = () => void loadQuickReaction();
   const listen = (name, handler) => options.eventSource?.addEventListener(name, handler);
   const unlisten = (name, handler) => options.eventSource?.removeEventListener(name, handler);
@@ -53,6 +64,7 @@ export function createStickersAndEmojiController(options) {
   listen('stickers_deleted', onDeleted);
   listen('stickers_order', onOrder);
   listen('stickers_top', onTop);
+  listen('sticker_set_updated', onAuthoringUpdate);
   listen('quick_reaction', onQuickReaction);
 
   async function loadQuickReaction() {
@@ -97,6 +109,28 @@ export function createStickersAndEmojiController(options) {
       return false;
     }
   }
+  async function loadMyStickerSets() {
+    if(typeof options.stickersManager.getMyStickerSets !== 'function')
+      return true;
+    const currentRequest = requestId;
+    snapshot = {...snapshot, myStickersError: false};
+    emit();
+    try {
+      const result = await options.stickersManager.getMyStickerSets();
+      if(disposed || currentRequest !== requestId)
+        return false;
+      snapshot = {...snapshot, myStickersCount: result?.count || 0, myStickerSets: (result?.sets || []).map(({set}) => set)};
+      emit();
+      return true;
+    } catch(error) {
+      if(disposed || currentRequest !== requestId)
+        return false;
+      snapshot = {...snapshot, myStickersError: true};
+      emit();
+      options.onError?.(error);
+      return false;
+    }
+  }
 
   return {
     getSnapshot: () => snapshot,
@@ -108,7 +142,7 @@ export function createStickersAndEmojiController(options) {
       requestId++;
       snapshot = {...createSnapshot()};
       emit();
-      await Promise.all([loadStickerSets(), loadQuickReaction()]);
+      await Promise.all([loadStickerSets(), loadMyStickerSets(), loadQuickReaction()]);
       if(disposed)
         return false;
       snapshot = {...snapshot, status: snapshot.stickersError ? 'error' : snapshot.stickerSets.length ? 'ready' : 'empty'};
@@ -129,6 +163,7 @@ export function createStickersAndEmojiController(options) {
       unlisten('stickers_deleted', onDeleted);
       unlisten('stickers_order', onOrder);
       unlisten('stickers_top', onTop);
+      unlisten('sticker_set_updated', onAuthoringUpdate);
       unlisten('quick_reaction', onQuickReaction);
       listeners.clear();
     }

@@ -135,7 +135,7 @@ describe('sticker settings controllers', () => {
     source.emit('stickers_deleted', set(2));
     expect(controller.getSnapshot().stickerSets.map(({id}) => id)).toEqual([1]);
     controller.dispose();
-    expect(source.removeEventListener).toHaveBeenCalledTimes(5);
+    expect(source.removeEventListener).toHaveBeenCalledTimes(6);
   });
 
   it('tints an active Lottie player reactively and removes it when disposed', async() => {

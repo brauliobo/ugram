@@ -27,6 +27,9 @@ export class AppStickersManager extends AppManager {
             this.sounds = {};
             this.names = {};
             this.indexes = {};
+            this.myStickerSets = undefined;
+            this.myStickerSetsPromise = undefined;
+            this.stickerMutationQueue = Promise.resolve();
         };
         this.processAllStickersResult = (allStickers) => {
             assumeType(allStickers);
@@ -193,6 +196,181 @@ export class AppStickersManager extends AppManager {
     }
     getLocalStickerSet(id) {
         return this.getStickerSet(getStickerSetInputByLocalId(id));
+    }
+    async getMyStickerSetsPage({offsetId = 0, limit = 100} = {}) {
+        const result = await this.apiManager.invokeApi('messages.getMyStickers', {
+            offset_id: offsetId,
+            limit
+        });
+        const sets = result.sets || [];
+        sets.forEach((covered) => {
+            if (covered.cover) {
+                covered.cover = this.appDocsManager.saveDoc(covered.cover, {type: 'myStickerSetCover'});
+            }
+            const cacheKey = this.getCacheKey(getStickerSetInputById(covered.set));
+            const cachedSet = this.storage.getFromCache(cacheKey) || {
+                _: 'messages.stickerSet',
+                documents: [],
+                keywords: [],
+                packs: [],
+                set: covered.set
+            };
+            Object.assign(cachedSet, {
+                cover: covered.cover,
+                refreshTime: Date.now(),
+                set: covered.set
+            });
+            this.storage.setToCache(cacheKey, cachedSet);
+        });
+        return {
+            count: result.count || 0,
+            sets
+        };
+    }
+    async getMyStickerSets({limit = 100, offsetId = 0, overwrite = false} = {}) {
+        if (this.myStickerSets && !overwrite) {
+            return this.myStickerSets;
+        }
+        if (this.myStickerSetsPromise && !overwrite) {
+            return this.myStickerSetsPromise;
+        }
+        const promise = (async() => {
+            const allSets = [];
+            let count = 0;
+            let nextOffsetId = offsetId;
+            do {
+                const page = await this.getMyStickerSetsPage({offsetId: nextOffsetId, limit});
+                count = page.count;
+                allSets.push(...page.sets);
+                const lastSet = page.sets.at(-1)?.set;
+                const next = lastSet?.id;
+                if (!page.sets.length || allSets.length >= count || next === undefined || String(next) === String(nextOffsetId)) {
+                    break;
+                }
+                nextOffsetId = next;
+            } while (true);
+            const result = {count, sets: allSets};
+            this.myStickerSets = result;
+            return result;
+        })();
+        this.myStickerSetsPromise = promise;
+        try {
+            return await promise;
+        }
+        finally {
+            if (this.myStickerSetsPromise === promise) {
+                this.myStickerSetsPromise = undefined;
+            }
+        }
+    }
+    enqueueStickerMutation(operation) {
+        const next = this.stickerMutationQueue.catch(() => undefined).then(operation);
+        this.stickerMutationQueue = next.catch(() => undefined);
+        return next;
+    }
+    saveAuthoringStickerSet(stickerSet) {
+        if (stickerSet?._ !== 'messages.stickerSet' || !stickerSet.set) {
+            return stickerSet;
+        }
+        this.saveStickerSet(stickerSet, this.getCacheKey(getStickerSetInputByStickerSet(stickerSet.set)));
+        this.myStickerSets = undefined;
+        this.rootScope.dispatchEvent('sticker_set_updated', stickerSet);
+        return stickerSet;
+    }
+    checkShortName(shortName) {
+        return this.apiManager.invokeApi('stickers.checkShortName', {short_name: shortName}).then(() => 'available').catch((error) => {
+            if (error?.type === 'SHORT_NAME_OCCUPIED') {
+                return 'taken';
+            }
+            return 'invalid';
+        });
+    }
+    suggestShortName(title) {
+        return this.apiManager.invokeApi('stickers.suggestShortName', {title}).then((result) => result.short_name);
+    }
+    createStickerSet({title, shortName, userId, stickers = [], masks = false, emojis = false, textColor = false, thumb, software} = {}) {
+        const flags = (masks ? 1 : 0) | (thumb ? 4 : 0) | (software ? 8 : 0) | (emojis ? 32 : 0) | (textColor ? 64 : 0);
+        const inputUserId = userId?.toUserId?.() || userId || this.rootScope.myId.toUserId();
+        const params = {
+            flags,
+            user_id: this.appUsersManager.getUserInput(inputUserId),
+            title,
+            short_name: shortName,
+            thumb: thumb ? getDocumentInput(thumb) : undefined,
+            stickers,
+            software
+        };
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.createStickerSet', params).then((result) => this.saveAuthoringStickerSet(result)));
+    }
+    addStickerToSet({stickerSet, document, emoji, maskCoords, keywords} = {}) {
+        const itemFlags = (maskCoords ? 1 : 0) | (keywords ? 2 : 0);
+        const item = {
+            flags: itemFlags,
+            document: document?._ === 'inputDocument' ? document : getDocumentInput(document),
+            emoji,
+            mask_coords: maskCoords,
+            keywords
+        };
+        const input = stickerSet?._?.startsWith?.('inputStickerSet') ? stickerSet : getStickerSetInputByStickerSet(stickerSet);
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.addStickerToSet', {
+            stickerset: input,
+            sticker: item
+        }).then((result) => this.saveAuthoringStickerSet(result)));
+    }
+    changeStickerPosition({document, position} = {}) {
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.changeStickerPosition', {
+            sticker: document?._ === 'inputDocument' ? document : getDocumentInput(document),
+            position
+        }).then((result) => this.saveAuthoringStickerSet(result)));
+    }
+    removeStickerFromSet({document} = {}) {
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.removeStickerFromSet', {
+            sticker: document?._ === 'inputDocument' ? document : getDocumentInput(document)
+        }).then((result) => this.saveAuthoringStickerSet(result)));
+    }
+    replaceSticker({document, newDocument, emoji, maskCoords, keywords} = {}) {
+        const itemFlags = (maskCoords ? 1 : 0) | (keywords ? 2 : 0);
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.replaceSticker', {
+            sticker: document?._ === 'inputDocument' ? document : getDocumentInput(document),
+            new_sticker: {
+                flags: itemFlags,
+                document: newDocument?._ === 'inputDocument' ? newDocument : getDocumentInput(newDocument),
+                emoji,
+                mask_coords: maskCoords,
+                keywords
+            }
+        }).then((result) => this.saveAuthoringStickerSet(result)));
+    }
+    renameStickerSet({stickerSet, title} = {}) {
+        const input = stickerSet?._?.startsWith?.('inputStickerSet') ? stickerSet : getStickerSetInputByStickerSet(stickerSet);
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.renameStickerSet', {
+            stickerset: input,
+            title
+        }).then((result) => this.saveAuthoringStickerSet(result)));
+    }
+    setStickerSetThumb({stickerSet, thumb, thumbDocumentId} = {}) {
+        const input = stickerSet?._?.startsWith?.('inputStickerSet') ? stickerSet : getStickerSetInputByStickerSet(stickerSet);
+        const flags = (thumb ? 1 : 0) | (thumbDocumentId ? 2 : 0);
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.setStickerSetThumb', {
+            flags,
+            stickerset: input,
+            thumb: thumb ? getDocumentInput(thumb) : undefined,
+            thumb_document_id: thumbDocumentId
+        }).then((result) => this.saveAuthoringStickerSet(result)));
+    }
+    deleteStickerSet(stickerSet) {
+        const input = stickerSet?._?.startsWith?.('inputStickerSet') ? stickerSet : getStickerSetInputByStickerSet(stickerSet);
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.deleteStickerSet', {
+            stickerset: input
+        }).then((result) => {
+            if (result) {
+                const cacheKey = this.getCacheKey(input);
+                this.storage.delete(cacheKey, true);
+                this.myStickerSets = undefined;
+                this.rootScope.dispatchEvent('stickers_deleted', stickerSet?.set || stickerSet);
+            }
+            return result;
+        }));
     }
     getAnimatedEmojiStickerSet() {
         return Promise.all([

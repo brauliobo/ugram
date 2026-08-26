@@ -61,6 +61,8 @@ function createEmptySnapshot(peerId) {
     personalChannel: undefined,
     pinnedGifts: [],
     postsCount: 0,
+    recommendedBots: [],
+    recommendedBotsCount: 0,
     status: '',
     stories: [],
     usernames: [],
@@ -191,6 +193,8 @@ export function createPeerProfileController(options, dependencies = {}) {
       } : undefined,
       pinnedGifts: snapshot.pinnedGifts,
       postsCount: fullPeer?.stories?.count || fullPeer?.stories?.stories?.length || snapshot.stories.length,
+      recommendedBots: snapshot.recommendedBots,
+      recommendedBotsCount: snapshot.recommendedBotsCount,
       status: getProfileStatus(peer),
       stories: snapshot.stories,
       usernames,
@@ -217,6 +221,15 @@ export function createPeerProfileController(options, dependencies = {}) {
       promises.push(Promise.resolve(managers.appStoriesManager.getPeerStories(peerId)).then((peerStories) => {
         if(version !== requestVersion || disposed) return;
         publish({postsCount: peerStories?.stories?.length || 0, stories: getProfileStoryItems(peerStories)});
+      }));
+    }
+    if(user && peer?.pFlags?.bot && managers.appBotsManager?.getBotRecommendations) {
+      promises.push(Promise.resolve(managers.appBotsManager.getBotRecommendations(peerId)).then((recommendations) => {
+        if(version !== requestVersion || disposed) return;
+        publish({
+          recommendedBots: recommendations?.users || [],
+          recommendedBotsCount: recommendations?.count || 0
+        });
       }));
     }
     await Promise.all(promises);
@@ -249,6 +262,14 @@ export function createPeerProfileController(options, dependencies = {}) {
 
   const refreshOnEvent = () => void refresh();
   ['avatar_update', 'contacts_update', 'dialog_notify_settings', 'peer_full_update', 'peer_stories', 'privacy_update', 'stories_read', 'user_update'].forEach((name) => listen(name, refreshOnEvent));
+  listen('bot_recommendations_update', (update) => {
+    const botUserId = peerId?.toUserId?.() || peerId;
+    if(String(update?.botId) !== String(botUserId)) return;
+    publish({
+      recommendedBots: update.users || [],
+      recommendedBotsCount: update.count || 0
+    });
+  });
   const unsubscribePeer = peerSource?.subscribe?.((nextPeer) => {
     if(nextPeer) peer = nextPeer;
     updateSnapshot(false);

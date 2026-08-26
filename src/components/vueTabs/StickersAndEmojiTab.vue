@@ -212,6 +212,25 @@ div.stickers-emoji-settings(
               .row-media.row-media-small
                 StickerMedia(:set="stickerSet" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="36")
     .sidebar-left-section-caption {{ t('StickersBotInfo') }}
+  .sidebar-left-section-container(v-if="snapshot.myStickerSets.length || snapshot.myStickersError" data-testid="stickers-owned-section")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('GroupStickers.MySets') }}
+          .stickers-settings-status(v-if="snapshot.myStickersError" role="alert" data-testid="stickers-owned-error") {{ t('Error.AnError') }}
+          button.row.row-with-padding.no-subtitle.row-clickable.hover-effect(
+            v-for="stickerSet in snapshot.myStickerSets"
+            :key="'owned-' + String(stickerSet.id)"
+            type="button"
+            :data-testid="'stickers-owned-set-' + String(stickerSet.id)"
+            @click="previewSet = stickerSet"
+          )
+            .row-title-row.row-row
+              .row-title(v-html="wrapEmojiText(stickerSet.title)")
+            .row-subtitle-row.row-row
+              .row-subtitle {{ t('Stickers', [stickerSet.count]) }}
+            .row-media.row-media-small
+              StickerMedia(:set="stickerSet" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="36")
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"

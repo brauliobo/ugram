@@ -1,0 +1,114 @@
+import {AppManager} from '@appManagers/manager';
+import {normalizeSplitRanges} from '@lib/export/exportRanges';
+
+const TAKEOUT_FLAGS = {
+    contacts: 1,
+    files: 32,
+    messageChannels: 16,
+    messageChats: 4,
+    messageMegagroups: 8,
+    messageUsers: 2
+};
+
+export class AppExportManager extends AppManager {
+    after() {
+        this.takeoutSession = undefined;
+        this.takeoutSessionPromise = undefined;
+        this.splitRanges = undefined;
+        this.splitRangesPromise = undefined;
+    }
+    getTakeoutSession() {
+        return this.takeoutSession;
+    }
+    initTakeoutSession({contacts = false, files = false, fileMaxSize, messageChannels = false, messageChats = false, messageMegagroups = false, messageUsers = false} = {}) {
+        if (this.takeoutSession) return Promise.resolve(this.takeoutSession);
+        if (this.takeoutSessionPromise) return this.takeoutSessionPromise;
+        if (files && fileMaxSize === undefined) {
+            return Promise.reject(new Error('FILE_MAX_SIZE_REQUIRED'));
+        }
+        const flags = (contacts ? TAKEOUT_FLAGS.contacts : 0) |
+            (files ? TAKEOUT_FLAGS.files : 0) |
+            (messageChannels ? TAKEOUT_FLAGS.messageChannels : 0) |
+            (messageChats ? TAKEOUT_FLAGS.messageChats : 0) |
+            (messageMegagroups ? TAKEOUT_FLAGS.messageMegagroups : 0) |
+            (messageUsers ? TAKEOUT_FLAGS.messageUsers : 0);
+        const promise = this.apiManager.invokeApi('account.initTakeoutSession', {
+            contacts: contacts || undefined,
+            file_max_size: files ? fileMaxSize : undefined,
+            files: files || undefined,
+            flags,
+            message_channels: messageChannels || undefined,
+            message_chats: messageChats || undefined,
+            message_megagroups: messageMegagroups || undefined,
+            message_users: messageUsers || undefined
+        }).then((session) => {
+            this.takeoutSession = session;
+            this.rootScope.dispatchEvent('takeout_session_update', session);
+            return session;
+        }).finally(() => {
+            if (this.takeoutSessionPromise === promise) {
+                this.takeoutSessionPromise = undefined;
+            }
+        });
+        this.takeoutSessionPromise = promise;
+        return promise;
+    }
+    async finishTakeoutSession(success = false) {
+        if (!this.takeoutSession) return undefined;
+        const result = await this.apiManager.invokeApi('account.finishTakeoutSession', {
+            flags: success ? 1 : 0,
+            success: success || undefined
+        });
+        this.takeoutSession = undefined;
+        this.rootScope.dispatchEvent('takeout_session_update', undefined);
+        return result;
+    }
+    getSplitRanges({overwrite = false} = {}) {
+        if (!overwrite && this.splitRanges) return Promise.resolve(this.splitRanges);
+        if (!overwrite && this.splitRangesPromise) return this.splitRangesPromise;
+        const promise = this.apiManager.invokeApi('messages.getSplitRanges').then((ranges) => {
+            this.splitRanges = normalizeSplitRanges(ranges);
+            return this.splitRanges;
+        }).finally(() => {
+            if (this.splitRangesPromise === promise) {
+                this.splitRangesPromise = undefined;
+            }
+        });
+        this.splitRangesPromise = promise;
+        return promise;
+    }
+    invokeWithTakeout(method, params = {}, options = {}) {
+        const session = this.takeoutSession;
+        if (!session?.id) return Promise.reject(new Error('TAKEOUT_NOT_INITIALIZED'));
+        return this.apiManager.invokeApi('invokeWithTakeout', {
+            query: (serializer) => serializer.storeMethod(method, params),
+            takeout_id: session.id
+        }, options);
+    }
+    getTakeoutHistory({addOffset = 0, maxId = 0, minId = 0, offsetDate = 0, offsetId = 0, limit = 100, peerId} = {}, options = {}) {
+        const peer = this.appPeersManager.getInputPeerById(peerId);
+        return this.invokeWithTakeout('messages.getHistory', {
+            add_offset: addOffset,
+            hash: 0,
+            limit,
+            max_id: maxId,
+            min_id: minId,
+            offset_date: offsetDate,
+            offset_id: offsetId,
+            peer
+        }, options).then((result) => {
+            if (result?.chats || result?.users) this.appPeersManager.saveApiPeers(result);
+            if (Array.isArray(result?.messages)) this.appMessagesManager.saveMessages(result.messages);
+            return result;
+        });
+    }
+    getTakeoutFile({limit = 1024 * 1024, offset = 0} = {}, options = {}) {
+        return this.invokeWithTakeout('upload.getFile', {
+            limit,
+            location: {_: 'inputTakeoutFileLocation'},
+            offset
+        }, options);
+    }
+}
+
+export default AppExportManager;

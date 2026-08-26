@@ -7,6 +7,8 @@ const DEVICE_STORAGE_QUOTA_KEYS = 10;
 export default class AppBotsManager extends AppManager {
     after() {
         this.webAppStorage = new AppStorage(getDatabaseState(this.getAccountNumber()), 'webapp');
+        this.recommendedBots = new Map();
+        this.recommendedBotsPromises = new Map();
     }
     canSendMessage(botId) {
         return this.apiManager.invokeApiSingleProcess({
@@ -31,6 +33,39 @@ export default class AppBotsManager extends AppManager {
         const users = await this.apiManager.invokeApi('bots.getAdminedBots');
         this.appUsersManager.saveApiUsers(users);
         return users;
+    }
+    async getBotRecommendations(botId, {overwrite = false} = {}) {
+        const userId = botId?.toUserId?.() || botId;
+        const key = String(userId);
+        if (!overwrite && this.recommendedBots.has(key)) {
+            return this.recommendedBots.get(key);
+        }
+        if (!overwrite && this.recommendedBotsPromises.has(key)) {
+            return this.recommendedBotsPromises.get(key);
+        }
+        const promise = this.apiManager.invokeApi('bots.getBotRecommendations', {
+            bot: this.appUsersManager.getUserInput(userId)
+        }).then((result) => {
+            const users = result?.users || [];
+            this.appUsersManager.saveApiUsers(users);
+            const recommendations = {
+                count: result?._ === 'users.usersSlice' ? result.count : users.length,
+                updatedAt: Date.now(),
+                users
+            };
+            this.recommendedBots.set(key, recommendations);
+            this.rootScope.dispatchEvent('bot_recommendations_update', {
+                botId: userId,
+                ...recommendations
+            });
+            return recommendations;
+        }).finally(() => {
+            if (this.recommendedBotsPromises.get(key) === promise) {
+                this.recommendedBotsPromises.delete(key);
+            }
+        });
+        this.recommendedBotsPromises.set(key, promise);
+        return promise;
     }
     toggleEmojiStatusPermission(botId, enabled) {
         return this.apiManager.invokeApiSingleProcess({
@@ -71,7 +106,7 @@ export default class AppBotsManager extends AppManager {
         const oldValue = await this.readBotDeviceStorage(botId, key);
         if (oldValue === value)
             return null;
-        const existed = !!oldValue;
+        const existed = oldValue !== undefined && oldValue !== null;
         if (!existed && !value)
             return null;
         const prevQuota = Number((_a = (await this.readBotInternalStorage(botId, 'deviceStorageUsed'))) !== null && _a !== void 0 ? _a : '0');
@@ -104,6 +139,52 @@ export default class AppBotsManager extends AppManager {
         await Promise.all(keysToDelete.map(key => this.webAppStorage.delete(key)));
         await this.writeBotInternalStorage(botId, 'deviceStorageUsed', '0');
         await this.writeBotInternalStorage(botId, 'deviceStorageUsedKeys', '0');
+    }
+    async exportBotDeviceStorage(botId) {
+        const prefix = `${botId.toString()}:device:`;
+        const entries = [];
+        const keys = (await this.webAppStorage.getAllKeys())
+            .filter((key) => typeof key === 'string' && key.startsWith(prefix))
+            .sort();
+        for (const key of keys) {
+            const value = await this.webAppStorage.get(key);
+            if (typeof value === 'string') {
+                entries.push({key: key.slice(prefix.length), value});
+            }
+        }
+        return {
+            botId: botId.toString(),
+            entries,
+            version: 1
+        };
+    }
+    async importBotDeviceStorage(botId, payload, {replace = false} = {}) {
+        const botKey = botId.toString();
+        if (!payload || payload.version !== 1 || String(payload.botId) !== botKey || !Array.isArray(payload.entries)) {
+            return {errors: [{key: '', reason: 'PAYLOAD_INVALID'}], imported: 0};
+        }
+        const entries = payload.entries.filter((entry) => typeof entry?.key === 'string' && typeof entry.value === 'string');
+        if (entries.length !== payload.entries.length) {
+            return {
+                errors: [{key: '', reason: 'ENTRY_INVALID'}],
+                imported: 0
+            };
+        }
+        if (replace) {
+            await this.clearBotDeviceStorage(botId);
+        }
+        const errors = [];
+        let imported = 0;
+        for (const entry of entries) {
+            const error = await this.writeBotDeviceStorage(botId, entry.key, entry.value);
+            if (error) {
+                errors.push({key: entry.key, reason: error});
+            }
+            else {
+                imported++;
+            }
+        }
+        return {errors, imported};
     }
     async getPreparedMessage(botId, messageId) {
         const res = await this.apiManager.invokeApiSingleProcess({

@@ -31,6 +31,15 @@ function runAction(action, value) {
   return props.controller.runAction(action, value);
 }
 
+function getRecommendedBotPeerId(bot) {
+  return bot?.id?.toPeerId?.(false) || bot?.id;
+}
+
+function getRecommendedBotName(bot) {
+  const name = [bot?.first_name, bot?.last_name].filter(Boolean).join(' ');
+  return name || (bot?.username ? `@${bot.username}` : t('FilterAllBots'));
+}
+
 function moreItems() {
   const capabilities = snapshot.value.capabilities;
   const items = getUserProfileDialogMoreActions()
@@ -258,6 +267,15 @@ onBeforeUnmount(() => {
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('flag') }}
         span.profile-row-copy
           strong {{ t('ReportChat') }}
+
+    section.profile-section.profile-section-recommended-bots(v-if="snapshot.recommendedBots.length" data-testid="peer-profile-recommended-bots")
+      h2.profile-section-title {{ t('FilterAllBots') }}
+      button.profile-community-row(v-for="bot in snapshot.recommendedBots" :key="bot.id" type="button" @click="runAction('openRecommendedBot', getRecommendedBotPeerId(bot))")
+        PeerProfileAvatar(:middleware="middleware" :peer-id="getRecommendedBotPeerId(bot)" :size="48")
+        span.profile-row-copy
+          strong {{ getRecommendedBotName(bot) }}
+          small(v-if="bot.username") @{{ bot.username }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
 
     section.profile-section.profile-section-community(v-if="snapshot.linkedCommunity" data-testid="peer-profile-linked-community")
       button.profile-community-row(type="button" @click="runAction('openCommunity', snapshot.linkedCommunity)")
