@@ -1,6 +1,13 @@
 import { AppManager } from '@appManagers/manager';
 import App from '@config/app';
 export class AppLangPackManager extends AppManager {
+    constructor() {
+        super(...arguments);
+        this.languageCatalog = undefined;
+        this.languageCatalogPack = undefined;
+        this.languagePreviews = new Map();
+    }
+
     after() {
         this.apiUpdatesManager.addMultipleEventsListeners({
             updateLangPack: (update) => {
@@ -22,6 +29,48 @@ export class AppLangPackManager extends AppManager {
             lang_code: langCode,
             hash: 0
         }, { override: ignoreCache });
+    }
+    // Lists the server-supported packs for the current client pack.
+    getLanguages(langPack = App.langPack, ignoreCache = false) {
+        if (!ignoreCache && this.languageCatalog && this.languageCatalogPack === langPack) {
+            return Promise.resolve(this.languageCatalog);
+        }
+        return this.apiManager.invokeApiSingle('langpack.getLanguages', {
+            lang_pack: langPack
+        }).then((languages) => {
+            this.languageCatalog = languages;
+            this.languageCatalogPack = langPack;
+            return languages;
+        });
+    }
+    // Loads one pack's metadata before downloading its strings.
+    getLanguage(langCode, langPack = App.langPack, ignoreCache = false) {
+        const cacheKey = `${langPack}:${langCode}`;
+        if (!ignoreCache && this.languagePreviews.has(cacheKey)) {
+            return Promise.resolve(this.languagePreviews.get(cacheKey));
+        }
+        return this.apiManager.invokeApiSingle('langpack.getLanguage', {
+            lang_pack: langPack,
+            lang_code: langCode
+        }).then((language) => {
+            this.languagePreviews.set(cacheKey, language);
+            return language;
+        });
+    }
+    clearLanguageCatalogCache(langPack) {
+        if (langPack === undefined || langPack === this.languageCatalogPack) {
+            this.languageCatalog = undefined;
+            this.languageCatalogPack = undefined;
+        }
+        if (langPack === undefined) {
+            this.languagePreviews.clear();
+            return;
+        }
+        for (const key of this.languagePreviews.keys()) {
+            if (key.startsWith(`${langPack}:`)) {
+                this.languagePreviews.delete(key);
+            }
+        }
     }
     getStrings(langCode, strings) {
         return this.apiManager.invokeApi('langpack.getStrings', {

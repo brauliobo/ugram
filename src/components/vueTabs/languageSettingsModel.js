@@ -17,6 +17,28 @@ export function createLanguageOptions(translate, source = Languages) {
         return options;
     }, []);
 }
+export function createLanguageOptionsFromCatalog(translate, source = []) {
+    const seen = new Set();
+    return source.reduce((options, language) => {
+        const code = language.lang_code;
+        if (!code || seen.has(code)) {
+            return options;
+        }
+        seen.add(code);
+        const nativeName = language.native_name || code;
+        const name = language.name || translate(`Language.${code}`) || nativeName;
+        options.push({
+            code,
+            name,
+            nativeName,
+            rtl: !!(language.rtl || language.pFlags?.rtl),
+            official: !!(language.official || language.pFlags?.official),
+            beta: !!(language.beta || language.pFlags?.beta),
+            translationsUrl: language.translations_url
+        });
+        return options;
+    }, []);
+}
 export function filterLanguageOptions(options, query) {
     const normalizedQuery = normalizeSearchValue(query);
     if (!normalizedQuery) {

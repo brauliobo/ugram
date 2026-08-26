@@ -1,10 +1,10 @@
-<script setup vapor>import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import I18n, {join} from '@lib/langPack';
 import {pickLanguage} from '@components/chat/translation';
 import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {createLanguageOptions, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected} from '@components/vueTabs/languageSettingsModel';
+import {createLanguageOptions, createLanguageOptionsFromCatalog, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected} from '@components/vueTabs/languageSettingsModel';
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -14,6 +14,7 @@ const languageVersion = ref(0);
 const premium = ref(rootScope.premium);
 const loadingLanguageCode = ref('');
 const languageLoadError = ref(false);
+const languageCatalog = ref([]);
 settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
 }, lifecycle);
@@ -24,12 +25,28 @@ subscribeToRootScopeEvent('premium_toggle', (value) => {
     premium.value = value;
 }, lifecycle);
 onBeforeUnmount(() => lifecycle.dispose());
+onMounted(() => {
+    const manager = rootScope.managers?.appLangPackManager;
+    if(!manager) {
+        return;
+    }
+    void manager.getLanguages().then((languages) => {
+        if(Array.isArray(languages)) {
+            languageCatalog.value = languages;
+        }
+    }).catch(() => {
+        // The local catalog remains usable when the server is unavailable.
+    });
+});
 const isRTL = computed(() => {
     languageVersion.value;
     return i18nAdapter.getSnapshot().isRTL;
 });
 const languageOptions = computed(() => {
     languageVersion.value;
+    if(languageCatalog.value.length) {
+        return createLanguageOptionsFromCatalog((key) => i18nAdapter.t(key), languageCatalog.value);
+    }
     return createLanguageOptions((key) => i18nAdapter.t(key));
 });
 const filteredLanguageOptions = computed(() => filterLanguageOptions(languageOptions.value, searchQuery.value));
