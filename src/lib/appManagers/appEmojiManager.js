@@ -348,6 +348,11 @@ export class AppEmojiManager extends AppManager {
             }
         });
     }
+    getEmojiURL(langCode = App.langPackCode) {
+        return this.apiManager.invokeApiSingle('messages.getEmojiURL', {
+            lang_code: langCode
+        });
+    }
     getEmojiGroups(type, {hash = 0, overwrite = false} = {}) {
         var _a;
         var _b;

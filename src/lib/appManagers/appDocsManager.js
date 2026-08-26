@@ -262,6 +262,17 @@ export class AppDocsManager extends AppManager {
     getDoc(docId) {
         return isObject(docId) ? docId : this.docs[docId];
     }
+    getDocumentByHash({ sha256, size, mimeType }) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getDocumentByHash',
+            params: {
+                sha256,
+                size,
+                mime_type: mimeType
+            },
+            processResult: (document) => this.saveDoc(document, { type: 'documentByHash' })
+        });
+    }
     downloadDoc(doc, queueId, onlyCache) {
         return this.apiFileManager.downloadMedia({
             media: doc,

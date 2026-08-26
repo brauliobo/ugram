@@ -61,4 +61,19 @@ describe('AppEmojiManager catalog wrappers', () => {
         }));
         expect(groups[0].group.title).toBe('Animals');
     });
+
+    it('gets the language-specific emoji asset URL through the manager', async() => {
+        const invokeApiSingle = vi.fn().mockResolvedValue({
+            _: 'emojiURL',
+            url: 'https://cdn.example/emoji'
+        });
+        const {manager} = createManager({invokeApiSingle});
+
+        const result = await manager.getEmojiURL('pt-br');
+
+        expect(invokeApiSingle).toHaveBeenCalledWith('messages.getEmojiURL', {
+            lang_code: 'pt-br'
+        });
+        expect(result.url).toBe('https://cdn.example/emoji');
+    });
 });

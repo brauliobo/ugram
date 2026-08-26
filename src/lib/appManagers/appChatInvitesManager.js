@@ -91,6 +91,19 @@ export default class AppChatInvitesManager extends AppManager {
             return exportedChatInvites;
         });
     }
+    getExportedChatInvite({ chatId, link }) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getExportedChatInvite',
+            params: {
+                peer: this.appChatsManager.getInputPeer(chatId),
+                link
+            },
+            processResult: (exportedChatInvite) => {
+                this.appUsersManager.saveApiUsers(exportedChatInvite.users);
+                return exportedChatInvite;
+            }
+        });
+    }
     editExportedChatInvite({ chatId, link, expireDate, usageLimit, requestNeeded, title, revoked }) {
         return this.apiManager.invokeApi('messages.editExportedChatInvite', {
             peer: this.appChatsManager.getInputPeer(chatId),

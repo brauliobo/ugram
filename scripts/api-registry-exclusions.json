@@ -12,6 +12,22 @@
     "reason": "Bot-token session login is outside Ugram's user-account web-client scope; bot management does not create bot sessions."
   },
   {
+    "method": "bots.answerWebhookJSONQuery",
+    "reason": "Bot webhook response endpoint; it is called by bot servers, not user-account clients."
+  },
+  {
+    "method": "bots.sendCustomRequest",
+    "reason": "Bot API custom-request endpoint; it requires a bot server integration, not user-account UI."
+  },
+  {
+    "method": "bots.setJoinChatResults",
+    "reason": "Bot join-chat query response endpoint; it is called by bot servers, not user-account clients."
+  },
+  {
+    "method": "bots.updateUserEmojiStatus",
+    "reason": "Bot-only user-status mutation; Ugram has no bot-account or bot-server session surface."
+  },
+  {
     "method": "initConnection",
     "reason": "MTProto connection bootstrap wrapper serialized by the networker, not a product API feature."
   },
@@ -40,12 +56,40 @@
     "reason": "MTProto layer-selection wrapper owned by the networker, not a product API feature."
   },
   {
+    "method": "invokeWithMessagesRange",
+    "reason": "MTProto message-range transport wrapper owned by the networker, not a product API feature."
+  },
+  {
     "method": "invokeWithReCaptcha",
     "reason": "Server marks this reCAPTCHA wrapper as official-client-only; browser reCAPTCHA alone cannot satisfy the client gate."
   },
   {
+    "method": "invokeWithoutUpdates",
+    "reason": "MTProto update-suppression transport wrapper owned by the networker, not a product API feature."
+  },
+  {
     "method": "messages.getPersonalChannelHistory",
     "reason": "Bot-only personal-channel history access; Ugram has no bot-account session or bot transport surface."
+  },
+  {
+    "method": "messages.setBotCallbackAnswer",
+    "reason": "Bot callback-query response endpoint; it is called by bot servers, not user-account clients."
+  },
+  {
+    "method": "messages.setBotGuestChatResult",
+    "reason": "Bot guest-chat inline result response endpoint; it is called by bot servers, not user-account clients."
+  },
+  {
+    "method": "messages.setBotPrecheckoutResults",
+    "reason": "Bot payment pre-checkout response endpoint; it is called by bot servers, not user-account clients."
+  },
+  {
+    "method": "messages.setBotShippingResults",
+    "reason": "Bot payment shipping response endpoint; it is called by bot servers, not user-account clients."
+  },
+  {
+    "method": "messages.setInlineBotResults",
+    "reason": "Bot inline-query result response endpoint; it is called by bot servers, not user-account clients."
   },
   {
     "method": "smsjobs.finishJob",
