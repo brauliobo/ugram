@@ -126,6 +126,27 @@ const getGeoPoint = ({latitude, longitude, accuracyRadius}) => {
     }
     return geoPoint;
 };
+const getInputRichMessage = (richMessage) => {
+    if (richMessage === undefined || richMessage === null) {
+        return;
+    }
+    if (typeof richMessage === 'string') {
+        return {
+            _: 'inputRichMessageMarkdown',
+            markdown: richMessage
+        };
+    }
+    return richMessage;
+};
+const getInputAiComposeTone = (tone) => {
+    if (typeof tone !== 'string') {
+        return tone;
+    }
+    return {
+        _: 'inputAiComposeToneDefault',
+        tone
+    };
+};
 export const SUGGESTED_POST_MIN_THRESHOLD_SECONDS = 60; // avoid last minute suggests, or if the user was thinking a lot before clicking send
 export var HistoryType;
 (function (HistoryType) {
@@ -6662,6 +6683,148 @@ export class AppMessagesManager extends AppManager {
         this.richMessages.set(key, promise);
         return promise;
     }
+    // Official clients keep rich-message operations behind the message manager so
+    // translated/AI results share the same entity and media lifecycle as messages.
+    translateRichMessage({peerId, mids, text, toLang, tone}) {
+        const hasMessageSource = peerId !== undefined || mids !== undefined;
+        const hasTextSource = text !== undefined;
+        if (!toLang || hasMessageSource === hasTextSource) {
+            return Promise.reject(makeError('MESSAGE_ID_INVALID'));
+        }
+        const ids = hasMessageSource ? (mids || []).map((mid) => getServerMessageId(mid)) : undefined;
+        if (hasMessageSource && (!ids.length || !peerId)) {
+            return Promise.reject(makeError('MESSAGE_ID_INVALID'));
+        }
+        const flags = (hasMessageSource ? 1 : 0) | (hasTextSource ? 2 : 0) | (tone ? 4 : 0);
+        const textInputs = hasTextSource ? (Array.isArray(text) ? text : [text]).map(getInputRichMessage) : undefined;
+        return this.apiManager.invokeApiSingle('messages.translateRichMessage', {
+            flags,
+            peer: hasMessageSource ? this.appPeersManager.getInputPeerById(peerId) : undefined,
+            id: ids,
+            text: textInputs,
+            to_lang: toLang,
+            tone
+        }).then((result) => {
+            this.rootScope.dispatchEvent('rich_message_translated', {
+                peerId,
+                mids: ids,
+                result
+            });
+            return result;
+        });
+    }
+    composeRichMessageWithAI({text, proofread, emojify, translateToLang, tone}) {
+        const inputText = getInputRichMessage(text);
+        if (!proofread && !emojify && !translateToLang && !tone) {
+            return Promise.reject(makeError('MESSAGE_ID_INVALID'));
+        }
+        if ((translateToLang || tone) && !inputText) {
+            return Promise.reject(makeError('MESSAGE_ID_INVALID'));
+        }
+        const flags = (proofread ? 1 : 0) |
+            (translateToLang ? 2 : 0) |
+            (tone ? 4 : 0) |
+            (emojify ? 8 : 0) |
+            (inputText ? 16 : 0);
+        return this.apiManager.invokeApiSingle('messages.composeRichMessageWithAI', {
+            flags,
+            proofread: proofread || undefined,
+            emojify: emojify || undefined,
+            text: inputText,
+            translate_to_lang: translateToLang,
+            tone: getInputAiComposeTone(tone)
+        }).then((result) => {
+            this.rootScope.dispatchEvent('rich_message_ai_composed', {result});
+            return result;
+        });
+    }
+    setChatTheme(peerId, theme) {
+        if (typeof theme === 'string') {
+            theme = theme ? {_: 'inputChatTheme', emoticon: theme} : {_: 'inputChatThemeEmpty'};
+        }
+        if (!theme) {
+            theme = {_: 'inputChatThemeEmpty'};
+        }
+        return this.apiManager.invokeApi('messages.setChatTheme', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            theme
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            this.rootScope.dispatchEvent('chat_theme_update', {peerId, theme});
+            return updates;
+        });
+    }
+    setChatWallPaper(peerId, {forBoth, revert, wallpaper, settings, id} = {}) {
+        const flags = (wallpaper ? 1 : 0) |
+            (id !== undefined ? 2 : 0) |
+            (settings ? 4 : 0) |
+            (forBoth ? 8 : 0) |
+            (revert ? 16 : 0);
+        return this.apiManager.invokeApi('messages.setChatWallPaper', {
+            flags,
+            for_both: forBoth || undefined,
+            revert: revert || undefined,
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            wallpaper,
+            settings,
+            id
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            this.rootScope.dispatchEvent('chat_wallpaper_update', {peerId, wallpaper, settings, id, revert});
+            return updates;
+        });
+    }
+    sendScreenshotNotification({peerId, replyTo, replyToMsgId, threadId, randomId = randomLong()}) {
+        if (!replyTo) {
+            replyTo = this.getInputReplyTo({peerId, replyToMsgId, threadId});
+        }
+        if (!replyTo) {
+            return Promise.reject(makeError('REPLY_MESSAGE_ID_INVALID'));
+        }
+        return this.apiManager.invokeApi('messages.sendScreenshotNotification', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            reply_to: replyTo,
+            random_id: randomId
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
+        });
+    }
+    deletePollAnswer({peerId, mid, option}) {
+        if (!peerId || mid === undefined || option === undefined) {
+            return Promise.reject(makeError('MESSAGE_ID_INVALID'));
+        }
+        return this.apiManager.invokeApiSingle('messages.deletePollAnswer', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            msg_id: getServerMessageId(mid),
+            option
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
+        });
+    }
+    getSearchResultsPositions({peerId, filter = {_: 'inputMessagesFilterEmpty'}, offsetId = 0, limit = 1000, savedPeerId}) {
+        return this.apiManager.invokeApiSingle('messages.getSearchResultsPositions', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            saved_peer_id: savedPeerId ? this.appPeersManager.getInputPeerById(savedPeerId) : undefined,
+            filter,
+            offset_id: getServerMessageId(offsetId),
+            limit
+        }).then((result) => {
+            this.rootScope.dispatchEvent('message_search_positions', {peerId, result});
+            return result;
+        });
+    }
+    searchSentMedia({query = '', filter = {_: 'inputMessagesFilterEmpty'}, limit = 50} = {}) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.searchSentMedia',
+            params: {q: query, filter, limit},
+            processResult: (result) => {
+                this.saveApiResult(result);
+                return result;
+            }
+        });
+    }
     async getFirstMessageToEdit({ peerId, threadId, forReply, mid, up }) {
         const historyStorage = this.getHistoryStorage(peerId, threadId);
         const slice = historyStorage.history.slice;
@@ -6946,6 +7109,67 @@ export class AppMessagesManager extends AppManager {
             });
         });
     }
+    getDialogUnreadMarks({parentPeerId} = {}) {
+        return this.apiManager.invokeApiSingle('messages.getDialogUnreadMarks', {
+            flags: parentPeerId ? 1 : 0,
+            parent_peer: parentPeerId ? this.appPeersManager.getInputPeerById(parentPeerId) : undefined
+        }).then((peers) => {
+            this.rootScope.dispatchEvent('dialog_unread_marks', {parentPeerId, peers});
+            return peers;
+        });
+    }
+    reorderPinnedDialogs({folderId = 0, order, force = true} = {}) {
+        if (!Array.isArray(order)) {
+            return Promise.reject(makeError('MESSAGE_ID_INVALID'));
+        }
+        const inputOrder = order.map((item) => {
+            if (typeof item === 'number' || typeof item === 'bigint' || item && typeof item.toPeerId === 'function') {
+                return this.appPeersManager.getInputDialogPeerById(item);
+            }
+            if (item && item.folderId !== undefined) {
+                return {_: 'inputDialogPeerFolder', folder_id: item.folderId};
+            }
+            return item;
+        });
+        return this.apiManager.invokeApi('messages.reorderPinnedDialogs', {
+            flags: force ? 1 : 0,
+            force: force || undefined,
+            folder_id: folderId,
+            order: inputOrder
+        }).then((result) => {
+            if (result && this.dialogsStorage && folderId !== undefined) {
+                const localOrder = order
+                    .filter((item) => typeof item === 'number' || typeof item === 'bigint' || item && typeof item.toPeerId === 'function')
+                    .map((item) => item);
+                this.dialogsStorage.handleDialogsPinned(folderId, localOrder);
+            }
+            this.rootScope.dispatchEvent('pinned_dialogs_reordered', {folderId, order, result});
+            return result;
+        });
+    }
+    reorderPinnedSavedDialogs({order, force = true} = {}) {
+        if (!Array.isArray(order)) {
+            return Promise.reject(makeError('MESSAGE_ID_INVALID'));
+        }
+        const inputOrder = order.map((item) => this.appPeersManager.getInputDialogPeerById(item));
+        return this.apiManager.invokeApi('messages.reorderPinnedSavedDialogs', {
+            flags: force ? 1 : 0,
+            force: force || undefined,
+            order: inputOrder
+        }).then((result) => {
+            this.rootScope.dispatchEvent('saved_dialogs_reordered', {order, result});
+            return result;
+        });
+    }
+    toggleDialogFilterTags(enabled) {
+        enabled = !!enabled;
+        return this.apiManager.invokeApi('messages.toggleDialogFilterTags', {
+            enabled: enabled ? {_: 'boolTrue'} : {_: 'boolFalse'}
+        }).then((result) => {
+            this.rootScope.dispatchEvent('dialog_filter_tags', {enabled, result});
+            return result;
+        });
+    }
     migrateChecks(migrateFrom, migrateTo) {
         if (!this.getMigration(migrateFrom) && this.appChatsManager.hasChat(migrateTo.toChatId())) {
             const fromChat = this.appChatsManager.getChat(migrateFrom.toChatId());
@@ -7199,14 +7423,14 @@ export class AppMessagesManager extends AppManager {
             return !this.appPeersManager.isBot(peerId);
         return this.appChatsManager.hasRights(peerId.toChatId(), 'delete_messages');
     }
-    getSearchResultsCalendar({ peerId, filter, offsetId = 0, offsetDate = 0, threadId }) {
+    getSearchResultsCalendar({peerId, filter = {_: 'inputMessagesFilterEmpty'}, offsetId = 0, offsetDate = 0, threadId, savedPeerId}) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'messages.getSearchResultsCalendar',
             params: {
                 peer: this.appPeersManager.getInputPeerById(peerId),
-                saved_peer_id: threadId ? this.appPeersManager.getInputPeerById(threadId) : undefined,
+                saved_peer_id: (savedPeerId || threadId) ? this.appPeersManager.getInputPeerById(savedPeerId || threadId) : undefined,
                 filter,
-                offset_id: offsetId,
+                offset_id: getServerMessageId(offsetId),
                 offset_date: offsetDate
             },
             processResult: (result) => {
@@ -8811,19 +9035,29 @@ export class AppMessagesManager extends AppManager {
         });
     }
     sendScheduledMessages(peerId, mids) {
+        mids = (mids || []).filter((mid) => mid !== undefined && mid !== null);
+        if (!mids.length) {
+            return Promise.resolve();
+        }
         return this.apiManager.invokeApi('messages.sendScheduledMessages', {
             peer: this.appPeersManager.getInputPeerById(peerId),
             id: mids.map((mid) => getServerMessageId(mid))
         }).then((updates) => {
             this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
         });
     }
     deleteScheduledMessages(peerId, mids) {
+        mids = (mids || []).filter((mid) => mid !== undefined && mid !== null);
+        if (!mids.length) {
+            return Promise.resolve();
+        }
         return this.apiManager.invokeApi('messages.deleteScheduledMessages', {
             peer: this.appPeersManager.getInputPeerById(peerId),
             id: mids.map((mid) => getServerMessageId(mid))
         }).then((updates) => {
             this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
         });
     }
     getMessageWithReplies(message) {
