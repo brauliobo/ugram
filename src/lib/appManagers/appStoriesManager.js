@@ -1607,6 +1607,40 @@ export default class AppStoriesManager extends AppManager {
             }
         });
     }
+    toggleAllStoriesHidden(hidden) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.toggleAllStoriesHidden',
+            params: { hidden },
+            processResult: (result) => {
+                this.rootScope.dispatchEvent('stories_all_hidden', { hidden });
+                return result;
+            }
+        });
+    }
+    startLive(options = {}) {
+        const peerId = options.peerId || this.appPeersManager.peerId;
+        const noforwards = options.noforwards !== undefined ? options.noforwards : options.noForwards;
+        const rtmpStream = options.rtmpStream !== undefined ? options.rtmpStream : options.rtmp;
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.startLive',
+            params: {
+                pinned: options.pinned,
+                noforwards,
+                rtmp_stream: rtmpStream,
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                caption: options.caption,
+                entities: options.entities,
+                privacy_rules: options.privacyRules || [],
+                random_id: options.randomId || randomLong(),
+                messages_enabled: options.messagesEnabled,
+                send_paid_messages_stars: options.sendPaidMessagesStars
+            },
+            processResult: (updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
+                return updates;
+            }
+        });
+    }
     activateStealthMode() {
         // this.apiUpdatesManager.processLocalUpdate({
         //   _: 'updateStoriesStealthMode',

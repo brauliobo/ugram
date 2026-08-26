@@ -232,4 +232,44 @@ describe('AppStoriesManager publishing and destination APIs', () => {
             })
         });
     });
+
+    it('starts live stories and toggles the global stories archive through the manager', async() => {
+        const updates = {_: 'updates', updates: []};
+        const {manager, calls, dispatchEvent, processUpdateMessage} = makeManager(updates);
+        await manager.toggleAllStoriesHidden(true);
+        expect(calls[0]).toEqual({
+            method: 'stories.toggleAllStoriesHidden',
+            params: {hidden: true}
+        });
+        expect(dispatchEvent).toHaveBeenCalledWith('stories_all_hidden', {hidden: true});
+
+        await manager.startLive({
+            peerId: (20).toPeerId(true),
+            caption: 'live now',
+            entities: [{_: 'messageEntityBold', offset: 0, length: 4}],
+            privacyRules: [{_: 'inputPrivacyValueAllowAll'}],
+            pinned: true,
+            noForwards: true,
+            rtmpStream: true,
+            messagesEnabled: false,
+            sendPaidMessagesStars: '25',
+            randomId: 'live-random'
+        });
+        expect(calls[1]).toEqual({
+            method: 'stories.startLive',
+            params: {
+                pinned: true,
+                noforwards: true,
+                rtmp_stream: true,
+                peer: {_: 'inputPeer', peerId: (20).toPeerId(true)},
+                caption: 'live now',
+                entities: [{_: 'messageEntityBold', offset: 0, length: 4}],
+                privacy_rules: [{_: 'inputPrivacyValueAllowAll'}],
+                random_id: 'live-random',
+                messages_enabled: false,
+                send_paid_messages_stars: '25'
+            }
+        });
+        expect(processUpdateMessage).toHaveBeenCalledWith(updates);
+    });
 });

@@ -344,6 +344,48 @@ export class ApiFileManager extends AppManager {
             priority
         });
     }
+    // CDN responses stay raw: callers must supply the fileCdnRedirect key/IV and decrypt them in the transport layer.
+    getCdnFile({ fileToken, offset = 0, limit, dcId, floodMaxTimeout } = {}) {
+        return this.apiManager.invokeApi('upload.getCdnFile', {
+            file_token: fileToken,
+            offset,
+            limit
+        }, {
+            dcId,
+            fileDownload: true,
+            floodMaxTimeout
+        });
+    }
+    getCdnFileHashes({ fileToken, offset = 0, dcId, floodMaxTimeout } = {}) {
+        return this.apiManager.invokeApi('upload.getCdnFileHashes', {
+            file_token: fileToken,
+            offset
+        }, {
+            dcId,
+            fileDownload: true,
+            floodMaxTimeout
+        });
+    }
+    reuploadCdnFile({ fileToken, requestToken, dcId, floodMaxTimeout } = {}) {
+        return this.apiManager.invokeApi('upload.reuploadCdnFile', {
+            file_token: fileToken,
+            request_token: requestToken
+        }, {
+            dcId,
+            fileDownload: true,
+            floodMaxTimeout
+        });
+    }
+    getFileHashes({ location, offset = 0, dcId, floodMaxTimeout } = {}) {
+        return this.apiManager.invokeApi('upload.getFileHashes', {
+            location,
+            offset
+        }, {
+            dcId,
+            fileDownload: true,
+            floodMaxTimeout
+        });
+    }
     /* private convertBlobToBytes(blob: Blob) {
       return blob.arrayBuffer().then((buffer) => new Uint8Array(buffer));
     } */

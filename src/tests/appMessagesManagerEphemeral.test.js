@@ -880,4 +880,38 @@ describe('AppMessagesManager ephemeral messages', () => {
         expect(manager.getEphemeralMessage(PEER_ID, 8)).toBeUndefined();
         expect(invokeApi).toHaveBeenCalledTimes(3);
     }));
+    it('edits an outgoing ephemeral message with its raw id and receiver', () => __awaiter(void 0, void 0, void 0, function* () {
+        const { manager } = makeManager();
+        const updates = { _: 'updates', updates: [] };
+        manager.apiManager.invokeApi = vi.fn(() => Promise.resolve(updates));
+        manager.insertEphemeralMessage(makeEphemeralMessage(11, {
+            pFlags: { out: true },
+            from_id: { _: 'peerUser', user_id: SELF_ID },
+            receiver_id: BOT_ID
+        }));
+        const message = manager.getEphemeralMessage(PEER_ID, 11);
+        yield manager.editEphemeralMessageOnServer(message, 'edited', {
+            entities: [{ _: 'messageEntityBold', offset: 0, length: 6 }],
+            newMedia: { _: 'inputMediaEmpty' },
+            replyMarkup: { _: 'replyMarkupEmpty' }
+        });
+        expect(manager.apiManager.invokeApi).toHaveBeenCalledWith('ephemeral.editMessage', {
+            peer: expect.objectContaining({ channel_id: CHAT_ID }),
+            receiver_id: expect.objectContaining({ user_id: BOT_ID }),
+            id: 11,
+            message: 'edited',
+            media: { _: 'inputMediaEmpty' },
+            entities: [{ _: 'messageEntityBold', offset: 0, length: 6 }],
+            reply_markup: { _: 'replyMarkupEmpty' }
+        });
+        expect(manager.apiUpdatesManager.processUpdateMessage).toHaveBeenCalledWith(updates);
+        const incoming = manager.insertEphemeralMessage(makeEphemeralMessage(12, {receiver_id: SELF_ID}));
+        yield manager.editEphemeralMessageOnServer(incoming, 'incoming', {
+            receiver: { _: 'inputUserEmpty' }
+        });
+        expect(manager.apiManager.invokeApi).toHaveBeenLastCalledWith('ephemeral.editMessage', expect.objectContaining({
+            id: 12,
+            receiver_id: { _: 'inputUserEmpty' }
+        }));
+    }));
 });

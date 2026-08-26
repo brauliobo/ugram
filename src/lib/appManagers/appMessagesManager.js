@@ -2321,6 +2321,28 @@ export class AppMessagesManager extends AppManager {
         });
         return storedMessage;
     }
+    editEphemeralMessageOnServer(message, text, options = {}) {
+        if (!message || !this.isEphemeralMessage(message)) {
+            return Promise.reject({ type: 'MESSAGE_EDIT_FORBIDDEN' });
+        }
+        const peerId = message.peerId;
+        const receiverId = message.ephemeral_receiver_id || message.receiver_id;
+        const id = message.ephemeral_id || message.id;
+        const entities = options.entities ? this.getInputEntities(options.entities) : undefined;
+        // Welcome-template edits use inputUserEmpty and newer welcome flags; callers can pass the raw receiver while layer 228 omits those flags.
+        return this.apiManager.invokeApi('ephemeral.editMessage', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            receiver_id: options.receiver || this.appUsersManager.getUserInput(receiverId),
+            id,
+            message: text,
+            media: options.newMedia,
+            entities,
+            reply_markup: options.replyMarkup
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
+        });
+    }
     editEphemeralMessage(message, oldMessage) {
         const storage = this.getHistoryMessagesStorage(oldMessage.peerId);
         const newMessage = Object.assign(Object.assign({}, oldMessage), { pFlags: Object.assign({}, oldMessage.pFlags), message: message.message, entities: message.entities, media: message.media, reply_markup: message.reply_markup });
