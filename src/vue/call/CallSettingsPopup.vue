@@ -53,11 +53,17 @@ const canManage = computed(() => props.options.mode === 'groupCall' && props.opt
 const groupCall = ref(isGroupCall.value ? props.options.instance.groupCall : undefined);
 const titleDraft = ref(groupCall.value?.title || '');
 const actionBusy = ref(false);
+const invitedCount = ref(0);
 const isRecording = computed(() => !!groupCall.value?.record_start_date);
 const isScheduled = computed(() => !!groupCall.value?.schedule_date && !groupCall.value?.pFlags?.call_active);
 const isScheduleSubscribed = computed(() => !!groupCall.value?.pFlags?.schedule_start_subscribed);
 const canChangeMessagesEnabled = computed(() => !!groupCall.value?.pFlags?.can_change_messages_enabled);
 const messagesEnabled = computed(() => !!groupCall.value?.pFlags?.messages_enabled);
+const scheduleLabel = computed(() => {
+    const date = Number(groupCall.value?.schedule_date || 0);
+    if(!date) return '';
+    return new Date(date * 1000).toLocaleString();
+});
 const speakerLabel = computed(() => controller.getDeviceLabel('audiooutput', state.speakerId, t('CallSettings.DeviceDefault')));
 const microphoneLabel = computed(() => controller.getDeviceLabel('audioinput', state.microphoneId, t('CallSettings.DeviceDefault')));
 function openSpeakerPicker() {
@@ -104,6 +110,7 @@ async function inviteMembers() {
         else {
             await rootScope.managers.appGroupCallsManager.inviteToGroupCall(props.options.instance.id, userIds);
         }
+        invitedCount.value += userIds.length;
     }
     catch(error) {
         if(error) toastNew({langPackKey: 'Error.AnError'});
@@ -303,6 +310,10 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
                 :disabled="actionBusy || !titleDraft.trim() || titleDraft.trim() === (groupCall?.title || '')"
                 @click="saveTitle"
               ) {{ t('CallSettings.Save') }}
+            .call-settings-scheduled-panel(v-if="isScheduled" data-testid="call-settings-scheduled-panel")
+              strong {{ t('CallSettings.Scheduled') }}
+              span {{ scheduleLabel }}
+              small {{ t(isScheduleSubscribed ? 'CallSettings.ScheduledSubscribed' : 'CallSettings.ScheduledNotSubscribed') }}
             button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
               type="button"
               data-testid="call-settings-recording"
@@ -332,6 +343,25 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
               .row-title-row.row-row
                 .row-title {{ t('CallSettings.StartScheduled') }}
               span.row-icon.tgico(aria-hidden="true") {{ getIconContent('play') }}
+
+  .call-settings-popup-section(v-if="isGroupCall && isScheduled && !canManage" data-testid="call-settings-scheduled-section")
+    .sidebar-left-section-container
+      .sidebar-left
+        .sidebar-left-section
+          .sidebar-left-section-content
+            .call-settings-scheduled-panel
+              strong {{ t('CallSettings.Scheduled') }}
+              span {{ scheduleLabel }}
+              small {{ t(isScheduleSubscribed ? 'CallSettings.ScheduledSubscribed' : 'CallSettings.ScheduledNotSubscribed') }}
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+              type="button"
+              data-testid="call-settings-schedule-subscription"
+              :disabled="actionBusy"
+              @click="toggleScheduleSubscription"
+            )
+              .row-title-row.row-row
+                .row-title {{ t(isScheduleSubscribed ? 'CallSettings.UnsubscribeScheduled' : 'CallSettings.SubscribeScheduled') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('notifications') }}
 
   .call-settings-popup-section(data-testid="call-settings-devices-section")
     .sidebar-left-section-container
@@ -402,6 +432,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
               .row-title-row.row-row
                 .row-title {{ t('VoiceChat.Invite.InviteMembers') }}
               span.row-icon.tgico(aria-hidden="true") {{ getIconContent('add') }}
+            p.call-settings-invite-summary(v-if="invitedCount") {{ t('VoiceChat.Invite.InvitedCount', [invitedCount]) }}
 
   .call-settings-popup-section(data-testid="call-settings-end-section")
     .sidebar-left-section-container
@@ -422,5 +453,8 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
 .call-settings-title-row { display: flex; align-items: center; gap: .5rem; padding: .5rem; }
 .call-settings-title-input { min-width: 0; flex: 1; padding: .5rem .625rem; border: 1px solid var(--border-color); border-radius: .5rem; background: var(--surface-color); color: inherit; }
 .call-settings-title-save { flex: 0 0 auto; }
+.call-settings-scheduled-panel { display: flex; flex-direction: column; gap: .125rem; margin: .25rem .5rem .5rem; padding: .625rem .75rem; border-radius: .625rem; background: rgba(255,255,255,.06); }
+.call-settings-scheduled-panel span, .call-settings-scheduled-panel small, .call-settings-invite-summary { color: var(--secondary-text-color); font-size: .8125rem; }
+.call-settings-invite-summary { margin: .5rem; }
 .call-settings-popup-section button:disabled { cursor: default; opacity: .5; }
 </style>

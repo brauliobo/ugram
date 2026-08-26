@@ -2,6 +2,9 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+import {toastNew} from '@components/toast';
+import getPeerTitle from '@components/wrappers/getPeerTitle';
 import CallAvatar from '@/vue/call/CallAvatar.vue';
 import GroupCallChat from '@/vue/call/GroupCallChat.vue';
 import {createGroupCallController} from '@components/groupCall/controller';
@@ -24,6 +27,8 @@ const languageVersion = ref(0);
 const surface = ref();
 const snapshot = ref();
 const canManage = ref(false);
+const canBan = ref(false);
+const moderationBusy = ref(new Set());
 const messagesEnabled = ref(!!props.instance.groupCall?.pFlags?.messages_enabled);
 const controller = createGroupCallController({
   eventSource: rootScope,
@@ -64,11 +69,54 @@ function micIcon() {
   }
 }
 
+function isUserParticipant(participant) {
+  return !!participant.peerId?.isUser?.();
+}
+
 async function toggleParticipantMute(participant) {
   if(!canManage.value || participant.self) return;
   const nextMuted = participant.mutedState === 'unmuted';
   const apiParticipant = await props.instance.getParticipantByPeerId(participant.peerId);
   if(apiParticipant) await props.instance.changeUserMuted(participant.peerId, nextMuted);
+}
+
+async function removeParticipant(participant, block = false) {
+  if(!canManage.value || participant.self || props.instance.e2e || !props.instance.chatId) return;
+  const peerId = getPeerId(participant.peerId);
+  if(block && (!canBan.value || !peerId.isUser?.())) return;
+  const key = String(peerId);
+  if(moderationBusy.value.has(key)) return;
+  const nextBusy = new Set(moderationBusy.value);
+  nextBusy.add(key);
+  moderationBusy.value = nextBusy;
+  try {
+    const {default: confirmationPopup} = await import('@components/confirmationPopup');
+    const peerTitle = await getPeerTitle({
+      managers: props.managers,
+      peerId,
+      plainText: true,
+      useManagers: true
+    });
+    const descriptionLangKey = props.instance.chatId.isChannel?.()
+      ? 'VoiceChat.RemovePeer.Confirm.Channel'
+      : 'VoiceChat.RemovePeer.Confirm';
+    await confirmationPopup({
+      titleLangKey: block ? 'VoiceChat.BlockPeer' : 'VoiceChat.RemovePeer',
+      descriptionLangKey,
+      descriptionLangArgs: [peerTitle],
+      button: {langKey: block ? 'VoiceChat.BlockPeer' : 'VoiceChat.RemovePeer', isDanger: true}
+    });
+    if(block) await props.managers.appUsersManager.toggleBlock(peerId, true);
+    await props.managers.appChatsManager.kickFromChat(props.instance.chatId, peerId);
+  }
+  catch(error) {
+    if(error) toastNew({langPackKey: 'Error.AnError'});
+  }
+  finally {
+    const current = new Set(moderationBusy.value);
+    current.delete(key);
+    moderationBusy.value = current;
+  }
 }
 
 function onGroupCallUpdate(call) {
@@ -82,9 +130,18 @@ onMounted(() => {
   rootScope.addEventListener('group_call_update', onGroupCallUpdate);
   const hasRights = props.managers.appChatsManager?.hasRights;
   if(hasRights && props.instance.chatId !== undefined) {
-    void hasRights(props.instance.chatId, 'manage_call')
-      .then((allowed) => canManage.value = !!allowed)
-      .catch(() => canManage.value = false);
+    void Promise.all([
+      hasRights(props.instance.chatId, 'manage_call'),
+      hasRights(props.instance.chatId, 'ban_users')
+    ])
+      .then(([manage, ban]) => {
+        canManage.value = !!manage;
+        canBan.value = !!ban;
+      })
+      .catch(() => {
+        canManage.value = false;
+        canBan.value = false;
+      });
   }
 });
 
@@ -128,6 +185,10 @@ onBeforeUnmount(() => {
         span.tgico.group-call-participant__state(aria-hidden="true") {{ getIconContent(participant.mutedState === 'unmuted' ? 'microphone_filled' : 'microphone_crossed_filled') }}
         button.btn-icon.group-call-participant__moderate(v-if="canManage && !participant.self" type="button" :aria-label="t(participant.mutedState === 'unmuted' ? 'VoiceChat.MutePeer' : 'VoiceChat.UnmutePeer')" @click="toggleParticipantMute(participant)")
           span.tgico(aria-hidden="true") {{ getIconContent(participant.mutedState === 'unmuted' ? 'microphone_crossed' : 'microphone_filled') }}
+        button.btn-icon.group-call-participant__moderate(v-if="canManage && !participant.self && !instance.e2e" type="button" :disabled="moderationBusy.has(String(participant.peerId))" :aria-label="t('VoiceChat.RemovePeer')" @click="removeParticipant(participant)")
+          span.tgico(aria-hidden="true") {{ getIconContent('delete') }}
+        button.btn-icon.group-call-participant__moderate.group-call-participant__block(v-if="canBan && !participant.self && !instance.e2e && isUserParticipant(participant)" type="button" :disabled="moderationBusy.has(String(participant.peerId))" :aria-label="t('VoiceChat.BlockPeer')" @click="removeParticipant(participant, true)")
+          span.tgico(aria-hidden="true") {{ getIconContent('blocked') }}
       GroupCallChat(v-if="instance.e2e || messagesEnabled" :instance="instance" :managers="managers")
   footer.group-call-buttons(aria-label="Call controls")
     button.group-call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" :aria-label="t('Call.Camera')" @click="controller.toggleVideo")
@@ -190,6 +251,7 @@ onBeforeUnmount(() => {
 .group-call-participant__copy .is-unmuted { color: var(--primary-color); }
 .group-call-buttons { justify-content: center; }
 .group-call-participant__moderate { color: var(--secondary-text-color); }
+.group-call-participant__block { color: var(--danger-color); }
 .group-call-button { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 1.5rem; }
 .group-call-button.active { background: #fff; color: #111; }
 .group-call-button-red { background: var(--danger-color); }

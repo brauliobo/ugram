@@ -1991,6 +1991,7 @@ export class AppImManager extends EventListenerBase {
                 return;
             }
             let call;
+            const hadExistingCall = !!chatFull.call;
             if (!chatFull.call) {
                 if (!hasRights) {
                     return;
@@ -2000,7 +2001,26 @@ export class AppImManager extends EventListenerBase {
             else {
                 call = chatFull.call;
             }
-            groupCallsController.joinGroupCall(chatId, call.id, true, false);
+            let joinAsPeerId;
+            let rememberJoinAs = false;
+            const joinAs = await this.managers.appGroupCallsManager.getGroupCallJoinAs(chatId).catch(() => undefined);
+            const defaultJoinAs = joinAs?.defaultPeerId && joinAs.peerIds.some((peerId) => String(peerId) === String(joinAs.defaultPeerId))
+                ? joinAs.defaultPeerId
+                : undefined;
+            if (joinAs && joinAs.peerIds.length > 1 && (!defaultJoinAs || !hadExistingCall)) {
+                const {default: showGroupCallJoinAsPopup} = await import('@components/groupCall/joinAsPopup');
+                const selected = await showGroupCallJoinAsPopup({
+                    peers: joinAs.peerIds,
+                    selectedPeerId: defaultJoinAs || this.managers.appPeersManager.peerId
+                }).catch(() => undefined);
+                if (!selected) return;
+                joinAsPeerId = selected.peerId;
+                rememberJoinAs = selected.remember;
+            }
+            groupCallsController.joinGroupCall(chatId, call.id, true, false, undefined, joinAsPeerId);
+            if (rememberJoinAs && joinAsPeerId !== undefined) {
+                void this.managers.appGroupCallsManager.saveDefaultGroupCallJoinAs(chatId, joinAsPeerId).catch(() => undefined);
+            }
         };
         if (groupCallId) {
             const groupCall = await this.managers.appGroupCallsManager.getGroupCallFull(groupCallId);

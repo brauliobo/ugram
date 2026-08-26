@@ -79,11 +79,10 @@ export class GroupCallsController extends EventListenerBase {
         this.audioAsset.stop();
         this.audioAsset.cancelDelayedPlay();
     }
-    async joinGroupCall(chatId, groupCallId, muted = IS_MUTED, rejoin, joinVideo) {
+    async joinGroupCall(chatId, groupCallId, muted = IS_MUTED, rejoin, joinVideo, joinAsPeerId) {
         this.audioAsset.createAudio();
         this.log(`joinGroupCall chatId=${chatId} id=${groupCallId} muted=${muted} rejoin=${rejoin}`);
-        let joinAsPeerId;
-        if (!rejoin && chatId !== NULL_PEER_ID) {
+        if (!rejoin && joinAsPeerId === undefined && chatId !== NULL_PEER_ID) {
             const groupCallsManager = this.managers.appGroupCallsManager;
             if (groupCallsManager === null || groupCallsManager === void 0 ? void 0 : groupCallsManager.getPreferredGroupCallJoinAs) {
                 joinAsPeerId = await groupCallsManager.getPreferredGroupCallJoinAs(chatId)
