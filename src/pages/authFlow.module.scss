@@ -154,6 +154,11 @@ $corner-button-size: 2.5rem;
   a { color: var(--primary-color); }
 }
 
+.resendLink {
+  text-align: center;
+  margin-top: .5rem;
+}
+
 // Phone-number row in the AuthCode header — wrapped by <MediaHeader.Title>,
 // so it renders inside the title's text-center container.
 .phoneWrapper {

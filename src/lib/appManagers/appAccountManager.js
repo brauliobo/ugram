@@ -6,6 +6,7 @@ import { areSameUnconfirmedAuthorizations } from '@helpers/unconfirmedAuthorizat
 import AccountController from '@lib/accounts/accountController';
 import { AppManager } from '@appManagers/manager';
 import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutoconfirmPeriod } from '@appManagers/utils/authorizationAutoconfirmPeriod';
+import { attachAuthCodePhone } from '@appManagers/utils/authCode';
 export { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 export function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
     var _a, _b, _c;
@@ -231,7 +232,40 @@ export default class AppAccountManager extends AppManager {
             if (code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
                 await this.apiManager.setUser(code.authorization.user);
             }
-            return code;
+            return attachAuthCodePhone(code, phoneNumber);
+        });
+    }
+    resendSignInCode(phoneNumber, phoneCodeHash, reason) {
+        const params = {
+            flags: reason ? 1 : 0,
+            phone_number: phoneNumber,
+            phone_code_hash: phoneCodeHash
+        };
+        if (reason) {
+            params.reason = reason;
+        }
+        return this.apiManager.invokeApi('auth.resendCode', params, {
+            ignoreErrors: true,
+            rawError: true
+        }).then((code) => attachAuthCodePhone(code, phoneNumber));
+    }
+    cancelSignInCode(phoneNumber, phoneCodeHash) {
+        return this.apiManager.invokeApi('auth.cancelCode', {
+            phone_number: phoneNumber,
+            phone_code_hash: phoneCodeHash
+        }, {
+            ignoreErrors: true,
+            rawError: true
+        });
+    }
+    reportMissingSignInCode(phoneNumber, phoneCodeHash, mobileNetworkCode = 'none') {
+        return this.apiManager.invokeApi('auth.reportMissingCode', {
+            phone_number: phoneNumber,
+            phone_code_hash: phoneCodeHash,
+            mnc: mobileNetworkCode || 'none'
+        }, {
+            ignoreErrors: true,
+            rawError: true
         });
     }
     async signIn(params) {

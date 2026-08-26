@@ -28,6 +28,8 @@ describe('direct Vue auth boundary', () => {
     expect(source.match(/<template lang="pug">/g)).toHaveLength(authComponents.length);
     expect(source).not.toMatch(/\b(?:createApp|createVaporApp|mountVue|vaporInteropPlugin|renderComponent)\b|\.jsx\b|__awaiter/);
     expect(read('../../vue/auth/AuthCodeInput.vue')).toContain('autocomplete="one-time-code"');
+    expect(read('../../vue/auth/AuthCodeCard.vue')).toContain('data-testid="auth-resend-code"');
+    expect(read('../../vue/auth/AuthCodeCard.vue')).toContain('cancelSignInCode');
     expect(read('../../vue/auth/PasswordCard.vue')).toContain('button.toggle-visible');
     expect(read('../../vue/auth/SignUpCard.vue')).toContain('input#auth-sign-up-first-name.input-field-input');
   });

@@ -61,6 +61,53 @@ describe('AppAccountManager auth entry methods', () => {
             phone_code_hash: 'hash'
         });
     }));
+    it('owns auth.resendCode and preserves the next delivery state', () => __awaiter(void 0, void 0, void 0, function* () {
+        const sentCode = {
+            _: 'auth.sentCode',
+            type: { _: 'auth.sentCodeTypeCall', length: 6 },
+            phone_code_hash: 'next-hash',
+            next_type: { _: 'auth.codeTypeSms' },
+            timeout: 60
+        };
+        const invokeApi = vi.fn().mockResolvedValue(sentCode);
+        const manager = new AppAccountManager();
+        Object.assign(manager, { apiManager: { invokeApi } });
+        const result = yield manager.resendSignInCode('+15551234567', 'hash');
+        expect(invokeApi).toHaveBeenCalledWith('auth.resendCode', {
+            flags: 0,
+            phone_number: '+15551234567',
+            phone_code_hash: 'hash'
+        }, { ignoreErrors: true, rawError: true });
+        expect(result).toMatchObject({ phone_number: '+15551234567', timeout: 60 });
+    }));
+    it('passes resend failure reasons through the auth flags', () => __awaiter(void 0, void 0, void 0, function* () {
+        const invokeApi = vi.fn().mockResolvedValue({ _: 'auth.sentCode' });
+        const manager = new AppAccountManager();
+        Object.assign(manager, { apiManager: { invokeApi } });
+        yield manager.resendSignInCode('+15551234567', 'hash', 'FIREBASE_PUSH_TIMEOUT');
+        expect(invokeApi).toHaveBeenCalledWith('auth.resendCode', {
+            flags: 1,
+            phone_number: '+15551234567',
+            phone_code_hash: 'hash',
+            reason: 'FIREBASE_PUSH_TIMEOUT'
+        }, { ignoreErrors: true, rawError: true });
+    }));
+    it('owns auth.cancelCode and auth.reportMissingCode cleanup calls', () => __awaiter(void 0, void 0, void 0, function* () {
+        const invokeApi = vi.fn().mockResolvedValue({ _: 'boolTrue' });
+        const manager = new AppAccountManager();
+        Object.assign(manager, { apiManager: { invokeApi } });
+        yield manager.cancelSignInCode('+15551234567', 'hash');
+        yield manager.reportMissingSignInCode('+15551234567', 'hash');
+        expect(invokeApi).toHaveBeenNthCalledWith(1, 'auth.cancelCode', {
+            phone_number: '+15551234567',
+            phone_code_hash: 'hash'
+        }, { ignoreErrors: true, rawError: true });
+        expect(invokeApi).toHaveBeenNthCalledWith(2, 'auth.reportMissingCode', {
+            phone_number: '+15551234567',
+            phone_code_hash: 'hash',
+            mnc: 'none'
+        }, { ignoreErrors: true, rawError: true });
+    }));
     it('owns auth.signUp and stores the new authorization', () => __awaiter(void 0, void 0, void 0, function* () {
         const invokeApi = vi.fn().mockResolvedValue({
             _: 'auth.authorization',
