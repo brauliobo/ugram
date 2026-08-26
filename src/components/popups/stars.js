@@ -108,6 +108,11 @@ export function prefetchStars() {
   return Promise.resolve();
 }
 
+// Revenue stays lazy because the regular balance popup does not need affiliate/statistics code.
+export function showStarsRevenuePopup(options = {}) {
+  return import('@components/popups/starsRevenue').then(({showStarsRevenuePopup: show}) => show(options));
+}
+
 export default class PopupStars {
   constructor(options = {}) {
     Object.assign(this, options);

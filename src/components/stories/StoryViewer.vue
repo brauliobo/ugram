@@ -1,5 +1,6 @@
 <script setup vapor>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {createI18nAdapter} from '@/vue/adapters';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -7,7 +8,14 @@ const props = defineProps({
 
 const snapshot = ref(props.controller.getSnapshot());
 const mediaHost = ref();
+const i18n = createI18nAdapter();
+const languageVersion = ref(0);
 let unsubscribe;
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
+}
 
 function close() {
   props.controller.close();
@@ -25,6 +33,10 @@ function next() {
   props.controller.move(1);
 }
 
+function edit() {
+  props.controller.edit();
+}
+
 onMounted(() => {
   unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
   document.addEventListener('keydown', onKeydown, true);
@@ -35,6 +47,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown, true);
   unsubscribe?.();
   props.controller.dispose();
+  i18n.dispose?.();
 });
 </script>
 
@@ -43,37 +56,48 @@ onBeforeUnmount(() => {
   data-testid="story-viewer"
   role="dialog"
   aria-modal="true"
-  aria-label="Stories"
+  :aria-label="t('Stories')"
   @click.self="close"
 )
   .story-viewer-backdrop(aria-hidden="true" @click="close")
   .story-viewer-shell
     header.story-viewer-toolbar
       span.story-viewer-counter(data-testid="story-viewer-counter") {{ snapshot.index + 1 }} / {{ snapshot.total }}
-      button.story-viewer-viewers(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-viewers" @click="props.controller.toggleViewers()") {{ snapshot.viewersVisible ? 'Hide viewers' : 'View viewers' }}
-      button.story-viewer-close(type="button" aria-label="Close" data-testid="story-viewer-close" @click="close") ×
+      .story-viewer-actions
+        button.story-viewer-action(v-if="snapshot.canEdit" type="button" data-testid="story-viewer-edit" @click="edit") {{ t('Edit') }}
+        button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-viewers" @click="props.controller.toggleViewers()") {{ t(snapshot.viewersVisible ? 'Close' : 'StoryViewers') }}
+        button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-reactions" @click="props.controller.toggleReactions()") {{ t('Reactions') }}
+        button.story-viewer-close(type="button" :aria-label="t('Close')" data-testid="story-viewer-close" @click="close") ×
     main.story-viewer-stage
       button.story-viewer-navigation.story-viewer-navigation-previous(
         type="button"
-        aria-label="Previous story"
+        :aria-label="t('KeyboardShortcuts.Action.PreviousStory')"
         data-testid="story-viewer-previous"
         :disabled="!snapshot.hasPrevious || snapshot.loading"
         @click="previous"
       ) ‹
       article.story-viewer-card
         .story-viewer-media-host(ref="mediaHost" :aria-busy="snapshot.loading")
-          span.story-viewer-loading(v-if="snapshot.loading" role="status") Loading…
-          span.story-viewer-error(v-else-if="snapshot.error" role="alert") Unable to load this story.
+          span.story-viewer-loading(v-if="snapshot.loading" role="status") {{ t('Loading') }}
+          span.story-viewer-error(v-else-if="snapshot.error" role="alert") {{ t('Error.AnError') }}
         p.story-viewer-caption(v-if="snapshot.caption") {{ snapshot.caption }}
         aside.story-viewer-viewers-panel(v-if="snapshot.viewersVisible" data-testid="story-viewer-viewers-panel" aria-live="polite")
-          span.story-viewer-loading(v-if="snapshot.viewersLoading" role="status") Loading viewers…
-          span.story-viewer-error(v-else-if="snapshot.viewersError" role="alert") Unable to load viewers.
-          span.story-viewer-viewers-empty(v-else-if="!snapshot.viewers.length") No viewers yet.
+          span.story-viewer-loading(v-if="snapshot.viewersLoading" role="status") {{ t('Loading') }}
+          span.story-viewer-error(v-else-if="snapshot.viewersError" role="alert") {{ t('Error.AnError') }}
+          span.story-viewer-viewers-empty(v-else-if="!snapshot.viewers.length") {{ t('NobodyViews') }}
           ul.story-viewer-viewers-list(v-else)
             li(v-for="viewer in snapshot.viewers" :key="viewer.peerId || viewer.title") {{ viewer.title }}
+        aside.story-viewer-viewers-panel(v-if="snapshot.reactionsVisible" data-testid="story-viewer-reactions-panel" aria-live="polite")
+          span.story-viewer-loading(v-if="snapshot.reactionsLoading" role="status") {{ t('Loading') }}
+          span.story-viewer-error(v-else-if="snapshot.reactionsError" role="alert") {{ t('Error.AnError') }}
+          span.story-viewer-viewers-empty(v-else-if="!snapshot.reactions.length") {{ t('NobodyViews') }}
+          ul.story-viewer-viewers-list(v-else)
+            li(v-for="reaction in snapshot.reactions" :key="reaction.peerId || reaction.title")
+              span {{ reaction.title }}
+              span.story-viewer-reaction(v-if="reaction.reaction" :aria-label="t('Reactions')") {{ reaction.reaction.emoticon || reaction.reaction.document_id || '★' }}
       button.story-viewer-navigation.story-viewer-navigation-next(
         type="button"
-        aria-label="Next story"
+        :aria-label="t('KeyboardShortcuts.Action.NextStory')"
         data-testid="story-viewer-next"
         :disabled="!snapshot.hasNext || snapshot.loading"
         @click="next"
@@ -121,7 +145,6 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-close,
-.story-viewer-viewers,
 .story-viewer-navigation {
   display: grid;
   width: 2.75rem;
@@ -135,16 +158,28 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.story-viewer-viewers {
+.story-viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin-inline-start: auto;
+}
+
+.story-viewer-action {
   width: auto;
   padding: 0 .85rem;
+  border: 0;
+  border-radius: 1rem;
+  color: #fff;
+  background: rgb(35 48 63 / 88%);
+  cursor: pointer;
   font-size: .9rem;
 }
 
 .story-viewer-close:hover,
 .story-viewer-close:focus-visible,
-.story-viewer-viewers:hover,
-.story-viewer-viewers:focus-visible,
+.story-viewer-action:hover,
+.story-viewer-action:focus-visible,
 .story-viewer-navigation:not(:disabled):hover,
 .story-viewer-navigation:not(:disabled):focus-visible {
   background: #2c4057;
@@ -237,6 +272,11 @@ onBeforeUnmount(() => {
 
 .story-viewer-viewers-empty {
   color: #b7c5d5;
+}
+
+.story-viewer-reaction {
+  margin-inline-start: .5rem;
+  color: #ffd764;
 }
 
 @media (max-width: 700px) {

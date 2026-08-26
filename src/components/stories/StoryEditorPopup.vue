@@ -1,0 +1,83 @@
+<script setup vapor>
+import {computed, onBeforeUnmount, ref} from 'vue';
+import {createI18nAdapter} from '@/vue/adapters';
+import {getIconContent} from '@components/icon';
+import {STORY_PRIVACY_OPTIONS} from '@components/stories/storyPrivacy';
+
+const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
+const i18n = createI18nAdapter();
+const languageVersion = ref(0);
+const caption = ref(props.popupProps.caption || '');
+const privacyType = ref(props.popupProps.privacyType || 'everyone');
+const saving = ref(false);
+const error = ref('');
+const canSave = computed(() => !saving.value && caption.value.length <= 2048);
+
+function t(key, args) {
+  languageVersion.value;
+  return i18n.t(key, args);
+}
+
+async function save() {
+  if(!canSave.value)
+    return;
+  saving.value = true;
+  error.value = '';
+  try {
+    const result = await props.popupProps.onSave?.({caption: caption.value, privacyType: privacyType.value});
+    if(result !== false)
+      props.controller.hide();
+  }
+  catch(nextError) {
+    error.value = nextError?.message || t('Error.AnError');
+  }
+  finally {
+    saving.value = false;
+  }
+}
+
+onBeforeUnmount(() => i18n.dispose?.());
+</script>
+
+<template lang="pug">
+div.story-editor-popup(data-testid="story-editor-popup")
+  header.story-editor-header
+    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
+      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+    h2 {{ t('Story') }}
+  form.story-editor-form(@submit.prevent="save")
+    label.story-editor-field
+      span.story-editor-label {{ t('DescriptionPlaceholder') }}
+      textarea.story-editor-caption(
+        v-model="caption"
+        maxlength="2048"
+        rows="5"
+        data-testid="story-editor-caption"
+        :aria-label="t('DescriptionPlaceholder')"
+      )
+      span.story-editor-counter {{ caption.length }} / 2048
+    fieldset.story-editor-privacy
+      legend.story-editor-label {{ t('PrivacyTitle') }}
+      label.story-editor-option(v-for="option in STORY_PRIVACY_OPTIONS" :key="option.value")
+        input(type="radio" name="story-privacy" :value="option.value" v-model="privacyType")
+        span {{ t(option.label) }}
+    p.story-editor-error(v-if="error" role="alert") {{ error }}
+    footer.story-editor-footer
+      button.btn-secondary(type="button" :disabled="saving" @click="props.controller.requestClose()") {{ t('Cancel') }}
+      button.btn-primary(type="submit" :disabled="!canSave" data-testid="story-editor-save") {{ t(saving ? 'Loading' : 'Save') }}
+</template>
+
+<style scoped>
+.story-editor-popup { display:grid; gap:1rem; min-width:min(30rem, 90vw); padding:1.25rem; color:var(--primary-text-color); }
+.story-editor-header { display:flex; align-items:center; gap:.75rem; }
+.story-editor-header h2 { flex:1; margin:0; font-size:1.25rem; text-align:center; }
+.story-editor-form { display:grid; gap:1rem; }
+.story-editor-field { display:grid; gap:.4rem; }
+.story-editor-label { font-size:.9rem; font-weight:500; }
+.story-editor-caption { width:100%; resize:vertical; border:1px solid var(--border-color); border-radius:.6rem; padding:.7rem; color:inherit; background:var(--background-color); font:inherit; }
+.story-editor-counter { color:var(--secondary-text-color); font-size:.75rem; text-align:end; }
+.story-editor-privacy { display:grid; gap:.55rem; border:0; margin:0; padding:0; }
+.story-editor-option { display:flex; align-items:center; gap:.6rem; min-height:2.25rem; cursor:pointer; }
+.story-editor-error { margin:0; color:var(--danger-color); }
+.story-editor-footer { display:flex; justify-content:flex-end; gap:.6rem; }
+</style>

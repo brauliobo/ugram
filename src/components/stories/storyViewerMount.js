@@ -12,6 +12,15 @@ export function openStoriesViewer(options) {
   let handle;
   const controller = createStoryViewerController({
     ...options,
+    onEdit: (story) => import('@components/stories/storyEditor').then(({openStoryEditor}) => new Promise((resolve) => {
+      const popup = openStoryEditor({
+        managers: options.managers,
+        peerId: options.peerId,
+        story,
+        onSaved: resolve
+      });
+      popup.addEventListener('close', () => resolve(undefined), {once: true});
+    })),
     onClose: () => handle?.dispose()
   });
   const mount = mountVueRegion({

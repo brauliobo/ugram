@@ -33,4 +33,40 @@ describe('story viewer viewers entrypoint', () => {
     expect(controller.getSnapshot().viewers).toEqual([expect.objectContaining({title: 'Viewer'})]);
     controller.dispose();
   });
+
+  it('loads reactions lazily through the stories manager', async() => {
+    const getStoryReactionsList = vi.fn().mockResolvedValue({
+      count: 1,
+      reactions: [{user_id: 20, reaction: {emoticon: '❤️'}, date: 1}],
+      nextOffset: undefined
+    });
+    const controller = createStoryViewerController({
+      peerId: (10).toPeerId(false),
+      stories: [{id: 7, pFlags: {out: true}, media: {photo: {sizes: []}}}],
+      managers: {
+        appStoriesManager: {getStoryReactionsList},
+        appPeersManager: {getPeer: vi.fn().mockResolvedValue({_: 'user', first_name: 'Reactor'})}
+      }
+    });
+
+    expect(controller.toggleReactions()).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getStoryReactionsList).toHaveBeenCalledWith((10).toPeerId(false), 7, 50, undefined, '', false);
+    expect(controller.getSnapshot().reactions).toEqual([expect.objectContaining({title: 'Reactor'})]);
+    controller.dispose();
+  });
+
+  it('updates the active caption after an edit', async() => {
+    const onEdit = vi.fn().mockResolvedValue({caption: 'updated', privacyRules: []});
+    const controller = createStoryViewerController({
+      stories: [{id: 7, pFlags: {out: true}, caption: 'before', media: {photo: {sizes: []}}}],
+      onEdit
+    });
+
+    expect(controller.edit()).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({id: 7}));
+    expect(controller.getSnapshot().caption).toBe('updated');
+    controller.dispose();
+  });
 });

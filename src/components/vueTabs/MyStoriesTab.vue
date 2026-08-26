@@ -18,6 +18,7 @@ const animationHost = ref();
 const grid = ref();
 const menuOpen = ref(false);
 const authoring = ref(false);
+const draggedAlbumId = ref();
 const snapshot = ref({
   isArchive: !!props.payload.isArchive,
   archiveCaption: props.payload.isArchive && !props.payload.chatId ? 'ProfileStoriesArchiveHint' : undefined,
@@ -35,7 +36,8 @@ const snapshot = ref({
   pendingAction: false,
   albums: [],
   albumsLoading: false,
-  albumsError: undefined
+  albumsError: undefined,
+  albumsReordering: false
 });
 let controller;
 let animationCleanup;
@@ -98,6 +100,26 @@ async function openAlbum(album, event) {
   catch(_) {
     toastNew({langPackKey: 'Error.AnError'});
   }
+}
+
+function dragAlbum(album) {
+  draggedAlbumId.value = album.album_id;
+}
+
+function dropAlbum(album) {
+  const sourceId = draggedAlbumId.value;
+  draggedAlbumId.value = undefined;
+  if(sourceId !== undefined)
+    void controller.moveAlbumBefore(sourceId, album.album_id);
+}
+
+function moveAlbumWithKeyboard(album, index, event) {
+  if(!event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key))
+    return;
+  event.preventDefault();
+  const target = snapshot.value.albums[index + (event.key === 'ArrowLeft' ? -1 : 1)];
+  if(target)
+    void controller.moveAlbumBefore(album.album_id, target.album_id);
 }
 
 function storyKeydown(story, index, event) {
@@ -264,9 +286,27 @@ div.my-stories-tab(
   :aria-busy="snapshot.status === 'loading' || snapshot.loadingMore"
 )
   .stories-archive-caption(v-if="snapshot.archiveCaption" data-testid="my-stories-caption") {{ t(snapshot.archiveCaption) }}
-  .my-stories-albums(v-if="!snapshot.isArchive && snapshot.albums.length" role="list" :aria-busy="snapshot.albumsLoading")
-    button.my-stories-album(v-for="album in snapshot.albums" :key="album.album_id" type="button" role="listitem" :data-testid="'my-stories-album-' + album.album_id" :disabled="snapshot.albumsLoading" @click="openAlbum(album, $event)")
+  .my-stories-albums(v-if="!snapshot.isArchive && snapshot.albums.length" role="list" :aria-busy="snapshot.albumsLoading || snapshot.albumsReordering")
+    button.my-stories-album(
+      v-for="(album, index) in snapshot.albums"
+      :key="album.album_id"
+      type="button"
+      role="listitem"
+      draggable="true"
+      :data-testid="'my-stories-album-' + album.album_id"
+      :aria-label="album.title || t('StoryAlbumAll')"
+      :aria-disabled="snapshot.albumsLoading || snapshot.albumsReordering"
+      :disabled="snapshot.albumsLoading || snapshot.albumsReordering"
+      @click="openAlbum(album, $event)"
+      @dragstart="dragAlbum(album)"
+      @dragover.prevent
+      @drop.prevent="dropAlbum(album)"
+      @dragend="draggedAlbumId = undefined"
+      @keydown="moveAlbumWithKeyboard(album, index, $event)"
+    )
       span.my-stories-album-title {{ album.title || t('StoryAlbumAll') }}
+      span.my-stories-album-hint(aria-hidden="true") ↔
+    span.my-stories-albums-status(v-if="snapshot.albumsReordering" role="status") {{ t('Loading') }}
   .my-stories-state(v-if="snapshot.status === 'loading'" role="status" data-testid="my-stories-loading") {{ t('Loading') }}
   .my-stories-state(v-else-if="snapshot.status === 'error'" role="alert" data-testid="my-stories-error")
     span {{ t('Error.AnError') }}
@@ -353,6 +393,17 @@ div.my-stories-tab(
   color: var(--primary-color);
   background: var(--surface-color);
   cursor: pointer;
+}
+
+.my-stories-album-hint {
+  margin-inline-start: .35rem;
+  opacity: .55;
+}
+
+.my-stories-albums-status {
+  align-self: center;
+  color: var(--secondary-text-color);
+  font-size: .85rem;
 }
 
 .my-stories-album:disabled {

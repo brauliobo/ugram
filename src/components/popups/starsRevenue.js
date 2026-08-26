@@ -1,0 +1,169 @@
+import {VueRegionMode} from '@/vue';
+import rootScope from '@lib/rootScope';
+import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import StarsRevenuePopup from '@components/popups/StarsRevenuePopup.vue';
+
+function titleForPeer(managers, peerId, botId) {
+  const id = botId?.toPeerId ? botId.toPeerId(false) : undefined;
+  return id ? Promise.resolve(managers.appPeersManager.getPeer(id)).then((peer) => peer?.title || [peer?.first_name, peer?.last_name].filter(Boolean).join(' ')) : Promise.resolve(undefined);
+}
+
+export class StarsRevenueController {
+  constructor(options = {}) {
+    this.options = options;
+    this.managers = options.managers || rootScope.managers;
+    this.peerId = options.peerId || rootScope.myId;
+    this.state = {
+      connected: [],
+      error: undefined,
+      loading: true,
+      loadingMore: false,
+      hasMore: true,
+      stats: undefined,
+      suggested: [],
+      transactions: [],
+      ton: !!options.ton
+    };
+    this.transactionOffset = '';
+    this.popup = createVuePopup({
+      className: 'popup-stars-revenue',
+      closable: true,
+      layoutComponent: StarsRevenuePopup,
+      layoutProps: this.layoutProps(),
+      managers: this.managers,
+      mode: VueRegionMode.PURE_VAPOR,
+      overlayClosable: true,
+      showAvatar: false,
+      testId: 'stars-revenue-popup'
+    });
+  }
+
+  layoutProps() {
+    return {
+      ...this.state,
+      onAds: () => this.openAds(),
+      onConnect: (item) => this.connect(item),
+      onCurrency: (ton) => this.loadStats(ton),
+      onLoadMore: () => this.loadTransactions(true),
+      onRevoke: (item) => this.revoke(item),
+      onTab: (tab) => this.loadTab(tab),
+      onWithdraw: (options) => this.withdraw(options)
+    };
+  }
+
+  update(patch) {
+    this.state = {...this.state, ...patch};
+    this.popup.setLayoutProps(this.layoutProps());
+  }
+
+  async loadStats(ton = false) {
+    this.transactionOffset = '';
+    this.update({error: undefined, hasMore: true, loading: true, transactions: [], loadingMore: false});
+    try {
+      const stats = await this.managers.appPaymentsManager.getStarsRevenueStats({peerId: this.peerId, ton, overwrite: true});
+      this.update({loading: false, stats, ton});
+      return stats;
+    }
+    catch(error) {
+      this.update({error: error?.message || String(error), loading: false});
+      return undefined;
+    }
+  }
+
+  async loadTransactions(append = false) {
+    if(this.state.loadingMore)
+      return;
+    if(!append)
+      this.transactionOffset = '';
+    this.update({error: undefined, loadingMore: true});
+    try {
+      const result = await this.managers.appPaymentsManager.getStarsTransactions(this.transactionOffset, true, this.state.ton);
+      const history = result?.history || [];
+      this.transactionOffset = result?.next_offset || '';
+      const transactions = append ? this.state.transactions.concat(history) : history;
+      this.update({hasMore: !!this.transactionOffset, loadingMore: false, transactions});
+    }
+    catch(error) {
+      this.update({error: error?.message || String(error), loadingMore: false});
+    }
+  }
+
+  async loadAffiliates() {
+    this.update({error: undefined, loading: true});
+    try {
+      const [connectedResult, suggestedResult] = await Promise.all([
+        this.managers.appPaymentsManager.getConnectedStarRefBots({peerId: this.peerId}),
+        this.managers.appPaymentsManager.getSuggestedStarRefBots({peerId: this.peerId})
+      ]);
+      const connected = await Promise.all((connectedResult?.connected_bots || []).map(async(item) => ({
+        ...item,
+        title: await titleForPeer(this.managers, this.peerId, item.bot_id)
+      })));
+      const suggested = await Promise.all((suggestedResult?.suggested_bots || []).map(async(item) => ({
+        ...item,
+        title: await titleForPeer(this.managers, this.peerId, item.bot_id)
+      })));
+      this.update({connected, loading: false, suggested});
+    }
+    catch(error) {
+      this.update({error: error?.message || String(error), loading: false});
+    }
+  }
+
+  loadTab(tab) {
+    if(tab === 'transactions' && !this.state.transactions.length)
+      void this.loadTransactions();
+    else if(tab === 'affiliates' && !this.state.connected.length && !this.state.suggested.length)
+      void this.loadAffiliates();
+  }
+
+  async openAds() {
+    const url = await this.managers.appPaymentsManager.getStarsRevenueAdsAccountUrl(this.peerId);
+    this.options.openUrl?.(url);
+    if(!this.options.openUrl && url)
+      window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  async withdraw(options) {
+    const url = await this.managers.appPaymentsManager.getStarsRevenueWithdrawalUrl({peerId: this.peerId, ...options});
+    this.options.openUrl?.(url);
+    if(!this.options.openUrl && url)
+      window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  async connect(item) {
+    await this.managers.appPaymentsManager.connectStarRefBot(this.peerId, item.bot_id);
+    await this.loadAffiliates();
+  }
+
+  async revoke(item) {
+    await this.managers.appPaymentsManager.editConnectedStarRefBot({peerId: this.peerId, link: item.url, revoked: true});
+    await this.loadAffiliates();
+  }
+
+  async show() {
+    this.popup.show();
+    await this.loadStats(!!this.options.ton);
+    return this;
+  }
+
+  hide() {
+    this.popup.hide();
+  }
+
+  destroy() {
+    this.popup.destroy();
+  }
+
+  addEventListener(...args) {
+    return this.popup.addEventListener(...args);
+  }
+
+  forceHide() {
+    this.popup.forceHide();
+  }
+}
+
+export function showStarsRevenuePopup(options = {}) {
+  return new StarsRevenueController(options).show();
+}

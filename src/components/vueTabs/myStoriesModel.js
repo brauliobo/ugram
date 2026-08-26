@@ -46,6 +46,7 @@ export function createMyStoriesController(options) {
   let albums = [];
   let albumsLoading = false;
   let albumsError;
+  let albumsReordering = false;
   let albumsGeneration = 0;
   let archiveCaption = isArchive && !payload.chatId ? 'ProfileStoriesArchiveHint' : undefined;
 
@@ -70,6 +71,7 @@ export function createMyStoriesController(options) {
     albums,
     albumsLoading,
     albumsError,
+    albumsReordering,
     pendingAction
   });
 
@@ -207,6 +209,37 @@ export function createMyStoriesController(options) {
     }
   };
 
+  const moveAlbumBefore = async(albumId, targetId) => {
+    if(disposed || isArchive || albumsReordering || typeof manager.reorderAlbums !== 'function' || albumId === targetId)
+      return false;
+    const sourceIndex = albums.findIndex((album) => album.album_id === albumId);
+    const targetIndex = albums.findIndex((album) => album.album_id === targetId);
+    if(sourceIndex === -1 || targetIndex === -1)
+      return false;
+    const previous = albums.slice();
+    const next = albums.slice();
+    const [moved] = next.splice(sourceIndex, 1);
+    next.splice(next.findIndex((album) => album.album_id === targetId), 0, moved);
+    albums = next;
+    albumsReordering = true;
+    emit();
+    try {
+      await manager.reorderAlbums(peerId, next.map((album) => album.album_id));
+      return true;
+    }
+    catch(nextError) {
+      albums = previous;
+      albumsError = nextError;
+      return false;
+    }
+    finally {
+      if(!disposed) {
+        albumsReordering = false;
+        emit();
+      }
+    }
+  };
+
   const reconcileStory = ({peerId: eventPeerId, story, modifiedPinned, modifiedPinnedToTop}) => {
     if(disposed || eventPeerId !== peerId || !story)
       return;
@@ -297,6 +330,13 @@ export function createMyStoriesController(options) {
       addEvent('story_update', reconcileStory);
       addEvent('story_new', reconcileStory);
       addEvent('story_deleted', deleteStory);
+      addEvent('story_albums_reordered', ({peerId: eventPeerId, order}) => {
+        if(eventPeerId !== peerId || !Array.isArray(order))
+          return;
+        const byId = new Map(albums.map((album) => [album.album_id, album]));
+        albums = order.map((albumId) => byId.get(albumId)).filter(Boolean);
+        emit();
+      });
       void loadAlbums();
       return load();
     },
@@ -367,6 +407,7 @@ export function createMyStoriesController(options) {
       options.openStory({peerId, stories: result.stories, index: 0, count: result.count, target});
       return true;
     },
+    moveAlbumBefore,
     dispose() {
       disposed = true;
       ++requestGeneration;

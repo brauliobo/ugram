@@ -1751,6 +1751,7 @@ function createMyStoriesNavigation(tab) {
         openArchive: (payload) => tab.slider.createTab(AppMyStoriesTab).open(Object.assign(Object.assign(Object.assign({}, getMyStoriesInitArgs()), payload), { isArchive: true })),
         openStoryAuthoring: ({peerId, ...options}) => import('@components/stories/storyAuthoring').then(({openStoryAuthoring}) => openStoryAuthoring(Object.assign({managers: tab.managers, peerId}, options))),
         openStory: ({peerId, stories, index, target}) => openStoriesViewer({
+            managers: tab.managers,
             peerId,
             stories,
             index,

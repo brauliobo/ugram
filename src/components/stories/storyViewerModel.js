@@ -24,6 +24,13 @@ export function createStoryViewerController(options) {
   let viewersVisible = false;
   let viewersStoryId;
   let viewersLoaded = false;
+  let reactions = [];
+  let reactionsCount;
+  let reactionsLoading = false;
+  let reactionsError;
+  let reactionsVisible = false;
+  let reactionsStoryId;
+  let reactionsLoaded = false;
   const managers = options.managers || rootScope.managers;
 
   const getViewerTitle = (peer, userId) => {
@@ -42,11 +49,17 @@ export function createStoryViewerController(options) {
     loading,
     error,
     canViewers: !!stories[index]?.pFlags?.out,
+    canEdit: !!stories[index]?.pFlags?.out,
     viewers,
     viewersCount,
     viewersLoading,
     viewersError,
     viewersVisible,
+    reactions,
+    reactionsCount,
+    reactionsLoading,
+    reactionsError,
+    reactionsVisible,
     hasPrevious: index > 0,
     hasNext: index < stories.length - 1
   });
@@ -73,6 +86,13 @@ export function createStoryViewerController(options) {
     viewersVisible = false;
     viewersStoryId = undefined;
     viewersLoaded = false;
+    reactions = [];
+    reactionsCount = undefined;
+    reactionsLoading = false;
+    reactionsError = undefined;
+    reactionsVisible = false;
+    reactionsStoryId = undefined;
+    reactionsLoaded = false;
   };
 
   const loadViewers = async(force = false) => {
@@ -117,6 +137,51 @@ export function createStoryViewerController(options) {
     finally {
       if(!disposed) {
         viewersLoading = false;
+        emit();
+      }
+    }
+  };
+
+  const loadReactions = async(force = false) => {
+    const story = stories[index];
+    if(!story || !options.peerId || (!force && reactionsLoaded && reactionsStoryId === story.id))
+      return;
+    reactionsLoading = true;
+    reactionsError = undefined;
+    emit();
+    try {
+      const result = await managers.appStoriesManager.getStoryReactionsList(
+        options.peerId,
+        story.id,
+        50,
+        undefined,
+        '',
+        false
+      );
+      if(disposed || stories[index]?.id !== story.id)
+        return;
+      reactions = await Promise.all((result.reactions || []).map(async(reaction) => {
+        const userId = reaction.user_id;
+        const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
+        const peer = peerId ? await managers.appPeersManager.getPeer(peerId) : undefined;
+        return {
+          date: reaction.date,
+          peerId,
+          reaction: reaction.reaction,
+          title: getViewerTitle(peer, userId)
+        };
+      }));
+      reactionsCount = result.count;
+      reactionsStoryId = story.id;
+      reactionsLoaded = true;
+    }
+    catch(nextError) {
+      if(!disposed)
+        reactionsError = nextError;
+    }
+    finally {
+      if(!disposed) {
+        reactionsLoading = false;
         emit();
       }
     }
@@ -204,6 +269,41 @@ export function createStoryViewerController(options) {
       if(!viewersVisible)
         return false;
       void loadViewers(true);
+      return true;
+    },
+    toggleReactions() {
+      if(!stories[index]?.pFlags?.out)
+        return false;
+      reactionsVisible = !reactionsVisible;
+      if(reactionsVisible)
+        void loadReactions();
+      emit();
+      return true;
+    },
+    reloadReactions() {
+      if(!reactionsVisible)
+        return false;
+      void loadReactions(true);
+      return true;
+    },
+    edit() {
+      const story = stories[index];
+      if(!story || !story.pFlags?.out || !options.onEdit)
+        return false;
+      Promise.resolve(options.onEdit(story)).then((result) => {
+        if(disposed || !result)
+          return;
+        story.caption = result.caption;
+        story.privacy = result.privacyRules;
+        story.pFlags = {
+          ...story.pFlags,
+          public: result.privacyType === 'everyone' || undefined,
+          contacts: result.privacyType === 'contacts' || undefined,
+          close_friends: result.privacyType === 'close_friends' || undefined,
+          selected_contacts: undefined
+        };
+        emit();
+      }).catch(() => {});
       return true;
     },
     dispose() {

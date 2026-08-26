@@ -154,6 +154,28 @@ describe('myStoriesModel', () => {
     expect(openStory).toHaveBeenCalledWith(expect.objectContaining({peerId: 99, index: 0, target}));
   });
 
+  it('reorders albums optimistically and restores the server order on failure', async() => {
+    const reorderAlbums = vi.fn(async() => {});
+    const manager = createManager({
+      getAlbums: vi.fn(async() => [
+        {album_id: 1, title: 'One'},
+        {album_id: 2, title: 'Two'}
+      ]),
+      reorderAlbums
+    });
+    const {controller} = setup({manager});
+    await controller.start();
+    await vi.waitFor(() => expect(controller.getSnapshot().albums).toHaveLength(2));
+    await expect(controller.moveAlbumBefore(2, 1)).resolves.toBe(true);
+    expect(reorderAlbums).toHaveBeenCalledWith(99, [2, 1]);
+    expect(controller.getSnapshot().albums.map(({album_id}) => album_id)).toEqual([2, 1]);
+
+    reorderAlbums.mockRejectedValueOnce(new Error('offline'));
+    await expect(controller.moveAlbumBefore(1, 2)).resolves.toBe(false);
+    expect(controller.getSnapshot().albums.map(({album_id}) => album_id)).toEqual([2, 1]);
+    controller.dispose();
+  });
+
   it('removes all event listeners and suppresses async preview updates on disposal', async () => {
     let resolvePreview;
     const preview = new Promise((resolve) => resolvePreview = resolve);
@@ -161,7 +183,7 @@ describe('myStoriesModel', () => {
     const listener = vi.fn();
     controller.subscribe(listener);
     await controller.start();
-    expect(events.count()).toBe(3);
+    expect(events.count()).toBe(4);
     const callsBeforeDispose = listener.mock.calls.length;
     controller.dispose();
     resolvePreview('blob:preview');
