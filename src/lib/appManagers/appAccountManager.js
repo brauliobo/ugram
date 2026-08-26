@@ -274,6 +274,45 @@ export default class AppAccountManager extends AppManager {
             rawError: true
         });
     }
+    // Loads the account playlist index used by saved-music actions.
+    getSavedMusicIds(hash = 0) {
+        return this.apiManager.invokeApiHashable({
+            method: 'account.getSavedMusicIds',
+            params: {hash},
+            processResult: (result) => {
+                if (result?._ === 'account.savedMusicIds') {
+                    this.savedMusicIds = new Set(result.ids.map((id) => '' + id));
+                }
+                return result;
+            }
+        });
+    }
+    isMusicSaved(document) {
+        return !!document && !!this.savedMusicIds?.has('' + document.id);
+    }
+    // Saves, removes, or reorders one document in the account playlist.
+    saveMusic(document, unsave = false, afterDocument) {
+        const id = document?._ === 'inputDocument' ? document : getDocumentInput(document);
+        const afterId = afterDocument ? (afterDocument?._ === 'inputDocument' ? afterDocument : getDocumentInput(afterDocument)) : undefined;
+        const flags = (unsave ? 1 : 0) | (afterId ? 2 : 0);
+        return this.apiManager.invokeApi('account.saveMusic', {
+            flags,
+            unsave: unsave || undefined,
+            id,
+            after_id: afterId
+        }).then((result) => {
+            if (this.savedMusicIds) {
+                if (unsave) {
+                    this.savedMusicIds.delete('' + document.id);
+                }
+                else {
+                    this.savedMusicIds.add('' + document.id);
+                }
+                this.rootScope?.dispatchEvent('saved_music_ids_update', this.savedMusicIds);
+            }
+            return result;
+        });
+    }
     async signIn(params) {
         const authorization = await this.apiManager.invokeApi('auth.signIn', params, { ignoreErrors: true });
         if (authorization._ === 'auth.authorization') {
@@ -540,6 +579,24 @@ export default class AppAccountManager extends AppManager {
     }
     getDeepLinkInfo(path) {
         return this.apiManager.invokeApiSingle('help.getDeepLinkInfo', {path});
+    }
+    // Polls Telegram's optional client-update descriptor.
+    getAppUpdate(source = '') {
+        return this.apiManager.invokeApiSingle('help.getAppUpdate', {source}).then((result) => {
+            if (result?._ === 'help.appUpdate') {
+                if (result.document && this.appDocsManager) {
+                    result.document = this.appDocsManager.saveDoc(result.document, {type: 'appUpdate'});
+                }
+                if (result.sticker && this.appDocsManager) {
+                    result.sticker = this.appDocsManager.saveDoc(result.sticker, {type: 'appUpdateSticker'});
+                }
+            }
+            return result;
+        });
+    }
+    // Flushes diagnostic events; the browser has no native telemetry scheduler.
+    saveAppLog(events) {
+        return this.apiManager.invokeApi('help.saveAppLog', {events});
     }
     async getSavedRingtones(overwrite = false) {
         if (!overwrite && this.savedRingtones) {
