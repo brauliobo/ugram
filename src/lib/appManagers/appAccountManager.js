@@ -246,6 +246,14 @@ export default class AppAccountManager extends AppManager {
     checkRecoveryPassword(code) {
         return this.apiManager.invokeApiSingle('auth.checkRecoveryPassword', {code});
     }
+    // Paid-auth challenge for a login flow that has a payment form.
+    checkPaidAuth(phoneNumber, phoneCodeHash, formId) {
+        return this.apiManager.invokeApi('auth.checkPaidAuth', {
+            phone_number: phoneNumber,
+            phone_code_hash: phoneCodeHash,
+            form_id: formId
+        });
+    }
     // Firebase delivery is native-only; callers must provide one attestation secret.
     requestFirebaseSms(phoneNumber, phoneCodeHash, {safetyNetToken, playIntegrityToken, iosPushSecret} = {}) {
         const flags = (safetyNetToken ? 1 : 0) | (iosPushSecret ? 2 : 0) | (playIntegrityToken ? 4 : 0);

@@ -467,6 +467,17 @@ export default class AppBusinessManager extends AppManager {
         }
         return result;
     }
+    // Bot-only endpoint: resolve a business connection from its callback id.
+    getBotBusinessConnection(connectionId) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'account.getBotBusinessConnection',
+            params: {connection_id: connectionId},
+            processResult: (updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
+                return updates;
+            }
+        });
+    }
     async rejectBotConnection(botId) {
         const connectedBot = await this.getConnectedBot(true);
         if (!connectedBot || !isSameUserId(connectedBot.bot_id, botId)) {

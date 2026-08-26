@@ -256,6 +256,26 @@ export default class ApiManagerMethods extends AppManager {
     getTimezonesList() {
         return this.invokeApiCacheable('help.getTimezonesList', { hash: 0 }, { cacheSeconds: 86400, syncIfHasResult: true });
     }
+    getInviteText() {
+        return this.invokeApiSingle('help.getInviteText');
+    }
+    getRecentMeUrls(referer) {
+        return this.invokeApiSingleProcess({
+            method: 'help.getRecentMeUrls',
+            params: {referer},
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                return result;
+            }
+        });
+    }
+    // Bot-only endpoint: report pending update state to Telegram.
+    setBotUpdatesStatus(pendingUpdatesCount, message) {
+        return this.invokeApiSingle('help.setBotUpdatesStatus', {
+            pending_updates_count: pendingUpdatesCount,
+            message
+        });
+    }
     getLimit(type, isPremium) {
         return callbackify(this.getAppConfig(), (appConfig) => {
             const map = {

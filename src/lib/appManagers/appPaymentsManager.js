@@ -320,6 +320,15 @@ export default class AppPaymentsManager extends AppManager {
             }
         });
     }
+    // Bot-role endpoint: cancel or restore a user's Stars subscription.
+    botCancelStarsSubscription(userId, chargeId, restore = false) {
+        return this.apiManager.invokeApiSingle('payments.botCancelStarsSubscription', {
+            flags: restore ? 1 : 0,
+            restore: restore ? true : undefined,
+            user_id: this.appUsersManager.getUserInput(userId),
+            charge_id: chargeId
+        });
+    }
     sendStarsForm(invoice, formId) {
         return this.apiManager.invokeApi('payments.sendStarsForm', {
             form_id: formId,

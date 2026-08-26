@@ -36,6 +36,20 @@ export default class AppBoostsManager extends AppManager {
             }
         });
     }
+    getUserBoosts(peerId, userId) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'premium.getUserBoosts',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId),
+                user_id: this.appUsersManager.getUserInput(userId)
+            },
+            processResult: (boostsList) => {
+                this.appPeersManager.saveApiPeers(boostsList);
+                boostsList.boosts = this.saveBoosts(peerId, boostsList.boosts);
+                return boostsList;
+            }
+        });
+    }
     getBoostsStatus(peerId) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'premium.getBoostsStatus',
