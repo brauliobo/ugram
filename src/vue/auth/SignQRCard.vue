@@ -7,6 +7,7 @@ import fixBase64String from '@helpers/fixBase64String';
 import pause from '@helpers/schedulers/pause';
 import {paintQrCode} from '@helpers/qrCode/paintQrCode';
 import {putPreloader} from '@components/putPreloader';
+import {getIconContent} from '@components/icon';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createManagerAccess} from '@/vue/adapters/managers';
@@ -19,6 +20,8 @@ import mediaStyles from '@components/mediaHeader.module.scss';
 const QR_SIZE = 240;
 const FETCH_INTERVAL = 3;
 const helpKeys = ['Login.QR.Help1', 'Login.QR.Help2', 'Login.QR.Help3'];
+const nextTextIcon = getIconContent('next');
+const previousTextIcon = getIconContent('previous');
 defineProps({
     spec: {type: Object, required: true}
 });
@@ -43,7 +46,9 @@ let qrCodeStyling;
 let disposed = false;
 function t(key) {
     languageVersion.value;
-    return i18nAdapter.t(key);
+    return i18nAdapter.t(key)
+        .replaceAll(nextTextIcon, '›')
+        .replaceAll(previousTextIcon, '‹');
 }
 function stop() {
     stopped.value = true;
