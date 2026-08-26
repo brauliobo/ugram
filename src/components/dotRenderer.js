@@ -564,6 +564,7 @@ class DotRenderer {
     }
     static attachBluffTextSpoilerTargetWithWorker(element, canvas) {
         let destroyed = false;
+        let unwatch;
         const target = this.attachTextSpoilerOverlay({
             canvas,
             animationGroup: 'BLUFF-SPOILER',
@@ -580,7 +581,7 @@ class DotRenderer {
             if (state)
                 target.overlay.update(state);
         };
-        const unwatch = this.watchInlineSpoiler(element, update);
+        unwatch = this.watchInlineSpoiler(element, update);
         callbackify(target.readyResult, () => {
             if (destroyed)
                 return;
@@ -619,6 +620,7 @@ class DotRenderer {
             }
             draw();
         };
+        let unwatch;
         const target = this.attachTextSpoilerTarget({
             canvas,
             draw,
@@ -630,7 +632,7 @@ class DotRenderer {
                 element.classList.remove('is-visible');
             }
         });
-        const unwatch = this.watchInlineSpoiler(element, update);
+        unwatch = this.watchInlineSpoiler(element, update);
         callbackify(target.readyResult, () => !destroyed && update());
         requestAnimationFrame(() => !destroyed && update());
     }

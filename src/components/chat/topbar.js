@@ -327,7 +327,7 @@ export default class ChatTopbar {
             activateProfile: this.onProfileClick.bind(this)
         });
         this.shell = mountChatTopbarShell({
-            isPreview: this.chat.isPreview,
+            isPreview: !!this.chat.isPreview,
             model: shellModel
         });
         ({

@@ -79,6 +79,7 @@ describe('chat topbar Vue source boundary', () => {
     }
     expect(source).toContain('this.chat.removeEventListener(\'setPeer\', this.onChatSetPeer)');
     expect(source).toContain('getTopbarIdentity(this.chat)');
+    expect(source).toContain('isPreview: !!this.chat.isPreview');
     expect(source).not.toContain('pinnedMessageSetupForPeerId');
   });
 

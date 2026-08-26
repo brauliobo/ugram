@@ -175,12 +175,16 @@ class DotRendererCore {
     }
     init() {
         var _a;
+        if (!this.context)
+            return this.initPromise = false;
         return (_a = this.initPromise) !== null && _a !== void 0 ? _a : (this.initPromise = callbackify(this.compileShaders(), (shaders) => {
             this._init(...shaders);
             return true;
         }));
     }
     destroy() {
+        if (!this.context)
+            return;
         if (this.buffer) {
             this.context.deleteBuffer(this.buffer[0]);
             this.context.deleteBuffer(this.buffer[1]);
