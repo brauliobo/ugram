@@ -203,6 +203,103 @@ describe('Electron development control', () => {
     }
   });
 
+  it('dispatches bounded mouse and keyboard input through an explicit CDP allowlist', async() => {
+    const {control, debuggerApi} = await createControl();
+    const socket = await connect(control);
+
+    try {
+      await expect(send(socket, {
+        id:     1,
+        method: 'renderer.input',
+        params: {type: 'mousePressed', x: 120, y: 240, button: 'left', clickCount: 1}
+      })).resolves.toEqual({
+        id:     1,
+        result: {command: 'Input.dispatchMouseEvent', type: 'mousePressed'}
+      });
+      expect(debuggerApi.sendCommand).toHaveBeenCalledWith('Input.dispatchMouseEvent', {
+        type:       'mousePressed',
+        x:          120,
+        y:          240,
+        button:     'left',
+        clickCount: 1
+      });
+
+      await expect(send(socket, {
+        id:     2,
+        method: 'renderer.input',
+        params: {type: 'keyDown', key: 'A', code: 'KeyA', modifiers: 8}
+      })).resolves.toEqual({
+        id:     2,
+        result: {command: 'Input.dispatchKeyEvent', type: 'keyDown'}
+      });
+      expect(debuggerApi.sendCommand).toHaveBeenCalledWith('Input.dispatchKeyEvent', {
+        type:      'keyDown',
+        key:       'A',
+        code:      'KeyA',
+        modifiers: 8
+      });
+
+      await expect(send(socket, {
+        id:     3,
+        method: 'renderer.input',
+        params: {type: 'char', text: 'hello'}
+      })).resolves.toEqual({
+        id:     3,
+        result: {command: 'Input.dispatchKeyEvent', type: 'char'}
+      });
+      expect(debuggerApi.sendCommand).toHaveBeenCalledWith('Input.dispatchKeyEvent', {
+        type: 'char',
+        text: 'hello'
+      });
+    } finally {
+      socket.close();
+      await control.close();
+    }
+  });
+
+  it('rejects unsupported renderer input fields and unsafe ranges', async() => {
+    const {control, debuggerApi} = await createControl();
+    const socket = await connect(control);
+
+    try {
+      const cases = [
+        {
+          id:     1,
+          params: {type: 'mousePressed', x: 10, y: 20, button: 'left', script: 'Runtime.evaluate'}
+        },
+        {
+          id:     2,
+          params: {type: 'mousePressed', x: -1, y: 20, button: 'left'}
+        },
+        {
+          id:     3,
+          params: {type: 'mouseWheel', x: 10, y: 20, deltaX: 0, deltaY: 0}
+        },
+        {
+          id:     4,
+          params: {type: 'keyDown', key: 'A', modifiers: 16}
+        },
+        {
+          id:     5,
+          params: {type: 'char', text: ''}
+        }
+      ];
+
+      for(const request of cases) {
+        const response = await send(socket, {method: 'renderer.input', ...request});
+        expect(response).toMatchObject({
+          id:    request.id,
+          error: {code: 'CONTROL_REQUEST_REJECTED'}
+        });
+      }
+
+      expect(debuggerApi.sendCommand).not.toHaveBeenCalled();
+    } finally {
+      socket.close();
+      await control.close();
+    }
+  });
+
   it('closes connections that exceed the bounded payload', async() => {
     const {control} = await createControl();
     const socket = await connect(control);
