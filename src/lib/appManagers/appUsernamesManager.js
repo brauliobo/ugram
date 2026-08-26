@@ -40,4 +40,8 @@ export default class AppUsernamesManager extends AppManager {
             });
         }
     }
+    // Resolves Fragment collectible identities without attributing ownership locally.
+    getCollectibleInfo(collectible) {
+        return this.apiManager.invokeApiSingle('fragment.getCollectibleInfo', {collectible});
+    }
 }

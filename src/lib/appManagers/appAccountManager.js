@@ -8,6 +8,7 @@ import { AppManager } from '@appManagers/manager';
 import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutoconfirmPeriod } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 import { attachAuthCodePhone } from '@appManagers/utils/authCode';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
+import makeError from '@helpers/makeError';
 export { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 export function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
     var _a, _b, _c;
@@ -240,6 +241,29 @@ export default class AppAccountManager extends AppManager {
             }
             return attachAuthCodePhone(code, phoneNumber);
         });
+    }
+    // Verifies a recovery code without consuming the recovery transition.
+    checkRecoveryPassword(code) {
+        return this.apiManager.invokeApiSingle('auth.checkRecoveryPassword', {code});
+    }
+    // Firebase delivery is native-only; callers must provide one attestation secret.
+    requestFirebaseSms(phoneNumber, phoneCodeHash, {safetyNetToken, playIntegrityToken, iosPushSecret} = {}) {
+        const flags = (safetyNetToken ? 1 : 0) | (iosPushSecret ? 2 : 0) | (playIntegrityToken ? 4 : 0);
+        if (!flags) {
+            return Promise.reject(makeError('FIREBASE_TOKEN_REQUIRED'));
+        }
+        return this.apiManager.invokeApi('auth.requestFirebaseSms', {
+            flags,
+            phone_number: phoneNumber,
+            phone_code_hash: phoneCodeHash,
+            safety_net_token: safetyNetToken,
+            play_integrity_token: playIntegrityToken,
+            ios_push_secret: iosPushSecret
+        });
+    }
+    // Invalidates stale sign-in codes after an account switch or retry.
+    invalidateSignInCodes(codes) {
+        return this.apiManager.invokeApiSingle('account.invalidateSignInCodes', {codes});
     }
     resendSignInCode(phoneNumber, phoneCodeHash, reason) {
         const params = {
@@ -577,6 +601,18 @@ export default class AppAccountManager extends AppManager {
     getSupportName() {
         return this.apiManager.invokeApiSingle('help.getSupportName');
     }
+    getUserInfo(userId) {
+        return this.apiManager.invokeApiSingle('help.getUserInfo', {
+            user_id: this.appUsersManager.getUserInput(userId)
+        });
+    }
+    editUserInfo(userId, message, entities = []) {
+        return this.apiManager.invokeApi('help.editUserInfo', {
+            user_id: this.appUsersManager.getUserInput(userId),
+            message,
+            entities
+        });
+    }
     getDeepLinkInfo(path) {
         return this.apiManager.invokeApiSingle('help.getDeepLinkInfo', {path});
     }
@@ -597,6 +633,10 @@ export default class AppAccountManager extends AppManager {
     // Flushes diagnostic events; the browser has no native telemetry scheduler.
     saveAppLog(events) {
         return this.apiManager.invokeApi('help.saveAppLog', {events});
+    }
+    // CDN keys are read-only transport configuration and remain manager-owned.
+    getCdnConfig() {
+        return this.apiManager.invokeApiSingle('help.getCdnConfig');
     }
     async getSavedRingtones(overwrite = false) {
         if (!overwrite && this.savedRingtones) {

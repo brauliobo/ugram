@@ -130,6 +130,52 @@ describe('AppAccountManager account and security APIs', () => {
     expect(manager.appUsersManager.saveApiUser).toHaveBeenCalledWith(support.user);
   });
 
+  it('owns recovery, Firebase delivery, code invalidation, and user-info help flows', async() => {
+    const invokeApi = vi.fn().mockResolvedValue(true);
+    const invokeApiSingle = vi.fn()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce({_: 'help.userInfo'});
+    const getUserInput = vi.fn((userId) => ({_: 'inputUser', user_id: userId}));
+    const manager = createManager({
+      invokeApi,
+      invokeApiSingle,
+      appUsersManager: {getUserInput, saveApiUser: vi.fn()}
+    });
+
+    await manager.checkRecoveryPassword('recovery-code');
+    await manager.requestFirebaseSms('+15551234567', 'phone-hash', {
+      safetyNetToken: 'safety',
+      playIntegrityToken: 'integrity',
+      iosPushSecret: 'ios-secret'
+    });
+    await manager.invalidateSignInCodes(['stale-code']);
+    await manager.getUserInfo(17);
+    await manager.editUserInfo(17, 'about me', [{_: 'messageEntityBold', offset: 0, length: 5}]);
+    await manager.getCdnConfig();
+
+    await expect(manager.requestFirebaseSms('+15551234567', 'phone-hash')).rejects.toMatchObject({type: 'FIREBASE_TOKEN_REQUIRED'});
+    expect(invokeApiSingle).toHaveBeenNthCalledWith(1, 'auth.checkRecoveryPassword', {code: 'recovery-code'});
+    expect(invokeApiSingle).toHaveBeenNthCalledWith(2, 'account.invalidateSignInCodes', {codes: ['stale-code']});
+    expect(invokeApiSingle).toHaveBeenNthCalledWith(3, 'help.getUserInfo', {
+      user_id: {_: 'inputUser', user_id: 17}
+    });
+    expect(invokeApiSingle).toHaveBeenNthCalledWith(4, 'help.getCdnConfig');
+    expect(invokeApi).toHaveBeenNthCalledWith(1, 'auth.requestFirebaseSms', {
+      flags: 7,
+      phone_number: '+15551234567',
+      phone_code_hash: 'phone-hash',
+      safety_net_token: 'safety',
+      play_integrity_token: 'integrity',
+      ios_push_secret: 'ios-secret'
+    });
+    expect(invokeApi).toHaveBeenNthCalledWith(2, 'help.editUserInfo', {
+      user_id: {_: 'inputUser', user_id: 17},
+      message: 'about me',
+      entities: [{_: 'messageEntityBold', offset: 0, length: 5}]
+    });
+  });
+
   it('keeps saved ringtone documents in the document manager and invalidates after mutations', async() => {
     const document = {_: 'document', id: 7, access_hash: 8, file_reference: [], attributes: []};
     const saveDoc = vi.fn();

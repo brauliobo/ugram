@@ -29,6 +29,16 @@ export default class AppPassportManager extends AppManager {
             }
         });
     }
+    // Sends already encrypted Passport credentials; encryption stays outside the manager.
+    acceptAuthorization({botId, scope, publicKey, valueHashes, credentials}) {
+        return this.apiManager.invokeApi('account.acceptAuthorization', {
+            bot_id: botId,
+            scope,
+            public_key: publicKey,
+            value_hashes: valueHashes,
+            credentials
+        });
+    }
     getAllSecureValues() {
         return this.apiManager.invokeApiSingle('account.getAllSecureValues');
     }

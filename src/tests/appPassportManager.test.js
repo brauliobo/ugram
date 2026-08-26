@@ -5,6 +5,7 @@ function createManager(options = {}) {
     const manager = new AppPassportManager;
     Object.assign(manager, {
         apiManager: {
+            invokeApi: options.invokeApi || vi.fn().mockResolvedValue(true),
             invokeApiSingle: options.invokeApiSingle || vi.fn().mockResolvedValue(undefined),
             invokeApiSingleProcess: options.invokeApiSingleProcess || vi.fn()
         },
@@ -94,5 +95,33 @@ describe('AppPassportManager transport contracts', () => {
             errors
         });
         expect(getUserInput).toHaveBeenCalledWith(17);
+    });
+
+    it('passes already encrypted authorization credentials to the account boundary', async() => {
+        const invokeApi = vi.fn().mockResolvedValue(true);
+        const manager = createManager({invokeApi});
+        const valueHashes = [{_: 'secureValueHash', type: {_: 'secureValueTypePhone'}, hash: new Uint8Array([1])}];
+        const credentials = {
+            _: 'secureCredentialsEncrypted',
+            data: new Uint8Array([2]),
+            hash: new Uint8Array([3]),
+            secret: new Uint8Array([4])
+        };
+
+        await manager.acceptAuthorization({
+            botId: 17,
+            scope: 'identity',
+            publicKey: 'public-key',
+            valueHashes,
+            credentials
+        });
+
+        expect(invokeApi).toHaveBeenCalledWith('account.acceptAuthorization', {
+            bot_id: 17,
+            scope: 'identity',
+            public_key: 'public-key',
+            value_hashes: valueHashes,
+            credentials
+        });
     });
 });
