@@ -357,6 +357,10 @@ ul.chatlist {
     position: relative; // for z-index
   }
 
+  .dialog-title .dialog-subtitle-badge-unread {
+    align-self: flex-start;
+  }
+
   .user-title {
     display: flex !important;
     align-items: center;
