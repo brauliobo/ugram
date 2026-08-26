@@ -16,6 +16,10 @@
     "reason": "Bot webhook response endpoint; it is called by bot servers, not user-account clients."
   },
   {
+    "method": "bots.requestWebViewButton",
+    "reason": "Telegram marks this Mini App peer-request preparation method as bot-only; Ugram has no bot-account session surface."
+  },
+  {
     "method": "bots.sendCustomRequest",
     "reason": "Bot API custom-request endpoint; it requires a bot server integration, not user-account UI."
   },
