@@ -364,6 +364,10 @@ const defaultSnapshot = (kind) => ({
     rank: '',
     rankEnabled: false,
     rankLabel: 'ChatAdmin',
+    memberRank: '',
+    memberRankEnabled: false,
+    memberRankLabel: 'ChatMemberRank',
+    canTransferOwnership: false,
     duration: BANNED_RIGHTS_UNTIL_FOREVER,
     showAddAsAdmin: false,
     addAsAdmin: true,
@@ -404,6 +408,7 @@ export function createUserPermissionsController(options) {
             }) :
             takeOutBannedRights(snapshot.fields, snapshot.duration, originalBannedRights),
         rank: snapshot.rank,
+        memberRank: snapshot.memberRank,
         duration: snapshot.duration,
         addAsAdmin: snapshot.addAsAdmin,
         guardBotEnabled: snapshot.guardBotEnabled
@@ -516,7 +521,12 @@ export function createUserPermissionsController(options) {
     };
     const saveRestriction = async() => {
         const payload = options.payload;
+        const previousRank = (participant === null || participant === void 0 ? void 0 : participant.rank) || '';
+        const nextRank = snapshot.memberRank.trim();
         await options.managers.appChatsManager.editBanned(payload.chatId, participant, takeOutBannedRights(snapshot.fields, snapshot.duration, originalBannedRights));
+        if (snapshot.memberRankEnabled && nextRank !== previousRank) {
+            await options.managers.appChatsManager.editParticipantRank(payload.chatId, participant, nextRank);
+        }
     };
     const runSave = async(callback, force = false) => {
         var _a;
@@ -558,6 +568,11 @@ export function createUserPermissionsController(options) {
         snapshot.canEdit = snapshot.isAdminMode ? canEditAdmin(chat, participant, myId) : true;
         snapshot.isCreator = isParticipantCreator(participant);
         snapshot.isAdmin = isParticipantAdmin(participant);
+        snapshot.canTransferOwnership = kind === 'chat' && !!chat.pFlags.creator &&
+            !snapshot.isCreator &&
+            snapshot.canEdit &&
+            !!user &&
+            !user.pFlags.bot;
         newAdmin = snapshot.isAdminMode && !snapshot.isAdmin;
         if (!snapshot.isAdminMode) {
             originalBannedRights = getChatRestrictionRights(chat, participant);
@@ -570,6 +585,12 @@ export function createUserPermissionsController(options) {
             snapshot.duration = (originalBannedRights === null || originalBannedRights === void 0 ? void 0 : originalBannedRights.until_date) || BANNED_RIGHTS_UNTIL_FOREVER;
             const bannedParticipant = (participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantBanned' ? participant : undefined;
             snapshot.canClearException = !!bannedParticipant;
+            const targetIsSelf = getParticipantPeerId(participant) === myId;
+            snapshot.memberRankEnabled = isGroup &&
+                !!participant &&
+                !snapshot.isAdmin &&
+                (targetIsSelf ? hasRights(chat, 'edit_rank') : hasRights(chat, 'manage_ranks'));
+            snapshot.memberRank = (participant === null || participant === void 0 ? void 0 : participant.rank) || '';
             if (bannedParticipant === null || bannedParticipant === void 0 ? void 0 : bannedParticipant.kicked_by) {
                 snapshot.restrictedBy = {
                     peerId: bannedParticipant.kicked_by.toPeerId(false),
@@ -762,6 +783,12 @@ export function createUserPermissionsController(options) {
             snapshot.rank = rank;
             emitChange();
         },
+        setMemberRank(rank) {
+            if (!snapshot.memberRankEnabled)
+                return;
+            snapshot.memberRank = rank;
+            emitChange();
+        },
         setAddAsAdmin(enabled) {
             if (!snapshot.showAddAsAdmin)
                 return;
@@ -775,6 +802,16 @@ export function createUserPermissionsController(options) {
             emitChange();
         },
         save: () => runSave(() => snapshot.isAdminMode ? saveAdmin() : saveRestriction()),
+        transferOwnership: () => runSave(async() => {
+            var _a;
+            if (!snapshot.canTransferOwnership)
+                return;
+            await ((_a = actions.confirm) === null || _a === void 0 ? void 0 : _a.call(actions, 'transfer-owner'));
+            await (actions.transferOwnership === null || actions.transferOwnership === void 0 ? void 0 : actions.transferOwnership({
+                chatId: options.payload.chatId,
+                userId: getParticipantPeerId(participant)
+            }));
+        }, true),
         dismiss: () => runSave(async() => {
             var _a, _b;
             if (!snapshot.canDismiss)

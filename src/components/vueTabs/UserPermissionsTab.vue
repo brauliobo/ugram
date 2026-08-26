@@ -11,6 +11,7 @@ import formatDuration from '@helpers/formatDuration';
 import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
+import {passwordPopup} from '@components/popups/password';
 import {createUserPermissionsController} from '@components/vueTabs/userPermissionsModel';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -37,6 +38,10 @@ const snapshot = shallowRef({
     rank: '',
     rankEnabled: false,
     rankLabel: 'ChatAdmin',
+    memberRank: '',
+    memberRankEnabled: false,
+    memberRankLabel: 'ChatMemberRank',
+    canTransferOwnership: false,
     duration: BANNED_RIGHTS_UNTIL_FOREVER,
     showAddAsAdmin: false,
     addAsAdmin: true,
@@ -157,6 +162,17 @@ async function confirm(kind) {
             rejectWithReason: true
         });
     }
+    else if(kind === 'transfer-owner') {
+        await confirmationPopup({
+            button: {langKey: 'ChatOwnershipTransfer'},
+            descriptionLangArgs: [
+                await wrapPeerTitle({peerId: snapshot.value.chat.id.toPeerId(true)}),
+                await wrapPeerTitle({peerId})
+            ],
+            descriptionLangKey: 'ChatOwnershipDescription',
+            titleLangKey: 'ChatOwnershipTitle'
+        });
+    }
     else {
         await confirmationPopup({
             peerId: (_a = snapshot.value.chat) === null || _a === void 0 ? void 0 : _a.id.toPeerId(true),
@@ -167,12 +183,23 @@ async function confirm(kind) {
         });
     }
 }
+async function transferOwnership({chatId, userId}) {
+    const peerTitle = await wrapPeerTitle({peerId: chatId.toPeerId(true)});
+    return passwordPopup({
+        button: {langKey: 'Confirm'},
+        descriptionLangArgs: [peerTitle],
+        descriptionLangKey: 'ChatOwnershipPasswordDescription',
+        managers,
+        titleLangKey: 'ChatOwnershipPasswordTitle',
+        callback: (password) => managers.appChatsManager.editChatCreator(chatId, userId, password)
+    });
+}
 const actions = Object.assign(Object.assign({}, props.actions), {confirm: ((_b = props.actions) === null || _b === void 0 ? void 0 : _b.confirm) || confirm, limit: ((_c = props.actions) === null || _c === void 0 ? void 0 : _c.limit) || ((callback) => handleChannelsTooMuch(callback)), onPeerOpen: ((_d = props.actions) === null || _d === void 0 ? void 0 : _d.onPeerOpen) || ((peerId) => appImManager.setInnerPeer({peerId})), setInnerPeer: ((_e = props.actions) === null || _e === void 0 ? void 0 : _e.setInnerPeer) || ((peerId) => appImManager.setInnerPeer({peerId})), onError: ((_f = props.actions) === null || _f === void 0 ? void 0 : _f.onError) || ((error) => {
         if(props.onError)
             props.onError(error);
         else
             console.error('user permissions error', error);
-    })});
+    }), transferOwnership});
 const controller = createUserPermissionsController({
     tab: props.tab,
     payload: props.payload,
@@ -227,6 +254,9 @@ function openRestrictedBy() {
 }
 function onRankInput(event) {
     controller.setRank(event.target.value);
+}
+function onMemberRankInput(event) {
+    controller.setMemberRank(event.target.value);
 }
 function onAddAsAdminChange(event) {
     controller.setAddAsAdmin(event.target.checked);
@@ -303,6 +333,15 @@ div.user-permissions-tab(
     .chatlist-chat
       .chatlist-chat-title {{ userName }}
       .chatlist-chat-subtitle {{ snapshot.user.username ? '@' + snapshot.user.username : '' }}
+
+  .user-permissions-actions.sidebar-left-section-container(v-if="snapshot.isReady && snapshot.canTransferOwnership")
+    .sidebar-left-section.no-delimiter
+      .sidebar-left-section-content
+        button.btn-primary.btn-transparent.user-permissions-action(
+          type="button"
+          data-testid="user-permissions-transfer-ownership"
+          @click="runAction(controller.transferOwnership)"
+        ) {{ t('ChatOwnershipTransfer') }}
 
   .user-permissions-section.sidebar-left-section-container(v-if="snapshot.isReady && snapshot.isAdminMode")
     .sidebar-left-section
@@ -396,6 +435,19 @@ div.user-permissions-tab(
                 )
                 .checkbox-toggle
                   .checkbox-toggle-circle
+      .sidebar-left-section-content(v-if="snapshot.memberRankEnabled")
+        .input-wrapper.user-permissions-rank(data-testid="user-permissions-member-rank")
+          .input-field
+            input.input-field-input(
+              type="text"
+              maxlength="16"
+              :value="snapshot.memberRank"
+              :disabled="!snapshot.memberRankEnabled"
+              data-testid="user-permissions-member-rank-input"
+              @input="onMemberRankInput"
+            )
+            .input-field-border
+            label {{ t(snapshot.memberRankLabel) }}
       .sidebar-left-section-content.user-permissions-duration
         .row.row-with-padding(data-testid="user-permissions-duration")
           .row-title-row.row-row

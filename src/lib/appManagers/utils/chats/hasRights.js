@@ -107,8 +107,12 @@ export default function hasRights(chat, action, rights, isThread) {
         case 'post_messages':
         case 'manage_direct_messages':
         case 'manage_linked_peers':
+        case 'manage_ranks':
         case 'edit_messages': {
             return isAdmin && !!myFlags[action];
+        }
+        case 'edit_rank': {
+            return isAdmin ? !!myFlags.manage_ranks : !myFlags.edit_rank;
         }
         case 'ban_users':
         case 'change_permissions': {

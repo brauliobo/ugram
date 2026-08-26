@@ -27,6 +27,24 @@ export function filterExpiredUnconfirmedAuthorizations(authorizations, period, n
         return authorization.date + period > now;
     });
 }
+function makePeerColor(color, backgroundEmojiId) {
+    if (color && typeof color === 'object') {
+        return color;
+    }
+    const peerColor = {
+        _: 'peerColor',
+        flags: 0
+    };
+    if (color !== undefined && color !== null) {
+        peerColor.flags |= 1;
+        peerColor.color = color;
+    }
+    if (backgroundEmojiId !== undefined && backgroundEmojiId !== null) {
+        peerColor.flags |= 2;
+        peerColor.background_emoji_id = backgroundEmojiId;
+    }
+    return peerColor;
+}
 export default class AppAccountManager extends AppManager {
     constructor() {
         super(...arguments);
@@ -350,6 +368,36 @@ export default class AppAccountManager extends AppManager {
         }).then((result) => {
             if (result && options.confirmed) {
                 this.removeUnconfirmedAuthorization(hash);
+            }
+            return result;
+        });
+    }
+    getChannelDefaultEmojiStatuses() {
+        return this.apiManager.invokeApiHashable({
+            method: 'account.getChannelDefaultEmojiStatuses',
+            params: { hash: 0 }
+        });
+    }
+    getChannelRestrictedStatusEmojis() {
+        return this.apiManager.invokeApiHashable({
+            method: 'account.getChannelRestrictedStatusEmojis',
+            params: { hash: 0 }
+        });
+    }
+    updateColor({ forProfile = false, color, backgroundEmojiId } = {}) {
+        const hasColor = color !== undefined || backgroundEmojiId !== undefined;
+        const peerColor = hasColor ? makePeerColor(color, backgroundEmojiId) : undefined;
+        const updates = this.apiManager.invokeApi('account.updateColor', {
+            flags: (forProfile ? 2 : 0) | (hasColor ? 4 : 0),
+            for_profile: forProfile || undefined,
+            color: peerColor
+        });
+        return updates.then((result) => {
+            if (hasColor && this.appUsersManager) {
+                const user = this.appUsersManager.getSelf();
+                if (user) {
+                    this.appUsersManager.saveApiUser(Object.assign(Object.assign({}, user), { [forProfile ? 'profile_color' : 'color']: peerColor }));
+                }
             }
             return result;
         });

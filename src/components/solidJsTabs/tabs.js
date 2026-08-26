@@ -1484,7 +1484,10 @@ export const AppEditChatTab = scaffoldVueTab({
             managers: this.managers
         };
         const managers = {
+            appAccountManager: this.managers.appAccountManager,
             appChatsManager: this.managers.appChatsManager,
+            appEmojiManager: this.managers.appEmojiManager,
+            appStickersManager: this.managers.appStickersManager,
             appProfileManager: this.managers.appProfileManager
         };
         const navigation = {

@@ -1,4 +1,5 @@
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import {transferChatOwnershipAndLeave} from '@components/popups/chatOwnership';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
 
@@ -45,10 +46,16 @@ export default class PopupDeleteDialog {
     let checkboxes;
 
     const callbackLeave = (event, checked, flush = checkboxes && !!checked.size) => {
-      let promise = managers.appChatsManager.leave(peerId.toChatId());
-      if(flush) {
-        promise = promise.then(() => managers.appMessagesManager.flushHistory({peerId}));
-      }
+      const promise = (async() => {
+        const chatId = peerId.toChatId();
+        const isCreator = await managers.appChatsManager.canTransferOwnership(chatId);
+        if(isCreator) {
+          await transferChatOwnershipAndLeave({chatId, managers});
+        } else {
+          await managers.appChatsManager.leave(chatId);
+        }
+        if(flush) await managers.appMessagesManager.flushHistory({peerId});
+      })();
       onSelect?.(promise);
     };
     const callbackDelete = (event, checked) => {

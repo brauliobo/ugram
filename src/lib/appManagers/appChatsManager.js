@@ -15,6 +15,7 @@ import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUserna
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import callbackify from '@helpers/callbackify';
+import makeError from '@helpers/makeError';
 import { SlicedCachedFetcher } from '@appManagers/utils/chats/slicedCachedFetcher';
 import { CHAT_LEGACY_ADMIN_RIGHTS } from '@lib/appManagers/utils/chats/constants';
 import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
@@ -529,6 +530,45 @@ export class AppChatsManager extends AppManager {
             channel: this.getChannelInput(id)
         }).then(this.onChatUpdated.bind(this, id));
     }
+    canTransferOwnership(id) {
+        const chat = this.getChat(id);
+        return !!(chat === null || chat === void 0 ? void 0 : chat.pFlags.creator);
+    }
+    getFutureChatCreatorAfterLeave(id) {
+        if (!this.canTransferOwnership(id)) {
+            return Promise.reject(makeError('CHAT_CREATOR_REQUIRED'));
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.getFutureChatCreatorAfterLeave',
+            params: {
+                peer: this.getInputPeer(id)
+            },
+            processResult: (user) => {
+                this.appUsersManager.saveApiUsers([user]);
+                return user;
+            }
+        });
+    }
+    editChatCreator(id, userId, password) {
+        if (!this.canTransferOwnership(id)) {
+            return Promise.reject(makeError('CHAT_CREATOR_REQUIRED'));
+        }
+        const inputUser = isObject(userId) && String(userId._).startsWith('inputUser') ?
+            userId :
+            this.appUsersManager.getUserInput(isObject(userId) ? userId.id : userId && userId.isUser() ? userId.toUserId() : userId);
+        return this.apiManager.invokeApi('messages.editChatCreator', {
+            peer: this.getInputPeer(id),
+            user_id: inputUser,
+            password
+        }).then((updates) => {
+            this.onChatUpdated(id, updates);
+            return updates;
+        });
+    }
+    async transferChatOwnershipAndLeave(id, userId, password) {
+        await this.editChatCreator(id, userId, password);
+        return this.leave(id);
+    }
     // Layer 228 splits guard-bot joins into an initial query and a separate WebView request.
     // Cache the bot before the UI asks for confirmation, matching the official clients.
     processChatInviteJoinResult(result, peerId) {
@@ -717,6 +757,101 @@ export class AppChatsManager extends AppManager {
         this.apiUpdatesManager.processLocalUpdate(update);
         this.onChatUpdatedForce(id, updates);
         return returnParticipant ? update.new_participant : id;
+    }
+    editParticipantRank(id, participant, rank) {
+        const participantPeerId = getParticipantPeerId(participant);
+        const participantInputPeer = this.appPeersManager.getInputPeerById(participantPeerId.toPeerId(false));
+        const nextRank = String(rank || '').trim();
+        return this.apiManager.invokeApi('messages.editChatParticipantRank', {
+            peer: this.getInputPeer(id),
+            participant: participantInputPeer,
+            rank: nextRank
+        }).then((updates) => {
+            this.appProfileManager.modifyCachedFullChat(id, (chatFull) => {
+                const participants = chatFull.participants;
+                if (!(participants === null || participants === void 0 ? void 0 : participants.participants)) {
+                    return false;
+                }
+                const userId = participantPeerId.toUserId();
+                const member = participants.participants.find((item) => {
+                    return item.user_id === userId || getParticipantPeerId(item) === participantPeerId;
+                });
+                if (!member) {
+                    return false;
+                }
+                if (nextRank) {
+                    member.rank = nextRank;
+                }
+                else {
+                    delete member.rank;
+                }
+            });
+            this.onChatUpdatedForce(id, updates);
+            this.rootScope.dispatchEvent('chat_participant_rank', {
+                chatId: id,
+                peerId: participantPeerId.toPeerId(false),
+                rank: nextRank
+            });
+            return updates;
+        });
+    }
+    editLocation(id, location) {
+        const geoPoint = location && (location.geo_point || location.geoPoint) ||
+            (location ? {
+                _: 'inputGeoPoint',
+                lat: location.lat !== undefined ? location.lat : location.latitude,
+                long: location.long !== undefined ? location.long : location.longitude
+            } : { _: 'inputGeoPointEmpty' });
+        const address = location && location.address ? location.address.trim() : '';
+        return this.apiManager.invokeApi('channels.editLocation', {
+            channel: this.getChannelInput(id),
+            geo_point: geoPoint,
+            address
+        }).then((result) => {
+            this.appProfileManager.modifyCachedFullChat(id, (chatFull) => {
+                if (geoPoint._ === 'inputGeoPointEmpty') {
+                    delete chatFull.location;
+                }
+                else {
+                    chatFull.location = {
+                        _: 'channelLocation',
+                        geo_point: {
+                            _: 'geoPoint',
+                            lat: geoPoint.lat,
+                            long: geoPoint.long
+                        },
+                        address
+                    };
+                }
+            });
+            return result;
+        });
+    }
+    updateColor(id, options = {}) {
+        const { color, backgroundEmojiId, forProfile = false } = options;
+        const colorObject = color && typeof color === 'object' ? color : undefined;
+        const colorValue = colorObject ? colorObject.color : color;
+        const emojiValue = backgroundEmojiId !== undefined ? backgroundEmojiId : colorObject === null || colorObject === void 0 ? void 0 : colorObject.background_emoji_id;
+        const flags = (forProfile ? 2 : 0) | (colorValue !== undefined ? 4 : 0) | (emojiValue !== undefined ? 1 : 0);
+        return this.apiManager.invokeApi('channels.updateColor', {
+            flags,
+            for_profile: forProfile || undefined,
+            channel: this.getChannelInput(id),
+            color: colorValue,
+            background_emoji_id: emojiValue
+        }).then((updates) => {
+            this.onChatUpdatedForce(id, updates);
+            return updates;
+        });
+    }
+    updateEmojiStatus(id, emojiStatus) {
+        return this.apiManager.invokeApi('channels.updateEmojiStatus', {
+            channel: this.getChannelInput(id),
+            emoji_status: emojiStatus
+        }).then((updates) => {
+            this.onChatUpdatedForce(id, updates);
+            return updates;
+        });
     }
     editPhoto(id, upload) {
         const inputChatPhoto = upload ? {

@@ -599,6 +599,19 @@ export default class ChatContextMenu {
             toastNew({ langPackKey: key });
             copyTextToClipboard(url);
         };
+        this.onMessageAuthorClick = async() => {
+            const message = this.message;
+            if(!message) return;
+            try {
+                const author = await this.managers.appMessagesManager.getMessageAuthor(message.peerId.toChatId(), message.mid);
+                if(author) {
+                    this.chat.appImManager.setInnerPeer({peerId: author.id.toPeerId(false)});
+                }
+            }
+            catch(error) {
+                toastNew({langPackKey: 'Error.AnError'});
+            }
+        };
         this.onPinClick = () => {
             PopupElement.createPopup(PopupPinMessage, this.messagePeerId, this.mid);
         };
@@ -1504,6 +1517,18 @@ export default class ChatContextMenu {
                 text: 'Ugram.History.Show',
                 onClick: this.onUgramHistoryClick,
                 verify: () => this.managers.appUgramManager.hasMessageHistory(this.messagePeerId, this.isTargetAGroupedItem ? this.mid : this.message.mid)
+            }, {
+                icon: 'user',
+                text: 'ChatMessageAuthor',
+                onClick: this.onMessageAuthorClick,
+                verify: async() => {
+                    const message = this.message;
+                    return !!this.chat.isMonoforum &&
+                        !!this.chat.canManageDirectMessages &&
+                        message?._ === 'message' &&
+                        !!message.fromId?.isAnyChat() &&
+                        await this.managers.appPeersManager.isChannel(message.fromId);
+                }
             }, {
                 icon: 'forward',
                 text: 'Message.Context.Selection.Forward',

@@ -7,7 +7,7 @@ import Icon, {getIconContent} from '@components/icon';
 import {getOverlayRoot} from '@helpers/appWindow';
 const openPickers = new WeakMap();
 export function openEmojiStatusPicker(options) {
-    const {managers, anchorElement} = options;
+    const {managers, anchorElement, peerId} = options;
     const openPicker = openPickers.get(anchorElement);
     if(openPicker) {
         openPicker.toggle(false);
@@ -19,22 +19,37 @@ export function openEmojiStatusPicker(options) {
         mainSets: () => {
             const defaultStatuses = managers.appStickersManager.getLocalStickerSet('inputStickerSetEmojiDefaultStatuses')
                 .then((stickerSet) => {
-                return stickerSet.documents.map((doc) => doc.id);
-            });
+                    return stickerSet.documents.map((doc) => doc.id);
+                });
             const convertEmojiStatuses = (emojiStatuses) => {
                 return emojiStatuses
                     .statuses
                     .map((status) => status.document_id)
                     .filter(Boolean);
             };
+            const convertEmojiList = (emojiList) => emojiList.document_id || [];
+            const channelDefaultStatuses = peerId ?
+                managers.appAccountManager.getChannelDefaultEmojiStatuses().then(convertEmojiStatuses) :
+                Promise.resolve([]);
+            const channelRestrictedStatuses = peerId ?
+                managers.appAccountManager.getChannelRestrictedStatusEmojis().then(convertEmojiList) :
+                Promise.resolve([]);
             return [
                 Promise.all([
                     defaultStatuses,
-                    managers.appUsersManager.getRecentEmojiStatuses().then(convertEmojiStatuses),
-                    managers.appUsersManager.getDefaultEmojiStatuses().then(convertEmojiStatuses),
+                    peerId ? Promise.resolve([]) : managers.appUsersManager.getRecentEmojiStatuses().then(convertEmojiStatuses),
+                    peerId ? Promise.resolve([]) : managers.appUsersManager.getDefaultEmojiStatuses().then(convertEmojiStatuses),
+                    channelDefaultStatuses,
+                    channelRestrictedStatuses,
                     managers.appEmojiManager.getRecentEmojis('custom')
-                ]).then((arrays) => {
-                    return filterUnique(flatten(arrays));
+                ]).then(([defaultStatuses, recentStatuses, userDefaultStatuses, channelDefaultStatuses, channelRestrictedStatuses, recentCustomStatuses]) => {
+                    return filterUnique(flatten([
+                        defaultStatuses,
+                        recentStatuses,
+                        userDefaultStatuses,
+                        channelDefaultStatuses,
+                        recentCustomStatuses
+                    ])).filter((docId) => !channelRestrictedStatuses.includes(docId));
                 })
             ];
         },
@@ -55,7 +70,12 @@ export function openEmojiStatusPicker(options) {
                 };
                 (_a = options.onChosen) === null || _a === void 0 ? void 0 : _a.call(options);
             }
-            managers.appUsersManager.updateEmojiStatus(emojiStatus);
+            const update = options.onUpdate ?
+                options.onUpdate(emojiStatus) :
+                peerId ?
+                    managers.appChatsManager.updateEmojiStatus(peerId.toChatId(), emojiStatus) :
+                    managers.appUsersManager.updateEmojiStatus(emojiStatus);
+            void update;
         },
         canHaveEmojiTimer: true
     });

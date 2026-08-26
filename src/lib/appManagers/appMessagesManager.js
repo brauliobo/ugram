@@ -140,6 +140,7 @@ export class AppMessagesManager extends AppManager {
         this.sendSmthLazyLoadQueue = new LazyLoadQueueBase(10);
         this.conversationPreviewLoadQueue = new LazyLoadQueueBase(4);
         this.conversationPreviewPromises = new Map();
+        this.messageAuthors = new Map();
         this.needSingleMessages = new Map();
         this.extendedMedia = new Map();
         this.richMessages = new Map();
@@ -186,6 +187,7 @@ export class AppMessagesManager extends AppManager {
             this.waitingTranscriptions = new Map();
             this.pendingNewBotforumTopics = {};
             this.pendingEditingMessages = new Map();
+            this.messageAuthors.clear();
             this.ephemeralMidsByPeerId = new Map();
             this.ephemeralOrderByPeerId = new Map();
             this.ephemeralOrder = 0;
@@ -5686,6 +5688,7 @@ export class AppMessagesManager extends AppManager {
                 justClear,
                 revoke,
                 threadOrSavedId,
+                participantPeerId,
                 monoforumThreadId,
                 minDate,
                 maxDate,
@@ -8042,6 +8045,46 @@ export class AppMessagesManager extends AppManager {
         }).then((updates) => {
             this.apiUpdatesManager.processUpdateMessage(updates);
         });
+    }
+    reorderPinnedForumTopics(peerId, topicIds, force = false) {
+        return this.apiManager.invokeApi('messages.reorderPinnedForumTopics', {
+            flags: force ? 1 : 0,
+            force: force || undefined,
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            order: topicIds.map((topicId) => getServerMessageId(topicId))
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
+        });
+    }
+    getMessageAuthor(channelId, mid) {
+        if (channelId && channelId.isAnyChat()) {
+            channelId = channelId.toChatId();
+        }
+        const serverMessageId = getServerMessageId(mid);
+        const cacheKey = channelId + ':' + serverMessageId;
+        const cached = this.messageAuthors.get(cacheKey);
+        if (cached) {
+            return cached;
+        }
+        const promise = this.apiManager.invokeApiSingleProcess({
+            method: 'channels.getMessageAuthor',
+            params: {
+                channel: this.appChatsManager.getChannelInput(channelId),
+                id: serverMessageId
+            },
+            processResult: (user) => {
+                this.appUsersManager.saveApiUsers([user]);
+                return user;
+            }
+        }).catch((error) => {
+            if (this.messageAuthors.get(cacheKey) === promise) {
+                this.messageAuthors.delete(cacheKey);
+            }
+            throw error;
+        });
+        this.messageAuthors.set(cacheKey, promise);
+        return promise;
     }
     setDialogToStateIfMessageIsTop(message) {
         if (this.isMessageIsTopMessage(message)) {

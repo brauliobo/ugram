@@ -2,6 +2,7 @@
 import ButtonIcon from '@components/buttonIcon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
+import {openEmojiStatusPicker} from '@components/sidebarLeft/emojiStatusPicker';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -11,7 +12,10 @@ const props = defineProps({
 });
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
+    appAccountManager: managerAccess.get('appAccountManager'),
     appChatsManager: managerAccess.get('appChatsManager'),
+    appEmojiManager: managerAccess.get('appEmojiManager'),
+    appStickersManager: managerAccess.get('appStickersManager'),
     appProfileManager: managerAccess.get('appProfileManager')
 };
 const lifecycle = createAdapterLifecycle();
@@ -33,6 +37,16 @@ const snapshot = ref({
     canDeleteChat: false,
     canInviteUsers: false,
     isAdmin: false,
+    canChangeLocation: false,
+    canChangeAppearance: false,
+    channelColor: undefined,
+    emojiStatus: undefined,
+    locationAddress: '',
+    locationLatitude: '',
+    locationLongitude: '',
+    locationValid: true,
+    locationChanged: false,
+    hasLocation: false,
     showTopics: false,
     topics: false,
     autotranslation: false,
@@ -42,6 +56,7 @@ const snapshot = ref({
 });
 let saveButton;
 let unsubscribe;
+const emojiStatusAnchor = ref();
 function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
@@ -57,6 +72,29 @@ function onTitleInput(event) {
 }
 function onAboutInput(event) {
     controller.setAbout(event.target.value);
+}
+function onLocationAddressInput(event) {
+    controller.setLocationAddress(event.target.value);
+}
+function onLocationLatitudeInput(event) {
+    controller.setLocationLatitude(event.target.value);
+}
+function onLocationLongitudeInput(event) {
+    controller.setLocationLongitude(event.target.value);
+}
+function clearLocation() {
+    controller.clearLocation();
+}
+function updateChannelColor(event) {
+    void controller.updateChannelColor(event.target.value);
+}
+function openChannelEmojiStatusPicker() {
+    openEmojiStatusPicker({
+        managers,
+        anchorElement: emojiStatusAnchor.value,
+        onUpdate: (emojiStatus) => controller.updateEmojiStatus(emojiStatus),
+        peerId: snapshot.value.chat.id.toPeerId(true)
+    });
 }
 function updateSaveButton() {
     if(!saveButton)
@@ -149,6 +187,77 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
             )
             .input-field-border
             label(for="chat-description") {{ t('DescriptionPlaceholder') }}
+  .sidebar-left-section-container(v-if="snapshot.isChannel && snapshot.canChangeLocation")
+    .sidebar-left-section
+      .sidebar-left-section-content
+        .sidebar-left-h2.sidebar-left-section-name {{ t('ChatLocation') }}
+        .input-wrapper
+          .input-field
+            input.input-field-input(
+              type="text"
+              maxlength="255"
+              name="chat-location-address"
+              id="chat-location-address"
+              data-testid="edit-chat-location-address"
+              :value="snapshot.locationAddress"
+              @input="onLocationAddressInput"
+            )
+            .input-field-border
+            label(for="chat-location-address") {{ t('ChatLocationAddress') }}
+          .input-field
+            input.input-field-input(
+              type="text"
+              inputmode="decimal"
+              name="chat-location-latitude"
+              id="chat-location-latitude"
+              data-testid="edit-chat-location-latitude"
+              :value="snapshot.locationLatitude"
+              @input="onLocationLatitudeInput"
+            )
+            .input-field-border
+            label(for="chat-location-latitude") {{ t('ChatLocationLatitude') }}
+          .input-field
+            input.input-field-input(
+              type="text"
+              name="chat-location-longitude"
+              id="chat-location-longitude"
+              data-testid="edit-chat-location-longitude"
+              :value="snapshot.locationLongitude"
+              @input="onLocationLongitudeInput"
+            )
+            .input-field-border
+            label(for="chat-location-longitude") {{ t('ChatLocationLongitude') }}
+        .sidebar-left-section-caption(v-if="!snapshot.locationValid" data-testid="edit-chat-location-invalid") {{ t('ChatLocationInvalid') }}
+        button.btn-primary.btn-transparent.danger(
+          v-if="snapshot.hasLocation"
+          type="button"
+          data-testid="edit-chat-location-clear"
+          @click="clearLocation"
+        ) {{ t('ChatLocationClear') }}
+  .sidebar-left-section-container(v-if="snapshot.isChannel && snapshot.canChangeAppearance")
+    .sidebar-left-section
+      .sidebar-left-section-content
+        .sidebar-left-h2.sidebar-left-section-name {{ t('ChatAppearance') }}
+        .row.row-with-padding.row-with-toggle
+          .row-title-row.row-row
+            .row-title {{ t('ChatColor') }}
+          select(data-testid="edit-chat-color" :value="snapshot.channelColor === undefined ? '' : snapshot.channelColor" @change="updateChannelColor")
+            option(value="") {{ t('ChatColorDefault') }}
+            option(value="0") {{ t('ChatColorOption1') }}
+            option(value="1") {{ t('ChatColorOption2') }}
+            option(value="2") {{ t('ChatColorOption3') }}
+            option(value="3") {{ t('ChatColorOption4') }}
+            option(value="4") {{ t('ChatColorOption5') }}
+            option(value="5") {{ t('ChatColorOption6') }}
+            option(value="6") {{ t('ChatColorOption7') }}
+        button.row.row-clickable.hover-effect.row-with-padding(
+          ref="emojiStatusAnchor"
+          type="button"
+          data-testid="edit-chat-emoji-status"
+          @click="openChannelEmojiStatusPicker"
+        )
+          .row-title-row.row-row
+            .row-title {{ t('ChatEmojiStatus') }}
   .sidebar-left-section-container(v-if="snapshot.canChangeType || snapshot.canManageInviteLinks || snapshot.showTopics")
     .sidebar-left-section
       .sidebar-left-section-content
