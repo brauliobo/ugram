@@ -21,6 +21,12 @@ function createList() {
   return list;
 }
 
+function deferredValue() {
+  let resolve;
+  const promise = new Promise((resolver) => resolve = resolver);
+  return {promise, resolve};
+}
+
 describe('SortedDialogList asynchronous updates', () => {
   it('adds an item when no completion callback is supplied', async() => {
     const list = createList();
@@ -38,6 +44,21 @@ describe('SortedDialogList asynchronous updates', () => {
     expect(list.virtualList.addItems).not.toHaveBeenCalled();
   });
 
+  it('uses the default completion callback after an asynchronous add', async() => {
+    const list = createList();
+    const loaded = deferredValue();
+    const item = {id: 'dialog', index: 1};
+    list.createItemForKey.mockReturnValueOnce(loaded.promise);
+
+    const addPromise = list.add('dialog', undefined);
+    await Promise.resolve();
+    expect(list.virtualList.addItems).not.toHaveBeenCalled();
+
+    loaded.resolve(item);
+    await expect(addPromise).resolves.toBeUndefined();
+    expect(list.virtualList.addItems).toHaveBeenCalledWith([item]);
+  });
+
   it('updates an item when no completion callback is supplied', async() => {
     const list = createList();
 
@@ -52,5 +73,19 @@ describe('SortedDialogList asynchronous updates', () => {
     await list.update('dialog', () => false);
 
     expect(list.virtualList.updateItem).not.toHaveBeenCalled();
+  });
+
+  it('uses the default completion callback after an asynchronous update', async() => {
+    const list = createList();
+    const loaded = deferredValue();
+    list.getIndexForKey.mockReturnValueOnce(loaded.promise);
+
+    const updatePromise = list.update('dialog', undefined);
+    await Promise.resolve();
+    expect(list.virtualList.updateItem).not.toHaveBeenCalled();
+
+    loaded.resolve(2);
+    await expect(updatePromise).resolves.toBeUndefined();
+    expect(list.virtualList.updateItem).toHaveBeenCalledWith('dialog', 2);
   });
 });
