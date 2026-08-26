@@ -30,6 +30,9 @@ export class AppStickersManager extends AppManager {
             this.myStickerSets = undefined;
             this.myStickerSetsPromise = undefined;
             this.stickerMutationQueue = Promise.resolve();
+            this.featuredEmojiStickersPage = undefined;
+            this.featuredEmojiStickersUnread = new Set;
+            this.featuredEmojiStickersRequest = undefined;
         };
         this.processAllStickersResult = (allStickers) => {
             assumeType(allStickers);
@@ -657,6 +660,48 @@ export class AppStickersManager extends AppManager {
         });
         return res.sets;
     }
+    async getFeaturedEmojiStickersPage({hash = 0, overwrite = false} = {}) {
+        if (!overwrite) {
+            if (this.featuredEmojiStickersPage) {
+                return this.featuredEmojiStickersPage;
+            }
+            if (this.featuredEmojiStickersRequest) {
+                return this.featuredEmojiStickersRequest;
+            }
+        }
+        const request = this.apiManager.invokeApiHashable({
+            method: 'messages.getFeaturedEmojiStickers',
+            params: {hash},
+            overwrite,
+            processResult: (res) => {
+                assumeType(res);
+                if (res?._ === 'messages.featuredStickers') {
+                    (res.sets || []).forEach((covered) => {
+                        const stickerSet = covered?.set || covered;
+                        if (!stickerSet?.id) {
+                            return;
+                        }
+                        this.saveStickerSet(Object.assign({documents: [], packs: [], keywords: []}, covered), this.getCacheKey(getStickerSetInputById(stickerSet)));
+                    });
+                    this.featuredEmojiStickersUnread = new Set(res.unread || []);
+                }
+                return res;
+            }
+        });
+        this.featuredEmojiStickersRequest = request;
+        return request.then((result) => {
+            this.featuredEmojiStickersPage = result || this.featuredEmojiStickersPage;
+            return this.featuredEmojiStickersPage;
+        }).finally(() => {
+            if (this.featuredEmojiStickersRequest === request) {
+                this.featuredEmojiStickersRequest = undefined;
+            }
+        });
+    }
+    async getFeaturedEmojiStickers(options) {
+        const result = await this.getFeaturedEmojiStickersPage(options);
+        return result?.sets || [];
+    }
     getPromoPremiumStickers() {
         return this.getStickersByEmoticon({
             emoticon: '⭐️⭐️',
@@ -893,6 +938,9 @@ export class AppStickersManager extends AppManager {
             this.onStickersUpdated('recent', false);
         }
         return this.apiManager.invokeApi('messages.clearRecentStickers');
+    }
+    clearRecentReactions() {
+        return this.apiManager.invokeApi('messages.clearRecentReactions');
     }
     reorderStickerSets(order, emojis, masks) {
         return this.apiManager.invokeApi('messages.reorderStickerSets', {
