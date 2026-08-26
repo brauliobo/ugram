@@ -344,7 +344,7 @@ export default class Chat extends EventListenerBase {
             if (!emoticon) {
                 return;
             }
-            const { accountThemes } = appState;
+            const { accountThemes } = this.appState;
             return (_a = accountThemes.themes) === null || _a === void 0 ? void 0 : _a.find((theme) => theme.emoticon === emoticon);
         };
         const update = () => {
