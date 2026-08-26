@@ -75,9 +75,10 @@ export const createDeferredSortedVirtualList = (args) => {
       }
     }, 1000 / 60 / 2);
   };
+  const isItemRevealed = (index) => index < revealIdx;
   const discardAndRemoveRendered = (discarded) => discard(discarded);
-  const createListItem = (listItem) => {
-    if(!listItem || listItem.index >= revealIdx) {
+  const createListItem = (listItem, index) => {
+    if(!listItem || !isItemRevealed(index)) {
       if(listItem) {
         requestItemForIdx?.(listItem.index - pinnedItems.length, items.length);
         requestReveal(listItem.index);
@@ -103,6 +104,7 @@ export const createDeferredSortedVirtualList = (args) => {
     scrollableHost: scrollable,
     thresholdPadding: 72 * 4,
     extraPaddingBottom,
+    getItemRenderKey: ({idx}) => isItemRevealed(idx),
     onItemUnmount: (index, item, element) => {
       renderedItems.delete(index);
       if(item && !element.classList.contains('loading-dialog-skeleton')) {
@@ -110,7 +112,7 @@ export const createDeferredSortedVirtualList = (args) => {
       }
     },
     ListItem: ({idx, item, top, animating}) => {
-      const element = createListItem(item);
+      const element = createListItem(item, idx);
       if(element) {
         element.style.top = `${top}px`;
         if(animating && element !== list) {

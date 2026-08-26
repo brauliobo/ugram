@@ -9,6 +9,7 @@ export default function VerticalVirtualList(props = {}) {
   const rendered = new Map();
   const scrollableHost = props.scrollableHost;
   let disposed = false;
+  const getItemRenderKey = props.getItemRenderKey;
 
   list.className = props.class || '';
   if(props.ref) {
@@ -44,7 +45,8 @@ export default function VerticalVirtualList(props = {}) {
       visible.add(index);
       const item = items[index];
       const previous = rendered.get(index);
-      if(previous && previous.item === item) {
+      const renderKey = getItemRenderKey?.({idx: index, item});
+      if(previous && previous.item === item && previous.renderKey === renderKey) {
         previous.element.style.top = `${index * itemHeight}px`;
         continue;
       }
@@ -62,7 +64,7 @@ export default function VerticalVirtualList(props = {}) {
         continue;
       }
       element.style.top = `${index * itemHeight}px`;
-      rendered.set(index, {element, item});
+      rendered.set(index, {element, item, renderKey});
       list.append(element);
     }
     for(const index of rendered.keys()) {

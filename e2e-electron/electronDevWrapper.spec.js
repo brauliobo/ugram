@@ -258,7 +258,8 @@ async function readDialogHydrationState(socket) {
         host.append(list.list);
         const dialogRow = document.createElement('li');
         dialogRow.className = 'e2e-hydrated-dialog-row';
-        const dialog = {dom: {listEl: dialogRow}, destroy() {}};
+        const dialogElement = {dom: {listEl: dialogRow}, destroy() {}};
+        const dialog = {type: 'dialog', value: dialogElement};
         list.addDeferredItems([{id: 'hydration-peer', index: 0, value: dialog}], 1);
         const skeletonsDuringHydration = host.querySelectorAll('.loading-dialog-skeleton').length;
         const hydrationDeadline = Date.now() + 500;
