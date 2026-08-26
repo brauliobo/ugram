@@ -1,5 +1,6 @@
 import {
   buildRegistry,
+  buildDiff,
   extractApiCallSites,
   finiteStrings,
   findUiRawInvokes,
@@ -57,6 +58,38 @@ describe('API registry tooling', () => {
     expect(sites[2].tags).toEqual(['used', 'indirect']);
   });
 
+  it('records owning class and method contexts for manager callsites', () => {
+    const {sites} = extractApiCallSites(`
+      class AppMessagesManager {
+        async sendHistory() {
+          return this.apiManager.invokeApi('messages.getHistory', {});
+        }
+      }
+    `, 'src/lib/appManagers/appMessagesManager.js');
+
+    expect(sites[0].context).toEqual({
+      kind: 'manager',
+      file: 'src/lib/appManagers/appMessagesManager.js',
+      class: 'AppMessagesManager',
+      method: 'sendHistory'
+    });
+  });
+
+  it('records literal networker wrapApiCall sites as transport uses', () => {
+    const {sites, unresolved} = extractApiCallSites(`
+      class MTPNetworker {
+        bind() {
+          this.wrapApiCall('auth.bindTempAuthKey', {});
+        }
+      }
+    `, 'src/lib/mtproto/networker.js');
+
+    expect(unresolved).toEqual([]);
+    expect(sites.map(site => site.method)).toEqual(['auth.bindTempAuthKey']);
+    expect(sites[0].tags).toEqual(['used', 'transport']);
+    expect(sites[0].call_kind).toBe('wrapApiCall');
+  });
+
   it('finds UI raw invokeApi calls independently of API extraction', () => {
     expect(findUiRawInvokes('// apiManager.invokeApi(\'messages.fake\');\nconst text = "invokeApi(\\\'messages.fake\\\')";\napiManager.invokeApi(\'messages.getHistory\');', 'src/components/example.js')).toEqual([
       {path: 'src/components/example.js', line: 3, call_kind: 'invokeApi'}
@@ -84,5 +117,31 @@ describe('API registry tooling', () => {
     expect(registry.methods.find(method => method.method === 'messages.future').tags).toEqual(['excluded', 'reference-only']);
     expect(validateRegistry(registry)).toEqual(['unknown API methods: messages.unknown']);
     expect(registry.summary).toMatchObject({schema_methods: 1, excluded: 2, reference_only: 1});
+  });
+
+  it('diffs schema and usage status changes for fast refresh reviews', () => {
+    const diff = buildDiff({
+      schema: {layer: 229},
+      input_hash: 'next',
+      methods: [
+        {method: 'messages.new', status: 'unused', tags: ['unused']},
+        {method: 'messages.getHistory', status: 'used', tags: ['used']}
+      ]
+    }, {
+      schema: {layer: 228},
+      input_hash: 'old',
+      methods: [
+        {method: 'messages.old', status: 'unused', tags: ['unused']},
+        {method: 'messages.getHistory', status: 'unused', tags: ['unused']}
+      ]
+    });
+
+    expect(diff).toMatchObject({
+      from_layer: 228,
+      to_layer: 229,
+      added: ['messages.new'],
+      removed: ['messages.old'],
+      status_changed: [{method: 'messages.getHistory', from: 'unused', to: 'used'}]
+    });
   });
 });

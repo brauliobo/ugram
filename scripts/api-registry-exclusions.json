@@ -1,1 +1,78 @@
-[]
+[
+  {
+    "method": "auth.bindTempAuthKey",
+    "reason": "MTProto temporary-key binding is a networker/key-binder primitive, not a user-facing API feature."
+  },
+  {
+    "method": "auth.dropTempAuthKeys",
+    "reason": "MTProto temporary-key watchdog cleanup is a transport lifecycle primitive, not a user-facing API feature."
+  },
+  {
+    "method": "auth.importBotAuthorization",
+    "reason": "Bot-token session login is outside Ugram's user-account web-client scope; bot management does not create bot sessions."
+  },
+  {
+    "method": "initConnection",
+    "reason": "MTProto connection bootstrap wrapper serialized by the networker, not a product API feature."
+  },
+  {
+    "method": "invokeAfterMsg",
+    "reason": "MTProto request-ordering wrapper owned by the networker, not a product API feature."
+  },
+  {
+    "method": "invokeAfterMsgs",
+    "reason": "MTProto request-ordering wrapper owned by the networker, not a product API feature."
+  },
+  {
+    "method": "invokeWithApnsSecret",
+    "reason": "Server marks Apple push verification as official-client-only; APNs secrets are unavailable to a browser client."
+  },
+  {
+    "method": "invokeWithBusinessConnection",
+    "reason": "Business-bot connection wrapper requires a bot session; Ugram has no bot-account transport surface."
+  },
+  {
+    "method": "invokeWithGooglePlayIntegrity",
+    "reason": "Server marks Google Play Integrity verification as official-client-only and it requires Android platform attestation."
+  },
+  {
+    "method": "invokeWithLayer",
+    "reason": "MTProto layer-selection wrapper owned by the networker, not a product API feature."
+  },
+  {
+    "method": "invokeWithReCaptcha",
+    "reason": "Server marks this reCAPTCHA wrapper as official-client-only; browser reCAPTCHA alone cannot satisfy the client gate."
+  },
+  {
+    "method": "messages.getPersonalChannelHistory",
+    "reason": "Bot-only personal-channel history access; Ugram has no bot-account session or bot transport surface."
+  },
+  {
+    "method": "smsjobs.finishJob",
+    "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
+  },
+  {
+    "method": "smsjobs.getSmsJob",
+    "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
+  },
+  {
+    "method": "smsjobs.getStatus",
+    "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
+  },
+  {
+    "method": "smsjobs.isEligibleToJoin",
+    "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
+  },
+  {
+    "method": "smsjobs.join",
+    "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
+  },
+  {
+    "method": "smsjobs.leave",
+    "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
+  },
+  {
+    "method": "smsjobs.updateSettings",
+    "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
+  }
+]

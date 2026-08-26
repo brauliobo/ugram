@@ -16,7 +16,7 @@ import {basename, dirname, extname, join, relative, resolve, sep} from 'node:pat
 import {pathToFileURL} from 'node:url';
 
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..');
-const REGISTRY_VERSION = 1;
+const REGISTRY_VERSION = 2;
 const METHOD_RE = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?$/;
 const INVOKE_NAMES = new Set([
   'invokeApi',
@@ -35,6 +35,32 @@ const FORWARDING_FILES = new Set([
   'src/lib/appManagers/apiManagerMethods.js',
   'src/lib/getProxiedManagers.js'
 ]);
+const TRANSPORT_CALL_FILES = new Set(['src/lib/mtproto/networker.js']);
+
+const NAMESPACE_COMMENTS = {
+  account: 'Account, session, security and profile lifecycle',
+  auth: 'Authorization, login and signup lifecycle',
+  bots: 'Bot ownership, recommendations and mini-app surfaces',
+  channels: 'Channel, community and forum administration',
+  contacts: 'Contacts, privacy, presence and suggestions',
+  dialogs: 'Dialog folders, pins, drafts and unread state',
+  document: 'Document and media metadata operations',
+  ephemeral: 'Ephemeral and welcome-message lifecycle',
+  fragment: 'Collectible username and identity resolution',
+  help: 'Service support, deep links and app configuration',
+  langpack: 'Language catalog and localization selection',
+  messages: 'Messaging, search, media and forum operations',
+  payments: 'Invoices, gifts, Stars and monetization',
+  phone: 'Private and group call transport and controls',
+  photos: 'Profile and chat photo operations',
+  polls: 'Poll creation, answers and statistics',
+  premium: 'Premium entitlement and promotional state',
+  stickers: 'Sticker, emoji and reaction catalogs',
+  stories: 'Story publishing, privacy, viewers and albums',
+  updates: 'Server update synchronization',
+  upload: 'File and media upload transport',
+  users: 'User profile and saved-content operations'
+};
 
 function sha256(value) {
   return createHash('sha256').update(value).digest('hex');
@@ -46,8 +72,36 @@ function unique(values) {
   return [...new Set(values)];
 }
 
+function contextKey(context) {
+  if(!context) return 'runtime:unknown:module scope';
+  return [context.kind, context.file, context.class, context.method].join('|');
+}
+
+function normalizeContexts(sites) {
+  const contexts = new Map();
+  for(const site of sites) {
+    const context = site.context || callContext(site.path || 'source.js');
+    const key = contextKey(context);
+    const current = contexts.get(key) || {
+      ...context,
+      methods: [],
+      call_count: 0
+    };
+    current.methods.push(site.method);
+    ++current.call_count;
+    contexts.set(key, current);
+  }
+  return [...contexts.values()]
+    .map(context => ({...context, methods: unique(context.methods).sort()}))
+    .sort((left, right) => contextKey(left).localeCompare(contextKey(right)));
+}
+
 function namespace(method) {
   return method.includes('.') ? method.split('.', 1)[0] : '(root)';
+}
+
+function namespaceComment(value) {
+  return NAMESPACE_COMMENTS[value] || (value === '(root)' ? 'Root-level protocol operation' : `${value} API operations`);
 }
 
 function isMethod(value) {
@@ -206,6 +260,36 @@ function functionName(node) {
   return node?.id?.name || node?.key?.name || (node?.key?.type === 'StringLiteral' ? node.key.value : null);
 }
 
+function className(node) {
+  if(!node) return null;
+  if(node.id?.name) return node.id.name;
+  if(node.superClass?.type === 'Identifier') return `${node.superClass.name} (anonymous)`;
+  return 'anonymous class';
+}
+
+function contextKind(file) {
+  if(file.startsWith('src/lib/appManagers/')) return 'manager';
+  if(file.startsWith('src/lib/mainWorker/')) return 'worker';
+  if(file.startsWith('src/components/') || file.startsWith('src/pages/')) return 'ui';
+  if(file.startsWith('src/helpers/') || file.startsWith('src/hooks/')) return 'helper';
+  return 'runtime';
+}
+
+function callContext(file, ancestors = []) {
+  const classes = ancestors.filter(node => node.type === 'ClassDeclaration' || node.type === 'ClassExpression');
+  const functions = ancestors.filter(functionNode);
+  const classNode = classes.at(-1);
+  const functionNodeValue = functions.at(-1);
+  const owner = className(classNode) || basename(file).replace(/\.[^.]+$/, '');
+  const method = functionName(functionNodeValue) || 'module scope';
+  return {
+    kind: contextKind(file),
+    file,
+    class: owner,
+    method
+  };
+}
+
 function parameterName(node) {
   if(node?.type === 'Identifier') return node.name;
   if(node?.type === 'AssignmentPattern') return parameterName(node.left);
@@ -322,17 +406,19 @@ function findBindings(node, scopes) {
   return bindings;
 }
 
-function makeCallSite({method, file, line, name, argument, methods, isObject, unresolved, forwarding}) {
+function makeCallSite({method, file, line, name, argument, methods, isObject, unresolved, forwarding, context, transport}) {
   const dynamic = !isStaticString(argument);
   const tags = ['used'];
   if(isObject || (argument?.type === 'Identifier' && methods.length) || forwarding) tags.push('indirect');
   if(dynamic) tags.push('dynamic');
+  if(transport) tags.push('transport');
   return {
     method,
     path: file,
     line,
     call_kind: name,
     tags: unique(tags),
+    context,
     ...(unresolved ? {unresolved: true} : {})
   };
 }
@@ -342,32 +428,36 @@ function extractFromAst(source, file, ast) {
 
   const sites = [];
   const unresolved = [];
-  walk(ast, (node) => {
+  walk(ast, (node, ancestors) => {
     if(node.type !== 'CallExpression' && node.type !== 'OptionalCallExpression') return;
     const name = memberName(node.callee);
     const aliased = name === null && file === 'src/lib/appManagers/appMessagesManager.js' &&
       node.callee?.type === 'Identifier' && node.callee.name === 'func';
-    if(!INVOKE_NAMES.has(name) && !aliased) return;
+    const transport = TRANSPORT_CALL_FILES.has(file) && name === 'wrapApiCall';
+    if(!INVOKE_NAMES.has(name) && !aliased && !transport) return;
     const isObject = OBJECT_INVOKE_NAMES.has(name);
     const firstArgument = node.arguments[0];
     const argument = isObject ? objectProperty(firstArgument, 'method') : firstArgument;
     const bindings = findBindings(node, scopes);
     const methods = unique(finiteStrings(argument, bindings).filter(isMethod));
+    const resolvedMethods = transport && !isStaticString(argument) ? [] : methods;
     const forwarding = FORWARDING_FILES.has(file);
     const line = node.loc?.start?.line || lineAt(source, node.start || 0);
-    if(methods.length) {
-      for(const method of methods) sites.push(makeCallSite({
+    if(resolvedMethods.length) {
+      for(const method of resolvedMethods) sites.push(makeCallSite({
         method,
         file,
         line,
         name: aliased ? 'aliased:getSearchCounters' : name,
         argument,
-        methods,
+        methods: resolvedMethods,
         isObject,
-        forwarding
+        forwarding,
+        context: callContext(file, ancestors),
+        transport
       }));
     }
-    else {
+    else if(!transport) {
       unresolved.push({
         path: file,
         line,
@@ -528,7 +618,8 @@ function extractFallback(source, file) {
         path: file,
         line,
         call_kind: name,
-        tags: unique(['used', ...(object ? ['indirect'] : []), ...(methods.length > 1 ? ['dynamic'] : [])])
+        tags: unique(['used', ...(object ? ['indirect'] : []), ...(methods.length > 1 ? ['dynamic'] : [])]),
+        context: callContext(file)
       });
     }
     else unresolved.push({path: file, line, call_kind: name, argument_type: 'text', forwarding: FORWARDING_FILES.has(file), dynamic: true});
@@ -624,11 +715,14 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
     const tags = [status];
     if(sites.some(site => site.tags?.includes('indirect'))) tags.push('indirect');
     if(sites.some(site => site.tags?.includes('dynamic'))) tags.push('dynamic');
+    if(sites.some(site => site.tags?.includes('transport'))) tags.push('transport');
+    if(status === 'unused' && refs.length) tags.push('reference-gap');
     records.push({
       ...entry,
       layer: schema.layer,
       status,
       tags,
+      context_comment: namespaceComment(entry.namespace),
       source_client: 'ugram',
       source_tags: ['ugram'],
       reference_clients: refs.map(ref => ref.client),
@@ -636,6 +730,9 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
       ...(excluded ? {exclusion_reason: exclusions.get(entry.method)} : {}),
       call_count: sites.length,
       call_sites: sites,
+      contexts: normalizeContexts(sites),
+      owner_files: unique(sites.map(site => site.path)).sort(),
+      owner_classes: unique(sites.map(site => site.context?.class).filter(Boolean)).sort(),
       references: refs
     });
   }
@@ -656,6 +753,9 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
       reference_tags: refs.map(ref => ref.client),
       call_count: 0,
       call_sites: [],
+      contexts: [],
+      owner_files: [],
+      owner_classes: [],
       references: refs
     });
   }
@@ -667,6 +767,8 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
     excluded: records.filter(record => record.status === 'excluded').length,
     indirect: records.filter(record => record.tags.includes('indirect')).length,
     dynamic: records.filter(record => record.tags.includes('dynamic')).length,
+    transport: records.filter(record => record.tags.includes('transport')).length,
+    reference_gaps: records.filter(record => record.tags.includes('reference-gap')).length,
     reference_only: referenceOnly.length,
     call_occurrences: sourceSites.length
   };
@@ -676,6 +778,23 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
     ++countsForNamespace[record.status];
     namespaceCounts[record.namespace] = countsForNamespace;
   }
+  const contextBreakdown = {};
+  for(const record of records) {
+    for(const context of record.contexts) {
+      const key = `${context.kind}:${context.file}:${context.class}`;
+      const current = contextBreakdown[key] || {
+        kind: context.kind,
+        file: context.file,
+        class: context.class,
+        methods: [],
+        call_count: 0
+      };
+      current.methods.push(record.method);
+      current.call_count += context.call_count;
+      contextBreakdown[key] = current;
+    }
+  }
+  for(const context of Object.values(contextBreakdown)) context.methods = unique(context.methods).sort();
   return {
     version: REGISTRY_VERSION,
     extractor_sha256: EXTRACTOR_HASH,
@@ -697,6 +816,7 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
     input_hash: inputHash,
     summary: counts,
     namespace_breakdown: Object.fromEntries(Object.entries(namespaceCounts).sort((left, right) => left[0].localeCompare(right[0]))),
+    context_breakdown: Object.fromEntries(Object.entries(contextBreakdown).sort((left, right) => left[0].localeCompare(right[0]))),
     checks: {
       unknown_methods: unknownMethods,
       unknown_exclusions: unknownExclusions,
@@ -724,7 +844,7 @@ function markdown(registry) {
     '',
     `Schema layer **${registry.schema.layer}** · ${registry.summary.schema_methods} methods · ${registry.summary.call_occurrences} production call occurrences`,
     '',
-    `Used **${registry.summary.used}** · unused **${registry.summary.unused}** · excluded **${registry.summary.excluded}** · indirect **${registry.summary.indirect}** · dynamic **${registry.summary.dynamic}**`,
+    `Used **${registry.summary.used}** · unused **${registry.summary.unused}** · excluded **${registry.summary.excluded}** · indirect **${registry.summary.indirect}** · dynamic **${registry.summary.dynamic}** · transport **${registry.summary.transport}** · reference gaps **${registry.summary.reference_gaps}**`,
     '',
     '| Method | Layer | Status | Tags | Ugram calls | References |',
     '| --- | ---: | --- | --- | ---: | --- |'
@@ -741,10 +861,57 @@ function markdown(registry) {
   return `${lines.join('\n')}\n`;
 }
 
+function contextsMarkdown(registry) {
+  const lines = [
+    '# Ugram API contexts',
+    '',
+    `Schema layer **${registry.schema.layer}** · ${Object.keys(registry.context_breakdown).length} owning contexts`,
+    '',
+    'Each row is an owning class/module derived from production callsites. Methods retain the `used`, `unused`, `excluded`, `indirect`, `dynamic`, `transport`, and `reference-gap` tags in the JSON registry.',
+    '',
+    '| Context | Kind | Calls | Methods |',
+    '| --- | --- | ---: | --- |'
+  ];
+  for(const context of Object.values(registry.context_breakdown)) {
+    lines.push(`| \`${context.file} :: ${context.class}\` | ${context.kind} | ${context.call_count} | ${context.methods.map(method => `\`${method}\``).join(', ')} |`);
+  }
+  lines.push('', '## Namespace comments', '', '| Namespace | Comment |', '| --- | --- |');
+  const namespaces = [...new Set(registry.methods.map(record => record.namespace))].sort();
+  for(const value of namespaces) lines.push(`| \`${value}\` | ${namespaceComment(value)} |`);
+  return `${lines.join('\n')}\n`;
+}
+
+export function buildDiff(registry, baseline) {
+  const previous = new Map((baseline?.methods || []).map(record => [record.method, record]));
+  const current = new Map(registry.methods.map(record => [record.method, record]));
+  const added = [...current.keys()].filter(method => !previous.has(method)).sort();
+  const removed = [...previous.keys()].filter(method => !current.has(method)).sort();
+  const statusChanged = [];
+  const tagChanged = [];
+  for(const method of [...current.keys()].filter(value => previous.has(value)).sort()) {
+    const next = current.get(method);
+    const old = previous.get(method);
+    if(next.status !== old.status) statusChanged.push({method, from: old.status, to: next.status});
+    if(JSON.stringify(next.tags) !== JSON.stringify(old.tags)) tagChanged.push({method, from: old.tags || [], to: next.tags || []});
+  }
+  return {
+    from_layer: baseline?.schema?.layer ?? null,
+    to_layer: registry.schema.layer,
+    from_input_hash: baseline?.input_hash || null,
+    to_input_hash: registry.input_hash,
+    added,
+    removed,
+    status_changed: statusChanged,
+    tag_changed: tagChanged
+  };
+}
+
 function printHelp() {
   process.stdout.write(`Usage: node scripts/api-registry.mjs [options]\n\n` +
     `  --json                 Print the complete registry as JSON\n` +
     `  --markdown             Print the registry as Markdown\n` +
+    `  --contexts             Print contexts grouped by owning class/module\n` +
+    `  --diff PATH            Compare the current registry with a prior JSON registry\n` +
     `  --check                Validate unknown methods, exclusions, and UI raw calls\n` +
     `  --references PATH      Read api-coverage.json or client-extracts.json reference data\n` +
     `  --exclude PATH         Read a JSON array/object of intentionally excluded methods\n` +
@@ -768,6 +935,13 @@ function parseArgs(argv) {
     if(argument === '--help' || argument === '-h') options.help = true;
     else if(argument === '--json') options.format = 'json';
     else if(argument === '--markdown') options.format = 'markdown';
+    else if(argument === '--contexts') options.format = 'contexts';
+    else if(argument === '--diff') {
+      const value = argv[++i];
+      if(!value) throw new Error('--diff requires a path');
+      options.diff = resolve(ROOT, value);
+      options.format = 'diff';
+    }
     else if(argument === '--check') options.check = true;
     else if(argument === '--no-cache') options.noCache = true;
     else if(['--references', '--reference', '--exclude', '--schema', '--source', '--cache'].includes(argument)) {
@@ -882,7 +1056,14 @@ export function run(argv = process.argv.slice(2)) {
     return 0;
   }
   const registry = buildFromDisk(options);
-  if(options.format === 'markdown') process.stdout.write(markdown(registry));
+  if(options.format === 'diff') {
+    const baselineInput = JSON.parse(readFileSync(options.diff));
+    const baseline = baselineInput.registry || baselineInput;
+    const diff = buildDiff(registry, baseline);
+    process.stdout.write(`${JSON.stringify(diff, null, 2)}\n`);
+  }
+  else if(options.format === 'markdown') process.stdout.write(markdown(registry));
+  else if(options.format === 'contexts') process.stdout.write(contextsMarkdown(registry));
   else if(options.format === 'json') process.stdout.write(`${JSON.stringify(registry, null, 2)}\n`);
   else if(!options.check) process.stdout.write(`${markdown(registry)}\n`);
   const failures = options.check ? validateRegistry(registry) : [];
