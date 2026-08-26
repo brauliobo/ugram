@@ -5,9 +5,14 @@ import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import { createCallHistoryRequest, projectCallHistoryResult } from '@lib/calls/callHistory';
 import appTabsManager from '@appManagers/appTabsManager';
 import { AppManager } from '@appManagers/manager';
+const CALL_CONFIG_REFRESH_MS = 12 * 60 * 60 * 1000;
+const MAX_CALL_DEBUG_LENGTH = 16 * 1024;
 export class AppCallsManager extends AppManager {
     after() {
         this.calls = new Map();
+        this.callConfig = undefined;
+        this.callConfigPromise = undefined;
+        this.callConfigUpdatedAt = 0;
         if (!getEnvironment().IS_CALL_SUPPORTED) {
             return;
         }
@@ -36,6 +41,13 @@ export class AppCallsManager extends AppManager {
                 });
             }
         });
+        const refreshCallConfig = () => {
+            void this.getCallConfig({force: true}).catch((error) => {
+                this.log.warn('getCallConfig', error);
+            });
+        };
+        this.rootScope.addEventListener('user_auth', refreshCallConfig);
+        setInterval(refreshCallConfig, CALL_CONFIG_REFRESH_MS);
     }
     computeKey(g_b, a, p) {
         this.log('computeKey (DH)');
@@ -90,6 +102,40 @@ export class AppCallsManager extends AppManager {
             access_hash: call.access_hash
         };
     }
+    // Keep the server VoIP configuration warm like the official clients.
+    getCallConfig({force = false} = {}) {
+        const now = Date.now();
+        if (!force && this.callConfig && now - this.callConfigUpdatedAt < CALL_CONFIG_REFRESH_MS) {
+            return Promise.resolve(this.callConfig);
+        }
+        if (this.callConfigPromise) {
+            return this.callConfigPromise;
+        }
+        this.callConfigPromise = this.apiManager.invokeApiSingle('phone.getCallConfig', {})
+            .then((result) => {
+                let data = result?.data;
+                if (typeof data === 'string') {
+                    try {
+                        data = JSON.parse(data);
+                    }
+                    catch (error) {
+                        this.log.warn('getCallConfig invalid JSON', error);
+                        data = undefined;
+                    }
+                }
+                this.callConfig = {raw: result, data};
+                this.callConfigUpdatedAt = Date.now();
+                this.rootScope.dispatchEvent('call_config_update', this.callConfig);
+                return this.callConfig;
+            })
+            .finally(() => {
+                this.callConfigPromise = undefined;
+            });
+        return this.callConfigPromise;
+    }
+    getCachedCallConfig() {
+        return this.callConfig;
+    }
     async getCallHistory(offsetId = 0, limit = 20) {
         const result = await this.apiManager.invokeApiSingle('messages.search', createCallHistoryRequest(offsetId, limit), { noErrorBox: true });
         this.appPeersManager.saveApiPeers(result);
@@ -125,6 +171,62 @@ export class AppCallsManager extends AppManager {
             g_a_hash: g_a_hash
         });
         return this.savePhonePhoneCall(phonePhoneCall);
+    }
+    async receivedCall(callId) {
+        const call = this.getCall(callId);
+        if (!call || call.access_hash === undefined) {
+            this.log.warn('receivedCall: unknown call', callId);
+            return false;
+        }
+        return this.apiManager.invokeApiSingle('phone.receivedCall', {
+            peer: this.getCallInput(callId)
+        });
+    }
+    async setCallRating(callId, rating, comment = '', userInitiative = false) {
+        const updates = await this.apiManager.invokeApi('phone.setCallRating', {
+            user_initiative: userInitiative,
+            peer: this.getCallInput(callId),
+            rating,
+            comment
+        });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
+    }
+    async saveCallDebug(callId, debug) {
+        const data = typeof debug === 'string' ? debug : JSON.stringify(debug);
+        if (typeof data !== 'string' || data.length > MAX_CALL_DEBUG_LENGTH) {
+            return false;
+        }
+        return this.apiManager.invokeApi('phone.saveCallDebug', {
+            peer: this.getCallInput(callId),
+            debug: {
+                _: 'dataJSON',
+                data
+            }
+        });
+    }
+    async saveCallLog(callId, file, fileName = 'call-log.txt.gz') {
+        const inputFile = file?._ === 'inputFile' || file?._ === 'inputFileBig' ? file : await this.apiFileManager.upload({file, fileName});
+        return this.apiManager.invokeApi('phone.saveCallLog', {
+            peer: this.getCallInput(callId),
+            file: inputFile
+        });
+    }
+    async deletePhoneCallHistory(revoke = false) {
+        const deleted = [];
+        while (true) {
+            const result = await this.apiManager.invokeApi('messages.deletePhoneCallHistory', {revoke});
+            deleted.push(...(result.messages || []));
+            this.apiUpdatesManager.processLocalUpdate({
+                _: 'updateDeleteMessages',
+                messages: result.messages || [],
+                pts: result.pts,
+                pts_count: result.pts_count
+            });
+            if (!result.offset) {
+                return {messages: deleted, last: result};
+            }
+        }
     }
     async discardCall(callId, duration, reason, video) {
         this.log('discardCall', callId, { duration, reason: reason === null || reason === void 0 ? void 0 : reason._, video });

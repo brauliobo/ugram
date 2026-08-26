@@ -34,6 +34,14 @@ export class CallsController extends EventListenerBase {
         switch (call._) {
             case 'phoneCallDiscarded': {
                 if (instance) {
+                    if (call.pFlags?.need_debug) {
+                        const debug = instance.getDebugInfo?.();
+                        if (debug) {
+                            void this.managers.appCallsManager.saveCallDebug(call.id, debug).catch((error) => {
+                                this.log.warn('saveCallDebug', error);
+                            });
+                        }
+                    }
                     // Server-initiated migration to a conference call: the 1-on-1
                     // is being ended specifically so both parties can rejoin via
                     // the new GroupCall. Hand off via the conference path (which
@@ -73,6 +81,12 @@ export class CallsController extends EventListenerBase {
                     instance.overrideConnectionState(CALL_STATE.PENDING);
                     instance.setPhoneCall(call);
                     instance.setHangUpTimeout(CALL_REQUEST_TIMEOUT, 'phoneCallDiscardReasonMissed');
+                    void this.managers.appCallsManager.receivedCall(call.id).catch((error) => {
+                        this.log.warn('receivedCall', error);
+                        if (!instance.isClosing) {
+                            void instance.hangUp('phoneCallDiscardReasonDisconnect');
+                        }
+                    });
                 }
                 break;
             }
@@ -203,6 +217,9 @@ export class CallsController extends EventListenerBase {
     }
     async startCallInternal(userId, isVideo) {
         this.log('p2pStartCallInternal', userId, isVideo);
+        void this.managers.appCallsManager.getCallConfig().catch((error) => {
+            this.log.warn('getCallConfig', error);
+        });
         const fullInfo = await this.managers.appProfileManager.getProfile(userId);
         if (!fullInfo)
             return;

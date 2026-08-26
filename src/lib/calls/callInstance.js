@@ -205,6 +205,21 @@ export default class CallInstance extends CallInstanceBase {
                 return CALL_STATE.CONNECTING;
         }
     }
+    getDebugInfo() {
+        const connection = this.p2p?.connection;
+        return JSON.stringify({
+            call: String(this.id),
+            connectionState: this.connectionState,
+            p2pConnectionState: this.p2pConnectionState,
+            iceConnectionState: connection?.iceConnectionState,
+            signalingState: connection?.signalingState,
+            connectedAt: this.connectedAt,
+            duration: this.duration,
+            video: this.isSharingVideo,
+            screen: this.isSharingScreen,
+            muted: this.isMuted
+        });
+    }
     get sortIndex() {
         const connectionState = this.connectionState;
         const state = CALL_STATE.CLOSED - connectionState + 1;
@@ -383,6 +398,9 @@ export default class CallInstance extends CallInstanceBase {
         }
         this.log('joinCall');
         this.joined = true;
+        void this.managers.appCallsManager.getCallConfig().catch((error) => {
+            this.log.warn('getCallConfig', error);
+        });
         this.getEmojisFingerprint();
         const call = this.call;
         const { isOutgoing, encryptionKey } = this;
