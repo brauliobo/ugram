@@ -65,4 +65,31 @@ describe('AppBotsManager preview and bot settings wrappers', () => {
         });
         expect(manager.rootScope.dispatchEvent).toHaveBeenCalledWith('bot_star_ref_program_update', {botId, program: response});
     });
+
+    it('writes custom verification with exact optional-field flags', async() => {
+        const response = {_: 'boolTrue'};
+        const {manager, invokeApiSingle} = createManager(response);
+        const refreshFullPeerIfNeeded = vi.fn();
+        const peerId = (31).toPeerId(true);
+        manager.appPeersManager = {
+            getInputPeerById: vi.fn(() => ({_: 'inputPeerChannel', channel_id: 31, access_hash: 'hash'}))
+        };
+        manager.appProfileManager = {refreshFullPeerIfNeeded};
+
+        await manager.setCustomVerification({
+            peerId,
+            botId: 17,
+            enabled: true,
+            customDescription: 'Trusted bot'
+        });
+
+        expect(invokeApiSingle).toHaveBeenLastCalledWith('bots.setCustomVerification', {
+            flags: 7,
+            enabled: true,
+            bot: {_: 'inputUser', user_id: 17},
+            peer: {_: 'inputPeerChannel', channel_id: 31, access_hash: 'hash'},
+            custom_description: 'Trusted bot'
+        });
+        expect(refreshFullPeerIfNeeded).toHaveBeenCalledWith(peerId);
+    });
 });

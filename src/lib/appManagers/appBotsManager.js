@@ -315,6 +315,22 @@ export default class AppBotsManager extends AppManager {
             add_users: addUsers?.map((id) => this.appUsersManager.getUserInput(id))
         });
     }
+    // Keep custom verification flags and optional bot attribution in one wrapper.
+    setCustomVerification({peerId, botId, enabled, customDescription} = {}) {
+        const flags = (botId !== undefined ? 1 : 0) |
+            (enabled ? 2 : 0) |
+            (customDescription !== undefined ? 4 : 0);
+        return this.apiManager.invokeApiSingle('bots.setCustomVerification', {
+            flags,
+            enabled: enabled || undefined,
+            bot: botId !== undefined ? this.appUsersManager.getUserInput(botId) : undefined,
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            custom_description: customDescription
+        }).then((result) => {
+            this.appProfileManager?.refreshFullPeerIfNeeded?.(peerId);
+            return result;
+        });
+    }
     getBotMenuButton(botId) {
         return this.apiManager.invokeApiSingle('bots.getBotMenuButton', {
             user_id: this.appUsersManager.getUserInput(botId)

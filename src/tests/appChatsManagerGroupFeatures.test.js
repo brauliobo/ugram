@@ -181,6 +181,23 @@ describe('AppChatsManager group and channel features', () => {
         expect(onChatUpdatedForce).toHaveBeenNthCalledWith(2, 40, updates);
     });
 
+    it('reports a channel anti-spam false positive with the original message ID', async() => {
+        const channel = {
+            _: 'channel',
+            id: 40,
+            access_hash: 'channel-hash',
+            pFlags: {}
+        };
+        const {manager, invokeApi} = createManager(channel);
+        invokeApi.mockResolvedValue(true);
+
+        await manager.reportAntiSpamFalsePositive(40, 77);
+        expect(invokeApi).toHaveBeenCalledWith('channels.reportAntiSpamFalsePositive', {
+            channel: {_: 'inputChannel', channel_id: 40, access_hash: 'channel-hash'},
+            msg_id: 77
+        });
+    });
+
     it('loads and caches channels left by the account', async() => {
         const {manager, invokeApiSingleProcess, saveApiChats} = createManager();
         const chats = [{_: 'channel', id: 41, pFlags: {left: true}}];

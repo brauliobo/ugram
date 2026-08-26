@@ -1106,6 +1106,12 @@ export class AppChatsManager extends AppManager {
     toggleAntiSpam(id, enabled) {
         return this.toggleSomething(id, 'toggleAntiSpam', enabled);
     }
+    reportAntiSpamFalsePositive(chatId, messageId) {
+        return this.apiManager.invokeApi('channels.reportAntiSpamFalsePositive', {
+            channel: this.getChannelInput(chatId),
+            msg_id: messageId
+        });
+    }
     toggleViewForumAsMessages(chatId, enabled) {
         this.apiUpdatesManager.processLocalUpdate({
             _: 'updateChannelViewForumAsMessages',

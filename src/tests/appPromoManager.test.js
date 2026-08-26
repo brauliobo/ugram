@@ -8,6 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '@helpers/peerIdPolyfill';
 import AppPromoManager from '@appManagers/appPromoManager';
 const HOUR = 60 * 60 * 1000;
 describe('AppPromoManager', () => {
@@ -59,6 +60,36 @@ describe('AppPromoManager', () => {
         expect(invokeApiSingleProcess).toHaveBeenCalledTimes(3);
         expect(vi.getTimerCount()).toBe(1);
     }));
+    it('hides sponsored peer promo data optimistically and rolls back failures', async() => {
+        const invokeApiSingleProcess = vi.fn().mockResolvedValue(true);
+        const dispatchEvent = vi.fn();
+        const getInputPeerById = vi.fn(() => ({_: 'inputPeerChannel', channel_id: 7, access_hash: 'hash'}));
+        const manager = new AppPromoManager();
+        Object.assign(manager, {
+            apiManager: {invokeApiSingleProcess},
+            appPeersManager: {getInputPeerById},
+            rootScope: {dispatchEvent}
+        });
+
+        await expect(manager.hidePromoData((-7).toPeerId(true))).resolves.toBe(true);
+        expect(manager.isPromoHidden((-7).toPeerId(true))).toBe(true);
+        expect(invokeApiSingleProcess).toHaveBeenCalledWith({
+            method: 'help.hidePromoData',
+            params: {peer: {_: 'inputPeerChannel', channel_id: 7, access_hash: 'hash'}}
+        });
+        expect(dispatchEvent).toHaveBeenNthCalledWith(1, 'promo_peer_hidden', {
+            peerId: (-7).toPeerId(true),
+            hidden: true
+        });
+
+        invokeApiSingleProcess.mockRejectedValueOnce(new Error('denied'));
+        await expect(manager.hidePromoData((-8).toPeerId(true))).rejects.toThrow('denied');
+        expect(manager.isPromoHidden((-8).toPeerId(true))).toBe(false);
+        expect(dispatchEvent).toHaveBeenLastCalledWith('promo_peer_hidden', {
+            peerId: (-8).toPeerId(true),
+            hidden: false
+        });
+    });
     it('does not publish stale promo data while retries are still failing', () => __awaiter(void 0, void 0, void 0, function* () {
         vi.useFakeTimers();
         const invokeApiSingleProcess = vi.fn(() => Promise.reject(new Error('temporary failure')));

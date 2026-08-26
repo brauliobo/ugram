@@ -20,6 +20,17 @@ function createManager(response) {
 }
 
 describe('AppPaymentsManager store and billing wrappers', () => {
+    it('resolves bank-card issuer metadata through the payment manager', async() => {
+        const response = {_: 'payments.bankCardData', title: 'Visa', open_urls: []};
+        const {manager, invokeApiSingle} = createManager(response);
+
+        await expect(manager.getBankCardData(' 4111 1111 1111 1111 ')).resolves.toBe(response);
+        expect(invokeApiSingle).toHaveBeenCalledWith('payments.getBankCardData', {
+            number: '4111 1111 1111 1111'
+        });
+        await expect(manager.getBankCardData('   ')).rejects.toMatchObject({type: 'CARD_NUMBER_INVALID'});
+    });
+
     it('keeps saved-info and store eligibility behind the payments manager', async() => {
         const {manager, invokeApiSingle} = createManager({_: 'payments.savedInfo'});
         const purpose = {_: 'inputStorePaymentPremiumGiftCode'};

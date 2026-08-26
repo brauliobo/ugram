@@ -74,6 +74,15 @@ export default class AppPaymentsManager extends AppManager {
             msg_id: getServerMessageId(mid)
         };
     }
+    // Resolve issuer metadata without retaining the sensitive card number.
+    getBankCardData(number) {
+        if (typeof number !== 'string' || !number.trim()) {
+            return Promise.reject(makeError('CARD_NUMBER_INVALID'));
+        }
+        return this.apiManager.invokeApiSingle('payments.getBankCardData', {
+            number: number.trim()
+        });
+    }
     getPaymentForm(invoice) {
         return this.apiManager.invokeApi('payments.getPaymentForm', {
             invoice,

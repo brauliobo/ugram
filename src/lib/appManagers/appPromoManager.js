@@ -17,6 +17,7 @@ export default class AppPromoManager extends AppManager {
         this.promoDataLoaded = false;
         this.pendingDismissed = new Set();
         this.dismissedSinceFetch = new Set();
+        this.hiddenPromoPeerIds = new Set();
     }
     after() {
         return this.appStateManager.getState().then((state) => {
@@ -117,6 +118,28 @@ export default class AppPromoManager extends AppManager {
             }
             this.setPromoData(this.promoData);
         });
+    }
+    // Hide a peer's server promo immediately and restore it if rejected.
+    hidePromoData(peerId) {
+        const key = String(peerId);
+        if (this.hiddenPromoPeerIds.has(key)) {
+            return Promise.resolve(true);
+        }
+        this.hiddenPromoPeerIds.add(key);
+        this.rootScope.dispatchEvent('promo_peer_hidden', {peerId, hidden: true});
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'help.hidePromoData',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            }
+        }).then((result) => result, (error) => {
+            this.hiddenPromoPeerIds.delete(key);
+            this.rootScope.dispatchEvent('promo_peer_hidden', {peerId, hidden: false});
+            throw error;
+        });
+    }
+    isPromoHidden(peerId) {
+        return this.hiddenPromoPeerIds.has(String(peerId));
     }
     isCachedBirthdayNearby(peerId) {
         var _a, _b;

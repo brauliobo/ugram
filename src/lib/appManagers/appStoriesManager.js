@@ -32,6 +32,8 @@ export default class AppStoriesManager extends AppManager {
             this.expiring = [];
             this.chatsToSend = undefined;
             this.chatsToSendPromise = undefined;
+            this.storySendAvailability = new Map();
+            this.storySendAvailabilityPromises = new Map();
         };
         this.setChangelogPeerIdFromAppConfig = (appConfig) => {
             const userId = appConfig.stories_changelog_user_id;
@@ -614,15 +616,110 @@ export default class AppStoriesManager extends AppManager {
         });
         return request;
     }
+    // Cache the quota check separately from the destination catalog.
+    getStorySendAvailability(peerId, overwrite = false) {
+        const key = String(peerId);
+        if (!overwrite && this.storySendAvailability.has(key)) {
+            return Promise.resolve(this.storySendAvailability.get(key));
+        }
+        if (!overwrite && this.storySendAvailabilityPromises.has(key)) {
+            return this.storySendAvailabilityPromises.get(key);
+        }
+        const request = this.apiManager.invokeApiSingleProcess({
+            method: 'stories.canSendStory',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            },
+            options: {overwrite},
+            processResult: (result) => {
+                const availability = {
+                    allowed: result._ === 'stories.canSendStoryCount' && result.count_remains > 0,
+                    countRemains: result._ === 'stories.canSendStoryCount' ? result.count_remains : 0
+                };
+                this.storySendAvailability.set(key, availability);
+                return availability;
+            }
+        });
+        this.storySendAvailabilityPromises.set(key, request);
+        request.then(() => {
+            if (this.storySendAvailabilityPromises.get(key) === request) {
+                this.storySendAvailabilityPromises.delete(key);
+            }
+        }, () => {
+            if (this.storySendAvailabilityPromises.get(key) === request) {
+                this.storySendAvailabilityPromises.delete(key);
+            }
+        });
+        return request;
+    }
     async canSendStory(peerId, overwrite = false) {
         if (!peerId) {
             return false;
         }
         if (peerId.isUser()) {
-            return String(peerId) === String(this.appPeersManager.peerId);
+            if (String(peerId) !== String(this.appPeersManager.peerId)) {
+                return false;
+            }
         }
-        const eligiblePeerIds = await this.getChatsToSend(overwrite);
-        return eligiblePeerIds.some((eligiblePeerId) => String(eligiblePeerId) === String(peerId));
+        else {
+            const eligiblePeerIds = await this.getChatsToSend(overwrite);
+            if (!eligiblePeerIds.some((eligiblePeerId) => String(eligiblePeerId) === String(peerId))) {
+                return false;
+            }
+        }
+        const availability = await this.getStorySendAvailability(peerId, overwrite);
+        return availability.allowed;
+    }
+    // Refresh server read cursors after reconnect without touching the chat-open path.
+    refreshReadStories() {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.getAllReadPeerStories',
+            params: {},
+            processResult: (updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
+                return updates;
+            }
+        });
+    }
+    getPeerMaxStoryIds(peerIds) {
+        peerIds = toArray(peerIds).filter(Boolean);
+        if (!peerIds.length) {
+            return Promise.resolve([]);
+        }
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.getPeerMaxIDs',
+            params: {
+                id: peerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId))
+            },
+            processResult: (recentStories) => recentStories.map((recentStory, index) => ({
+                peerId: peerIds[index],
+                maxId: recentStory.max_id || 0,
+                live: !!recentStory.pFlags?.live
+            }))
+        });
+    }
+    searchPosts({hashtag, area, peerId, offset = '', limit = 30} = {}) {
+        const normalizedHashtag = hashtag?.replace(/^#/, '');
+        const flags = (normalizedHashtag ? 1 : 0) | (area ? 2 : 0) | (peerId ? 4 : 0);
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'stories.searchPosts',
+            params: {
+                flags,
+                hashtag: normalizedHashtag,
+                area,
+                peer: peerId ? this.appPeersManager.getInputPeerById(peerId) : undefined,
+                offset,
+                limit
+            },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                return {
+                    count: result.count,
+                    stories: result.stories || [],
+                    nextOffset: result.next_offset
+                };
+            }
+        });
     }
     // Uploads reuse the message media path so editor-produced blobs follow one pipeline.
     async uploadStoryMedia({peerId, file, uploadingFileName, fileType, apiFileName, attachType, attributes, thumb, spoiler, actionName, duration, width, height, isAnimated, onUploadDeferred, onThumbnailUploadDeferred}) {

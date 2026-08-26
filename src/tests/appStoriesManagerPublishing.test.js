@@ -43,17 +43,88 @@ describe('AppStoriesManager publishing and destination APIs', () => {
         const second = await manager.getChatsToSend();
         expect(first.map((peerId) => String(peerId))).toEqual(['-20']);
         expect(second).toEqual(first);
+        invokeApiSingleProcess.mockImplementation(({method, processResult}) => Promise.resolve(processResult(method === 'stories.canSendStory' ? {
+            _: 'stories.canSendStoryCount',
+            count_remains: 2
+        } : result)));
         await expect(manager.canSendStory((-20).toPeerId(true))).resolves.toBe(true);
-        expect(invokeApiSingleProcess).toHaveBeenCalledTimes(1);
+        expect(invokeApiSingleProcess).toHaveBeenCalledTimes(2);
 
         manager.invalidateChatsToSend();
         await manager.getChatsToSend();
-        expect(invokeApiSingleProcess).toHaveBeenCalledTimes(2);
+        expect(invokeApiSingleProcess).toHaveBeenCalledTimes(3);
+    });
+
+    it('refreshes read cursors, max IDs, and public story search through the manager', async() => {
+        const updates = {_: 'updates', updates: []};
+        const {manager, calls, processUpdateMessage, invokeApiSingleProcess} = makeManager(updates);
+        await manager.refreshReadStories();
+        expect(calls[0]).toEqual({
+            method: 'stories.getAllReadPeerStories',
+            params: {}
+        });
+        expect(processUpdateMessage).toHaveBeenCalledWith(updates);
+
+        invokeApiSingleProcess.mockImplementation(({method, params, processResult}) => {
+            calls.push({method, params});
+            return Promise.resolve(processResult(method === 'stories.getPeerMaxIDs' ? [
+            {_: 'recentStory', max_id: 21, pFlags: {live: true}},
+            {_: 'recentStory', max_id: 0, pFlags: {}}
+            ] : {
+                _: 'stories.foundStories',
+                count: 1,
+                stories: [{_: 'foundStory', peer: {_: 'peerUser', user_id: 10}, story: {_: 'storyItem', id: 7}}],
+                next_offset: 'next',
+                chats: [],
+                users: []
+            }));
+        });
+        const peers = [(10).toPeerId(false), (-20).toPeerId(true)];
+        await expect(manager.getPeerMaxStoryIds(peers)).resolves.toEqual([
+            {peerId: peers[0], maxId: 21, live: true},
+            {peerId: peers[1], maxId: 0, live: false}
+        ]);
+        expect(calls[1]).toEqual({
+            method: 'stories.getPeerMaxIDs',
+            params: {id: peers.map((peerId) => ({_: 'inputPeer', peerId}))}
+        });
+
+        const searchResult = {
+            _: 'stories.foundStories',
+            count: 1,
+            stories: [{_: 'foundStory', peer: {_: 'peerUser', user_id: 10}, story: {_: 'storyItem', id: 7}}],
+            next_offset: 'next',
+            chats: [],
+            users: []
+        };
+        await expect(manager.searchPosts({hashtag: '#travel', peerId: peers[0], offset: 'old', limit: 10})).resolves.toEqual({
+            count: 1,
+            stories: searchResult.stories,
+            nextOffset: 'next'
+        });
+        expect(calls[2]).toEqual({
+            method: 'stories.searchPosts',
+            params: {
+                flags: 5,
+                hashtag: 'travel',
+                area: undefined,
+                peer: {_: 'inputPeer', peerId: peers[0]},
+                offset: 'old',
+                limit: 10
+            }
+        });
     });
 
     it('uploads editor output through the message media uploader and sends a story', async() => {
         const updates = {_: 'updates', updates: []};
         const {manager, calls, processUpdateMessage} = makeManager(updates);
+        manager.apiManager.invokeApiSingleProcess.mockImplementation(({method, params, processResult}) => {
+            calls.push({method, params});
+            return Promise.resolve(processResult(method === 'stories.canSendStory' ? {
+                _: 'stories.canSendStoryCount',
+                count_remains: 1
+            } : updates));
+        });
         const media = {_: 'inputMediaUploadedPhoto'};
         manager.appMessagesManager.uploadMediaFile.mockResolvedValue(media);
 
@@ -73,7 +144,7 @@ describe('AppStoriesManager publishing and destination APIs', () => {
             attachType: 'photo',
             fileType: 'image/jpeg'
         }));
-        expect(calls[0]).toEqual({
+        expect(calls[1]).toEqual({
             method: 'stories.sendStory',
             params: expect.objectContaining({
                 peer: expect.objectContaining({peerId: (10).toPeerId(false)}),
