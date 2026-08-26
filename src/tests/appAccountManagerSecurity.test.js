@@ -110,6 +110,26 @@ describe('AppAccountManager account and security APIs', () => {
     });
   });
 
+  it('owns support identity and deep-link help lookups', async() => {
+    const support = {_: 'help.support', user: {_: 'user', id: 23}};
+    const supportName = {_: 'help.supportName', name: 'Support'};
+    const deepLinkInfo = {_: 'help.deepLinkInfo', update_app: false};
+    const invokeApiSingle = vi.fn()
+      .mockResolvedValueOnce(support)
+      .mockResolvedValueOnce(supportName)
+      .mockResolvedValueOnce(deepLinkInfo);
+    const manager = createManager({invokeApiSingle});
+
+    await expect(manager.getSupport()).resolves.toBe(support);
+    await expect(manager.getSupportName()).resolves.toBe(supportName);
+    await expect(manager.getDeepLinkInfo('login')).resolves.toBe(deepLinkInfo);
+
+    expect(invokeApiSingle).toHaveBeenNthCalledWith(1, 'help.getSupport');
+    expect(invokeApiSingle).toHaveBeenNthCalledWith(2, 'help.getSupportName');
+    expect(invokeApiSingle).toHaveBeenNthCalledWith(3, 'help.getDeepLinkInfo', {path: 'login'});
+    expect(manager.appUsersManager.saveApiUser).toHaveBeenCalledWith(support.user);
+  });
+
   it('keeps saved ringtone documents in the document manager and invalidates after mutations', async() => {
     const document = {_: 'document', id: 7, access_hash: 8, file_reference: [], attributes: []};
     const saveDoc = vi.fn();

@@ -527,6 +527,20 @@ export default class AppAccountManager extends AppManager {
     acceptTermsOfService(id) {
         return this.apiManager.invokeApi('help.acceptTermsOfService', { id });
     }
+    getSupport() {
+        return this.apiManager.invokeApiSingle('help.getSupport').then((support) => {
+            if (support?._ === 'help.support') {
+                this.appUsersManager.saveApiUser(support.user);
+            }
+            return support;
+        });
+    }
+    getSupportName() {
+        return this.apiManager.invokeApiSingle('help.getSupportName');
+    }
+    getDeepLinkInfo(path) {
+        return this.apiManager.invokeApiSingle('help.getDeepLinkInfo', {path});
+    }
     async getSavedRingtones(overwrite = false) {
         if (!overwrite && this.savedRingtones) {
             return this.savedRingtones;
