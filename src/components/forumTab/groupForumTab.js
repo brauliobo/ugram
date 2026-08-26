@@ -377,7 +377,7 @@ export class GroupForumTab extends ForumTab {
             finally {
                 this.topicReorderRequest = undefined;
                 if(this.topicPendingOrder)
-                    this.flushTopicOrder();
+                    void this.flushTopicOrder().catch(() => undefined);
             }
         })();
         this.topicReorderRequest = request;
