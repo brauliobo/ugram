@@ -15,7 +15,7 @@ Tabs.Menu = (props = {}) => {
   const element = document.createElement('div');
   element.className = classNames('menu-horizontal-div', props.class);
   element.id = props.id || '';
-  setElementProps(element, props, ['class', 'id', 'children']);
+  setElementProps(element, props, ['class', 'id', 'children', 'ref']);
   appendContent(element, props.children);
   props.ref?.(element);
   return element;

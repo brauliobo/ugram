@@ -725,6 +725,7 @@ export class AppDialogsManager {
                 class: 'folders-tabs-scrollable hide',
                 ref: (ref) => {
                     this.folders.menuScrollContainer = ref;
+                    this.onRef(scrollableContext);
                 },
                 scrollableProps: {
                     contextRef: (ref) => scrollableContext = ref
@@ -734,7 +735,6 @@ export class AppDialogsManager {
                 id: 'folders-tabs',
                 ref: (ref) => {
                     this.folders.menu = ref;
-                    this.onRef(scrollableContext);
                 }
             },
             gradientProps: {
