@@ -357,6 +357,27 @@ export class AppChatsManager extends AppManager {
             send_paid_messages_stars: stars
         }).then(this.onChatUpdated.bind(this, id));
     }
+    // Restricts sponsored messages only for eligible channel administrators.
+    restrictSponsoredMessages(id, restricted) {
+        if (!this.isChannel(id) || !this.hasRights(id, 'change_info')) {
+            return Promise.reject(makeError('CHAT_ADMIN_REQUIRED'));
+        }
+        return this.apiManager.invokeApi('channels.restrictSponsoredMessages', {
+            channel: this.getChannelInput(id),
+            restricted: !!restricted
+        }).then((updates) => {
+            this.appProfileManager.modifyCachedFullChat(id, (chatFull) => {
+                if (chatFull?._ !== 'channelFull') {
+                    return false;
+                }
+                chatFull.pFlags ??= {};
+                chatFull.pFlags.restricted_sponsored = !!restricted;
+                return true;
+            });
+            this.onChatUpdated(id, updates);
+            return updates;
+        });
+    }
     /* public resolveUsername(username: string) {
       return this.usernames[username] || 0;
     } */

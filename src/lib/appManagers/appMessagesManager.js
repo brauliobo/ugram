@@ -2447,6 +2447,17 @@ export class AppMessagesManager extends AppManager {
             throw error;
         });
     }
+    // Fetches the server edit capability before a bot-backed message edit.
+    getMessageEditData(peerId, mid) {
+        if (peerId && typeof peerId === 'object') {
+            mid = peerId.mid;
+            peerId = peerId.peerId;
+        }
+        return this.apiManager.invokeApiSingle('messages.getMessageEditData', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            id: getServerMessageId(mid)
+        });
+    }
     async editMessageMedia({ message, text, sendFileDetails, options = {} }) {
         let { file } = sendFileDetails;
         const { peerId } = message;
@@ -10254,6 +10265,24 @@ export class AppMessagesManager extends AppManager {
         return this.apiManager.invokeApi('messages.saveDefaultSendAs', {
             peer: this.appPeersManager.getInputPeerById(peerId),
             send_as: this.appPeersManager.getInputPeerById(sendAsPeerId)
+        });
+    }
+    // Blocks replies to a cloud message and applies the server's update batch.
+    blockFromReplies(mid, {deleteMessage = false, deleteHistory = false, reportSpam = false} = {}) {
+        const msgId = getServerMessageId(mid);
+        if (!msgId) {
+            return Promise.reject(makeError('MESSAGE_ID_REQUIRED'));
+        }
+        const flags = (deleteMessage ? 1 : 0) | (deleteHistory ? 2 : 0) | (reportSpam ? 4 : 0);
+        return this.apiManager.invokeApi('contacts.blockFromReplies', {
+            flags,
+            delete_message: deleteMessage || undefined,
+            delete_history: deleteHistory || undefined,
+            report_spam: reportSpam || undefined,
+            msg_id: msgId
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
         });
     }
     sendBotRequestedPeer(peerId, buttonId, requestedPeerIds, source) {

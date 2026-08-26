@@ -59,6 +59,7 @@ import AppGamesManager from '@appManagers/appGamesManager';
 import MonoforumDialogsStorage from '@lib/storages/monoforumDialogs';
 import AppPromoManager from '@appManagers/appPromoManager';
 import AppAccountManager from '@appManagers/appAccountManager';
+import AppPassportManager from '@appManagers/appPassportManager';
 import { AiTonesManager } from '@lib/appManagers/aiTonesManager';
 import AppUgramManager from '@/ugram/appManagers/appUgramManager';
 export default function createManagers(appStoragesManager, stateManager, accountNumber, userId) {
@@ -80,8 +81,8 @@ export default function createManagers(appStoragesManager, stateManager, account
         appCallsManager: new AppCallsManager,
         appReactionsManager: new AppReactionsManager,
         appMessagesManager: new AppMessagesManager,
-        appMessagesIdsManager: new AppMessagesIdsManager,
         appSecretChatsManager: new AppSecretChatsManager,
+        appMessagesIdsManager: new AppMessagesIdsManager,
         appPrivacyManager: new AppPrivacyManager,
         appInlineBotsManager: new AppInlineBotsManager,
         appStickersManager: new AppStickersManager,
@@ -124,6 +125,7 @@ export default function createManagers(appStoragesManager, stateManager, account
         monoforumDialogsStorage: new MonoforumDialogsStorage,
         appPromoManager: new AppPromoManager,
         appAccountManager: new AppAccountManager,
+        appPassportManager: new AppPassportManager,
         aiTonesManager: new AiTonesManager,
         appUgramManager: new AppUgramManager
     };
