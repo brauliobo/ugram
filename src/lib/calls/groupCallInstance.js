@@ -16,6 +16,8 @@ import stopTrack from '@lib/calls/helpers/stopTrack';
 import StreamManager from '@lib/calls/streamManager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { generateSelfVideo, makeSsrcFromParticipant, makeSsrcsFromParticipant } from '@lib/calls/groupCallsController';
+import { deserializeGroupCallMessage, serializeGroupCallMessage } from '@lib/calls/e2e/groupCallMessage';
+import { randomLong } from '@helpers/random';
 // If a conference poller hasn't reached the server in this long while the call
 // is alive, the watchdog forces recovery. Comfortably past the poll cadences
 // (chain 1.5s, participants 5s) so transient network hiccups don't trip it.
@@ -66,6 +68,11 @@ export default class GroupCallInstance extends CallInstanceBase {
         this.pinnedSources = [];
         this.participantsSsrcs = new Map();
         this.hadAutoPinnedSources = new Set();
+        this.ssrcRecoveryInterval = undefined;
+        this.ssrcRecoveryInFlight = false;
+        this.ssrcRejoinInFlight = false;
+        this.nextEncryptedMessageId = -1;
+        this.encryptedMessageIds = new Map();
         this.dispatchPinnedThrottled = throttle(() => {
             this.dispatchEvent('pinned', this.pinnedSource);
         }, 0, false);
@@ -77,6 +84,11 @@ export default class GroupCallInstance extends CallInstanceBase {
     }
     cleanup() {
         this.stopE2eChainPolling();
+        this.stopSsrcRecovery();
+        if (this.onEncryptedGroupCallMessage) {
+            rootScope.removeEventListener('group_call_encrypted_message', this.onEncryptedGroupCallMessage);
+            this.onEncryptedGroupCallMessage = undefined;
+        }
         // Terminate the e2e worker so its Web Worker thread exits. Best-effort —
         // the controller may have already done so via its own state listener,
         // but a double-terminate is harmless (encryptWorkerHost guards).
@@ -96,6 +108,11 @@ export default class GroupCallInstance extends CallInstanceBase {
     attachE2e(worker, selfUserId) {
         this.e2e = worker;
         this.selfUserId = selfUserId;
+        this.onEncryptedGroupCallMessage = (event) => {
+            if (String(event.groupCallId) !== String(this.id) || !this.e2e) return;
+            void this.receiveEncryptedGroupCallMessage(event.fromId, event.encryptedMessage);
+        };
+        rootScope.addEventListener('group_call_encrypted_message', this.onEncryptedGroupCallMessage);
         worker.addEventListener('status', (ev) => {
             var _a, _b;
             this.e2eStatus = ev.status;
@@ -162,6 +179,59 @@ export default class GroupCallInstance extends CallInstanceBase {
         });
         this.startE2eChainPolling();
     }
+    async sendGroupCallMessage(message, entities) {
+        if (!this.e2e) {
+            return this.managers.appGroupCallsManager.sendGroupCallMessage(this.id, {message, entities});
+        }
+        const randomId = randomLong();
+        const prepared = typeof message === 'string' ? {text: message, entities} : message;
+        const payload = serializeGroupCallMessage(randomId, prepared);
+        const encryptedMessage = await this.e2e.encryptGroupCallMessage(payload);
+        const result = await this.managers.appGroupCallsManager.sendGroupCallEncryptedMessage(this.id, encryptedMessage);
+        const decoded = deserializeGroupCallMessage(payload);
+        if (decoded) {
+            this.saveEncryptedGroupCallMessage(randomId, decoded.message, true);
+        }
+        return result;
+    }
+    saveEncryptedGroupCallMessage(randomId, message, self = false, fromId) {
+        const key = String(randomId);
+        if (this.encryptedMessageIds.has(key)) return;
+        const id = this.nextEncryptedMessageId--;
+        this.encryptedMessageIds.set(key, id);
+        let from = fromId;
+        if (self) {
+            const selfPeerId = this.selfUserId && typeof this.selfUserId.toPeerId === 'function' ?
+                this.selfUserId.toPeerId(false) : undefined;
+            from = selfPeerId && this.managers.appPeersManager.getOutputPeer ?
+                this.managers.appPeersManager.getOutputPeer(selfPeerId) : {
+                    _: 'peerUser',
+                    user_id: this.selfUserId
+                };
+        }
+        this.managers.appGroupCallsManager.saveGroupCallMessage({_: 'inputGroupCall', id: this.id}, {
+            _: 'groupCallMessage',
+            id,
+            from_id: from,
+            message,
+            date: Math.floor(Date.now() / 1000),
+            pFlags: {}
+        });
+    }
+    async receiveEncryptedGroupCallMessage(fromId, encryptedMessage) {
+        try {
+            const fromPeerId = getPeerId(fromId);
+            const payload = await this.e2e.decryptGroupCallMessage(fromPeerId.toUserId(), encryptedMessage);
+            const decoded = deserializeGroupCallMessage(payload);
+            if (!decoded) return;
+            const from = this.managers.appPeersManager.getOutputPeer ?
+                this.managers.appPeersManager.getOutputPeer(fromPeerId) : fromId;
+            this.saveEncryptedGroupCallMessage(decoded.randomId, decoded.message, false, from);
+        }
+        catch(error) {
+            this.log.warn('decrypt group-call message failed', error);
+        }
+    }
     startE2eChainPolling() {
         if (this.e2eChainPollInterval)
             return;
@@ -203,6 +273,81 @@ export default class GroupCallInstance extends CallInstanceBase {
         if (this.e2eWatchdogInterval) {
             clearInterval(this.e2eWatchdogInterval);
             this.e2eWatchdogInterval = undefined;
+        }
+    }
+
+    // Keep the SFU membership alive; Telegram returns signed Int32 SSRCs.
+    startSsrcRecovery() {
+        if (this.ssrcRecoveryInterval || this.isClosing) {
+            return;
+        }
+        const check = () => {
+            void this.checkSsrcRecovery();
+        };
+        check();
+        this.ssrcRecoveryInterval = setInterval(check, 5000);
+    }
+
+    stopSsrcRecovery() {
+        if (this.ssrcRecoveryInterval) {
+            clearInterval(this.ssrcRecoveryInterval);
+            this.ssrcRecoveryInterval = undefined;
+        }
+    }
+
+    getActiveSsrcs() {
+        const sources = [];
+        for (const type of ['main', 'presentation']) {
+            const source = this.connections[type] && this.connections[type].sources.audio && this.connections[type].sources.audio.source;
+            if (source !== undefined && source !== null) {
+                sources.push(source >>> 0);
+            }
+        }
+        return [...new Set(sources)];
+    }
+
+    async checkSsrcRecovery() {
+        if (this.isClosing || this.connectionState !== 'connected' || this.ssrcRecoveryInFlight) {
+            return;
+        }
+        const sources = this.getActiveSsrcs();
+        if (!sources.length) {
+            return;
+        }
+        this.ssrcRecoveryInFlight = true;
+        try {
+            const seen = await this.managers.appGroupCallsManager.checkGroupCall(this.id, sources);
+            if (this.isClosing) {
+                return;
+            }
+            const seenSources = new Set((seen || []).map((source) => source >>> 0));
+            const missing = sources.filter((source) => !seenSources.has(source));
+            if (!missing.length || this.ssrcRejoinInFlight) {
+                return;
+            }
+            this.ssrcRejoinInFlight = true;
+            this.log.warn('checkGroupCall: missing active sources', missing);
+            if (this.onSsrcRecovery) {
+                await this.onSsrcRecovery(missing);
+                if (!this.isClosing) {
+                    this.ssrcRejoinInFlight = false;
+                }
+            }
+            else {
+                this.ssrcRejoinInFlight = false;
+            }
+        }
+        catch (error) {
+            this.log.warn('checkGroupCall recovery failed', error);
+            if (!this.isClosing) {
+                this.ssrcRejoinInFlight = false;
+            }
+        }
+        finally {
+            this.ssrcRecoveryInFlight = false;
+            if (this.isClosing) {
+                this.stopSsrcRecovery();
+            }
         }
     }
     // Reconcile the SFU participant roster + count for a conference. No-op for
@@ -747,6 +892,13 @@ export default class GroupCallInstance extends CallInstanceBase {
         }
     }
     async hangUp(discard = false, rejoin = false, isDiscarded = false) {
+        let source;
+        try {
+            source = this.connections.main.sources.audio.source;
+        }
+        catch (err) {
+            source = 0;
+        }
         for (const type in this.connections) {
             const connection = this.connections[type];
             connection.closeConnectionAndStream(!rejoin);
@@ -756,14 +908,8 @@ export default class GroupCallInstance extends CallInstanceBase {
             return;
         }
         if (!rejoin) {
-            let d;
-            try {
-                d = discard || ( /* this.joined ?  */this.connections.main.sources.audio.source /*  : undefined */);
-            }
-            catch (err) {
-                d = 0;
-            }
-            this.managers.appGroupCallsManager.hangUp(this.id, d);
+            const d = discard || source;
+            await this.managers.appGroupCallsManager.hangUp(this.id, d);
         }
     }
     tryAddTrack(options) {

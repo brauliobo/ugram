@@ -5,13 +5,17 @@
  * https://github.com/evgeny-nadymov/telegram-react/blob/master/LICENSE
  */
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
-import { nextRandomUint } from '@helpers/random';
+import { nextRandomUint, randomLong } from '@helpers/random';
 import { NULL_PEER_ID } from '@appManagers/constants';
 import { AppManager } from '@appManagers/manager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import assumeType from '@helpers/assumeType';
 import { parseVideoStreamInfo } from '@lib/calls/videoStreamInfo';
+import { fromTelegramSource, toTelegramSource } from '@lib/calls/utils';
 const GET_PARTICIPANTS_LIMIT = 100;
+function getGroupCallId(call) {
+    return (call === null || call === void 0 ? void 0 : call.id) !== undefined ? call.id : call;
+}
 export class AppGroupCallsManager extends AppManager {
     // private doNotDispatchParticipantUpdate: PeerId;
     after() {
@@ -20,6 +24,10 @@ export class AppGroupCallsManager extends AppManager {
         this.participants = new Map();
         this.nextOffsets = new Map();
         this.cachedStreamChannels = new Map();
+        this.joinAsCache = new Map();
+        this.joinAsRequests = new Map();
+        this.groupCallStars = new Map();
+        this.groupCallMessages = new Map();
         this.apiUpdatesManager.addMultipleEventsListeners({
             updateGroupCall: (update) => {
                 this.saveGroupCall(update.call, this.appPeersManager.getPeerId(update.peer));
@@ -29,11 +37,26 @@ export class AppGroupCallsManager extends AppManager {
                 this.saveGroupCall(call);
                 // this.getGroupCallFull(update.call.id, true); // ! WARNING TEMP
                 this.saveApiParticipants(call.id, update.participants);
+            },
+            updateGroupCallMessage: (update) => {
+                this.saveGroupCallMessage(update.call, update.message);
+            },
+            updateGroupCallEncryptedMessage: (update) => {
+                this.rootScope.dispatchEvent('group_call_encrypted_message', {
+                    groupCallId: getGroupCallId(update.call),
+                    call: update.call,
+                    fromId: getPeerId(update.from_id),
+                    encryptedMessage: update.encrypted_message
+                });
+            },
+            updateDeleteGroupCallMessages: (update) => {
+                this.deleteCachedGroupCallMessages(update.call, update.messages);
             }
         });
         this.rootScope.addEventListener('group_call_update', (groupCall) => {
             if (groupCall._ === 'groupCallDiscarded') {
                 this.participants.delete(groupCall.id);
+                this.groupCallMessages.delete(String(groupCall.id));
             }
         });
     }
@@ -130,6 +153,97 @@ export class AppGroupCallsManager extends AppManager {
     getGroupCall(id) {
         return this.groupCalls.get(id);
     }
+
+    // Check active WebRTC sources; Telegram represents UInt32 SSRCs as signed int.
+    async checkGroupCall(id, sources) {
+        const normalizedSources = [...new Set((sources || []).map((source) => source >>> 0))];
+        if (!normalizedSources.length) {
+            return [];
+        }
+        try {
+            const result = await this.apiManager.invokeApiSingle('phone.checkGroupCall', {
+                call: this.getGroupCallInput(id),
+                sources: normalizedSources.map(toTelegramSource)
+            }, { noErrorBox: true });
+            return (result || []).map(fromTelegramSource);
+        }
+        catch (error) {
+            // An empty answer makes the caller rejoin, matching official clients.
+            this.log.warn('checkGroupCall failed', error);
+            return [];
+        }
+    }
+
+    // Resolve identities allowed by the server for a group-call join.
+    async getGroupCallJoinAs(peerId, overwrite = false) {
+        const key = String(getPeerId(peerId));
+        const cached = this.joinAsCache.get(key);
+        if (cached && !overwrite) {
+            return cached;
+        }
+        const pending = this.joinAsRequests.get(key);
+        if (pending && !overwrite) {
+            return pending;
+        }
+        const request = this.apiManager.invokeApiSingleProcess({
+            method: 'phone.getGroupCallJoinAs',
+            params: {
+                peer: this.appPeersManager.getInputPeerById(getPeerId(peerId))
+            },
+            options: { overwrite, noErrorBox: true },
+            processResult: (result) => {
+                this.appPeersManager.saveApiPeers(result);
+                const peerIds = (result.peers || []).map((peer) => getPeerId(peer)).filter((id) => id !== NULL_PEER_ID);
+                const fullChat = this.appProfileManager.getCachedFullChat(getPeerId(peerId).toChatId());
+                const defaultJoinAs = fullChat === null || fullChat === void 0 ? void 0 : fullChat.groupcall_default_join_as;
+                return {
+                    peerIds,
+                    peers: result.peers || [],
+                    defaultPeerId: defaultJoinAs ? getPeerId(defaultJoinAs) : undefined
+                };
+            }
+        });
+        this.joinAsRequests.set(key, request);
+        request.then((result) => this.joinAsCache.set(key, result), () => undefined).then(() => {
+            if (this.joinAsRequests.get(key) === request) {
+                this.joinAsRequests.delete(key);
+            }
+        }, () => undefined);
+        return request;
+    }
+
+    async getPreferredGroupCallJoinAs(peerId, overwrite = false) {
+        const chatPeerId = getPeerId(peerId);
+        const result = await this.getGroupCallJoinAs(chatPeerId, overwrite);
+        const allowed = new Set(result.peerIds.map((id) => String(id)));
+        if (result.defaultPeerId && allowed.has(String(result.defaultPeerId))) {
+            return result.defaultPeerId;
+        }
+        return this.appPeersManager.peerId;
+    }
+
+    // Persist the identity used for future voice-chat joins.
+    async saveDefaultGroupCallJoinAs(peerId, joinAsPeerId) {
+        const chatPeerId = getPeerId(peerId);
+        const joinAs = getPeerId(joinAsPeerId);
+        const result = await this.apiManager.invokeApiSingle('phone.saveDefaultGroupCallJoinAs', {
+            peer: this.appPeersManager.getInputPeerById(chatPeerId),
+            join_as: joinAs === this.appPeersManager.peerId ? this.appPeersManager.getInputPeerSelf() : this.appPeersManager.getInputPeerById(joinAs)
+        });
+        if (result) {
+            const fullChat = this.appProfileManager.getCachedFullChat(chatPeerId.toChatId());
+            if (fullChat) {
+                this.appProfileManager.modifyCachedFullChat(chatPeerId.toChatId(), (cached) => {
+                    cached.groupcall_default_join_as = this.appPeersManager.getOutputPeer(joinAs);
+                });
+            }
+            const cached = this.joinAsCache.get(String(chatPeerId));
+            if (cached) {
+                cached.defaultPeerId = joinAs;
+            }
+        }
+        return result;
+    }
     async getGroupCallFull(id, override) {
         const call = this.getGroupCall(id);
         if (call && call._ !== 'inputGroupCall' && !override) {
@@ -183,6 +297,178 @@ export class AppGroupCallsManager extends AppManager {
         this.apiUpdatesManager.processUpdateMessage(updates);
         const update = updates.updates.find((update) => update._ === 'updateGroupCall');
         return update.call;
+    }
+
+    // Start a scheduled voice chat immediately and reconcile its update set.
+    async startScheduledGroupCall(id) {
+        const updates = await this.apiManager.invokeApi('phone.startScheduledGroupCall', {
+            call: this.getGroupCallInput(id)
+        });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return this.getGroupCall(id);
+    }
+
+    // Subscribe or unsubscribe this account from a scheduled start notification.
+    async toggleGroupCallStartSubscription(id, subscribed) {
+        const updates = await this.apiManager.invokeApi('phone.toggleGroupCallStartSubscription', {
+            call: this.getGroupCallInput(id),
+            subscribed
+        });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return this.getGroupCall(id);
+    }
+
+    // Update the title; the resulting updateGroupCall is the source of truth.
+    async editGroupCallTitle(id, title) {
+        const updates = await this.apiManager.invokeApi('phone.editGroupCallTitle', {
+            call: this.getGroupCallInput(id),
+            title
+        });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return this.getGroupCall(id);
+    }
+
+    // Send one or more users an invitation to the active group call.
+    async inviteToGroupCall(id, userIds) {
+        const users = [...new Set((userIds || []).map((userId) => getPeerId(userId).toUserId()))]
+            .map((userId) => this.appUsersManager.getUserInput(userId));
+        if (!users.length) {
+            return;
+        }
+        const updates = await this.apiManager.invokeApi('phone.inviteToGroupCall', {
+            call: this.getGroupCallInput(id),
+            users
+        });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
+    }
+
+    // Fetch stars donated to the call; this is lazy and never blocks chat opening.
+    getGroupCallStars(id, overwrite = false) {
+        const key = String(id);
+        if (!overwrite && this.groupCallStars.has(key)) {
+            return this.groupCallStars.get(key);
+        }
+        const promise = this.apiManager.invokeApiSingleProcess({
+            method: 'phone.getGroupCallStars',
+            params: { call: this.getGroupCallInput(id) },
+            options: { noErrorBox: true },
+            processResult: (result) => {
+                this.appUsersManager.saveApiUsers(result.users);
+                this.appChatsManager.saveApiChats(result.chats);
+                return result;
+            }
+        });
+        this.groupCallStars.set(key, promise);
+        promise.then((result) => this.groupCallStars.set(key, Promise.resolve(result)), () => undefined).then(() => {
+            if (this.groupCallStars.get(key) === promise) {
+                this.groupCallStars.delete(key);
+            }
+        }, () => undefined);
+        return promise;
+    }
+
+    // Persist the sender identity for plain group-call messages.
+    saveDefaultGroupCallSendAs(id, sendAsPeerId) {
+        const sendAs = getPeerId(sendAsPeerId);
+        return this.apiManager.invokeApiSingle('phone.saveDefaultSendAs', {
+            call: this.getGroupCallInput(id),
+            send_as: sendAs === this.appPeersManager.peerId ? this.appPeersManager.getInputPeerSelf() : this.appPeersManager.getInputPeerById(sendAs)
+        });
+    }
+
+    // Send text/entities over the server-backed group-call chat.
+    async sendGroupCallMessage(id, options = {}) {
+        const message = typeof options.message === 'string' ? {
+            _: 'textWithEntities',
+            text: options.message,
+            entities: options.entities || []
+        } : options.message;
+        if (!message || !message.text) {
+            throw new Error('Group call message must contain text');
+        }
+        const params = {
+            call: this.getGroupCallInput(id),
+            random_id: options.randomId || randomLong(),
+            message,
+            allow_paid_stars: options.allowPaidStars,
+            send_as: options.sendAsPeerId ?
+                (getPeerId(options.sendAsPeerId) === this.appPeersManager.peerId ?
+                    this.appPeersManager.getInputPeerSelf() :
+                    this.appPeersManager.getInputPeerById(getPeerId(options.sendAsPeerId))) :
+                undefined
+        };
+        const updates = await this.apiManager.invokeApi('phone.sendGroupCallMessage', params);
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
+    }
+
+    // Conference-only encrypted chat transport; plaintext is never exposed here.
+    sendGroupCallEncryptedMessage(id, encryptedMessage) {
+        return this.apiManager.invokeApi('phone.sendGroupCallEncryptedMessage', {
+            call: this.getGroupCallInput(id),
+            encrypted_message: encryptedMessage
+        });
+    }
+
+    // Delete selected messages; updateDeleteGroupCallMessages removes them locally.
+    async deleteGroupCallMessages(id, messageIds, reportSpam = false) {
+        const messages = [...new Set((messageIds || []).map((messageId) => Number(messageId)))];
+        if (!messages.length) {
+            return;
+        }
+        const updates = await this.apiManager.invokeApi('phone.deleteGroupCallMessages', {
+            report_spam: reportSpam,
+            call: this.getGroupCallInput(id),
+            messages
+        });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
+    }
+
+    // Delete every message authored by a participant; update-driven rollback is automatic.
+    async deleteGroupCallParticipantMessages(id, participantPeerId, reportSpam = false) {
+        const participant = getPeerId(participantPeerId);
+        const updates = await this.apiManager.invokeApi('phone.deleteGroupCallParticipantMessages', {
+            report_spam: reportSpam,
+            call: this.getGroupCallInput(id),
+            participant: participant === this.appPeersManager.peerId ? this.appPeersManager.getInputPeerSelf() : this.appPeersManager.getInputPeerById(participant)
+        });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
+    }
+
+    getCachedGroupCallMessages(id) {
+        return [...(this.groupCallMessages.get(String(id)) || new Map()).values()].sort((a, b) => {
+            const date = (a.date || 0) - (b.date || 0);
+            return date || (a.id || 0) - (b.id || 0);
+        });
+    }
+
+    saveGroupCallMessage(call, message) {
+        const groupCallId = getGroupCallId(call);
+        let messages = this.groupCallMessages.get(String(groupCallId));
+        if (!messages) {
+            messages = new Map();
+            this.groupCallMessages.set(String(groupCallId), messages);
+        }
+        messages.set(String(message.id), message);
+        this.rootScope.dispatchEvent('group_call_message', {
+            groupCallId,
+            message
+        });
+        return message;
+    }
+
+    deleteCachedGroupCallMessages(call, messageIds) {
+        const groupCallId = getGroupCallId(call);
+        const messages = this.groupCallMessages.get(String(groupCallId));
+        const ids = messageIds || [];
+        ids.forEach((messageId) => messages === null || messages === void 0 ? void 0 : messages.delete(String(messageId)));
+        this.rootScope.dispatchEvent('group_call_messages_deleted', {
+            groupCallId,
+            messageIds: ids
+        });
     }
     getGroupCallInput(id) {
         const groupCall = this.getGroupCall(id);
@@ -388,7 +674,11 @@ export class AppGroupCallsManager extends AppManager {
         if (options.type === 'main') {
             const request = {
                 call: groupCallInput,
-                join_as: this.appPeersManager.getInputPeerSelf(),
+                join_as: options.joinAsPeerId ?
+                    (getPeerId(options.joinAsPeerId) === this.appPeersManager.peerId ?
+                        this.appPeersManager.getInputPeerSelf() :
+                        this.appPeersManager.getInputPeerById(getPeerId(options.joinAsPeerId))) :
+                    this.appPeersManager.getInputPeerSelf(),
                 params,
                 muted: options.isMuted,
                 video_stopped: !options.joinVideo
@@ -518,22 +808,37 @@ export class AppGroupCallsManager extends AppManager {
             revoke
         });
     }
-    async startRecording(call, params) {
+    getGroupCallInputFromCall(call) {
+        if (call && call._ === 'inputGroupCall') {
+            return call;
+        }
+        if (call && call.id !== undefined) {
+            return {
+                _: 'inputGroupCall',
+                id: call.id,
+                access_hash: call.access_hash
+            };
+        }
+        return this.getGroupCallInput(call);
+    }
+    async startRecording(call, params = {}) {
         const updates = await this.apiManager.invokeApi('phone.toggleGroupCallRecord', {
             start: true,
-            call,
+            call: this.getGroupCallInputFromCall(call),
             video: params.recordVideo,
-            video_portrait: params.videoHorizontal,
-            title: params.name || undefined
+            video_portrait: params.videoPortrait === undefined ? params.videoHorizontal : params.videoPortrait,
+            title: params.title || params.name || undefined
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     async stopRecording(call) {
         const updates = await this.apiManager.invokeApi('phone.toggleGroupCallRecord', {
             start: false,
-            call
+            call: this.getGroupCallInputFromCall(call)
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     // Wraps phone.toggleGroupCallSettings — used by the in-call settings popup
     // to flip "Mute new participants" mid-call. Server returns an Updates set
@@ -544,9 +849,12 @@ export class AppGroupCallsManager extends AppManager {
         const updates = await this.apiManager.invokeApi('phone.toggleGroupCallSettings', {
             call: this.getGroupCallInput(id),
             join_muted: options.joinMuted,
-            reset_invite_hash: options.resetInviteHash
+            reset_invite_hash: options.resetInviteHash,
+            messages_enabled: options.messagesEnabled,
+            send_paid_messages_stars: options.sendPaidMessagesStars
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     // Wraps phone.exportGroupCallInvite. `can_self_unmute` mirrors the listener
     // / speaker distinction tdesktop draws in lng_group_call_share — for now we

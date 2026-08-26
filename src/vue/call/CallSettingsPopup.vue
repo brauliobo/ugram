@@ -10,6 +10,7 @@ import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
 import {showCallDevicePicker} from '@/vue/call/callDevicePicker';
 import {createCallSettingsController, createCallSettingsState} from '@components/call/callSettingsController';
 import '@components/call/settingsPopup.scss';
+import {showPickUser2Popup} from '@components/popups/pickUser';
 import shareUrlToPeers from '@components/popups/shareUrl';
 const props = defineProps({
     options: {type: Object, required: true},
@@ -49,6 +50,14 @@ function getChecked(event) {
 }
 const isGroupCall = computed(() => props.options.mode === 'groupCall');
 const canManage = computed(() => props.options.mode === 'groupCall' && props.options.canManage);
+const groupCall = ref(isGroupCall.value ? props.options.instance.groupCall : undefined);
+const titleDraft = ref(groupCall.value?.title || '');
+const actionBusy = ref(false);
+const isRecording = computed(() => !!groupCall.value?.record_start_date);
+const isScheduled = computed(() => !!groupCall.value?.schedule_date && !groupCall.value?.pFlags?.call_active);
+const isScheduleSubscribed = computed(() => !!groupCall.value?.pFlags?.schedule_start_subscribed);
+const canChangeMessagesEnabled = computed(() => !!groupCall.value?.pFlags?.can_change_messages_enabled);
+const messagesEnabled = computed(() => !!groupCall.value?.pFlags?.messages_enabled);
 const speakerLabel = computed(() => controller.getDeviceLabel('audiooutput', state.speakerId, t('CallSettings.DeviceDefault')));
 const microphoneLabel = computed(() => controller.getDeviceLabel('audioinput', state.microphoneId, t('CallSettings.DeviceDefault')));
 function openSpeakerPicker() {
@@ -68,6 +77,109 @@ function openMicrophonePicker() {
         onPick: (deviceId) => controller.setDevice('microphone', deviceId),
         onStaleCurrentId: () => controller.clearDevice('microphone')
     }, props.showDevicePicker);
+}
+function onGroupCallUpdate(call) {
+    if(!isGroupCall.value || String(call.id) !== String(props.options.instance.id)) return;
+    groupCall.value = {...call, pFlags: {...call.pFlags}};
+    if(document.activeElement?.dataset?.callTitle !== 'true') titleDraft.value = call.title || '';
+}
+async function inviteMembers() {
+    if(!canManage.value || actionBusy.value) return;
+    try {
+        const userIds = await showPickUser2Popup({
+            peerType: ['dialogs', 'contacts'],
+            multiSelect: true,
+            exceptSelf: true,
+            titleLangKey: 'VoiceChat.Invite.InviteMembers',
+            chatRightsActions: ['send_plain']
+        });
+        if(!userIds?.length) return;
+        actionBusy.value = true;
+        if(props.options.instance.e2e) {
+            const call = props.options.instance.toInputGroupCall?.();
+            if(!call) throw new Error('Conference call is not ready for invitations');
+            const video = !!props.options.instance.isSharingVideo;
+            await Promise.all(userIds.map((userId) => rootScope.managers.appCallsManager.inviteConferenceCallParticipant(call, userId, video)));
+        }
+        else {
+            await rootScope.managers.appGroupCallsManager.inviteToGroupCall(props.options.instance.id, userIds);
+        }
+    }
+    catch(error) {
+        if(error) toastNew({langPackKey: 'Error.AnError'});
+    }
+    finally {
+        actionBusy.value = false;
+    }
+}
+async function saveTitle() {
+    if(!canManage.value || actionBusy.value) return;
+    const title = titleDraft.value.trim();
+    if(!title || title === (groupCall.value?.title || '')) return;
+    actionBusy.value = true;
+    try {
+        await rootScope.managers.appGroupCallsManager.editGroupCallTitle(props.options.instance.id, title);
+    }
+    catch(error) {
+        toastNew({langPackKey: 'Error.AnError'});
+    }
+    finally {
+        actionBusy.value = false;
+    }
+}
+async function toggleRecording() {
+    if(!canManage.value || actionBusy.value) return;
+    actionBusy.value = true;
+    try {
+        const manager = rootScope.managers.appGroupCallsManager;
+        if(isRecording.value) await manager.stopRecording(props.options.instance.id);
+        else await manager.startRecording(props.options.instance.id, {recordVideo: false});
+    }
+    catch(error) {
+        toastNew({langPackKey: 'Error.AnError'});
+    }
+    finally {
+        actionBusy.value = false;
+    }
+}
+async function toggleScheduleSubscription() {
+    if(!isScheduled.value || actionBusy.value) return;
+    actionBusy.value = true;
+    try {
+        await rootScope.managers.appGroupCallsManager.toggleGroupCallStartSubscription(props.options.instance.id, !isScheduleSubscribed.value);
+    }
+    catch(error) {
+        toastNew({langPackKey: 'Error.AnError'});
+    }
+    finally {
+        actionBusy.value = false;
+    }
+}
+async function toggleMessages(enabled) {
+    if(!canChangeMessagesEnabled.value || actionBusy.value) return;
+    actionBusy.value = true;
+    try {
+        await rootScope.managers.appGroupCallsManager.toggleGroupCallSettings(props.options.instance.id, {messagesEnabled: enabled});
+    }
+    catch(error) {
+        toastNew({langPackKey: 'Error.AnError'});
+    }
+    finally {
+        actionBusy.value = false;
+    }
+}
+async function startScheduledCall() {
+    if(!canManage.value || !isScheduled.value || actionBusy.value) return;
+    actionBusy.value = true;
+    try {
+        await rootScope.managers.appGroupCallsManager.startScheduledGroupCall(props.options.instance.id);
+    }
+    catch(error) {
+        toastNew({langPackKey: 'Error.AnError'});
+    }
+    finally {
+        actionBusy.value = false;
+    }
 }
 async function shareInviteLink() {
     if(props.options.mode !== 'groupCall')
@@ -124,8 +236,12 @@ function endCall() {
 }
 onMounted(() => {
     controller.start();
+    if(isGroupCall.value) rootScope.addEventListener('group_call_update', onGroupCallUpdate);
 });
-onBeforeUnmount(() => controller.dispose());
+onBeforeUnmount(() => {
+    controller.dispose();
+    rootScope.removeEventListener('group_call_update', onGroupCallUpdate);
+});
 watch(() => state.microphoneId, (deviceId) => {
     microphoneMeterOptions.deviceId = deviceId || undefined;
 });
@@ -152,6 +268,70 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
                     )
                     .checkbox-toggle
                       .checkbox-toggle-circle
+            label.row.no-subtitle.hover-effect(v-if="canChangeMessagesEnabled" data-testid="call-settings-messages-enabled")
+              .row-title-row.row-row
+                .row-title {{ t('CallSettings.EnableMessages') }}
+                .row-title.row-title-right
+                  label.checkbox-field.checkbox-field-toggle
+                    input.checkbox-field-input(
+                      type="checkbox"
+                      :checked="messagesEnabled"
+                      :aria-label="t('CallSettings.EnableMessages')"
+                      @change="toggleMessages(getChecked($event))"
+                    )
+                    .checkbox-toggle
+                      .checkbox-toggle-circle
+
+  .call-settings-popup-section(v-if="isGroupCall && canManage" data-testid="call-settings-management-section")
+    .sidebar-left-section-container
+      .sidebar-left
+        .sidebar-left-section
+          .sidebar-left-section-content
+            .call-settings-title-row
+              input.call-settings-title-input(
+                v-model="titleDraft"
+                data-call-title="true"
+                type="text"
+                maxlength="64"
+                :disabled="actionBusy"
+                :placeholder="t('CallSettings.TitlePlaceholder')"
+                :aria-label="t('CallSettings.Title')"
+                @keyup.enter="saveTitle"
+              )
+              button.btn-primary.call-settings-title-save(
+                type="button"
+                :disabled="actionBusy || !titleDraft.trim() || titleDraft.trim() === (groupCall?.title || '')"
+                @click="saveTitle"
+              ) {{ t('CallSettings.Save') }}
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+              type="button"
+              data-testid="call-settings-recording"
+              :disabled="actionBusy"
+              @click="toggleRecording"
+            )
+              .row-title-row.row-row
+                .row-title {{ t(isRecording ? 'CallSettings.StopRecording' : 'CallSettings.StartRecording') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent(isRecording ? 'stop' : 'record') }}
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+              v-if="isScheduled"
+              type="button"
+              data-testid="call-settings-schedule-subscription"
+              :disabled="actionBusy"
+              @click="toggleScheduleSubscription"
+            )
+              .row-title-row.row-row
+                .row-title {{ t(isScheduleSubscribed ? 'CallSettings.UnsubscribeScheduled' : 'CallSettings.SubscribeScheduled') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('notifications') }}
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+              v-if="isScheduled"
+              type="button"
+              data-testid="call-settings-start-scheduled"
+              :disabled="actionBusy"
+              @click="startScheduledCall"
+            )
+              .row-title-row.row-row
+                .row-title {{ t('CallSettings.StartScheduled') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('play') }}
 
   .call-settings-popup-section(data-testid="call-settings-devices-section")
     .sidebar-left-section-container
@@ -206,11 +386,22 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
             button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
               type="button"
               data-testid="call-settings-share-invite"
+              :disabled="actionBusy"
               @click="shareInviteLink"
             )
               .row-title-row.row-row
                 .row-title {{ t('CallSettings.ShareInviteLink') }}
               span.row-icon.tgico(aria-hidden="true") {{ getIconContent('forward') }}
+            button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+              v-if="canManage"
+              type="button"
+              data-testid="call-settings-invite-members"
+              :disabled="actionBusy"
+              @click="inviteMembers"
+            )
+              .row-title-row.row-row
+                .row-title {{ t('VoiceChat.Invite.InviteMembers') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('add') }}
 
   .call-settings-popup-section(data-testid="call-settings-end-section")
     .sidebar-left-section-container
@@ -226,3 +417,10 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
                 .row-title.danger {{ t(isGroupCall ? 'CallSettings.EndVideoChat' : 'CallSettings.EndCall') }}
               span.row-icon.tgico.danger(aria-hidden="true") {{ getIconContent('stop') }}
 </template>
+
+<style scoped>
+.call-settings-title-row { display: flex; align-items: center; gap: .5rem; padding: .5rem; }
+.call-settings-title-input { min-width: 0; flex: 1; padding: .5rem .625rem; border: 1px solid var(--border-color); border-radius: .5rem; background: var(--surface-color); color: inherit; }
+.call-settings-title-save { flex: 0 0 auto; }
+.call-settings-popup-section button:disabled { cursor: default; opacity: .5; }
+</style>

@@ -1,0 +1,55 @@
+import {describe, expect, it, vi} from 'vitest';
+import GroupCallInstance from '@lib/calls/groupCallInstance';
+
+function makeInstance(checkGroupCall, onSsrcRecovery = vi.fn()) {
+    const instance = Object.create(GroupCallInstance.prototype);
+    Object.assign(instance, {
+        id: 'call-1',
+        connections: {
+            main: {
+                connection: {iceConnectionState: 'connected'},
+                sources: {audio: {source: 0xffffffff}}
+            },
+            presentation: {
+                connection: {iceConnectionState: 'connected'},
+                sources: {audio: {source: 0x80000001}}
+            }
+        },
+        managers: {appGroupCallsManager: {checkGroupCall}},
+        ssrcRecoveryInFlight: false,
+        ssrcRejoinInFlight: false,
+        onSsrcRecovery,
+        log: {warn: vi.fn()}
+    });
+    return {instance, onSsrcRecovery};
+}
+
+describe('GroupCallInstance SSRC recovery', () => {
+    it('checks unique UInt32 sources and rejoins only missing server sources', async() => {
+        const checkGroupCall = vi.fn(async(_id, sources) => [0xffffffff]);
+        const {instance, onSsrcRecovery} = makeInstance(checkGroupCall);
+        await instance.checkSsrcRecovery();
+        expect(checkGroupCall).toHaveBeenCalledWith('call-1', [0xffffffff, 0x80000001]);
+        expect(onSsrcRecovery).toHaveBeenCalledWith([0x80000001]);
+    });
+
+    it('does not rejoin when every active source is server-seen', async() => {
+        const onSsrcRecovery = vi.fn();
+        const {instance} = makeInstance(async(_id, sources) => sources, onSsrcRecovery);
+        await instance.checkSsrcRecovery();
+        expect(onSsrcRecovery).not.toHaveBeenCalled();
+    });
+
+    it('deduplicates concurrent checks while one request is in flight', async() => {
+        let resolve;
+        const checkGroupCall = vi.fn(() => new Promise((done) => {
+            resolve = done;
+        }));
+        const {instance} = makeInstance(checkGroupCall);
+        const first = instance.checkSsrcRecovery();
+        const second = instance.checkSsrcRecovery();
+        expect(checkGroupCall).toHaveBeenCalledTimes(1);
+        resolve([0xffffffff, 0x80000001]);
+        await Promise.all([first, second]);
+    });
+});

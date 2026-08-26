@@ -3,6 +3,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import CallAvatar from '@/vue/call/CallAvatar.vue';
+import GroupCallChat from '@/vue/call/GroupCallChat.vue';
 import {createGroupCallController} from '@components/groupCall/controller';
 import {GROUP_CALL_MICROPHONE_BUTTON_STATE} from '@components/groupCall/model';
 import rootScope from '@lib/rootScope';
@@ -22,6 +23,8 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const surface = ref();
 const snapshot = ref();
+const canManage = ref(false);
+const messagesEnabled = ref(!!props.instance.groupCall?.pFlags?.messages_enabled);
 const controller = createGroupCallController({
   eventSource: rootScope,
   instance: props.instance,
@@ -61,14 +64,34 @@ function micIcon() {
   }
 }
 
+async function toggleParticipantMute(participant) {
+  if(!canManage.value || participant.self) return;
+  const nextMuted = participant.mutedState === 'unmuted';
+  const apiParticipant = await props.instance.getParticipantByPeerId(participant.peerId);
+  if(apiParticipant) await props.instance.changeUserMuted(participant.peerId, nextMuted);
+}
+
+function onGroupCallUpdate(call) {
+  if(String(call.id) !== String(props.instance.id)) return;
+  messagesEnabled.value = !!call.pFlags?.messages_enabled;
+}
+
 onMounted(() => {
   i18n.subscribe(() => languageVersion.value++, lifecycle);
   controller.start();
+  rootScope.addEventListener('group_call_update', onGroupCallUpdate);
+  const hasRights = props.managers.appChatsManager?.hasRights;
+  if(hasRights && props.instance.chatId !== undefined) {
+    void hasRights(props.instance.chatId, 'manage_call')
+      .then((allowed) => canManage.value = !!allowed)
+      .catch(() => canManage.value = false);
+  }
 });
 
 onBeforeUnmount(() => {
   controller.dispose();
   lifecycle.dispose();
+  rootScope.removeEventListener('group_call_update', onGroupCallUpdate);
 });
 </script>
 
@@ -103,6 +126,9 @@ onBeforeUnmount(() => {
           strong {{ participant.title || (participant.self ? t('VoiceChat.Status.You') : String(participant.peerId)) }}
           span(:class="`is-${participant.mutedState}`") {{ participant.about || t(participant.statusKey) }}
         span.tgico.group-call-participant__state(aria-hidden="true") {{ getIconContent(participant.mutedState === 'unmuted' ? 'microphone_filled' : 'microphone_crossed_filled') }}
+        button.btn-icon.group-call-participant__moderate(v-if="canManage && !participant.self" type="button" :aria-label="t(participant.mutedState === 'unmuted' ? 'VoiceChat.MutePeer' : 'VoiceChat.UnmutePeer')" @click="toggleParticipantMute(participant)")
+          span.tgico(aria-hidden="true") {{ getIconContent(participant.mutedState === 'unmuted' ? 'microphone_crossed' : 'microphone_filled') }}
+      GroupCallChat(v-if="instance.e2e || messagesEnabled" :instance="instance" :managers="managers")
   footer.group-call-buttons(aria-label="Call controls")
     button.group-call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" :aria-label="t('Call.Camera')" @click="controller.toggleVideo")
       span.tgico(aria-hidden="true") {{ getIconContent('videocamera_filled') }}
@@ -163,6 +189,7 @@ onBeforeUnmount(() => {
 .group-call-participant__copy span { color: var(--secondary-text-color); font-size: .875rem; }
 .group-call-participant__copy .is-unmuted { color: var(--primary-color); }
 .group-call-buttons { justify-content: center; }
+.group-call-participant__moderate { color: var(--secondary-text-color); }
 .group-call-button { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 1.5rem; }
 .group-call-button.active { background: #fff; color: #111; }
 .group-call-button-red { background: var(--danger-color); }

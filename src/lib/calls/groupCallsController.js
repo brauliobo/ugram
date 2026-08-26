@@ -82,6 +82,17 @@ export class GroupCallsController extends EventListenerBase {
     async joinGroupCall(chatId, groupCallId, muted = IS_MUTED, rejoin, joinVideo) {
         this.audioAsset.createAudio();
         this.log(`joinGroupCall chatId=${chatId} id=${groupCallId} muted=${muted} rejoin=${rejoin}`);
+        let joinAsPeerId;
+        if (!rejoin && chatId !== NULL_PEER_ID) {
+            const groupCallsManager = this.managers.appGroupCallsManager;
+            if (groupCallsManager === null || groupCallsManager === void 0 ? void 0 : groupCallsManager.getPreferredGroupCallJoinAs) {
+                joinAsPeerId = await groupCallsManager.getPreferredGroupCallJoinAs(chatId)
+                    .catch((error) => {
+                    this.log.warn('getPreferredGroupCallJoinAs failed; using self', error);
+                    return undefined;
+                });
+            }
+        }
         let streamManager;
         if (rejoin) {
             streamManager = this.currentGroupCall.connections.main.streamManager;
@@ -89,10 +100,13 @@ export class GroupCallsController extends EventListenerBase {
         else {
             streamManager = await createMainStreamManager(muted, joinVideo);
         }
-        return this.joinGroupCallInternal(chatId, groupCallId, streamManager, muted, rejoin, joinVideo)
+        return this.joinGroupCallInternal(chatId, groupCallId, streamManager, muted, rejoin, joinVideo, joinAsPeerId)
             .then(() => {
             // have to refresh participants because of the new connection
             const { currentGroupCall } = this;
+            if (!currentGroupCall) {
+                return;
+            }
             currentGroupCall.participants.then((participants) => {
                 if (this.currentGroupCall !== currentGroupCall || currentGroupCall.state === GROUP_CALL_STATE.CLOSED) {
                     return;
@@ -105,7 +119,7 @@ export class GroupCallsController extends EventListenerBase {
             });
         });
     }
-    async joinGroupCallInternal(chatId, groupCallId, streamManager, muted, rejoin = false, joinVideo) {
+    async joinGroupCallInternal(chatId, groupCallId, streamManager, muted, rejoin = false, joinVideo, joinAsPeerId) {
         const log = this.log.bindPrefix('joinGroupCallInternal');
         log('start', groupCallId);
         const type = 'main';
@@ -120,7 +134,9 @@ export class GroupCallsController extends EventListenerBase {
             currentGroupCall = new GroupCallInstance({
                 chatId,
                 id: groupCallId,
-                managers: this.managers
+                managers: this.managers,
+                joinAsPeerId,
+                onSsrcRecovery: (missing) => this.rejoinGroupCall(currentGroupCall, missing)
             });
             currentGroupCall.fixSafariAudio();
             currentGroupCall.addEventListener('state', (state) => {
@@ -135,11 +151,12 @@ export class GroupCallsController extends EventListenerBase {
             const connectionInstance = currentGroupCall.createConnectionInstance({
                 streamManager,
                 type,
-                options: {
-                    type,
-                    isMuted: muted,
-                    joinVideo,
-                    rejoin
+                    options: {
+                        type,
+                        isMuted: muted,
+                        joinVideo,
+                        rejoin,
+                        joinAsPeerId
                 }
             });
             const connection = connectionInstance.createPeerConnection();
@@ -221,6 +238,7 @@ export class GroupCallsController extends EventListenerBase {
                             this.audioAsset.play({ name: 'start' });
                             this.managers.appGroupCallsManager.getGroupCallParticipants(groupCallId);
                         }
+                        currentGroupCall.startSsrcRecovery();
                         break;
                     }
                     case 'disconnected': {
@@ -247,6 +265,61 @@ export class GroupCallsController extends EventListenerBase {
             return connectionInstance.negotiate();
         }
     }
+
+    // Replace a stale SFU membership with one clean join, preserving the call UI.
+    async rejoinGroupCall(instance, missingSources) {
+        if (!instance || this.currentGroupCall !== instance || instance.rejoining) {
+            return;
+        }
+        const mainSource = instance.connections.main?.sources?.audio?.source;
+        const missingMain = mainSource !== undefined && missingSources.includes(mainSource >>> 0);
+        if (mainSource !== undefined && !missingMain && instance.connections.presentation) {
+            try {
+                this.log.warn('rejoining presentation after missing SSRCs', missingSources);
+                await instance.stopScreenSharing();
+                await instance.startScreenSharing();
+            }
+            catch (error) {
+                this.log.error('presentation rejoin failed', error);
+            }
+            finally {
+                instance.ssrcRejoinInFlight = false;
+            }
+            return;
+        }
+        instance.rejoining = true;
+        const { chatId, id } = instance;
+        const joinVideo = instance.isSharingVideo;
+        const isConference = !!instance.e2e;
+        const conferenceInput = isConference ? (instance.toInputGroupCall?.() || instance.conferenceInput) : undefined;
+        const selfUserId = isConference ? instance.selfUserId : undefined;
+        this.log.warn('rejoining group call after missing SSRCs', id, missingSources);
+        try {
+            await instance.hangUp(false);
+            if (this.currentGroupCall === instance) {
+                this.setCurrentGroupCall(null);
+            }
+            if (isConference) {
+                if (!conferenceInput || !selfUserId) {
+                    throw new Error('Conference call cannot be rejoined without an input and user id');
+                }
+                await this.joinConference({
+                    input: conferenceInput,
+                    selfUserId,
+                    chatId,
+                    muted: true,
+                    joinVideo
+                });
+            }
+            else {
+                await this.joinGroupCall(chatId, id, true, false, joinVideo);
+            }
+        }
+        catch (error) {
+            this.log.error('group call rejoin failed', error);
+        }
+    }
+
     // ===== TdE2E conference call entry points =====
     //
     // Both initiator and joinee follow tdlib's canonical flow
@@ -271,7 +344,6 @@ export class GroupCallsController extends EventListenerBase {
         // Step 1: create empty conference (flags=0). Returns updates carrying the
         // new inputGroupCall.
         const emptyUpdates = await this.managers.appCallsManager.createEmptyConferenceCall();
-        this.managers.apiUpdatesManager.processUpdateMessage(emptyUpdates);
         const input = this.findInputGroupCallFromUpdates(emptyUpdates);
         if (!input || input._ !== 'inputGroupCall') {
             throw new Error('startConference: no inputGroupCall in createConferenceCall(flags=0) response');
@@ -305,25 +377,30 @@ export class GroupCallsController extends EventListenerBase {
             opts.input._ !== 'inputGroupCallInviteMessage') {
             throw new Error(`joinConference: unsupported call ref kind ${opts.input._}`);
         }
-        const seed = randomBytes(32);
-        const tempSk = PrivateKey.fromSeed(seed);
-        const publicKey = new Uint8Array(tempSk.publicKeyBytes);
-        tempSk.destroy();
-        // Same tdlib conventions as zero-block: version=0, perms = 3 (Add|Remove).
-        const selfParticipant = {
-            userId: opts.selfUserId,
-            publicKey,
-            canAddUsers: true,
-            canRemoveUsers: true,
-            version: 0
-        };
         const worker = new EncryptWorkerHost();
+        let seed;
+        let publicKey;
+        let selfParticipant;
         // Build (or rebuild) the join block by polling the chain head and either
         // making a self-add block on top of it OR a zero block if the chain is
         // empty. Used both for the initial submit AND for CONF_WRITE_CHAIN_INVALID
         // retries (where the chain may have advanced).
         const buildJoinBlock = async() => {
             const lastBlock = await this.fetchLastConferenceBlock(opts.input);
+            if (!seed) {
+                seed = randomBytes(32);
+                const tempSk = PrivateKey.fromSeed(seed);
+                publicKey = new Uint8Array(tempSk.publicKeyBytes);
+                tempSk.destroy();
+                // Same tdlib conventions as zero-block: version=0, perms = 3 (Add|Remove).
+                selfParticipant = {
+                    userId: opts.selfUserId,
+                    publicKey,
+                    canAddUsers: true,
+                    canRemoveUsers: true,
+                    version: 0
+                };
+            }
             return lastBlock ?
                 worker.createSelfAddBlock({
                     privateSeed: seed,
@@ -364,6 +441,17 @@ export class GroupCallsController extends EventListenerBase {
         var _a, _b, _c;
         this.audioAsset.createAudio();
         const streamManager = await createMainStreamManager((_a = opts.muted) !== null && _a !== void 0 ? _a : true, opts.joinVideo);
+        let joinAsPeerId;
+        if (opts.chatId !== undefined && opts.chatId !== NULL_PEER_ID) {
+            const groupCallsManager = this.managers.appGroupCallsManager;
+            if (groupCallsManager === null || groupCallsManager === void 0 ? void 0 : groupCallsManager.getPreferredGroupCallJoinAs) {
+                joinAsPeerId = await groupCallsManager.getPreferredGroupCallJoinAs(opts.chatId)
+                    .catch((error) => {
+                    this.log.warn('getPreferredGroupCallJoinAs conference failed; using self', error);
+                    return undefined;
+                });
+            }
+        }
         // Pick a stable placeholder id for the instance until the real id arrives
         // in the join response. For id-form input we already know it; for slug or
         // create modes we use a synthetic id and let the join flow rewrite it.
@@ -376,8 +464,11 @@ export class GroupCallsController extends EventListenerBase {
         const instance = new GroupCallInstance({
             chatId: (_b = opts.chatId) !== null && _b !== void 0 ? _b : NULL_PEER_ID,
             id: placeholderId,
-            managers: this.managers
+            managers: this.managers,
+            joinAsPeerId,
+            onSsrcRecovery: (missing) => this.rejoinGroupCall(instance, missing)
         });
+        instance.conferenceInput = opts.input;
         instance.fixSafariAudio();
         instance.attachE2e(opts.worker, opts.selfUserId);
         // Hydrate the worker against the block we built/fetched.
@@ -410,6 +501,7 @@ export class GroupCallsController extends EventListenerBase {
                 isMuted: (_c = opts.muted) !== null && _c !== void 0 ? _c : true,
                 joinVideo: opts.joinVideo,
                 rejoin: false,
+                joinAsPeerId,
                 e2ePublicKey: opts.publicKey,
                 e2eBlock: opts.lastBlockServer,
                 // Pass non-id-form input straight through. The default codepath
@@ -448,6 +540,9 @@ export class GroupCallsController extends EventListenerBase {
                 this.audioAsset.play({ name: 'start' });
                 void this.managers.appGroupCallsManager.getGroupCallParticipants(instance.id)
                     .catch((err) => this.log.warn('getGroupCallParticipants on connect failed', err));
+            }
+            if (iceConnectionState === 'connected') {
+                instance.startSsrcRecovery();
             }
         });
         connectionInstance.createDescription();

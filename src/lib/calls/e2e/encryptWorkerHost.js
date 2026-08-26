@@ -80,6 +80,15 @@ export class EncryptWorkerHost extends EventListenerBase {
     getStatus() {
         return this.invoke('getStatus');
     }
+    encryptGroupCallMessage(data) {
+        return this.invoke('encryptGroupCallMessage', { data });
+    }
+    decryptGroupCallMessage(fromUserId, data) {
+        return this.invoke('decryptGroupCallMessage', {
+            fromUserId: String(fromUserId),
+            data
+        });
+    }
     // Send `destroy` to the worker (wiping the key) then terminate it.
     async terminate() {
         const _super = Object.create(null, {

@@ -111,6 +111,16 @@ async function handle(req) {
         }
         case 'getStatus':
             return snapshot();
+        case 'encryptGroupCallMessage': {
+            if (!call)
+                throw new Error('encryptGroupCallMessage: not initialized');
+            return call.encrypt(0, new Uint8Array(req.args.data), 0);
+        }
+        case 'decryptGroupCallMessage': {
+            if (!call)
+                throw new Error('decryptGroupCallMessage: not initialized');
+            return call.decrypt(BigInt(String(req.args.fromUserId)), 0, new Uint8Array(req.args.data));
+        }
         case 'setSsrcUsers': {
             ssrcToUser.clear();
             for (const [ssrc, userId] of req.args.entries) {

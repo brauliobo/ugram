@@ -152,11 +152,13 @@ export class AppCallsManager extends AppManager {
     // containing the new `updateGroupCall`. Used as step 1 of the
     // create-then-join flow (matches tdesktop's `MakeConferenceCall` +
     // iOS's `_internal_createConferenceCall`).
-    createEmptyConferenceCall() {
+    async createEmptyConferenceCall() {
         this.log('createEmptyConferenceCall');
-        return this.apiManager.invokeApi('phone.createConferenceCall', {
+        const updates = await this.apiManager.invokeApi('phone.createConferenceCall', {
             random_id: nextRandomUint(32)
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     // Single-call create+join variant (flags=join|public_key|block|params).
     // Used by tdesktop's `GroupCall::startConference` ONLY for migration from
@@ -165,7 +167,7 @@ export class AppCallsManager extends AppManager {
     // `joinGroupCall` for fresh conferences instead.
     async createAndJoinConferenceCall(opts) {
         this.log('createAndJoinConferenceCall', { muted: opts.muted, videoStopped: opts.videoStopped });
-        return this.apiManager.invokeApi('phone.createConferenceCall', {
+        const updates = await this.apiManager.invokeApi('phone.createConferenceCall', {
             muted: opts.muted,
             video_stopped: opts.videoStopped,
             join: true,
@@ -174,45 +176,55 @@ export class AppCallsManager extends AppManager {
             block: opts.block,
             params: opts.params
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     // Invite a user to a conference. Returns Updates which include the user-side
     // `updatePhoneCallRequested` for the invitee.
     async inviteConferenceCallParticipant(call, userId, video) {
         this.log('inviteConferenceCallParticipant', 'id' in call ? call.id : call._, userId, { video });
-        return this.apiManager.invokeApi('phone.inviteConferenceCallParticipant', {
+        const updates = await this.apiManager.invokeApi('phone.inviteConferenceCallParticipant', {
             video,
             call,
             user_id: this.appUsersManager.getUserInput(userId)
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     // Decline an invitation we received. msgId is the service message id that
     // carried the invite.
-    declineConferenceCallInvite(msgId) {
+    async declineConferenceCallInvite(msgId) {
         this.log('declineConferenceCallInvite', msgId);
-        return this.apiManager.invokeApi('phone.declineConferenceCallInvite', {
+        const updates = await this.apiManager.invokeApi('phone.declineConferenceCallInvite', {
             msg_id: msgId
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     // Remove participants from a conference. `block` is a server-format change-
     // state block (built by the caller via `E2eCall.buildChangeStateBlock`).
-    deleteConferenceCallParticipants(opts) {
+    async deleteConferenceCallParticipants(opts) {
         this.log('deleteConferenceCallParticipants', 'id' in opts.call ? opts.call.id : opts.call._, { ids: opts.ids, kick: opts.kick, onlyLeft: opts.onlyLeft });
-        return this.apiManager.invokeApi('phone.deleteConferenceCallParticipants', {
+        const updates = await this.apiManager.invokeApi('phone.deleteConferenceCallParticipants', {
             only_left: opts.onlyLeft,
             kick: opts.kick,
             call: opts.call,
             ids: opts.ids,
             block: opts.block
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     // Broadcast a serialized GroupBroadcast (emoji commit/reveal) to every
     // participant. The server echoes back via `updateGroupCallChainBlocks`.
-    sendConferenceCallBroadcast(call, block) {
+    async sendConferenceCallBroadcast(call, block) {
         this.log('sendConferenceCallBroadcast', 'id' in call ? call.id : call._, { bytes: block === null || block === void 0 ? void 0 : block.length });
-        return this.apiManager.invokeApi('phone.sendConferenceCallBroadcast', {
+        const updates = await this.apiManager.invokeApi('phone.sendConferenceCallBroadcast', {
             call,
             block
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     // Fetch a window of historical blocks from the conference chain — used on
     // late join (after a reconnect) or when a block update is missed.
