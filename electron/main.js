@@ -2,7 +2,7 @@ const fs              = require('node:fs/promises');
 const path            = require('node:path');
 const {pathToFileURL} = require('node:url');
 
-const {app, BrowserWindow, ipcMain, net, protocol, shell} = require('electron');
+const {app, BrowserWindow, ipcMain, net, protocol, session, shell} = require('electron');
 const {startDevControl} = require('./devControl');
 const {configureDisplayBackend} = require('./displayBackend');
 const {
@@ -168,9 +168,24 @@ async function createMainWindow() {
   return mainWindow;
 }
 
+async function clearDevOriginStorage() {
+  if(!isDev) {
+    return;
+  }
+
+  // A previous Vite session can leave a service worker intercepting current modules.
+  // Keep auth and app state by clearing only this dev origin's worker/cache stores.
+  await session.defaultSession.clearStorageData({
+    origin: new URL(DEV_SERVER_URL).origin,
+    storages: ['serviceworkers', 'cachestorage']
+  });
+}
+
 let devControl;
 
 app.whenReady().then(async() => {
+  await clearDevOriginStorage();
+
   if(!isDev) {
     protocol.handle(APP_PROTOCOL, handleAppProtocol);
   }
