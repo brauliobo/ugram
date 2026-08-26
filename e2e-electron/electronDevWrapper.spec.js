@@ -173,6 +173,12 @@ async function waitForRenderer(socket) {
           qrCodepoints: [...(document.querySelector('[data-testid="auth-sign-qr-card"]')?.innerText || '')]
             .filter((character) => /[\uFFFD\u25A0\u25A1]/u.test(character))
             .map((character) => 'U+' + character.codePointAt(0).toString(16).toUpperCase()),
+          qrPrivateUseCodepoints: [...(document.querySelector('[data-testid="auth-sign-qr-card"]')?.innerText || '')]
+            .filter((character) => {
+              const codepoint = character.codePointAt(0);
+              return codepoint >= 0xE000 && codepoint <= 0xF8FF;
+            })
+            .map((character) => 'U+' + character.codePointAt(0).toString(16).toUpperCase()),
           fonts: {
             roboto: document.fonts.check('16px Roboto'),
             tgico: document.fonts.check('16px tgico')
@@ -263,6 +269,7 @@ test('starts the real Electron dev wrapper with a rendered auth surface', async(
     expect(state.qrText).toContain('Log in by QR Code');
     expect(state.qrText).toContain('Scan with Telegram app on your phone');
     expect(state.qrCodepoints).toEqual([]);
+    expect(state.qrPrivateUseCodepoints).toEqual([]);
     expect(state.fonts).toEqual({roboto: true, tgico: true});
     expect(output.join('')).not.toContain('Failed to fetch dynamically imported module');
   } finally {
