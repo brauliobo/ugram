@@ -9,6 +9,8 @@ import {getElectronLaunchArgs} from '../electron/displayBackend.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_PATH = path.join(ROOT, 'tmp', 'electron-dev.json');
+const DEV_SERVER_HOST = 'localhost';
+const VITE_HOST = '::';
 const PREFERRED_PORT = Number(process.env.ELECTRON_DEV_PORT || 18180);
 const CONTROL_ENABLED = process.argv.includes('--control');
 
@@ -17,16 +19,23 @@ function canListen(port) {
     const server = createServer();
     server.unref();
     server.once('error', () => resolve(false));
-    server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
+    server.listen(port, VITE_HOST, () => server.close(() => resolve(true)));
   });
 }
 
 async function findPort(start) {
-  for(let port = start; port < start + 20; ++port) {
-    if(await canListen(port)) return port;
+  if(await canListen(start)) {
+    return start;
   }
 
-  throw new Error(`No free port from ${start}`);
+  throw new Error(`Electron dev port ${start} is unavailable. Stop the process using it before starting pnpm electron; changing ports would select a different persistent browser origin.`);
+}
+
+function getDevServerConfig(port) {
+  return {
+    url:      `http://${DEV_SERVER_HOST}:${port}/`,
+    viteHost: VITE_HOST
+  };
 }
 
 async function readState() {
@@ -102,7 +111,9 @@ async function main() {
   await stopPrevious();
 
   const port = await findPort(PREFERRED_PORT);
-  const url = `http://localhost:${port}/`;
+  // Keep localhost as the persistent browser origin while Vite listens on
+  // IPv6-any, which accepts both ::1 and IPv4 connections on Linux.
+  const {url, viteHost} = getDevServerConfig(port);
   const children = [];
 
   const shutdown = () => {
@@ -119,7 +130,7 @@ async function main() {
   });
 
   console.log(`[electron-dev] vite ${url}`);
-  const vite = spawnChild('pnpm', ['exec', 'vite', '--port', String(port), '--strictPort', '--clearScreen', 'false']);
+  const vite = spawnChild('pnpm', ['exec', 'vite', '--host', viteHost, '--port', String(port), '--strictPort', '--clearScreen', 'false']);
   children.push(vite);
   vite.on('exit', (code) => {
     if(code && code !== 0) {
@@ -144,7 +155,11 @@ async function main() {
   });
 }
 
-main().catch((error) => {
-  console.error(`[electron-dev] ${error.message}`);
-  process.exit(1);
-});
+if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`[electron-dev] ${error.message}`);
+    process.exit(1);
+  });
+}
+
+export {findPort, getDevServerConfig};
