@@ -10,6 +10,9 @@ export class PasswordManager extends AppManager {
     getState() {
         return this.apiManager.invokeApi('account.getPassword');
     }
+    getPasswordSettings(password) {
+        return this.apiManager.invokeApi('account.getPasswordSettings', {password});
+    }
     updateSettings(settings = {}) {
         // state = Object.assign({}, state);
         // state.new_algo = Object.assign({}, state.new_algo);

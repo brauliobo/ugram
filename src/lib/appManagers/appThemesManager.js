@@ -1,4 +1,5 @@
 import { AppManager } from '@appManagers/manager';
+import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 export default class AppThemesManager extends AppManager {
     after() {
         this.wallPapers = {};
@@ -57,6 +58,19 @@ export default class AppThemesManager extends AppManager {
             return { _: 'inputWallPaper', id: wallPaper.id, access_hash: wallPaper.access_hash };
         }
     }
+    getInputTheme(theme) {
+        if (typeof theme === 'string') {
+            return {_: 'inputThemeSlug', slug: theme};
+        }
+        if (theme?._ === 'inputTheme' || theme?._ === 'inputThemeSlug') {
+            return theme;
+        }
+        return {
+            _: 'inputTheme',
+            id: theme.id,
+            access_hash: theme.access_hash
+        };
+    }
     getWallPaperById(id) {
         const wallPaper = this.wallPapers[id];
         return this.getWallPaper(this.getInputWallPaper(wallPaper));
@@ -104,5 +118,113 @@ export default class AppThemesManager extends AppManager {
             });
             return wallPapers;
         });
+    }
+    getTheme(theme, format = 'macos') {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'account.getTheme',
+            params: {
+                format,
+                theme: this.getInputTheme(theme)
+            },
+            processResult: (result) => this.saveTheme(result)
+        });
+    }
+    getChatThemes(hash = 0) {
+        return this.apiManager.invokeApiHashable({
+            method: 'account.getChatThemes',
+            params: {hash},
+            processResult: (result) => {
+                if (result._ === 'account.themes') {
+                    result.themes.forEach((theme) => this.saveTheme(theme));
+                }
+                return result;
+            }
+        });
+    }
+    getMultiWallPapers(wallPapers) {
+        return this.apiManager.invokeApi('account.getMultiWallPapers', {
+            wallpapers: wallPapers.map((wallPaper) => this.getInputWallPaper(wallPaper))
+        }).then((result) => {
+            result.forEach((wallPaper, index) => {
+                result[index] = this.saveWallPaper(wallPaper);
+            });
+            return result;
+        });
+    }
+    installWallPaper(wallPaper, settings) {
+        return this.apiManager.invokeApi('account.installWallPaper', {
+            wallpaper: this.getInputWallPaper(wallPaper),
+            settings
+        });
+    }
+    saveWallPaperToAccount(wallPaper, unsave, settings) {
+        return this.apiManager.invokeApi('account.saveWallPaper', {
+            wallpaper: this.getInputWallPaper(wallPaper),
+            unsave,
+            settings
+        });
+    }
+    resetWallPapers() {
+        return this.apiManager.invokeApiSingle('account.resetWallPapers');
+    }
+    saveThemeToAccount(theme, unsave) {
+        return this.apiManager.invokeApi('account.saveTheme', {
+            theme: this.getInputTheme(theme),
+            unsave
+        });
+    }
+    installTheme(theme, {dark = false, format, baseTheme} = {}) {
+        const hasTheme = theme !== undefined && theme !== null;
+        const hasFormat = format !== undefined;
+        const hasBaseTheme = baseTheme !== undefined;
+        const flags = (dark ? 1 : 0) | (hasTheme ? 2 : 0) | (hasFormat ? 4 : 0) | (hasBaseTheme ? 8 : 0);
+        return this.apiManager.invokeApi('account.installTheme', {
+            flags,
+            dark: dark || undefined,
+            theme: hasTheme ? this.getInputTheme(theme) : undefined,
+            format,
+            base_theme: baseTheme
+        });
+    }
+    createTheme({slug = '', title, document, settings} = {}) {
+        const hasDocument = document !== undefined;
+        const hasSettings = settings !== undefined;
+        const flags = (hasDocument ? 4 : 0) | (hasSettings ? 8 : 0);
+        return this.apiManager.invokeApi('account.createTheme', {
+            flags,
+            slug,
+            title,
+            document: hasDocument && document?._ !== 'inputDocument' ? getDocumentInput(document) : document,
+            settings
+        }).then((theme) => this.saveTheme(theme));
+    }
+    updateTheme(theme, {format = 'macos', slug, title, document, settings} = {}) {
+        const flags = (slug === undefined ? 0 : 1) | (title === undefined ? 0 : 2) |
+            (document === undefined ? 0 : 4) | (settings === undefined ? 0 : 8);
+        return this.apiManager.invokeApi('account.updateTheme', {
+            flags,
+            format,
+            theme: this.getInputTheme(theme),
+            slug,
+            title,
+            document: document !== undefined && document?._ !== 'inputDocument' ? getDocumentInput(document) : document,
+            settings
+        }).then((updatedTheme) => this.saveTheme(updatedTheme));
+    }
+    saveTheme(theme) {
+        if (!theme) {
+            return theme;
+        }
+        if (theme.document) {
+            theme.document = this.appDocsManager.saveDoc(theme.document, {type: 'theme'});
+        }
+        if (theme.settings) {
+            theme.settings.forEach((settings) => {
+                settings.wallpaper = this.saveWallPaper(settings.wallpaper);
+            });
+        }
+        this.themesById ??= {};
+        this.themesById[theme.id] = theme;
+        return theme;
     }
 }

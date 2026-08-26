@@ -24,6 +24,7 @@ import callbackify from '@helpers/callbackify';
 import { NULL_PEER_ID } from '@appManagers/constants';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import pause from '@helpers/schedulers/pause';
+import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 const SEARCH_OPTIONS = {
     clearBadChars: true,
     ignoreCase: true,
@@ -313,6 +314,67 @@ export class AppUsersManager extends AppManager {
     // used by the My QR popup when you have no username (mirrors iOS).
     exportContactToken() {
         return this.apiManager.invokeApiSingle('contacts.exportContactToken', {});
+    }
+    importContactToken(token) {
+        return this.apiManager.invokeApi('contacts.importContactToken', {token}).then((user) => {
+            this.saveApiUser(user);
+            this.onContactUpdated(user.id, true);
+            return user;
+        });
+    }
+    acceptContact(userId) {
+        return this.apiManager.invokeApi('contacts.acceptContact', {
+            id: this.getUserInput(userId)
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates, {override: true});
+            this.onContactUpdated(userId, true);
+            return updates;
+        });
+    }
+    getStatuses() {
+        return this.apiManager.invokeApiSingle('contacts.getStatuses').then((statuses) => {
+            statuses.forEach(({user_id: userId, status}) => {
+                const user = this.getUser(userId);
+                if (!user) {
+                    return;
+                }
+                user.status = status;
+                this.saveUserStatus(status);
+                this.rootScope.dispatchEvent('user_update', userId);
+                this.setUserToStateIfNeeded(user);
+            });
+            return statuses;
+        });
+    }
+    getSavedContacts() {
+        return this.apiManager.invokeApiSingle('contacts.getSaved');
+    }
+    resetSavedContacts() {
+        return this.apiManager.invokeApiSingle('contacts.resetSaved');
+    }
+    deleteContactsByPhones(phones) {
+        return this.apiManager.invokeApi('contacts.deleteByPhones', {phones});
+    }
+    getContactIds(hash = 0) {
+        return this.apiManager.invokeApiSingle('contacts.getContactIDs', {hash});
+    }
+    setBlocked(peerIds, limit = 0, blockMyStoriesFrom) {
+        const ids = peerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId));
+        return this.apiManager.invokeApi('contacts.setBlocked', {
+            flags: blockMyStoriesFrom === undefined ? 0 : 1,
+            my_stories_from: blockMyStoriesFrom === undefined ? undefined : !!blockMyStoriesFrom,
+            id: ids,
+            limit
+        }).then((result) => {
+            peerIds.forEach((peerId) => {
+                this.apiUpdatesManager.processLocalUpdate({
+                    _: 'updatePeerBlocked',
+                    peer_id: this.appPeersManager.getOutputPeer(peerId),
+                    pFlags: {blocked: true}
+                });
+            });
+            return result;
+        });
     }
     pushContact(id) {
         this.contactsList.add(id);
@@ -1074,6 +1136,15 @@ export class AppUsersManager extends AppManager {
                 this.appChatsManager.saveApiChats(messagesChats.chats);
                 return messagesChats;
             }
+        });
+    }
+    getSavedMusicByID(userId, documents) {
+        return this.apiManager.invokeApi('users.getSavedMusicByID', {
+            id: this.getUserInput(userId),
+            documents: documents.map((document) => document._ === 'inputDocument' ? document : getDocumentInput(document))
+        }).then((result) => {
+            result.documents.forEach((document) => this.appDocsManager.saveDoc(document, {type: 'savedMusic'}));
+            return result;
         });
     }
     updateEmojiStatus(emojiStatus) {

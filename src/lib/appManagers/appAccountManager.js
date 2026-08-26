@@ -365,6 +365,109 @@ export default class AppAccountManager extends AppManager {
     getAccountTTL() {
         return this.apiManager.invokeApiSingle('account.getAccountTTL');
     }
+    // Loads the server presets used by Telegram's automatic media downloader.
+    getAutoDownloadSettings(overwrite = false) {
+        if (!overwrite && this.autoDownloadSettings) {
+            return this.autoDownloadSettings;
+        }
+        const request = this.apiManager.invokeApiSingle('account.getAutoDownloadSettings');
+        this.autoDownloadSettings = request;
+        return request.finally(() => {
+            if (this.autoDownloadSettings === request) {
+                this.autoDownloadSettings = undefined;
+            }
+        });
+    }
+    saveAutoDownloadSettings(settings, {low = false, high = false} = {}) {
+        const flags = (low ? 1 : 0) | (high ? 2 : 0);
+        return this.apiManager.invokeApi('account.saveAutoDownloadSettings', {
+            flags,
+            low: low || undefined,
+            high: high || undefined,
+            settings
+        }).then((result) => {
+            this.autoDownloadSettings = undefined;
+            this.rootScope.dispatchEvent('auto_download_settings_update');
+            return result;
+        });
+    }
+    getAutoSaveSettings(overwrite = false) {
+        if (!overwrite && this.autoSaveSettings) {
+            return this.autoSaveSettings;
+        }
+        const request = this.apiManager.invokeApiSingle('account.getAutoSaveSettings');
+        this.autoSaveSettings = request;
+        return request.finally(() => {
+            if (this.autoSaveSettings === request) {
+                this.autoSaveSettings = undefined;
+            }
+        });
+    }
+    saveAutoSaveSettings(settings, {users = false, chats = false, broadcasts = false, peerId} = {}) {
+        const flags = (users ? 1 : 0) | (chats ? 2 : 0) | (broadcasts ? 4 : 0) | (peerId === undefined ? 0 : 8);
+        return this.apiManager.invokeApi('account.saveAutoSaveSettings', {
+            flags,
+            users: users || undefined,
+            chats: chats || undefined,
+            broadcasts: broadcasts || undefined,
+            peer: peerId === undefined ? undefined : this.appPeersManager.getInputPeerById(peerId),
+            settings
+        }).then((result) => {
+            this.autoSaveSettings = undefined;
+            this.rootScope.dispatchEvent('auto_save_settings_update');
+            return result;
+        });
+    }
+    deleteAutoSaveExceptions() {
+        return this.apiManager.invokeApiSingle('account.deleteAutoSaveExceptions');
+    }
+    getDefaultBackgroundEmojis(overwrite = false) {
+        return this.getEmojiCatalog('account.getDefaultBackgroundEmojis', overwrite);
+    }
+    getDefaultProfilePhotoEmojis(overwrite = false) {
+        return this.getEmojiCatalog('account.getDefaultProfilePhotoEmojis', overwrite);
+    }
+    getDefaultGroupPhotoEmojis(overwrite = false) {
+        return this.getEmojiCatalog('account.getDefaultGroupPhotoEmojis', overwrite);
+    }
+    getCollectibleEmojiStatuses(overwrite = false) {
+        if (!overwrite && this.collectibleEmojiStatuses) {
+            return this.collectibleEmojiStatuses;
+        }
+        const request = this.apiManager.invokeApiHashable({
+            method: 'account.getCollectibleEmojiStatuses',
+            params: {hash: 0}
+        });
+        this.collectibleEmojiStatuses = request;
+        return request.finally(() => {
+            if (this.collectibleEmojiStatuses === request) {
+                this.collectibleEmojiStatuses = undefined;
+            }
+        });
+    }
+    clearRecentEmojiStatuses() {
+        return this.apiManager.invokeApiSingle('account.clearRecentEmojiStatuses').then((result) => {
+            this.rootScope.dispatchEvent('recent_emoji_statuses_update');
+            return result;
+        });
+    }
+    getEmojiCatalog(method, overwrite = false) {
+        const key = method.split('.').pop();
+        if (!overwrite && this.emojiCatalogs?.[key]) {
+            return this.emojiCatalogs[key];
+        }
+        this.emojiCatalogs ??= {};
+        const request = this.apiManager.invokeApiHashable({
+            method,
+            params: {hash: 0}
+        });
+        this.emojiCatalogs[key] = request;
+        return request.finally(() => {
+            if (this.emojiCatalogs[key] === request) {
+                this.emojiCatalogs[key] = undefined;
+            }
+        });
+    }
     setAccountTTL(days) {
         return this.apiManager.invokeApi('account.setAccountTTL', {
             ttl: {
@@ -521,6 +624,68 @@ export default class AppAccountManager extends AppManager {
                 this.removeUnconfirmedAuthorization(hash);
             }
             return result;
+        });
+    }
+    // Account-level controls shared by settings, privacy and profile surfaces.
+    toggleSponsoredMessages(enabled) {
+        return this.apiManager.invokeApi('account.toggleSponsoredMessages', {enabled}).then((result) => {
+            this.rootScope.dispatchEvent('sponsored_messages_update', enabled);
+            return result;
+        });
+    }
+    updateDeviceLocked(period) {
+        return this.apiManager.invokeApi('account.updateDeviceLocked', {period});
+    }
+    getWebBrowserSettings(hash = 0) {
+        return this.apiManager.invokeApiHashable({
+            method: 'account.getWebBrowserSettings',
+            params: {hash}
+        });
+    }
+    updateWebBrowserSettings({openExternalBrowser, displayCloseButton} = {}) {
+        const flags = (openExternalBrowser === undefined ? 0 : 1) | (displayCloseButton === undefined ? 0 : 2);
+        return this.apiManager.invokeApi('account.updateWebBrowserSettings', {
+            flags,
+            open_external_browser: openExternalBrowser,
+            display_close_button: displayCloseButton
+        });
+    }
+    toggleWebBrowserSettingsException(url, options = {}) {
+        const deleting = !!options.delete;
+        const hasOpenExternalBrowser = options.openExternalBrowser !== undefined;
+        const flags = (hasOpenExternalBrowser ? 1 : 0) | (deleting ? 2 : 0);
+        return this.apiManager.invokeApi('account.toggleWebBrowserSettingsException', {
+            flags,
+            delete: deleting || undefined,
+            open_external_browser: options.openExternalBrowser,
+            url
+        }).then((updates) => {
+            this.apiUpdatesManager.processUpdateMessage(updates);
+            return updates;
+        });
+    }
+    deleteWebBrowserSettingsExceptions() {
+        return this.apiManager.invokeApiSingle('account.deleteWebBrowserSettingsExceptions');
+    }
+    reportPeer(peerId, reason, message = '') {
+        return this.apiManager.invokeApi('account.reportPeer', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            reason,
+            message
+        });
+    }
+    reportProfilePhoto(peerId, photo, reason, message = '') {
+        const inputPhoto = photo?._ === 'inputPhoto' ? photo : {
+            _: 'inputPhoto',
+            id: photo.id,
+            access_hash: photo.access_hash,
+            file_reference: photo.file_reference
+        };
+        return this.apiManager.invokeApi('account.reportProfilePhoto', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            photo_id: inputPhoto,
+            reason,
+            message
         });
     }
     getChannelDefaultEmojiStatuses() {
