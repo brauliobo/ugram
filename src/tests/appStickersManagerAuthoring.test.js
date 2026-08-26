@@ -127,4 +127,24 @@ describe('AppStickersManager authoring contracts', () => {
         expect(manager.storage.delete).toHaveBeenCalledOnce();
         expect(manager.rootScope.dispatchEvent).toHaveBeenCalledWith('stickers_deleted', stickerSet(9));
     });
+
+    it('changes sticker metadata with protocol-presence flags', async() => {
+        const manager = createManager();
+        const fullSet = {_: 'messages.stickerSet', documents: [], keywords: [], packs: [], set: stickerSet(8)};
+        manager.apiManager.invokeApi.mockResolvedValue(fullSet);
+
+        await manager.changeSticker({
+            document: document(31),
+            emoji: '😃',
+            keywords: 'happy'
+        });
+
+        expect(manager.apiManager.invokeApi).toHaveBeenCalledWith('stickers.changeSticker', {
+            flags: 5,
+            sticker: expect.objectContaining({_: 'inputDocument', id: 31}),
+            emoji: '😃',
+            keywords: 'happy',
+            mask_coords: undefined
+        });
+    });
 });

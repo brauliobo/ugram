@@ -9,6 +9,8 @@ import {toastNew} from '@components/toast';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftInfoPopup from './StarGiftInfoPopup.vue';
+import {createStarGiftAuctionPopup} from './starGiftAuction';
+import {createStarGiftCraftPopup} from './starGiftCraft';
 
 export function AttributeValue({name}) {
   const element = document.createElement('span');
@@ -23,17 +25,23 @@ export default class PopupStarGiftInfo {
     const gift = options.gift || {};
     const raw = gift.raw || {};
     this.isResale = gift.resellPriceStars !== undefined && gift.ownerId !== rootScope.myId;
+    this.canAuction = raw._ === 'starGift' && (!!raw.auction_slug || !!raw.pFlags?.auction);
+    this.canCraft = raw._ === 'starGiftUnique' && raw.craft_chance_permille !== undefined && !raw.pFlags?.crafted;
     this.canUpgrade = raw._ === 'starGift' && !!gift.saved?.pFlags?.can_upgrade && (gift.ownerId === rootScope.myId || gift.saved?.prepaid_upgrade_hash !== undefined);
     this.layoutProps = {
       ...options,
       title: raw._ === 'starGiftUnique' ? getCollectibleName(raw) : raw.title,
       canUpgrade: this.canUpgrade,
+      canAuction: this.canAuction,
+      canCraft: this.canCraft,
       isResale: this.isResale,
       onUpgrade: () => this.upgrade(),
       onValue: () => this.openValue(),
       onWear: () => this.wear(),
       onShare: () => this.share(),
-      onHide: () => this.toggleHidden()
+      onHide: () => this.toggleHidden(),
+      onAuction: () => this.openAuction(),
+      onCraft: () => this.openCraft()
     };
     this.popup = createVuePopup({
       className: 'popup-star-gift-info',
@@ -61,7 +69,9 @@ export default class PopupStarGiftInfo {
       onValue: () => this.openValue(),
       onWear: () => this.wear(),
       onShare: () => this.share(),
-      onHide: () => this.toggleHidden()
+      onHide: () => this.toggleHidden(),
+      onAuction: () => this.openAuction(),
+      onCraft: () => this.openCraft()
     };
     this.popup.setLayoutProps(this.layoutProps);
     this.popup.show();
@@ -77,6 +87,20 @@ export default class PopupStarGiftInfo {
 
   openValue() {
     new PopupStarGiftValue({gift: this.options.gift, value: this.layoutProps.value}).show();
+  }
+
+  openAuction() {
+    const raw = this.options.gift?.raw;
+    if(!raw)
+      return;
+    createStarGiftAuctionPopup({auction: raw.auction_slug || raw.id});
+  }
+
+  openCraft() {
+    const raw = this.options.gift?.raw;
+    if(!raw)
+      return;
+    createStarGiftCraftPopup({giftId: raw.gift_id || raw.id});
   }
 
   wear() {

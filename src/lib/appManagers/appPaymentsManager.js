@@ -122,6 +122,39 @@ export default class AppPaymentsManager extends AppManager {
             credentials
         });
     }
+    getSavedInfo() {
+        return this.apiManager.invokeApiSingle('payments.getSavedInfo');
+    }
+    canPurchaseStore(purpose) {
+        return this.apiManager.invokeApiSingle('payments.canPurchaseStore', {purpose});
+    }
+    assignAppStoreTransaction(receipt, purpose) {
+        return this.apiManager.invokeApiSingle('payments.assignAppStoreTransaction', {
+            receipt,
+            purpose
+        }).then(this.processPaymentResult);
+    }
+    assignPlayMarketTransaction(receipt, purpose) {
+        return this.apiManager.invokeApiSingle('payments.assignPlayMarketTransaction', {
+            receipt,
+            purpose
+        }).then(this.processPaymentResult);
+    }
+    exportInvoice(invoiceMedia) {
+        return this.apiManager.invokeApiSingle('payments.exportInvoice', {
+            invoice_media: invoiceMedia
+        });
+    }
+    refundStarsCharge(userId, chargeId) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'payments.refundStarsCharge',
+            params: {
+                user_id: this.appUsersManager.getUserInput(userId),
+                charge_id: chargeId
+            },
+            processResult: this.processPaymentResult
+        });
+    }
     getPremiumGiftCodeOptions(peerId) {
         return this.apiManager.invokeApiCacheable('payments.getPremiumGiftCodeOptions', {
             boost_peer: peerId !== undefined ? this.appPeersManager.getInputPeerById(peerId) : undefined

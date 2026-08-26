@@ -341,6 +341,16 @@ export class AppStickersManager extends AppManager {
             }
         }).then((result) => this.saveAuthoringStickerSet(result)));
     }
+    changeSticker({document, emoji, maskCoords, keywords} = {}) {
+        const flags = (emoji !== undefined ? 1 : 0) | (maskCoords !== undefined ? 2 : 0) | (keywords !== undefined ? 4 : 0);
+        return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.changeSticker', {
+            flags,
+            sticker: document?._ === 'inputDocument' ? document : getDocumentInput(document),
+            emoji,
+            mask_coords: maskCoords,
+            keywords
+        }).then((result) => this.saveAuthoringStickerSet(result)));
+    }
     renameStickerSet({stickerSet, title} = {}) {
         const input = stickerSet?._?.startsWith?.('inputStickerSet') ? stickerSet : getStickerSetInputByStickerSet(stickerSet);
         return this.enqueueStickerMutation(() => this.apiManager.invokeApi('stickers.renameStickerSet', {

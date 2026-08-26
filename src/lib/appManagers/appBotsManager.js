@@ -205,6 +205,148 @@ export default class AppBotsManager extends AppManager {
         }
         return res;
     }
+    savePreviewMedia(previewMedia) {
+        const media = previewMedia?.media;
+        if (media?._ === 'messageMediaDocument') {
+            media.document = this.appDocsManager.saveDoc(media.document, {type: 'botPreviewMedia'});
+        } else if (media?._ === 'messageMediaPhoto') {
+            media.photo = this.appPhotosManager.savePhoto(media.photo, {type: 'botPreviewMedia'});
+        }
+        return previewMedia;
+    }
+    getBotPreviewInfo(botId, langCode = '') {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'bots.getPreviewInfo',
+            params: {
+                bot: this.appUsersManager.getUserInput(botId),
+                lang_code: langCode
+            },
+            processResult: (result) => {
+                (result.media || []).forEach((item) => this.savePreviewMedia(item));
+                return result;
+            }
+        });
+    }
+    getBotPreviewMedias(botId) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'bots.getPreviewMedias',
+            params: {bot: this.appUsersManager.getUserInput(botId)},
+            processResult: (result) => {
+                result.forEach((item) => this.savePreviewMedia(item));
+                return result;
+            }
+        });
+    }
+    addBotPreviewMedia({botId, langCode = '', media} = {}) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'bots.addPreviewMedia',
+            params: {
+                bot: this.appUsersManager.getUserInput(botId),
+                lang_code: langCode,
+                media
+            },
+            processResult: (result) => this.savePreviewMedia(result)
+        });
+    }
+    editBotPreviewMedia({botId, langCode = '', media, newMedia} = {}) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'bots.editPreviewMedia',
+            params: {
+                bot: this.appUsersManager.getUserInput(botId),
+                lang_code: langCode,
+                media,
+                new_media: newMedia
+            },
+            processResult: (result) => this.savePreviewMedia(result)
+        });
+    }
+    deleteBotPreviewMedia({botId, langCode = '', media} = {}) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'bots.deletePreviewMedia',
+            params: {
+                bot: this.appUsersManager.getUserInput(botId),
+                lang_code: langCode,
+                media
+            }
+        });
+    }
+    reorderBotPreviewMedias({botId, langCode = '', order} = {}) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'bots.reorderPreviewMedias',
+            params: {
+                bot: this.appUsersManager.getUserInput(botId),
+                lang_code: langCode,
+                order
+            }
+        });
+    }
+    checkBotDownloadFileParams(botId, fileName, url) {
+        return this.apiManager.invokeApiSingle('bots.checkDownloadFileParams', {
+            bot: this.appUsersManager.getUserInput(botId),
+            file_name: fileName,
+            url
+        });
+    }
+    updateBotStarRefProgram({botId, commissionPermille, durationMonths} = {}) {
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'bots.updateStarRefProgram',
+            params: {
+                flags: durationMonths === undefined ? 0 : 1,
+                bot: this.appUsersManager.getUserInput(botId),
+                commission_permille: commissionPermille,
+                duration_months: durationMonths
+            },
+            processResult: (program) => {
+                this.rootScope.dispatchEvent('bot_star_ref_program_update', {botId, program});
+                return program;
+            }
+        });
+    }
+    getBotAccessSettings(botId) {
+        return this.apiManager.invokeApiSingle('bots.getAccessSettings', {
+            bot: this.appUsersManager.getUserInput(botId)
+        });
+    }
+    editBotAccessSettings({botId, restricted, addUsers} = {}) {
+        return this.apiManager.invokeApiSingle('bots.editAccessSettings', {
+            flags: (addUsers?.length ? 2 : 0) | (restricted === undefined ? 0 : 1),
+            restricted,
+            bot: this.appUsersManager.getUserInput(botId),
+            add_users: addUsers?.map((id) => this.appUsersManager.getUserInput(id))
+        });
+    }
+    getBotMenuButton(botId) {
+        return this.apiManager.invokeApiSingle('bots.getBotMenuButton', {
+            user_id: this.appUsersManager.getUserInput(botId)
+        });
+    }
+    setBotMenuButton(botId, button) {
+        return this.apiManager.invokeApiSingle('bots.setBotMenuButton', {
+            user_id: this.appUsersManager.getUserInput(botId),
+            button
+        });
+    }
+    getBotCommands(scope, langCode = '') {
+        return this.apiManager.invokeApiSingle('bots.getBotCommands', {scope, lang_code: langCode});
+    }
+    setBotCommands(scope, langCode, commands) {
+        return this.apiManager.invokeApiSingle('bots.setBotCommands', {scope, lang_code: langCode, commands});
+    }
+    resetBotCommands(scope, langCode = '') {
+        return this.apiManager.invokeApiSingle('bots.resetBotCommands', {scope, lang_code: langCode});
+    }
+    setBotBroadcastDefaultAdminRights(adminRights) {
+        return this.apiManager.invokeApiSingle('bots.setBotBroadcastDefaultAdminRights', {admin_rights: adminRights});
+    }
+    setBotGroupDefaultAdminRights(adminRights) {
+        return this.apiManager.invokeApiSingle('bots.setBotGroupDefaultAdminRights', {admin_rights: adminRights});
+    }
+    exportBotToken(botId, revoke = false) {
+        return this.apiManager.invokeApiSingle('bots.exportBotToken', {
+            bot: this.appUsersManager.getUserInput(botId),
+            revoke
+        });
+    }
     async createManagedBot({ managerId, botName, username }) {
         try {
             const user = await this.apiManager.invokeApi('bots.createBot', {

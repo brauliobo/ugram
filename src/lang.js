@@ -3519,6 +3519,15 @@ const lang = {
     'StarGiftDefaultMessageUpgradeOut': '%s can turn this gift into a unique collectible.',
     'StarGiftReceivedTitle': 'Received Gift',
     'StarGiftTitle': 'Gift',
+    'StarGiftAuction': 'Gift auction',
+    'StarGiftAuctionBid': 'Place bid',
+    'StarGiftAuctionCurrentBid': 'Current bid',
+    'StarGiftAuctionGiftsLeft': 'Gifts left',
+    'StarGiftAuctionNextRound': 'Next round',
+    'StarGiftAuctionHideName': 'Hide my name',
+    'StarGiftCraft': 'Craft collectible',
+    'StarGiftCraftNoGifts': 'No gifts are available for crafting.',
+    'StarGiftCraftConfirm': 'Craft gift',
     'StarGiftReceivedSubtitle': {
         'one_value': 'You can add this gift to your profile or convert it to %d Star.',
         'other_value': 'You can add this gift to your profile or convert it to %d Stars.'

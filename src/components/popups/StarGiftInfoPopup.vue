@@ -61,6 +61,8 @@ div(:class="styles.popup" data-testid="star-gift-info-popup-content")
     button.btn-secondary(v-if="isUnique" type="button" @click="props.popupProps.onValue()") {{ t('StarGiftValue') }}
     button.btn-secondary(v-if="props.popupProps.canUpgrade" type="button" @click="props.popupProps.onUpgrade()") {{ t('StarGiftStatusUpgrade') }}
     button.btn-secondary(v-if="isUnique && gift.ownerId" type="button" @click="props.popupProps.onWear()") {{ t('StarGiftWear') }}
+    button.btn-secondary(v-if="props.popupProps.canAuction" type="button" @click="props.popupProps.onAuction()") {{ t('StarGiftAuction') }}
+    button.btn-secondary(v-if="props.popupProps.canCraft" type="button" @click="props.popupProps.onCraft()") {{ t('StarGiftCraft') }}
     button.btn-secondary(v-if="saved.pFlags" type="button" @click="props.popupProps.onHide()") {{ t(isHidden ? 'StarGiftVisibleShowLink' : 'StarGiftVisibleHideLink') }}
     button.btn-primary(type="button" @click="props.controller.requestClose()") {{ t('OK') }}
 </template>

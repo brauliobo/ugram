@@ -1,0 +1,57 @@
+.popup {
+  display: grid;
+  gap: 1rem;
+  min-width: min(32rem, 92vw);
+  max-height: min(42rem, 90vh);
+  padding: 1.25rem;
+  overflow: auto;
+  color: var(--primary-text-color);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 2rem 2.5rem 1fr;
+  align-items: center;
+  gap: .5rem;
+}
+
+.header h2 {
+  margin: 0;
+  text-align: center;
+}
+
+.icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-color);
+  font-size: 1.4rem;
+}
+
+.body {
+  display: grid;
+  gap: .5rem;
+}
+
+.hint {
+  margin: 0;
+  color: var(--secondary-text-color);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  border-radius: .6rem;
+  padding: .65rem;
+  background: var(--surface-color);
+  cursor: pointer;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+}
