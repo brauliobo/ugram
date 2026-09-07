@@ -10,6 +10,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     return t;
 };
 import { isDialog, isForumTopic } from '@appManagers/utils/dialogs/isDialog';
+import { getForumTopics } from '@stores/dialogs';
 import { CAN_HIDE_TOPIC } from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
@@ -100,6 +101,9 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
     }
     getFilterId() {
         return this.peerId;
+    }
+    getLocalDialogs() {
+        return getForumTopics(this.peerId);
     }
     getDialogsOptions(offsetIndex, limit) {
         return getForumTopicDialogsOptions(super.getDialogsOptions(offsetIndex, limit), this.query);

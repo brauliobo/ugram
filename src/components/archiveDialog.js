@@ -6,6 +6,7 @@ import getDialogIndex from '@lib/appManagers/utils/dialogs/getDialogIndex';
 import getDialogIndexKey from '@lib/appManagers/utils/dialogs/getDialogIndexKey';
 import {isDialog} from '@lib/appManagers/utils/dialogs/isDialog';
 import rootScope from '@lib/rootScope';
+import {getFolderDialogs} from '@stores/dialogs';
 import {appSettingsSource} from '@stores/appSettings';
 import {communitiesStore} from '@stores/communities';
 import {getPeers, peersSource} from '@stores/peers';
@@ -113,9 +114,14 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   }
 
   async function ensureHydrated() {
+    const local = getFolderDialogs(FOLDER_ID_ARCHIVE, limit).filter(isDialog);
+    if(local.length) {
+      dialogs = local;
+      ready = true;
+      emit();
+    }
     if(fetching) return fetching;
-    fetching = rootScope.managers.acknowledged.dialogsStorage.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
-      .then(({result}) => result)
+    fetching = rootScope.managers.dialogsStorage.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
       .then(async(result) => {
         if(disposed) return result;
         dialogs = result.dialogs.filter(isDialog);

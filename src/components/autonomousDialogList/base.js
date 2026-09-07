@@ -10,6 +10,7 @@ import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import { isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
+import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialogsPage';
 import {getFolderDialogs} from '@stores/dialogs';
 export const DIALOG_LOAD_COUNT = 20;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
@@ -165,7 +166,7 @@ export class AutonomousDialogListBase {
         return Math.max(windowSize.height / 64 * 1.25 | 0, DIALOG_LOAD_COUNT);
     }
     preloadDialogs() {
-        const dialogs = getFolderDialogs(this.getFilterId(), this.guessLoadCount());
+        const dialogs = this.getLocalDialogs().slice(0, this.guessLoadCount());
         if (dialogs.length) {
             this.loadedDialogsAtLeastOnce = true;
             for (const dialog of dialogs) {
@@ -184,10 +185,16 @@ export class AutonomousDialogListBase {
             skipMigrated: this.skipMigrated
         };
     }
+    getLocalDialogs() {
+        return getFolderDialogs(this.getFilterId());
+    }
     async dialogsFetcher(offsetIndex, limit) {
-        const ackedResult = await this.managers.acknowledged.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
-        const result = await ackedResult.result;
-        return result;
+        const local = readLocalDialogsPage(this.getLocalDialogs(), {indexKey: this.indexKey, limit, offsetIndex});
+        if(local?.dialogs.length) {
+            void this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
+            return local;
+        }
+        return this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
     }
     async loadDialogsInner({ offsetIndex, removePlaceholder = true, canFinish }) {
         var _b;

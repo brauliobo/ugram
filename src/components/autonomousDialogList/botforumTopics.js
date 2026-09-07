@@ -10,6 +10,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     return t;
 };
 import { isDialog, isForumTopic } from '@appManagers/utils/dialogs/isDialog';
+import { getForumTopics } from '@stores/dialogs';
 import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 export class AutonomousBotforumTopicList extends AutonomousDialogListBase {
@@ -97,6 +98,9 @@ export class AutonomousBotforumTopicList extends AutonomousDialogListBase {
     }
     getFilterId() {
         return this.peerId;
+    }
+    getLocalDialogs() {
+        return getForumTopics(this.peerId);
     }
     canUpdateDialog(dialog) {
         if (dialog.pFlags.hidden)

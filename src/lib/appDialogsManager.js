@@ -54,6 +54,8 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import {readForumUnreadCount} from '@components/autonomousDialogList/localDialogsPage';
+import {getForumTopics} from '@stores/dialogs';
 import filterAsync from '@helpers/array/filterAsync';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import { getMiddleware } from '@helpers/middleware';
@@ -2055,17 +2057,13 @@ export class AppDialogsManager {
             !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
             isTopic || isSaved ? !!dialog.pFlags.pinned : this.managers.dialogsStorage.isDialogPinned(peerId, this.filterId),
             this.managers.appMessagesManager.isDialogUnread(dialog),
-            peerId.isAnyChat() && !isTopic ? this.managers.acknowledged.dialogsStorage.getForumUnreadCount(peerId, true).then((result) => {
-                if (result.cached) {
-                    return result.result;
-                }
-                else {
-                    result.result.then(() => {
-                        this.setUnreadMessagesN({ dialog, dialogElement });
-                    });
-                    return { count: 0, hasUnmuted: false };
-                }
-            }).catch(() => undefined) : undefined
+            peerId.isAnyChat() && !isTopic ? (() => {
+                const topics = getForumTopics(peerId);
+                void this.managers.dialogsStorage.getForumUnreadCount(peerId, true).then(() => {
+                    this.setUnreadMessagesN({ dialog, dialogElement });
+                }).catch(() => {});
+                return topics.length ? readForumUnreadCount(topics) : { count: 0, hasUnmuted: false };
+            })() : undefined
         ]);
         let [isMuted, m, isPinned, isDialogUnread, forumUnreadCount] = await middleware(promises);
         const { count: unreadTopicsCount, hasUnmuted: hasUnmutedTopic } = forumUnreadCount || {};

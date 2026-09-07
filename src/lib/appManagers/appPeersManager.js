@@ -359,5 +359,6 @@ export class AppPeersManager extends AppManager {
             accountNumber: this.getAccountNumber()
         }, port);
         this.dialogsStorage.mirrorAllDialogs(port);
+        this.monoforumDialogsStorage.mirrorAll(port);
     }
 }

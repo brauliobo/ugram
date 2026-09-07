@@ -378,11 +378,30 @@ export default class DialogsStorage extends AppManager {
             value: dialog
         });
     }
+    mirrorDialogList(kind, key, value) {
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            accountNumber: this.getAccountNumber(),
+            key: `${kind}:${key}`,
+            name: 'dialogLists',
+            value
+        });
+    }
     mirrorAllDialogs(port) {
         MTProtoMessagePort.getInstance().invokeVoid('mirror', {
             accountNumber: this.getAccountNumber(),
             name: 'dialogs',
             value: this.dialogs
+        }, port);
+        const topics = {};
+        for(const [peerId, cache] of this.forumTopics) {
+            for(const [id, topic] of cache.topics) {
+                topics[`${peerId}_${id}`] = topic;
+            }
+        }
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            accountNumber: this.getAccountNumber(),
+            name: 'dialogLists',
+            value: {saved: this.savedDialogs, topics}
         }, port);
     }
     mirrorDroppedDialog(peerId) {
@@ -1101,9 +1120,11 @@ export default class DialogsStorage extends AppManager {
         else if(isForumTopic(dialog)) {
             const forumTopics = this.getForumTopicsCache(peerId);
             forumTopics.topics.set(key, dialog);
+            this.mirrorDialogList('topics', `${peerId}_${key}`, dialog);
         }
         else if(isSavedDialog(dialog)) {
             this.savedDialogs[key] = dialog;
+            this.mirrorDialogList('saved', '' + key, dialog);
         }
         offsetDate !== null && offsetDate !== void 0 ? offsetDate : (offsetDate = this.getDialogOffsetDate(dialog));
         // if(!isTopic) {
@@ -1173,9 +1194,11 @@ export default class DialogsStorage extends AppManager {
             if(!keepLocal) {
                 if(isForumTopic(dialog)) {
                     this.getForumTopicsCache(peerId).topics.delete(topicOrSavedId);
+                    this.mirrorDialogList('topics', `${peerId}_${topicOrSavedId}`, undefined);
                 }
                 else if(isSavedDialog(dialog)) {
                     delete this.savedDialogs[topicOrSavedId];
+                    this.mirrorDialogList('saved', '' + topicOrSavedId, undefined);
                 }
                 else {
                     delete this.dialogs[peerId];

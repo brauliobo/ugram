@@ -9,6 +9,8 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
     return t;
 };
+import { readLocalDialogsPage } from '@components/autonomousDialogList/localDialogsPage';
+import { getMonoforumDialogs } from '@stores/dialogs';
 import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 export class AutonomousMonoforumThreadList extends AutonomousDialogListBase {
@@ -36,10 +38,18 @@ export class AutonomousMonoforumThreadList extends AutonomousDialogListBase {
     getFilterId() {
         return this.peerId;
     }
+    getLocalDialogs() {
+        return getMonoforumDialogs(this.peerId);
+    }
     getDialogKey(dialog) {
         return dialog === null || dialog === void 0 ? void 0 : dialog.peerId;
     }
     dialogsFetcher(offsetIndex, limit) {
+        const local = readLocalDialogsPage(this.getLocalDialogs(), {indexKey: this.indexKey, limit, offsetIndex});
+        if(local?.dialogs.length) {
+            void this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit, offsetIndex });
+            return local;
+        }
         return this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit, offsetIndex });
     }
 }

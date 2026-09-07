@@ -1,3 +1,4 @@
+import { getSavedDialogs } from '@stores/dialogs';
 import appDialogsManager from '@lib/appDialogsManager';
 import { isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
 import rootScope from '@lib/rootScope';
@@ -38,6 +39,9 @@ export class AutonomousSavedDialogList extends AutonomousDialogListBase {
     }
     getFilterId() {
         return rootScope.myId;
+    }
+    getLocalDialogs() {
+        return getSavedDialogs();
     }
     getDialogKey(dialog) {
         return dialog.savedPeerId;

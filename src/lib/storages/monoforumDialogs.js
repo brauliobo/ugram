@@ -213,6 +213,35 @@ class MonoforumDialogsStorage extends AppManager {
             dialogs: monoforumDialogs
         };
     }
+    mirrorDialog(dialog) {
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            accountNumber: this.getAccountNumber(),
+            key: `monoforum:${dialog.parentPeerId}_${dialog.peerId}`,
+            name: 'dialogLists',
+            value: dialog
+        });
+    }
+    mirrorDropped(parentPeerId, peerId) {
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            accountNumber: this.getAccountNumber(),
+            key: `monoforum:${parentPeerId}_${peerId}`,
+            name: 'dialogLists',
+            value: undefined
+        });
+    }
+    mirrorAll(port) {
+        const monoforum = {};
+        for(const [parentPeerId, collection] of Object.entries(this.collectionsByPeerId)) {
+            for(const dialog of collection.items) {
+                monoforum[`${parentPeerId}_${dialog.peerId}`] = dialog;
+            }
+        }
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            accountNumber: this.getAccountNumber(),
+            name: 'dialogLists',
+            value: {monoforum}
+        }, port);
+    }
     saveDialogs({ dialogs, parentPeerId, count }) {
         dialogs.forEach(dialog => this.setAdditionalProps(parentPeerId, dialog));
         const collection = this.getDialogCollection(parentPeerId);
@@ -220,7 +249,10 @@ class MonoforumDialogsStorage extends AppManager {
         collection.items = collection.items.filter(dialog => !dialogsSet.has(dialog.peerId));
         collection.items.push(...dialogs);
         collection.items.sort(this.sortDialogsComparator);
-        dialogs.forEach(dialog => collection.map.set(dialog.peerId, dialog));
+        dialogs.forEach(dialog => {
+            collection.map.set(dialog.peerId, dialog);
+            this.mirrorDialog(dialog);
+        });
         collection.count = Math.max(count || 0, collection.count, collection.items.length);
     }
     setAdditionalProps(parentPeerId, dialog) {
@@ -241,6 +273,7 @@ class MonoforumDialogsStorage extends AppManager {
         }
         dialog.index_0 = sortDate;
         dialog.stableIndex = message === null || message === void 0 ? void 0 : message.date;
+        this.mirrorDialog(dialog);
         if (!resort || this.isResortingQueued)
             return;
         this.isResortingQueued = true;
@@ -286,7 +319,10 @@ class MonoforumDialogsStorage extends AppManager {
         const wasCollectionComplete = collection.items.length === collection.count;
         collection.items = collection.items.filter(dialog => !deletedSet.has(dialog.peerId));
         collection.stable = collection.stable.filter(dialog => !deletedSet.has(dialog.peerId));
-        ids.forEach(id => collection.map.delete(id));
+        ids.forEach(id => {
+            collection.map.delete(id);
+            this.mirrorDropped(parentPeerId, id);
+        });
         if (wasCollectionComplete)
             collection.count = collection.items.length;
         this.rootScope.dispatchEvent('monoforum_dialogs_drop', { parentPeerId, ids });
@@ -314,6 +350,7 @@ class MonoforumDialogsStorage extends AppManager {
             return;
         dialog.top_message = message.mid;
         this.updateDialogIndex(dialog);
+        this.mirrorDialog(dialog);
         this.rootScope.dispatchEvent('monoforum_dialogs_update', { dialogs: [dialog] });
     }
     updateDialogsByPeerId({ parentPeerId, ids }) {
@@ -335,6 +372,7 @@ class MonoforumDialogsStorage extends AppManager {
         else {
             dialog.pFlags.unread_mark = true;
         }
+        this.mirrorDialog(dialog);
         this.rootScope.dispatchEvent('monoforum_dialogs_update', { dialogs: [dialog] });
     }
     async toggleSuggestedPostApproval({ parentPeerId, messageId, reject, rejectComment, scheduleTimestamp }) {

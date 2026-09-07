@@ -48,7 +48,7 @@ import CacheStorageController from '@lib/files/cacheStorage';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import { _changeHistoryStorageKey, _deleteHistoryStorage, _iterateHistoryStorages, _useHistoryStorage } from '@stores/historyStorages';
 import { reconcileCommunityDialog, reconcileCommunityDialogs, reconcileCommunityFull, reconcileCommunityFulls, reconcileCommunityPeerLinkRequests, reconcileCommunityPeerLinkRequestsState } from '@stores/communities';
-import { reconcileDialog, reconcileDialogs } from '@stores/dialogs';
+import { parseDialogListKey, reconcileDialog, reconcileDialogList, reconcileDialogLists, reconcileDialogs } from '@stores/dialogs';
 import SlicedArray from '@helpers/slicedArray';
 import { createHistoryStorageSearchSlicedArray } from '@appManagers/utils/messages/createHistoryStorage';
 import tabId from '@config/tabId';
@@ -195,6 +195,15 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 }
                 else {
                     reconcileDialogs(payload.value || {});
+                }
+            },
+            dialogLists: (payload) => {
+                if (payload.key) {
+                    const {kind, key} = parseDialogListKey(payload.key);
+                    reconcileDialogList(kind, key, payload.value);
+                }
+                else {
+                    reconcileDialogLists(payload.value || {});
                 }
             },
             communityFull: (payload) => {
