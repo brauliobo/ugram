@@ -3,6 +3,8 @@ import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
 import { applyColorOnContext } from '@lib/lottie/lottiePlayer';
 import rootScope from '@lib/rootScope';
+import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
+import {customEmojiStore, getCachedCustomEmoji} from '@stores/uiQueries';
 import wrapSticker from '@components/wrappers/sticker';
 export default async function wrapEmojiPattern({ docId, middleware, useHighlightingColor, colorAsOut, container, color, positions, canvasWidth, canvasHeight, emojiSize, onCacheStatus: onCacheStatus }) {
         let doc;
@@ -10,7 +12,7 @@ export default async function wrapEmojiPattern({ docId, middleware, useHighlight
             doc = docId;
         }
         else {
-            const result = await rootScope.managers.acknowledged.appEmojiManager.getCustomEmojiDocument(docId);
+            const result = fromLocalThenFetch(getCachedCustomEmoji(docId), () => customEmojiStore.request(docId));
             if (!result.cached)
                 onCacheStatus === null || onCacheStatus === void 0 ? void 0 : onCacheStatus(false);
             doc = await result.result;

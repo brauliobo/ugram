@@ -12,6 +12,9 @@ export function createSwrChatHarness(seed = {}) {
   for(const dialog of Object.values(seed.dialogs || {})) {
     dialogs.reconcileDialog(dialog.peerId, dialog);
   }
+  for(const topic of seed.topics || []) {
+    dialogs.reconcileDialogList('topics', `${topic.peerId}_${topic.id}`, topic);
+  }
 
   const dependencies = {
     getAppConfig: () => appConfig,
@@ -26,6 +29,9 @@ export function createSwrChatHarness(seed = {}) {
     dialogs,
     paintChrome: (peerId) => readChatChromeSnapshot(peerId, dependencies),
     paintDialogs: (filterId, limit) => dialogs.getFolderDialogs(filterId, limit),
+    paintTopics: (peerId, limit) => dialogs.getForumTopics(peerId, limit),
+    paintSaved: (limit) => dialogs.getSavedDialogs(limit),
+    paintMonoforum: (parentPeerId, limit) => dialogs.getMonoforumDialogs(parentPeerId, limit),
     paintHistory: (storage, options) => ({
       cached: hasLocalHistoryPaint(storage),
       slice: readLocalHistoryForRequest(storage, options)
@@ -46,7 +52,7 @@ export function seedSwrChatFixture() {
     appConfig: {},
     dialogs: {
       101: {_: 'dialog', folder_id: 0, index_0: 20, peerId: 101, read_inbox_max_id: 8, top_message: 12, unread_count: 4, ttl_period: 3600, notify_settings: {_: 'peerNotifySettings', silent: true}},
-      102: {_: 'dialog', folder_id: 0, index_0: 10, peerId: 102, unread_count: 0, notify_settings: {_: 'peerNotifySettings'}}
+      102: {_: 'dialog', folder_id: 0, index_0: 10, index_5: 4, peerId: 102, unread_count: 0, notify_settings: {_: 'peerNotifySettings'}}
     },
     fullPeers: {
       101: {_: 'userFull', about: 'bio', ttl_period: 1800}
@@ -56,6 +62,7 @@ export function seedSwrChatFixture() {
       102: {_: 'channel', id: 102, pFlags: {megagroup: true}, title: 'Group'}
     },
     privacy: {disallowed_stargifts: {}},
-    scheduled: {101: [7, 8]}
+    scheduled: {101: [7, 8]},
+    topics: [{_: 'forumTopic', id: 3, index_0: 9, peerId: 102, unread_count: 1, notify_settings: {_: 'peerNotifySettings'}}]
   };
 }

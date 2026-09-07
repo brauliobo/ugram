@@ -8,6 +8,7 @@ describe('chat chrome snapshot', () => {
       getDialog: () => ({notify_settings: {_: 'peerNotifySettings', silent: true}, ttl_period: 3600}),
       getFullPeer: () => ({_: 'userFull', about: 'bio'}),
       getPeer: () => ({_: 'user', first_name: 'Ada', id: 11, pFlags: {}}),
+      getPeerSettings: () => ({_: 'peerSettings', pFlags: {}}),
       getPrivacy: () => ({disallowed_stargifts: {}}),
       getScheduled: () => [1, 2]
     });
@@ -31,9 +32,10 @@ describe('chat chrome snapshot', () => {
       getFullPeerAccessor: accessor,
       getPeerAccessor: accessor,
       getPrivacyAccessor: accessor,
+      getPeerSettingsAccessor: accessor,
       getScheduledAccessor: accessor
     });
-    expect(unsubs).toHaveLength(5);
+    expect(unsubs).toHaveLength(6);
     unsubscribe();
     expect(unsubs).toHaveLength(0);
   });

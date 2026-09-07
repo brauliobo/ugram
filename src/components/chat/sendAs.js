@@ -2,8 +2,9 @@ import callbackify from '@helpers/callbackify';
 import ListenerSetter from '@helpers/listenerSetter';
 import liteMode from '@helpers/liteMode';
 import { getMiddleware } from '@helpers/middleware';
-import { modifyAckedPromise } from '@helpers/modifyAckedResult';
-import namedPromises from '@helpers/namedPromises';
+import { getCachedFullPeer, getFullPeerAccessor } from '@stores/fullPeers';
+import { getPeer } from '@stores/peers';
+import { isChannelPeer, isMonoforumPeer } from '@stores/peerFlags';
 import safeAssign from '@helpers/object/safeAssign';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { i18n } from '@lib/langPack';
@@ -207,29 +208,18 @@ export default class ChatSendAs {
         this.onChange(sendAsPeerId);
         return this.updateAvatar(sendAsPeerId, skipAnimation);
     }
-    getDefaultSendAs() {
+    getDefaultSendAsPeerId() {
         if (this.forPaidReaction) {
-            return Promise.resolve({
-                cached: true,
-                result: Promise.resolve(this.defaultPeerId)
-            });
+            return this.defaultPeerId;
         }
-        return this.managers.acknowledged.appProfileManager.getChannelFull(this.peerId.toChatId()).then((acked) => {
-            return {
-                cached: acked.cached,
-                result: acked.result.then((channelFull) => {
-                    return channelFull.default_send_as ? getPeerId(channelFull.default_send_as) : undefined;
-                })
-            };
-        });
+        const full = getCachedFullPeer(this.peerId);
+        void getFullPeerAccessor(this.peerId).request();
+        return full?.default_send_as ? getPeerId(full.default_send_as) : undefined;
     }
     async updateManual(skipAnimation) {
         const peerId = this.peerId;
-        const { isChannel, isMonoforum } = await namedPromises({
-            isChannel: this.managers.appPeersManager.isChannel(peerId),
-            isMonoforum: this.managers.appPeersManager.isMonoforum(peerId)
-        });
-        if (this.updatingPromise || !isChannel || isMonoforum) {
+        const peer = getPeer(peerId);
+        if (this.updatingPromise || !isChannelPeer(peer) || isMonoforumPeer(peer)) {
             return;
         }
         const middleware = this.middlewareHelper.get(() => {
@@ -237,8 +227,8 @@ export default class ChatSendAs {
         });
         const { container } = this;
         const chatId = peerId.toChatId();
-        const result = (await modifyAckedPromise(this.getDefaultSendAs())).result;
-        // const result = Promise.resolve(this.getDefaultSendAs());
+        const sendAsPeerId = this.getDefaultSendAsPeerId();
+        const result = sendAsPeerId === undefined ? getFullPeerAccessor(this.peerId).request().then((full) => full?.default_send_as ? getPeerId(full.default_send_as) : undefined) : sendAsPeerId;
         const wasSkippingAnimation = skipAnimation;
         if (result instanceof Promise) {
             skipAnimation = undefined;

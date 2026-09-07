@@ -5,6 +5,8 @@ import mediaSizes, { ScreenSize } from '@helpers/mediaSizes';
 import { bindActiveWindowListener, getAppWindow, getOverlayRoot } from '@helpers/appWindow';
 import { logger, LogTypes } from '@lib/logger';
 import rootScope from '@lib/rootScope';
+import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
+import {getPeer} from '@stores/peers';
 import Chat from '@components/chat/chat';
 import { ChatType } from '@components/chat/chatType';
 import PopupNewMedia, { getCurrentNewMediaPopup } from '@components/popups/newMedia';
@@ -2922,29 +2924,24 @@ export class AppImManager extends EventListenerBase {
         if (typingEl) {
             return { cached: true, result: Promise.resolve(typingEl) };
         }
-        const chatFullResult = await this.managers.acknowledged.appProfileManager.getChatFull(chatId);
-        const dooo = async (chatFull) => {
-            let [subtitle, onlinesResult] = await Promise.all([
-                getChatMembersString(chatId, undefined, undefined, undefined, chatFull),
-                this.managers.acknowledged.appProfileManager.getOnlines(chatId)
-            ]);
+        const peerId = chatId.toPeerId(true);
+        const chatFull = getCachedFullPeer(peerId);
+        const peer = getPeer(peerId);
+        void getFullPeerAccessor(peerId).request();
+        if (!peer && !chatFull) {
             return {
-                cached: onlinesResult.cached,
-                result: onlinesResult.result.then((onlines) => {
-                    if (onlines > 1) {
-                        const span = document.createElement('span');
-                        span.append(...join([subtitle, i18n('OnlineCount', [numberThousandSplitter(onlines)])], false));
-                        subtitle = span;
-                    }
-                    return subtitle;
-                })
+                cached: false,
+                result: getFullPeerAccessor(peerId).request().then((full) => getChatMembersString(chatId, undefined, undefined, false, full))
             };
-        };
-        const result = chatFullResult.result.then(dooo);
-        return {
-            cached: chatFullResult.cached ? (await result).cached : chatFullResult.cached,
-            result: result.then((r) => r.result)
-        };
+        }
+        const subtitle = getChatMembersString(chatId, undefined, peer, !chatFull, chatFull);
+        const onlines = chatFull?.online_count;
+        const withOnlines = onlines > 1 ? (() => {
+            const span = document.createElement('span');
+            span.append(...join([subtitle, i18n('OnlineCount', [numberThousandSplitter(onlines)])], false));
+            return span;
+        })() : subtitle;
+        return { cached: true, result: Promise.resolve(withOnlines) };
     }
     async getUserStatus(userId, ignoreSelf) {
         var _a;
@@ -2952,7 +2949,7 @@ export class AppImManager extends EventListenerBase {
             cached: true,
             result: Promise.resolve(undefined)
         };
-        const user = await this.managers.appUsersManager.getUser(userId);
+        const user = getPeer(userId.toPeerId(false));
         if (!user || (user.pFlags.self && !ignoreSelf)) {
             return result;
         }

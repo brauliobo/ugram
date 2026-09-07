@@ -1,6 +1,8 @@
 import {getMiddleware} from '@helpers/middleware';
 import deferredPromise from '@helpers/cancellablePromise';
 import rootScope from '@lib/rootScope';
+import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
+import {peerStoriesSegmentsStore} from '@stores/uiQueries';
 import {NULL_PEER_ID, REPLIES_PEER_ID, HIDDEN_PEER_ID} from '@appManagers/constants';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
@@ -435,7 +437,7 @@ export function AvatarNew(inputProps = {}) {
       if(!props.withStories || (props.peerId === rootScope.myId && props.isDialog)) return;
       const result = props.storyId
         ? {cached: true, result: Promise.resolve([{length: 1, type: await rootScope.managers.appStoriesManager.getUnreadType(props.peerId, props.storyId)}])}
-        : await rootScope.managers.acknowledged.appStoriesManager.getPeerStoriesSegments(props.peerId);
+        : readSwrThenFetch(peerStoriesSegmentsStore, props.peerId);
       const segments = await result.result;
       avatar.setStoriesSegments(segments);
       return segments;

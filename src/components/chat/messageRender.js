@@ -7,6 +7,8 @@ import I18n, { i18n, _i18n } from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
+import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
+import {availableEffectsStore, getCachedAvailableEffect, getCachedStory, requestStory} from '@stores/uiQueries';
 import Icon from '@components/icon';
 import PeerTitle from '@components/peerTitle';
 import wrapReply from '@components/wrappers/reply';
@@ -73,12 +75,11 @@ const makeEffect = (props) => {
     }
     const deferred = deferredPromise();
     span.dataset.effectId = '' + props.docId;
-    rootScope.managers.acknowledged.appReactionsManager.getAvailableEffect(props.docId)
-        .then(async(result) => {
-        if (!result.cached) {
-            deferred.resolve();
-        }
-        const availableEffect = await result.result;
+    const painted = fromLocalThenFetch(getCachedAvailableEffect(props.docId), () => availableEffectsStore.request().then(() => getCachedAvailableEffect(props.docId)));
+    if (!painted.cached) {
+        deferred.resolve();
+    }
+    painted.result.then(async(availableEffect) => {
         if (!availableEffect) {
             deferred.resolve();
             return;
@@ -93,7 +94,7 @@ const makeEffect = (props) => {
             height: 12
         });
         Promise.all(loadPromises).then(async() => {
-            if (result.cached) {
+            if (painted.cached) {
                 deferred.resolve();
             }
             // * preload effect
@@ -348,7 +349,7 @@ export var MessageRender;
                 getPeerId(replyTo.reply_to_peer_id) :
                 message.peerId);
         const originalMessage = !isStoryReply && apiManagerProxy.getMessageByPeer(replyToPeerId, message.reply_to_mid);
-        const originalStory = isStoryReply && (await rootScope.managers.acknowledged.appStoriesManager.getStoryById(replyToPeerId, replyTo.story_id));
+        const originalStory = isStoryReply && fromLocalThenFetch(getCachedStory(replyToPeerId, replyTo.story_id), () => requestStory(replyToPeerId, replyTo.story_id));
         let originalPeerTitle;
         let isReplyFromAnotherPeer = false;
         let titlePeerId, setColorPeerId, forUpdate;

@@ -2,6 +2,8 @@ import { IS_WEBM_SUPPORTED } from '@environment/videoSupport';
 import { rgbIntToHex } from '@helpers/color';
 import mediaSizes from '@helpers/mediaSizes';
 import rootScope from '@lib/rootScope';
+import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
+import {customEmojiStore, getCachedCustomEmoji} from '@stores/uiQueries';
 import { Sparkles } from '@components/sparkles';
 import wrapSticker from '@components/wrappers/sticker';
 const RENDER_SPARKLES = false; // performance issues
@@ -9,7 +11,7 @@ export default async function wrapEmojiStatus({ wrapOptions, emojiStatus, size =
         const { middleware, animationGroup, textColor } = wrapOptions;
         const container = document.createElement('span');
         container.classList.add('emoji-status');
-        const result = await rootScope.managers.acknowledged.appEmojiManager.getCustomEmojiDocument(emojiStatus.document_id);
+        const result = fromLocalThenFetch(getCachedCustomEmoji(emojiStatus.document_id), () => customEmojiStore.request(emojiStatus.document_id));
         const wrap = async(doc) => {
             if (!middleware())
                 return;

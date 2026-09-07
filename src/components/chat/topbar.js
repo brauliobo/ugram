@@ -27,8 +27,8 @@ import { makeMediaSize } from '@helpers/mediaSize';
 import { FOLDER_ID_ALL } from '@appManagers/constants';
 import formatNumber from '@helpers/number/formatNumber';
 import PopupElement from '@components/popups';
-import { modifyAckedPromise } from '@helpers/modifyAckedResult';
 import {bindChatChrome, readChatChromeSnapshot} from '@components/chat/chatChrome';
+import {getMonoforumDialogs} from '@stores/dialogs';
 import callbackify from '@helpers/callbackify';
 import confirmationPopup from '@components/confirmationPopup';
 import IS_LIVE_STREAM_SUPPORTED from '@environment/liveStreamSupport';
@@ -1196,20 +1196,17 @@ export default class ChatTopbar {
             extras.setStatusCallback = callback;
             apply();
         });
-        const applyPlate = (promise, onPending, onReady) => {
-            void promise.then((acked) => {
+        const applyPlate = (acked, onPending, onReady) => {
+            if (!acked.cached) onPending();
+            callbackify(acked.result, (callback) => {
                 if (generation !== this.peerChangeGeneration || !middleware()) return;
-                if (acked.result instanceof Promise) onPending();
-                callbackify(acked.result, (callback) => {
-                    if (generation !== this.peerChangeGeneration || !middleware()) return;
-                    onReady(callback);
-                    apply();
-                });
+                onReady(callback);
+                apply();
             });
         };
-        applyPlate(modifyAckedPromise(this.plates.requests.setPeerId(peerId)), () => this.plates.requests.unset(peerId), (callback) => extras.setRequestsCallback = callback);
-        applyPlate(modifyAckedPromise(this.plates.actions.setPeerId(peerId)), () => this.plates.actions.unset(peerId), (callback) => extras.setActionsCallback = callback);
-        applyPlate(modifyAckedPromise(this.plates.removeFee.setPeerId(peerId)), () => this.plates.removeFee.hide(), (callback) => extras.setChatRemoveFeeCallback = callback);
+        applyPlate(this.plates.requests.setPeerId(peerId), () => this.plates.requests.unset(peerId), (callback) => extras.setRequestsCallback = callback);
+        applyPlate(this.plates.actions.setPeerId(peerId), () => this.plates.actions.unset(peerId), (callback) => extras.setActionsCallback = callback);
+        applyPlate(this.plates.removeFee.setPeerId(peerId), () => this.plates.removeFee.hide(), (callback) => extras.setChatRemoveFeeCallback = callback);
         void this.setupPinnedMessageForPeer();
         if (!middleware() && newAvatarMiddlewareHelper) {
             newAvatarMiddlewareHelper.destroy();
@@ -1348,18 +1345,16 @@ export default class ChatTopbar {
                 setAuto();
             });
             prepare = async() => {
-                var _a;
-                const ackedResult = await this.managers.acknowledged.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit: 1 });
-                const initialCount = ackedResult.cached ? (await ackedResult.result).count || 0 : '~';
+                const local = getMonoforumDialogs(this.peerId);
+                const initialCount = local.length || '~';
                 const el = new I18n.IntlElement({
                     key: 'ChannelDirectMessages.ThreadsCount',
                     args: [initialCount]
                 });
-                if (!ackedResult.cached)
-                    (_a = ackedResult.result) === null || _a === void 0 ? void 0 : _a.then(({ count }) => el.compareAndUpdate({
-                        key: 'ChannelDirectMessages.ThreadsCount',
-                        args: [count]
-                    }));
+                void this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit: 1 }).then(({ count }) => el.compareAndUpdate({
+                    key: 'ChannelDirectMessages.ThreadsCount',
+                    args: [count]
+                }));
                 return () => replaceContent(this.subtitle, el.element);
             };
         }
@@ -1377,18 +1372,15 @@ export default class ChatTopbar {
                 setAuto();
             });
             prepare = async() => {
-                var _a;
-                const ackedResult = await this.managers.acknowledged.appMessagesManager.getHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), { fetchIfWasNotFetched: true, limit: 1 }));
-                const initialCount = ackedResult.cached ? (await ackedResult.result).count || 0 : '~';
+                const count = this.chat.getHistoryStorage()?.count;
                 const el = new I18n.IntlElement({
                     key: 'ChannelDirectMessages.MessagesCount',
-                    args: [initialCount]
+                    args: [count || '~']
                 });
-                if (!ackedResult.cached)
-                    (_a = ackedResult.result) === null || _a === void 0 ? void 0 : _a.then(({ count }) => el.compareAndUpdate({
-                        key: 'ChannelDirectMessages.MessagesCount',
-                        args: [count]
-                    }));
+                void this.managers.appMessagesManager.getHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), { fetchIfWasNotFetched: true, limit: 1 })).then((result) => el.compareAndUpdate({
+                    key: 'ChannelDirectMessages.MessagesCount',
+                    args: [result.count]
+                }));
                 return () => replaceContent(this.subtitle, el.element);
             };
         }

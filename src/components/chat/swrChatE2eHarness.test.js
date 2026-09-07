@@ -19,6 +19,8 @@ describe('mocked SWR chat e2e harness', () => {
     expect(chrome.scheduledMids).toEqual([7, 8]);
     expect(chrome.fullPeer.about).toBe('bio');
     expect(harness.paintDialogs(0).map(({peerId}) => peerId)).toEqual([101, 102]);
+    expect(harness.paintDialogs(5).map(({peerId}) => peerId)).toEqual([102]);
+    expect(harness.paintTopics(102).map(({id}) => id)).toEqual([3]);
     expect(harness.paintUnread(101, {maxId: 12}).readMaxId).toBe(8);
   });
 

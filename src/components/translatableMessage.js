@@ -1,5 +1,6 @@
 import deferredPromise from '@helpers/cancellablePromise';
-import {modifyAckedPromise} from '@helpers/modifyAckedResult';
+import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
+import {summarizedTextStore, translatedTextStore} from '@stores/uiQueries';
 import getPeerTranslation from '@hooks/usePeerTranslation';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
@@ -55,13 +56,20 @@ export function TranslatableMessageTsx(props) {
     const setOriginalText = (loading = false, revision = requestRevision) => {
         renderText(originalText, loading, revision);
     };
-    const translate = (lang, onlyCache) => modifyAckedPromise(rootScope.managers.acknowledged.appTranslationsManager.translateText(Object.assign(Object.assign({}, props.message ? {
-        peerId: props.message.peerId,
-        mid: props.message.mid
-    } : {
-        text: props.textWithEntities
-    }), {lang, onlyCache})));
-    const summarize = lang => modifyAckedPromise(rootScope.managers.acknowledged.appTranslationsManager.summarizeText({
+    const translate = (lang, onlyCache) => {
+        const args = Object.assign(Object.assign({}, props.message ? {
+            peerId: props.message.peerId,
+            mid: props.message.mid
+        } : {
+            text: props.textWithEntities
+        }), {lang, onlyCache});
+        if(onlyCache) {
+            const cached = translatedTextStore.getCached(args);
+            return Promise.resolve({cached: cached !== undefined, result: Promise.resolve(cached)});
+        }
+        return Promise.resolve(readSwrThenFetch(translatedTextStore, args));
+    };
+    const summarize = (lang) => Promise.resolve(readSwrThenFetch(summarizedTextStore, {
         peerId: props.peerId,
         mid: props.message.mid,
         lang

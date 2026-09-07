@@ -14,6 +14,9 @@ import showPickUserPopup from '@components/popups/pickUser';
 import PopupPremium from '@components/popups/premium';
 import showTooltip from '@components/tooltip';
 import {appImManager} from '@lib/appImManagerInstance';
+import readAppConfigLimit from '@appManagers/utils/limits/readAppConfigLimit';
+import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
+import {channelRecommendationsStore} from '@stores/uiQueries';
 
 function createNotch() {
   const namespace = 'http://www.w3.org/2000/svg';
@@ -199,7 +202,7 @@ export function createSimilarChannels(options) {
   const list = document.createElement('div');
   const trailingMargin = document.createElement('div');
   let generation = 0;
-  let acknowledged = false;
+  let notified = false;
   let detachListClick;
   const childDisposers = [];
 
@@ -222,17 +225,19 @@ export function createSimilarChannels(options) {
     childDisposers.splice(0).forEach((dispose) => dispose());
     list.replaceChildren();
     const hidden = apiManagerProxy.isPremiumFeaturesHidden();
-    const results = await Promise.all([
-      rootScope.managers.acknowledged.appChatsManager.getChannelRecommendations(chatId),
-      rootScope.managers.acknowledged.apiManager.getLimit('recommendedChannels', false),
-      rootScope.managers.acknowledged.apiManager.getLimit('recommendedChannels', true),
-      {cached: !(hidden instanceof Promise), result: Promise.resolve(hidden)}
-    ]);
-    if(!acknowledged) {
-      acknowledged = true;
-      options.onAcked?.(results.every((result) => result.cached));
+    const recommendations = readSwrThenFetch(channelRecommendationsStore, chatId);
+    const appConfig = apiManagerProxy.getAppConfig();
+    if(!notified) {
+      notified = true;
+      options.onAcked?.(recommendations.cached && !(appConfig instanceof Promise) && !(hidden instanceof Promise));
     }
-    const [messagesChats, defaultLimit, premiumLimit, isPremiumFeaturesHidden] = await Promise.all(results.map((result) => result.result));
+    const [messagesChats, config, isPremiumFeaturesHidden] = await Promise.all([
+      recommendations.result,
+      Promise.resolve(appConfig),
+      Promise.resolve(hidden)
+    ]);
+    const defaultLimit = readAppConfigLimit(config, 'recommendedChannels', false);
+    const premiumLimit = readAppConfigLimit(config, 'recommendedChannels', true);
     if(currentGeneration !== generation || !middleware())
       return;
     if(!messagesChats.chats.length) {

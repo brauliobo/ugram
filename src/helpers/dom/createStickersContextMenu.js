@@ -8,15 +8,17 @@ import { copyTextToClipboard } from '@helpers/clipboard';
 import { getEmojiFromElement } from '@components/emoticonsDropdown/tabs/emoji';
 import tsNow from '@helpers/tsNow';
 import { toastNew } from '@components/toast';
+import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
 export default function createStickersContextMenu({ listenTo, chatInput, isPack, verifyRecent, appendTo, isEmojis, isGif, canHaveEmojiTimer, canViewPack, onContextMenu, onOpen, onClose, onSend }) {
     let target, doc;
     let contextMenuAddon;
     const verifyFavoriteSticker = async (toAdd) => {
-        const favedStickers = await (isGif ? rootScope.managers.acknowledged.appGifsManager.getGifs() : rootScope.managers.acknowledged.appStickersManager.getFavedStickersStickers());
-        if (!favedStickers.cached) {
+        const favedStickers = isGif ? getCachedSavedGifs() : getCachedFavedStickers();
+        if (!favedStickers) {
+            void (isGif ? savedGifsStore.request() : favedStickersStore.request());
             return false;
         }
-        const found = (await favedStickers.result).some((_doc) => _doc.id === doc.id);
+        const found = favedStickers.some((_doc) => _doc.id === doc.id);
         return toAdd ? !found : found;
     };
     const updateEmojiStatus = (emojiStatus) => {

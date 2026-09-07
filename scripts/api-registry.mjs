@@ -887,6 +887,26 @@ const HOT_PATH_READS = [
 
 const MANAGER_READ_RE = /await\s+(?:m\()?this\.(?:chat\.)?managers\.(?:acknowledged\.)?(?:app|dialogs)|await\s+wrapPromiseWithMiddleware\(this\.xd\.preloadDialogs|Promise\.all\(\[[\s\S]{0,400}?this\.(?:chat\.)?managers\./;
 
+const UI_ACKNOWLEDGED_PATHS = [
+  ...UI_PREFIXES,
+  'src/lib/appImManager.js',
+  'src/lib/appDialogsManager.js',
+  'src/helpers/dom/createStickersContextMenu.js'
+];
+const UI_ACKNOWLEDGED_RE = /managers\.acknowledged|modifyAckedPromise/;
+
+export function isUiAcknowledgedPath(path) {
+  return UI_ACKNOWLEDGED_PATHS.some((prefix) => path === prefix || path.startsWith(prefix));
+}
+
+export function findUiAcknowledgedReads(root = ROOT) {
+  return listProductionFiles(join(root, 'src')).flatMap((path) => {
+    const file = relativePosix(root, path);
+    if(!isUiAcknowledgedPath(file) || file.endsWith('modifyAckedResult.js')) return [];
+    return UI_ACKNOWLEDGED_RE.test(readFileSync(path, 'utf8')) ? [{file}] : [];
+  });
+}
+
 export function findHotPathManagerReadAwaits(root = ROOT) {
   return HOT_PATH_READS.flatMap(([file, method]) => {
     const source = readFileSync(join(root, file), 'utf8');
@@ -907,6 +927,10 @@ export function validateRegistry(registry) {
   if(registry.checks.hot_path_manager_reads?.length) {
     const locations = registry.checks.hot_path_manager_reads.map(site => `${site.file}:${site.method}`).join(', ');
     failures.push(`chat-open manager read awaits: ${locations}`);
+  }
+  if(registry.checks.ui_acknowledged_reads?.length) {
+    const locations = registry.checks.ui_acknowledged_reads.map(site => site.file).join(', ');
+    failures.push(`UI acknowledged reads: ${locations}`);
   }
   return failures;
 }
@@ -1146,6 +1170,10 @@ export function run(argv = process.argv.slice(2)) {
     const hotPath = findHotPathManagerReadAwaits();
     if(hotPath.length) {
       failures.push(`chat-open manager read awaits: ${hotPath.map(site => `${site.file}:${site.method}`).join(', ')}`);
+    }
+    const acknowledged = findUiAcknowledgedReads();
+    if(acknowledged.length) {
+      failures.push(`UI acknowledged reads: ${acknowledged.map(site => site.file).join(', ')}`);
     }
   }
   if(failures.length) {

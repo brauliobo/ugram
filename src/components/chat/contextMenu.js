@@ -6,6 +6,7 @@ import PopupPinMessage from '@components/popups/unpinMessage';
 import { copyTextToClipboard } from '@helpers/clipboard';
 import PopupSendNow from '@components/popups/sendNow';
 import { toastNew } from '@components/toast';
+import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
 import I18n, { i18n } from '@lib/langPack';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -1146,11 +1147,12 @@ export default class ChatContextMenu {
             if (!(doc === null || doc === void 0 ? void 0 : doc.sticker) && !isGif) {
                 return false;
             }
-            const favedStickers = await (isGif ? this.managers.acknowledged.appGifsManager.getGifs() : this.managers.acknowledged.appStickersManager.getFavedStickersStickers());
-            if (!favedStickers.cached) {
+            const favedStickers = isGif ? getCachedSavedGifs() : getCachedFavedStickers();
+            if (!favedStickers) {
+                void (isGif ? savedGifsStore.request() : favedStickersStore.request());
                 return false;
             }
-            const found = (await favedStickers.result).some((_doc) => _doc.id === doc.id);
+            const found = favedStickers.some((_doc) => _doc.id === doc.id);
             return toAdd ? !found : found;
         };
         const self = this;
@@ -1946,12 +1948,11 @@ export default class ChatContextMenu {
                     const inputs = [...s.values()];
                     inputsPromise.resolve(inputs);
                     if (s.size === 1) {
-                        const result = await this.managers.acknowledged.appStickersManager.getStickerSet(inputs[0]);
-                        const promise = result.result.then((set) => {
+                        const promise = this.managers.appStickersManager.getStickerSet(inputs[0]).then((set) => {
                             const el = i18n(this.isTag ? 'Reaction.Tag.From' : (this.reactionElement ? 'MessageContainsReactionPack' : 'MessageContainsEmojiPack'), [wrapEmojiText(set.set.title)]);
                             replaceContent(emojisButton.textElement, el);
                         });
-                        return result.cached ? promise : (setPadding(), undefined);
+                        return promise;
                     }
                     replaceContent(emojisButton.textElement, i18n('MessageContainsEmojiPacks', [s.size]));
                 };

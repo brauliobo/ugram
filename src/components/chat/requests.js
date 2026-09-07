@@ -2,7 +2,8 @@ import I18n from '@lib/langPack';
 import StackedAvatars from '@components/stackedAvatars';
 import appSidebarRight from '@components/sidebarRight';
 import {AppChatRequestsTab} from '@components/solidJsTabs/tabs';
-import callbackify from '@helpers/callbackify';
+import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
+import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import {ONE_DAY} from '@helpers/date';
 import {getMiddleware} from '@helpers/middleware';
 import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
@@ -76,19 +77,17 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
     };
   };
 
-  const setPeerId = async(peerId) => {
-    const peerFullAcked = await managers.acknowledged.appProfileManager.getProfileByPeerId(peerId);
-    return {
-      cached: peerFullAcked.cached,
-      result: callbackify(peerFullAcked.result, (peerFull) => {
-        const recentRequesters = peerFull?.recent_requesters;
-        const hidden = chat.appState.hideChatJoinRequests[peerId];
-        if(recentRequesters && (!hidden || Date.now() - hidden >= ONE_DAY)) {
-          return set(peerId, recentRequesters.slice(0, 3).map((userId) => userId.toPeerId(false)), peerFull.requests_pending);
-        }
-        return set(peerId, [], 0);
-      })
+  const setPeerId = (peerId) => {
+    const apply = (peerFull) => {
+      const recentRequesters = peerFull?.recent_requesters;
+      const hidden = chat.appState.hideChatJoinRequests[peerId];
+      if(recentRequesters && (!hidden || Date.now() - hidden >= ONE_DAY)) {
+        return set(peerId, recentRequesters.slice(0, 3).map((userId) => userId.toPeerId(false)), peerFull.requests_pending);
+      }
+      return set(peerId, [], 0);
     };
+    const painted = fromLocalThenFetch(getCachedFullPeer(peerId), () => getFullPeerAccessor(peerId).request());
+    return {cached: painted.cached, result: painted.result.then(apply)};
   };
 
   return {

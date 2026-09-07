@@ -27,6 +27,8 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import PopupPremium from '@components/popups/premium';
 import contextMenuController from '@helpers/contextMenuController';
 import callbackify from '@helpers/callbackify';
+import fromLocalThenFetch, {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
+import {availableEffectsStore, availableReactionsByMessageStore, customEmojiStore, getCachedCustomEmoji} from '@stores/uiQueries';
 import partition from '@helpers/array/partition';
 import { PAID_REACTION_EMOJI_DOCID } from '@lib/customEmoji/constants';
 import { StarsStar } from '@components/popups/stars';
@@ -349,7 +351,7 @@ export class ChatReactionsMenu {
         warmUpGenericEffectAssets(this.managers);
         const middleware = this.middlewareHelper.get();
         const availableReactionsResult = apiManagerProxy.getAvailableReactions();
-        const peerAvailableReactionsResult = await this.managers.acknowledged.appReactionsManager.getAvailableReactionsByMessage(message);
+        const peerAvailableReactionsResult = readSwrThenFetch(availableReactionsByMessageStore, message);
         const cached = !(availableReactionsResult instanceof Promise) && peerAvailableReactionsResult.cached;
         const renderPromise = callbackifyAll([
             peerAvailableReactionsResult.result,
@@ -372,7 +374,7 @@ export class ChatReactionsMenu {
     }
     async prepareEffects() {
         const middleware = this.middlewareHelper.get();
-        const availableEffects = await this.managers.acknowledged.appReactionsManager.getAvailableEffects();
+        const availableEffects = readSwrThenFetch(availableEffectsStore);
         const { cached } = availableEffects;
         const renderPromise = callbackify(availableEffects.result, async(availableEffects) => {
             if (!middleware()) {
@@ -513,7 +515,7 @@ export class ChatReactionsMenu {
             };
             let doc = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.static_icon, delay = false;
             if (!doc) {
-                const result = await this.managers.acknowledged.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
+                const result = fromLocalThenFetch(getCachedCustomEmoji(reaction.document_id), () => customEmojiStore.request(reaction.document_id));
                 // * a custom emoji reaction fires the effect of its base emoji - warm
                 // * it up so the click plays it instead of the generic fallback
                 if (!this.isEffects && reaction._ === 'reactionCustomEmoji') {

@@ -1,17 +1,16 @@
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import namedPromises from '@helpers/namedPromises';
-import rootScope from '@lib/rootScope';
 import trimRichText from '@lib/richTextProcessor/trimRichText';
 import {ChatType} from './chatType';
 import {canSendFromAiEditor, sendAiEditorResult} from './composerAiEditorModel';
+import {aiTonesStore, getCachedAiTones} from '@stores/uiQueries';
 
 export default async function openComposerAiEditor({instance, inputField, onApply, canSend}) {
   const {value, entities} = getRichValueWithCaret(inputField.input, true, false);
   const wasEphemeral = instance.isEphemeralComposerMode();
   const {module: {openAiEditorPopup}, initialTones} = await namedPromises({
     module: import('@components/popups/aiEditorPopup'),
-    initialTones: rootScope.managers.acknowledged.aiTonesManager.getTones().then((ackedTones) =>
-      ackedTones.cached ? ackedTones.result : undefined)
+    initialTones: Promise.resolve(getCachedAiTones() ?? aiTonesStore.request())
   });
   const exposeSend = canSendFromAiEditor({
     canSend,

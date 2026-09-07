@@ -23,7 +23,20 @@ export const scheduledMessagesStore = defineSwrQuery({
   }
 });
 
+export const peerSettingsStore = defineSwrQuery({
+  get: (peerId) => rootScope.managers.appProfileManager.getPeerSettings(peerId),
+  key: (peerId) => peerId,
+  name: 'peerSettings',
+  subscribe: (invalidate) => {
+    const listener = ({peerId}) => invalidate(peerId);
+    rootScope.addEventListener('peer_settings', listener);
+    return () => rootScope.removeEventListener('peer_settings', listener);
+  }
+});
+
 export const getGlobalPrivacyAccessor = () => globalPrivacyStore.getAccessor('global');
 export const getCachedGlobalPrivacy = () => globalPrivacyStore.getCached('global');
 export const getScheduledMessagesAccessor = (peerId) => scheduledMessagesStore.getAccessor(peerId);
 export const getCachedScheduledMessages = (peerId) => scheduledMessagesStore.getCached(peerId);
+export const getPeerSettingsAccessor = (peerId) => peerSettingsStore.getAccessor(peerId);
+export const getCachedPeerSettings = (peerId) => peerSettingsStore.getCached(peerId);

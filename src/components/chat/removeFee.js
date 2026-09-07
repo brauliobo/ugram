@@ -1,5 +1,7 @@
-import callbackify from '@helpers/callbackify';
-import namedPromises from '@helpers/namedPromises';
+import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
+import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
+import {getMonoforumDialog} from '@stores/dialogs';
+import {getPeer} from '@stores/peers';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {i18n} from '@lib/langPack';
 import confirmationPopup from '@components/confirmationPopup';
@@ -57,26 +59,22 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
     update();
     plate.setHidden(false);
   };
-  const setPeerId = async(peerId) => {
+  const setPeerId = (peerId) => {
     if(chat.isMonoforum && chat.canManageDirectMessages && chat.monoforumThreadId) {
-      const {ackedChat, ackedDialog} = await namedPromises({
-        ackedChat: managers.acknowledged.appChatsManager.getChat(peerId.toChatId()),
-        ackedDialog: managers.acknowledged.monoforumDialogsStorage.getDialogByParent(peerId, chat.monoforumThreadId)
-      });
-      return {
-        cached: ackedChat.cached && ackedDialog.cached,
-        result: callbackify(Promise.all([ackedChat.result, ackedDialog.result]), ([chatPeer, dialog]) => {
-          const starsCharged = chatPeer?._ === 'channel' && +chatPeer.send_paid_messages_stars;
-          if(!starsCharged || dialog?.pFlags?.nopaid_messages_exception) return hide;
-          return () => show({peerId, starsCharged, monoforumThreadId: chat.monoforumThreadId});
-        })
+      const chatPeer = getPeer(peerId);
+      const dialog = getMonoforumDialog(peerId, chat.monoforumThreadId);
+      const starsCharged = chatPeer?._ === 'channel' && +chatPeer.send_paid_messages_stars;
+      const apply = () => {
+        if(!starsCharged || !dialog || dialog.pFlags?.nopaid_messages_exception) return hide;
+        return () => show({peerId, starsCharged, monoforumThreadId: chat.monoforumThreadId});
       };
+      return {cached: !!(chatPeer && dialog), result: Promise.resolve(apply())};
     }
     if(!peerId.isUser()) return {cached: true, result: Promise.resolve(hide)};
-    const ackedFullUser = await managers.acknowledged.appProfileManager.getProfile(peerId.toUserId());
+    const painted = fromLocalThenFetch(getCachedFullPeer(peerId), () => getFullPeerAccessor(peerId).request());
     return {
-      cached: ackedFullUser.cached,
-      result: callbackify(ackedFullUser.result, (fullUser) => {
+      cached: painted.cached,
+      result: painted.result.then((fullUser) => {
         const starsCharged = +fullUser?.settings?.charge_paid_message_stars;
         return starsCharged ? () => show({peerId, starsCharged}) : hide;
       })

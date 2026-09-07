@@ -5,6 +5,7 @@ import {
   extractMethodBody,
   finiteStrings,
   findHotPathManagerReadAwaits,
+  findUiAcknowledgedReads,
   findUiRawInvokes,
   parseArgs,
   parseExclusions,
@@ -102,6 +103,7 @@ class Chat {
 }
     `, 'finishPeerChange')).toContain('readChatChromeSnapshot');
     expect(findHotPathManagerReadAwaits()).toEqual([]);
+    expect(findUiAcknowledgedReads()).toEqual([]);
   });
 
   it('finds UI raw invokeApi calls independently of API extraction', () => {

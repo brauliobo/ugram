@@ -3,7 +3,7 @@ import {canManageDirectMessagesFromPeer, canSendFromPeer, isPremiumRequiredFromP
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import {getDialog, getDialogAccessor} from '@stores/dialogs';
 import {getPeer, getPeerAccessor} from '@stores/peers';
-import {getCachedGlobalPrivacy, getCachedScheduledMessages, getGlobalPrivacyAccessor, getScheduledMessagesAccessor} from '@stores/chatQueries';
+import {getCachedGlobalPrivacy, getCachedPeerSettings, getCachedScheduledMessages, getGlobalPrivacyAccessor, getPeerSettingsAccessor, getScheduledMessagesAccessor} from '@stores/chatQueries';
 import rootScope from '@lib/rootScope';
 
 function readAppConfig(getAppConfig) {
@@ -17,10 +17,12 @@ export function readChatChromeSnapshot(peerId, dependencies = {}) {
   const getDialogValue = dependencies.getDialog || getDialog;
   const getPrivacy = dependencies.getPrivacy || getCachedGlobalPrivacy;
   const getScheduled = dependencies.getScheduled || getCachedScheduledMessages;
+  const getPeerSettings = dependencies.getPeerSettings || getCachedPeerSettings;
   const getAppConfig = dependencies.getAppConfig || (() => ({}));
   const peer = getPeerValue(peerId);
   const fullPeer = getFullPeer(peerId);
   const dialog = getDialogValue(peerId);
+  const peerSettings = getPeerSettings(peerId);
   const flags = readPeerFlags(peer);
   const appConfig = readAppConfig(getAppConfig);
   const sendOptions = {
@@ -43,6 +45,7 @@ export function readChatChromeSnapshot(peerId, dependencies = {}) {
     noForwards: readNoForwards(peer, fullPeer),
     peer,
     peerMuted: isMuted(dialog?.notify_settings),
+    peerSettings,
     scheduledMids: getScheduled(peerId),
     starsAmount: readStarsAmount(peer, fullPeer)
   };
@@ -54,6 +57,7 @@ export function subscribeChatChrome(peerId, listener, dependencies = {}) {
   const dialogAccessor = dependencies.getDialogAccessor || getDialogAccessor;
   const privacyAccessor = dependencies.getPrivacyAccessor || getGlobalPrivacyAccessor;
   const scheduledAccessor = dependencies.getScheduledAccessor || getScheduledMessagesAccessor;
+  const peerSettingsAccessor = dependencies.getPeerSettingsAccessor || getPeerSettingsAccessor;
   const unsubs = [
     peerAccessor(peerId).subscribe(listener),
     fullPeerAccessor(peerId).subscribe(listener),
@@ -61,6 +65,7 @@ export function subscribeChatChrome(peerId, listener, dependencies = {}) {
     privacyAccessor().subscribe(listener)
   ];
   if(dependencies.withScheduled !== false) unsubs.push(scheduledAccessor(peerId).subscribe(listener));
+  if(dependencies.withPeerSettings !== false) unsubs.push(peerSettingsAccessor(peerId).subscribe(listener));
   return () => unsubs.forEach((unsubscribe) => unsubscribe());
 }
 

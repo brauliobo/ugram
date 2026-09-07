@@ -41,17 +41,21 @@ test('paints mocked SWR chrome, dialogs and history without manager hops', async
       const paintedHistory = harness.paintHistory({count: 3, history, maxId: 12}, {limit: 2});
       return {
         canSend: chrome.canSend,
+        customFolderIds: harness.paintDialogs(5).map((dialog) => dialog.peerId),
         dialogIds: dialogs.map((dialog) => dialog.peerId),
         history: paintedHistory.slice.history,
         muted: chrome.peerMuted,
+        topicIds: harness.paintTopics(102).map((topic) => topic.id),
         unread: harness.paintUnread(101, {maxId: 12}).readMaxId
       };
     });
     expect(painted).toEqual({
       canSend: true,
+      customFolderIds: [102],
       dialogIds: [101, 102],
       history: [12, 11],
       muted: true,
+      topicIds: [3],
       unread: 8
     });
     expect(runtimeErrors).toEqual([]);

@@ -1,5 +1,6 @@
 import {i18n} from '@lib/langPack';
-import callbackify from '@helpers/callbackify';
+import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
+import {getCachedPeerSettings, getPeerSettingsAccessor} from '@stores/chatQueries';
 import ripple from '@components/ripple';
 import confirmationPopup from '@components/confirmationPopup';
 import {createNativeTopbarPlate, createNativeTopbarCloseButton} from '@components/chat/topbarPlate';
@@ -141,12 +142,9 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
     };
   };
 
-  const setPeerId = async(peerId) => {
-    const peerSettingsAcked = await managers.acknowledged.appProfileManager.getPeerSettings(peerId);
-    return {
-      cached: peerSettingsAcked.cached,
-      result: callbackify(peerSettingsAcked.result, (peerSettings) => set(peerId, peerSettings))
-    };
+  const setPeerId = (peerId) => {
+    const painted = fromLocalThenFetch(getCachedPeerSettings(peerId), () => getPeerSettingsAccessor(peerId).request());
+    return {cached: painted.cached, result: painted.result.then((peerSettings) => set(peerId, peerSettings))};
   };
 
   return { ...plate, set, unset, setPeerId };
