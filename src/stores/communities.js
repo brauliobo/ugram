@@ -1,33 +1,13 @@
 import isCollapsedCommunity from '@appManagers/utils/communities/isCollapsedCommunity';
 import deepEqual from '@helpers/object/deepEqual';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import reconcileValue from '@helpers/object/reconcileValue';
 import rootScope from '@lib/rootScope';
 import {appState} from '@stores/appState';
 import {getPeers} from '@stores/peers';
 
-const isObject = (value) => value !== null && typeof value === 'object';
 const read = (value) => typeof value === 'function' ? value() : value;
 const isCommunity = (peer) => peer?._ === 'community' || peer?._ === 'communityForbidden';
-
-function clone(value) {
-  if(Array.isArray(value)) return value.map(clone);
-  if(!isObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item)]));
-}
-
-function reconcileValue(current, next) {
-  if(deepEqual(current, next)) return current;
-  if(!isObject(current) || !isObject(next) || Array.isArray(current) || Array.isArray(next)) {
-    return clone(next);
-  }
-  for(const key of Object.keys(current)) {
-    if(!(key in next)) delete current[key];
-  }
-  for(const [key, value] of Object.entries(next)) {
-    current[key] = reconcileValue(current[key], value);
-  }
-  return current;
-}
 
 export function collectCollapsedCommunityDialogsKey(peers, dialogs, joinedCommunityIds) {
   const communityIds = new Set(joinedCommunityIds || []);

@@ -125,7 +125,7 @@ describe('full peers store', () => {
       ...readSources(path.resolve('src/vue'))
     ].filter(({path: file}) => !file.includes('.test.') && !excludedE2eSources.has(file));
     const consumers = productionSources.filter(({source: file}) => file.includes("from '@stores/fullPeers'"));
-    expect(source).toContain("from '@helpers/observableSnapshot'");
+    expect(source).toContain("from '@stores/swr'");
     expect(source).not.toMatch(/solid-js|@helpers\/solid/);
     expect(source).not.toMatch(/await .*getProfile/);
     expect(consumers.length).toBeGreaterThan(0);

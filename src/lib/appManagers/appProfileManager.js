@@ -20,6 +20,7 @@ import getParticipantsCount from '@appManagers/utils/chats/getParticipantsCount'
 import callbackifyAll from '@helpers/callbackifyAll';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import { PEER_FULL_TTL } from '@appManagers/constants';
+import cacheThenRevalidate from '@appManagers/utils/cacheThenRevalidate';
 import { isParticipantAdmin } from '@lib/appManagers/utils/chats/isParticipantAdmin';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
@@ -383,11 +384,7 @@ export class AppProfileManager extends AppManager {
         const fullPeer = result.full_user || result.full_chat;
         return this.saveFullPeer(peerId, fullPeer);
     }
-    getProfile(id, override) {
-        const peerId = id.toPeerId(false);
-        if (this.usersFull[id] && !override && Date.now() < this.fullExpiration[peerId]) {
-            return this.usersFull[id];
-        }
+    fetchFullUser(id, peerId) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'users.getFullUser',
             params: {
@@ -397,6 +394,19 @@ export class AppProfileManager extends AppManager {
                 return this.saveFullPeerResult(peerId, usersUserFull);
             }
         });
+    }
+    getProfile(id, override) {
+        const peerId = id.toPeerId(false);
+        const cached = this.usersFull[id];
+        if (cached && !override) {
+            return cacheThenRevalidate({
+                apply: () => { },
+                cached,
+                fetch: () => this.fetchFullUser(id, peerId),
+                fresh: Date.now() >= this.fullExpiration[peerId]
+            });
+        }
+        return this.fetchFullUser(id, peerId);
     }
     async hasBussinesIntro(id, override) {
         const profile = await this.getProfile(id, override);
@@ -594,46 +604,55 @@ export class AppProfileManager extends AppManager {
                 return profile.chat_photo;
         }
     }
+    fetchCommunityFull(id, peerId, override) {
+        const requestState = this.appCommunitiesManager.captureFullCommunityRequest(id);
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'channels.getFullChannel',
+            params: {
+                channel: this.appChatsManager.getChannelInput(id)
+            },
+            options: { overwrite: override },
+            processResult: (result) => {
+                if (result.full_chat._ !== 'communityFull') {
+                    throw makeError('CHANNEL_INVALID');
+                }
+                if (!this.appCommunitiesManager.isFullCommunityRequestCurrent(requestState)) {
+                    return result.full_chat;
+                }
+                return this.saveFullPeerResult(peerId, result);
+            }
+        });
+    }
     getChatFull(id, override) {
         if (this.appChatsManager.isCommunity(id)) {
             const peerId = id.toPeerId(true);
             const fullCommunity = this.chatsFull[id];
-            if ((fullCommunity === null || fullCommunity === void 0 ? void 0 : fullCommunity._) === 'communityFull' &&
-                !override &&
-                Date.now() < this.fullExpiration[peerId]) {
-                return fullCommunity;
+            if ((fullCommunity === null || fullCommunity === void 0 ? void 0 : fullCommunity._) === 'communityFull' && !override) {
+                return cacheThenRevalidate({
+                    apply: () => { },
+                    cached: fullCommunity,
+                    fetch: () => this.fetchCommunityFull(id, peerId, override),
+                    fresh: Date.now() >= this.fullExpiration[peerId]
+                });
             }
-            const requestState = this.appCommunitiesManager.captureFullCommunityRequest(id);
-            return this.apiManager.invokeApiSingleProcess({
-                method: 'channels.getFullChannel',
-                params: {
-                    channel: this.appChatsManager.getChannelInput(id)
-                },
-                options: { overwrite: override },
-                processResult: (result) => {
-                    if (result.full_chat._ !== 'communityFull') {
-                        throw makeError('CHANNEL_INVALID');
-                    }
-                    if (!this.appCommunitiesManager.isFullCommunityRequestCurrent(requestState)) {
-                        return result.full_chat;
-                    }
-                    return this.saveFullPeerResult(peerId, result);
-                }
-            });
+            return this.fetchCommunityFull(id, peerId, override);
         }
         if (this.appChatsManager.isChannel(id)) {
             return this.getChannelFull(id, override);
         }
         const peerId = id.toPeerId(true);
         const fullChat = this.chatsFull[id];
-        if (fullChat && !override && Date.now() < this.fullExpiration[peerId]) {
-            const chat = this.appChatsManager.getChat(id);
-            if (chat.pFlags.left ||
-                chat.pFlags.deactivated ||
-                chat.version === fullChat.participants.version) {
-                return fullChat;
-            }
+        if (fullChat && !override) {
+            return cacheThenRevalidate({
+                apply: () => { },
+                cached: fullChat,
+                fetch: () => this.fetchChatFull(id, peerId),
+                fresh: Date.now() >= this.fullExpiration[peerId]
+            });
         }
+        return this.fetchChatFull(id, peerId);
+    }
+    fetchChatFull(id, peerId) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'messages.getFullChat',
             params: {
@@ -807,9 +826,18 @@ export class AppProfileManager extends AppManager {
     }
     getChannelFull(id, override) {
         const peerId = id.toPeerId(true);
-        if (this.chatsFull[id] !== undefined && !override && Date.now() < this.fullExpiration[peerId]) {
-            return this.chatsFull[id];
+        const cached = this.chatsFull[id];
+        if (cached !== undefined && !override) {
+            return cacheThenRevalidate({
+                apply: () => { },
+                cached,
+                fetch: () => this.fetchChannelFull(id, peerId),
+                fresh: Date.now() >= this.fullExpiration[peerId]
+            });
         }
+        return this.fetchChannelFull(id, peerId);
+    }
+    fetchChannelFull(id, peerId) {
         const chat = this.appChatsManager.getChat(id);
         if (chat._ === 'channelForbidden') {
             throw makeError('CHANNEL_PRIVATE');

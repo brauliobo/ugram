@@ -8725,17 +8725,22 @@ export class AppMessagesManager extends AppManager {
             }
         }
     }
-    async canSendToPeer(peerId, threadId, action = 'send_messages') {
-        var _a;
-        if (await this.appPeersManager.isPeerRestricted(peerId)) {
+    canSendToPeer(peerId, threadId, action = 'send_messages') {
+        const restricted = this.appPeersManager.isPeerRestricted(peerId);
+        if (restricted instanceof Promise) {
+            return this.fetchCanSendToPeer(peerId, threadId, action);
+        }
+        if (restricted) {
             return false;
         }
-        const appConfig = await this.apiManager.getAppConfig();
-        if (appConfig.freeze_since_date) {
-            const username = appConfig.freeze_appeal_url.split('/').pop();
-            const peer = await this.appUsersManager.resolveUsername(username);
-            return peerId === peer.id.toPeerId(peer._ !== 'user');
+        const appConfig = this.apiManager.getAppConfig();
+        if (appConfig instanceof Promise || (appConfig && appConfig.freeze_since_date)) {
+            return this.fetchCanSendToPeer(peerId, threadId, action);
         }
+        return this.canSendToPeerFromCache(peerId, threadId, action);
+    }
+    canSendToPeerFromCache(peerId, threadId, action = 'send_messages') {
+        var _a;
         if (peerId.isAnyChat()) {
             const chatId = peerId.toChatId();
             if (threadId) {
@@ -8746,9 +8751,19 @@ export class AppMessagesManager extends AppManager {
             }
             return this.appChatsManager.hasRights(chatId, action, undefined, !!threadId);
         }
-        else {
-            return this.appUsersManager.canSendToUser(peerId);
+        return this.appUsersManager.canSendToUser(peerId);
+    }
+    async fetchCanSendToPeer(peerId, threadId, action = 'send_messages') {
+        if (await this.appPeersManager.isPeerRestricted(peerId)) {
+            return false;
         }
+        const appConfig = await this.apiManager.getAppConfig();
+        if (appConfig.freeze_since_date) {
+            const username = appConfig.freeze_appeal_url.split('/').pop();
+            const peer = await this.appUsersManager.resolveUsername(username);
+            return peerId === peer.id.toPeerId(peer._ !== 'user');
+        }
+        return this.canSendToPeerFromCache(peerId, threadId, action);
     }
     finalizePendingMessage(randomId, finalMessage) {
         const pendingData = this.pendingByRandomId[randomId];
@@ -9044,18 +9059,21 @@ export class AppMessagesManager extends AppManager {
     getScheduledMessageByPeer(peerId, mid) {
         return this.getMessageFromStorage(this.getScheduledMessagesStorage(peerId), mid);
     }
-    async getScheduledMessages(peerId, mids) {
+    getScheduledMessages(peerId, mids) {
         if (mids !== undefined) {
             return this.getScheduledMessagesByIds(peerId, mids);
         }
-        if (!(await this.canSendToPeer(peerId)))
-            return;
         if (this.appPeersManager.isMonoforum(peerId))
             return;
         const storage = this.getScheduledMessagesStorage(peerId);
         if (storage.size) {
             return [...storage.keys()];
         }
+        return this.fetchScheduledMessages(peerId);
+    }
+    async fetchScheduledMessages(peerId) {
+        if (!(await this.canSendToPeer(peerId)))
+            return;
         return this.apiManager.invokeApiSingle('messages.getScheduledHistory', {
             peer: this.appPeersManager.getInputPeerById(peerId),
             hash: ''

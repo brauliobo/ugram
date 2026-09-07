@@ -1,37 +1,8 @@
 import deepEqual from '@helpers/object/deepEqual';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import reconcileValue from '@helpers/object/reconcileValue';
 
 const read = (value) => typeof value === 'function' ? value() : value;
-const isObject = (value) => value !== null && typeof value === 'object';
-
-function clone(value) {
-  if(Array.isArray(value)) return value.map(clone);
-  if(!isObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item)]));
-}
-
-function reconcileValue(current, next) {
-  if(deepEqual(current, next)) return current;
-  if(!isObject(current) || !isObject(next) || Array.isArray(current) !== Array.isArray(next)) {
-    return clone(next);
-  }
-
-  if(Array.isArray(current)) {
-    current.length = next.length;
-    for(let index = 0; index < next.length; ++index) {
-      current[index] = reconcileValue(current[index], next[index]);
-    }
-    return current;
-  }
-
-  for(const key of Object.keys(current)) {
-    if(!(key in next)) delete current[key];
-  }
-  for(const [key, value] of Object.entries(next)) {
-    current[key] = reconcileValue(current[key], value);
-  }
-  return current;
-}
 
 export function createPeersStore() {
   const peers = {};

@@ -5,6 +5,7 @@
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
 import tsNow from '@helpers/tsNow';
+import isMuted from '@appManagers/utils/notify/isMuted';
 import { MUTE_UNTIL } from '@appManagers/constants';
 import throttle from '@helpers/schedulers/throttle';
 import convertInputKeyToKey from '@helpers/string/convertInputKeyToKey';
@@ -307,8 +308,7 @@ export class AppNotificationsManager extends AppManager {
         // rootScope.broadcast('notify_settings', {peerId: peerId});
     }
     isMuted(peerNotifySettings) {
-        return peerNotifySettings._ === 'peerNotifySettings' &&
-            (peerNotifySettings.silent || (peerNotifySettings.mute_until !== undefined && (peerNotifySettings.mute_until * 1000) > tsNow()));
+        return isMuted(peerNotifySettings);
     }
     getPeerMuted(peerId) {
         const ret = this.getNotifySettings({ _: 'inputNotifyPeer', peer: this.appPeersManager.getInputPeerById(peerId) });
