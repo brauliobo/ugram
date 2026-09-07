@@ -1059,7 +1059,7 @@ export class AppDialogsManager {
         this.isFirstDialogsLoad = true;
         const wrapPromiseWithMiddleware = middlewarePromise(middleware);
         try {
-            await wrapPromiseWithMiddleware(this.xd.preloadDialogs());
+            this.xd.preloadDialogs();
         }
         catch (err) {
         }

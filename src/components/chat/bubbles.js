@@ -183,6 +183,9 @@ import { Sparkles } from '@components/sparkles';
 import PopupStars from '@components/popups/stars';
 import addPaidServiceMessage from '@components/chat/bubbleParts/paidServiceMessage';
 import namedPromises from '@helpers/namedPromises';
+import {readChatChromeSnapshot} from '@components/chat/chatChrome';
+import {readLocalHistoryForRequest, readUnreadFromDialog} from '@components/chat/localHistory';
+import {getDialog} from '@stores/dialogs';
 import { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
 import {createStarGiftBubble, createUniqueStarGiftWebPageBox} from '@components/chat/bubbles/starGiftNative';
@@ -4494,7 +4497,7 @@ export default class ChatBubbles {
         const m = middlewarePromise(middleware, PEER_CHANGED_ERROR);
         if (!samePeer) {
             // await pause(2000); // * test some bugs
-            await m(this.chat.onChangePeer(options, m));
+            this.chat.onChangePeer(options, m);
         }
         /* if(samePeer && this.chat.setPeerPromise) {
           return {cached: true, promise: this.chat.setPeerPromise};
@@ -4511,7 +4514,7 @@ export default class ChatBubbles {
         }
         const historyStorage = this.chat.getHistoryStorage();
         if (chatType === ChatType.Pinned) {
-            topMessageFullMid = makeFullMid(peerId, await m(this.managers.appMessagesManager.getPinnedMessagesMaxId(peerId, this.chat.threadId)));
+            topMessageFullMid = historyStorage.maxId ? makeFullMid(peerId, historyStorage.maxId) : EMPTY_FULL_MID;
         }
         else if (historyStorage.searchHistory) {
             topMessageFullMid = (_a = historyStorage.searchHistory.first[0]) !== null && _a !== void 0 ? _a : EMPTY_FULL_MID;
@@ -4547,10 +4550,8 @@ export default class ChatBubbles {
             else if (topMessageFullMid !== EMPTY_FULL_MID) {
                 let dialog;
                 if (!options.savedReaction) {
-                    [readMaxId, dialog] = await m(Promise.all([
-                        this.managers.appMessagesManager.getReadMaxIdIfUnread(peerId, this.chat.threadId),
-                        this.chat.getDialogOrTopic()
-                    ]));
+                    dialog = getDialog(peerId);
+                    readMaxId = readUnreadFromDialog(dialog, historyStorage).readMaxId;
                 }
                 if ( /* dialog.unread_count */readMaxId &&
                     (!samePeer || (sameSearch && !this.shouldJumpToEndInsteadOfUnread(readMaxId))) &&
@@ -4576,7 +4577,7 @@ export default class ChatBubbles {
                 lastMsgFullMid = EMPTY_FULL_MID;
             }
         }
-        if (startParam === undefined && (await m(this.chat.isStartButtonNeeded()))) {
+        if (startParam === undefined && this.chat.isStartButtonNeeded()) {
             startParam = BOT_START_PARAM;
         }
         if (samePeer && sameSearch) {
@@ -4641,7 +4642,7 @@ export default class ChatBubbles {
             }
             this.followStack.length = 0;
             this.passEntities = {
-                messageEntityBotCommand: (await m(this.managers.appPeersManager.isAnyGroup(peerId))) || this.chat.isBot
+                messageEntityBotCommand: this.chat.isAnyGroup || this.chat.isBot
             };
         }
         if (DEBUG) {
@@ -4718,13 +4719,11 @@ export default class ChatBubbles {
             if (canShowRanks) {
                 this.canShowRanks = true;
                 const processRanks = this.processRanks = new Set();
-                const promise = this.managers.acknowledged.appProfileManager.getParticipants({
+                const setRanksPromise = this.managers.appProfileManager.getParticipants({
                     id: chatId,
                     filter: { _: 'channelParticipantsAdmins' },
                     limit: 100
-                });
-                const ackedResult = await m(promise);
-                const setRanksPromise = ackedResult.result.then((channelParticipants) => {
+                }).then((channelParticipants) => {
                     if (this.processRanks !== processRanks) {
                         return;
                     }
@@ -4747,10 +4746,20 @@ export default class ChatBubbles {
                     }
                     this.ranks = new Map();
                 });
-                if (ackedResult.cached) {
-                    await m(setRanksPromise);
-                }
             }
+        }
+        const finishPeerChangeOptions = {
+            peerId,
+            isTarget,
+            isJump,
+            lastMsgId,
+            startParam,
+            middleware,
+            text: options.text,
+            entities: options.entities
+        };
+        if (!samePeer) {
+            this.chat.finishPeerChange(finishPeerChangeOptions);
         }
         let result;
         if (!(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids)) {
@@ -4768,18 +4777,7 @@ export default class ChatBubbles {
         this.setPeerCached = result.cached;
         log.warn('got history'); // warning
         const { promise, cached } = result;
-        const finishPeerChangeOptions = {
-            peerId,
-            isTarget,
-            isJump,
-            lastMsgId,
-            startParam,
-            middleware,
-            text: options.text,
-            entities: options.entities
-        };
         if (!cached && !samePeer) {
-            await m(this.chat.finishPeerChange(finishPeerChangeOptions));
             // Flip the staging-slot wallpaper that `finishPeerChange` prepared, in the same sync
             // block as clearing the old bubbles. Otherwise the bg DOM swap (running inside the
             // Solid effect's `await built.readyPromise`) can paint a frame ahead of the cleared
@@ -4794,9 +4792,7 @@ export default class ChatBubbles {
             log.warn('promise fulfilled');
             const mountedByLastMsgId = haveToScrollToBubble ? await m(lastMsgFullMid !== EMPTY_FULL_MID ? this.getMountedBubble(lastMsgFullMid) : { bubble: this.getLastBubble() }) : undefined;
             if (cached && !samePeer) {
-                log.warn('finishing peer change');
-                await m(this.chat.finishPeerChange(finishPeerChangeOptions)); // * костыль
-                log.warn('finished peer change');
+                log.warn('peer change already finished');
             }
             this.preloader.detach();
             if (this.resolveLadderAnimation) {
@@ -5026,7 +5022,7 @@ export default class ChatBubbles {
             });
         }
     }
-    async setFetchHistoryInterval(_a) {
+    async setFetchHistoryInterval({afterSetPromise, savedPosition, samePeer}) {
         const peerId = this.peerId;
         if (peerId.isUser()) {
             return;
@@ -5096,11 +5092,10 @@ export default class ChatBubbles {
             });
         }
     }
-    async finishPeerChange() {
-        const { canWrite, hasMessages } = await namedPromises({
-            canWrite: this.chat.canSend(),
-            hasMessages: this.chat.hasMessages()
-        });
+    finishPeerChange() {
+        const snapshot = readChatChromeSnapshot(this.peerId, { getAppConfig: () => this.chat.appConfig || {} });
+        const canWrite = snapshot.canSend;
+        const hasMessages = this.chat.hasMessages();
         const middleware = this.getMiddleware();
         const { isBroadcast, isLikeGroup, peerId, isTemporaryThread, noInput } = this.chat;
         return () => {
@@ -5203,7 +5198,7 @@ export default class ChatBubbles {
     getMiddleware(additionalCallback) {
         return this.middlewareHelper.get(additionalCallback);
     }
-    async wrapMediaSpoiler(_a) {
+    async wrapMediaSpoiler({media, promise, middleware, attachmentDiv, sensitive}) {
         await promise;
         if (!middleware()) {
             return;
@@ -5304,7 +5299,7 @@ export default class ChatBubbles {
      * sticker sets, large/small photos, Instant View, and future additions) stays
      * identical to a webpage in a chat bubble.
      */
-    async renderWebPagePreview(_a) {
+    async renderWebPagePreview({message, media, middleware}) {
         const middlewareHelper = getMiddleware();
         const previewMiddleware = middlewareHelper.get();
         middleware.onDestroy(() => middlewareHelper.destroy());
@@ -5353,7 +5348,7 @@ export default class ChatBubbles {
         webPageCallback === null || webPageCallback === void 0 ? void 0 : webPageCallback(event);
         return true;
     }
-    async safeRenderMessage(_a) {
+    async safeRenderMessage({message, reverse, bubble, updatePosition = true, processResult, canAnimateLadder}) {
         var _b;
         const fullMid = this.makeFullMid(message);
         if (!message || this.renderingMessages.has(fullMid) || (this.getBubble(fullMid) && !bubble)) {
@@ -5509,7 +5504,7 @@ export default class ChatBubbles {
             return;
         this.observer.reobserve(bubble);
     }
-    async renderLog(_a) {
+    async renderLog({log, reverse = false, bubble, middleware}) {
         const promises = [];
         const entry = await this.resolveAdminLog({
             log,
@@ -5585,7 +5580,7 @@ export default class ChatBubbles {
             promises
         };
     }
-    async renderMessage(_a) {
+    async renderMessage({message, originalMessage, colorOriginalMessagePeerId, fakeServiceContent, additionalPromises = [], reverse = false, logId, bubble, middleware, previewOnly = false}) {
         // if(DEBUG) {
         //   this.log('message to render:', message);
         // }
@@ -8401,7 +8396,7 @@ export default class ChatBubbles {
         });
         return ret;
     }
-    async addMessageSpoilerOverlay(_a) {
+    async addMessageSpoilerOverlay({mid, messageDiv, middleware, loadPromises, canTranslate}) {
         if (IS_FIREFOX)
             return; // Firefox has very poor performance when drawing on canvas
         if (canTranslate && loadPromises)
@@ -8626,7 +8621,7 @@ export default class ChatBubbles {
             scrollSaver
         };
     }
-    async performHistoryResult(historyResult, reverse) {
+    async performHistoryResult(historyResult, reverse, includeEphemeralHistory = false) {
         var _a;
         const log = false || true ? this.log.bindPrefix('perform-' + (Math.random() * 1000 | 0)) : undefined;
         log === null || log === void 0 ? void 0 : log('start', this.chatInner.parentElement, historyResult);
@@ -8847,6 +8842,10 @@ export default class ChatBubbles {
             });
         }
         else if ([ChatType.Chat, ChatType.Discussion, ChatType.Saved, ChatType.Search].includes(this.chat.type)) {
+            const local = readLocalHistoryForRequest(this.chat.getHistoryStorage(), { backLimit, limit, offsetId });
+            if (local) {
+                return { cached: true, result: Promise.resolve(local) };
+            }
             return this.managers.acknowledged.appMessagesManager.getHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), { offsetPeerId,
                 offsetId,
                 limit,
@@ -9420,7 +9419,7 @@ export default class ChatBubbles {
         const mid = id;
         return { id, mid };
     }
-    async generateLocalFirstMessage(service, fill) {
+    async generateLocalFirstMessage(service, fill, addOffset = 0) {
         const { id, mid } = this.generateLocalMessageId(addOffset);
         let message = {
             _: service ? 'messageService' : 'message',
@@ -9507,7 +9506,7 @@ export default class ChatBubbles {
         this.deleteViewportSlice(slice);
         // scrollSaver.restore();
     }
-    async setLoaded(side, value) {
+    async setLoaded(side, value, checkPlaceholders = true) {
         const willChange = this.scrollable.loadedAll[side] !== value;
         if (!willChange) {
             return;
@@ -9777,7 +9776,7 @@ export default class ChatBubbles {
      * @param additionalFullMid for the last message
      * @param justLoad do not render
      */
-    async getHistory() {
+    async getHistory(maxId = EMPTY_FULL_MID, reverse = false, isBackLimit = false, additionalFullMid, justLoad = false, middleware) {
         const peerId = this.peerId;
         const isBroadcast = this.chat.isBroadcast;
         // console.time('appImManager call getHistory');

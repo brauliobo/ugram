@@ -358,5 +358,6 @@ export class AppPeersManager extends AppManager {
             value: this.appCommunitiesManager.getCommunityPeerLinkRequestsMirror(),
             accountNumber: this.getAccountNumber()
         }, port);
+        this.dialogsStorage.mirrorAllDialogs(port);
     }
 }

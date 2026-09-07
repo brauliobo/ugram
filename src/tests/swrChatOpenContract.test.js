@@ -1,0 +1,17 @@
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {describe, expect, it} from 'vitest';
+import {findHotPathManagerReadAwaits} from '../../scripts/api-registry.mjs';
+
+describe('chat-open SWR contract', () => {
+  it('paints chrome and dialogs from snapshots without manager read awaits', () => {
+    expect(findHotPathManagerReadAwaits()).toEqual([]);
+    const input = readFileSync(resolve('src/components/chat/input.js'), 'utf8');
+    const chat = readFileSync(resolve('src/components/chat/chat.js'), 'utf8');
+    const dialogs = readFileSync(resolve('src/lib/appDialogsManager.js'), 'utf8');
+    expect(input).toContain('readChatChromeSnapshot');
+    expect(chat).toContain('applyChatPeerSnapshot');
+    expect(readFileSync(resolve('src/components/chat/bubbles.js'), 'utf8')).toContain('readLocalHistoryForRequest');
+    expect(dialogs).not.toContain('await wrapPromiseWithMiddleware(this.xd.preloadDialogs())');
+  });
+});

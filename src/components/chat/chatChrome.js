@@ -1,0 +1,75 @@
+import isMuted from '@appManagers/utils/notify/isMuted';
+import {canManageDirectMessagesFromPeer, canSendFromPeer, isPremiumRequiredFromPeer, readNoForwards, readPeerFlags, readStarsAmount} from '@stores/peerFlags';
+import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
+import {getDialog, getDialogAccessor} from '@stores/dialogs';
+import {getPeer, getPeerAccessor} from '@stores/peers';
+import {getCachedGlobalPrivacy, getCachedScheduledMessages, getGlobalPrivacyAccessor, getScheduledMessagesAccessor} from '@stores/chatQueries';
+import rootScope from '@lib/rootScope';
+
+function readAppConfig(getAppConfig) {
+  const appConfig = getAppConfig();
+  return appConfig && typeof appConfig === 'object' && typeof appConfig.then !== 'function' ? appConfig : {};
+}
+
+export function readChatChromeSnapshot(peerId, dependencies = {}) {
+  const getPeerValue = dependencies.getPeer || getPeer;
+  const getFullPeer = dependencies.getFullPeer || getCachedFullPeer;
+  const getDialogValue = dependencies.getDialog || getDialog;
+  const getPrivacy = dependencies.getPrivacy || getCachedGlobalPrivacy;
+  const getScheduled = dependencies.getScheduled || getCachedScheduledMessages;
+  const getAppConfig = dependencies.getAppConfig || (() => ({}));
+  const peer = getPeerValue(peerId);
+  const fullPeer = getFullPeer(peerId);
+  const dialog = getDialogValue(peerId);
+  const flags = readPeerFlags(peer);
+  const appConfig = readAppConfig(getAppConfig);
+  const sendOptions = {
+    freezeAppealPeerId: dependencies.freezeAppealPeerId,
+    isThread: !!dependencies.isThread,
+    peerId
+  };
+  return {
+    ...flags,
+    appConfig,
+    autoDeletePeriod: dialog?.ttl_period ?? (fullPeer && 'ttl_period' in fullPeer ? fullPeer.ttl_period : undefined),
+    canManageDirectMessages: canManageDirectMessagesFromPeer(peer, getPeerValue),
+    canSend: peer ? canSendFromPeer(peer, 'send_messages', sendOptions) : true,
+    canSendPlain: peer ? canSendFromPeer(peer, 'send_plain', sendOptions) : true,
+    dialog,
+    fullPeer,
+    globalPrivacy: getPrivacy(),
+    isPremiumRequired: isPremiumRequiredFromPeer(peer, fullPeer, rootScope.premium),
+    isUserBlocked: !!(fullPeer?.pFlags?.blocked),
+    noForwards: readNoForwards(peer, fullPeer),
+    peer,
+    peerMuted: isMuted(dialog?.notify_settings),
+    scheduledMids: getScheduled(peerId),
+    starsAmount: readStarsAmount(peer, fullPeer)
+  };
+}
+
+export function subscribeChatChrome(peerId, listener, dependencies = {}) {
+  const peerAccessor = dependencies.getPeerAccessor || getPeerAccessor;
+  const fullPeerAccessor = dependencies.getFullPeerAccessor || getFullPeerAccessor;
+  const dialogAccessor = dependencies.getDialogAccessor || getDialogAccessor;
+  const privacyAccessor = dependencies.getPrivacyAccessor || getGlobalPrivacyAccessor;
+  const scheduledAccessor = dependencies.getScheduledAccessor || getScheduledMessagesAccessor;
+  const unsubs = [
+    peerAccessor(peerId).subscribe(listener),
+    fullPeerAccessor(peerId).subscribe(listener),
+    dialogAccessor(peerId).subscribe(listener),
+    privacyAccessor().subscribe(listener)
+  ];
+  if(dependencies.withScheduled !== false) unsubs.push(scheduledAccessor(peerId).subscribe(listener));
+  return () => unsubs.forEach((unsubscribe) => unsubscribe());
+}
+
+export function bindChatChrome(target, peerId, listener, dependencies) {
+  target.unbindChatChrome?.();
+  target.unbindChatChrome = subscribeChatChrome(peerId, listener, dependencies);
+  return target.unbindChatChrome;
+}
+
+export function applyPeerChangeCallback(callback) {
+  if(typeof callback === 'function') callback();
+}

@@ -48,6 +48,7 @@ import CacheStorageController from '@lib/files/cacheStorage';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import { _changeHistoryStorageKey, _deleteHistoryStorage, _iterateHistoryStorages, _useHistoryStorage } from '@stores/historyStorages';
 import { reconcileCommunityDialog, reconcileCommunityDialogs, reconcileCommunityFull, reconcileCommunityFulls, reconcileCommunityPeerLinkRequests, reconcileCommunityPeerLinkRequestsState } from '@stores/communities';
+import { reconcileDialog, reconcileDialogs } from '@stores/dialogs';
 import SlicedArray from '@helpers/slicedArray';
 import { createHistoryStorageSearchSlicedArray } from '@appManagers/utils/messages/createHistoryStorage';
 import tabId from '@config/tabId';
@@ -100,7 +101,8 @@ class ApiManagerProxy extends MTProtoMessagePort {
             communityDialogs: {},
             communityPeerLinkRequests: {},
             avatars: {},
-            historyStorage: undefined
+            historyStorage: undefined,
+            dialogs: {}
         };
         this.pushSingleManager = this.createSingleManagerProxy('pushSingleManager');
         const reconcileObjectURLMirror = (payload) => {
@@ -185,6 +187,14 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 else {
                     reconcilePeers(payload.value);
                     rootScope.dispatchEventSingle('peer_cache_update');
+                }
+            },
+            dialogs: (payload) => {
+                if (payload.key) {
+                    reconcileDialog(payload.key.toPeerId(), payload.value);
+                }
+                else {
+                    reconcileDialogs(payload.value || {});
                 }
             },
             communityFull: (payload) => {
@@ -921,6 +931,9 @@ class ApiManagerProxy extends MTProtoMessagePort {
     }
     getPeer(peerId) {
         return this.mirrors.peers[peerId];
+    }
+    getDialog(peerId) {
+        return this.mirrors.dialogs[peerId];
     }
     getState() {
         return this.mirrors.state;

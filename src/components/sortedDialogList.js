@@ -5,6 +5,7 @@ import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import {createDeferredSortedVirtualList} from '@components/deferredSortedVirtualList';
 import {attachCommunityChildBadge} from '@components/communities/communityDialog';
 import rootScope from '@lib/rootScope';
+import {getDialog} from '@stores/dialogs';
 export default class SortedDialogList {
     constructor(options) {
         this.totalCount = 0;
@@ -104,6 +105,10 @@ export default class SortedDialogList {
                 const dialog = await this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, key);
                 return getDialogIndex(dialog);
             }
+            if(!this.virtualFilterId) {
+                const dialog = getDialog(key);
+                if(dialog) return getDialogIndex(dialog, this.indexKey);
+            }
             return this.managers.dialogsStorage.getDialogIndex((_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key, this.indexKey, this.virtualFilterId ? key : undefined);
     }
     async createItemForKey(key) {
@@ -169,7 +174,7 @@ export default class SortedDialogList {
                 this.virtualFilterId ||
                 this.monoforumParentPeerId)
                 return;
-            const dialog = await this.managers.dialogsStorage.getDialogOnly(key);
+            const dialog = getDialog(key);
             if(!dialog)
                 return;
             return dialog.ttl_period || undefined;

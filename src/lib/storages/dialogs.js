@@ -32,6 +32,7 @@ import {isDialog, isSavedDialog, isForumTopic} from '@appManagers/utils/dialogs/
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import getDialogThreadId from '@appManagers/utils/dialogs/getDialogThreadId';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
+import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 export var FilterType;
 (function(FilterType) {
     FilterType[FilterType['Folder'] = 0] = 'Folder';
@@ -363,6 +364,33 @@ export default class DialogsStorage extends AppManager {
             if(dialogs.length) {
                 this.appDraftsManager.addMissedDialogs();
             }
+            this.mirrorAllDialogs();
+        });
+    }
+    mirrorDialog(dialog) {
+        if(!isDialog(dialog)) {
+            return;
+        }
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            accountNumber: this.getAccountNumber(),
+            key: '' + dialog.peerId,
+            name: 'dialogs',
+            value: dialog
+        });
+    }
+    mirrorAllDialogs(port) {
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            accountNumber: this.getAccountNumber(),
+            name: 'dialogs',
+            value: this.dialogs
+        }, port);
+    }
+    mirrorDroppedDialog(peerId) {
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            accountNumber: this.getAccountNumber(),
+            key: '' + peerId,
+            name: 'dialogs',
+            value: undefined
         });
     }
     indexMyDialog() {
@@ -1053,6 +1081,7 @@ export default class DialogsStorage extends AppManager {
         this.storage.set({
             [peerId]: dialog
         });
+        this.mirrorDialog(dialog);
         this.peersStorage.requestPeer(peerId, 'dialog');
         /* for(let id in this.filtersStorage.filters) {
           const filter = this.filtersStorage.filters[id];
@@ -1150,6 +1179,7 @@ export default class DialogsStorage extends AppManager {
                 }
                 else {
                     delete this.dialogs[peerId];
+                    this.mirrorDroppedDialog(peerId);
                 }
             }
             this.clearDialogFromState(dialog, keepLocal);

@@ -2,8 +2,11 @@ import {
   buildRegistry,
   buildDiff,
   extractApiCallSites,
+  extractMethodBody,
   finiteStrings,
+  findHotPathManagerReadAwaits,
   findUiRawInvokes,
+  parseArgs,
   parseExclusions,
   parseSchema,
   validateRegistry
@@ -90,6 +93,17 @@ describe('API registry tooling', () => {
     expect(sites[0].call_kind).toBe('wrapApiCall');
   });
 
+  it('extracts a method body for chat-open read-await checks', () => {
+    expect(extractMethodBody(`
+class Chat {
+  finishPeerChange() {
+    return readChatChromeSnapshot(1);
+  }
+}
+    `, 'finishPeerChange')).toContain('readChatChromeSnapshot');
+    expect(findHotPathManagerReadAwaits()).toEqual([]);
+  });
+
   it('finds UI raw invokeApi calls independently of API extraction', () => {
     expect(findUiRawInvokes('// apiManager.invokeApi(\'messages.fake\');\nconst text = "invokeApi(\\\'messages.fake\\\')";\napiManager.invokeApi(\'messages.getHistory\');', 'src/components/example.js')).toEqual([
       {path: 'src/components/example.js', line: 3, call_kind: 'invokeApi'}
@@ -143,5 +157,11 @@ describe('API registry tooling', () => {
       removed: ['messages.old'],
       status_changed: [{method: 'messages.getHistory', from: 'unused', to: 'used'}]
     });
+  });
+
+  it('accepts the package-manager separator after the diff flag', () => {
+    const options = parseArgs(['--diff', '--', 'api-registry.previous.json']);
+    expect(options.format).toBe('diff');
+    expect(options.diff).toMatch(/api-registry\.previous\.json$/);
   });
 });

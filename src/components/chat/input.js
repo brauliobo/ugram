@@ -72,7 +72,7 @@ import wrapMessageForReply from '@components/wrappers/messageForReply';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import contextMenuController from '@helpers/contextMenuController';
 import { emojiFromCodePoints } from '@vendor/emoji';
-import { modifyAckedPromise } from '@helpers/modifyAckedResult';
+import {bindChatChrome, readChatChromeSnapshot} from '@components/chat/chatChrome';
 import ChatSendAs from '@components/chat/sendAs';
 import filterAsync from '@helpers/array/filterAsync';
 import InputFieldAnimated from '@components/inputFieldAnimated';
@@ -1776,7 +1776,7 @@ class ChatInput {
             widthTo
         };
     }
-    async center() {
+    async center(animate = false) {
             // While a peer change is in progress the plate must switch instantly —
             // otherwise an animated centering (e.g. from `dialogs_multiupdate`) races
             // `finishPeerChange` and the control plate flickers on chat switch.
@@ -1846,7 +1846,7 @@ class ChatInput {
             this.channelMuteBtn.replaceChildren(i18n(muted ? 'ChatList.Context.Unmute' : 'ChatList.Context.Mute'));
         });
     }
-    async getNeededFakeContainer() {
+    async getNeededFakeContainer(startParam = this.startParam) {
             var _a;
             if ((_a = this.chat.selection) === null || _a === void 0 ? void 0 : _a.isSelecting) {
                 return this.fakeSelectionWrapper;
@@ -2048,7 +2048,7 @@ class ChatInput {
             helperToo && this.clearHelper();
         }
     }
-    async setDraft(draft) {
+    async setDraft(draft, fromUpdate = true, force = false) {
             if ((!force && draft && !isInputEmpty(this.messageInput)) ||
                 PEER_EXCEPTIONS.has(this.chat.type)) {
                 return false;
@@ -2140,37 +2140,41 @@ class ChatInput {
         }
         return this.sendAs;
     }
-    async finishPeerChange(options) {
-            var _a, _b;
+    finishPeerChange(options) {
             const { peerId, startParam, middleware } = options;
             this.peerChanging = true;
             const { forwardElements, btnScheduled, replyKeyboard, sendMenu, goDownBtn, chatInput, botCommandsToggle, attachMenu } = this;
             const previousSendAs = this.sendAs;
             const sendAs = this.createSendAs();
             const filteredAttachMenuButtons = this.filterAttachMenuButtons();
-            const [isBroadcast, isBroadcastGroup, canPinMessage, isBot, canSend, canSendPlain, neededFakeContainer, ackedPeerFull, ackedScheduledMids, setSendAsCallback, peerTitleShort, isPremiumRequired, appConfig, autoDeletePeriod, canManageAutoDelete, peerMuted, ackedGlobalPrivacy] = await Promise.all([
-                this.managers.appPeersManager.isBroadcast(peerId),
-                this.managers.appPeersManager.isBroadcastGroup(peerId),
-                this.managers.appPeersManager.canPinMessage(peerId),
-                this.managers.appPeersManager.isBot(peerId),
-                ((_a = this.chat) === null || _a === void 0 ? void 0 : _a.canSend('send_messages')) || true,
-                ((_b = this.chat) === null || _b === void 0 ? void 0 : _b.canSend('send_plain')) || true,
-                this.getNeededFakeContainer(startParam),
-                modifyAckedPromise(this.managers.acknowledged.appProfileManager.getProfileByPeerId(peerId)),
-                btnScheduled && !this.chat.threadId ? modifyAckedPromise(this.managers.acknowledged.appMessagesManager.getScheduledMessages(peerId)) : undefined,
-                sendAs ? (sendAs.setPeerId(peerId), sendAs.updateManual(true)) : undefined,
-                wrapPeerTitle({ peerId, onlyFirstName: true }),
-                this.chat.isPremiumRequiredToContact(),
-                apiManagerProxy.getAppConfig(),
-                modifyAckedPromise(this.chat.getAutoDeletePeriod()),
-                this.chat.canManageAutoDelete(),
-                this.managers.appNotificationsManager.isPeerLocalMuted({ peerId, respectType: false }),
-                this.btnSendGift ?
-                    modifyAckedPromise(this.managers.acknowledged.appPrivacyManager.getGlobalPrivacySettings()) :
-                    undefined
-            ]);
-            const placeholderParams = this.messageInput ? await this.getPlaceholderParams(canSendPlain) : undefined;
-            return () => {
+            sendAs && (sendAs.setPeerId(peerId), sendAs.updateManual(true));
+            this.swrInputExtras = {
+                canManageAutoDelete: false,
+                neededFakeContainer: undefined,
+                peerTitleShort: '',
+                placeholderParams: undefined
+            };
+            const apply = () => {
+            const snapshot = readChatChromeSnapshot(peerId, { getAppConfig: () => { var _a; return ((_a = this.chat) === null || _a === void 0 ? void 0 : _a.appConfig) || {}; } });
+            const extras = this.swrInputExtras || {};
+            const isBroadcast = snapshot.isBroadcast;
+            const isBroadcastGroup = snapshot.isBroadcastGroup;
+            const canPinMessage = snapshot.canPinMessage;
+            const isBot = snapshot.isBot;
+            const canSend = snapshot.canSend;
+            const canSendPlain = snapshot.canSendPlain;
+            const neededFakeContainer = extras.neededFakeContainer;
+            const ackedPeerFull = { result: snapshot.fullPeer };
+            const ackedScheduledMids = btnScheduled && !this.chat.threadId ? { result: snapshot.scheduledMids || [] } : undefined;
+            const setSendAsCallback = undefined;
+            const peerTitleShort = extras.peerTitleShort || (snapshot.peer && (snapshot.peer.first_name || snapshot.peer.title)) || '';
+            const isPremiumRequired = this.chat.isPremiumRequired;
+            const appConfig = snapshot.appConfig;
+            const autoDeletePeriod = { result: snapshot.autoDeletePeriod };
+            const canManageAutoDelete = extras.canManageAutoDelete;
+            const peerMuted = snapshot.peerMuted;
+            const ackedGlobalPrivacy = { result: snapshot.globalPrivacy };
+            const placeholderParams = extras.placeholderParams;
                 var _a, _b, _c, _d, _e;
                 const { isMonoforum, canManageDirectMessages, monoforumThreadId } = this.chat;
                 // console.warn('[input] finishpeerchange start');
@@ -2355,6 +2359,33 @@ class ChatInput {
                 this.peerChanging = false;
                 // console.warn('[input] finishpeerchange ends');
             };
+            bindChatChrome(this, peerId, () => {
+                if(!middleware()) return;
+                apply();
+            });
+            void this.getNeededFakeContainer(startParam).then((neededFakeContainer) => {
+                if(!middleware()) return;
+                this.swrInputExtras.neededFakeContainer = neededFakeContainer;
+                apply();
+            }).catch(noop);
+            if(this.messageInput) {
+                void this.getPlaceholderParams(true).then((placeholderParams) => {
+                    if(!middleware()) return;
+                    this.swrInputExtras.placeholderParams = placeholderParams;
+                    apply();
+                }).catch(noop);
+            }
+            void this.chat.canManageAutoDelete().then((canManage) => {
+                if(!middleware()) return;
+                this.swrInputExtras.canManageAutoDelete = canManage;
+                apply();
+            }).catch(noop);
+            void wrapPeerTitle({peerId, onlyFirstName: true}).then((title) => {
+                if(!middleware()) return;
+                this.swrInputExtras.peerTitleShort = title;
+                apply();
+            }).catch(noop);
+            return apply;
     }
     updateOffset(type, forwards, skipAnimation, useRafs, applySameType // ! WARNING
     ) {
@@ -3254,7 +3285,7 @@ class ChatInput {
         this.canForwardStory = value || true;
         this.updateSendBtn();
     }
-    static async showSlowModeTooltipIfNeeded(_a) {
+    static async showSlowModeTooltipIfNeeded({ peerId, managers, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown }) {
             if (peerId.isUser()) {
                 return false;
             }
@@ -3358,7 +3389,7 @@ class ChatInput {
         const { replyToMsgId, replyToStoryId, replyToQuote, replyToPollOption, replyToPeerId, replyToMonoforumPeerId } = this;
         return { replyToMsgId, replyToStoryId, replyToQuote, replyToPollOption, replyToPeerId, replyToMonoforumPeerId };
     }
-    async clearInput() {
+    async clearInput(canSetDraft = true, fireEvent = true, clearValue = '') {
             if (document.activeElement === this.messageInput && IS_MOBILE_SAFARI) { // fix first char uppercase
                 const i = document.createElement('input');
                 document.body.append(i);
@@ -3483,7 +3514,7 @@ class ChatInput {
         this.updateSendBtn();
         (_a = this.onMessageSent2) === null || _a === void 0 ? void 0 : _a.call(this);
     }
-    static async sendMessageWithForward(_a) {
+    static async sendMessageWithForward({ sendingParams, inputField, chatType, forwarding, sendTextParams = {}, forwardParams = {}, slowModeParams, paidMessageInterceptor, ephemeral, text }) {
             var _b, _c;
             const { value, entities } = inputField ?
                 getRichValueWithCaret(inputField.input, true, false) :
@@ -3547,7 +3578,7 @@ class ChatInput {
             }
             return { value, messageCount };
     }
-    async sendMessage() {
+    async sendMessage(force = false, ephemeralCommandReceiverId) {
             var _a, _b;
             const { editMsgId, chat } = this;
             if (!editMsgId && !ephemeralCommandReceiverId && !this.verifyEphemeralCommand()) {
@@ -3623,7 +3654,7 @@ class ChatInput {
                 return;
             }
     }
-    async sendMessageWithDocument(_a) {
+    async sendMessageWithDocument({ document, force = false, clearDraft = false, silent = false, target, ignoreNoPremium }) {
             if (!this.verifyEphemeralCommand()) {
                 return false;
             }
@@ -4312,7 +4343,7 @@ class ChatInput {
                 canImageResultInGIF: !this.isEditingMediaFromAlbum()
             });
     }
-    async watchDownloadProgress(_a) {
+    async watchDownloadProgress({ getDownloadPromise, getResult, middleware, cancel }) {
             const minProgress = 0.1;
             let result, wasLoading = false, timeout, waitBeforeCleanup = async() => { };
             try {

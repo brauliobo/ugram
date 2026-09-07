@@ -10,6 +10,7 @@ import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import { isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
+import {getFolderDialogs} from '@stores/dialogs';
 export const DIALOG_LOAD_COUNT = 20;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
 /**
@@ -163,9 +164,17 @@ export class AutonomousDialogListBase {
         // Make sure we have some scroll even when the screen is very huge
         return Math.max(windowSize.height / 64 * 1.25 | 0, DIALOG_LOAD_COUNT);
     }
-    async preloadDialogs() {
-        await this.managers.acknowledged.dialogsStorage.getDialogs(this.getDialogsOptions(0, this.guessLoadCount()));
-        this.checkForDialogsPlaceholder();
+    preloadDialogs() {
+        const dialogs = getFolderDialogs(this.getFilterId(), this.guessLoadCount());
+        if (dialogs.length) {
+            this.loadedDialogsAtLeastOnce = true;
+            for (const dialog of dialogs) {
+                void this.sortedList.add(this.getDialogKey(dialog));
+            }
+        }
+        else {
+            this.checkForDialogsPlaceholder();
+        }
     }
     getDialogsOptions(offsetIndex, limit) {
         return {

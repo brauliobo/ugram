@@ -27,6 +27,7 @@ import { getMiddleware } from '@helpers/middleware';
 import TopbarSearch from '@components/chat/topbarSearch';
 import liteMode from '@helpers/liteMode';
 import {getAppState} from '@stores/appStateSource';
+import {useAppConfig} from '@stores/appState';
 import callbackify from '@helpers/callbackify';
 import useStars, { setReservedStars } from '@stores/stars';
 import PopupElement from '@components/popups';
@@ -40,6 +41,8 @@ import { isVerificationBot } from '@components/chat/utils';
 import { isSensitive } from '@helpers/restrictions';
 import { isTempId } from '@appManagers/utils/messages/isTempId';
 import {getPeer} from '@stores/peers';
+import {applyPeerChangeCallback, bindChatChrome, readChatChromeSnapshot} from '@components/chat/chatChrome';
+import {canSendFromPeer, isLikeGroupPeer} from '@stores/peerFlags';
 import {appSettings, setAppSettings} from '@stores/appSettings';
 import getHistoryStorage from '@stores/historyStorages';
 import useAutoDownloadSettings from '@hooks/useAutoDownloadSettings';
@@ -112,6 +115,7 @@ export default class Chat extends EventListenerBase {
             return this.starsAccessor();
         };
         this.appState = getAppState();
+        this.appConfig = useAppConfig();
         this.appSettings = appSettings;
         this.setAppSettings = setAppSettings;
         this.fullPeer = () => getFullPeerAccessor(this.peerIdSignal[0]()).getSnapshot();
@@ -633,9 +637,7 @@ export default class Chat extends EventListenerBase {
     get isSensitive() {
         return isSensitive(this.peer.restriction_reason || []);
     }
-    async onChangePeer(options, m) {
-        var _a, _b, _c, _d, _e, _f, _g;
-        // spot
+    onChangePeer(options, m) {
         const { peerId, threadId } = options;
         if (!this.excludeParts.elements) {
             const searchTab = appSidebarRight.getTab(AppPrivateSearchTab);
@@ -643,64 +645,22 @@ export default class Chat extends EventListenerBase {
         }
         const isForum = apiManagerProxy.isForum(peerId);
         const isBotforum = apiManagerProxy.isBotforum(peerId);
-        const canManageBotforumTopics = apiManagerProxy.canManageBotforumTopics(peerId);
         if (threadId && !isForum && !isBotforum) {
             options.type = options.peerId === rootScope.myId ? ChatType.Saved : ChatType.Discussion;
         }
         if (options.query) {
             options.type = ChatType.Search;
         }
-        const type = (_a = options.type) !== null && _a !== void 0 ? _a : ChatType.Chat;
+        const type = options.type ?? ChatType.Chat;
         this.setType(type);
-        const { noForwards, isRestricted, isLikeGroup, isRealGroup, isMegagroup, isBroadcast, isChannel, isBot, isAnonymousSending, isUserBlocked, isPremiumRequired, starsAmount, chat, canManageDirectMessages } = await m(namedPromises({
-            noForwards: this.managers.appPeersManager.noForwards(peerId),
-            isRestricted: this.managers.appPeersManager.isPeerRestricted(peerId),
-            isLikeGroup: this._isLikeGroup(peerId),
-            isRealGroup: this.managers.appPeersManager.isAnyGroup(peerId),
-            isMegagroup: this.managers.appPeersManager.isMegagroup(peerId),
-            isBroadcast: this.managers.appPeersManager.isBroadcast(peerId),
-            isChannel: this.managers.appPeersManager.isChannel(peerId),
-            isBot: this.managers.appPeersManager.isBot(peerId),
-            isAnonymousSending: this.managers.appMessagesManager.isAnonymousSending(peerId),
-            isUserBlocked: peerId.isUser() && this.managers.appProfileManager.isCachedUserBlocked(peerId),
-            isPremiumRequired: this.isPremiumRequiredToContact(peerId),
-            starsAmount: this.managers.acknowledged.appPeersManager.getStarsAmount(peerId),
-            chat: peerId.isAnyChat() && this.peer,
-            canManageDirectMessages: this.managers.appPeersManager.canManageDirectMessages(peerId)
-        }, this.log));
-        // ! WARNING: TEMPORARY, HAVE TO GET TOPIC
+        this.applyChatPeerSnapshot(peerId);
+        bindChatChrome(this, peerId, () => {
+            if (this.peerId !== peerId) return;
+            this.applyChatPeerSnapshot(peerId);
+        });
         if (isForum && threadId) {
-            await m(this.managers.dialogsStorage.getForumTopicOrReload(peerId, threadId));
+            void this.managers.dialogsStorage.getForumTopicOrReload(peerId, threadId);
         }
-        this.noForwards = noForwards;
-        this.isLikeGroup = isLikeGroup;
-        this.isAnyGroup = isRealGroup;
-        this.isMegagroup = isMegagroup;
-        this.isBroadcast = isBroadcast;
-        this.isChannel = isChannel;
-        this.isBot = isBot;
-        this.isForum = isForum;
-        this.isAllMessagesForum = isForum && !threadId;
-        this.isAnonymousSending = isAnonymousSending;
-        this.isUserBlocked = isUserBlocked;
-        this.isPremiumRequired = isPremiumRequired;
-        this.isMonoforum = !!((chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && ((_b = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _b === void 0 ? void 0 : _b.monoforum));
-        this.isBotforum = isBotforum;
-        this.canManageDirectMessages = canManageDirectMessages;
-        this.canManageBotforumTopics = canManageBotforumTopics;
-        if (starsAmount.cached) {
-            this.starsAmount = await starsAmount.result;
-        }
-        else {
-            const middleware = this.middlewareHelper.get();
-            starsAmount.result.then((starsAmount) => {
-                if (!middleware()) {
-                    return;
-                }
-                this.updateStarsAmount(starsAmount);
-            });
-        }
-        this.isRestricted = isRestricted;
         if (this.selection) {
             this.selection.isScheduled = type === ChatType.Scheduled;
         }
@@ -710,15 +670,48 @@ export default class Chat extends EventListenerBase {
         // `_logs` here would need the whole admin-log read path re-verified. If that's ever done, the scheduled
         // chokepoint in getMessage() can generalize to "own-peer non-history box".
         this.messagesStorageKey = `${this.peerId}_${this.type === ChatType.Scheduled ? 'scheduled' : 'history'}`;
-        // this.container && this.container.classList.toggle('no-forwards', this.noForwards);
         if (!this.excludeParts.sharedMedia) {
             this.sharedMediaTab = appSidebarRight.createSharedMediaTab();
             this.sharedMediaTabs.push(this.sharedMediaTab);
-            const linkedMonoforumId = (_e = (_d = ((chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && ((_c = chat.pFlags) === null || _c === void 0 ? void 0 : _c.monoforum) && chat.linked_monoforum_id)) === null || _d === void 0 ? void 0 : _d.toPeerId) === null || _e === void 0 ? void 0 : _e.call(_d, true);
+            const chat = this.peer;
+            const linkedMonoforumId = chat?._ === 'channel' && chat.pFlags?.monoforum && chat.linked_monoforum_id ?
+                chat.linked_monoforum_id.toPeerId(true) :
+                undefined;
             this.sharedMediaTab.setPeer(this.monoforumThreadId || linkedMonoforumId || peerId, threadId);
         }
-        (_f = this.input) === null || _f === void 0 ? void 0 : _f.clearHelper(); // костыль
-        (_g = this.selection) === null || _g === void 0 ? void 0 : _g.cleanup(); // TODO: REFACTOR !!!!!!
+        this.input?.clearHelper(); // костыль
+        this.selection?.cleanup(); // TODO: REFACTOR !!!!!!
+    }
+    applyChatPeerSnapshot(peerId = this.peerId) {
+        const snapshot = readChatChromeSnapshot(peerId, { getAppConfig: () => this.appConfig || {} });
+        const peer = snapshot.peer || this.peer;
+        this.noForwards = snapshot.noForwards;
+        this.isLikeGroup = this._isLikeGroup(peerId, snapshot);
+        this.isAnyGroup = snapshot.isAnyGroup;
+        this.isMegagroup = snapshot.isMegagroup;
+        this.isBroadcast = snapshot.isBroadcast;
+        this.isChannel = snapshot.isChannel;
+        this.isBot = snapshot.isBot;
+        this.isForum = apiManagerProxy.isForum(peerId);
+        this.isAllMessagesForum = this.isForum && !this.threadId;
+        this.isAnonymousSending = !!(peer?.admin_rights?.pFlags?.anonymous);
+        this.isUserBlocked = snapshot.isUserBlocked;
+        this.isPremiumRequired = snapshot.isPremiumRequired;
+        this.isMonoforum = snapshot.isMonoforum;
+        this.isBotforum = apiManagerProxy.isBotforum(peerId);
+        this.canManageDirectMessages = snapshot.canManageDirectMessages;
+        this.canManageBotforumTopics = apiManagerProxy.canManageBotforumTopics(peerId);
+        this.isRestricted = snapshot.isRestricted;
+        if (snapshot.starsAmount !== undefined) {
+            this.starsAmount = snapshot.starsAmount;
+        }
+        else if (this.starsAmountPeerId !== peerId) {
+            this.starsAmountPeerId = peerId;
+            void this.managers.appPeersManager.getStarsAmount(peerId).then((starsAmount) => {
+                if (this.peerId !== peerId) return;
+                this.updateStarsAmount(starsAmount);
+            });
+        }
     }
     get requestHistoryOptionsPart() {
         const options = {
@@ -852,8 +845,7 @@ export default class Chat extends EventListenerBase {
     setMessageId(options = {}) {
         return this.setPeer(Object.assign({ peerId: this.peerId, threadId: this.threadId, monoforumThreadId: this.monoforumThreadId }, options));
     }
-    async finishPeerChange(options) {
-        var _a, _b, _c;
+    finishPeerChange(options) {
         if (this.peerChanged)
             return;
         const peerId = this.peerId;
@@ -862,21 +854,15 @@ export default class Chat extends EventListenerBase {
         const { middleware } = options;
         this.cleanup(false);
         const sharedMediaTab = this.sharedMediaTab;
-        const callbacksObj = await namedPromises({
-            topbar: (_a = this.topbar) === null || _a === void 0 ? void 0 : _a.finishPeerChange(options),
-            bubbles: (_b = this.bubbles) === null || _b === void 0 ? void 0 : _b.finishPeerChange(),
-            input: (_c = this.input) === null || _c === void 0 ? void 0 : _c.finishPeerChange(options),
-            sharedMedia: sharedMediaTab === null || sharedMediaTab === void 0 ? void 0 : sharedMediaTab.fillProfileElements(),
-            backgrounds: this.handleBackgrounds()
-        }, this.log);
-        const callbacks = Object.values(callbacksObj);
-        sharedMediaTab === null || sharedMediaTab === void 0 ? void 0 : sharedMediaTab.loadSidebarMedia(true);
-        if (!middleware()) {
-            return;
-        }
-        callbacks.forEach((callback) => {
-            callback === null || callback === void 0 ? void 0 : callback();
+        applyPeerChangeCallback(this.topbar?.finishPeerChange(options));
+        applyPeerChangeCallback(this.bubbles?.finishPeerChange());
+        applyPeerChangeCallback(this.input?.finishPeerChange(options));
+        void sharedMediaTab?.fillProfileElements();
+        void this.handleBackgrounds()?.then((callback) => {
+            if (!middleware()) return;
+            applyPeerChangeCallback(callback);
         });
+        sharedMediaTab?.loadSidebarMedia(true);
         if (sharedMediaTab) {
             appSidebarRight.replaceSharedMediaTab(sharedMediaTab);
             this.sharedMediaTabs.filter((tab) => tab !== sharedMediaTab).forEach((tab) => this.destroySharedMediaTab(tab));
@@ -937,7 +923,7 @@ export default class Chat extends EventListenerBase {
         return this.getHistoryStorage().maxId;
     }
     // * used to define need of avatars
-    async _isLikeGroup(peerId) {
+    _isLikeGroup(peerId, snapshot) {
         if (peerId === rootScope.myId)
             return true;
         if (peerId === REPLIES_PEER_ID)
@@ -946,10 +932,8 @@ export default class Chat extends EventListenerBase {
             return true;
         if (this.type === ChatType.Logs)
             return true;
-        const { isBotforum, isLikeGroup } = await namedPromises({
-            isLikeGroup: this.managers.appPeersManager.isLikeGroup(peerId),
-            isBotforum: this.managers.appPeersManager.isBotforum(peerId)
-        });
+        const isBotforum = apiManagerProxy.isBotforum(peerId);
+        const isLikeGroup = snapshot ? snapshot.isLikeGroup : isLikeGroupPeer(getPeer(peerId));
         return !isBotforum && isLikeGroup;
     }
     resetSearch() {
@@ -962,34 +946,27 @@ export default class Chat extends EventListenerBase {
         options.query || (options.query = '');
         this.searchSignal(options);
     }
-    canSend(action) {
+    canSend(action = 'send_messages') {
         if (isVerificationBot(this.peerId))
-            return Promise.resolve(false);
+            return false;
         if (this.type === ChatType.Saved && this.threadId !== this.peerId) {
-            return Promise.resolve(false);
+            return false;
         }
-        return this.managers.appMessagesManager.canSendToPeer(this.peerId, this.threadId, action);
+        const snapshot = readChatChromeSnapshot(this.peerId, {
+            getAppConfig: () => this.appConfig || {},
+            isThread: !!this.threadId
+        });
+        return snapshot.peer ? canSendFromPeer(snapshot.peer, action, {isThread: !!this.threadId, peerId: this.peerId}) : true;
     }
     isStartButtonNeeded() {
-        return Promise.all([
-            this.managers.appPeersManager.isBot(this.peerId),
-            this.managers.appMessagesManager.getDialogOnly(this.peerId),
-            this.getHistoryStorage(true),
-            this.peerId.isUser() ? this.managers.appProfileManager.isCachedUserBlocked(this.peerId.toUserId()) : undefined,
-            this.managers.appPeersManager.isBotforum(this.peerId)
-        ]).then(([isBot, dialog, historyStorage, isUserBlocked, isBotforum]) => {
-            if (!isBot || isVerificationBot(this.peerId) || isBotforum) {
-                return false;
-            }
-            return (!dialog && !historyStorage.history.length) || isUserBlocked;
-        });
+        if (!this.isBot || isVerificationBot(this.peerId) || this.isBotforum) {
+            return false;
+        }
+        const snapshot = readChatChromeSnapshot(this.peerId);
+        return (!snapshot.dialog && !this.hasMessages()) || this.isUserBlocked;
     }
     isPremiumRequiredToContact(peerId = this.peerId) {
-        if (!peerId.isUser()) {
-            return Promise.resolve(false);
-        }
-        return this.managers.appUsersManager.getRequirementToContact(peerId.toUserId(), true)
-            .then((requirement) => (requirement === null || requirement === void 0 ? void 0 : requirement._) === 'requirementToContactPremium');
+        return readChatChromeSnapshot(peerId).isPremiumRequired;
     }
     getMessageSendingParams() {
         var _a, _b, _c, _d;
@@ -1147,30 +1124,12 @@ export default class Chat extends EventListenerBase {
         this.input.setStarsAmount(starsAmount);
         (_a = getCurrentNewMediaPopup()) === null || _a === void 0 ? void 0 : _a.setStarsAmount(starsAmount);
     }
-    async getAutoDeletePeriod() {
-        try {
-            const dialog = await this.managers.dialogsStorage.getDialogOnly(this.peerId);
-            if (dialog)
-                return {
-                    cached: true,
-                    result: Promise.resolve(dialog.ttl_period)
-                };
-            const fullPeer = this.peerId.isUser() ?
-                await this.managers.acknowledged.appProfileManager.getProfile(this.peerId.toUserId()) :
-                await this.managers.acknowledged.appProfileManager.getChatFull(this.peerId.toChatId());
-            return {
-                cached: fullPeer.cached,
-                result: fullPeer.result.then((fullPeer) => {
-                    return 'ttl_period' in fullPeer ? fullPeer.ttl_period : undefined;
-                })
-            };
-        }
-        catch (_a) {
-            return {
-                cached: true,
-                result: Promise.resolve(0)
-            };
-        }
+    getAutoDeletePeriod() {
+        const snapshot = readChatChromeSnapshot(this.peerId);
+        return {
+            cached: true,
+            result: Promise.resolve(snapshot.autoDeletePeriod)
+        };
     }
     async openAutoDeleteMessagesCustomTimePopup() {
         const { popup: { default: AutoDeleteMessagesCustomTimePopup }, autoDeletePeriod } = await namedPromises({

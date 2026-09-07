@@ -28,6 +28,7 @@ import { FOLDER_ID_ALL } from '@appManagers/constants';
 import formatNumber from '@helpers/number/formatNumber';
 import PopupElement from '@components/popups';
 import { modifyAckedPromise } from '@helpers/modifyAckedResult';
+import {bindChatChrome, readChatChromeSnapshot} from '@components/chat/chatChrome';
 import callbackify from '@helpers/callbackify';
 import confirmationPopup from '@components/confirmationPopup';
 import IS_LIVE_STREAM_SUPPORTED from '@environment/liveStreamSupport';
@@ -1087,8 +1088,7 @@ export default class ChatTopbar {
         old === null || old === void 0 ? void 0 : old.destroy();
         this.setFloating();
     }
-    async finishPeerChange(options) {
-        var _a;
+    finishPeerChange(options) {
         const { peerId, threadId, monoforumThreadId } = this.chat;
         const identity = getTopbarIdentity(this.chat);
         const generation = ++this.peerChangeGeneration;
@@ -1122,35 +1122,20 @@ export default class ChatTopbar {
                 newAvatar = this.avatar;
             }
         }
-        (_a = this.status) === null || _a === void 0 ? void 0 : _a.destroy();
+        this.status?.destroy();
         const status = this.status = this.createStatus();
-        const promises = [
-            this.managers.appPeersManager.isBroadcast(peerId),
-            this.managers.appPeersManager.isAnyChat(peerId),
-            peerId.isAnyChat() ? this.chat.peer : undefined,
-            newAvatar === null || newAvatar === void 0 ? void 0 : newAvatar.readyThumbPromise,
-            this.setTitleManual(),
-            status === null || status === void 0 ? void 0 : status.prepare(true),
-            modifyAckedPromise(this.plates.requests.setPeerId(peerId)),
-            modifyAckedPromise(this.plates.actions.setPeerId(peerId)),
-            modifyAckedPromise(this.plates.removeFee.setPeerId(peerId)),
-            this.chat.type === ChatType.Chat ? await modifyAckedPromise(this.chat.getAutoDeletePeriod()) : undefined,
-            this.setupPinnedMessageForPeer()
-        ];
-        const [isBroadcast, isAnyChat, chat, _, setTitleCallback, setStatusCallback, setRequestsCallback, setActionsCallback, setChatRemoveFeeCallback, autoDeletePeriod, _pinnedReady] = await Promise.all(promises);
-        if (generation !== this.peerChangeGeneration || identity !== getTopbarIdentity(this.chat)) {
-            status === null || status === void 0 ? void 0 : status.destroy();
-            newAvatarMiddlewareHelper === null || newAvatarMiddlewareHelper === void 0 ? void 0 : newAvatarMiddlewareHelper.destroy();
-            return () => { };
-        }
-        if (!middleware() && newAvatarMiddlewareHelper) {
-            newAvatarMiddlewareHelper.destroy();
-        }
-        return () => {
-            var _a, _b;
+        const extras = {
+            setActionsCallback: undefined,
+            setChatRemoveFeeCallback: undefined,
+            setRequestsCallback: undefined,
+            setStatusCallback: undefined,
+            setTitleCallback: undefined
+        };
+        const apply = () => {
             if (generation !== this.peerChangeGeneration || identity !== getTopbarIdentity(this.chat)) {
                 return;
             }
+            const snapshot = readChatChromeSnapshot(peerId);
             const canHaveSomeButtons = !(this.chat.type === ChatType.Pinned || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Static || this.chat.type === ChatType.Logs);
             const canHaveSearch = canHaveSomeButtons || this.chat.type === ChatType.Logs;
             if (this.btnSearch) {
@@ -1171,53 +1156,65 @@ export default class ChatTopbar {
                 this.avatarMiddlewareHelper = newAvatarMiddlewareHelper;
                 this.container.classList.toggle('has-avatar', !!newAvatar);
             }
-            callbackify(autoDeletePeriod === null || autoDeletePeriod === void 0 ? void 0 : autoDeletePeriod.result, (value) => {
-                var _a;
-                (_a = this.avatar) === null || _a === void 0 ? void 0 : _a.setAutoDeletePeriod(value);
-            });
+            this.avatar?.setAutoDeletePeriod(this.chat.type === ChatType.Chat ? snapshot.autoDeletePeriod : undefined);
             this.verifyButtons();
             const canHaveMore = canHaveSomeButtons || this.chat.type === ChatType.Logs;
             if (this.btnMore) {
                 this.btnMore.classList.toggle('hide', !canHaveMore);
             }
             this.revealPreparedPinnedMessage();
-            setTitleCallback();
-            setStatusCallback === null || setStatusCallback === void 0 ? void 0 : setStatusCallback();
-            this.subtitle.classList.toggle('hide', !setStatusCallback);
+            if (!extras.setTitleCallback) {
+                const peer = snapshot.peer;
+                replaceContent(this.title, peer?.first_name || peer?.title || '');
+            }
+            else {
+                extras.setTitleCallback();
+            }
+            extras.setStatusCallback?.();
+            this.subtitle.classList.toggle('hide', !extras.setStatusCallback);
             this.container.classList.remove('hide');
-            if (setRequestsCallback.result instanceof Promise) {
-                this.plates.requests.unset(peerId);
-            }
-            if (setActionsCallback.result instanceof Promise) {
-                this.plates.actions.unset(peerId);
-            }
-            if (setChatRemoveFeeCallback.result instanceof Promise) {
-                this.plates.removeFee.hide();
-            }
-            (_a = this.plates.live) === null || _a === void 0 ? void 0 : _a.setPeerId(peerId);
-            (_b = this.plates.groupCall) === null || _b === void 0 ? void 0 : _b.setPeerId(peerId);
+            this.plates.live?.setPeerId(peerId);
+            this.plates.groupCall?.setPeerId(peerId);
             this.plates.translation.setPeerId(peerId);
             this.plates.sponsored.setPeerId(peerId);
-            callbackify(setRequestsCallback.result, (callback) => {
-                if (!middleware()) {
-                    return;
-                }
-                callback();
-            });
-            callbackify(setActionsCallback.result, (callback) => {
-                if (!middleware()) {
-                    return;
-                }
-                callback();
-            });
-            callbackify(setChatRemoveFeeCallback.result, (callback) => {
-                if (!middleware()) {
-                    return;
-                }
-                callback();
-            });
+            extras.setRequestsCallback?.();
+            extras.setActionsCallback?.();
+            extras.setChatRemoveFeeCallback?.();
             this.container.classList.toggle('show-back-button', needArrowBack);
         };
+        bindChatChrome(this, peerId, () => {
+            if (generation !== this.peerChangeGeneration || !middleware()) return;
+            apply();
+        });
+        void this.setTitleManual().then((callback) => {
+            if (generation !== this.peerChangeGeneration || !middleware()) return;
+            extras.setTitleCallback = callback;
+            apply();
+        });
+        void status?.prepare(true).then((callback) => {
+            if (generation !== this.peerChangeGeneration || !middleware()) return;
+            extras.setStatusCallback = callback;
+            apply();
+        });
+        const applyPlate = (promise, onPending, onReady) => {
+            void promise.then((acked) => {
+                if (generation !== this.peerChangeGeneration || !middleware()) return;
+                if (acked.result instanceof Promise) onPending();
+                callbackify(acked.result, (callback) => {
+                    if (generation !== this.peerChangeGeneration || !middleware()) return;
+                    onReady(callback);
+                    apply();
+                });
+            });
+        };
+        applyPlate(modifyAckedPromise(this.plates.requests.setPeerId(peerId)), () => this.plates.requests.unset(peerId), (callback) => extras.setRequestsCallback = callback);
+        applyPlate(modifyAckedPromise(this.plates.actions.setPeerId(peerId)), () => this.plates.actions.unset(peerId), (callback) => extras.setActionsCallback = callback);
+        applyPlate(modifyAckedPromise(this.plates.removeFee.setPeerId(peerId)), () => this.plates.removeFee.hide(), (callback) => extras.setChatRemoveFeeCallback = callback);
+        void this.setupPinnedMessageForPeer();
+        if (!middleware() && newAvatarMiddlewareHelper) {
+            newAvatarMiddlewareHelper.destroy();
+        }
+        return apply;
     }
     async setTitleManual(count) {
         const { peerId, threadId, monoforumThreadId } = this.chat;

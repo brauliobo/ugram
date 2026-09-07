@@ -847,6 +847,55 @@ export function buildRegistry({schema, sourceSites, unresolvedSites = [], uiRawI
   };
 }
 
+export function extractMethodBody(source, methodName) {
+  const match = source.match(new RegExp(`\\n {2,4}(?:async\\s+)?${methodName}\\s*\\([^\\n]*\\)\\s*\\{`));
+  if(!match) return;
+  const start = match.index + match[0].length - 1;
+  let depth = 0;
+  let quote = '';
+  for(let index = start; index < source.length; ++index) {
+    const char = source[index];
+    if(quote) {
+      if(char === '\\') {
+        ++index;
+        continue;
+      }
+      if(char === quote) quote = '';
+      continue;
+    }
+    if(char === '\'' || char === '"' || char === '`') {
+      quote = char;
+      continue;
+    }
+    if(char === '{') ++depth;
+    else if(char === '}') {
+      --depth;
+      if(!depth) return source.slice(start, index + 1);
+    }
+  }
+}
+
+const HOT_PATH_READS = [
+  ['src/components/chat/input.js', 'finishPeerChange'],
+  ['src/components/chat/topbar.js', 'finishPeerChange'],
+  ['src/components/chat/bubbles.js', 'finishPeerChange'],
+  ['src/components/chat/chat.js', 'finishPeerChange'],
+  ['src/components/chat/chat.js', 'onChangePeer'],
+  ['src/lib/appDialogsManager.js', 'onStateLoaded'],
+  ['src/components/autonomousDialogList/base.js', 'preloadDialogs']
+];
+
+const MANAGER_READ_RE = /await\s+(?:m\()?this\.(?:chat\.)?managers\.(?:acknowledged\.)?(?:app|dialogs)|await\s+wrapPromiseWithMiddleware\(this\.xd\.preloadDialogs|Promise\.all\(\[[\s\S]{0,400}?this\.(?:chat\.)?managers\./;
+
+export function findHotPathManagerReadAwaits(root = ROOT) {
+  return HOT_PATH_READS.flatMap(([file, method]) => {
+    const source = readFileSync(join(root, file), 'utf8');
+    const body = extractMethodBody(source, method);
+    if(!body || !MANAGER_READ_RE.test(body)) return [];
+    return [{file, method}];
+  });
+}
+
 export function validateRegistry(registry) {
   const failures = [];
   if(registry.checks.unknown_methods.length) failures.push(`unknown API methods: ${registry.checks.unknown_methods.join(', ')}`);
@@ -854,6 +903,10 @@ export function validateRegistry(registry) {
   if(registry.checks.ui_raw_invoke_api.length) {
     const locations = registry.checks.ui_raw_invoke_api.map(site => `${site.path}:${site.line}`).join(', ');
     failures.push(`UI raw invokeApi calls: ${locations}`);
+  }
+  if(registry.checks.hot_path_manager_reads?.length) {
+    const locations = registry.checks.hot_path_manager_reads.map(site => `${site.file}:${site.method}`).join(', ');
+    failures.push(`chat-open manager read awaits: ${locations}`);
   }
   return failures;
 }
@@ -941,7 +994,7 @@ function printHelp() {
     `  --no-cache             Disable reading and writing the incremental cache\n`);
 }
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const defaultExclusions = join(ROOT, 'scripts', 'api-registry-exclusions.json');
   const options = {
     format: null,
@@ -957,7 +1010,9 @@ function parseArgs(argv) {
     else if(argument === '--markdown') options.format = 'markdown';
     else if(argument === '--contexts') options.format = 'contexts';
     else if(argument === '--diff') {
-      const value = argv[++i];
+      let value = argv[++i];
+      // pnpm forwards its `--` separator to scripts that already own a flag.
+      if(value === '--') value = argv[++i];
       if(!value) throw new Error('--diff requires a path');
       options.diff = resolve(ROOT, value);
       options.format = 'diff';
@@ -1087,6 +1142,12 @@ export function run(argv = process.argv.slice(2)) {
   else if(options.format === 'json') process.stdout.write(`${JSON.stringify(registry, null, 2)}\n`);
   else if(!options.check) process.stdout.write(`${markdown(registry)}\n`);
   const failures = options.check ? validateRegistry(registry) : [];
+  if(options.check) {
+    const hotPath = findHotPathManagerReadAwaits();
+    if(hotPath.length) {
+      failures.push(`chat-open manager read awaits: ${hotPath.map(site => `${site.file}:${site.method}`).join(', ')}`);
+    }
+  }
   if(failures.length) {
     for(const failure of failures) process.stderr.write(`api-registry: ${failure}\n`);
     return 1;
